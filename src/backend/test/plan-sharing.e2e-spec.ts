@@ -699,6 +699,15 @@ describe('Plan sharing API (e2e)', () => {
       await expectDead(token, 'account waiting for deletion');
     });
 
+    it('opens nothing for an account past its purge date that the purge has not removed yet', async () => {
+      const owner = await student();
+      const token = await share(owner.auth, (await newPlan(owner.auth)).id);
+      await db.query(`UPDATE users SET deletion_requested_at = now() - interval '31 days', purge_after = now() - interval '1 minute' WHERE id = $1`, [owner.userId]);
+      expect(await db.query('SELECT 1 FROM users WHERE id = $1', [owner.userId])).toHaveLength(1);
+      expect(await db.query('SELECT 1 FROM plan_shares WHERE user_id = $1', [owner.userId])).toHaveLength(1);
+      await expectDead(token, 'account past its purge date');
+    });
+
     it('creates no link for a share request that crosses a deletion request', async () => {
       const owner = await student();
       const plan = await newPlan(owner.auth);

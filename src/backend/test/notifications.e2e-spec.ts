@@ -508,6 +508,18 @@ describe('Notification inbox (e2e)', () => {
     });
   });
 
+  it('makes nothing for an account past its purge date that the purge has not removed yet', async () => {
+    const [gone, staying] = [await student(codeA), await student(codeA)];
+    onDay('2090-12-20');
+    const window = await enter('registration', '2090-12-27');
+    await db.query(`UPDATE users SET deletion_requested_at = now() - interval '31 days', purge_after = now() - interval '1 minute' WHERE id = $1`, [gone.userId]);
+    expect(await db.query('SELECT 1 FROM users WHERE id = $1', [gone.userId])).toHaveLength(1);
+    await notifications.createDue();
+    await notifications.createDue(gone.userId);
+    expect(await stored(staying, window)).toEqual(['registration_soon']);
+    expect(await stored(gone, window)).toEqual([]);
+  });
+
   describe('when creating fails', () => {
     let errors: string[];
 
