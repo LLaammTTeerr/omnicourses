@@ -153,6 +153,8 @@ Rules of this round:
 - Steer around: `deploy/server/omnicourse-deploy` (#267, the other session), `AdminView.vue` and `csv-file.ts` (#270, #272, Hoà).
 - The worktrees `cv-stack` and `cv-build-{be,fa,fb}` exist again (re-created from `main`). The merge loop's helpers are in `converge/tools/stack-loop.js`; `verify.sh` takes `CV_OPENAPI_CHANGE=1` for a layer that changes the contract on purpose.
 
+Decided by Lâm on 28 Nov 2026 at 16:32 UTC, in the thread "Questions for Lâm" ("go with your rec", to four lettered small calls, each with its recommendation first): **S1A** a hard 30-day session cap as ADR 0002 says; **S2A** a failed migration prints only its kind and the stack; **S3A** an account past its purge date is treated as gone in sharing and notifications too; **S4A** the unused CI step is removed. The six academic-rule questions R1 to R6 were asked without a recommendation and are still open: that answer does not cover them.
+
 Planned layers, bottom first (the table fills in as they are built):
 
 | Stack | Branch | PR | What |
