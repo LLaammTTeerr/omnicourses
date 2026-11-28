@@ -160,8 +160,8 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 | Stack | Branch | PR | What |
 | --- | --- | --- | --- |
 | 26 | `refactor/cv-26-env-facts` | #274 (merged 29 Nov as 6c68e0b, approved by Dũng) | a read-only test over the ports, hosts and branches in the deploy files (#240) |
-| 27 | `refactor/cv-27-purged-accounts` | #275 (ready, auto-merge on) | tests that pin: an account past its purge date is already gone in sharing and notifications (S3) |
-| 28 | `refactor/cv-28-admin-fixes` | #276 (draft) | the import screen reloads on a grant change; three reference sentences get wording (#241) |
+| 27 | `refactor/cv-27-purged-accounts` | #275 (merged 29 Nov as 675459e, approved by Dũng) | tests that pin: an account past its purge date is already gone in sharing and notifications (S3) |
+| 28 | `refactor/cv-28-admin-fixes` | #276 (ready, auto-merge on) | the import screen reloads on a grant change; three reference sentences get wording (#241) |
 | 29 | `refactor/cv-29-session-cap` | #277 (draft) | a hard 30-day session cap, as ADR 0002 says (S1) |
 | 30 | `refactor/cv-30-migration-failure-log` | #278 (draft) | a failed migration or seed prints only its kind and the stack (S2) |
 | 31 | `refactor/cv-31-contract-limits` | #279 (draft) | the `readiness` sentence and six limits the validators enforce, in `openapi.json` (#240) |
