@@ -138,7 +138,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
         case 'group_plans':
           return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
         case 'group_overflows':
-          return r.count === null ? 'có quy tắc chuyển tín chỉ vượt nhắc đến nhóm này' : `${r.count} quy tắc chuyển tín chỉ vượt nhắc đến nhóm này`;
+          return r.count === null ? 'có quy tắc chuyển tín chỉ dư nhắc đến nhóm này' : `${r.count} quy tắc chuyển tín chỉ dư nhắc đến nhóm này`;
         case 'group_combined_minimums':
           return r.count === null ? 'có quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này' : `${r.count} quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này`;
         case 'counting_rule':

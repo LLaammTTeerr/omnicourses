@@ -150,9 +150,13 @@ describe('readReference', () => {
   it('words the rules that name a group and the counting rule of a course in both languages', () => {
     const say = (lang: 'vi' | 'en', text: string) => ADMIN_MESSAGES[lang].reference(readReference(text));
     expect(say('en', '2 overflow rules name it')).toBe('2 overflow rules name this group');
+    expect(say('en', '1 overflow rules name it')).toBe('1 overflow rule names this group');
     expect(say('en', 'combined-minimum rules name it')).toBe('combined-minimum rules name this group');
+    expect(say('en', '1 combined-minimum rules name it')).toBe('1 combined-minimum rule names this group');
     expect(say('en', 'counting_rule:ZZ101')).toBe('the course ZZ101 has its own GPA or credit-counting rule');
-    expect(say('vi', '1 overflow rules name it')).toBe('1 quy tắc chuyển tín chỉ vượt nhắc đến nhóm này');
+    expect(say('vi', '1 overflow rules name it')).toBe('1 quy tắc chuyển tín chỉ dư nhắc đến nhóm này');
+    expect(say('vi', 'overflow rules name it')).toBe('có quy tắc chuyển tín chỉ dư nhắc đến nhóm này');
+    expect(say('vi', 'combined-minimum rules name it')).toBe('có quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này');
     expect(say('vi', '3 combined-minimum rules name it')).toBe('3 quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này');
     expect(say('vi', 'counting_rule:ZZ101')).toBe('học phần ZZ101 có quy tắc tính điểm hoặc tín chỉ riêng');
   });

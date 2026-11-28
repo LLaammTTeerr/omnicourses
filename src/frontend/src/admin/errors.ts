@@ -87,6 +87,10 @@ const COUNTED: Record<string, Extract<Reference, { kind: 'count' }>['what']> = {
   'saved plans place it': 'plans',
 };
 
+function optionalCount(digits: string | undefined): number | null {
+  return digits === undefined ? null : Number(digits);
+}
+
 export function readReference(text: string): Reference {
   let match = /^(\S+) requires (\S+)$/.exec(text);
   if (match) return { kind: 'requires', course: match[1]!, needs: match[2]! };
@@ -99,11 +103,11 @@ export function readReference(text: string): Reference {
   match = /^linked in (.+)$/.exec(text);
   if (match) return { kind: 'linked_in', curriculum: match[1]! };
   match = /^(?:(\d+) )?saved plans use it$/.exec(text);
-  if (match) return { kind: 'group_plans', count: match[1] === undefined ? null : Number(match[1]) };
+  if (match) return { kind: 'group_plans', count: optionalCount(match[1]) };
   match = /^(?:(\d+) )?overflow rules name it$/.exec(text);
-  if (match) return { kind: 'group_overflows', count: match[1] === undefined ? null : Number(match[1]) };
+  if (match) return { kind: 'group_overflows', count: optionalCount(match[1]) };
   match = /^(?:(\d+) )?combined-minimum rules name it$/.exec(text);
-  if (match) return { kind: 'group_combined_minimums', count: match[1] === undefined ? null : Number(match[1]) };
+  if (match) return { kind: 'group_combined_minimums', count: optionalCount(match[1]) };
   match = /^counting_rule:(\S+)$/.exec(text);
   if (match) return { kind: 'counting_rule', course: match[1]! };
   match = /^(\d+) (.+)$/.exec(text);
