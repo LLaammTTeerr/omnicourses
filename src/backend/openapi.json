@@ -3370,7 +3370,14 @@
             }
           },
           "404": {
-            "description": "No course has this code."
+            "description": "`not_found`: no course has this code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4455,7 +4462,14 @@
             }
           },
           "404": {
-            "description": "The program does not exist, has no curriculum for this cohort, or the cohort is not a 4-digit year."
+            "description": "`not_found`: the program does not exist, has no curriculum for this cohort, or the cohort is not a 4-digit year.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [

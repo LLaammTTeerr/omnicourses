@@ -141,7 +141,8 @@ describe('Curriculum API (e2e)', () => {
   });
 
   it('answers 404 for an unknown program, an unknown cohort or a malformed cohort', async () => {
-    await get('/api/programs/ZZ-NOT-A-PROGRAM/curricula/2024').expect(404);
+    const unknown = await get('/api/programs/ZZ-NOT-A-PROGRAM/curricula/2024').expect(404);
+    expect(unknown.body).toEqual({ statusCode: 404, code: 'not_found', message: 'No curriculum for this program and cohort' });
     await get('/api/programs/APCS/curricula/1999').expect(404);
     await get('/api/programs/APCS/curricula/twenty').expect(404);
   });
@@ -156,7 +157,8 @@ describe('Curriculum API (e2e)', () => {
   });
 
   it('answers 404 for an unknown or malformed course code', async () => {
-    await get('/api/courses/ZZ99999').expect(404);
+    const unknown = await get('/api/courses/ZZ99999').expect(404);
+    expect(unknown.body).toEqual({ statusCode: 404, code: 'not_found', message: 'No course has this code' });
     await get('/api/courses/csc10001').expect(404);
   });
 
