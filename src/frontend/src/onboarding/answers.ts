@@ -22,7 +22,7 @@ export function goalDraft(answers: Onboarding): GoalDraft {
   };
 }
 
-const CREDITS_COLUMN_INT32_MAX = 2_147_483_647;
+export const CREDITS_COLUMN_INT32_MAX = 2_147_483_647;
 
 export type CreditsProblem = 'whole' | 'tooLarge';
 

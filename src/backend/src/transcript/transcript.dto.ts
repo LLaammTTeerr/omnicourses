@@ -18,7 +18,7 @@ class TranscriptRowDto implements TranscriptEntry {
   @Matches(COURSE_CODE_PATTERN, { message: 'courseCode must be 2–20 letters or digits' })
   courseCode!: string;
 
-  @ApiProperty({ example: 'Introduction to Programming' })
+  @ApiProperty({ example: 'Introduction to Programming', maxLength: NAME_MAX_LENGTH })
   @Transform(trimString)
   @IsString()
   @NoNullCharacter
@@ -40,7 +40,7 @@ class TranscriptRowDto implements TranscriptEntry {
   @IsIn(TRANSCRIPT_RESULTS)
   result!: TranscriptResult;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, example: 8.5, description: '10-point scale, one decimal. Required when result is graded; null otherwise.' })
+  @ApiProperty({ type: Number, nullable: true, required: false, maximum: MAX_GRADE, example: 8.5, description: '10-point scale, one decimal. Required when result is graded; null otherwise.' })
   @ValidateIf((row: TranscriptRowDto) => row.result === 'graded' || (row.grade !== null && row.grade !== undefined))
   @IsNumber({ maxDecimalPlaces: 1 })
   @Min(0)
@@ -65,7 +65,7 @@ class TranscriptRowDto implements TranscriptEntry {
 }
 
 export class TranscriptDto {
-  @ApiProperty({ type: [TranscriptRowDto], description: `The whole transcript, at most ${MAX_TRANSCRIPT_ROWS} rows. A retaken course has one row per attempt.` })
+  @ApiProperty({ type: [TranscriptRowDto], maxItems: MAX_TRANSCRIPT_ROWS, description: `The whole transcript, at most ${MAX_TRANSCRIPT_ROWS} rows. A retaken course has one row per attempt.` })
   @IsArray()
   @ArrayMaxSize(MAX_TRANSCRIPT_ROWS)
   @ValidateNested({ each: true })

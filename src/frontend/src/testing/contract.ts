@@ -11,6 +11,7 @@ interface Property {
   maxItems?: number;
   maxLength?: number;
   maximum?: number;
+  minimum?: number;
 }
 interface Schema {
   properties: Record<string, Property>;
@@ -62,6 +63,10 @@ export function contractMaxLength(schema: string, property: string): number | un
 
 export function contractMaximum(schema: string, property: string): number | undefined {
   return schemas[schema].properties[property].maximum;
+}
+
+export function contractMinimum(schema: string, property: string): number | undefined {
+  return schemas[schema].properties[property].minimum;
 }
 
 export const contractSchemaNames = (): string[] => Object.keys(schemas);

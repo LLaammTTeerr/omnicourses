@@ -8,6 +8,7 @@ export const MAX_CREDITS = 30;
 export const MAX_NAME_LENGTH = 255;
 export const MIN_YEAR = 2000;
 export const MAX_YEAR = 2100;
+export const MAX_GRADE = 10;
 
 export interface DraftRow {
   key: number;
@@ -35,7 +36,7 @@ export function parseGrade(text: string): number | null {
   const trimmed = text.trim();
   if (!/^\d{1,2}(?:[.,]\d)?$/.test(trimmed)) return null;
   const grade = Number(trimmed.replace(',', '.'));
-  return grade <= 10 ? grade : null;
+  return grade <= MAX_GRADE ? grade : null;
 }
 
 export function problems(row: DraftRow): Problem[] {

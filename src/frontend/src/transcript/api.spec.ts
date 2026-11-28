@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import contract from '../../../backend/openapi.json';
-import { contractEnum, contractMaximum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
+import { contractEnum, contractMaxItems, contractMaxLength, contractMaximum, contractMinimum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
 import { TERM_NUMBERS, TRANSCRIPT_RESULTS, type Term, type Transcript, type TranscriptRow } from './api.js';
-import { MAX_CREDITS, MAX_ROWS } from './rows.js';
+import { MAX_CREDITS, MAX_GRADE, MAX_NAME_LENGTH, MAX_ROWS, MAX_YEAR, MIN_YEAR } from './rows.js';
 
 const schemas = contract.components.schemas;
 
@@ -28,8 +28,12 @@ describe('transcript types against the contract (ADR 0007, ADR 0009)', () => {
     expect([...TERM_NUMBERS].sort()).toEqual(contractEnum('TermDto', 'number'));
   });
 
-  it('caps the credits of a row where the contract does', () => {
+  it('limits a row where the contract does', () => {
+    expect(MAX_ROWS).toBe(contractMaxItems('TranscriptDto', 'rows'));
     expect(MAX_CREDITS).toBe(contractMaximum('TranscriptRowDto', 'credits'));
+    expect(MAX_GRADE).toBe(contractMaximum('TranscriptRowDto', 'grade'));
+    expect(MAX_NAME_LENGTH).toBe(contractMaxLength('TranscriptRowDto', 'courseName'));
+    expect([MIN_YEAR, MAX_YEAR]).toEqual([contractMinimum('TermDto', 'year'), contractMaximum('TermDto', 'year')]);
   });
 
   it('checks the bounds the API checks', () => {

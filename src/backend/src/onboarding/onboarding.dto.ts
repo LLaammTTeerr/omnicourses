@@ -87,6 +87,7 @@ export class OnboardingDto {
     type: 'integer',
     nullable: true,
     minimum: 1,
+    maximum: MAX_STORED_CREDITS,
     example: 18,
     description: 'Credits the student wants to take per term, a whole number of 1 or more; null when not set. Stored as asked: the rule engine applies the credit cap when it builds a plan.',
   })
