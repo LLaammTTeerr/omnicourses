@@ -22,6 +22,7 @@ export function goalDraft(answers: Onboarding): GoalDraft {
   };
 }
 
+export const MIN_CREDITS_PER_TERM = 1;
 export const CREDITS_COLUMN_INT32_MAX = 2_147_483_647;
 
 export type CreditsProblem = 'whole' | 'tooLarge';
@@ -29,7 +30,7 @@ export type CreditsProblem = 'whole' | 'tooLarge';
 export function creditsProblem(text: string): CreditsProblem | null {
   const typed = text.trim();
   if (typed === '') return null;
-  if (!/^\d+$/.test(typed) || Number(typed) < 1) return 'whole';
+  if (!/^\d+$/.test(typed) || Number(typed) < MIN_CREDITS_PER_TERM) return 'whole';
   return Number(typed) > CREDITS_COLUMN_INT32_MAX ? 'tooLarge' : null;
 }
 

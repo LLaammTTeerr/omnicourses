@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import contract from '../../../backend/openapi.json';
 import { GOAL_YEARS_AHEAD } from '../terms.js';
 import { contractEnum, contractMaximum, contractMinimum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
-import { CREDITS_COLUMN_INT32_MAX } from './answers.js';
+import { CREDITS_COLUMN_INT32_MAX, MIN_CREDITS_PER_TERM } from './answers.js';
 import { NO_INTERNSHIP, OFFERED_COHORTS, type Onboarding } from './api.js';
 
 const onboardingDto = contract.components.schemas.OnboardingDto;
@@ -34,8 +34,7 @@ describe('onboarding types against the contract (UC-01)', () => {
   });
 
   it('asks credits per term as the API checks them: 1 or more, up to what the column stores', () => {
-    expect(onboardingDto.properties.creditsPerTerm).toMatchObject({ minimum: 1 });
-    expect(contractMinimum('OnboardingDto', 'creditsPerTerm')).toBe(1);
+    expect(contractMinimum('OnboardingDto', 'creditsPerTerm')).toBe(MIN_CREDITS_PER_TERM);
     expect(contractMaximum('OnboardingDto', 'creditsPerTerm')).toBe(CREDITS_COLUMN_INT32_MAX);
   });
 
