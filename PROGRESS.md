@@ -145,7 +145,7 @@ Checked on 28 Nov, after the last merge, with a trial merge of `main` into every
 
 Where the mission stands against `goal.txt`: an independent audit of every section of the goal (`converge/goal-audit.md`, 28 Nov) found the code converged, the contract preserved, and two things still actionable without a decision; both were done. The audit also judged an earlier "stopping conditions reached" line premature: at that time configuration, dependencies and deploy had not been surveyed. They have been since (`converge/survey/config-deploy-ci.md`); what an agent could do became stack 22 (#244). After the audit an outside review brought five more agent-doable points: three became stacks 23 and 24, one joined an item of #240, one was judged too small (see "An outside review").
 
-After the stack, #166 merged (28 Nov) and unblocked the first item of #242: one DTO file per admin service. It is pull request #263 (stack table, row 25), reviewed independently and verified, waiting for one approval.
+After the stack, #166 merged (28 Nov) and unblocked the first item of #242: one DTO file per admin service. It was done as pull request #263 (stack table, row 25): reviewed independently, approved by Dũng and merged on 28 Nov (f3479ac). The full verify passes on `main` after it (unit-be=1234 unit-fe=1407 e2e=372 browser=68).
 
 No other item is known that an agent can do without a person. What is left:
 
