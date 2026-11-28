@@ -1,0 +1,913 @@
+2026-11-28T15:48:12.962Z Chrome 158.0.8127.88 (headed, slowMo 200 ms, playwright-core 1.64.1) against https://stag-omnicourses.lamter.cc
+2026-11-28T15:48:12.963Z Staging build: f3479ac
+  UI sign-in b2-a3@example.com → 200
+2026-11-28T15:48:16.269Z signed in as b2-a3@example.com; session token read: yes (not printed)
+2026-11-28T15:48:16.270Z === b2-a3@example.com · 1280 px · vi ===
+ok   import-catalog-start 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-start 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-start 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-start 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-start 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:48:20.278Z   screenshot a-adm-scr-import-catalog-start-1280-vi.png
+ok   import-catalog-start 1280px vi: Tab reaches every control of main#main (7 controls) | observed: 7 of 7 reached
+ok   import-catalog-start 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 7 stops
+ok   import-catalog-start 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-catalog-start 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-catalog-start 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:48:30.597Z   import-catalog-start 1280px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file]
+ok   import-catalog: A3 (catalog maintainer only) is offered the catalog file type only | observed: 1 file type(s)
+ok   import-catalog: Preview is disabled until a file is chosen
+ok   import-catalog-not-utf8 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-not-utf8 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-not-utf8 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-not-utf8 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-not-utf8 1280px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-not-utf8 1280px vi: an error message is shown | observed: 1 message(s)
+ok   import-catalog-not-utf8 1280px vi: message is in the page's language (vi) | observed: "Tệp này không phải văn bản UTF-8. Lưu lại tệp dưới dạng “CSV UTF-8” rồi chọn lại. Chưa gửi gì."
+2026-11-28T15:48:31.670Z   screenshot a-adm-scr-import-catalog-not-utf8-1280-vi.png
+ok   import-catalog-not-utf8 1280px vi: Tab reaches every control of main#main (7 controls) | observed: 7 of 7 reached
+ok   import-catalog-not-utf8 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 7 stops
+ok   import-catalog-not-utf8 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-catalog-not-utf8 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-catalog-not-utf8 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:48:41.962Z   import-catalog-not-utf8 1280px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\not-utf8.csv
+ok   import-catalog-too-many 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-too-many 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-many 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-too-many 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-too-many 1280px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-too-many 1280px vi: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-many 1280px vi: message is in the page's language (vi) | observed: "Tệp có 1001 bản ghi, quá 1.000. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì."
+2026-11-28T15:48:43.042Z   screenshot a-adm-scr-import-catalog-too-many-1280-vi.png
+ok   import-catalog-too-big 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-too-big 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-big 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-too-big 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-too-big 1280px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-too-big 1280px vi: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-big 1280px vi: message is in the page's language (vi) | observed: "Tệp nặng 1.1 MiB, quá 1 MiB. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì."
+2026-11-28T15:48:45.785Z   screenshot a-adm-scr-import-catalog-too-big-1280-vi.png
+ok   import-catalog: a file with the wrong header is refused by the preview (400) | observed: 400
+ok   import-catalog-wrong-header 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-catalog-wrong-header 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-wrong-header 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-wrong-header 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-wrong-header 1280px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-wrong-header 1280px vi: an error message is shown | observed: 2 message(s)
+ok   import-catalog-wrong-header 1280px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 1Cả bản gh" | server text marked lang="en": the header must be exactly: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods
+ok   import-catalog-wrong-header 1280px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:"
+2026-11-28T15:48:49.013Z   screenshot a-adm-scr-import-catalog-wrong-header-1280-vi.png
+ok   import-catalog-wrong-header 1280px vi: Tab reaches every control of main#main (9 controls) | observed: 9 of 9 reached
+ok   import-catalog-wrong-header 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 9 stops
+ok   import-catalog-wrong-header 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-catalog-wrong-header 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-catalog-wrong-header 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:49:00.026Z   import-catalog-wrong-header 1280px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\wrong-header.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-catalog: a file with bad rows is previewed or refused by the server | observed: 200
+ok   import-catalog-bad-rows 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-catalog-bad-rows 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-bad-rows 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-bad-rows 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-bad-rows 1280px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-bad-rows 1280px vi: an error message is shown | observed: 2 message(s)
+ok   import-catalog-bad-rows 1280px vi: message is in the page's language (vi) | observed: "Tệp có 4 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 2code"bad code!" is not a course" | server text marked lang="en": "bad code!" is not a course code (letters A-Z and digits, 2 to 20) ; should not be empty ; must not be less than 1 ; must not be less than 0; must be an integer
+ok   import-catalog-bad-rows 1280px vi: message is in the page's language (vi) | observed: "Tệp có 4 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại."
+2026-11-28T15:49:01.834Z   screenshot a-adm-scr-import-catalog-bad-rows-1280-vi.png
+ok   import-catalog-bad-rows 1280px vi: Tab reaches every control of main#main (9 controls) | observed: 9 of 9 reached
+ok   import-catalog-bad-rows 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 9 stops
+ok   import-catalog-bad-rows 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-catalog-bad-rows 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-catalog-bad-rows 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:49:12.847Z   import-catalog-bad-rows 1280px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\bad-rows.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-catalog: a good file is previewed (200) | observed: 200
+ok   import-catalog-preview 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-catalog-preview 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-preview 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-preview 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-preview 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:49:14.596Z   screenshot a-adm-scr-import-catalog-preview-1280-vi.png
+ok   import-catalog-preview 1280px vi: Tab reaches every control of main#main (10 controls) | observed: 10 of 10 reached
+ok   import-catalog-preview 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 10 stops
+ok   import-catalog-preview 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-catalog-preview 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-catalog-preview 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:49:25.978Z   import-catalog-preview 1280px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\good.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy  →  button [data-test=import-confirm] Xác nhận và lưu
+ok   import-catalog-cancelled 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-cancelled 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-cancelled 1280px vi: no text clipped by its box | observed: none
+ok   import-catalog-cancelled 1280px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-cancelled 1280px vi: <html lang> is the page language | observed: vi
+ok   import-catalog: no request other than a preview was sent (nothing confirmed, nothing saved) | observed: POST /api/admin/catalog/imports/preview 400; POST /api/admin/catalog/imports/preview 200; POST /api/admin/catalog/imports/preview 200
+2026-11-28T15:49:28.559Z === b2-a3@example.com · 1280 px · en ===
+ok   import-catalog-start 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-start 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-start 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-start 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-start 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog: A3 (catalog maintainer only) is offered the catalog file type only | observed: 1 file type(s)
+ok   import-catalog: Preview is disabled until a file is chosen
+ok   import-catalog-not-utf8 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-not-utf8 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-not-utf8 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-not-utf8 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-not-utf8 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog-not-utf8 1280px en: an error message is shown | observed: 1 message(s)
+ok   import-catalog-not-utf8 1280px en: message is in the page's language (en) | observed: "This file is not UTF-8 text. Save it again as “CSV UTF-8”, then choose it again. Nothing was sent."
+ok   import-catalog-too-many 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-too-many 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-many 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-too-many 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-too-many 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog-too-many 1280px en: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-many 1280px en: message is in the page's language (en) | observed: "The file has 1001 records, over 1,000. Split it into smaller files. Nothing was sent."
+ok   import-catalog-too-big 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-too-big 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-big 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-too-big 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-too-big 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog-too-big 1280px en: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-big 1280px en: message is in the page's language (en) | observed: "The file is 1.1 MiB, over 1 MiB. Split it into smaller files. Nothing was sent."
+ok   import-catalog: a file with the wrong header is refused by the preview (400) | observed: 400
+ok   import-catalog-wrong-header 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-catalog-wrong-header 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-wrong-header 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-wrong-header 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-wrong-header 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog-wrong-header 1280px en: an error message is shown | observed: 2 message(s)
+ok   import-catalog-wrong-header 1280px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColum" | server text marked lang="en": the header must be exactly: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods
+ok   import-catalog-wrong-header 1280px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:"
+ok   import-catalog: a file with bad rows is previewed or refused by the server | observed: 200
+ok   import-catalog-bad-rows 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-catalog-bad-rows 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-bad-rows 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-bad-rows 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-bad-rows 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog-bad-rows 1280px en: an error message is shown | observed: 2 message(s)
+ok   import-catalog-bad-rows 1280px en: message is in the page's language (en) | observed: "The file has 4 errors. Nothing was saved: correct the file, then choose it again.The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColumnErrorRe" | server text marked lang="en": "bad code!" is not a course code (letters A-Z and digits, 2 to 20) ; should not be empty ; must not be less than 1 ; must not be less than 0; must be an integer
+ok   import-catalog-bad-rows 1280px en: message is in the page's language (en) | observed: "The file has 4 errors. Nothing was saved: correct the file, then choose it again."
+ok   import-catalog: a good file is previewed (200) | observed: 200
+ok   import-catalog-preview 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-catalog-preview 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-preview 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-preview 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-preview 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog-cancelled 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   import-catalog-cancelled 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-cancelled 1280px en: no text clipped by its box | observed: none
+ok   import-catalog-cancelled 1280px en: no two controls or texts overlap | observed: none
+ok   import-catalog-cancelled 1280px en: <html lang> is the page language | observed: en
+ok   import-catalog: no request other than a preview was sent (nothing confirmed, nothing saved) | observed: POST /api/admin/catalog/imports/preview 400; POST /api/admin/catalog/imports/preview 200; POST /api/admin/catalog/imports/preview 200
+2026-11-28T15:49:53.591Z === b2-a3@example.com · 360 px · vi ===
+ok   import-catalog-start 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-start 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-start 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-start 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-start 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:49:56.973Z   screenshot a-adm-scr-import-catalog-start-360-vi.png
+2026-11-28T15:50:03.324Z   screenshot a-adm-scr-import-catalog-start-360px-vi-focus-covered.png (focus on input #import-file [data-test=import-file], covered by a.g-gen (position static))
+ok   import-catalog-start 360px vi: Tab reaches every control of main#main (7 controls) | observed: 7 of 7 reached
+ok   import-catalog-start 360px vi: Tab order follows the page (document order, never back up the page) | observed: 7 stops
+ok   import-catalog-start 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-catalog-start 360px vi: every focused control is on screen and not covered | observed: input #import-file [data-test=import-file] (covered by a.g-gen (position static))
+ok   import-catalog-start 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:50:05.566Z   import-catalog-start 360px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file]
+ok   import-catalog: A3 (catalog maintainer only) is offered the catalog file type only | observed: 1 file type(s)
+ok   import-catalog: Preview is disabled until a file is chosen
+ok   import-catalog-not-utf8 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-not-utf8 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-not-utf8 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-not-utf8 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-not-utf8 360px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-not-utf8 360px vi: an error message is shown | observed: 1 message(s)
+ok   import-catalog-not-utf8 360px vi: message is in the page's language (vi) | observed: "Tệp này không phải văn bản UTF-8. Lưu lại tệp dưới dạng “CSV UTF-8” rồi chọn lại. Chưa gửi gì."
+2026-11-28T15:50:06.663Z   screenshot a-adm-scr-import-catalog-not-utf8-360-vi.png
+2026-11-28T15:50:13.152Z   screenshot a-adm-scr-import-catalog-not-utf8-360px-vi-focus-covered.png (focus on input #import-file [data-test=import-file] C:\fakepath\not-utf8.csv, covered by a.g-gen (position static))
+ok   import-catalog-not-utf8 360px vi: Tab reaches every control of main#main (7 controls) | observed: 7 of 7 reached
+ok   import-catalog-not-utf8 360px vi: Tab order follows the page (document order, never back up the page) | observed: 7 stops
+ok   import-catalog-not-utf8 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-catalog-not-utf8 360px vi: every focused control is on screen and not covered | observed: input #import-file [data-test=import-file] C:\fakepath\not-utf8.csv (covered by a.g-gen (position static))
+ok   import-catalog-not-utf8 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:50:15.395Z   import-catalog-not-utf8 360px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\not-utf8.csv
+ok   import-catalog-too-many 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-too-many 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-many 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-too-many 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-too-many 360px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-too-many 360px vi: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-many 360px vi: message is in the page's language (vi) | observed: "Tệp có 1001 bản ghi, quá 1.000. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì."
+2026-11-28T15:50:16.477Z   screenshot a-adm-scr-import-catalog-too-many-360-vi.png
+ok   import-catalog-too-big 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-too-big 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-big 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-too-big 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-too-big 360px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-too-big 360px vi: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-big 360px vi: message is in the page's language (vi) | observed: "Tệp nặng 1.1 MiB, quá 1 MiB. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì."
+2026-11-28T15:50:19.295Z   screenshot a-adm-scr-import-catalog-too-big-360-vi.png
+ok   import-catalog: a file with the wrong header is refused by the preview (400) | observed: 400
+ok   import-catalog-wrong-header 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-wrong-header 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-wrong-header 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-wrong-header 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-wrong-header 360px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-wrong-header 360px vi: an error message is shown | observed: 2 message(s)
+ok   import-catalog-wrong-header 360px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 1Cả bản gh" | server text marked lang="en": the header must be exactly: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods
+ok   import-catalog-wrong-header 360px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:"
+2026-11-28T15:50:22.526Z   screenshot a-adm-scr-import-catalog-wrong-header-360-vi.png
+2026-11-28T15:50:28.978Z   screenshot a-adm-scr-import-catalog-wrong-header-360px-vi-focus-covered.png (focus on input #import-file [data-test=import-file] C:\fakepath\wrong-header.csv, covered by a.g-gen (position static))
+ok   import-catalog-wrong-header 360px vi: Tab reaches every control of main#main (9 controls) | observed: 9 of 9 reached
+ok   import-catalog-wrong-header 360px vi: Tab order follows the page (document order, never back up the page) | observed: 9 stops
+ok   import-catalog-wrong-header 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-catalog-wrong-header 360px vi: every focused control is on screen and not covered | observed: input #import-file [data-test=import-file] C:\fakepath\wrong-header.csv (covered by a.g-gen (position static))
+ok   import-catalog-wrong-header 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:50:32.094Z   import-catalog-wrong-header 360px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\wrong-header.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-catalog: a file with bad rows is previewed or refused by the server | observed: 200
+ok   import-catalog-bad-rows 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-bad-rows 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-bad-rows 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-bad-rows 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-bad-rows 360px vi: <html lang> is the page language | observed: vi
+ok   import-catalog-bad-rows 360px vi: an error message is shown | observed: 2 message(s)
+ok   import-catalog-bad-rows 360px vi: message is in the page's language (vi) | observed: "Tệp có 4 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 2code"bad code!" is not a course" | server text marked lang="en": "bad code!" is not a course code (letters A-Z and digits, 2 to 20) ; should not be empty ; must not be less than 1 ; must not be less than 0; must be an integer
+ok   import-catalog-bad-rows 360px vi: message is in the page's language (vi) | observed: "Tệp có 4 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại."
+2026-11-28T15:50:33.973Z   screenshot a-adm-scr-import-catalog-bad-rows-360-vi.png
+2026-11-28T15:50:40.315Z   screenshot a-adm-scr-import-catalog-bad-rows-360px-vi-focus-covered.png (focus on input #import-file [data-test=import-file] C:\fakepath\bad-rows.csv, covered by a.g-gen (position static))
+ok   import-catalog-bad-rows 360px vi: Tab reaches every control of main#main (9 controls) | observed: 9 of 9 reached
+ok   import-catalog-bad-rows 360px vi: Tab order follows the page (document order, never back up the page) | observed: 9 stops
+ok   import-catalog-bad-rows 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-catalog-bad-rows 360px vi: every focused control is on screen and not covered | observed: input #import-file [data-test=import-file] C:\fakepath\bad-rows.csv (covered by a.g-gen (position static))
+ok   import-catalog-bad-rows 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:50:43.328Z   import-catalog-bad-rows 360px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\bad-rows.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-catalog: a good file is previewed (200) | observed: 200
+ok   import-catalog-preview 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-preview 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-preview 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-preview 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-preview 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:50:45.056Z   screenshot a-adm-scr-import-catalog-preview-360-vi.png
+2026-11-28T15:50:51.392Z   screenshot a-adm-scr-import-catalog-preview-360px-vi-focus-covered.png (focus on input #import-file [data-test=import-file] C:\fakepath\good.csv, covered by a.g-gen (position static))
+ok   import-catalog-preview 360px vi: Tab reaches every control of main#main (10 controls) | observed: 10 of 10 reached
+ok   import-catalog-preview 360px vi: Tab order follows the page (document order, never back up the page) | observed: 10 stops
+ok   import-catalog-preview 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-catalog-preview 360px vi: every focused control is on screen and not covered | observed: input #import-file [data-test=import-file] C:\fakepath\good.csv (covered by a.g-gen (position static))
+ok   import-catalog-preview 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:50:54.685Z   import-catalog-preview 360px vi tab order (main#main): a [data-test=admin-tab-catalog] Danh mục học phần  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-catalog_courses] catalog_courses  →  input #import-header [data-test=import-header] code,name_vi,name_en,credits,theory_  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\good.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy  →  button [data-test=import-confirm] Xác nhận và lưu
+ok   import-catalog-cancelled 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-cancelled 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-cancelled 360px vi: no text clipped by its box | observed: none
+ok   import-catalog-cancelled 360px vi: no two controls or texts overlap | observed: none
+ok   import-catalog-cancelled 360px vi: <html lang> is the page language | observed: vi
+ok   import-catalog: no request other than a preview was sent (nothing confirmed, nothing saved) | observed: POST /api/admin/catalog/imports/preview 400; POST /api/admin/catalog/imports/preview 200; POST /api/admin/catalog/imports/preview 200
+2026-11-28T15:50:57.282Z === b2-a3@example.com · 360 px · en ===
+ok   import-catalog-start 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-start 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-start 360px en: no text clipped by its box | observed: none
+ok   import-catalog-start 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-start 360px en: <html lang> is the page language | observed: en
+ok   import-catalog: A3 (catalog maintainer only) is offered the catalog file type only | observed: 1 file type(s)
+ok   import-catalog: Preview is disabled until a file is chosen
+ok   import-catalog-not-utf8 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-not-utf8 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-not-utf8 360px en: no text clipped by its box | observed: none
+ok   import-catalog-not-utf8 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-not-utf8 360px en: <html lang> is the page language | observed: en
+ok   import-catalog-not-utf8 360px en: an error message is shown | observed: 1 message(s)
+ok   import-catalog-not-utf8 360px en: message is in the page's language (en) | observed: "This file is not UTF-8 text. Save it again as “CSV UTF-8”, then choose it again. Nothing was sent."
+ok   import-catalog-too-many 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-too-many 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-many 360px en: no text clipped by its box | observed: none
+ok   import-catalog-too-many 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-too-many 360px en: <html lang> is the page language | observed: en
+ok   import-catalog-too-many 360px en: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-many 360px en: message is in the page's language (en) | observed: "The file has 1001 records, over 1,000. Split it into smaller files. Nothing was sent."
+ok   import-catalog-too-big 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-too-big 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-too-big 360px en: no text clipped by its box | observed: none
+ok   import-catalog-too-big 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-too-big 360px en: <html lang> is the page language | observed: en
+ok   import-catalog-too-big 360px en: an error message is shown | observed: 1 message(s)
+ok   import-catalog-too-big 360px en: message is in the page's language (en) | observed: "The file is 1.1 MiB, over 1 MiB. Split it into smaller files. Nothing was sent."
+ok   import-catalog: a file with the wrong header is refused by the preview (400) | observed: 400
+ok   import-catalog-wrong-header 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-wrong-header 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-wrong-header 360px en: no text clipped by its box | observed: none
+ok   import-catalog-wrong-header 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-wrong-header 360px en: <html lang> is the page language | observed: en
+ok   import-catalog-wrong-header 360px en: an error message is shown | observed: 2 message(s)
+ok   import-catalog-wrong-header 360px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColum" | server text marked lang="en": the header must be exactly: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods
+ok   import-catalog-wrong-header 360px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:"
+ok   import-catalog: a file with bad rows is previewed or refused by the server | observed: 200
+ok   import-catalog-bad-rows 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-bad-rows 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-bad-rows 360px en: no text clipped by its box | observed: none
+ok   import-catalog-bad-rows 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-bad-rows 360px en: <html lang> is the page language | observed: en
+ok   import-catalog-bad-rows 360px en: an error message is shown | observed: 2 message(s)
+ok   import-catalog-bad-rows 360px en: message is in the page's language (en) | observed: "The file has 4 errors. Nothing was saved: correct the file, then choose it again.The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColumnErrorRe" | server text marked lang="en": "bad code!" is not a course code (letters A-Z and digits, 2 to 20) ; should not be empty ; must not be less than 1 ; must not be less than 0; must be an integer
+ok   import-catalog-bad-rows 360px en: message is in the page's language (en) | observed: "The file has 4 errors. Nothing was saved: correct the file, then choose it again."
+ok   import-catalog: a good file is previewed (200) | observed: 200
+ok   import-catalog-preview 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-preview 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-preview 360px en: no text clipped by its box | observed: none
+ok   import-catalog-preview 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-preview 360px en: <html lang> is the page language | observed: en
+ok   import-catalog-cancelled 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-catalog-cancelled 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-catalog-cancelled 360px en: no text clipped by its box | observed: none
+ok   import-catalog-cancelled 360px en: no two controls or texts overlap | observed: none
+ok   import-catalog-cancelled 360px en: <html lang> is the page language | observed: en
+ok   import-catalog: no request other than a preview was sent (nothing confirmed, nothing saved) | observed: POST /api/admin/catalog/imports/preview 400; POST /api/admin/catalog/imports/preview 200; POST /api/admin/catalog/imports/preview 200
+ok   b2-a3@example.com: no console error on any page | observed: none
+  UI sign-in b2-a1@example.com → 200
+2026-11-28T15:51:25.349Z signed in as b2-a1@example.com; session token read: yes (not printed)
+2026-11-28T15:51:25.349Z === b2-a1@example.com · 1280 px · vi ===
+ok   import-links-start 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-start 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-start 1280px vi: no text clipped by its box | observed: none
+ok   import-links-start 1280px vi: no two controls or texts overlap | observed: none
+ok   import-links-start 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:51:29.153Z   screenshot a-adm-scr-import-links-start-1280-vi.png
+ok   import-links-start 1280px vi: Tab reaches every control of main#main (10 controls) | observed: 10 of 10 reached
+ok   import-links-start 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 10 stops
+ok   import-links-start 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-links-start 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-links-start 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:51:40.539Z   import-links-start 1280px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-group_links] group_links  →  button [data-test=import-program] Chương trình  →  button [data-test=import-cohort] Khóa  →  input #import-header [data-test=import-header] requirement_group_name,course_code  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file]
+ok   import-links: A1 (program administrator) is offered the group-links file type
+ok   import-links: a file with an unknown group and an unknown course gets row errors (200 or 400) | observed: 200
+ok   import-links-bad-rows 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-bad-rows 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-bad-rows 1280px vi: no text clipped by its box | observed: none
+ok   import-links-bad-rows 1280px vi: no two controls or texts overlap | observed: none
+ok   import-links-bad-rows 1280px vi: <html lang> is the page language | observed: vi
+ok   import-links-bad-rows 1280px vi: an error message is shown | observed: 2 message(s)
+ok   import-links-bad-rows 1280px vi: message is in the page's language (vi) | observed: "Tệp có 2 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 2requirement_group_nameno requir" | server text marked lang="en": no requirement group of this cohort has this name; a file does not create groups ; No catalog course has the code ZZNOPE9; a catalog maintainer adds it first
+ok   import-links-bad-rows 1280px vi: message is in the page's language (vi) | observed: "Tệp có 2 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại."
+2026-11-28T15:51:42.267Z   screenshot a-adm-scr-import-links-bad-rows-1280-vi.png
+ok   import-links-bad-rows 1280px vi: Tab reaches every control of main#main (12 controls) | observed: 12 of 12 reached
+ok   import-links-bad-rows 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 12 stops
+ok   import-links-bad-rows 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-links-bad-rows 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-links-bad-rows 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:51:54.391Z   import-links-bad-rows 1280px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-group_links] group_links  →  button [data-test=import-program] Chương trình  →  button [data-test=import-cohort] Khóa  →  input #import-header [data-test=import-header] requirement_group_name,course_code  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\bad-links.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-links: a file with the wrong header is refused (400) | observed: 400
+ok   import-links-wrong-header 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-wrong-header 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-wrong-header 1280px vi: no text clipped by its box | observed: none
+ok   import-links-wrong-header 1280px vi: no two controls or texts overlap | observed: none
+ok   import-links-wrong-header 1280px vi: <html lang> is the page language | observed: vi
+ok   import-links-wrong-header 1280px vi: an error message is shown | observed: 2 message(s)
+ok   import-links-wrong-header 1280px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 1Cả bản gh" | server text marked lang="en": the header must be exactly: requirement_group_name,course_code
+ok   import-links-wrong-header 1280px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:"
+2026-11-28T15:51:56.119Z   screenshot a-adm-scr-import-links-wrong-header-1280-vi.png
+ok   import-links: a link that already exists is previewed (200) | observed: 200
+ok   import-links-preview 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-preview 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-preview 1280px vi: no text clipped by its box | observed: none
+ok   import-links-preview 1280px vi: no two controls or texts overlap | observed: none
+ok   import-links-preview 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:51:59.345Z   screenshot a-adm-scr-import-links-preview-1280-vi.png
+ok   import-links-preview 1280px vi: Tab reaches every control of main#main (12 controls) | observed: 12 of 12 reached
+ok   import-links-preview 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 12 stops
+ok   import-links-preview 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   import-links-preview 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   import-links-preview 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:52:11.484Z   import-links-preview 1280px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-group_links] group_links  →  button [data-test=import-program] Chương trình  →  button [data-test=import-cohort] Khóa  →  input #import-header [data-test=import-header] requirement_group_name,course_code  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\same.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-links: no request other than a preview was sent | observed: previews only
+2026-11-28T15:52:12.213Z === b2-a1@example.com · 1280 px · en ===
+ok   import-links-start 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-start 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-start 1280px en: no text clipped by its box | observed: none
+ok   import-links-start 1280px en: no two controls or texts overlap | observed: none
+ok   import-links-start 1280px en: <html lang> is the page language | observed: en
+ok   import-links: A1 (program administrator) is offered the group-links file type
+ok   import-links: a file with an unknown group and an unknown course gets row errors (200 or 400) | observed: 200
+ok   import-links-bad-rows 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-bad-rows 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-bad-rows 1280px en: no text clipped by its box | observed: none
+ok   import-links-bad-rows 1280px en: no two controls or texts overlap | observed: none
+ok   import-links-bad-rows 1280px en: <html lang> is the page language | observed: en
+ok   import-links-bad-rows 1280px en: an error message is shown | observed: 2 message(s)
+ok   import-links-bad-rows 1280px en: message is in the page's language (en) | observed: "The file has 2 errors. Nothing was saved: correct the file, then choose it again.The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColumnErrorRe" | server text marked lang="en": no requirement group of this cohort has this name; a file does not create groups ; No catalog course has the code ZZNOPE9; a catalog maintainer adds it first
+ok   import-links-bad-rows 1280px en: message is in the page's language (en) | observed: "The file has 2 errors. Nothing was saved: correct the file, then choose it again."
+ok   import-links: a file with the wrong header is refused (400) | observed: 400
+ok   import-links-wrong-header 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-wrong-header 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-wrong-header 1280px en: no text clipped by its box | observed: none
+ok   import-links-wrong-header 1280px en: no two controls or texts overlap | observed: none
+ok   import-links-wrong-header 1280px en: <html lang> is the page language | observed: en
+ok   import-links-wrong-header 1280px en: an error message is shown | observed: 2 message(s)
+ok   import-links-wrong-header 1280px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColum" | server text marked lang="en": the header must be exactly: requirement_group_name,course_code
+ok   import-links-wrong-header 1280px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:"
+ok   import-links: a link that already exists is previewed (200) | observed: 200
+ok   import-links-preview 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   import-links-preview 1280px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-preview 1280px en: no text clipped by its box | observed: none
+ok   import-links-preview 1280px en: no two controls or texts overlap | observed: none
+ok   import-links-preview 1280px en: <html lang> is the page language | observed: en
+ok   import-links: no request other than a preview was sent | observed: previews only
+2026-11-28T15:52:27.847Z === b2-a1@example.com · 360 px · vi ===
+ok   import-links-start 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-start 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-start 360px vi: no text clipped by its box | observed: none
+ok   import-links-start 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:52:31.509Z   note import-links-start 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-start 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:52:31.578Z   screenshot a-adm-scr-import-links-start-360-vi.png
+2026-11-28T15:52:37.519Z   screenshot a-adm-scr-import-links-start-360px-vi-focus-covered.png (focus on button [data-test=import-cohort] Khóa, covered by a.g-elec (position static))
+ok   import-links-start 360px vi: Tab reaches every control of main#main (10 controls) | observed: 10 of 10 reached
+ok   import-links-start 360px vi: Tab order follows the page (document order, never back up the page) | observed: 10 stops
+ok   import-links-start 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-links-start 360px vi: every focused control is on screen and not covered | observed: button [data-test=import-cohort] Khóa (covered by a.g-elec (position static))
+ok   import-links-start 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:52:41.184Z   import-links-start 360px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-group_links] group_links  →  button [data-test=import-program] Chương trình  →  button [data-test=import-cohort] Khóa  →  input #import-header [data-test=import-header] requirement_group_name,course_code  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file]
+ok   import-links: A1 (program administrator) is offered the group-links file type
+ok   import-links: a file with an unknown group and an unknown course gets row errors (200 or 400) | observed: 200
+ok   import-links-bad-rows 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-bad-rows 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-bad-rows 360px vi: no text clipped by its box | observed: none
+ok   import-links-bad-rows 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:52:42.821Z   note import-links-bad-rows 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-bad-rows 360px vi: <html lang> is the page language | observed: vi
+ok   import-links-bad-rows 360px vi: an error message is shown | observed: 2 message(s)
+ok   import-links-bad-rows 360px vi: message is in the page's language (vi) | observed: "Tệp có 2 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 2requirement_group_nameno requir" | server text marked lang="en": no requirement group of this cohort has this name; a file does not create groups ; No catalog course has the code ZZNOPE9; a catalog maintainer adds it first
+ok   import-links-bad-rows 360px vi: message is in the page's language (vi) | observed: "Tệp có 2 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại."
+2026-11-28T15:52:42.887Z   screenshot a-adm-scr-import-links-bad-rows-360-vi.png
+2026-11-28T15:52:48.836Z   screenshot a-adm-scr-import-links-bad-rows-360px-vi-focus-covered.png (focus on button [data-test=import-cohort] Khóa, covered by a.g-elec (position static))
+ok   import-links-bad-rows 360px vi: Tab reaches every control of main#main (12 controls) | observed: 12 of 12 reached
+ok   import-links-bad-rows 360px vi: Tab order follows the page (document order, never back up the page) | observed: 12 stops
+ok   import-links-bad-rows 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-links-bad-rows 360px vi: every focused control is on screen and not covered | observed: button [data-test=import-cohort] Khóa (covered by a.g-elec (position static))
+ok   import-links-bad-rows 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:52:53.250Z   import-links-bad-rows 360px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-group_links] group_links  →  button [data-test=import-program] Chương trình  →  button [data-test=import-cohort] Khóa  →  input #import-header [data-test=import-header] requirement_group_name,course_code  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\bad-links.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-links: a file with the wrong header is refused (400) | observed: 400
+ok   import-links-wrong-header 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-wrong-header 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-wrong-header 360px vi: no text clipped by its box | observed: none
+ok   import-links-wrong-header 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:52:54.888Z   note import-links-wrong-header 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-wrong-header 360px vi: <html lang> is the page language | observed: vi
+ok   import-links-wrong-header 360px vi: an error message is shown | observed: 2 message(s)
+ok   import-links-wrong-header 360px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.Bản ghiCộtLỗiBản ghi 1Cả bản gh" | server text marked lang="en": the header must be exactly: requirement_group_name,course_code
+ok   import-links-wrong-header 360px vi: message is in the page's language (vi) | observed: "Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:"
+2026-11-28T15:52:54.957Z   screenshot a-adm-scr-import-links-wrong-header-360-vi.png
+ok   import-links: a link that already exists is previewed (200) | observed: 200
+ok   import-links-preview 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-preview 360px vi: nothing drawn past the left or right edge | observed: none
+ok   import-links-preview 360px vi: no text clipped by its box | observed: none
+ok   import-links-preview 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:52:58.105Z   note import-links-preview 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-preview 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:52:58.168Z   screenshot a-adm-scr-import-links-preview-360-vi.png
+2026-11-28T15:53:04.104Z   screenshot a-adm-scr-import-links-preview-360px-vi-focus-covered.png (focus on button [data-test=import-cohort] Khóa, covered by a.g-elec (position static))
+ok   import-links-preview 360px vi: Tab reaches every control of main#main (12 controls) | observed: 12 of 12 reached
+ok   import-links-preview 360px vi: Tab order follows the page (document order, never back up the page) | observed: 12 stops
+ok   import-links-preview 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL import-links-preview 360px vi: every focused control is on screen and not covered | observed: button [data-test=import-cohort] Khóa (covered by a.g-elec (position static))
+ok   import-links-preview 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:53:08.500Z   import-links-preview 360px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  input [data-test=import-type-group_links] group_links  →  button [data-test=import-program] Chương trình  →  button [data-test=import-cohort] Khóa  →  input #import-header [data-test=import-header] requirement_group_name,course_code  →  button [data-test=import-copy-header] Chép tiêu đề  →  a [data-test=import-template] Tải tệp mẫu  →  input #import-file [data-test=import-file] C:\fakepath\same.csv  →  button [data-test=import-preview] Xem trước  →  button [data-test=import-cancel] Hủy
+ok   import-links: no request other than a preview was sent | observed: previews only
+2026-11-28T15:53:09.231Z === b2-a1@example.com · 360 px · en ===
+ok   import-links-start 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-start 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-start 360px en: no text clipped by its box | observed: none
+ok   import-links-start 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:53:12.885Z   note import-links-start 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-start 360px en: <html lang> is the page language | observed: en
+ok   import-links: A1 (program administrator) is offered the group-links file type
+ok   import-links: a file with an unknown group and an unknown course gets row errors (200 or 400) | observed: 200
+ok   import-links-bad-rows 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-bad-rows 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-bad-rows 360px en: no text clipped by its box | observed: none
+ok   import-links-bad-rows 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:53:16.105Z   note import-links-bad-rows 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-bad-rows 360px en: <html lang> is the page language | observed: en
+ok   import-links-bad-rows 360px en: an error message is shown | observed: 2 message(s)
+ok   import-links-bad-rows 360px en: message is in the page's language (en) | observed: "The file has 2 errors. Nothing was saved: correct the file, then choose it again.The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColumnErrorRe" | server text marked lang="en": no requirement group of this cohort has this name; a file does not create groups ; No catalog course has the code ZZNOPE9; a catalog maintainer adds it first
+ok   import-links-bad-rows 360px en: message is in the page's language (en) | observed: "The file has 2 errors. Nothing was saved: correct the file, then choose it again."
+ok   import-links: a file with the wrong header is refused (400) | observed: 400
+ok   import-links-wrong-header 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-wrong-header 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-wrong-header 360px en: no text clipped by its box | observed: none
+ok   import-links-wrong-header 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:53:19.320Z   note import-links-wrong-header 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-wrong-header 360px en: <html lang> is the page language | observed: en
+ok   import-links-wrong-header 360px en: an error message is shown | observed: 2 message(s)
+ok   import-links-wrong-header 360px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.RecordColum" | server text marked lang="en": the header must be exactly: requirement_group_name,course_code
+ok   import-links-wrong-header 360px en: message is in the page's language (en) | observed: "The server could not read this file. Nothing was saved. Correct the file at these places:"
+ok   import-links: a link that already exists is previewed (200) | observed: 200
+ok   import-links-preview 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   import-links-preview 360px en: nothing drawn past the left or right edge | observed: none
+ok   import-links-preview 360px en: no text clipped by its box | observed: none
+ok   import-links-preview 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:53:22.537Z   note import-links-preview 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   import-links-preview 360px en: <html lang> is the page language | observed: en
+ok   import-links: no request other than a preview was sent | observed: previews only
+ok   b2-a1@example.com: no console error on any page | observed: none
+  UI sign-in b2-a1@example.com → 200
+2026-11-28T15:53:27.700Z signed in as b2-a1@example.com; session token read: yes (not printed)
+2026-11-28T15:53:27.700Z === b2-a1@example.com · 1280 px · vi ===
+ok   calendar-list 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-list 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-list 1280px vi: no text clipped by its box | observed: none
+ok   calendar-list 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-list 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:53:31.906Z   screenshot a-adm-scr-calendar-list-1280-vi.png
+ok   calendar-list 1280px vi: Tab reaches every control of main#main (5 controls) | observed: 5 of 5 reached
+ok   calendar-list 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 5 stops
+ok   calendar-list 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-list 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-list 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:53:41.464Z   calendar-list 1280px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  button [data-test=admin-program] Chương trình  →  button #add-event [data-test=add-event] Thêm mốc lịch
+ok   calendar-new-dialog 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-new-dialog 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-new-dialog 1280px vi: no text clipped by its box | observed: none
+ok   calendar-new-dialog 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-new-dialog 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:53:42.484Z   screenshot a-adm-scr-calendar-new-dialog-1280-vi.png
+ok   calendar-new-dialog 1280px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-new-dialog 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-new-dialog 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-new-dialog 1280px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-new-dialog 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-new-dialog 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:53:50.573Z   calendar-new-dialog 1280px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title]  →  input #calendar-titleEn [data-test=event-titleEn]  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear]  →  input #calendar-startsOn [data-test=event-startsOn] (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl]  →  textarea #calendar-notes [data-test=event-notes-input]  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar: saving an empty form is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-empty-form 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-empty-form 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-empty-form 1280px vi: no text clipped by its box | observed: none
+ok   calendar-empty-form 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-empty-form 1280px vi: <html lang> is the page language | observed: vi
+ok   calendar-empty-form 1280px vi: an error message is shown | observed: 5 message(s)
+ok   calendar-empty-form 1280px vi: message is in the page's language (vi) | observed: "title should not be empty" | whole message marked lang="en"
+ok   calendar-empty-form 1280px vi: message is in the page's language (vi) | observed: "kind must be one of the following values: term_start, term_end, registration, add_drop, exam_period, holiday, other" | whole message marked lang="en"
+ok   calendar-empty-form 1280px vi: message is in the page's language (vi) | observed: "academicYear must not be greater than 2100academicYear must not be less than 2000academicYear must be an integer number" | whole message marked lang="en"
+ok   calendar-empty-form 1280px vi: message is in the page's language (vi) | observed: "startsOn must be a date written YYYY-MM-DD" | whole message marked lang="en"
+ok   calendar-empty-form 1280px vi: message is in the page's language (vi) | observed: "Máy chủ từ chối giá trị đã nhập. Chưa lưu gì."
+2026-11-28T15:53:51.954Z   screenshot a-adm-scr-calendar-empty-form-1280-vi.png
+ok   calendar-empty-form 1280px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-empty-form 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-empty-form 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-empty-form 1280px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-empty-form 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-empty-form 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:54:00.047Z   calendar-empty-form 1280px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title]  →  input #calendar-titleEn [data-test=event-titleEn]  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear]  →  input #calendar-startsOn [data-test=event-startsOn] (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl]  →  textarea #calendar-notes [data-test=event-notes-input]  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar: an end date before the start date is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-end-before-start 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-end-before-start 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-end-before-start 1280px vi: no text clipped by its box | observed: none
+ok   calendar-end-before-start 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-end-before-start 1280px vi: <html lang> is the page language | observed: vi
+ok   calendar-end-before-start 1280px vi: an error message is shown | observed: 2 message(s)
+ok   calendar-end-before-start 1280px vi: message is in the page's language (vi) | observed: "endsOn: 2026-12-01 is before startsOn 2026-12-10" | whole message marked lang="en"
+ok   calendar-end-before-start 1280px vi: message is in the page's language (vi) | observed: "Máy chủ từ chối giá trị đã nhập. Chưa lưu gì."
+2026-11-28T15:54:02.472Z   screenshot a-adm-scr-calendar-end-before-start-1280-vi.png
+ok   calendar: the event list is unchanged after the run | observed: 0 before, 0 after
+ok   calendar: every write sent was refused with 400 | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400; POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+2026-11-28T15:54:04.844Z === b2-a1@example.com · 1280 px · en ===
+ok   calendar-list 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-list 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-list 1280px en: no text clipped by its box | observed: none
+ok   calendar-list 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-list 1280px en: <html lang> is the page language | observed: en
+ok   calendar-new-dialog 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-new-dialog 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-new-dialog 1280px en: no text clipped by its box | observed: none
+ok   calendar-new-dialog 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-new-dialog 1280px en: <html lang> is the page language | observed: en
+ok   calendar: saving an empty form is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-empty-form 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-empty-form 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-empty-form 1280px en: no text clipped by its box | observed: none
+ok   calendar-empty-form 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-empty-form 1280px en: <html lang> is the page language | observed: en
+ok   calendar-empty-form 1280px en: an error message is shown | observed: 5 message(s)
+ok   calendar-empty-form 1280px en: message is in the page's language (en) | observed: "title should not be empty" | whole message marked lang="en"
+ok   calendar-empty-form 1280px en: message is in the page's language (en) | observed: "kind must be one of the following values: term_start, term_end, registration, add_drop, exam_period, holiday, other" | whole message marked lang="en"
+ok   calendar-empty-form 1280px en: message is in the page's language (en) | observed: "academicYear must not be greater than 2100academicYear must not be less than 2000academicYear must be an integer number" | whole message marked lang="en"
+ok   calendar-empty-form 1280px en: message is in the page's language (en) | observed: "startsOn must be a date written YYYY-MM-DD" | whole message marked lang="en"
+ok   calendar-empty-form 1280px en: message is in the page's language (en) | observed: "The server refused the values entered. Nothing was saved."
+ok   calendar: an end date before the start date is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-end-before-start 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   calendar-end-before-start 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-end-before-start 1280px en: no text clipped by its box | observed: none
+ok   calendar-end-before-start 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-end-before-start 1280px en: <html lang> is the page language | observed: en
+ok   calendar-end-before-start 1280px en: an error message is shown | observed: 2 message(s)
+ok   calendar-end-before-start 1280px en: message is in the page's language (en) | observed: "endsOn: 2026-12-01 is before startsOn 2026-12-10" | whole message marked lang="en"
+ok   calendar-end-before-start 1280px en: message is in the page's language (en) | observed: "The server refused the values entered. Nothing was saved."
+ok   calendar: the event list is unchanged after the run | observed: 0 before, 0 after
+ok   calendar: every write sent was refused with 400 | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400; POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+2026-11-28T15:54:20.651Z === b2-a1@example.com · 360 px · vi ===
+ok   calendar-list 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-list 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-list 360px vi: no text clipped by its box | observed: none
+ok   calendar-list 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:54:24.800Z   note calendar-list 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-list 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:54:24.853Z   screenshot a-adm-scr-calendar-list-360-vi.png
+ok   calendar-list 360px vi: Tab reaches every control of main#main (5 controls) | observed: 5 of 5 reached
+ok   calendar-list 360px vi: Tab order follows the page (document order, never back up the page) | observed: 5 stops
+ok   calendar-list 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-list 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-list 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:54:32.594Z   calendar-list 360px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  button [data-test=admin-program] Chương trình  →  button #add-event [data-test=add-event] Thêm mốc lịch
+ok   calendar-new-dialog 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-new-dialog 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-new-dialog 360px vi: no text clipped by its box | observed: none
+ok   calendar-new-dialog 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:54:33.527Z   note calendar-new-dialog 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-new-dialog 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:54:33.550Z   screenshot a-adm-scr-calendar-new-dialog-360-vi.png
+ok   calendar-new-dialog 360px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-new-dialog 360px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-new-dialog 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-new-dialog 360px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-new-dialog 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-new-dialog 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:54:41.641Z   calendar-new-dialog 360px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title]  →  input #calendar-titleEn [data-test=event-titleEn]  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear]  →  input #calendar-startsOn [data-test=event-startsOn] (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl]  →  textarea #calendar-notes [data-test=event-notes-input]  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar: saving an empty form is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-empty-form 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-empty-form 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-empty-form 360px vi: no text clipped by its box | observed: none
+ok   calendar-empty-form 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:54:42.972Z   note calendar-empty-form 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-empty-form 360px vi: <html lang> is the page language | observed: vi
+ok   calendar-empty-form 360px vi: an error message is shown | observed: 5 message(s)
+ok   calendar-empty-form 360px vi: message is in the page's language (vi) | observed: "title should not be empty" | whole message marked lang="en"
+ok   calendar-empty-form 360px vi: message is in the page's language (vi) | observed: "kind must be one of the following values: term_start, term_end, registration, add_drop, exam_period, holiday, other" | whole message marked lang="en"
+ok   calendar-empty-form 360px vi: message is in the page's language (vi) | observed: "academicYear must not be greater than 2100academicYear must not be less than 2000academicYear must be an integer number" | whole message marked lang="en"
+ok   calendar-empty-form 360px vi: message is in the page's language (vi) | observed: "startsOn must be a date written YYYY-MM-DD" | whole message marked lang="en"
+ok   calendar-empty-form 360px vi: message is in the page's language (vi) | observed: "Máy chủ từ chối giá trị đã nhập. Chưa lưu gì."
+2026-11-28T15:54:43.001Z   screenshot a-adm-scr-calendar-empty-form-360-vi.png
+ok   calendar-empty-form 360px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-empty-form 360px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-empty-form 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-empty-form 360px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-empty-form 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-empty-form 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:54:51.091Z   calendar-empty-form 360px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title]  →  input #calendar-titleEn [data-test=event-titleEn]  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear]  →  input #calendar-startsOn [data-test=event-startsOn] (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl]  →  textarea #calendar-notes [data-test=event-notes-input]  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar: an end date before the start date is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-end-before-start 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-end-before-start 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-end-before-start 360px vi: no text clipped by its box | observed: none
+ok   calendar-end-before-start 360px vi: no two controls or texts overlap | observed: none
+2026-11-28T15:54:53.456Z   note calendar-end-before-start 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-end-before-start 360px vi: <html lang> is the page language | observed: vi
+ok   calendar-end-before-start 360px vi: an error message is shown | observed: 2 message(s)
+ok   calendar-end-before-start 360px vi: message is in the page's language (vi) | observed: "endsOn: 2026-12-01 is before startsOn 2026-12-10" | whole message marked lang="en"
+ok   calendar-end-before-start 360px vi: message is in the page's language (vi) | observed: "Máy chủ từ chối giá trị đã nhập. Chưa lưu gì."
+2026-11-28T15:54:53.485Z   screenshot a-adm-scr-calendar-end-before-start-360-vi.png
+ok   calendar: the event list is unchanged after the run | observed: 0 before, 0 after
+ok   calendar: every write sent was refused with 400 | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400; POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+2026-11-28T15:54:55.860Z === b2-a1@example.com · 360 px · en ===
+ok   calendar-list 360px en: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   calendar-list 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-list 360px en: no text clipped by its box | observed: none
+ok   calendar-list 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:55:00.051Z   note calendar-list 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-list 360px en: <html lang> is the page language | observed: en
+ok   calendar-new-dialog 360px en: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   calendar-new-dialog 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-new-dialog 360px en: no text clipped by its box | observed: none
+ok   calendar-new-dialog 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:55:02.525Z   note calendar-new-dialog 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-new-dialog 360px en: <html lang> is the page language | observed: en
+ok   calendar: saving an empty form is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-empty-form 360px en: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   calendar-empty-form 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-empty-form 360px en: no text clipped by its box | observed: none
+ok   calendar-empty-form 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:55:05.395Z   note calendar-empty-form 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-empty-form 360px en: <html lang> is the page language | observed: en
+ok   calendar-empty-form 360px en: an error message is shown | observed: 5 message(s)
+ok   calendar-empty-form 360px en: message is in the page's language (en) | observed: "title should not be empty" | whole message marked lang="en"
+ok   calendar-empty-form 360px en: message is in the page's language (en) | observed: "kind must be one of the following values: term_start, term_end, registration, add_drop, exam_period, holiday, other" | whole message marked lang="en"
+ok   calendar-empty-form 360px en: message is in the page's language (en) | observed: "academicYear must not be greater than 2100academicYear must not be less than 2000academicYear must be an integer number" | whole message marked lang="en"
+ok   calendar-empty-form 360px en: message is in the page's language (en) | observed: "startsOn must be a date written YYYY-MM-DD" | whole message marked lang="en"
+ok   calendar-empty-form 360px en: message is in the page's language (en) | observed: "The server refused the values entered. Nothing was saved."
+ok   calendar: an end date before the start date is refused (400), nothing saved | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   calendar-end-before-start 360px en: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   calendar-end-before-start 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-end-before-start 360px en: no text clipped by its box | observed: none
+ok   calendar-end-before-start 360px en: no two controls or texts overlap | observed: none
+2026-11-28T15:55:09.288Z   note calendar-end-before-start 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-end-before-start 360px en: <html lang> is the page language | observed: en
+ok   calendar-end-before-start 360px en: an error message is shown | observed: 2 message(s)
+ok   calendar-end-before-start 360px en: message is in the page's language (en) | observed: "endsOn: 2026-12-01 is before startsOn 2026-12-10" | whole message marked lang="en"
+ok   calendar-end-before-start 360px en: message is in the page's language (en) | observed: "The server refused the values entered. Nothing was saved."
+ok   calendar: the event list is unchanged after the run | observed: 0 before, 0 after
+ok   calendar: every write sent was refused with 400 | observed: POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400; POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400
+ok   b2-a1@example.com: no console error on any page | observed: none
+  UI sign-in b2-a1@example.com → 200
+2026-11-28T15:55:14.736Z signed in as b2-a1@example.com; session token read: yes (not printed)
+2026-11-28T15:55:14.737Z === b2-a1@example.com · 1280 px · vi ===
+ok   calendar-mock: the page shows the 4 synthetic events (the GET answer is mocked in the browser; nothing is on staging)
+ok   calendar-mock-list 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-mock-list 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-mock-list 1280px vi: no text clipped by its box | observed: none
+ok   calendar-mock-list 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-mock-list 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:55:18.461Z   screenshot a-adm-scr-calendar-mock-list-1280-vi.png
+ok   calendar-mock-list 1280px vi: Tab reaches every control of main#main (14 controls) | observed: 14 of 14 reached
+FAIL calendar-mock-list 1280px vi: Tab order follows the page (document order, never back up the page) | observed: order broken: moved up at: button [data-test=event-edit] Sửa mốc lịch Đăng ký học phần học kỳ
+ok   calendar-mock-list 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-mock-list 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-mock-list 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:55:31.313Z   calendar-mock-list 1280px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  button [data-test=admin-program] Chương trình  →  button #add-event [data-test=add-event] Thêm mốc lịch  →  a [data-test=event-source] Thông báo của trường (mở ở tab mới)  →  button [data-test=event-edit] Sửa mốc lịch Đăng ký học phần học kỳ  →  button [data-test=event-delete] Xóa mốc lịch Đăng ký học phần học kỳ  →  button [data-test=event-edit] Sửa mốc lịch Tết Dương lịch  →  button [data-test=event-delete] Xóa mốc lịch Tết Dương lịch  →  button [data-test=event-edit] Sửa mốc lịch Thi cuối kỳ học kỳ 2  →  button [data-test=event-delete] Xóa mốc lịch Thi cuối kỳ học kỳ 2  →  button [data-test=event-edit] Sửa mốc lịch Averyveryveryverylongti  →  button [data-test=event-delete] Xóa mốc lịch Averyveryveryverylongti
+ok   calendar-edit-dialog 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-edit-dialog 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-edit-dialog 1280px vi: no text clipped by its box | observed: none
+ok   calendar-edit-dialog 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-edit-dialog 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:55:32.369Z   screenshot a-adm-scr-calendar-edit-dialog-1280-vi.png
+ok   calendar-edit-dialog 1280px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-edit-dialog 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-edit-dialog 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-edit-dialog 1280px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-edit-dialog 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-edit-dialog 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:55:40.456Z   calendar-edit-dialog 1280px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title] Đăng ký học phần học kỳ 1 năm học 20  →  input #calendar-titleEn [data-test=event-titleEn] Course registration for term 1 of 20  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear] 2026  →  input #calendar-startsOn [data-test=event-startsOn] 2026-12-20 (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] 2026-12-27 (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl] https://example.com/thong-bao/dang-k  →  textarea #calendar-notes [data-test=event-notes-input] Ghi chú thử nghiệm, rất dài, để kiểm  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar-delete-dialog 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-delete-dialog 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-delete-dialog 1280px vi: no text clipped by its box | observed: none
+ok   calendar-delete-dialog 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-delete-dialog 1280px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:55:42.359Z   screenshot a-adm-scr-calendar-delete-dialog-1280-vi.png
+ok   calendar-delete-dialog 1280px vi: Tab reaches every control of [role=alertdialog], [role=dialog] (2 controls) | observed: 2 of 2 reached
+ok   calendar-delete-dialog 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 2 stops
+ok   calendar-delete-dialog 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-delete-dialog 1280px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-delete-dialog 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-delete-dialog 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:55:44.965Z   calendar-delete-dialog 1280px vi tab order ([role=alertdialog], [role=dialog]): button [data-test=confirm-no] Hủy  →  button [data-test=confirm-yes] Xóa
+ok   calendar-mock: no write was sent | observed: none
+2026-11-28T15:55:45.680Z === b2-a1@example.com · 1280 px · en ===
+ok   calendar-mock: the page shows the 4 synthetic events (the GET answer is mocked in the browser; nothing is on staging)
+ok   calendar-mock-list 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-mock-list 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-mock-list 1280px en: no text clipped by its box | observed: none
+ok   calendar-mock-list 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-mock-list 1280px en: <html lang> is the page language | observed: en
+ok   calendar-edit-dialog 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-edit-dialog 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-edit-dialog 1280px en: no text clipped by its box | observed: none
+ok   calendar-edit-dialog 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-edit-dialog 1280px en: <html lang> is the page language | observed: en
+ok   calendar-delete-dialog 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-delete-dialog 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-delete-dialog 1280px en: no text clipped by its box | observed: none
+ok   calendar-delete-dialog 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-delete-dialog 1280px en: <html lang> is the page language | observed: en
+ok   calendar-mock: no write was sent | observed: none
+2026-11-28T15:55:57.812Z === b2-a1@example.com · 360 px · vi ===
+ok   calendar-mock: the page shows the 4 synthetic events (the GET answer is mocked in the browser; nothing is on staging)
+ok   calendar-mock-list 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-mock-list 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-mock-list 360px vi: no text clipped by its box | observed: none
+FAIL calendar-mock-list 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK1 · 2026–2027  (25×16 px)
+2026-11-28T15:56:01.471Z   note calendar-mock-list 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-mock-list 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:56:01.531Z   screenshot a-adm-scr-calendar-mock-list-360-vi.png
+ok   calendar-mock-list 360px vi: Tab reaches every control of main#main (14 controls) | observed: 14 of 14 reached
+ok   calendar-mock-list 360px vi: Tab order follows the page (document order, never back up the page) | observed: 14 stops
+ok   calendar-mock-list 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-mock-list 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-mock-list 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:56:12.563Z   calendar-mock-list 360px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  button [data-test=admin-program] Chương trình  →  button #add-event [data-test=add-event] Thêm mốc lịch  →  a [data-test=event-source] Thông báo của trường (mở ở tab mới)  →  button [data-test=event-edit] Sửa mốc lịch Đăng ký học phần học kỳ  →  button [data-test=event-delete] Xóa mốc lịch Đăng ký học phần học kỳ  →  button [data-test=event-edit] Sửa mốc lịch Tết Dương lịch  →  button [data-test=event-delete] Xóa mốc lịch Tết Dương lịch  →  button [data-test=event-edit] Sửa mốc lịch Thi cuối kỳ học kỳ 2  →  button [data-test=event-delete] Xóa mốc lịch Thi cuối kỳ học kỳ 2  →  button [data-test=event-edit] Sửa mốc lịch Averyveryveryverylongti  →  button [data-test=event-delete] Xóa mốc lịch Averyveryveryverylongti
+ok   calendar-edit-dialog 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-edit-dialog 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-edit-dialog 360px vi: no text clipped by its box | observed: none
+FAIL calendar-edit-dialog 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK1 · 2026–2027  (25×16 px)
+2026-11-28T15:56:13.596Z   note calendar-edit-dialog 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-edit-dialog 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:56:13.618Z   screenshot a-adm-scr-calendar-edit-dialog-360-vi.png
+ok   calendar-edit-dialog 360px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-edit-dialog 360px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-edit-dialog 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-edit-dialog 360px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-edit-dialog 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-edit-dialog 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:56:21.709Z   calendar-edit-dialog 360px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title] Đăng ký học phần học kỳ 1 năm học 20  →  input #calendar-titleEn [data-test=event-titleEn] Course registration for term 1 of 20  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear] 2026  →  input #calendar-startsOn [data-test=event-startsOn] 2026-12-20 (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] 2026-12-27 (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl] https://example.com/thong-bao/dang-k  →  textarea #calendar-notes [data-test=event-notes-input] Ghi chú thử nghiệm, rất dài, để kiểm  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar-delete-dialog 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-delete-dialog 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-delete-dialog 360px vi: no text clipped by its box | observed: none
+FAIL calendar-delete-dialog 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK1 · 2026–2027  (25×16 px)
+2026-11-28T15:56:23.632Z   note calendar-delete-dialog 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-delete-dialog 360px vi: <html lang> is the page language | observed: vi
+2026-11-28T15:56:23.668Z   screenshot a-adm-scr-calendar-delete-dialog-360-vi.png
+ok   calendar-delete-dialog 360px vi: Tab reaches every control of [role=alertdialog], [role=dialog] (2 controls) | observed: 2 of 2 reached
+ok   calendar-delete-dialog 360px vi: Tab order follows the page (document order, never back up the page) | observed: 2 stops
+ok   calendar-delete-dialog 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-delete-dialog 360px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-delete-dialog 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-delete-dialog 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:56:26.274Z   calendar-delete-dialog 360px vi tab order ([role=alertdialog], [role=dialog]): button [data-test=confirm-no] Hủy  →  button [data-test=confirm-yes] Xóa
+ok   calendar-mock: no write was sent | observed: none
+2026-11-28T15:56:26.984Z === b2-a1@example.com · 360 px · en ===
+ok   calendar-mock: the page shows the 4 synthetic events (the GET answer is mocked in the browser; nothing is on staging)
+ok   calendar-mock-list 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-mock-list 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-mock-list 360px en: no text clipped by its box | observed: none
+FAIL calendar-mock-list 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 1 · 2026–2027  (35×16 px)
+2026-11-28T15:56:30.772Z   note calendar-mock-list 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-mock-list 360px en: <html lang> is the page language | observed: en
+ok   calendar-edit-dialog 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-edit-dialog 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-edit-dialog 360px en: no text clipped by its box | observed: none
+FAIL calendar-edit-dialog 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 1 · 2026–2027  (35×16 px)
+2026-11-28T15:56:33.339Z   note calendar-edit-dialog 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-edit-dialog 360px en: <html lang> is the page language | observed: en
+ok   calendar-delete-dialog 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-delete-dialog 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-delete-dialog 360px en: no text clipped by its box | observed: none
+FAIL calendar-delete-dialog 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 1 · 2026–2027  (35×16 px)
+2026-11-28T15:56:36.738Z   note calendar-delete-dialog 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-delete-dialog 360px en: <html lang> is the page language | observed: en
+ok   calendar-mock: no write was sent | observed: none
+ok   b2-a1@example.com: no console error on any page | observed: none
+  UI sign-in b2-a4@example.com → 200
+2026-11-28T15:56:42.117Z signed in as b2-a4@example.com; session token read: yes (not printed)
+2026-11-28T15:56:42.117Z === b2-a4@example.com · 1280 px · vi ===
+ok   a4-import 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   a4-import 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   a4-import 1280px vi: no text clipped by its box | observed: none
+ok   a4-import 1280px vi: no two controls or texts overlap | observed: none
+ok   a4-import 1280px vi: <html lang> is the page language | observed: vi
+ok   a4-import 1280px vi: message is in the page's language (vi) | observed: "Mục này cần quyền “Quản lý danh mục học phần” hoặc “Quản trị chương trình”. Tài khoản của bạn không có quyền đó."
+2026-11-28T15:56:45.756Z   screenshot a-adm-scr-a4-import-1280-vi.png
+ok   a4-import 1280px vi: Tab reaches every control of main#main (1 controls) | observed: 1 of 1 reached
+ok   a4-import 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 1 stops
+ok   a4-import 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   a4-import 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   a4-import 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:56:53.840Z   a4-import 1280px vi tab order (main#main): a [data-test=admin-tab-access] Phân quyền
+ok   a4-calendar 1280px vi: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   a4-calendar 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   a4-calendar 1280px vi: no text clipped by its box | observed: none
+ok   a4-calendar 1280px vi: no two controls or texts overlap | observed: none
+ok   a4-calendar 1280px vi: <html lang> is the page language | observed: vi
+ok   a4-calendar 1280px vi: message is in the page's language (vi) | observed: "Mục này cần quyền “Quản trị chương trình”. Tài khoản của bạn không có quyền đó."
+2026-11-28T15:56:55.890Z   screenshot a-adm-scr-a4-calendar-1280-vi.png
+ok   a4-calendar 1280px vi: Tab reaches every control of main#main (1 controls) | observed: 1 of 1 reached
+ok   a4-calendar 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 1 stops
+ok   a4-calendar 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   a4-calendar 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   a4-calendar 1280px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:57:03.975Z   a4-calendar 1280px vi tab order (main#main): a [data-test=admin-tab-access] Phân quyền
+2026-11-28T15:57:03.976Z === b2-a4@example.com · 1280 px · en ===
+ok   a4-import 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   a4-import 1280px en: nothing drawn past the left or right edge | observed: none
+ok   a4-import 1280px en: no text clipped by its box | observed: none
+ok   a4-import 1280px en: no two controls or texts overlap | observed: none
+ok   a4-import 1280px en: <html lang> is the page language | observed: en
+ok   a4-import 1280px en: message is in the page's language (en) | observed: "This section needs the “Catalog maintainer” or “Program administrator” permission. Your account does not hold it."
+ok   a4-calendar 1280px en: no sideways scroll (page 1280 px, window 1280 px) | observed: scrollWidth 1280, clientWidth 1280
+ok   a4-calendar 1280px en: nothing drawn past the left or right edge | observed: none
+ok   a4-calendar 1280px en: no text clipped by its box | observed: none
+ok   a4-calendar 1280px en: no two controls or texts overlap | observed: none
+ok   a4-calendar 1280px en: <html lang> is the page language | observed: en
+ok   a4-calendar 1280px en: message is in the page's language (en) | observed: "This section needs the “Program administrator” permission. Your account does not hold it."
+2026-11-28T15:57:12.312Z === b2-a4@example.com · 360 px · vi ===
+ok   a4-import 360px vi: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   a4-import 360px vi: nothing drawn past the left or right edge | observed: none
+ok   a4-import 360px vi: no text clipped by its box | observed: none
+ok   a4-import 360px vi: no two controls or texts overlap | observed: none
+ok   a4-import 360px vi: <html lang> is the page language | observed: vi
+ok   a4-import 360px vi: message is in the page's language (vi) | observed: "Mục này cần quyền “Quản lý danh mục học phần” hoặc “Quản trị chương trình”. Tài khoản của bạn không có quyền đó."
+2026-11-28T15:57:15.627Z   screenshot a-adm-scr-a4-import-360-vi.png
+ok   a4-import 360px vi: Tab reaches every control of main#main (1 controls) | observed: 1 of 1 reached
+ok   a4-import 360px vi: Tab order follows the page (document order, never back up the page) | observed: 1 stops
+ok   a4-import 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   a4-import 360px vi: every focused control is on screen and not covered | observed: ok
+ok   a4-import 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:57:21.891Z   a4-import 360px vi tab order (main#main): a [data-test=admin-tab-access] Phân quyền
+ok   a4-calendar 360px vi: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   a4-calendar 360px vi: nothing drawn past the left or right edge | observed: none
+ok   a4-calendar 360px vi: no text clipped by its box | observed: none
+ok   a4-calendar 360px vi: no two controls or texts overlap | observed: none
+ok   a4-calendar 360px vi: <html lang> is the page language | observed: vi
+ok   a4-calendar 360px vi: message is in the page's language (vi) | observed: "Mục này cần quyền “Quản trị chương trình”. Tài khoản của bạn không có quyền đó."
+2026-11-28T15:57:23.962Z   screenshot a-adm-scr-a4-calendar-360-vi.png
+ok   a4-calendar 360px vi: Tab reaches every control of main#main (1 controls) | observed: 1 of 1 reached
+ok   a4-calendar 360px vi: Tab order follows the page (document order, never back up the page) | observed: 1 stops
+ok   a4-calendar 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   a4-calendar 360px vi: every focused control is on screen and not covered | observed: ok
+ok   a4-calendar 360px vi: every focused control shows a focus ring | observed: ok
+2026-11-28T15:57:30.225Z   a4-calendar 360px vi tab order (main#main): a [data-test=admin-tab-access] Phân quyền
+2026-11-28T15:57:30.226Z === b2-a4@example.com · 360 px · en ===
+ok   a4-import 360px en: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   a4-import 360px en: nothing drawn past the left or right edge | observed: none
+ok   a4-import 360px en: no text clipped by its box | observed: none
+ok   a4-import 360px en: no two controls or texts overlap | observed: none
+ok   a4-import 360px en: <html lang> is the page language | observed: en
+ok   a4-import 360px en: message is in the page's language (en) | observed: "This section needs the “Catalog maintainer” or “Program administrator” permission. Your account does not hold it."
+ok   a4-calendar 360px en: no sideways scroll (page 360 px, window 360 px) | observed: scrollWidth 360, clientWidth 360
+ok   a4-calendar 360px en: nothing drawn past the left or right edge | observed: none
+ok   a4-calendar 360px en: no text clipped by its box | observed: none
+ok   a4-calendar 360px en: no two controls or texts overlap | observed: none
+ok   a4-calendar 360px en: <html lang> is the page language | observed: en
+ok   a4-calendar 360px en: message is in the page's language (en) | observed: "This section needs the “Program administrator” permission. Your account does not hold it."
+ok   b2-a4@example.com: no console error on any page | observed: none
+2026-11-28T15:57:38.751Z DONE with 15 failed check(s)
+exit 1
