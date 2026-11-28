@@ -121,6 +121,11 @@ describe('readReference', () => {
     ['1 saved plans place it', { kind: 'count', what: 'plans', count: 1 }],
     ['2 saved plans use it', { kind: 'group_plans', count: 2 }],
     ['saved plans use it', { kind: 'group_plans', count: null }],
+    ['2 overflow rules name it', { kind: 'group_overflows', count: 2 }],
+    ['overflow rules name it', { kind: 'group_overflows', count: null }],
+    ['1 combined-minimum rules name it', { kind: 'group_combined_minimums', count: 1 }],
+    ['combined-minimum rules name it', { kind: 'group_combined_minimums', count: null }],
+    ['counting_rule:ZZ101', { kind: 'counting_rule', course: 'ZZ101' }],
   ])('reads "%s"', (text, reference) => {
     expect(readReference(text)).toEqual(reference);
   });
@@ -140,6 +145,16 @@ describe('readReference', () => {
     expect(say('en', 'saved plans use it')).toBe('saved plans use this group');
     expect(say('vi', '3 saved plans use it')).toBe('3 lộ trình đã lưu đang dùng nhóm này');
     expect(say('vi', 'saved plans use it')).toBe('có lộ trình đã lưu đang dùng nhóm này');
+  });
+
+  it('words the rules that name a group and the counting rule of a course in both languages', () => {
+    const say = (lang: 'vi' | 'en', text: string) => ADMIN_MESSAGES[lang].reference(readReference(text));
+    expect(say('en', '2 overflow rules name it')).toBe('2 overflow rules name this group');
+    expect(say('en', 'combined-minimum rules name it')).toBe('combined-minimum rules name this group');
+    expect(say('en', 'counting_rule:ZZ101')).toBe('the course ZZ101 has its own GPA or credit-counting rule');
+    expect(say('vi', '1 overflow rules name it')).toBe('1 quy tắc chuyển tín chỉ vượt nhắc đến nhóm này');
+    expect(say('vi', '3 combined-minimum rules name it')).toBe('3 quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này');
+    expect(say('vi', 'counting_rule:ZZ101')).toBe('học phần ZZ101 có quy tắc tính điểm hoặc tín chỉ riêng');
   });
 
 });

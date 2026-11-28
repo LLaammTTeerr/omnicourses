@@ -137,6 +137,12 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
+        case 'group_overflows':
+          return r.count === null ? 'có quy tắc chuyển tín chỉ vượt nhắc đến nhóm này' : `${r.count} quy tắc chuyển tín chỉ vượt nhắc đến nhóm này`;
+        case 'group_combined_minimums':
+          return r.count === null ? 'có quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này' : `${r.count} quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này`;
+        case 'counting_rule':
+          return `học phần ${r.course} có quy tắc tính điểm hoặc tín chỉ riêng`;
         case 'other':
           return r.text;
       }
@@ -220,6 +226,12 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'saved plans use this group' : `${r.count} ${r.count === 1 ? 'saved plan uses' : 'saved plans use'} this group`;
+        case 'group_overflows':
+          return r.count === null ? 'overflow rules name this group' : `${r.count} overflow ${r.count === 1 ? 'rule names' : 'rules name'} this group`;
+        case 'group_combined_minimums':
+          return r.count === null ? 'combined-minimum rules name this group' : `${r.count} combined-minimum ${r.count === 1 ? 'rule names' : 'rules name'} this group`;
+        case 'counting_rule':
+          return `the course ${r.course} has its own GPA or credit-counting rule`;
         case 'other':
           return r.text;
       }
