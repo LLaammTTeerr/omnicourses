@@ -142,6 +142,28 @@ Checked on 28 Nov, after the last merge, with a trial merge of `main` into every
 - PR #77 (advisor harness): conflicts in 18 files, most of them older than this mission. A note on the PR lists the four things the stack changed that its rebase must carry (the module line in `features.ts`, the lock key in `ai-cost-guard.service.ts`, edges in `scripts/layers.mjs`, the `ai_usage` table of the drift check).
 - Sprite threads: one per PR, named `#N title`, all 24 marked done; the progress log is the thread "refactor: converge the codebase (stacked PRs), progress log", also marked done.
 
+## Round 2 (started 28 Nov 2026, late evening Vietnam time)
+
+Why: Lâm, in the session: "you can actually do the next round and stack on top instead of waiting for manual review of each teamate, we do not leave deadtime", and "when you need approval, ask the other session so it post question to teamte". Earlier the same day, in the thread "Questions for Lâm": "go with your recoommend".
+
+Rules of this round:
+- Only items that are grounded in an accepted ADR or in merged code, or that sit in this assistant's own area (backend, admin screens). Academic rules, security, privacy, schema and CI gates wait for Lâm's letter; ten lettered questions are in the thread "Questions for Lâm" (S1 to S4 with a recommendation, R1 to R6 without).
+- **Hold:** the other OmniCourse session asked for no merge to `main` until release v0.7.0 (#211) is out. Every pull request of this round stays a draft without auto-merge until that session says so.
+- Approval requests go through the other session (it posts to teammates on Discord); it forwards what teammates and Lâm say about this work.
+- Steer around: `deploy/server/omnicourse-deploy` (#267, the other session), `AdminView.vue` and `csv-file.ts` (#270, #272, Hoà).
+- The worktrees `cv-stack` and `cv-build-{be,fa,fb}` exist again (re-created from `main`). The merge loop's helpers are in `converge/tools/stack-loop.js`; `verify.sh` takes `CV_OPENAPI_CHANGE=1` for a layer that changes the contract on purpose.
+
+Planned layers, bottom first (the table fills in as they are built):
+
+| Stack | Branch | PR | What |
+| --- | --- | --- | --- |
+| 26 | `refactor/cv-26-env-facts` | (building) | a read-only test over the ports, hosts and branches in the deploy files (#240) |
+| 27 | `refactor/cv-27-curriculum-admin-parts` | (building) | split `CurriculumAdmin.vue`, screen unchanged |
+| 28 | admin fixes | (queued) | the import screen reloads on a grant change; three reference sentences get wording (#241) |
+| 29 | contract limits | (building) | the `readiness` sentence and the limits validators enforce, in `openapi.json` (#240) |
+| 30+ | #265 | (queued) | a `code` on every 4xx; `AdminErrorDto` becomes `ApiErrorDto` |
+| 3x | #266 | (queued) | graduation-condition `kind` and `subjectId` |
+
 ## Next
 
 **All 24 pull requests are merged** (#220 to #239, #243, #244, #252, #253), each approved by a teammate (Dũng) and merged by GitHub's auto-merge on 28 Nov 2026. CI, release and the production deploy of the last merge (7df67b1) are green. No stack branch is left on the remote and nothing is building.
@@ -150,7 +172,7 @@ Where the mission stands against `goal.txt`: an independent audit of every secti
 
 After the stack, #166 merged (28 Nov) and unblocked the first item of #242: one DTO file per admin service. It was done as pull request #263 (stack table, row 25): reviewed independently, approved by Dũng and merged on 28 Nov (f3479ac). The full verify passes on `main` after it (unit-be=1234 unit-fe=1407 e2e=372 browser=68).
 
-No other item is known that an agent can do without a person. What is left:
+When round 1 ended, no other item was known that an agent could do without a person. Round 2 (above) takes what Lâm then opened up. What is left for people:
 
 - **#240**, decisions for the Project Lead: error codes on every 4xx, graduation-condition ids in the contract, a stale contract sentence, limits without a contract number, the session cap, notifications created on read, `class-model.md`, an unused CI step, the deploy and CI points (AI settings on the host, a migration error printed into the public deploy log, environment facts in four files, the repeated CI setup), five questions from the first surveys (purge date, offered cohorts, "unlocks" in the browser, a figure the dashboard sums, test guides in the build), and from the outside review five academic-rule questions and six other points. Four of these (error codes on every 4xx, the two ADR statuses, the contract sentence with the limits, the session cap) were also put to Lâm as a prompt in the session on 28 Nov. The prompt was withdrawn with no answer; each of the four carries its recommended answer in #240, which is now the only place they are asked.
 - **#241**, points for the frontend owner: shared page against editor, the import screen and grant changes, three reference wordings, menu labels, the strict test mock, the dashboard findings and questions, four weak dashboard-spec assertions, two helpers the dashboard borrows, indexing of the shared page, and from the outside review the two large views, a "page not found" screen, fonts from Google and an automated accessibility check. Nothing in `dashboard/` is changed without Hoà's word.

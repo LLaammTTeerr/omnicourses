@@ -40,7 +40,9 @@ has build && { run build-be "$NPM run build -w src/backend" & pids+=($!); run bu
 wait "${pids[@]}" 2>/dev/null
 pids=()
 has e2e && { run e2e "$NPM run test:e2e -w src/backend" & pids+=($!); }
-has openapi && { run openapi "$NPM run openapi -w src/backend && git diff --exit-code --stat $BASE -- src/backend/openapi.json" & pids+=($!); }
+# CV_OPENAPI_CHANGE=1: the branch changes the contract on purpose; then the committed file must equal what the code generates (diff against HEAD), not the base.
+OPENAPI_REF="$BASE"; [ "${CV_OPENAPI_CHANGE:-0}" = "1" ] && OPENAPI_REF="HEAD"
+has openapi && { run openapi "$NPM run openapi -w src/backend && git diff --exit-code --stat $OPENAPI_REF -- src/backend/openapi.json" & pids+=($!); }
 has contract && { run contract "git diff --exit-code --stat $BASE -- src/backend/src/database/migrations ':!src/backend/src/database/migrations/index.ts' package-lock.json" & pids+=($!); }
 has browser && { run browser "$NPM run test:browser -- --maxWorkers=$W" & pids+=($!); }
 wait "${pids[@]}" 2>/dev/null
