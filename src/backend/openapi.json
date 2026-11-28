@@ -3769,7 +3769,14 @@
             }
           },
           "400": {
-            "description": "Onboarding does not offer this program and cohort to students (message \"Onboarding does not offer {program} {cohort} to students\"), no curriculum for this program and cohort, or a placement is invalid; nothing is saved."
+            "description": "`program_not_offered`: onboarding does not offer this program and cohort to students (message \"Onboarding does not offer {program} {cohort} to students\"). `curriculum_not_found`: no curriculum for this program and cohort. `plan_limit_reached`: the student keeps the most plans allowed. `validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`: a placement is invalid, as for PUT /plans/{id}/placements. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -3828,7 +3835,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3868,7 +3882,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3915,7 +3936,14 @@
             }
           },
           "400": {
-            "description": "The name is empty or longer than 100 characters."
+            "description": "`validation_failed`: the name is empty or longer than 100 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -3928,7 +3956,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3977,7 +4012,14 @@
             }
           },
           "400": {
-            "description": "Onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable; nothing is saved."
+            "description": "`program_not_offered`: onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable. `plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -3990,7 +4032,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4039,7 +4088,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4086,7 +4142,14 @@
             }
           },
           "400": {
-            "description": "A term or placement is invalid, as for PUT /plans/{id}/placements."
+            "description": "A term or placement is invalid, as for PUT /plans/{id}/placements (`validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -4099,7 +4162,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4148,7 +4218,14 @@
             }
           },
           "400": {
-            "description": "A term, placement or target is invalid, or a board with the drop would be refused by PUT /plans/{id}/placements."
+            "description": "A term, placement or target is invalid, or a board with the drop would be refused by PUT /plans/{id}/placements (`validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -4161,7 +4238,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4210,7 +4294,14 @@
             }
           },
           "400": {
-            "description": "A term or placement is invalid, a course is placed twice, a code is not in the catalog, or a slot names a group outside the plan’s curriculum; nothing is changed."
+            "description": "A term or placement is invalid or a course is placed twice (`validation_failed`), a code is not in the catalog (`unknown_course`), or a slot names a group outside the plan’s curriculum (`requirement_group_not_in_curriculum`); nothing is changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -4223,7 +4314,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4272,7 +4370,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4333,7 +4438,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4373,7 +4485,14 @@
             }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [

@@ -3,7 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
-import { planNotFound } from '../plans/plan-id.js';
+import { planNotFound } from '../plans/plan-errors.js';
 import { PlansService } from '../plans/plans.service.js';
 import { courseCodesOf } from '../rules/plan-issues.js';
 import { RulesService } from '../rules/rules.service.js';
