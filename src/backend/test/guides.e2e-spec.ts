@@ -94,7 +94,7 @@ describe('Guides API (e2e)', () => {
   it('answers an unknown, draft or withdrawn guide with the same 404', async () => {
     for (const id of ['no-such-guide', 'zz-draft', 'zz-withdrawn', 'NOT A GUIDE', 'a'.repeat(65)]) {
       const response = await http().get(`/api/guides/${encodeURIComponent(id)}`).expect(404);
-      expect(response.body, id).toEqual({ message: 'Guide not found', error: 'Not Found', statusCode: 404 });
+      expect(response.body, id).toEqual({ statusCode: 404, code: 'not_found', message: 'Guide not found' });
     }
   });
 

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, type HttpException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class ApiErrorDto {
@@ -22,10 +22,39 @@ export const codedError = <T extends HttpException>(
   { before = {}, after = {} }: { before?: Fields; after?: Fields } = {},
 ): T => new Exception({ statusCode, code, ...before, message, ...after });
 
+class TooManyRequestsException extends HttpException {
+  constructor(body: object) {
+    super(body, HttpStatus.TOO_MANY_REQUESTS);
+  }
+}
+
+export const VALIDATION_FAILED = 'validation_failed';
+
+const FALLBACK_CLIENT_ERROR_CODE = 'client_error';
+
 export const notFound = (message: string) => codedError(NotFoundException, 404, 'not_found', message);
 
-export const validationFailed = (message: string | string[]) => codedError(BadRequestException, 400, 'validation_failed', message);
+export const validationFailed = (message: string | string[]) => codedError(BadRequestException, 400, VALIDATION_FAILED, message);
 
 export const conflict = (code: string, message: string, extra: Fields = {}) => codedError(ConflictException, 409, code, message, { after: extra });
 
 export const forbidden = (code: string, message: string, extra: Fields = {}) => codedError(ForbiddenException, 403, code, message, { before: extra });
+
+export const badRequest = (code: string, message: string | string[]) => codedError(BadRequestException, 400, code, message);
+
+export const unauthorized = (code: string, message: string) => codedError(UnauthorizedException, 401, code, message);
+
+export const tooManyRequests = (code: string, message: string) => codedError(TooManyRequestsException, 429, code, message);
+
+export const isClientError = (status: number) => status >= HttpStatus.BAD_REQUEST && status < HttpStatus.INTERNAL_SERVER_ERROR;
+
+export const clientErrorCode = (status: number, message: unknown): string =>
+  status === HttpStatus.BAD_REQUEST && Array.isArray(message) ? VALIDATION_FAILED : ((HttpStatus[status] as string | undefined)?.toLowerCase() ?? FALLBACK_CLIENT_ERROR_CODE);
+
+const hasCode = (body: object) => typeof (body as { code?: unknown }).code === 'string';
+
+export function withClientErrorCode(status: number, response: string | object): HttpException | null {
+  if (typeof response === 'object' && hasCode(response)) return null;
+  const { error: _error, statusCode: _statusCode, code: _code, message, ...fields } = typeof response === 'string' ? { message: response } : (response as Fields);
+  return new HttpException({ statusCode: status, code: clientErrorCode(status, message), ...fields, message }, status);
+}
