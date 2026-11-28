@@ -1,3 +1,4 @@
+import { reportFailureAndExit } from './failure-report.js';
 import { migrate, withDatabase } from './data-source.js';
 
 async function main(): Promise<void> {
@@ -7,7 +8,4 @@ async function main(): Promise<void> {
   });
 }
 
-void main().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+void main().catch(reportFailureAndExit);
