@@ -1,0 +1,168 @@
+TC-B2-OPS-01c local harness, 2026-11-28T14:00:15Z, commit f3479ac394635889847321156719397b204439a6
+
+### 1.0 throwaway PostgreSQL 18.6 on 127.0.0.1:<free port>, API on another free port
+postgres (PostgreSQL) 18.6 (Debian 18.6-1.pgdg13+2)
+Applied: CreateUsersAndSessions1761696000000, CreateAiUsage1792800000000, AddUsersDeletionRequestedAt1792886400000, CreateCurriculumCourseSchema1792912952302, CreateTranscriptRows1793159431000, CreateGuides1793872582380, CreateOnboardingAnswers1794216390492, CreatePlans1794218005469, CreateCurriculumAdmin1794230000000, AddAuditRulesToCurriculum1794300000000, CreateAcademicCalendar1794500000000, CreatePlanShares1795564800000, CreateNotifications1795575059760, HardenConstraintsAndIndexes1795600000000, CreateSignInAttempts1795600000001, AddUsersStudentIdAndClassName1795700000000, AddSessionsPreviousTokenHash1795800000000
+
+### 1.1 database up: curl -i /api/health
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 118
+X-RateLimit-Reset: 60
+Content-Type: application/json; charset=utf-8
+Content-Length: 31
+ETag: W/"1f-BzM09vVaal/q+1Om0BD2Xq/F0u0"
+Date: Sat, 28 Nov 2026 14:00:19 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","database":"up"}
+curl -fsS exit=0
+
+### 1.2 stop the database container
+stopped
+API process still alive (pid check)
+HTTP/1.1 503 Service Unavailable
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 116
+X-RateLimit-Reset: 59
+Content-Type: application/json; charset=utf-8
+Content-Length: 39
+ETag: W/"27-RhmjMDypeDEPRyZc+QF9UUaGtRE"
+Date: Sat, 28 Nov 2026 14:00:20 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"degraded","database":"down"}
+curl: (22) The requested URL returned error: 503
+curl -fsS exit=22
+no PostgreSQL name or version in the 503 response
+
+### 2 deploy rollback rehearsal in a disposable pod (PostgreSQL 18.6 + node:22-bookworm, no published ports)
+
+### 2.0 install the script under test unmodified, plus stubs
+omnicourse-deploy identical to repo copy
+404b4cd110254e5a088b3737769f024cd4ea565ba5809c36fe4cec71ed06e789  /src/deploy/server/omnicourse-deploy
+404b4cd110254e5a088b3737769f024cd4ea565ba5809c36fe4cec71ed06e789  /usr/local/bin/omnicourse-deploy
+
+### 2.1 synthetic git source: a staging branch with two commits, bare clone at /opt/omnicourse/repo.git
+PREV=eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+NEW=36a7cb107d9b230cbcec061c4187477c46d1cafb
+
+### 2.2 pre-built releases (the script's own .built reuse path): same built backend; NEW gets a health defect
+36:            await this.dataSource.query('SELECT 1 FROM no_such_table');
+
+### 2.3 control run: deploy PREV with the real script (expect live, exit 0)
+[14:00:22] stag: backing up the database
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[14:00:22] stag: migrating and seeding
+Applied: CreateUsersAndSessions1761696000000, CreateAiUsage1792800000000, AddUsersDeletionRequestedAt1792886400000, CreateCurriculumCourseSchema1792912952302, CreateTranscriptRows1793159431000, CreateGuides1793872582380, CreateOnboardingAnswers1794216390492, CreatePlans1794218005469, CreateCurriculumAdmin1794230000000, AddAuditRulesToCurriculum1794300000000, CreateAcademicCalendar1794500000000, CreatePlanShares1795564800000, CreateNotifications1795575059760, HardenConstraintsAndIndexes1795600000000, CreateSignInAttempts1795600000001, AddUsersStudentIdAndClassName1795700000000, AddSessionsPreviousTokenHash1795800000000
+Guides: {"inserted":4,"updated":0,"rechecked":0,"unchanged":0,"withdrawn":0,"drafts":4}
+Inserted: {"programs":10,"curriculums":11,"requirement_groups":133,"courses":249,"links":1823,"combined_minimums":2,"overflows":2,"prerequisite_lists":140,"prerequisites":2}
+Already present, left untouched: {"programs":1,"curriculums":0,"requirement_groups":0,"courses":0,"links":0,"combined_minimums":0,"overflows":0,"prerequisite_lists":0,"prerequisites":0}
+[omnicourse-root stub] restart stag: started release eb6db87df3c7e8711dee62d62734a4dfdab5bbf5 as pid 69
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+[14:00:26] stag: live: eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+exit=0
+current -> /opt/omnicourse/stag/releases/eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://staging.example.invalid
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 118
+X-RateLimit-Reset: 60
+Content-Type: application/json; charset=utf-8
+Content-Length: 31
+ETag: W/"1f-BzM09vVaal/q+1Om0BD2Xq/F0u0"
+Date: Sat, 28 Nov 2026 14:00:26 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","database":"up"}
+
+### 2.4 failing run: deploy NEW (trace in /work/trace.txt)
+before: current -> /opt/omnicourse/stag/releases/eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+[14:00:26] stag: backing up the database
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[14:00:26] stag: migrating and seeding
+Database is up to date.
+Guides: {"inserted":0,"updated":0,"rechecked":0,"unchanged":4,"withdrawn":0,"drafts":4}
+Inserted: {"programs":0,"curriculums":0,"requirement_groups":0,"courses":0,"links":0,"combined_minimums":0,"overflows":0,"prerequisite_lists":0,"prerequisites":0}
+Already present, left untouched: {"programs":11,"curriculums":11,"requirement_groups":133,"courses":249,"links":1823,"combined_minimums":2,"overflows":2,"prerequisite_lists":140,"prerequisites":2}
+[omnicourse-root stub] restart stag: stopped pid 69
+[omnicourse-root stub] restart stag: started release 36a7cb107d9b230cbcec061c4187477c46d1cafb as pid 141
+[14:00:58] stag: health check failed for 36a7cb107d9b230cbcec061c4187477c46d1cafb
+[omnicourse-root stub] restart stag: stopped pid 141
+[omnicourse-root stub] restart stag: started release eb6db87df3c7e8711dee62d62734a4dfdab5bbf5 as pid 230
+[14:00:58] stag: rolled back to eb6db87df3c7e8711dee62d62734a4dfdab5bbf5; its database was already migrated, the backup above is the way back
+exit=1 after 32s
+after:  current -> /opt/omnicourse/stag/releases/eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+current is back on PREV
+lrwxrwxrwx 1 root root   70 Nov 28 14:00 current -> /opt/omnicourse/stag/releases/eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+
+### 2.5 trace lines of step 4 (switch, restart, rollback)
+25:+ log 'backing up the database'
+28:+ sudo -n /usr/local/sbin/omnicourse-root dump stag
+39:+ log 'migrating and seeding'
+47:+ ln -sfn /opt/omnicourse/stag/releases/36a7cb107d9b230cbcec061c4187477c46d1cafb /opt/omnicourse/stag/current.new
+48:+ mv -T /opt/omnicourse/stag/current.new /opt/omnicourse/stag/current
+49:+ sudo -n /usr/local/sbin/omnicourse-root restart stag
+204:+ log 'health check failed for 36a7cb107d9b230cbcec061c4187477c46d1cafb'
+209:+ ln -sfn /opt/omnicourse/stag/releases/eb6db87df3c7e8711dee62d62734a4dfdab5bbf5 /opt/omnicourse/stag/current.new
+210:+ mv -T /opt/omnicourse/stag/current.new /opt/omnicourse/stag/current
+211:+ sudo -n /usr/local/sbin/omnicourse-root restart stag
+213:+ log 'rolled back to eb6db87df3c7e8711dee62d62734a4dfdab5bbf5; its database was already migrated, the backup above is the way back'
+216:+ exit 1
+health probes made: 30
+
+### 2.6 restart stub log
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[omnicourse-root stub] restart stag: started release eb6db87df3c7e8711dee62d62734a4dfdab5bbf5 as pid 69
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[omnicourse-root stub] restart stag: stopped pid 69
+[omnicourse-root stub] restart stag: started release 36a7cb107d9b230cbcec061c4187477c46d1cafb as pid 141
+[omnicourse-root stub] restart stag: stopped pid 141
+[omnicourse-root stub] restart stag: started release eb6db87df3c7e8711dee62d62734a4dfdab5bbf5 as pid 230
+
+### 2.6b what the NEW release answered during the probe loop (curl stderr in the trace)
+     28 curl: (22) The requested URL returned error: 503
+      2 curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+
+### 2.7 previous release answers after rollback (script exits right after restart, so wait for boot)
+first answer after ~2s
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://staging.example.invalid
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 118
+X-RateLimit-Reset: 60
+Content-Type: application/json; charset=utf-8
+Content-Length: 31
+ETag: W/"1f-BzM09vVaal/q+1Om0BD2Xq/F0u0"
+Date: Sat, 28 Nov 2026 14:00:59 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","database":"up"}
+current -> /opt/omnicourse/stag/releases/eb6db87df3c7e8711dee62d62734a4dfdab5bbf5
+
+### 3 cleanup
+containers left: 0  pods left: 0  new volumes left: 0  temp dirs left: 0
+worktree status: 0 changed files

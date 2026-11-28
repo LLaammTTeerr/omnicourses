@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Harness stub for /usr/local/sbin/omnicourse-root.
+#   dump <env>     stands in for pg_dump (no real dump is taken).
+#   restart <env>  stands in for "systemctl restart omnicourse@<env>": it mirrors the unit's
+#                  EnvironmentFile, WorkingDirectory and ExecStart, and returns 0 like systemctl
+#                  does even if the new process later fails.
+set -euo pipefail
+action="${1:-}"; env="${2:-}"
+pidfile="/run/omnicourse-$env.pid"
+note() { echo "[omnicourse-root stub] $*" | tee -a /var/log/omnicourse-root-stub.log; }
+case "$action" in
+  dump)
+    note "dump $env: pg_dump stubbed, nothing written"
+    ;;
+  restart)
+    if [[ -f "$pidfile" ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+      old="$(cat "$pidfile")"; kill "$old"
+      for _ in $(seq 50); do kill -0 "$old" 2>/dev/null || break; sleep 0.1; done
+      kill -9 "$old" 2>/dev/null || true
+      note "restart $env: stopped pid $old"
+    fi
+    target="$(readlink -f "/opt/omnicourse/$env/current")"
+    (
+      set -a; . "/etc/omnicourse/$env.env"; set +a
+      cd "$target/src/backend"
+      setsid /opt/omnicourse/node/bin/node dist/main.js >>"/var/log/omnicourse-$env.log" 2>&1 </dev/null 9>&- &
+      echo $! >"$pidfile"
+    )
+    note "restart $env: started release $(basename "$target") as pid $(cat "$pidfile")"
+    ;;
+  *) echo "stub: unsupported action '$action'" >&2; exit 2 ;;
+esac
