@@ -1,0 +1,40 @@
+[
+ {
+  "status": "done",
+  "summary": "I split `curriculum-admin.dto.ts` into three files, one per service, in commit 47d4829. `catalog-admin.dto.ts` holds the course DTOs, `COURSE_FIELDS`, `CourseField`, `wholeNumberOrText` and `CONFIRM_IMPACT_MAX_LENGTH`. `access-admin.dto.ts` holds the grant DTOs. `curriculum-admin.dto.ts` keeps the program list, requirement groups, prerequisites and offering terms, plus `OFFICIAL_NOTES_MAX_LENGTH`, `MAX_PREREQUISITES` and `CreditTotalField`. Verify printed `RESULT: ALL PASS`, and `openapi.json` is unchanged. I confirmed each fact in the brief in the code before moving anything.\n\nWhere the shared names went:\n- **`MAX_INTEGER` and `StorableInteger`:** both are in `catalog-admin.dto.ts`, because the course fields use them most. `StorableInteger` is now exported.\n- **`CreditTotalField`:** it stays in `curriculum-admin.dto.ts`, which imports `MAX_INTEGER` and `StorableInteger` from the catalog file. `program-admin.dto.ts` already imported it from there, so it needed no edit.\n- **The two max-length constants:** neither is shared, so each moved with its own DTOs.\n- **Imports:** there are no re-export lines.\n- **Import cycles:** the new files add none. `depgraph` shows two cycles (`curriculum/*.entity.ts` and `auth`/`users`), and neither involves these files. I did not run `depgraph` before my change; they are in files I did not touch.\n\nI updated the importers (`user-grants.ts`, the access, catalog and curriculum controllers and services, `csv-file.ts`, `csv-import.dto.ts` and three specs). `scripts/layers.mjs` needed no change. In the docs, only `design-differences.md` changed, to point `wholeNumberOrText` at `catalog-admin.dto.ts`. The ADR 0011 line still holds, because the requirement groups stay in `curriculum-admin.dto.ts`.\n\nTest counts per file (`it(` / `expect(`):\n\n| File | Before | After |\n|---|---|---|\n| `curriculum-admin.dto.spec.ts` | 5 / 17 | 3 / 8 |\n| `catalog-admin.dto.spec.ts` | none | 2 / 9 |\n\nThe sum is unchanged. Verify's COUNTS line is unchanged too, before and after: unit-be=1234, unit-fe=1402, e2e=372, browser=68.\n\nI could not write the report file. The Write tool refused the path, and my one-line heredoc fallback only saved a short stub. This summary is the full report.",
+  "commits": [
+   "47d4829 refactor(curriculum-admin): put each admin DTO file beside its own service"
+  ],
+  "verify": "tools/verify.sh with typecheck lint unit-be build e2e openapi contract printed \"RESULT: ALL PASS\". COUNTS were identical before and after: unit-be=1234 unit-fe=1402 e2e=372 browser=68. `openapi.json` is unchanged.",
+  "leftOut": [
+   "Nothing in the objective was left out.",
+   "The report file at /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/25-dto-files/report.md holds only a short stub, because the Write tool refused the path and my fallback wrote a stub."
+  ],
+  "lookTwice": [
+   "The code-point length test in curriculum-admin.dto.spec.ts mixes group, course and csv DTOs. I kept it whole in the curriculum spec, so its text is unchanged.",
+   "The `messages` helper and the `INT4_MAX` constant are now duplicated in the two spec files. I added no new file to share them, per the brief.",
+   "I made a one-line import-path change in two off-limits files, csv-import.service.ts and csv-import.service.spec.ts, because `wholeNumberOrText`, `COURSE_FIELDS`, `CreateCourseDto` and `MAX_INTEGER` moved to catalog-admin.dto.ts."
+  ]
+ },
+ {
+  "verdict": "approve",
+  "blocking": [],
+  "nonBlocking": [
+   "The implementer's report (/tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/25-dto-files/report.md) is missing three things the brief asked for: where each shared name went and why, a table of it/expect counts per file, and the two one-line edits in off-limits files (csv-import.service.ts:23 and csv-import.service.spec.ts:5). The commit body does not have them either. Add them to the report or the PR body.",
+   "MAX_INTEGER and StorableInteger describe an int4 column bound, not a course. Keeping them in catalog-admin.dto.ts makes curriculum-admin.dto.ts depend on the course DTO file, and program-admin.dto.ts too through CreditTotalField. This follows the brief's 'describes most' rule. A later follow-up could move them to common/column-limits.ts, next to NAME_MAX_LENGTH.",
+   "CONFIRM_IMPACT_MAX_LENGTH is still exported, but nothing imports it. It was the same at the base.",
+   "INT4_MAX = 2_147_483_647 is now declared in both curriculum-admin.dto.spec.ts and catalog-admin.dto.spec.ts. This comes from keeping the test text identical. The specs could import MAX_INTEGER in a later change."
+  ],
+  "checked": [
+   "Move check: compared every non-import line of the base curriculum-admin.dto.ts with the three new files, counting each line. The only difference is that StorableInteger is now exported, which step 4 requires. The 22 exports of the base are all still there, each exactly once, in the same order, with the same decorators.",
+   "Contract: the diff of openapi.json, the migrations and package-lock.json is empty. I rebuilt it myself (build + openapi) and git status stayed clean.",
+   "Tests: 5 it( / 17 expect( before and after. Every describe/it/expect line of the base spec appears with the same text in curriculum-admin.dto.spec.ts or catalog-admin.dto.spec.ts. The other spec changes are import lines only.",
+   "Full npm test passes: backend 1234 tests, frontend 1407 tests. Typecheck passes. npm run lint passes 43/43. layers.mjs names no moved symbol.",
+   "Completeness: nothing in src, test, scripts, deploy, .github or the frontend imports a moved name from curriculum-admin.dto. design-differences.md line 165 was corrected. ADR 0011 line 33 is still accurate. No re-exports.",
+   "Import graph: depgraph on the base (taken with git archive) and on HEAD gives the same file and folder cycles and the same folder edges. Only the curriculum-admin -> common edge count went from 30 to 32. No cycle among the DTO files.",
+   "Repo rules: no comments in the new files, .js import suffixes, no new dependency, the commit is signed (G) with a Conventional subject, and there is exactly one new changeset (empty).",
+   "Scope: in the off-limits files, only one import line each in csv-import.service.ts and csv-import.service.spec.ts, which the brief allows. Nothing changed in advisor/, ai/, ADR 0011 or test-cases-b2.md.",
+   "Review written to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/25-dto-files/review-1.md"
+  ]
+ }
+]
