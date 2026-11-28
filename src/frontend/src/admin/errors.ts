@@ -74,6 +74,9 @@ export type Reference =
   | { kind: 'linked_in'; curriculum: string }
   | { kind: 'count'; what: 'prerequisite_lists' | 'required_by' | 'offering_terms' | 'transcript_rows' | 'plans'; count: number }
   | { kind: 'group_plans'; count: number | null }
+  | { kind: 'group_overflows'; count: number | null }
+  | { kind: 'group_combined_minimums'; count: number | null }
+  | { kind: 'counting_rule'; course: string }
   | { kind: 'other'; text: string };
 
 const COUNTED: Record<string, Extract<Reference, { kind: 'count' }>['what']> = {
@@ -83,6 +86,10 @@ const COUNTED: Record<string, Extract<Reference, { kind: 'count' }>['what']> = {
   'transcript rows name it': 'transcript_rows',
   'saved plans place it': 'plans',
 };
+
+function optionalCount(digits: string | undefined): number | null {
+  return digits === undefined ? null : Number(digits);
+}
 
 export function readReference(text: string): Reference {
   let match = /^(\S+) requires (\S+)$/.exec(text);
@@ -96,7 +103,13 @@ export function readReference(text: string): Reference {
   match = /^linked in (.+)$/.exec(text);
   if (match) return { kind: 'linked_in', curriculum: match[1]! };
   match = /^(?:(\d+) )?saved plans use it$/.exec(text);
-  if (match) return { kind: 'group_plans', count: match[1] === undefined ? null : Number(match[1]) };
+  if (match) return { kind: 'group_plans', count: optionalCount(match[1]) };
+  match = /^(?:(\d+) )?overflow rules name it$/.exec(text);
+  if (match) return { kind: 'group_overflows', count: optionalCount(match[1]) };
+  match = /^(?:(\d+) )?combined-minimum rules name it$/.exec(text);
+  if (match) return { kind: 'group_combined_minimums', count: optionalCount(match[1]) };
+  match = /^counting_rule:(\S+)$/.exec(text);
+  if (match) return { kind: 'counting_rule', course: match[1]! };
   match = /^(\d+) (.+)$/.exec(text);
   if (match && Object.hasOwn(COUNTED, match[2]!)) return { kind: 'count', what: COUNTED[match[2]!]!, count: Number(match[1]) };
   return { kind: 'other', text };

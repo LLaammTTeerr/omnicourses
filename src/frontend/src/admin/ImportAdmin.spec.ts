@@ -4,11 +4,13 @@ import { RouterView } from 'vue-router';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
-import { chooseOption } from '../testing/select.js';
+import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { user } from '../auth/testing/fixtures.js';
+import { useAdminAccess } from './access.js';
 import type { CatalogImportPreview, GroupLinkImportPreview } from './api.js';
 import type { UserGrants } from './grants.js';
-import { AFFECTED_2024, AFFECTED_2025, adminPrograms, CATALOG_MAINTAINER, CURRICULUM_2025_ID, CURRICULUM_ID, EVERY_GRANT, GROUP_BASE_ID, PROGRAM_ADMIN, PROGRAM_ID } from './testing/fixtures.js';
+import { AFFECTED_2024, AFFECTED_2025, adminPrograms, CATALOG_MAINTAINER, CURRICULUM_2025_ID, CURRICULUM_ID, EVERY_GRANT, GROUP_BASE_ID, grants, OTHER_PROGRAM_ID, PROGRAM_ADMIN, PROGRAM_ID, programGrant } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
 
 const CATALOG = '/admin/catalog/imports';
@@ -339,6 +341,20 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       [`${LINKS(CURRICULUM_2025_ID)}/preview`, { csv: LINKS_CSV }],
       [`${LINKS(CURRICULUM_2025_ID)}/confirm`, { csv: LINKS_CSV, reviewVersion: 'zz-review-links' }],
     ]);
+  });
+
+  it('asks for the program list again when the grants change, so a program given meanwhile can be chosen', async () => {
+    own = PROGRAM_ADMIN;
+    let listed = adminPrograms().programs.filter((item) => item.id === PROGRAM_ID);
+    const { w, fetch } = await render('/admin/import', { 'GET /admin/programs': () => Response.json({ programs: listed }) });
+    const programReads = () => fetch.mock.calls.filter((call) => String(call[0]).endsWith('/admin/programs')).length;
+    expect(programReads()).toBe(1);
+    expect(optionsOf(get(w, 'import-program')).join()).not.toContain('ZZEMPTY');
+    listed = adminPrograms().programs;
+    useAdminAccess().seed(user().id, grants({ programs: [programGrant(), programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' })] }));
+    await flushPromises();
+    expect(programReads()).toBe(2);
+    expect(optionsOf(get(w, 'import-program')).join()).toContain('ZZEMPTY');
   });
 
   it('drops the preview when the file type or the cohort changes, since it was made for the other one', async () => {
