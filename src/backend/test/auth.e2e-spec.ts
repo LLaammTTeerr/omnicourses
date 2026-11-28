@@ -37,7 +37,10 @@ describe('Auth against PostgreSQL (e2e)', () => {
     expect(signUp.body.user).not.toHaveProperty('passwordHash');
 
     await http().post('/api/auth/sign-up').send({ email, password, displayName: 'Again', acceptedTerms: true }).expect(409);
-    await http().post('/api/auth/sign-in').send({ email, password: 'wrong password!' }).expect(401);
+    const wrongPassword = await http().post('/api/auth/sign-in').send({ email, password: 'wrong password!' }).expect(401);
+    const unknownEmail = await http().post('/api/auth/sign-in').send({ email: `unknown-${email}`, password: 'wrong password!' }).expect(401);
+    expect(wrongPassword.body).toEqual({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' });
+    expect(unknownEmail.body).toEqual(wrongPassword.body);
 
     const signIn = await http().post('/api/auth/sign-in').send({ email, password }).expect(200);
     const first = signIn.body.token as string;
