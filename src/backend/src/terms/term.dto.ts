@@ -3,7 +3,7 @@ import { IsIn, IsInt, Max, Min } from 'class-validator';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, type Term, TERM_NUMBERS } from './term.js';
 
 export class TermDto implements Term {
-  @ApiProperty({ example: 2026, description: 'First calendar year of the academic year: 2026 means 2026–2027.' })
+  @ApiProperty({ example: 2026, minimum: MIN_ACADEMIC_YEAR, maximum: MAX_ACADEMIC_YEAR, description: 'First calendar year of the academic year: 2026 means 2026–2027.' })
   @IsInt()
   @Min(MIN_ACADEMIC_YEAR)
   @Max(MAX_ACADEMIC_YEAR)

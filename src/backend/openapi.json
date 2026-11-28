@@ -5478,7 +5478,7 @@
               "locked",
               null
             ],
-            "description": "Prerequisite readiness for a course not yet passed or in progress. null when prerequisites are not recorded or the course is already passed/in progress."
+            "description": "Prerequisite readiness; only a prerequisite that is passed counts. locked: a prerequisite is not passed (one in progress or failed does not count), also for a course in progress or failed. available: every prerequisite is passed and the course is not passed or in progress. null: prerequisites are not recorded, the course is passed, or it is in progress with no prerequisite unmet."
           },
           "missingPrerequisites": {
             "example": [
@@ -7409,6 +7409,7 @@
               "null"
             ],
             "minimum": 1,
+            "maximum": 2147483647,
             "example": 18,
             "description": "Credits the student wants to take per term, a whole number of 1 or more; null when not set. Stored as asked: the rule engine applies the credit cap when it builds a plan."
           },
@@ -9368,6 +9369,8 @@
           "year": {
             "type": "number",
             "example": 2026,
+            "minimum": 2000,
+            "maximum": 2100,
             "description": "First calendar year of the academic year: 2026 means 2026–2027."
           },
           "number": {
@@ -9597,6 +9600,7 @@
         "type": "object",
         "properties": {
           "rows": {
+            "maxItems": 300,
             "description": "The whole transcript, at most 300 rows. A retaken course has one row per attempt.",
             "type": "array",
             "items": {
@@ -9617,7 +9621,8 @@
           },
           "courseName": {
             "type": "string",
-            "example": "Introduction to Programming"
+            "example": "Introduction to Programming",
+            "maxLength": 255
           },
           "credits": {
             "type": "number",
@@ -9642,6 +9647,7 @@
               "number",
               "null"
             ],
+            "maximum": 10,
             "example": 8.5,
             "description": "10-point scale, one decimal. Required when result is graded; null otherwise."
           },

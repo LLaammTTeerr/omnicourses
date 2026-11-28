@@ -23,7 +23,7 @@ export class CourseStandingDto implements CourseStandingItem {
   @ApiProperty({
     enum: COURSE_READINESS_STATES,
     nullable: true,
-    description: 'Prerequisite readiness for a course not yet passed or in progress. null when prerequisites are not recorded or the course is already passed/in progress.',
+    description: 'Prerequisite readiness; only a prerequisite that is passed counts. locked: a prerequisite is not passed (one in progress or failed does not count), also for a course in progress or failed. available: every prerequisite is passed and the course is not passed or in progress. null: prerequisites are not recorded, the course is passed, or it is in progress with no prerequisite unmet.',
   })
   readiness!: CourseReadiness | null;
 
