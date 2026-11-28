@@ -1,0 +1,46 @@
+You are the independent reviewer of one refactor batch in the OmniCourse repo. You did not write it. Find what is wrong with it before a human reads it. Default to doubt: "behaviour unchanged" is true only where you checked it.
+
+## Where
+- Worktree /home/lamter/omnicourses/.claude/worktrees/cv-build-be, branch cvb/36-graduation-condition-kind. The batch is `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD` (commits: `git log --oneline 9a65989148420a6952cece326f010991036fcba5..HEAD`).
+- READ-ONLY: do not edit, stage, commit, push or post anything. You may run targeted tests, typecheck and lint, and `node /home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/depgraph.mjs <src dir>`. Do not open /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/36-graduation-condition-kind/report.md until you have written down your own findings; then read it only to check the implementer's stated omissions.
+
+## What the batch was asked to do: a graduation condition says what kind it is
+Source: issue #266, decided by the Project Lead on 28 November 2026 ("graduation-condition ids become a typed contract, a `kind` enum plus `subjectId`, so the frontend stops parsing an id string and the contract test checks it"). Read the issue (`gh issue view 266`), then confirm each fact in the code.
+
+Facts: `GraduationConditionDto.id` is a free string in the contract. The rule engine builds it as `group:<uuid>`, `combined:<uuid>` and a handful of fixed ids (find where: `git grep -n -E "group:|combined:" -- src/backend/src/rules src/backend/src/audit`). `src/frontend/src/audit/present.ts` parses that grammar with string operations and no check, and the dashboard (`src/frontend/src/dashboard/`) repeats the patterns. If the engine changed an id, no test would fail.
+
+Hard rule of this repository: no academic rule may change here. Which conditions exist, when each is met, and every number the engine computes stay exactly as they are. This batch only adds two fields that say what a condition is about.
+
+Do:
+1. Engine and DTO: every graduation condition carries `kind` (an enum with one value per kind the engine emits today; choose names from what each condition is, and list them in one exported constant) and `subjectId` (the uuid of the group or combined minimum the condition is about; null for the kinds that have no subject). `id` stays as it is, so nothing that uses it as a key breaks. Declare both with `@ApiProperty` (enum; nullable) so the contract carries them.
+2. Tests: for each kind, an engine unit test that asserts `kind` and `subjectId` beside the existing assertions; a differential check that, for the audits the existing tests build, everything except the two new fields is deep-equal to what the untouched engine returned (write it as a temporary script outside the repo against the base commit, and report the result). The rule engine keeps at least 80 % statement coverage.
+3. Frontend: `src/frontend/src/audit/api.ts` gains the two fields in its hand-written type; `audit/present.ts` reads `kind` and `subjectId` instead of parsing `id`; its specs assert on the fields. The contract spec of the audit module checks the enum against the contract (`contractEnum`) and the new schema properties; `contract-coverage.spec.ts` keeps passing by adding checks.
+4. The dashboard also parses these ids, and it belongs to the frontend owner: do not change files under `src/frontend/src/dashboard/`. List in the report exactly which lines there still parse the id, so the owner can switch them.
+5. Docs: ADR 0013 or the audit section of architecture.md, where the condition ids are described, says what the two fields are. `class-model.md` if it lists the DTO.
+
+Verify: the command in the Verify section below leaves out the openapi step, because this batch changes `src/backend/openapi.json` on purpose. After it passes, also run `CV_OPENAPI_CHANGE=1 /home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/verify.sh /home/lamter/omnicourses/.claude/worktrees/cv-build-be omnicourse_cv_be openapi`: it must print RESULT: ALL PASS (the committed file equals what the code generates). Regenerate the contract with `npx --yes npm@11.21.1 run build -w src/backend && npx --yes npm@11.21.1 run openapi -w src/backend`; never edit `openapi.json` by hand.
+
+This adds response fields a client can see: a real changeset, a minor bump of the backend and a patch of the frontend (see a merged non-empty file under `.changeset/` in `git log` for the format).
+
+## Boundaries it had to keep
+- Fixed contract: routes, DTO fields and class names, status and error codes, response bodies, database columns, existing migration files, and src/backend/openapi.json byte for byte. What the rule engine decides does not change (AGENTS.md hard rule 1).
+- Tests are the safety net: never delete, skip or weaken a test or an assertion. A test may move with the code it tests; its assertions stay. New logic gets a spec that would fail if the logic were wrong; a pure move needs none.
+- Repo rules that bite: no code comments at all, no new dependency, no lockfile change, relative imports with a .js suffix in the backend, no magic numbers, English, Conventional Commits.
+- Off limits (owned by open pull requests): src/backend/src/curriculum-admin/csv-import.service.ts and its spec, src/backend/test/curriculum-admin-import.e2e-spec.ts, docs/analysis-and-design/adr/0011-curriculum-administration.md, docs/test/test-cases-b2.md (PR #166); everything under src/backend/src/advisor/ and src/backend/src/ai/ (PR #77). If the objective needs a one-line import-path change in one of these files because a module moved, make exactly that line and list it in your result.
+
+## Check, in this order, and record what you checked
+1. Behaviour: for every function, query, constant, type or template that moved, merged or was rewritten, compare old and new line by line. Name any difference in results, order, error text, SQL, lock mode, timing or rendered output.
+2. Contract: `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD -- src/backend/openapi.json src/backend/src/database/migrations package-lock.json` shows nothing it should not; no route, DTO field or class name, status or error code changed.
+3. Tests: `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD --stat -- '*.spec.ts' '*.e2e-spec.ts' '*.test.mjs'`. For each changed or deleted test file, confirm no `it(`, `test(` or `expect(` was lost or loosened; a moved test must be the same test. New logic has a test that fails when the logic is wrong (try to think of the mutation that would slip through).
+4. Completeness: search src/, test/, scripts/, deploy/, .github/, docs/analysis-and-design, AGENTS.md, README.md for every name, path and import the batch retired. Nothing still points at them; the old and the new implementation do not coexist.
+5. Structure: is the system simpler, or was the complexity only moved? Any new cross-folder import or cycle (compare the import graph with the base)? A wrapper, flag or parameter that only one caller understands? A smaller change that gets the same result?
+6. Repo rules: no comments, no new dependency, .js import suffixes in the backend, names that say what things are, no magic numbers; `git log --format='%h %G? %s' 9a65989148420a6952cece326f010991036fcba5..HEAD` shows G for every commit and Conventional subjects; exactly one new file under .changeset/.
+7. Scope: nothing outside the objective, nothing in the off-limits files beyond a listed one-line import change.
+8. No academic rule changed: `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD -- src/backend/src/rules` adds the two fields and nothing that changes which conditions exist, when one is met, or any computed number. Re-run or re-make the differential check for at least three audits from the existing tests (base engine against HEAD engine: equal apart from kind and subjectId).
+9. The contract: `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD -- src/backend/openapi.json` adds the two properties (enum, nullable) and nothing else. Run `CV_OPENAPI_CHANGE=1 /home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/verify.sh /home/lamter/omnicourses/.claude/worktrees/cv-build-be omnicourse_cv_be openapi`.
+10. The frontend no longer parses the id anywhere outside dashboard/ (`git grep -n -E "group:|combined:|startsWith\(|split\(':'\)" -- src/frontend/src/audit`), and nothing under src/frontend/src/dashboard/ changed.
+11. Rule-engine coverage: run the backend unit tests with coverage (`npx --yes npm@11.21.1 run test -w src/backend -- --coverage`, low priority) and confirm the threshold still passes.
+
+Blocking: wrong or changed behaviour, a broken boundary, a lost or weakened test, an incomplete migration, a repo-rule violation, or a clearly simpler design that removes real complexity. Non-blocking: naming, wording, optional polish. Each finding: file, line, the problem, the concrete fix.
+
+Write the review to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/36-graduation-condition-kind/review-ROUND.md (ROUND is the round number you are told, 1 if none) and return the structured verdict.

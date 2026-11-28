@@ -1,0 +1,44 @@
+You are the independent reviewer of one refactor batch in the OmniCourse repo. You did not write it. Find what is wrong with it before a human reads it. Default to doubt: "behaviour unchanged" is true only where you checked it.
+
+## Where
+- Worktree /home/lamter/omnicourses/.claude/worktrees/cv-build-fa, branch cvb/27-curriculum-admin-parts. The batch is `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD` (commits: `git log --oneline 9a65989148420a6952cece326f010991036fcba5..HEAD`).
+- READ-ONLY: do not edit, stage, commit, push or post anything. You may run targeted tests, typecheck and lint, and `node /home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/depgraph.mjs <src dir>`. Do not open /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/27-curriculum-admin-parts/report.md until you have written down your own findings; then read it only to check the implementer's stated omissions.
+
+## What the batch was asked to do: the curriculum admin screen in parts a reader can name
+Facts (confirm them): `src/frontend/src/admin/CurriculumAdmin.vue` is about 795 lines, the largest admin screen. One file holds the program and cohort picker, the requirement groups and their editor, the course links, the prerequisite editor, the offering terms and the credit totals. Its spec, `CurriculumAdmin.spec.ts`, is about 1255 lines and tests the screen through the DOM. A change to one part means reading the whole file.
+
+Goal: the screen is the same for a user and for its tests, and the code is split along the parts a reader would name. This is a move, not a rewrite.
+
+Do, in this order:
+1. Read the component and its spec. Write down the parts and, for each, the state it owns, the state it only reads, and the events it sends up. Put that list in your report.
+2. Proof harness first, outside the repository. With the browser-test setup this repo already has (see the `*.browser.spec.ts` files and their config), render the screen with a mocked API (`mockApi` from `src/frontend/src/testing/fetch.ts`) in its main states: nothing chosen, a cohort loaded with groups, a group being edited, the prerequisite editor open, the offering terms open, a save that fails. For each state save a screenshot at 1280 and at 360 pixels wide and the serialized DOM, to a folder outside the repo. Run it on the untouched tree and keep the files. After your change run it again: the screenshots must be identical and the DOM must be identical once Vue's `data-v-…` attributes are normalised. If screenshots cannot be made stable on this machine, the DOM comparison is the minimum; say so in the report.
+3. Split. A part with its own block of template and its own state becomes a child component; state and logic with no template become a composable. Move code as it is: same names, same order of effects, same watchers, same focus handling. Keep props and emits small and explicit. Follow the conventions of the folder (look at how `admin/saved-document.ts`, `admin/grants.ts` and the `admin/messages/` folder are laid out). Do not create a file for a handful of lines: the repo rule is "no needless splitting across files".
+4. `src/frontend/src/admin/CurriculumAdmin.spec.ts` must pass unchanged: not one edited line (`git diff --stat` shows nothing for it). No other spec changes either. Add a spec for a new composable only where it has logic the screen spec does not reach.
+5. Scoped styles move with the template they style, and the page must look the same. The lint rule about scoped styles must stay satisfied.
+6. Do not touch: `AdminView.vue`, `ImportAdmin.vue`, `csv-file.ts`, the calendar and catalog screens, `admin/messages/`, anything under `src/frontend/src/dashboard/`, or the backend. (`AdminView.vue` and the import screen have open issues that belong to the frontend owner.)
+7. No message, label, route, request or timing may change. No new dependency.
+
+Aim for files a reader can hold in their head (a few hundred lines at most where a natural split exists), but do not chase a number.
+
+## Boundaries it had to keep
+- Fixed contract: routes, DTO fields and class names, status and error codes, response bodies, database columns, existing migration files, and src/backend/openapi.json byte for byte. What the rule engine decides does not change (AGENTS.md hard rule 1).
+- Tests are the safety net: never delete, skip or weaken a test or an assertion. A test may move with the code it tests; its assertions stay. New logic gets a spec that would fail if the logic were wrong; a pure move needs none.
+- Repo rules that bite: no code comments at all, no new dependency, no lockfile change, relative imports with a .js suffix in the backend, no magic numbers, English, Conventional Commits.
+- Off limits (owned by open pull requests): src/backend/src/curriculum-admin/csv-import.service.ts and its spec, src/backend/test/curriculum-admin-import.e2e-spec.ts, docs/analysis-and-design/adr/0011-curriculum-administration.md, docs/test/test-cases-b2.md (PR #166); everything under src/backend/src/advisor/ and src/backend/src/ai/ (PR #77). If the objective needs a one-line import-path change in one of these files because a module moved, make exactly that line and list it in your result.
+
+## Check, in this order, and record what you checked
+1. Behaviour: for every function, query, constant, type or template that moved, merged or was rewritten, compare old and new line by line. Name any difference in results, order, error text, SQL, lock mode, timing or rendered output.
+2. Contract: `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD -- src/backend/openapi.json src/backend/src/database/migrations package-lock.json` shows nothing it should not; no route, DTO field or class name, status or error code changed.
+3. Tests: `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD --stat -- '*.spec.ts' '*.e2e-spec.ts' '*.test.mjs'`. For each changed or deleted test file, confirm no `it(`, `test(` or `expect(` was lost or loosened; a moved test must be the same test. New logic has a test that fails when the logic is wrong (try to think of the mutation that would slip through).
+4. Completeness: search src/, test/, scripts/, deploy/, .github/, docs/analysis-and-design, AGENTS.md, README.md for every name, path and import the batch retired. Nothing still points at them; the old and the new implementation do not coexist.
+5. Structure: is the system simpler, or was the complexity only moved? Any new cross-folder import or cycle (compare the import graph with the base)? A wrapper, flag or parameter that only one caller understands? A smaller change that gets the same result?
+6. Repo rules: no comments, no new dependency, .js import suffixes in the backend, names that say what things are, no magic numbers; `git log --format='%h %G? %s' 9a65989148420a6952cece326f010991036fcba5..HEAD` shows G for every commit and Conventional subjects; exactly one new file under .changeset/.
+7. Scope: nothing outside the objective, nothing in the off-limits files beyond a listed one-line import change.
+8. `git diff 9a65989148420a6952cece326f010991036fcba5..HEAD --stat -- '*.spec.ts'` shows no change to `CurriculumAdmin.spec.ts` and no other changed spec; run that spec and the admin browser specs yourself.
+9. Move check: for each new file, find where its code was in the old `CurriculumAdmin.vue` (`git show 9a65989148420a6952cece326f010991036fcba5:src/frontend/src/admin/CurriculumAdmin.vue`) and compare. Anything rewritten rather than moved needs a reason. Look hardest at: watchers and their order, `onMounted` and KeepAlive hooks, anything that reads a prop after destructuring it (lost reactivity), `v-model` chains across the new component boundary, focus management after save or cancel, and requests that used to fire once and could now fire twice.
+10. Re-run the implementer's comparison (or make your own DOM comparison for at least three states) between the base and HEAD.
+11. Nothing changed in AdminView.vue, ImportAdmin.vue, csv-file.ts, admin/messages/, dashboard/ or the backend.
+
+Blocking: wrong or changed behaviour, a broken boundary, a lost or weakened test, an incomplete migration, a repo-rule violation, or a clearly simpler design that removes real complexity. Non-blocking: naming, wording, optional polish. Each finding: file, line, the problem, the concrete fix.
+
+Write the review to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/27-curriculum-admin-parts/review-ROUND.md (ROUND is the round number you are told, 1 if none) and return the structured verdict.

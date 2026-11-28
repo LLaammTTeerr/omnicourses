@@ -1,0 +1,80 @@
+[
+ {
+  "status": "done",
+  "summary": "Part A and Part B are done and verified. The report file could not be written: the Write tool refused the path and said to return the content in the result, so the report is here instead. verify.sh printed RESULT: ALL PASS on the final commit, and `git status --short` is empty.\n\n**Part A, the false sentence.** The code, its tests and ADR 0013 (27 November amendment) agree. I rewrote the `readiness` description in `curriculum-standing.dto.ts` to say what the code does:\n- `locked`: a prerequisite is not passed. A prerequisite in progress or failed does not count. This also applies to a course that is itself in progress or failed.\n- `available`: every prerequisite is passed and the course is neither passed nor in progress.\n- `null`: prerequisites are not recorded, the course is passed, or it is in progress with no prerequisite unmet.\n- I also fixed `docs/analysis-and-design/design-differences.md`, line 39. It said `null` when prerequisites are \"already met\", which was wrong.\n\n**Part B, limits.** Each limit below is now in the contract through the same constant its validator uses, and each is asserted in a frontend spec.\n- `TranscriptDto.rows` gets `maxItems` 300 (`MAX_TRANSCRIPT_ROWS`).\n- `courseName` gets `maxLength` 255 (`NAME_MAX_LENGTH`).\n- `grade` gets `maximum` 10 (`MAX_GRADE`).\n- `TermDto.year` gets `minimum` 2000 and `maximum` 2100 (`MIN_ACADEMIC_YEAR`, `MAX_ACADEMIC_YEAR`).\n- `OnboardingDto.creditsPerTerm` gets `maximum` 2147483647 (`MAX_STORED_CREDITS`).\n\nThe other copies were already in the contract and already checked: credits maximum 30, plan name 100, plan terms 30, password length, display name 100, and class name 32.\n\n`openapi.json` was regenerated, not edited by hand. Its diff against the base is the new description plus the six limit keys above, nothing else.\n\nNo validator was added, removed or changed.\n\nFrontend changes:\n- `rows.ts` has a new `MAX_GRADE` constant instead of the literal 10.\n- `CREDITS_COLUMN_INT32_MAX` is now exported from `answers.ts`.\n- `testing/contract.ts` has a new `contractMinimum` helper.\n- The transcript and onboarding contract specs assert the limits above.\n- I did not touch `contract-coverage.spec.ts`; it still passes.\n\n**Proofs, each restored afterwards.**\n- Setting the frontend `MAX_NAME_LENGTH` to 256 made the transcript contract spec fail with \"expected 256 to be 255\".\n- Setting the backend `MAX_GRADE` to 11 made two tests in `openapi-document.spec.ts` fail.\n\n**Commits.** `731fdc8` holds everything, and `67a2813` adds the empty changeset `.changeset/29-contract-limits.md`.\n\n**Verify.**\n- `RESULT: ALL PASS` for typecheck, lint, unit-be, unit-fe, build, e2e, contract and browser.\n- COUNTS: unit-be=1234, unit-fe=1407, e2e=372, browser=68. Baseline was 1132, 1246, 364, 68, so none is lower.\n- The separate openapi run with `CV_OPENAPI_CHANGE=1` also printed `RESULT: ALL PASS`.\n\n**Left out.** Nothing from the objective. Every frontend limit copy I found has a validator behind it. The only unvalidated one is the grade minimum 0, which the frontend does not copy. The #240 question about group colours and cohorts is not in this brief and I did not touch it.",
+  "commits": [
+   "731fdc8 refactor(api): state the limits the validators enforce in the contract",
+   "67a2813 chore(changeset): add an empty changeset for the contract limits"
+  ],
+  "verify": "/home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/verify.sh ... typecheck lint unit-be unit-fe build e2e contract browser: PASS lint, typecheck-be, typecheck-fe, unit-be, unit-fe, build-fe, build-be, contract, browser, e2e. COUNTS unit-be=1234 unit-fe=1407 e2e=372 browser=68 (baseline 1132 1246 364 68). RESULT: ALL PASS. CV_OPENAPI_CHANGE=1 verify.sh ... openapi: PASS openapi (3s), RESULT: ALL PASS.",
+  "leftOut": [
+   "Nothing from the objective was left out. The report file could not be written (Write tool refused the path), so its content is in this result.",
+   "Not touched, outside the brief: the #240 question about a stable category for requirement groups and cohorts as data."
+  ],
+  "lookTwice": [
+   "src/frontend/src/onboarding/api.spec.ts: the old test asserted creditsPerTerm has no maximum. That is false by design now, so I replaced that one assertion with an equality to CREDITS_COLUMN_INT32_MAX. Minimum 1 is still asserted.",
+   "TermDto.year now carries minimum and maximum, so every schema that uses TermDto gains the keys in openapi.json.",
+   "maxLength in the contract counts characters while the validator counts code points. This is the same as the existing plan name limit."
+  ]
+ },
+ {
+  "verdict": "changes_requested",
+  "blocking": [
+   {
+    "file": "docs/analysis-and-design/adr/0012-credit-caps-by-training-type.md",
+    "line": 29,
+    "problem": "This line still says creditsPerTerm \"stays a whole number of 1 or more with no upper limit\". After this batch the contract states maximum 2147483647 for OnboardingDto.creditsPerTerm (the validator has always enforced MAX_STORED_CREDITS), and the batch renamed the onboarding spec from 'no upper limit' to 'up to what the column stores' for this reason. Brief step 6 asks for every docs/analysis-and-design sentence that states one of these limits differently to be corrected, and this one was missed.",
+    "fix": "Add a dated amendment line to ADR 0012, or reword the sentence. It should say there is no cap by training type, and that the only upper bound is what the integer column stores (2,147,483,647). The API rejects anything above that as 'too large to store'."
+   }
+  ],
+  "nonBlocking": [
+   "src/frontend/src/onboarding/api.spec.ts:37-38 checks minimum 1 twice: once with toMatchObject({minimum:1}) and once with contractMinimum(...).toBe(1). Both compare against a literal. The frontend's own copy is the bare `1` in creditsProblem (answers.ts). Give it a name (e.g. MIN_CREDITS_PER_TERM), compare that name with contractMinimum, and drop the duplicate line.",
+   "The removed not.toHaveProperty('maximum') assertion does not weaken the test. The contract gained that maximum on purpose, and the new assertion pins the exact value against the frontend copy.",
+   "Two validators are not stated in the contract: @Min(0) on TranscriptRowDto.grade and @MinLength(1) on courseName. The frontend keeps no named constant for either, so leaving them out stays within the brief. Adding them would match credits, which already has minimum 0, but that is optional.",
+   "The implementer's report.md was not in the batch scratchpad folder, so I could not check its stated omissions against my findings."
+  ],
+  "checked": [
+   "Behaviour: no runtime logic changed. parseGrade now compares with MAX_GRADE (10), the same value as the old literal. answers.ts only adds an export. The DTO edits touch only @ApiProperty options.",
+   "openapi.json diff, every line read: the readiness description changed, and six limit keys were added (creditsPerTerm maximum, TermDto.year minimum and maximum, rows maxItems, courseName maxLength, grade maximum). No key was removed and no type, required list or enum changed. No migration or lockfile change.",
+   "Validators: the grep of the *.dto.ts diff shows no changed @Max, @Min, @MaxLength, @ArrayMaxSize or @Is lines. Each new key uses the same constant as its validator (NAME_MAX_LENGTH with MaxCodePoints, MAX_GRADE, MAX_TRANSCRIPT_ROWS, MIN_ACADEMIC_YEAR/MAX_ACADEMIC_YEAR, MAX_STORED_CREDITS in the ValidateBy). No second literal.",
+   "Readiness description checked against rules/standing.ts, prerequisites.ts and the ADR 0013 amendment of 27 November 2026, case by case: prerequisites not recorded, passed, prerequisite in progress or failed (locked, also when the course itself is in progress), in progress with prerequisites met (null), and failed or not taken with prerequisites met (available). It is accurate in every case, and the design-differences.md row now matches it.",
+   "Frontend limit inventory: transcript, onboarding, plans (PLAN_NAME_MAX_CODE_POINTS and MAX_PLAN_TERMS, already asserted), account (CLASS_NAME_MAX_LENGTH, already asserted) and auth (already asserted).",
+   "Tests: assertions were added to transcript/api.spec.ts and onboarding/api.spec.ts. No it or expect was lost. contract-coverage still passes.",
+   "Proofs I ran myself, each restored with git checkout (status clean afterwards): MAX_NAME_LENGTH 256 made transcript/api.spec.ts fail. Backend MAX_GRADE 11 made two tests in openapi-document.spec.ts fail. CREDITS_COLUMN_INT32_MAX minus 1 made onboarding/api.spec.ts fail.",
+   "CV_OPENAPI_CHANGE=1 verify.sh with typecheck, lint, unit-be, unit-fe, build, openapi and contract: RESULT: ALL PASS (unit-be 1234, unit-fe 1407).",
+   "Repo rules: both commits signed (G) with Conventional subjects. Exactly one new changeset (empty). No comments, no new dependency, no off-limits file touched, no new cross-folder import.",
+   "Review written to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/29-contract-limits/review-1.md"
+  ]
+ },
+ {
+  "status": "done",
+  "summary": "Fixed the one blocking finding and took the cheap non-blocking one. ADR 0012 now says there is no cap by training type and that the only upper bound is the integer column (2,147,483,647). The frontend minimum credits is now the named constant MIN_CREDITS_PER_TERM, compared with the contract minimum, and the duplicate assertion is gone. Full verify and the openapi step both print ALL PASS, and git status is clean.",
+  "commits": [
+   "564571f"
+  ],
+  "verify": "verify.sh (typecheck lint unit-be unit-fe build e2e contract browser): RESULT: ALL PASS. COUNTS unit-be=1234 unit-fe=1407 e2e=372 browser=68. CV_OPENAPI_CHANGE=1 verify.sh openapi: RESULT: ALL PASS.",
+  "leftOut": [
+   "Contract limits for TranscriptRowDto.grade @Min(0) and courseName @MinLength(1): the frontend keeps no named constant for either, so they stay out (optional per the reviewer)."
+  ]
+ },
+ {
+  "verdict": "approve",
+  "blocking": [],
+  "nonBlocking": [
+   "Three docs outside docs/analysis-and-design still say \"no upper limit\": docs/test/test-cases-b1.md:112 (USER-01g), docs/test/test-cases-b1.md:315 (§6 item 2, the source that ADR 0012 line 29 cites) and docs/requirements/use-cases/UC-01-sign-up-and-onboard.md:78. A follow-up should reword them to: no cap by training type, and the only upper bound is the integer column (2,147,483,647).",
+   "ADR 0012 line 29 was reworded in place, not given a dated amendment line. The round-1 fix allowed either."
+  ],
+  "checked": [
+   "The round-1 blocking fix is done in commit 564571f. ADR 0012 line 29 now says: no cap by training type; the only upper bound is 2,147,483,647, which the API rejects as too large to store. This matches the message at onboarding.dto.ts:99 (MAX_STORED_CREDITS) and the maximum in the contract.",
+   "The round-1 non-blocking item was also taken. MIN_CREDITS_PER_TERM = 1 is now named in answers.ts and used in creditsProblem, with the same result. The duplicate literal assertion was folded into contractMinimum(...).toBe(MIN_CREDITS_PER_TERM), so no test was weakened.",
+   "Proof: I changed MIN_CREDITS_PER_TERM from 1 to 2 and onboarding/api.spec.ts:37 failed. I restored it with git checkout and the status is clean.",
+   "Commit 564571f does not touch openapi.json, any migration, the lockfile, the backend, or any off-limits file.",
+   "All three commits are signed (G) and have Conventional subjects. There is still exactly one changeset. No comments were added, and no new magic number.",
+   "No other sentence in docs/analysis-and-design states the creditsPerTerm bound differently.",
+   "I ran verify.sh with CV_OPENAPI_CHANGE=1 (typecheck, lint, unit-be, unit-fe, build, openapi): RESULT: ALL PASS (unit-be 1234, unit-fe 1407).",
+   "Commits 731fdc8 and 67a2813 are unchanged since round 1, so the round-1 checks of behaviour, contract, validators and readiness still hold.",
+   "The implementer's report lists two validators left out of the contract (grade @Min(0), courseName @MinLength(1)). This matches what I found.",
+   "The review is written to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/29-contract-limits/review-2.md"
+  ]
+ }
+]

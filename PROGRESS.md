@@ -155,16 +155,21 @@ Rules of this round:
 
 Decided by Lâm on 28 Nov 2026 at 16:32 UTC, in the thread "Questions for Lâm" ("go with your rec", to four lettered small calls, each with its recommendation first): **S1A** a hard 30-day session cap as ADR 0002 says; **S2A** a failed migration prints only its kind and the stack; **S3A** an account past its purge date is treated as gone in sharing and notifications too; **S4A** the unused CI step is removed. The six academic-rule questions R1 to R6 were asked without a recommendation and are still open: that answer does not cover them.
 
-Planned layers, bottom first (the table fills in as they are built):
+The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the hold ended, `main` (4041673) was merged into every layer, and the top passed the full verify (backend 1252 unit / 374 e2e, frontend 1420 unit / 68 browser):
 
 | Stack | Branch | PR | What |
 | --- | --- | --- | --- |
-| 26 | `refactor/cv-26-env-facts` | (building) | a read-only test over the ports, hosts and branches in the deploy files (#240) |
-| 27 | `refactor/cv-27-curriculum-admin-parts` | (building) | split `CurriculumAdmin.vue`, screen unchanged |
-| 28 | admin fixes | (queued) | the import screen reloads on a grant change; three reference sentences get wording (#241) |
-| 29 | contract limits | (building) | the `readiness` sentence and the limits validators enforce, in `openapi.json` (#240) |
-| 30+ | #265 | (queued) | a `code` on every 4xx; `AdminErrorDto` becomes `ApiErrorDto` |
-| 3x | #266 | (queued) | graduation-condition `kind` and `subjectId` |
+| 26 | `refactor/cv-26-env-facts` | #274 (ready, auto-merge on) | a read-only test over the ports, hosts and branches in the deploy files (#240) |
+| 27 | `refactor/cv-27-purged-accounts` | #275 (draft) | tests that pin: an account past its purge date is already gone in sharing and notifications (S3) |
+| 28 | `refactor/cv-28-admin-fixes` | #276 (draft) | the import screen reloads on a grant change; three reference sentences get wording (#241) |
+| 29 | `refactor/cv-29-session-cap` | #277 (draft) | a hard 30-day session cap, as ADR 0002 says (S1) |
+| 30 | `refactor/cv-30-migration-failure-log` | #278 (draft) | a failed migration or seed prints only its kind and the stack (S2) |
+| 31 | `refactor/cv-31-contract-limits` | #279 (draft) | the `readiness` sentence and six limits the validators enforce, in `openapi.json` (#240) |
+| 32 | `refactor/cv-32-api-error-dto` | #280 (draft) | `AdminErrorDto` becomes `ApiErrorDto` (first step of #265) |
+| 33 | `refactor/cv-33-curriculum-admin-parts` | #281 (draft) | `CurriculumAdmin.vue` 795 to 381 lines, in named parts, screen unchanged |
+| 34 | `refactor/cv-34-graduation-condition-kind` | #282 (draft) | graduation conditions carry `kind` and `subjectId` (#266), no rule change |
+| 35 | `refactor/cv-35-unused-ci-step` | #283 (draft) | the unused openapi artifact step leaves CI (S4) |
+| next | error codes | (building) | a `code` on every 4xx answer, with a lint rule and an e2e check (#265) |
 
 ## Next
 

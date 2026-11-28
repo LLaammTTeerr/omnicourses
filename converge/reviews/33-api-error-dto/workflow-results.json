@@ -1,0 +1,39 @@
+[
+ {
+  "status": "done",
+  "summary": "Renamed AdminErrorDto to ApiErrorDto in 9 backend files and src/frontend/src/admin/api.spec.ts, with no alias. Regenerated openapi.json and added an empty changeset. No doc names the class. The full verify and the separate openapi verify both print RESULT: ALL PASS, and git status is clean. Files under src/backend/src/ai/ and src/backend/src/advisor/ were not touched.",
+  "commits": [
+   "7a53074 refactor(api): rename AdminErrorDto to ApiErrorDto",
+   "b52427a refactor(api): regenerate the contract under the ApiErrorDto name"
+  ],
+  "verify": "The full verify.sh run (typecheck, lint, unit-be, unit-fe, build, e2e, contract, browser) printed RESULT: ALL PASS. The separate openapi run with CV_OPENAPI_CHANGE=1 also printed RESULT: ALL PASS. COUNTS: unit-be=1234 unit-fe=1407 e2e=372 browser=68, none below the baseline.",
+  "leftOut": [
+   "Docs: no file under docs/analysis-and-design, AGENTS.md or README.md names AdminErrorDto, so none changed.",
+   "The brief asked for zero non-rename lines in the openapi.json diff, and I could not meet that. 42 of the 194 changed lines are the ApiErrorDto schema body, which the generator now sorts to a different place in components.schemas. The removed lines, once renamed, equal the added lines exactly, so nothing else changed."
+  ],
+  "lookTwice": [
+   "The schema block's new position in src/backend/openapi.json (the 42 lines that moved)."
+  ]
+ },
+ {
+  "verdict": "approve",
+  "blocking": [],
+  "nonBlocking": [
+   "The brief's step-8 one-liner cannot ever print nothing: `uniq -c` keeps the +/- diff prefix, so every line counts 1 or 75. I ran the check it means instead, stripping the prefix and comparing the sorted removed and added lines after mapping the name back. They are identical. Future briefs should strip the leading +/- before `sort | uniq -c`.",
+   "The brief says the docs, AGENTS.md and README.md name AdminErrorDto. None of them did at the base commit, so no doc edit was expected. The implementer's report says this correctly.",
+   "In openapi.json the schema block moved from index 6 to index 9 in components.schemas, because the generator sorts schemas by name. With keys sorted, the base and HEAD JSON are identical once the name is mapped back. The report flags this move too."
+  ],
+  "checked": [
+   "Behaviour: every hunk outside openapi.json only renames the token: the class declaration, 9 imports, 4 extends, 18 decorator type values and 1 frontend spec tuple key. The class body is unchanged.",
+   "Contract: I parsed openapi.json at base and HEAD and mapped the name back. With keys sorted, the JSON is identical. Sorted removed lines equal sorted added lines (97 each side, 194 total). Migrations and package-lock.json have no diff.",
+   "Tests: only src/frontend/src/admin/api.spec.ts changed, by one schema-name string. No it, test or expect was lost. AdminErrorBody kept its name. The spec passes 87/87.",
+   "Completeness: `git grep AdminErrorDto` finds nothing anywhere in the tree at HEAD. There is no alias or re-export.",
+   "Structure: a pure rename. No new imports and no new files except the changeset.",
+   "Repo rules: no comments, no dependency, .js suffixes intact. Both commits are signed (G) with Conventional subjects. Exactly one new .changeset file, and it is empty.",
+   "Scope: no change in src/backend/src/ai, src/backend/src/advisor, csv-import.service.ts or any other off-limits file.",
+   "`CV_OPENAPI_CHANGE=1 verify.sh ... openapi` printed RESULT: ALL PASS (openapi). I also rebuilt the backend from source and ran npm run openapi again: the working tree stayed clean.",
+   "npm run typecheck passes in both workspaces.",
+   "Review written to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/33-api-error-dto/review-1.md. The implementer's report.md matches my findings."
+  ]
+ }
+]

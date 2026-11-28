@@ -1,0 +1,41 @@
+[
+ {
+  "status": "done",
+  "summary": "Both gaps are fixed in two commits. Verify printed RESULT: ALL PASS on the final commit and `git status --short` is empty. I could not write report.md because the Write tool refused the scratchpad path, so the report is this result.\n\nFix 1: `ImportAdmin.vue` never reloaded its program list when the administrator's grants changed. It now calls `reloadProgramsOnGrantChange`, the same function the curriculum and calendar screens use. The change is three lines in the script block and the template is untouched. I wrote the test first in `ImportAdmin.spec.ts` and watched it fail with \"expected 1 to be 2\" program reads. It passes after the change.\n\nFix 2: the server sends three sentences the admin screens could not read.\n- `overflow rules name it`, with or without a count.\n- `combined-minimum rules name it`, with or without a count.\n- `counting_rule:CODE`.\n\n`errors.ts` now reads all three as new reference kinds, with Vietnamese and English wording in `messages/shared.ts`. I removed `KNOWN_UNPARSED` and its test from `references.spec.ts`, since the list is now empty. That spec now fails if the server adds a sentence the admin screens cannot read. I added cases to `errors.spec.ts` for parsing and for the wording in both languages.\n\nChangeset: `.changeset/28-admin-fixes.md` is a real patch bump of `@omnicourse/frontend`, not the empty one. The brief contradicts itself here. The objective asks for a real changeset, while the Commits section says \"nothing here is visible to a user\" and asks for an empty one. Both fixes change what an administrator sees, so I followed the objective.\n\nVerify COUNTS: unit-be=1240 unit-fe=1414 e2e=372 browser=68. The baseline was 1132 / 1246 / 364 / 68, so no number is lower.",
+  "commits": [
+   "98f2889 fix(admin): reload the import screen's program list when the grants change",
+   "8120c05 fix(admin): word the overflow, combined-minimum and counting-rule references"
+  ],
+  "verify": "/home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/verify.sh /home/lamter/omnicourses/.claude/worktrees/cv-build-be omnicourse_cv_be typecheck lint unit-fe build browser contract printed \"RESULT: ALL PASS (typecheck lint unit-fe build browser contract)\" with COUNTS unit-be=1240 unit-fe=1414 e2e=372 browser=68 (baseline 3c4da22: 1132 1246 364 68).",
+  "leftOut": [
+   "Issue #154 (per-field validation messages in English) stays open; I did not touch it.",
+   "report.md was not written because the Write tool refused the scratchpad path; the report is in this result."
+  ],
+  "lookTwice": [
+   "The Vietnamese wording of the three new reference messages in src/frontend/src/admin/messages/shared.ts. I modelled it on the neighbouring group_plans text, but a native speaker should read it.",
+   "The changeset choice: a real frontend patch bump, against the brief's empty-changeset line in the Commits section."
+  ]
+ },
+ {
+  "verdict": "approve",
+  "blocking": [],
+  "nonBlocking": [
+   "src/frontend/src/admin/errors.spec.ts: the English singular forms ('1 overflow rule names', '1 combined-minimum rule names') and the Vietnamese null form are never asserted, so a mutation that drops the singular branch would slip through. Fix: add say('en', '1 overflow rules name it') and say('vi', 'overflow rules name it') expectations.",
+   "src/frontend/src/admin/errors.ts:103-106: `count: match[1] === undefined ? null : Number(match[1])` appears three more times (four counting group_plans), which goes against the 'no repeated logic' rule. Fix: an optionalCount(match) helper, or a small {pattern, kind} table for the kinds with an optional count.",
+   "src/frontend/src/admin/messages/shared.ts:141: the Vietnamese overflow wording 'quy tắc chuyển tín chỉ vượt' differs from audit/messages.ts ('TC dư', 'Chuyển từ nhóm khác'). Consider 'quy tắc chuyển tín chỉ dư' so the two screens use the same term.",
+   "The implementer report is missing: report.md does not exist at the brief's path, so I could not check its stated omissions or whether it says issue #154 stays open."
+  ],
+  "checked": [
+   "Behaviour: ImportAdmin.vue only adds the picker variable and a reloadProgramsOnGrantChange(picker) call, the same as CalendarAdmin and CurriculumAdmin. Its template and the type watcher are unchanged. The three new errors.ts regexes come before the generic count regex and do not change any existing case.",
+   "Contract: nothing changed in openapi.json, migrations, package-lock.json or the backend.",
+   "Tests: ImportAdmin.spec and errors.spec only add tests. references.spec drops KNOWN_UNPARSED and the it.each that asserted the gap still existed, as the brief asked once the list was empty. The positive it.each now covers every builder.",
+   "Completeness: no KNOWN_UNPARSED reference is left. All three picker screens now use reloadProgramsOnGrantChange.",
+   "Rules: no comments, no new dependency. Both commits are signed (G) with Conventional subjects. Exactly one new changeset, '@omnicourse/frontend': patch, not empty.",
+   "Scope: 7 files, all in src/frontend/src/admin plus the changeset. AdminView.vue, csv-file.ts, CurriculumAdmin.vue, the backend and dashboard/ are untouched.",
+   "Fail-before: with the base ImportAdmin.vue the new import test fails. With the base errors.ts and shared.ts, 9 tests fail. All pass at HEAD.",
+   "Sentences: the patterns match the strings from REFERENCES.groupOverflows, groupCombinedMinimums and countingRule in every form: counted (including count 1), null, and 'counting_rule:CODE'. The callers checked are at curriculum-admin.service.ts:118-119, 168, 313 and 316.",
+   "Wording: Vietnamese and English exist for all three. messages.spec, vue-tsc and scripts/lint.mjs pass, and the 5 admin and messages specs pass (143 tests).",
+   "Review written to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/28-admin-fixes/review-1.md"
+  ]
+ }
+]

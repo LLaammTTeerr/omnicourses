@@ -1,0 +1,86 @@
+[
+ {
+  "status": "done",
+  "summary": "Added an 'environment facts' test group to src/backend/src/repo-config.spec.ts. It has six tests, one each for port, host and branch of production and staging. They read deploy/server/omnicourse-deploy, setup.sh, deploy.yml and deploy/README.md, and fail when two files disagree. The four files agree today, so no comparison was dropped. A pattern that finds nothing fails the test with the file and pattern named, and a mismatch shows which files differ. I changed each of the four files in turn (a staging port in setup.sh, a staging branch in deploy.yml, the production host in README.md, the production port in omnicourse-deploy); each made a test fail, then I restored it with git checkout. Verify printed RESULT: ALL PASS, and git status is clean.",
+  "commits": [
+   "2e8961d test(config): compare the ports, hosts and branches of both environments"
+  ],
+  "verify": "verify.sh printed RESULT: ALL PASS. COUNTS unit-be=1240 unit-fe=1407 e2e=372 browser=68, none below the baseline 1132 1246 364 68.",
+  "leftOut": []
+ },
+ {
+  "verdict": "changes_requested",
+  "blocking": [
+   {
+    "file": "src/backend/src/repo-config.spec.ts",
+    "line": 145,
+    "problem": "No test reads the production port hard-coded in the deploy/README.md:95 restore runbook (`curl -fsS http://127.0.0.1:3101/api/health`), although the survey lists that line as a port fact. I changed it to 3999 and all 18 tests still passed.",
+    "fix": "Add versionsIn(DEPLOY_README, /^curl -fsS http:\\/\\/127\\.0\\.0\\.1:(\\d+)\\/api\\/health/) to the production port comparison (the snippet sets env=prod). If it is left out on purpose, add a named constant that says why."
+   },
+   {
+    "file": "src/backend/src/repo-config.spec.ts",
+    "line": 164,
+    "problem": "The branch check reads only deploy.yml's workflow_dispatch guard line. The triggers that actually choose the deploy branch (`workflow_run: branches: [main]` for production, `push: branches: [staging]` for staging) are never read. I changed `push: branches: [staging]` to `[stage]` and all tests still passed, even though deploy.yml then disagrees with omnicourse-deploy and the README.",
+    "fix": "Add the trigger branches to the per-environment branch comparison, anchored on the trigger key. For example, use /^  push:\\n    branches: \\[([\\w-]+)\\]/ for staging and a pattern anchored on `workflow_run:` up to its `branches:` line for production. Store each pattern in ENVIRONMENTS, the way hostPattern is stored."
+   }
+  ],
+  "nonBlocking": [
+   "spec:140: the staging host pattern anchors on the `||` operator, not on staging. It is stable today, but anchoring both hosts on the one url expression would be firmer.",
+   "expectOneVersion takes the first file as the reference. When the first file is the changed one (port in omnicourse-deploy), the diff points at README and setup.sh as the files that differ. All files are still named, and the helper already existed.",
+   "The root README.md:11-12 also states both hosts and the staging branch. That is outside the brief's four files; consider a follow-up.",
+   "The implementer's report.md did not exist at scratchpad/batches/26-env-facts/report.md, so its stated omissions could not be checked."
+  ],
+  "checked": [
+   "Behaviour: no production code changed; the new describe block reuses the existing versionsIn/expectOneVersion/read helpers",
+   "Contract: the diff touches only .changeset/26-env-facts.md and repo-config.spec.ts; openapi.json, migrations and package-lock.json are unchanged",
+   "Tests: 6 tests added through it.each, no it/expect removed; repo-config.spec.ts passes 18/18",
+   "Completeness: nothing was retired",
+   "Structure: no new imports or cycles",
+   "Repo rules: no comments, no magic numbers, no dependency; commit 2e8961d is signed (G) with a Conventional subject; exactly one new empty changeset; typecheck exits 0 and lint passes",
+   "Scope: no off-limits files; git diff --stat -- deploy .github is empty",
+   "The four mutations from the brief (setup.sh port, deploy.yml staging branch, README production host, omnicourse-deploy staging port) each failed a test and the diff named the files",
+   "Vacuity: breaking each anchor (omnicourse-deploy port, setup.sh ENVS=, deploy.yml == 'production', || ', production:refs/heads, README (port N), | staging |, backticked branch cell) fails with '<file> does not state the version matched by <pattern>'",
+   "Gap probes: README:95 port and deploy.yml push trigger branch changes both pass (the two blocking findings)",
+   "git status --short in cv-build-be is empty after all temporary edits",
+   "Review written to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/26-env-facts/review-1.md"
+  ]
+ },
+ {
+  "status": "done",
+  "summary": "Both blocking findings were right and are fixed in one new commit. The production port test now also reads the restore runbook health-check port in deploy/README.md. The branch test now also reads the deploy.yml trigger branches. Verify printed RESULT: ALL PASS and git status is clean.",
+  "commits": [
+   "10338c3 test(config): read the deploy triggers and the restore health port too"
+  ],
+  "verify": "Mutations, each restored with git checkout. Port 3101 to 3999 in the README health curl failed the port test, naming \"deploy/README.md#1 restore health check\". `[staging]` to `[stage]` and `[main]` to `[mainx]` in deploy.yml each failed the branch test, naming \"deploy.yml#1 trigger\". verify.sh printed COUNTS unit-be=1240 unit-fe=1407 e2e=372 browser=68, all at or above the baseline, then RESULT: ALL PASS.",
+  "leftOut": [
+   "Non-blocking: the staging host pattern still anchors on the `||` operator.",
+   "Non-blocking: expectOneVersion still takes the first file as the reference.",
+   "Non-blocking: the root README.md also states the hosts and the staging branch. That is outside the brief's four files, so it is a candidate follow-up.",
+   "The first reviewer noted report.md was missing. It exists at the scratchpad path, and I appended the Review round section to it."
+  ],
+  "lookTwice": [
+   "Both new patterns in src/backend/src/repo-config.spec.ts are multi-line regexes tied to the layout of deploy.yml. triggerBranchPattern for production spans the `workflow_run:` block up to its `branches:` line."
+  ]
+ },
+ {
+  "verdict": "approve",
+  "blocking": [],
+  "nonBlocking": [
+   "The root README.md (lines 11-12) and docs/analysis-and-design/architecture.md (lines 297-298) also state the hosts and branches, and no test compares them. They are outside the four files the brief names; the implementer lists them as a follow-up.",
+   "The staging host pattern in src/backend/src/repo-config.spec.ts anchors on \"|| 'https://\", which is looser than the production anchor. It is fine while deploy.yml's url: line has a single ternary.",
+   "The trailer of commit 10338c3 names Claude Sonnet 5.5. This is cosmetic only.",
+   "Full review: /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/26-env-facts/review-2.md"
+  ],
+  "checked": [
+   "Round 1 fix 1 is done: restoreHealthPattern was added for production with a label so its key does not collide. Changing deploy/README.md:95 from 3101 to 3999 makes the production port test fail, naming 'deploy/README.md#1 restore health check'.",
+   "Round 1 fix 2 is done: triggerBranchPattern is now in ENVIRONMENTS, matching the workflow_run block for production and the push block for staging. Changing [staging] to [stage] and [main] to [master] each make the branch test fail, naming 'deploy.yml#1 trigger'.",
+   "Mutations, each restored with git checkout afterwards: a port in setup.sh, the push, workflow_run and dispatch branches in deploy.yml, the host in deploy.yml, the host and the curl port in README, and the port and branch in omnicourse-deploy. Each one fails one test, and the failure diff names the files that disagree.",
+   "Empty-match checks: I renamed each anchor in turn: ENVS, prod), workflow_run:, push:, production:refs, the == 'production' && and || host anchors, the README table label, README '(port N)' and the curl line. Each one throws '<file> does not state the version matched by <pattern>' instead of passing on an empty match.",
+   "repo-config.spec.ts: all 18 tests pass. The backend typecheck passes.",
+   "Nothing changed under deploy/, .github/, openapi.json, the migrations or package-lock.json. git status was clean after the mutations.",
+   "There is exactly one new changeset, and it is empty. Both commits are signed (G) and have Conventional subjects.",
+   "No code comments, no new dependency, no magic numbers, and no off-limits files touched.",
+   "I searched the repo for other copies of the ports and hosts: the root README and architecture.md also have them, and both are outside the brief's scope."
+  ]
+ }
+]

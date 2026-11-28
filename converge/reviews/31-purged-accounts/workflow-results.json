@@ -1,0 +1,38 @@
+[
+ {
+  "status": "done",
+  "summary": "An account past its purge date is already gone in sharing and notifications, so I changed no production code. I added two e2e tests that pin this, an ADR 0004 note and an empty changeset. A database check constraint, `ck_users_deletion_pending`, ties `purge_after` to `deletion_requested_at`. So an account past its purge date always has `deletion_requested_at` set. The existing `noDeletionWaitingSql` and `isWaitingForDeletion` therefore already treat it like a missing account. No new predicate and no patch changeset were needed. I could not write the report file (the write tool refused the path), so the table and notes are below.\n\nState table (sign-in / sharing / notifications):\n- **Active.** Sign-in works. The owner's share links open and the account's own shares work. Notification rows are created, and list and count work.\n- **Deletion requested, purge date not reached.**\n  - Sign-in cancels the deletion and restores the account (`cancelDeletion`). Old sessions are refused because `authenticate` returns null for such an account.\n  - Requesting deletion deletes the owner's links. A leftover link row is dead because the shared-plan read filters on `noDeletionWaitingSql`. The account has no session, so it cannot view a share.\n  - No notification rows are created (the filter in `INSERT_FOR_EVENT`). List and count are refused because there is no session.\n- **Purge date passed, row still there.**\n  - Sign-in is refused as an unknown email, because `cancelDeletion` filters on `purge_after`. Sessions are refused.\n  - Sharing and notifications behave exactly as in the previous state.\n\nADR 0018 needed no correction.",
+  "commits": [
+   "4c1cb91 test(account): pin that a purge-overdue account is gone in sharing and notifications"
+  ],
+  "verify": "verify.sh printed RESULT: ALL PASS (typecheck, lint, unit-be, build, e2e, openapi, contract). COUNTS: unit-be=1234 e2e=374, against a baseline of 1132 and 364. `git status --short` is empty. The commit includes `.changeset/31-purged-accounts.md` (empty).",
+  "leftOut": [
+   "New 'gone' predicate in users/account-state.ts and the patch changeset: left out because there is no observable difference. The constraint makes the existing predicate cover the purge-overdue state.",
+   "Report file at the scratchpad path: the write tool refused it, so the report content is in this result instead."
+  ],
+  "lookTwice": [
+   "The new tests set `deletion_requested_at` 31 days back and `purge_after` one minute back, with the user row still present. In sharing they check the share link is dead. In notifications they check that neither the timer run nor the per-student run creates rows for that account.",
+   "The new ADR 0004 amendment bullet dated 2026-11-28, placed just before the existing 2026-11-28 bullet."
+  ]
+ },
+ {
+  "verdict": "approve",
+  "blocking": [],
+  "nonBlocking": [
+   "ADR 0004's new amendment says the session check refuses a state-3 account, but no state-3 test pins that, and none pins notifications list or unread count. It holds because of ck_users_deletion_pending. Optional: in the new notifications test, keep gone's session (the direct UPDATE does not revoke it) and assert that GET /api/notifications and the unread count answer 401.",
+   "ADR 0018 decision 6 lists its tests. Optional: add the new 'makes nothing for an account past its purge date that the purge has not removed yet' to that list.",
+   "The implementer's report.md does not exist at /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/31-purged-accounts/report.md, so I could not check its stated omissions or its table of states. I built the table from the code myself, in /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/31-purged-accounts/review-1.md."
+  ],
+  "checked": [
+   "Built the state table for sign-in, session check, sharing (owner routes and the public read) and notifications (create, list, count) from the code. The check constraint ck_users_deletion_pending ((deletion_requested_at IS NULL) = (purge_after IS NULL)) puts every state-3 account inside state 2, so noDeletionWaitingSql and isWaitingForDeletion already treat it as gone. The 'no observable difference' claim holds.",
+   "No production file changed; the diff of openapi.json, migrations and package-lock.json is empty.",
+   "Two e2e tests added; no test removed or loosened. Each asserts that the users row and the share row still exist, and the notifications test has a positive control.",
+   "Ran the e2e tests on the local PostgreSQL: 4 of 4 'purge date|waiting for deletion' tests pass on HEAD.",
+   "Mutation: let purge-overdue accounts through in both sharing.service.ts read and notifications.service.ts INSERT_FOR_EVENT. Both new tests failed, the 'waiting for deletion' tests still passed. Reverted; the tree is clean.",
+   "The one commit is signed (G) with a Conventional subject; exactly one new changeset, empty, in the same format as merged doc-only changesets.",
+   "node scripts/lint.mjs passes; tsc --noEmit passes in src/backend.",
+   "Scope: no off-limits file touched; sign-in and the purge job are unchanged; no new import.",
+   "ADR 0004 line 24 and ADR 0018 decision 6 are still accurate; the new ADR 0004 amendment is correct and in the document's dated-amendment style."
+  ]
+ }
+]
