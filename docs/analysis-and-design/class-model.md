@@ -678,6 +678,8 @@ classDiagram
     class GraduationCondition {
         <<interface>>
         id : string
+        kind : GraduationConditionKind
+        subjectId : string?
         description : string
         citation : string
         status : ConditionStatus
@@ -705,7 +707,7 @@ classDiagram
     GraduationStatus *-- "0..*" GraduationCondition : met, unmet, notChecked
 ```
 
-Value sets (each a `const` array in the same files): `CourseStatus` = `passed`, `in_progress`, `failed`, `not_taken`, `counted_in_other_group`; `ConditionStatus` = `met`, `not_met`, `not_checked`; `AuditWarningCode` = `credits_differ`, `same_term_attempts`, `not_in_curriculum`; `TermKind` = `main`, `summer`; `CapRule` = `below_minimum`, `above_maximum`; `Classification` (`rules/grades.ts`) = `excellent`, `very_good`, `good`, `fairly_good`, `average`, `weak`, `poor`.
+Value sets (each a `const` array in the same files): `CourseStatus` = `passed`, `in_progress`, `failed`, `not_taken`, `counted_in_other_group`; `ConditionStatus` = `met`, `not_met`, `not_checked`; `GraduationConditionKind` = `requirement_group`, `combined_minimum`, `total_credits`, `no_prosecution_or_suspension`, `defence_education_certificate`, `foreign_language_standard`, `it_standard`, `study_time_limit` (`subjectId` is the group or combined minimum for the first two, null for the rest); `AuditWarningCode` = `credits_differ`, `same_term_attempts`, `not_in_curriculum`; `TermKind` = `main`, `summer`; `CapRule` = `below_minimum`, `above_maximum`; `Classification` (`rules/grades.ts`) = `excellent`, `very_good`, `good`, `fairly_good`, `average`, `weak`, `poor`.
 
 A `CapViolation` never blocks anything: the regulation allows a load outside the credit caps by petition ([ADR 0012](adr/0012-credit-caps-by-training-type.md)).
 
