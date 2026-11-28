@@ -178,7 +178,8 @@ describe('Curriculum API (e2e)', () => {
     expect(byCode.get('CS469')).toEqual({ code: 'CS469', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] });
     expect(byCode.get('CS470')).toEqual({ code: 'CS470', transcriptStatus: null, readiness: 'locked', missingPrerequisites: ['CS469'] });
 
-    await http().get('/api/programs/APCS/curricula/1999/standing').set(auth).expect(404);
+    const missing = await http().get('/api/programs/APCS/curricula/1999/standing').set(auth).expect(404);
+    expect(missing.body).toEqual({ statusCode: 404, code: 'not_found', message: 'No curriculum for this program and cohort' });
     await http().get('/api/programs/APCS/curricula/twenty/standing').set(auth).expect(404);
   });
 
