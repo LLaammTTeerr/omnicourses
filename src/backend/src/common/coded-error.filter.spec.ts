@@ -42,8 +42,8 @@ describe('CodedErrorFilter', () => {
     expect(replyTo(httpError(415, 'unsupported charset "X"', 'charset.unsupported'))).toEqual({ status: 415, body: { statusCode: 415, code: 'unsupported_media_type', message: 'unsupported charset "X"' } });
   });
 
-  it('leaves the body parser\'s over-limit refusal as it is, which the open CSV import pull request pins', () => {
-    expect(replyTo(httpError(413, 'request entity too large', 'entity.too.large'))).toEqual({ status: 413, body: { statusCode: 413, message: 'request entity too large' } });
+  it('gives the body parser\'s over-limit refusal payload_too_large and keeps its message', () => {
+    expect(replyTo(httpError(413, 'request entity too large', 'entity.too.large'))).toEqual({ status: 413, body: { statusCode: 413, code: 'payload_too_large', message: 'request entity too large' } });
   });
 
   it('leaves a coded body exactly as it is, extra fields and their order included', () => {

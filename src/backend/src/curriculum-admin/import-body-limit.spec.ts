@@ -43,7 +43,7 @@ const STRANGER = 'Bearer signed-in-without-a-grant';
 const GRANTED: [string, string][] = [...CATALOG_ROUTES.map((path): [string, string] => [path, MAINTAINER]), ...COHORT_ROUTES.map((path): [string, string] => [path, ADMINISTRATOR])];
 
 const bodyOf = (bytes: number) => `{"csv":"${'a'.repeat(bytes - '{"csv":""}'.length)}"}`;
-const DEFAULT_REFUSAL = { statusCode: 413, message: 'request entity too large' };
+const DEFAULT_REFUSAL = { statusCode: 413, code: 'payload_too_large', message: 'request entity too large' };
 
 describe('JSON body limits', () => {
   let app: INestApplication;

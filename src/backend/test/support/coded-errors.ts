@@ -2,8 +2,6 @@ import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { isClientError } from '../../src/common/api-errors.js';
 
-export const UNCODED_BODY_PARSER_REFUSAL = { statusCode: 413, message: 'request entity too large' };
-
 const uncoded: string[] = [];
 
 const parsed = (chunk: unknown): unknown => {
@@ -14,12 +12,7 @@ const parsed = (chunk: unknown): unknown => {
   }
 };
 
-const isUncodedBodyParserRefusal = (body: unknown) => JSON.stringify(body) === JSON.stringify(UNCODED_BODY_PARSER_REFUSAL);
-
-const isCoded = (chunk: unknown): boolean => {
-  const body = parsed(chunk);
-  return typeof (body as { code?: unknown } | null)?.code === 'string' || isUncodedBodyParserRefusal(body);
-};
+const isCoded = (chunk: unknown): boolean => typeof (parsed(chunk) as { code?: unknown } | null)?.code === 'string';
 
 export function watchClientErrors(app: INestApplication): void {
   app.getHttpAdapter().getInstance().use((req: Request, res: Response, next: NextFunction) => {
