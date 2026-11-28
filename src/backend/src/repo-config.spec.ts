@@ -132,6 +132,57 @@ describe('pinned runtimes', () => {
   });
 });
 
+describe('environment facts', () => {
+  const DEPLOY_SCRIPT = 'deploy/server/omnicourse-deploy';
+  const SETUP_SCRIPT = 'deploy/server/setup.sh';
+  const DEPLOY_WORKFLOW = '.github/workflows/deploy.yml';
+  const DEPLOY_README = 'deploy/README.md';
+  const ENVIRONMENTS = [
+    {
+      short: 'prod',
+      long: 'production',
+      hostPattern: /== 'production' && 'https:\/\/([^']+)'/,
+      triggerBranchPattern: /^  workflow_run:\n(?:    .*\n)*?    branches: \[([\w-]+)\]/,
+      restoreHealthPattern: /^curl -fsS http:\/\/127\.0\.0\.1:(\d+)\/api\/health/,
+    },
+    {
+      short: 'stag',
+      long: 'staging',
+      hostPattern: /\|\| 'https:\/\/([^']+)'/,
+      triggerBranchPattern: /^  push:\n    branches: \[([\w-]+)\]/,
+      restoreHealthPattern: undefined,
+    },
+  ];
+  const labelled = (label: string, versions: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(versions).map(([source, version]) => [`${source} ${label}`, version]));
+
+  it.each(ENVIRONMENTS)('states one port for $long in the deploy script, the setup script and the deploy README', ({ short, restoreHealthPattern }) => {
+    expectOneVersion({
+      ...versionsIn(DEPLOY_SCRIPT, new RegExp(`^\\s*${short}\\)\\s*branch=[^;]+;\\s*port=(\\d+)`)),
+      ...(restoreHealthPattern ? labelled('restore health check', versionsIn(DEPLOY_README, restoreHealthPattern)) : {}),
+      ...versionsIn(SETUP_SCRIPT, new RegExp(`^ENVS=\\(.*"${short} \\S+ (\\d+)"`)),
+      ...versionsIn(DEPLOY_README, new RegExp(`\\b${short}\\\`? \\(port (\\d+)\\)`)),
+    });
+  });
+
+  it.each(ENVIRONMENTS)('states one host name for $long in the setup script, the deploy workflow and the deploy README', ({ short, long, hostPattern }) => {
+    expectOneVersion({
+      ...versionsIn(SETUP_SCRIPT, new RegExp(`^ENVS=\\(.*"${short} (\\S+) \\d+"`)),
+      ...versionsIn(DEPLOY_WORKFLOW, hostPattern),
+      ...versionsIn(DEPLOY_README, new RegExp(`^\\| ${long} \\| https://(\\S+) \\|`)),
+    });
+  });
+
+  it.each(ENVIRONMENTS)('states one branch for $long in the deploy script, the deploy workflow and the deploy README', ({ short, long, triggerBranchPattern }) => {
+    expectOneVersion({
+      ...versionsIn(DEPLOY_SCRIPT, new RegExp(`^\\s*${short}\\)\\s*branch=([^;\\s]+)`)),
+      ...labelled('trigger', versionsIn(DEPLOY_WORKFLOW, triggerBranchPattern)),
+      ...versionsIn(DEPLOY_WORKFLOW, new RegExp(`${long}:refs/heads/([\\w-]+)`)),
+      ...versionsIn(DEPLOY_README, new RegExp(`^\\| ${long} \\| \\S+ \\| \`([\\w-]+)\``)),
+    });
+  });
+});
+
 describe('AGENTS.md stack line', () => {
   const packageVersion = (manifest: string, name: string): string => {
     const parsed = JSON.parse(read(manifest)) as Record<string, Record<string, string> | undefined>;
