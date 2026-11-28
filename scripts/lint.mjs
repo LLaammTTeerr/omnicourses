@@ -23,6 +23,9 @@ const TEST_FILE_PATTERN = /\.(?:spec|browser\.spec|e2e-spec)\.ts$/;
 const TESTING_FOLDER_PATTERN = /(?:^|\/)testing\//;
 const CODED_EXCEPTION_PATTERN = /\bnew\s+\w*Exception\s*\(/g;
 const CODE_PROPERTY_PATTERN = /\bcode\s*:\s*['"`]/;
+const CLIENT_ERROR_EXCEPTION_PATTERN =
+  /\bnew\s+(?:BadRequest|Unauthorized|Forbidden|NotFound|MethodNotAllowed|NotAcceptable|RequestTimeout|Conflict|Gone|PreconditionFailed|PayloadTooLarge|UnsupportedMediaType|ImATeapot|MisdirectedRequest|UnprocessableEntity|Http)Exception\s*\(/g;
+const SERVER_ERROR_STATUS_PATTERN = /^\s*(?:5\d\d|HttpStatus\.(?:INTERNAL_SERVER_ERROR|NOT_IMPLEMENTED|BAD_GATEWAY|SERVICE_UNAVAILABLE|GATEWAY_TIMEOUT|HTTP_VERSION_NOT_SUPPORTED))\s*$/;
 const MODULE_SECTION_PATTERN = /^## 4\. [\s\S]*?(?=^## 5\. )/m;
 
 const KERNEL = 'kernel';
@@ -536,15 +539,48 @@ function argumentsEnd(source, open) {
   return source.length;
 }
 
+function lastArgument(source, open, close) {
+  let depth = 0;
+  let start = open + 1;
+  let i = start;
+  while (i < close) {
+    if (QUOTES.has(source[i])) {
+      i = stringEnd(source, i);
+      continue;
+    }
+    if ('([{'.includes(source[i])) depth++;
+    if (')]}'.includes(source[i])) depth--;
+    if (source[i] === ',' && depth === 0) start = i + 1;
+    i++;
+  }
+  return source.slice(start, close);
+}
+
+function isClientErrorException(code, match) {
+  const open = match.index + match[0].length - 1;
+  return !SERVER_ERROR_STATUS_PATTERN.test(lastArgument(code, open, argumentsEnd(code, open)));
+}
+
 function checkCodedErrorHomes(rootDir, backendFiles, layers, addError) {
   for (const fullPath of backendFiles) {
     const relPath = toPosix(path.relative(rootDir, fullPath));
     if (!isProductionFile(relPath) || layers.codedErrorHomes.some((home) => relPath.startsWith(home))) continue;
     const raw = fs.readFileSync(fullPath, 'utf8');
     const code = maskComments(raw);
+    const reported = new Set();
+    for (const match of code.matchAll(CLIENT_ERROR_EXCEPTION_PATTERN)) {
+      if (!isClientErrorException(code, match)) continue;
+      reported.add(match.index);
+      addError(
+        relPath,
+        lineAt(raw, match.index),
+        'coded-error-home',
+        `A client error (4xx) may be built only under ${layers.codedErrorHomes.join(' or ')}, so its body carries a code: use a helper from common/api-errors.ts, or change ${LAYERS_FILE} on purpose`,
+      );
+    }
     for (const match of code.matchAll(CODED_EXCEPTION_PATTERN)) {
       const open = match.index + match[0].length - 1;
-      if (!CODE_PROPERTY_PATTERN.test(code.slice(open, argumentsEnd(code, open)))) continue;
+      if (reported.has(match.index) || !CODE_PROPERTY_PATTERN.test(code.slice(open, argumentsEnd(code, open)))) continue;
       addError(
         relPath,
         lineAt(raw, match.index),
