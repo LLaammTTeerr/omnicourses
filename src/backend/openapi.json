@@ -6291,6 +6291,28 @@
             "type": "string",
             "example": "total_credits"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "requirement_group",
+              "combined_minimum",
+              "total_credits",
+              "no_prosecution_or_suspension",
+              "defence_education_certificate",
+              "foreign_language_standard",
+              "it_standard",
+              "study_time_limit"
+            ],
+            "description": "What the condition is about; a client reads this, never the id"
+          },
+          "subjectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The requirement group (requirement_group) or combined minimum (combined_minimum) the condition is about; null for the other kinds"
+          },
           "description": {
             "type": "string"
           },
@@ -6309,6 +6331,8 @@
         },
         "required": [
           "id",
+          "kind",
+          "subjectId",
           "description",
           "citation",
           "status"

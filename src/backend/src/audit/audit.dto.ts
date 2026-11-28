@@ -7,6 +7,7 @@ import {
   AUDIT_WARNING_CODES,
   CONDITION_STATUSES,
   COURSE_STATUSES,
+  GRADUATION_CONDITION_KINDS,
   GRADUATION_STATUSES,
   type GraduationVerdict,
   type AuditWarning,
@@ -19,6 +20,7 @@ import {
   type DegreeAudit,
   type GpaSummary,
   type GraduationCondition,
+  type GraduationConditionKind,
   type GraduationStatus,
   type GroupCoverage,
   type TermAttempt,
@@ -386,6 +388,12 @@ class TermSummaryDto implements TermSummary {
 class GraduationConditionDto implements GraduationCondition {
   @ApiProperty({ example: 'total_credits' })
   id!: string;
+
+  @ApiProperty({ enum: GRADUATION_CONDITION_KINDS, description: 'What the condition is about; a client reads this, never the id' })
+  kind!: GraduationConditionKind;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'The requirement group (requirement_group) or combined minimum (combined_minimum) the condition is about; null for the other kinds' })
+  subjectId!: string | null;
 
   @ApiProperty()
   description!: string;
