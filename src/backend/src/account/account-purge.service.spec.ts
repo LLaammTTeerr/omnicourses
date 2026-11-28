@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { AuthService } from '../auth/auth.service.js';
 import { AccountPurgeService } from './account-purge.service.js';
 
 function refused(): QueryFailedError {
@@ -17,13 +18,15 @@ function errorLines(): string[] {
   return lines;
 }
 
+const noSessions = (): AuthService => ({ deleteDeadSessions: vi.fn().mockResolvedValue(0) }) as unknown as AuthService;
+
 describe('AccountPurgeService', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('logs only the failure kind when it cannot find the accounts that are due', async () => {
     const lines = errorLines();
     const users = { find: vi.fn().mockRejectedValue(refused()) } as unknown as Repository<User>;
-    await expect(new AccountPurgeService(new UsersService(users), new Clock()).purge()).resolves.toBe(0);
+    await expect(new AccountPurgeService(new UsersService(users), noSessions(), new Clock()).purge()).resolves.toBe(0);
     expect(lines).toEqual(['Account purge failed: QueryFailedError, SQLSTATE 22P02']);
   });
 
@@ -34,7 +37,7 @@ describe('AccountPurgeService', () => {
       delete: vi.fn().mockRejectedValueOnce(refused()).mockResolvedValueOnce({ affected: 1 }),
     } as unknown as Repository<User>;
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-    await expect(new AccountPurgeService(new UsersService(users), new Clock()).purge()).resolves.toBe(1);
+    await expect(new AccountPurgeService(new UsersService(users), noSessions(), new Clock()).purge()).resolves.toBe(1);
     expect(lines[0]).toBe('Could not purge an account: QueryFailedError, SQLSTATE 22P02');
     expect(lines.join('\n')).not.toContain('ZZSECRET');
   });
@@ -42,10 +45,28 @@ describe('AccountPurgeService', () => {
   it('logs the frames, not the message, of a failure that is not a database error', async () => {
     const lines = errorLines();
     const users = { find: vi.fn().mockRejectedValue(new TypeError('Cannot read ZZSECRET')) } as unknown as Repository<User>;
-    await new AccountPurgeService(new UsersService(users), new Clock()).purge();
+    await new AccountPurgeService(new UsersService(users), noSessions(), new Clock()).purge();
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/^Account purge failed: TypeError /);
     expect(lines[0]).toContain('account-purge.service.spec.ts');
     expect(lines[0]).not.toContain('ZZSECRET');
+  });
+
+  it('logs only the count of removed sessions', async () => {
+    const infos: string[] = [];
+    vi.spyOn(Logger.prototype, 'log').mockImplementation((...args: unknown[]) => void infos.push(args.map(String).join(' ')));
+    const auth = { deleteDeadSessions: vi.fn().mockResolvedValue(3) } as unknown as AuthService;
+    const service = new AccountPurgeService({} as UsersService, auth, new Clock());
+    await expect(service.removeDeadSessions()).resolves.toBe(3);
+    expect(infos).toEqual(['Removed 3 session(s) that can no longer sign anyone in']);
+  });
+
+  it('logs only the failure kind when it cannot remove sessions, and still purges accounts', async () => {
+    const lines = errorLines();
+    const auth = { deleteDeadSessions: vi.fn().mockRejectedValue(refused()) } as unknown as AuthService;
+    const users = { find: vi.fn().mockResolvedValue([]) } as unknown as Repository<User>;
+    await new AccountPurgeService(new UsersService(users), auth, new Clock()).runHourlyJobs();
+    expect(lines).toEqual(['Dead session removal failed: QueryFailedError, SQLSTATE 22P02']);
+    expect(users.find).toHaveBeenCalledOnce();
   });
 });

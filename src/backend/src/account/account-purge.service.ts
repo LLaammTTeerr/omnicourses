@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { AuthService } from '../auth/auth.service.js';
 import { logFailure } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { HOUR_MS } from '../config/time.js';
@@ -11,17 +12,34 @@ export class AccountPurgeService implements OnApplicationBootstrap, OnModuleDest
 
   constructor(
     private readonly users: UsersService,
+    private readonly auth: AuthService,
     private readonly clock: Clock,
   ) {}
 
   onApplicationBootstrap(): void {
-    void this.purge();
-    this.timer = setInterval(() => void this.purge(), HOUR_MS);
+    void this.runHourlyJobs();
+    this.timer = setInterval(() => void this.runHourlyJobs(), HOUR_MS);
     this.timer.unref();
   }
 
   onModuleDestroy(): void {
     clearInterval(this.timer);
+  }
+
+  async runHourlyJobs(): Promise<void> {
+    await this.removeDeadSessions();
+    await this.purge();
+  }
+
+  async removeDeadSessions(now = this.clock.now()): Promise<number> {
+    try {
+      const removed = await this.auth.deleteDeadSessions(now);
+      if (removed) this.logger.log(`Removed ${removed} session(s) that can no longer sign anyone in`);
+      return removed;
+    } catch (error) {
+      logFailure(this.logger, 'Dead session removal failed', error);
+      return 0;
+    }
   }
 
   async purge(now = this.clock.now()): Promise<number> {
