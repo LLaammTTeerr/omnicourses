@@ -26,7 +26,7 @@ import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 import { useAdminAccess } from './access.js';
-import { useProgramPicker } from './store.js';
+import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
 import { stayWhileBusy, useWrites } from './write.js';
 
 const access = useAdminAccess();
@@ -47,10 +47,12 @@ watch(
   { immediate: true },
 );
 
-const { programList, programsStatus, loadPrograms, picked, program, cohort } = useProgramPicker('the programs to import into', {
+const picker = useProgramPicker('the programs to import into', {
   programId: typeof route.query.program === 'string' ? route.query.program : null,
   curriculumId: typeof route.query.cohort === 'string' ? route.query.cohort : null,
 });
+const { programList, programsStatus, loadPrograms, picked, program, cohort } = picker;
+reloadProgramsOnGrantChange(picker);
 watch(
   type,
   (now) => {
