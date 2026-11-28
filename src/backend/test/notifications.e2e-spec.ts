@@ -31,7 +31,8 @@ const rows: TranscriptEntry[] = [
 ];
 
 const FAIL_ONE_DATE = 'zz_notifications_fail_one_date';
-const SESSION_DAYS_LONGER_THAN_THE_CLOCK_MOVES = '1000';
+const SESSION_CREATED_AFTER_THE_CLOCK_STOPS = '2200-01-01T00:00:00Z';
+const SESSION_EXPIRES_AFTER_THE_CLOCK_STOPS = '2200-01-31T00:00:00Z';
 
 describe('Notification inbox (e2e)', () => {
   let app: INestApplication;
@@ -61,6 +62,7 @@ describe('Notification inbox (e2e)', () => {
   async function student(programCode?: string, finished = true): Promise<Account> {
     const user = await signedInUser(app);
     userIds.push(user.userId);
+    await db.query('UPDATE sessions SET created_at = $2, expires_at = $3 WHERE user_id = $1', [user.userId, SESSION_CREATED_AFTER_THE_CLOCK_STOPS, SESSION_EXPIRES_AFTER_THE_CLOCK_STOPS]);
     if (programCode) await join(user, programCode, finished);
     return user;
   }
@@ -91,7 +93,6 @@ describe('Notification inbox (e2e)', () => {
   const save = (user: Account, body: TranscriptEntry[]) => as(user.token).put('/api/users/me/transcript', { rows: body });
 
   beforeAll(async () => {
-    vi.stubEnv('SESSION_TTL_DAYS', SESSION_DAYS_LONGER_THAN_THE_CLOCK_MOVES);
     app = await bootApp((builder) =>
       builder
         .overrideProvider(Clock)
@@ -119,7 +120,6 @@ describe('Notification inbox (e2e)', () => {
       await db.query('DELETE FROM programs WHERE id = ANY($1)', [programs]);
     }
     await app?.close();
-    vi.unstubAllEnvs();
   });
 
   it('purges accounts by the wall clock, not by the clock this file sets in 2090', async () => {
