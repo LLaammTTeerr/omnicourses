@@ -9,7 +9,7 @@ import type { PlanIssuesReport } from '../rules/types.js';
 import { PlanShare } from './plan-share.entity.js';
 import { isShareToken, newShareToken, SharingService } from './sharing.service.js';
 
-const NOT_SHARED = new NotFoundException('This plan is not shared');
+const NOT_SHARED = new NotFoundException({ statusCode: 404, code: 'not_found', message: 'This plan is not shared' });
 const NO_PLAN = new NotFoundException({ statusCode: 404, code: 'not_found', message: 'No plan with this id' });
 
 const plan: PlanDto = {

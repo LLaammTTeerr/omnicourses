@@ -126,7 +126,7 @@ describe('sharing types against the contract (F9, ADR 0010)', () => {
         coverage: 'optional',
       } satisfies Shape<SharedPlan>,
     ],
-    ['NotSharedDto', { statusCode: 'required', message: 'required', error: 'required' } satisfies Shape<{ statusCode: number; message: string; error: string }>],
+    ['NotSharedDto', { statusCode: 'required', code: 'required', message: 'required' } satisfies Shape<{ statusCode: number; code: string; message: string }>],
   ])('has the fields of %s', (schema, shape) => {
     expect(contractShape(schema)).toEqual(shape);
     expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
@@ -180,7 +180,7 @@ describe('sharing requests', () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json(payload))
-      .mockResolvedValueOnce(Response.json({ statusCode: 404, message: 'This plan is not shared', error: 'Not Found' }, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ statusCode: 404, code: 'not_found', message: 'This plan is not shared' }, { status: 404 }))
       .mockResolvedValueOnce(new Response(null, { status: 503 }));
 
     await expect(fetchSharedPlan(token)).resolves.toEqual(payload);

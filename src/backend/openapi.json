@@ -4425,7 +4425,14 @@
             }
           },
           "400": {
-            "description": "The body is not an object, or `showName` or `showTranscriptChecks` is sent and is not a boolean (`null` included)."
+            "description": "`validation_failed`: the body is not an object, or `showName` or `showTranscriptChecks` is sent and is not a boolean (`null` included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -4701,7 +4708,7 @@
             }
           },
           "404": {
-            "description": "No live link has this token. One answer, with the same body, for a link that was stopped, whose plan or account was deleted, that was mistyped or that never existed.",
+            "description": "`not_found`: no live link has this token. One answer, with the same body, for a link that was stopped, whose plan or account was deleted, that was mistyped or that never existed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7901,19 +7908,19 @@
             "type": "number",
             "example": 404
           },
+          "code": {
+            "type": "string",
+            "example": "not_found"
+          },
           "message": {
             "type": "string",
             "example": "This plan is not shared"
-          },
-          "error": {
-            "type": "string",
-            "example": "Not Found"
           }
         },
         "required": [
           "statusCode",
-          "message",
-          "error"
+          "code",
+          "message"
         ]
       },
       "NotificationDto": {
