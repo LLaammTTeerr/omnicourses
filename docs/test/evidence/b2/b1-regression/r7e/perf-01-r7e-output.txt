@@ -1,0 +1,16 @@
+Chrome 144.0.7559.110, base https://stag-omnicourses.lamter.cc, profile {"offline":false,"latency":50,"downloadThroughput":1250000,"uploadThroughput":250000}
+PERF-01b health ms: 144.1, 125.8, 108.4, 108.2, 172.9, 126, 109, 109.3, 108.7, 125.6 (all >= 50: true)
+PERF-01b largest JS /assets/locale-pn9dbZBI.js: 31860 bytes on the wire, 94.2 ms (profile predicts about 75 ms)
+PERF-01c /dashboard cold cache: 5 runs, median 982 ms, p95 1077 ms, max 1077 ms, 0 at or over 2 s -> PASS
+PERF-01c API status codes (r7e): {"200":55}; GET /api/users/me/audit per run: 1
+PERF-01d /dashboard warm cache: 30 runs, median 532 ms, p95 612 ms, max 788 ms, 0 at or over 2 s -> PASS
+PERF-01d API status codes (r7e): {"200":385}; GET /api/users/me/audit per run: 1
+PERF-01e /dashboard in-app from Guides (Tổng quan): 30 runs, median 171 ms, p95 201 ms, max 202 ms, 0 at or over 2 s -> PASS
+PERF-01e API status codes (r7e): {"200":283}; GET /api/users/me/audit per run: 1
+PERF-01f /audit cold cache: 5 runs, median 865 ms, p95 1011 ms, max 1011 ms, 0 at or over 2 s -> PASS
+PERF-01f API status codes (r7e): {"200":25}; GET /api/users/me/audit per run: 1
+PERF-01g /audit warm cache: 30 runs, median 538 ms, p95 558 ms, max 573 ms, 0 at or over 2 s -> PASS
+PERF-01g API status codes (r7e): {"200":175}; GET /api/users/me/audit per run: 1
+PERF-01h /audit in-app from Guides (Xét tốt nghiệp): 30 runs, median 145 ms, p95 164 ms, max 176 ms, 0 at or over 2 s -> PASS
+PERF-01h API status codes (r7e): {"200":73}; GET /api/users/me/audit per run: 1
+Raw results: E:\Project\omnicourses\docs\test\evidence\b2\b1-regression\r7e\perf-01-2026-11-28T13-14-46-856Z.json

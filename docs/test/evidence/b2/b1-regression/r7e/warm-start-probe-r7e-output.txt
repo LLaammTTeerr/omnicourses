@@ -1,0 +1,21 @@
+round 1, 13:09:08Z
+/dashboard try 1: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/dashboard try 2: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/dashboard try 3: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/audit try 1: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 2: after the reload at /audit; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/audit try 3: after the reload at /audit; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+round 2, 13:10:59Z
+/dashboard try 1: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/dashboard try 2: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/dashboard try 3: after the reload at /dashboard; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 1: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 2: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 3: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+round 3, 13:12:48Z
+/dashboard try 1: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/dashboard try 2: after the reload at /dashboard; POST /api/auth/refresh failed net::ERR_ABORTED; POST /api/auth/refresh 200
+/dashboard try 3: after the reload at /dashboard; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 1: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 2: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
+/audit try 3: after the reload at /audit; POST /api/auth/refresh 200; POST /api/auth/refresh 200
