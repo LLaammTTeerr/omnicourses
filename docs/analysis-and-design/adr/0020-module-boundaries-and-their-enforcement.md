@@ -1,8 +1,8 @@
 # ADR 0020: Module boundaries, their owners and how they are enforced
 
-- Status: proposed
+- Status: accepted (Lâm, 28 November 2026)
 - Date: 2026-11-28
-- Deciders: Lâm (Project Lead) asked for the work (28 November 2026: converge the codebase so that one change lands in one place and people and agents can work in parallel). The decisions below are the builder's proposal, so the status stays **proposed** until Lâm accepts it.
+- Deciders: Lâm (Project Lead) asked for the work (28 November 2026: converge the codebase so that one change lands in one place and people and agents can work in parallel). The decisions below were the builder's proposal; Lâm accepted them as written on 28 November 2026 (answer in the team's Discord thread for questions to the Project Lead).
 - Reviewers: Triết (backend, architecture document), Hoà (frontend)
 
 ## Context
