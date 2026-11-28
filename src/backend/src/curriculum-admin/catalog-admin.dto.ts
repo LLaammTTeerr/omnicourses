@@ -1,20 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { buildMessage, IsInt, IsNotEmpty, IsString, Min, ValidateBy } from 'class-validator';
-import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
+import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
+import { MAX_INTEGER, NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField, StorableInteger } from '../common/field-validators.js';
 
-export const CONFIRM_IMPACT_MAX_LENGTH = 128;
-
-export const MAX_INTEGER = 2_147_483_647;
-
-export const StorableInteger = () =>
-  ValidateBy({
-    name: 'storableInteger',
-    validator: {
-      validate: (value: unknown) => !Number.isInteger(value) || (value as number) <= MAX_INTEGER,
-      defaultMessage: buildMessage((eachPrefix) => `${eachPrefix}$property must not be greater than ${MAX_INTEGER}`),
-    },
-  });
+const CONFIRM_IMPACT_MAX_LENGTH = 128;
 
 export const wholeNumberOrText = (text: string): number | string => (/^[0-9]+$/.test(text) ? Number(text) : text);
 

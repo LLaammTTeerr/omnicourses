@@ -1,11 +1,10 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsString, Min } from 'class-validator';
-import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
+import { MAX_INTEGER, NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField, StorableInteger } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
 import { TERM_NUMBERS } from '../terms/term.js';
-import { MAX_INTEGER, StorableInteger } from './catalog-admin.dto.js';
 
 const MAX_PREREQUISITES = 50;
 export const OFFICIAL_NOTES_MAX_LENGTH = 2000;

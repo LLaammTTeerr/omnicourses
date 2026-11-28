@@ -1,6 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, TransformFnParams } from 'class-transformer';
+import { MAX_INTEGER } from './column-limits.js';
 import { buildMessage, IsNotEmpty, IsString, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
 
 export const MaxCodePoints = (max: number) =>
@@ -93,3 +94,12 @@ export function IsCalendarDate(options?: ValidationOptions): PropertyDecorator {
 }
 
 export const yearOf = (date: string): number => Number(date.slice(0, 4));
+
+export const StorableInteger = () =>
+  ValidateBy({
+    name: 'storableInteger',
+    validator: {
+      validate: (value: unknown) => !Number.isInteger(value) || (value as number) <= MAX_INTEGER,
+      defaultMessage: buildMessage((eachPrefix) => `${eachPrefix}$property must not be greater than ${MAX_INTEGER}`),
+    },
+  });
