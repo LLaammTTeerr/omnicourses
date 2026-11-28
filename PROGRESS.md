@@ -169,7 +169,7 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 | 33 | `refactor/cv-33-curriculum-admin-parts` | #281 (draft) | `CurriculumAdmin.vue` 795 to 381 lines, in named parts, screen unchanged |
 | 34 | `refactor/cv-34-graduation-condition-kind` | #282 (draft) | graduation conditions carry `kind` and `subjectId` (#266), no rule change |
 | 35 | `refactor/cv-35-unused-ci-step` | #283 (draft) | the unused openapi artifact step leaves CI (S4) |
-| next | error codes | (building) | a `code` on every 4xx answer, with a lint rule and an e2e check (#265) |
+| 36 | `refactor/cv-36-error-codes` | #285 (draft) | a `code` on every 4xx answer, one global filter, a lint rule and an e2e check (#265) |
 
 ## Next
 
