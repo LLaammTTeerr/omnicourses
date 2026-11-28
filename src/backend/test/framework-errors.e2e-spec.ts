@@ -2,9 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootApp } from './support/app.js';
-import { UNCODED_BODY_PARSER_REFUSAL } from './support/coded-errors.js';
+import { PASSWORD_ATTEMPTS } from '../src/auth/rate-limits.js';
 
-const SIGN_IN_LIMIT = 10;
+const SIGN_INS_BEFORE_THE_THROTTLE_TEST = 1;
 const OVER_BODY_LIMIT_BYTES = 200_000;
 
 describe('Errors the framework makes itself (e2e)', () => {
@@ -29,9 +29,9 @@ describe('Errors the framework makes itself (e2e)', () => {
     expect([body.statusCode, body.code, typeof body.message, body.error]).toEqual([400, 'bad_request', 'string', undefined]);
   });
 
-  it('leaves a body over the limit with the body parser\'s answer, which the open CSV import pull request pins', async () => {
+  it('gives a body over the limit payload_too_large and keeps the body parser\'s message', async () => {
     const { body } = await http().post('/api/auth/sign-in').send({ email: 'x'.repeat(OVER_BODY_LIMIT_BYTES), password: 'x' }).expect(413);
-    expect(body).toEqual(UNCODED_BODY_PARSER_REFUSAL);
+    expect(body).toEqual({ statusCode: 413, code: 'payload_too_large', message: 'request entity too large' });
   });
 
   it('gives the validation pipe validation_failed and keeps its messages as a list', async () => {
@@ -42,7 +42,8 @@ describe('Errors the framework makes itself (e2e)', () => {
   });
 
   it('gives a throttled sign-in too_many_requests', async () => {
-    for (let i = 1; i < SIGN_IN_LIMIT; i++) await http().post('/api/auth/sign-in').send({});
+    const allowed = PASSWORD_ATTEMPTS.limit - SIGN_INS_BEFORE_THE_THROTTLE_TEST;
+    for (let i = 0; i < allowed; i++) await http().post('/api/auth/sign-in').send({}).expect(400);
     const { body } = await http().post('/api/auth/sign-in').send({}).expect(429);
     expect(body).toEqual({ statusCode: 429, code: 'too_many_requests', message: 'ThrottlerException: Too Many Requests' });
   });
