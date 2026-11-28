@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import SelectMenu from '../components/SelectMenu.vue';
-import { fetchCurriculum, fetchPrograms, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
+import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour } from '../curriculum/present.js';
 import { groupClass, groupGlyph } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -11,61 +11,42 @@ import { useToast } from '../shell/toast.js';
 import {
   clearOfferingTerms,
   clearPrerequisites,
-  createCohort,
   createGroup,
   deleteGroup,
-  fetchCohort,
-  fetchCohorts,
-  linkCourse,
   setOfferingTerms,
   setPrerequisites,
   unlinkCourse,
-  updateCohort,
   updateGroup,
-  updateProgram,
-  type CohortDetails,
-  type CohortRef,
 } from './api.js';
 import CohortDialog from './CohortDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
-import { readFailure } from './errors.js';
+import { useCourseLinks, type Scope } from './course-links.js';
 import FieldErrors from './FieldErrors.vue';
 import {
-  COHORT_FIELDS,
-  cohortChanges,
-  cohortMatches,
   courseIn,
   GROUP_FIELDS,
   groupChanges,
   groupHas,
   groupMatches,
-  LINK_FIELDS,
   newGroupBody,
-  newCohortBody,
   PREREQUISITE_FIELDS,
-  PROGRAM_FIELDS,
-  programChanges,
-  programMatches,
   sameList,
-  storedCode,
   storedPrerequisites,
   TERM_FIELDS,
-  type CohortValues,
   type GroupValues,
   type PrerequisiteChoice,
-  type ProgramValues,
-  type SavedProgram,
 } from './forms.js';
 import GroupDialog from './GroupDialog.vue';
 import { ADMIN_MESSAGES } from './messages.js';
 import OfferingTermsDialog from './OfferingTermsDialog.vue';
 import PrerequisitesDialog from './PrerequisitesDialog.vue';
-import { describeProblem, type ProblemView } from './problem.js';
+import { describeProblem } from './problem.js';
+import { useProgramDialogs } from './program-dialogs.js';
 import ProgramDialog from './ProgramDialog.vue';
 import ProblemNote from './ProblemNote.vue';
 import { useSavedDocument } from './saved-document.js';
 import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
-import { stayWhileBusy, useAdminDialog, useWrites, type WriteOutcome } from './write.js';
+import { useAdminDialog, type WriteOutcome } from './write.js';
 
 const locale = useLocale();
 const toast = useToast();
@@ -77,11 +58,6 @@ const { programList, programsStatus, loadPrograms, picked, program, cohort } = p
 reloadProgramsOnGrantChange(picker);
 void loadPrograms();
 
-interface Scope {
-  ref: CohortRef;
-  programCode: string;
-  cohortYear: number;
-}
 const scope = computed<Scope | null>(() =>
   program.value && cohort.value ? { ref: { programId: program.value.id, curriculumId: cohort.value.id }, programCode: program.value.code, cohortYear: cohort.value.cohortYear } : null,
 );
@@ -128,15 +104,7 @@ const asking = useAdminDialog<Ask & { at: Scope }>({
   stale: staleness,
 });
 const { dialog, writes: dialogWrites, busy } = asking;
-const linkWrites = useWrites();
-const late = shallowRef<{ tone: 'ok' | 'bad' | 'warn'; text: string; items: string[] } | null>(null);
-
-stayWhileBusy(() => linkWrites.busy.value);
-
-function dropLinkProblem(): void {
-  if (linkWrites.problem.value?.outcome === 'unknown') stale.value = true;
-  linkWrites.clear();
-}
+const { linkWrites, late, dropLinkProblem, recheckLink, linkCode, link, linkProblem } = useCourseLinks({ scope, openGroup, openId, stale, notice, readSaved, onScreen, showSaved });
 
 function open(next: Ask, from: Event): void {
   const at = scope.value;
@@ -158,11 +126,6 @@ const finish = (result: WriteOutcome<unknown>, saved: string, fallback?: string)
 async function recheckDialog(): Promise<void> {
   if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
   await close();
-  notice.value = true;
-}
-async function recheckLink(): Promise<void> {
-  if ((await linkWrites.recheck())?.outcome !== 'confirmed') return;
-  linkCode.value = '';
   notice.value = true;
 }
 
@@ -213,36 +176,6 @@ async function removeGroup(): Promise<void> {
   await finish(result, text.value.groupDeleted(name));
 }
 
-const linkCode = ref('');
-async function link(): Promise<void> {
-  const [at, group, typed] = [scope.value, openGroup.value, linkCode.value];
-  if (!at || !group || !typed.trim() || linkWrites.busy.value || stale.value) return;
-  notice.value = false;
-  late.value = null;
-  const code = storedCode(typed);
-  const result = await linkWrites.send(
-    () => linkCourse(at.ref, group.id, typed),
-    async () => groupHas(await readSaved(at), group.id, code),
-  );
-  if (!onScreen(at) || openId.value !== group.id) {
-    const where = onScreen(at) ? text.value.groupLabel(at.programCode, at.cohortYear, group.name) : text.value.cohortLabel(at.programCode, at.cohortYear);
-    const problem = linkWrites.problem.value && describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS);
-    linkWrites.clear();
-    if (problem) late.value = { tone: problem.tone, text: m.value.earlier(where, problem.code === 'not_found' ? text.value.linkNotFound : problem.text), items: [...(problem.fields.courseCode ?? []), ...problem.items] };
-    else if (result.outcome === 'saved' || result.outcome === 'confirmed')
-      late.value = { tone: 'ok', text: m.value.earlier(where, result.outcome === 'saved' ? text.value.linked(code, group.name) : m.value.problem.confirmed), items: [] };
-    return;
-  }
-  if (result.outcome !== 'saved' && result.outcome !== 'confirmed') return;
-  linkCode.value = '';
-  if (result.outcome === 'saved') {
-    await showSaved();
-    toast.show(text.value.linked(code, group.name));
-  } else notice.value = true;
-  await nextTick();
-  document.getElementById('link-code')?.focus();
-}
-
 async function unlink(): Promise<void> {
   const current = dialog.value;
   if (current?.type !== 'unlink') return;
@@ -286,150 +219,21 @@ async function saveTerms(terms: number[]): Promise<void> {
   await finish(result, terms.length ? text.value.termsSaved(code) : text.value.termsCleared(code));
 }
 
-type ProgramAsk =
-  | { type: 'program'; programId: string; saved: SavedProgram }
-  | { type: 'add-cohort'; programId: string; programCode: string }
-  | { type: 'edit-cohort'; ref: CohortRef; programCode: string; saved: CohortDetails };
-const programForm = useAdminDialog<ProgramAsk>({ fallback: 'cohort-add', notice });
-const { dialog: programDialog, writes: programWrites, busy: programBusy } = programForm;
-const detailsFailed = ref<string | null>(null);
-const opening = ref(false);
-
-async function readProgram(code: string): Promise<SavedProgram | null> {
-  const { programs } = await fetchPrograms();
-  return programs.find((item) => item.code === code) ?? null;
-}
-
-async function openProgramDialog(load: () => Promise<ProgramAsk | null>, from: Event, failed: string): Promise<void> {
-  if (opening.value || programBusy.value) return;
-  programForm.rememberOpener(from);
-  detailsFailed.value = null;
-  notice.value = false;
-  opening.value = true;
-  try {
-    const next = await load();
-    programWrites.clear();
-    if (next) programForm.open(next);
-    else detailsFailed.value = failed;
-  } catch (e) {
-    if (readFailure(e).kind === 'signed_out') return;
-    console.error('Loading the details to edit failed:', e);
-    detailsFailed.value = failed;
-  } finally {
-    opening.value = false;
-  }
-}
-
-function editProgram(from: Event): void {
-  const of = program.value;
-  if (!of) return;
-  void openProgramDialog(
-    async () => {
-      const saved = await readProgram(of.code);
-      return saved && { type: 'program', programId: of.id, saved };
-    },
-    from,
-    m.value.programs.programLoadFailed,
-  );
-}
-
-function addCohort(from: Event): void {
-  const of = program.value;
-  if (!of) return;
-  void openProgramDialog(async () => ({ type: 'add-cohort', programId: of.id, programCode: of.code }), from, '');
-}
-
-function editCohort(from: Event): void {
-  const of = scope.value;
-  if (!of) return;
-  void openProgramDialog(
-    async () => ({ type: 'edit-cohort', ref: of.ref, programCode: of.programCode, saved: await fetchCohort(of.ref) }),
-    from,
-    m.value.programs.cohortLoadFailed,
-  );
-}
-
-const closeProgramDialog = programForm.close;
-const cancelProgramDialog = programForm.cancel;
-
-async function finishProgram(result: WriteOutcome<unknown>, saved: string, after?: () => void): Promise<void> {
-  await programForm.finish(result, saved, {
-    before: async () => {
-      await loadPrograms(true);
-      after?.();
-    },
-  });
-}
-
-async function saveProgramDetails(values: ProgramValues): Promise<void> {
-  const current = programDialog.value;
-  if (current?.type !== 'program') return;
-  const { programId, saved } = current;
-  const body = programChanges(saved, values);
-  if (Object.keys(body).length === 0) {
-    await closeProgramDialog();
-    toast.show(m.value.programs.noChange);
-    return;
-  }
-  const result = await programWrites.send(
-    () => updateProgram(programId, body),
-    async () => {
-      const found = await readProgram(saved.code);
-      return found !== null && programMatches(found, values);
-    },
-  );
-  await finishProgram(result, m.value.programs.programSaved(saved.code));
-}
-
-async function saveCohort(values: CohortValues): Promise<void> {
-  const current = programDialog.value;
-  if (current?.type === 'edit-cohort') {
-    const { ref: at, saved } = current;
-    const body = cohortChanges(saved, values);
-    if (Object.keys(body).length === 0) {
-      await closeProgramDialog();
-      toast.show(m.value.programs.noChange);
-      return;
-    }
-    const result = await programWrites.send(
-      () => updateCohort(at, body),
-      async () => cohortMatches(await fetchCohort(at), values),
-    );
-    if (result.outcome === 'saved' || result.outcome === 'confirmed') await showSaved();
-    await finishProgram(result, m.value.programs.cohortSaved(saved.cohortYear));
-    return;
-  }
-  if (current?.type !== 'add-cohort') return;
-  const { programId } = current;
-  let created: string | null = null;
-  const result = await programWrites.send(
-    () => createCohort(programId, newCohortBody(values)),
-    async () => {
-      const { cohorts } = await fetchCohorts(programId);
-      created = cohorts.find((item) => cohortMatches(item, values, true))?.id ?? null;
-      return created !== null;
-    },
-  );
-  if (result.outcome === 'saved') created = result.value.id;
-  await finishProgram(result, m.value.programs.cohortCreated(values.cohortYear.trim()), () => {
-    if (created) picked.value = { programId, curriculumId: created };
-  });
-}
-
-async function recheckProgram(): Promise<void> {
-  const result = await programWrites.recheck();
-  if (result?.outcome === 'confirmed') await finishProgram(result, '');
-}
-
-const programProblem = computed<ProblemView<(typeof PROGRAM_FIELDS)[number]> | null>(() => {
-  if (programDialog.value?.type !== 'program' || !programWrites.problem.value) return null;
-  return describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS);
-});
-const cohortProblem = computed<ProblemView<(typeof COHORT_FIELDS)[number]> | null>(() => {
-  if (!programDialog.value || programDialog.value.type === 'program' || !programWrites.problem.value) return null;
-  const problem = describeProblem(programWrites.problem.value, m.value, COHORT_FIELDS);
-  return problem.code === 'duplicate_code' ? { ...problem, text: m.value.programs.duplicateCohortCode } : problem;
-});
+const {
+  programDialog,
+  programBusy,
+  detailsFailed,
+  opening,
+  editProgram,
+  addCohort,
+  editCohort,
+  cancelProgramDialog,
+  saveProgramDetails,
+  saveCohort,
+  recheckProgram,
+  programProblem,
+  cohortProblem,
+} = useProgramDialogs({ picker, scope, notice, showSaved });
 
 const groupProblem = computed(() => (dialog.value?.type === 'group' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS) : null));
 const prerequisitesProblem = computed(() =>
@@ -439,11 +243,6 @@ const termsProblem = computed(() => (dialog.value?.type === 'terms' && dialogWri
 const confirmProblem = computed(() =>
   (dialog.value?.type === 'delete-group' || dialog.value?.type === 'unlink') && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null,
 );
-const linkProblem = computed(() => {
-  if (!linkWrites.problem.value) return null;
-  const problem = describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS);
-  return problem.code === 'not_found' ? { ...problem, text: text.value.linkNotFound } : problem;
-});
 const confirmText = computed(() => {
   const current = dialog.value;
   if (current?.type === 'delete-group') return { title: text.value.deleteGroupTitle, body: text.value.deleteGroupBody(current.group.name), confirm: text.value.delete };
