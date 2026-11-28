@@ -184,7 +184,7 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
     ['ImportRejectedDto', { ...error, errors: 'optional' } satisfies Shape<ImportRejectedBody>],
     ['AccessProgramListDto', { programs: 'required' } satisfies Shape<AccessProgramList>],
     ['AccessProgramDto', { id: 'required', code: 'required', nameVi: 'required' } satisfies Shape<AccessProgram>],
-    ['AdminErrorDto', error satisfies Shape<AdminErrorBody>],
+    ['ApiErrorDto', error satisfies Shape<AdminErrorBody>],
     ['PermissionRequiredDto', { ...error, permission: 'required' } satisfies Shape<PermissionRequiredBody>],
     ['PrerequisiteCycleDto', { ...error, cycle: 'required' } satisfies Shape<PrerequisiteCycleBody>],
     ['ReferencedItemDto', { ...error, references: 'required' } satisfies Shape<ReferencedItemBody>],

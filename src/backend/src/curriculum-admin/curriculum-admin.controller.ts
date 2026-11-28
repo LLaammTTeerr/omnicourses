@@ -1,7 +1,7 @@
 import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { AdminErrorDto } from '../common/api-errors.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, uuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { PrerequisiteCycleDto, ReferencedItemDto } from './admin-errors.js';
@@ -45,7 +45,7 @@ export class CurriculumAdminController {
   @Post(`${COHORT}/requirement-groups`)
   @ApiBody({ type: CreateRequirementGroupDto })
   @ApiCreatedResponse({ type: RequirementGroupAdminDto })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`duplicate_name`: the cohort has a group with this name' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_name`: the cohort has a group with this name' })
   @AdminErrors()
   createGroup(
     @CurrentUser() user: User,
@@ -59,7 +59,7 @@ export class CurriculumAdminController {
   @Patch(`${COHORT}/requirement-groups/:groupId`)
   @ApiBody({ type: UpdateRequirementGroupDto })
   @ApiOkResponse({ type: RequirementGroupAdminDto })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`duplicate_name`' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_name`' })
   @AdminErrors()
   updateGroup(
     @CurrentUser() user: User,

@@ -1,7 +1,7 @@
 import { Controller, Delete, Get, Param, PipeTransform, Put } from '@nestjs/common';
 import { ApiConflictResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { AdminErrorDto, validationFailed } from '../common/api-errors.js';
+import { ApiErrorDto, validationFailed } from '../common/api-errors.js';
 import { uuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { AccessAdminService } from './access-admin.service.js';
@@ -37,7 +37,7 @@ export class AccessAdminController {
 
   @Put('users/:userId/programs/:programId')
   @ApiOkResponse({ type: UserGrantsDto, description: 'Granted (or already held; the original attribution stays).' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`recipient_deletion_pending`' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`recipient_deletion_pending`' })
   grantProgram(
     @CurrentUser() user: User,
     @Param('userId', uuidParam('userId')) userId: string,
@@ -59,7 +59,7 @@ export class AccessAdminController {
   @Put('users/:userId/global/:permission')
   @ApiParam({ name: 'permission', enum: GLOBAL_PERMISSIONS })
   @ApiOkResponse({ type: UserGrantsDto, description: 'Granted (or already held).' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`recipient_deletion_pending`' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`recipient_deletion_pending`' })
   grantGlobal(
     @CurrentUser() user: User,
     @Param('userId', uuidParam('userId')) userId: string,
@@ -71,7 +71,7 @@ export class AccessAdminController {
   @Delete('users/:userId/global/:permission')
   @ApiParam({ name: 'permission', enum: GLOBAL_PERMISSIONS })
   @ApiOkResponse({ type: UserGrantsDto, description: 'Revoked (or not held).' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`last_access_manager`: revoking it would leave no active access manager' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`last_access_manager`: revoking it would leave no active access manager' })
   revokeGlobal(
     @CurrentUser() user: User,
     @Param('userId', uuidParam('userId')) userId: string,

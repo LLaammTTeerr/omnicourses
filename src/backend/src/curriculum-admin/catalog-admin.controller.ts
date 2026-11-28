@@ -1,7 +1,7 @@
 import { Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { AdminErrorDto } from '../common/api-errors.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody } from '../common/api-requests.js';
 import { CourseDto } from '../curriculum/curriculum.dto.js';
 import { User } from '../users/user.entity.js';
@@ -20,7 +20,7 @@ export class CatalogAdminController {
   @Post()
   @ApiBody({ type: CreateCourseDto })
   @ApiCreatedResponse({ type: CourseDto })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`duplicate_code`: the catalog has the code already' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: the catalog has the code already' })
   create(@CurrentUser() user: User, @StrictBody() dto: CreateCourseDto): Promise<CourseDto> {
     return this.catalog.createCourse(user.id, dto);
   }
