@@ -45,6 +45,7 @@ The three import exceptions are lines in `scripts/layers.mjs`, so they cannot sp
 - A new backend module must be reachable from `features.ts` and named in the module table of architecture.md, or lint fails.
 - A write that must stop for an account waiting for deletion calls `users/account-state.ts`; it does not read the column.
 - A frontend test cannot mock a route before the route is in `openapi.json`.
+- 2026-11-29 (issue #265, Lâm's decision of 28 November 2026): every 4xx answer carries a `code`. Rule `coded-error-home` now also fails on any Nest client-error exception, or an `HttpException` whose status is not 5xx, built outside the coded-error homes, and the global `CodedErrorFilter` in `common/` gives a code to the framework's own 4xx errors (all but the body parser's 413 for a body over the JSON limit, until #166 lands) and to the validation pipe's.
 
 ## When to look at this again
 
