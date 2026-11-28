@@ -137,7 +137,7 @@ export class AuthService {
         id: session.id,
         userAgent: session.userAgent,
         createdAt: session.createdAt,
-        expiresAt: session.expiresAt,
+        expiresAt: cappedExpiry(session, maxLifetimeMs),
         current: session.id === currentId,
       }));
   }
@@ -185,7 +185,13 @@ function maxSessionLifetimeMs(): number {
 }
 
 function sessionExpiry(issuedAt: Date): Date {
-  return new Date(Math.min(issuedAt.getTime() + sessionTtlDays() * DAY_MS, issuedAt.getTime() + maxSessionLifetimeMs()));
+  const lifetimeDays = Math.min(sessionTtlDays(), MAX_SESSION_LIFETIME_DAYS);
+  return new Date(issuedAt.getTime() + lifetimeDays * DAY_MS);
+}
+
+function cappedExpiry(session: Session, maxLifetimeMs: number): Date {
+  if (!session.createdAt) return session.expiresAt;
+  return new Date(Math.min(session.expiresAt.getTime(), session.createdAt.getTime() + maxLifetimeMs));
 }
 
 function newToken(): string {

@@ -280,6 +280,13 @@ describe('AuthService', () => {
       expect(sessions.update).not.toHaveBeenCalled();
     });
 
+    it('caps the listed expiry at creation plus 30 days', async () => {
+      const createdAt = new Date(currentNow.getTime() - 10 * DAY_MS);
+      sessions.find.mockResolvedValue([makeSession({ createdAt, expiresAt: new Date(createdAt.getTime() + 40 * DAY_MS) })]);
+      const [listed] = await service.listSessions(makeUser().id, 'other');
+      expect(listed?.expiresAt).toEqual(new Date(createdAt.getTime() + THIRTY_DAYS_MS));
+    });
+
     it('does not list a session created 31 days ago', async () => {
       sessions.find.mockResolvedValue([pastCap()]);
       await expect(service.listSessions(makeUser().id, 'other')).resolves.toEqual([]);
