@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service.js';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
@@ -8,6 +8,7 @@ import { DAY_MS } from '../config/time.js';
 import { SharingService } from '../sharing/sharing.service.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { wrongPassword } from './account-errors.js';
 import { findUserColumns, findUserTables, selectList } from './account-export.js';
 import { AccountExportDto, DeletionScheduledDto } from './account.dto.js';
 
@@ -34,7 +35,7 @@ export class AccountService {
   }
 
   async requestDeletion(user: User, password: string): Promise<DeletionScheduledDto> {
-    if (!(await this.auth.verifyPassword(user, password))) throw new ForbiddenException('Wrong password');
+    if (!(await this.auth.verifyPassword(user, password))) throw wrongPassword();
     const requestedAt = this.clock.now();
     const purgeAfter = new Date(requestedAt.getTime() + accountDeletionGraceDays() * DAY_MS);
     await this.db.transaction(async (manager) => {

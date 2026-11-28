@@ -157,7 +157,8 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
   });
 
   it('refuses deletion with a wrong password with 403, keeping the session', async () => {
-    await http().delete('/api/users/me').set('Authorization', `Bearer ${token}`).send({ password: 'wrong password!' }).expect(403);
+    const refused = await http().delete('/api/users/me').set('Authorization', `Bearer ${token}`).send({ password: 'wrong password!' }).expect(403);
+    expect(refused.body).toEqual({ statusCode: 403, code: 'wrong_password', message: 'Wrong password' });
     await http().get('/api/users/me').set('Authorization', `Bearer ${token}`).expect(200);
   });
 
