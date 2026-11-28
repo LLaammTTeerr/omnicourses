@@ -23,10 +23,14 @@ export async function lockAdminWrite(
   return lockAccountStates(em, userIds, ROW_LOCK.noKeyUpdate);
 }
 
-async function assertMay(em: EntityManager, caller: DeletionState | undefined, callerId: string, need: Need): Promise<void> {
-  if (!caller || isWaitingForDeletion(caller)) throw accountDeletionPending();
+async function assertGranted(em: EntityManager, callerId: string, need: Need): Promise<void> {
   const missing = missingPermission(await grantsOf(em, callerId), need);
   if (missing) throw permissionRequired(missing);
+}
+
+async function assertMay(em: EntityManager, caller: DeletionState | undefined, callerId: string, need: Need): Promise<void> {
+  if (!caller || isWaitingForDeletion(caller)) throw accountDeletionPending();
+  await assertGranted(em, callerId, need);
 }
 
 @Injectable()
@@ -54,6 +58,7 @@ export class AdminWriteService {
     options: { lockAccessManagers?: boolean } = {},
   ): Promise<T> {
     return this.db.transaction(async (em) => {
+      await assertGranted(em, callerId, need);
       const users = await lockAdminWrite(em, [callerId, ...recipientIds], options);
       await assertMay(em, users.find((u) => u.id === callerId), callerId, need);
       return write(em);

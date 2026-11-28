@@ -36,6 +36,29 @@ describe('lockAdminWrite', () => {
   });
 });
 
+describe('AdminWriteService.run', () => {
+  it('refuses a caller without the grant before it takes any lock', async () => {
+    const { em, query } = manager([{ id: A, deletionRequestedAt: null }]);
+    const db = { transaction: vi.fn((work: (m: EntityManager) => unknown) => work(em)) } as unknown as DataSource;
+    const write = vi.fn();
+    const refusal = await new AdminWriteService(db).run(A, { permission: 'catalog_maintainer' }, write).catch((error: unknown) => error);
+    expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
+    expect(query.mock.calls.map(([sql]) => sql).filter((sql) => sql.includes('pg_advisory_xact_lock') || sql.includes('FOR NO KEY UPDATE'))).toEqual([]);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('checks the grant again under the lock before it writes', async () => {
+    const granted = [{ permission: 'catalog_maintainer' }];
+    const query = vi.fn(async (sql: string) => (sql.includes('"users"') ? [{ id: A, deletionRequestedAt: null }] : sql.includes('"global_admin_grants"') ? granted : []));
+    const em = { query } as unknown as EntityManager;
+    const db = { transaction: vi.fn((work: (m: EntityManager) => unknown) => work(em)) } as unknown as DataSource;
+    const write = vi.fn(async () => 'written');
+    await expect(new AdminWriteService(db).run(A, { permission: 'catalog_maintainer' }, write)).resolves.toBe('written');
+    const order = query.mock.calls.map(([sql]) => (sql.includes('pg_advisory_xact_lock') ? 'lock' : sql.includes('"global_admin_grants"') ? 'grants' : null)).filter(Boolean);
+    expect(order).toEqual(['grants', 'lock', 'grants']);
+  });
+});
+
 describe('AdminWriteService.read', () => {
   function reader(rows: unknown[]) {
     const { em, query } = manager(rows);
