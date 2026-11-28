@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { QueryFailedError } from 'typeorm';
+import { IsNull, QueryFailedError } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEventStart } from '../academic-calendar/academic-calendar.service.js';
 import type { TranscriptSaveListener } from '../transcript/transcript-change.js';
@@ -210,10 +210,11 @@ describe('NotificationsService', () => {
 
   describe('a saved transcript', () => {
     let listener: TranscriptSaveListener;
-    const tx = { insert: vi.fn() };
+    const tx = { insert: vi.fn(), update: vi.fn() };
 
     beforeEach(() => {
       tx.insert.mockReset();
+      tx.update.mockReset().mockResolvedValue({ affected: 0 });
       service.onModuleInit();
       [[listener]] = transcript.onSaved.mock.calls as [[TranscriptSaveListener]];
     });
@@ -231,6 +232,14 @@ describe('NotificationsService', () => {
       expect(tx.insert).toHaveBeenCalledTimes(1);
       expect(tx.insert).toHaveBeenCalledWith(Notification, { userId: 'u1', kind: 'transcript_changed', createdAt: clock.at });
       expect(db.query).not.toHaveBeenCalled();
+    });
+
+    it('moves the unread one to now and adds no row when the student has not read the last one', async () => {
+      clock.at = new Date('2090-03-14T05:00:00Z');
+      tx.update.mockResolvedValue({ affected: 1 });
+      await listener(tx as never, { userId: 'u1', wasEmpty: false, changed: true });
+      expect(tx.update).toHaveBeenCalledWith(Notification, { userId: 'u1', kind: 'transcript_changed', readAt: IsNull() }, { createdAt: clock.at });
+      expect(tx.insert).not.toHaveBeenCalled();
     });
   });
 });

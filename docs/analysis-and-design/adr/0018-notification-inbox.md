@@ -14,7 +14,7 @@ F10 (Vision §5, UC-12) tells a student, inside the app, about a registration wi
 
 1. Registration window: one notification 7 days before it opens, and one on the day it opens.
 2. Term start: one notification on the first day of the term.
-3. Transcript change: one notification each time the student saves a transcript that differs from the saved one. None for the first import, for a cancelled or failed save, or for a save with no changes.
+3. Transcript change: one unread notification when the student saves a transcript that differs from the saved one. A further differing save while that notification is unread moves it to the time of the save and adds no row (security review, 28 November 2026). None for the first import, for a cancelled or failed save, or for a save with no changes.
 4. Days follow Vietnam time (UTC+7). A day's notification exists by 00:00 that day.
 5. In the app only (inbox and bell), no email. (Lâm decided this on 12 November 2026.)
 6. No repeats: each student gets each notification once. If a date is entered late, the notification that is due now is sent and the ones whose day has passed are skipped. If a date moves after a notification went out, nothing is sent again.
@@ -71,7 +71,7 @@ The tests named in the Evidence column are in `src/backend/test/notifications.e2
 - A postponed opening day is not announced again (as built; accepted by Dũng in his review of #156 on 25 November 2026). Example: a registration date is entered for today, and its opening-day notification goes out. The date is then moved to today + 7. The 7-day notification goes out, because it had not gone out. On the new opening day no opening-day notification goes out, because it went out already. An administrator who wants a postponed date announced again deletes it and enters it again: a new date makes its own notifications.
 - A date whose kind is changed can send the notification of the new kind too (as built; accepted by Dũng in his review of #156 on 25 November 2026). Example: a `term_start` date for today sends its notification. Its kind is then changed to `registration`. The opening-day notification of the registration goes out for the same date, the same day.
 - The uniqueness key is per student. If a date moves, a student who joined the program after the first notification went out can still get that notification on the new day, because they never had it.
-- Notifications are never deleted, except with the account. There is no retention rule yet; a student who saves a different transcript many times gets one notification per save.
+- Notifications are never deleted, except with the account. There is no retention rule yet. A student who saves a different transcript many times keeps one unread transcript notification; one who marks it read between saves still gets a new row per save, so the table is bounded only by a retention rule.
 - The app runs as one instance. Two instances would both run the timer; the uniqueness key makes that harmless.
 - A new notification kind needs a migration (the CHECK) and an amendment here.
 

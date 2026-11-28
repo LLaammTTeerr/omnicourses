@@ -176,6 +176,8 @@ export class NotificationsService implements OnModuleInit {
 
   private async transcriptSaved(tx: EntityManager, save: TranscriptSave): Promise<void> {
     if (save.wasEmpty || !save.changed) return;
-    await tx.insert(Notification, { userId: save.userId, kind: 'transcript_changed', createdAt: this.clock.now() });
+    const createdAt = this.clock.now();
+    const unread = await tx.update(Notification, { userId: save.userId, kind: 'transcript_changed', readAt: IsNull() }, { createdAt });
+    if (!unread.affected) await tx.insert(Notification, { userId: save.userId, kind: 'transcript_changed', createdAt });
   }
 }

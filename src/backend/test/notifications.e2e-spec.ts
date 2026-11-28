@@ -732,15 +732,17 @@ describe('Notification inbox (e2e)', () => {
       expect(await transcriptNotices(s)).toBe(0);
     });
 
-    it('makes one for each save that differs: a grade, a retake row added, a retake row removed', async () => {
+    it('keeps one unread notification over saves that differ (a grade, a retake row added), and makes a new one once it is read', async () => {
       await save(s, [{ ...rows[0]!, grade: 5 }, rows[1]!, rows[2]!]).expect(200);
       expect(await transcriptNotices(s)).toBe(1);
       await save(s, [{ ...rows[0]!, grade: 5 }, rows[1]!, rows[1]!, rows[2]!]).expect(200);
-      expect(await transcriptNotices(s)).toBe(2);
+      expect(await transcriptNotices(s)).toBe(1);
+      await notifications.markAllRead(s.userId);
       await save(s, [{ ...rows[0]!, grade: 5 }, rows[1]!, rows[2]!]).expect(200);
-      expect(await transcriptNotices(s)).toBe(3);
+      expect(await transcriptNotices(s)).toBe(2);
       await save(s, [rows[1]!, { ...rows[0]!, grade: 5 }, rows[2]!]).expect(200);
-      expect(await transcriptNotices(s)).toBe(3);
+      expect(await transcriptNotices(s)).toBe(2);
+      expect(await inbox(s, '?unread=true&kind=transcript_changed')).toHaveLength(1);
     });
 
     it('says only that the transcript changed: no grade, no course, no audit result', async () => {
@@ -752,6 +754,7 @@ describe('Notification inbox (e2e)', () => {
     });
 
     it('makes nothing when a save is refused, or fails and rolls back', async () => {
+      await notifications.markAllRead(s.userId);
       const before = await transcriptNotices(s);
       await save(s, [{ ...rows[0]!, grade: 11 }]).expect(400);
       await save(s, [{ ...rows[2]!, grade: 7 }]).expect(400);
@@ -772,6 +775,7 @@ describe('Notification inbox (e2e)', () => {
     });
 
     it('makes one when a saved transcript is emptied, and none when rows are saved over the empty one', async () => {
+      await notifications.markAllRead(s.userId);
       const before = await transcriptNotices(s);
       await save(s, []).expect(200);
       expect(await transcriptNotices(s)).toBe(before + 1);
@@ -779,6 +783,7 @@ describe('Notification inbox (e2e)', () => {
       expect(await transcriptNotices(s)).toBe(before + 1);
       await save(s, rows).expect(200);
       expect(await transcriptNotices(s)).toBe(before + 1);
+      await notifications.markAllRead(s.userId);
       await save(s, [rows[0]!]).expect(200);
       expect(await transcriptNotices(s)).toBe(before + 2);
     });
