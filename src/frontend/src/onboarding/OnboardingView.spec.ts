@@ -120,7 +120,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
 
   it('shows the API’s message under the field it names, on that field’s step (400)', async () => {
     const { w } = await render(onboarding({ finished: false }), {
-      'PUT /users/me/onboarding': status(400, { message: ['creditsPerTerm is too large to store'] }),
+      'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['creditsPerTerm is too large to store'] }),
     });
     expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
     await next(w);

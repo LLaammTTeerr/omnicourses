@@ -251,7 +251,7 @@ describe('CalendarView (F10 school dates)', () => {
 
   it('says loading failed on a 404, not that there are no school dates (the route exists since #108)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { w } = await render(status(404, { message: 'Cannot GET /api/academic-calendar', statusCode: 404 }));
+    const { w } = await render(status(404, { statusCode: 404, code: 'not_found', message: 'Cannot GET /api/academic-calendar' }));
     expect(w.get('[role="alert"]').text()).toContain('Không tải được lịch.');
     expect(w.find('[data-test="no-dates"]').exists()).toBe(false);
   });
