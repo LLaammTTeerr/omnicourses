@@ -2,6 +2,7 @@ import type { Seeder } from '../common/seeder.js';
 import { seed as seedCurricula } from '../curriculum/seed-curricula.js';
 import { seed as seedGuides } from '../guides/seed-guides.js';
 import { withDatabase } from './data-source.js';
+import { failureReport } from './failure-report.js';
 import { parseSeedOptions } from './seed-options.js';
 
 const SEEDERS: Seeder[] = [seedGuides, seedCurricula];
@@ -14,6 +15,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(failureReport(error));
   process.exit(1);
 });

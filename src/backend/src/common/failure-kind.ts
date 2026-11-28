@@ -34,10 +34,14 @@ export function failureKind(error: unknown): string {
   return sqlState ? `${name}, SQLSTATE ${sqlState}` : name;
 }
 
-export function failureStack(error: unknown): string | undefined {
-  if (!(error instanceof Error) || error instanceof QueryFailedError) return undefined;
+export function stackFrames(error: unknown): string | undefined {
+  if (!(error instanceof Error)) return undefined;
   const frames = (error.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line));
   return frames.length ? frames.join('\n') : undefined;
+}
+
+export function failureStack(error: unknown): string | undefined {
+  return error instanceof QueryFailedError ? undefined : stackFrames(error);
 }
 
 export function logWithStack(logger: Logger, line: string, stack: string | undefined): void {
