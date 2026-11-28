@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL, HttpError } from '../api.js';
-import { contractEnum, contractShape, type Shape } from '../testing/contract.js';
+import { contractEnum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { mockApi, status } from '../testing/fetch.js';
 import {
@@ -11,6 +11,7 @@ import {
   CONDITION_STATUSES,
   COURSE_STATUSES,
   fetchAudit,
+  GRADUATION_CONDITION_KINDS,
   TERM_KINDS,
   type AuditUnavailable,
   type AuditWarning,
@@ -96,7 +97,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
     ['TermGroupCoverageDto', all(['id', 'passedCredits', 'inProgressCredits', 'overflowInCredits', 'remainingCredits', 'courses']) satisfies Shape<TermGroupCoverage>],
     ['TermCombinedMinimumCoverageDto', all(['id', 'credits', 'inProgressCredits', 'remainingCredits']) satisfies Shape<TermCombinedMinimumCoverage>],
     ['TermAttemptDto', all(['code', 'name', 'credits', 'result', 'grade', 'passed', 'inProgress', 'requirementGroupId']) satisfies Shape<TermAttempt>],
-    ['GraduationConditionDto', all(['id', 'description', 'citation', 'status']) satisfies Shape<GraduationCondition>],
+    ['GraduationConditionDto', all(['id', 'kind', 'subjectId', 'description', 'citation', 'status']) satisfies Shape<GraduationCondition>],
     ['GraduationStatusDto', all(['status', 'met', 'unmet', 'notChecked']) satisfies Shape<GraduationStatus>],
     ['AuditWarningDto', all(['code', 'courseCode', 'message', 'transcriptCredits', 'curriculumCredits']) satisfies Shape<AuditWarning>],
     [
@@ -126,6 +127,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
     ['CourseCoverageDto', 'status', COURSE_STATUSES],
     ['TermCourseCoverageDto', 'status', COURSE_STATUSES],
     ['GraduationConditionDto', 'status', CONDITION_STATUSES],
+    ['GraduationConditionDto', 'kind', GRADUATION_CONDITION_KINDS],
     ['GpaSummaryDto', 'classification', [...CLASSIFICATIONS, null]],
     ['TermSummaryDto', 'kind', [...TERM_KINDS, null]],
     ['TermSummaryDto', 'cumulativeClassification', [...CLASSIFICATIONS, null]],
@@ -137,6 +139,10 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
     ['CreditSummaryDto', 'yearLevel', [1, 2, 3, 4]],
   ] as const)('has the values of %s.%s', (schema, property, values) => {
     expect([...values].sort()).toEqual(contractEnum(schema, property));
+  });
+
+  it('lets only the subject of a graduation condition be null, as the contract does', () => {
+    expect(contractNullable('GraduationConditionDto')).toEqual(nullableKeys<GraduationCondition>({ subjectId: true }));
   });
 });
 

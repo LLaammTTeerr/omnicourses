@@ -48,8 +48,8 @@ function missingLine(a: DegreeAudit, group: GroupCoverage): string {
   return parts.join(' · ');
 }
 
-const groupCondition = (a: DegreeAudit, id: string) => conditionFor(a, `group:${id}`);
-const combinedCondition = (a: DegreeAudit, id: string) => conditionFor(a, `combined:${id}`);
+const groupCondition = (a: DegreeAudit, id: string) => conditionFor(a, 'requirement_group', id);
+const combinedCondition = (a: DegreeAudit, id: string) => conditionFor(a, 'combined_minimum', id);
 const stateGlyph = (condition: GraduationCondition) => (condition.status === 'met' ? '✓' : condition.status === 'not_met' ? '○' : '?');
 
 usePageTitle(() => m.value.auditTitle);
