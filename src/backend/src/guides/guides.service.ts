@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { notFound } from '../common/api-errors.js';
 import { Clock } from '../config/clock.js';
 import { vietnamDate } from '../config/time.js';
 import { GUIDE_ID, GUIDE_ID_MAX } from './guide-file.js';
@@ -32,7 +33,7 @@ export class GuidesService {
       id.length <= GUIDE_ID_MAX && GUIDE_ID.test(id)
         ? await this.texts.find({ where: { guideId: id, status: 'published' }, relations: { guide: true }, order: { lang: 'ASC' } })
         : [];
-    if (!rows.length) throw new NotFoundException('Guide not found');
+    if (!rows.length) throw notFound('Guide not found');
     const today = vietnamDate(this.clock.now());
     return { id, group: rows[0].guide.group, texts: Object.fromEntries(rows.map((row) => [row.lang, fullText(row, today)])) };
   }

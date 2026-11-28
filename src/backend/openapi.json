@@ -3436,7 +3436,14 @@
             }
           },
           "404": {
-            "description": "No published guide has this id. Drafts and withdrawn guides get the same answer."
+            "description": "`not_found`: no published guide has this id. Drafts and withdrawn guides get the same answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
