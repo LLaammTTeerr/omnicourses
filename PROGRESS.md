@@ -4,7 +4,7 @@
 
 ## How to resume
 
-The stack is merged; steps 2 to 6 describe how the work was set up, for whoever continues it or does the same again.
+The stack is merged; steps 2 to 6 describe how the work was set up, for whoever continues it or does the same again. The worktrees and local branches named below were removed on 28 Nov; to continue, add a worktree from `main`.
 
 1. Read this file, then `git worktree list` and `gh pr list --search "head:refactor/cv-"`.
 2. The work is one stack of small pull requests (Lâm, 28 Nov 2026). Stack branches are `refactor/cv-NN-<topic>`: 01 is based on `main`, each later one on the branch below it, and each PR's base is that branch. The stack worktree is `.claude/worktrees/cv-stack`; build worktrees are `.claude/worktrees/cv-build-{be,fa,fb}` (local branches `cvb/<batch slug>`, never pushed).
@@ -79,6 +79,8 @@ End state after the follow-up #263 (f3479ac, 28 Nov): the full verify passes on 
 - Lâm, same session: "do this task as a bunch of pull request stack on each other to prevent disruption", and "create new sprite in discord and occasionally report progress for me there".
 - Standing rules: the user's global instructions ("When work is done and checks pass, commit and push without asking, but only on a non-default branch"; never push to main, never force-push) and AGENTS.md ("Agents have full authority over the branch → PR → merge cycle"; merge only with green CI and a human approval; never the admin override).
 - Done under it: 24 pull requests opened (23 as drafts; the last two, #252 and #253, came out of another session's review of the repository and were added the same day), auto-merge turned on and reviewers requested for the bottom PR only, one at a time as each PR below it merged, one heads-up in the main team channel before the first pull request (27 Nov, 20:12 UTC), one thread per PR and a progress thread in the sprite forum, three issues (#240 to #242). Merged PRs (marked in the stack table) were each merged by GitHub's auto-merge after a teammate's approval; production deploys by itself after each merge, as the chosen option says. No admin override, no manual deploy, no push to `main`, no force-push.
+- Lâm, 28 Nov 2026 at 14:04 UTC, from his own Discord account in the thread "Questions for Lâm": **"go with your recoommend"**, in answer to four lettered questions of this session, each with its recommendation first. So: (1) the review's non-security points stay in #240 and #241, which confirms directly what another session had only passed on; (2) #77 is left to its owner; (3) the local worktrees, branches and test databases of this work are removed (done the same hour); (4) this session's notes about the deploy scripts stay in #240 and in `converge/survey/config-deploy-ci.md`.
+- The push of the merge into #166's branch was refused by the session's permission check and was not worked around; the commit reached the branch by another hand.
 
 ### Needs a decision (none blocks the stack; tracked in issues #240 and #241)
 
@@ -102,7 +104,7 @@ Another session reviewed the repository at an older commit (bd9f32c) and sent it
 
 - Done as stack 23 (#252): the rule-engine coverage gate can no longer pass when its glob matches no file, and every frontend spec that spies on `fetch` checks its calls against `openapi.json`.
 - Done as stack 24 (#253): a schema-drift check for every table. It needed the entities of eight tables to declare the constraints their migrations already create (27 checks, 4 key names, 1 index; no database change). It replaces six per-feature copies. `ai_usage` is left out until #77 merges (#242).
-- Filed for a person, at Lâm's word as passed on by that session (a relayed yes; this session did not hear it from him directly): five academic-rule questions and six other points in #240, four frontend points in #241.
+- Filed for a person, at Lâm's word as passed on by that session (first a relayed yes; he confirmed it himself the same day, see "Authorization"): five academic-rule questions and six other points in #240, four frontend points in #241.
 - Kept out of this public repository: every security and deploy finding of that review. The Project Lead has them directly.
 - Not done (too little benefit): a test that compares the README feature table with the contract.
 
@@ -160,4 +162,4 @@ The "Tests" extra: all 139 specs changed since the last test clean-up were read;
 
 The Version Packages PR (#211) is open and is not part of this work. Every changeset of the stack is empty: nothing in it is visible to a user.
 
-Local leftovers that can be removed now that the stack is merged (nothing was deleted): worktrees `.claude/worktrees/cv-build-{be,fa,fb}` and `cv-stack`, local branches `refactor/cv-*` and `cvb/*`, databases `omnicourse_cv_*` and `omnicourse_converge` in the docker Postgres. This branch (`refactor/converge`) holds the records and is not meant to merge.
+Local leftovers: removed on 28 Nov 2026 at Lâm's word (see "Authorization"): the worktrees `cv-stack` and `cv-build-{be,fa,fb}`, the 49 local branches `refactor/cv-*` and `cvb/*` (their tips are kept in `converge/local-branch-tips.txt`; every stack branch was also pushed and merged), and the test databases `omnicourse_cv_*`. Still there: this branch (`refactor/converge`) with its worktree, which holds the records and is not meant to merge, and the database `omnicourse_converge`.
