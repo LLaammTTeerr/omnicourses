@@ -164,8 +164,8 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 | 28 | `refactor/cv-28-admin-fixes` | #276 (merged 29 Nov as a521d0e, approved by Dũng) | the import screen reloads on a grant change; three reference sentences get wording (#241) |
 | 29 | `refactor/cv-29-session-cap` | #277 (merged 29 Nov as 1c85d7e, approved by Dũng) | a hard 30-day session cap, as ADR 0002 says (S1) |
 | 30 | `refactor/cv-30-migration-failure-log` | #278 (merged 29 Nov as 605818b, approved by Dũng) | a failed migration or seed prints only its kind and the stack (S2) |
-| 31 | `refactor/cv-31-contract-limits` | #279 (ready, auto-merge on) | the `readiness` sentence and six limits the validators enforce, in `openapi.json` (#240) |
-| 32 | `refactor/cv-32-api-error-dto` | #280 (draft) | `AdminErrorDto` becomes `ApiErrorDto` (first step of #265) |
+| 31 | `refactor/cv-31-contract-limits` | #279 (merged 29 Nov as 2feb825, approved by Dũng) | the `readiness` sentence and six limits the validators enforce, in `openapi.json` (#240) |
+| 32 | `refactor/cv-32-api-error-dto` | #280 (ready, auto-merge on) | `AdminErrorDto` becomes `ApiErrorDto` (first step of #265) |
 | 33 | `refactor/cv-33-curriculum-admin-parts` | #281 (draft) | `CurriculumAdmin.vue` 795 to 381 lines, in named parts, screen unchanged |
 | 34 | `refactor/cv-34-graduation-condition-kind` | #282 (draft) | graduation conditions carry `kind` and `subjectId` (#266), no rule change |
 | 35 | `refactor/cv-35-unused-ci-step` | #283 (draft) | the unused openapi artifact step leaves CI (S4) |
