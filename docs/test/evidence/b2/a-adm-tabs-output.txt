@@ -1,0 +1,17 @@
+2026-11-28T15:58:04.967Z Chrome 158.0.8127.88 (headed) against https://stag-omnicourses.lamter.cc
+  UI sign-in b2-a1@example.com → 200
+2026-11-28T15:58:09.991Z b2-a1@example.com · 1280 px: container 354×43 px in a 936 px column; 3 tabs on 1 row(s); first row uses 350 of 354 px
+2026-11-28T15:58:09.991Z     Nhóm yêu cầu: 123 × 35 px (under 44 px high)
+2026-11-28T15:58:09.991Z     Lịch năm học: 118 × 35 px (under 44 px high)
+2026-11-28T15:58:09.991Z     Nhập CSV: 97 × 35 px (under 44 px high)
+2026-11-28T15:58:13.224Z b2-a1@example.com · 360 px: container 318×82 px in a 318 px column; 3 tabs on 2 row(s); first row uses 249 of 318 px
+2026-11-28T15:58:13.224Z     Nhóm yêu cầu: 123 × 35 px (under 44 px high)
+2026-11-28T15:58:13.224Z     Lịch năm học: 118 × 35 px (under 44 px high)
+2026-11-28T15:58:13.224Z     Nhập CSV: 97 × 35 px (under 44 px high)
+  UI sign-in b2-a3@example.com → 200
+2026-11-28T15:58:19.299Z b2-a3@example.com · 1280 px: container 270×43 px in a 946 px column; 2 tabs on 1 row(s); first row uses 266 of 270 px
+2026-11-28T15:58:19.299Z     Danh mục học phần: 161 × 35 px (under 44 px high)
+2026-11-28T15:58:19.299Z     Nhập CSV: 97 × 35 px (under 44 px high)
+2026-11-28T15:58:22.441Z b2-a3@example.com · 360 px: container 270×43 px in a 318 px column; 2 tabs on 1 row(s); first row uses 266 of 270 px
+2026-11-28T15:58:22.441Z     Danh mục học phần: 161 × 35 px (under 44 px high)
+2026-11-28T15:58:22.441Z     Nhập CSV: 97 × 35 px (under 44 px high)
