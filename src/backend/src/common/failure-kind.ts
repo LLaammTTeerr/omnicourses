@@ -36,7 +36,7 @@ export function failureKind(error: unknown): string {
 
 export function stackFrames(error: unknown): string | undefined {
   if (!(error instanceof Error)) return undefined;
-  const frames = (error.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line));
+  const frames = (typeof error.stack === 'string' ? error.stack : '').split('\n').filter((line) => /^\s+at /.test(line));
   return frames.length ? frames.join('\n') : undefined;
 }
 
