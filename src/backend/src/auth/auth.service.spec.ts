@@ -160,9 +160,13 @@ describe('AuthService', () => {
       return expiresAt.getTime() - issuedAt.getTime();
     };
 
-    it('lasts SESSION_TTL_DAYS days, including multi-semester values above 30 days', async () => {
+    it('lasts SESSION_TTL_DAYS days up to the 30-day maximum', async () => {
       expect(await issuedFor('3')).toBe(3 * DAY_MS);
-      expect(await issuedFor('1000')).toBe(1000 * DAY_MS);
+      expect(await issuedFor('45')).toBe(THIRTY_DAYS_MS);
+    });
+
+    it('never lasts beyond 30 days, whatever SESSION_TTL_DAYS says', async () => {
+      expect(await issuedFor('1000')).toBe(THIRTY_DAYS_MS);
     });
 
     it.each(['', ' ', 'abc', '0'])('lasts 7 days when SESSION_TTL_DAYS is %j', async (value) => {
@@ -255,6 +259,30 @@ describe('AuthService', () => {
     ])('returns null for an %s session', async (_, build) => {
       sessions.findOne.mockResolvedValue(build(currentNow));
       await expect(service.authenticate('token')).resolves.toBeNull();
+    });
+  });
+
+  describe('with SESSION_TTL_DAYS above the 30-day maximum', () => {
+    const OVER_CAP_DAYS = 31;
+
+    beforeEach(() => vi.stubEnv('SESSION_TTL_DAYS', '45'));
+    afterEach(() => vi.unstubAllEnvs());
+
+    const pastCap = () => makeSession({ createdAt: new Date(currentNow.getTime() - OVER_CAP_DAYS * DAY_MS), expiresAt: new Date(currentNow.getTime() + DAY_MS) });
+
+    it('refuses a session created 31 days ago', async () => {
+      sessions.findOne.mockResolvedValue(pastCap());
+      await expect(service.authenticate('token')).resolves.toBeNull();
+    });
+
+    it('refuses to refresh a session created 31 days ago', async () => {
+      await expect(service.refresh(pastCap(), 'Bearer token')).rejects.toThrow(new UnauthorizedException('Session expired'));
+      expect(sessions.update).not.toHaveBeenCalled();
+    });
+
+    it('does not list a session created 31 days ago', async () => {
+      sessions.find.mockResolvedValue([pastCap()]);
+      await expect(service.listSessions(makeUser().id, 'other')).resolves.toEqual([]);
     });
   });
 

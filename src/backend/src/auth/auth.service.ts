@@ -181,11 +181,11 @@ function bearerToken(header: string | string[] | undefined): string | null {
 }
 
 function maxSessionLifetimeMs(): number {
-  return Math.max(MAX_SESSION_LIFETIME_DAYS, sessionTtlDays()) * DAY_MS;
+  return MAX_SESSION_LIFETIME_DAYS * DAY_MS;
 }
 
 function sessionExpiry(issuedAt: Date): Date {
-  return new Date(issuedAt.getTime() + sessionTtlDays() * DAY_MS);
+  return new Date(Math.min(issuedAt.getTime() + sessionTtlDays() * DAY_MS, issuedAt.getTime() + maxSessionLifetimeMs()));
 }
 
 function newToken(): string {
