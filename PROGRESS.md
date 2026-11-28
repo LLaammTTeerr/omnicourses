@@ -171,6 +171,14 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 | 35 | `refactor/cv-35-unused-ci-step` | #283 (draft) | the unused openapi artifact step leaves CI (S4) |
 | 36 | `refactor/cv-36-error-codes` | #285 (draft) | a `code` on every 4xx answer, one global filter, a lint rule and an e2e check (#265) |
 
+## Round 3 (started 29 Nov 2026, early morning Vietnam time)
+
+Why: Lâm, in the session: "build to stack on top, we currently have no reviewer avaible". Round 2's #280 was waiting for a reviewer with four drafts behind it; instead of waiting, new work is built on the top of that stack (`refactor/cv-36-error-codes`).
+
+- Building: per-field validation codes for the admin routes, so the admin screens can word a validation error in the page language (#154); an hourly clean-up of session rows that can no longer sign anyone in (#240).
+- A fresh read-only survey looks at what other pull requests added since 27 Nov and at areas the first surveys skipped (`converge/survey/round3.md` when done).
+- Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word), anything in the student-facing frontend or the dashboard.
+
 ## Next
 
 **All 24 pull requests are merged** (#220 to #239, #243, #244, #252, #253), each approved by a teammate (Dũng) and merged by GitHub's auto-merge on 28 Nov 2026. CI, release and the production deploy of the last merge (7df67b1) are green. No stack branch is left on the remote and nothing is building.
