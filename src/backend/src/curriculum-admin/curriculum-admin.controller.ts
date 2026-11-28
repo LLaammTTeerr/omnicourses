@@ -15,8 +15,8 @@ import {
   SetOfferingTermsDto,
   SetPrerequisitesDto,
   UpdateRequirementGroupDto,
-  UserGrantsDto,
 } from './curriculum-admin.dto.js';
+import { UserGrantsDto } from './access-admin.dto.js';
 import { CurriculumAdminService } from './curriculum-admin.service.js';
 
 const COHORT = 'admin/programs/:programId/cohorts/:curriculumId';

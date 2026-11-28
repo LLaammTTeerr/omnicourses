@@ -20,7 +20,7 @@ import {
   ImportResultDto,
   ImportSummaryDto,
 } from './csv-import.dto.js';
-import { COURSE_FIELDS, type CourseField, CreateCourseDto, wholeNumberOrText } from './curriculum-admin.dto.js';
+import { COURSE_FIELDS, type CourseField, CreateCourseDto, wholeNumberOrText } from './catalog-admin.dto.js';
 import { CurriculumAdminService } from './curriculum-admin.service.js';
 import type { Need } from '../admin-access/grants.js';
 

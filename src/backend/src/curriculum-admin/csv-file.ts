@@ -1,6 +1,6 @@
 import { type Options, parse } from 'csv-parse/sync';
 import { importRejected, type ImportRowErrorDto, payloadTooLarge } from './admin-errors.js';
-import type { CourseField } from './curriculum-admin.dto.js';
+import type { CourseField } from './catalog-admin.dto.js';
 
 export const MIB = 1024 * 1024;
 export const inMiB = (bytes: number): string => `${bytes / MIB} MiB`;

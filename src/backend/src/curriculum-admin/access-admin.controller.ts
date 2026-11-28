@@ -7,7 +7,7 @@ import { User } from '../users/user.entity.js';
 import { AccessAdminService } from './access-admin.service.js';
 import { GLOBAL_PERMISSIONS, type GlobalPermission } from '../admin-access/admin-grant.entities.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
-import { AccessProgramListDto, UserGrantsDto } from './curriculum-admin.dto.js';
+import { AccessProgramListDto, UserGrantsDto } from './access-admin.dto.js';
 
 const permissionParam: PipeTransform<string, GlobalPermission> = {
   transform(value: string): GlobalPermission {

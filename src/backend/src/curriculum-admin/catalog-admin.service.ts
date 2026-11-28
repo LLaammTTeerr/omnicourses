@@ -9,7 +9,7 @@ import { courseDto } from '../curriculum/curriculum.service.js';
 import { AffectedCurriculumDto, referencedItem } from './admin-errors.js';
 import { courseCodeOr400, noCatalogCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
-import { COURSE_FIELDS, type CourseField, CreateCourseDto, UpdateCourseDto } from './curriculum-admin.dto.js';
+import { COURSE_FIELDS, type CourseField, CreateCourseDto, UpdateCourseDto } from './catalog-admin.dto.js';
 import { type CountedReference, REFERENCES } from './references.js';
 
 export type CourseValues = Pick<Course, CourseField>;

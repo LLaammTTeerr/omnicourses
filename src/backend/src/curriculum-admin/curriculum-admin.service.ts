@@ -16,8 +16,8 @@ import {
   SetOfferingTermsDto,
   SetPrerequisitesDto,
   UpdateRequirementGroupDto,
-  UserGrantsDto,
 } from './curriculum-admin.dto.js';
+import { UserGrantsDto } from './access-admin.dto.js';
 import { userGrants } from './user-grants.js';
 import { findPrerequisiteCycle } from './prerequisite-cycle.js';
 import { REFERENCES } from './references.js';
