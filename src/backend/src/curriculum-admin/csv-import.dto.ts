@@ -4,7 +4,7 @@ import { MaxCodePoints } from '../common/field-validators.js';
 import { CourseDto } from '../curriculum/curriculum.dto.js';
 import { AffectedCurriculumDto, ImportRowErrorDto } from './admin-errors.js';
 import { CSV_MAX_BYTES, CSV_MAX_RECORDS, inMiB } from './csv-file.js';
-import { COURSE_FIELDS, type CourseField } from './curriculum-admin.dto.js';
+import { COURSE_FIELDS, type CourseField } from './catalog-admin.dto.js';
 
 export const REVIEW_VERSION_MAX_LENGTH = 128;
 

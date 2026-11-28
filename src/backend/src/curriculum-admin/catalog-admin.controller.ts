@@ -8,7 +8,7 @@ import { User } from '../users/user.entity.js';
 import { ImpactConfirmationDto, ReferencedItemDto } from './admin-errors.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
 import { CatalogAdminService } from './catalog-admin.service.js';
-import { CreateCourseDto, UpdateCourseDto } from './curriculum-admin.dto.js';
+import { CreateCourseDto, UpdateCourseDto } from './catalog-admin.dto.js';
 
 @ApiTags('curriculum-admin')
 @Authenticated()

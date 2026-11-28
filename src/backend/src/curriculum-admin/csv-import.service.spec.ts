@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogColumn, CsvRow } from './csv-file.js';
 import { impactVersion } from './catalog-admin.service.js';
 import { catalogReviewVersion, checkCatalogRow, linksReviewVersion } from './csv-import.service.js';
-import { MAX_INTEGER, wholeNumberOrText } from './curriculum-admin.dto.js';
+import { MAX_INTEGER, wholeNumberOrText } from './catalog-admin.dto.js';
 
 const row = (values: Partial<Record<CatalogColumn, string>>): CsvRow<CatalogColumn> => ({
   record: 2,

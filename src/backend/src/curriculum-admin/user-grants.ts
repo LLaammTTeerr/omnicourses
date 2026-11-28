@@ -1,6 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import type { GlobalPermission } from '../admin-access/admin-grant.entities.js';
-import type { UserGrantsDto } from './curriculum-admin.dto.js';
+import type { UserGrantsDto } from './access-admin.dto.js';
 
 export async function userGrants(em: EntityManager, userId: string): Promise<UserGrantsDto> {
   const programs: { program_id: string; code: string; granted_at: Date; granted_by: string | null }[] = await em.query(

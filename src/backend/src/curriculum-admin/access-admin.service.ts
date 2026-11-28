@@ -5,7 +5,7 @@ import { isWaitingForDeletion, noDeletionWaitingSql } from '../users/account-sta
 import type { GlobalPermission } from '../admin-access/admin-grant.entities.js';
 import { assertAccountExists, assertActiveRecipient, programIn } from './admin-lookups.js';
 import { AdminWriteService, lockAdminWrite } from '../admin-access/admin-write.service.js';
-import { AccessProgramDto, UserGrantsDto } from './curriculum-admin.dto.js';
+import { AccessProgramDto, UserGrantsDto } from './access-admin.dto.js';
 import type { Need } from '../admin-access/grants.js';
 import { userGrants } from './user-grants.js';
 
