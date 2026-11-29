@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Algorithm, hash, verify } from '@node-rs/argon2';
-import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
+import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Not, Repository } from 'typeorm';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { sessionTtlDays } from '../config/env.js';
@@ -140,6 +140,16 @@ export class AuthService {
         expiresAt: cappedExpiry(session, maxLifetimeMs),
         current: session.id === currentId,
       }));
+  }
+
+  async deleteDeadSessions(now = this.clock.now()): Promise<number> {
+    const oldestLiveCreation = new Date(now.getTime() - maxSessionLifetimeMs());
+    const result = await this.sessions.delete([
+      { expiresAt: LessThanOrEqual(now) },
+      { createdAt: LessThanOrEqual(oldestLiveCreation) },
+      { revokedAt: Not(IsNull()) },
+    ]);
+    return result.affected ?? 0;
   }
 
   async revoke(userId: string, sessionId: string): Promise<void> {
