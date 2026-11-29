@@ -55,8 +55,7 @@ function textChanges<F extends string>(saved: Record<F, string | null>, values: 
   return body;
 }
 
-const textMatches = <F extends string>(saved: Record<F, string | null>, values: Record<F, string>, { required, optional }: TextFields<F>): boolean =>
-  required.every((field) => saved[field] === values[field].trim()) && optional.every((field) => saved[field] === blankToNull(values[field]));
+const noChanges = (changes: object): boolean => Object.keys(changes).length === 0;
 
 const GROUP_TEXT: TextFields<'name' | 'officialNotes'> = { required: ['name'], optional: ['officialNotes'] };
 
@@ -74,8 +73,7 @@ export function groupChanges(saved: Pick<RequirementGroup, 'name' | 'kind' | 'of
   return body;
 }
 
-export const groupMatches = (saved: Pick<RequirementGroup, 'name' | 'kind' | 'officialNotes'>, entered: GroupValues): boolean =>
-  textMatches(saved, entered, GROUP_TEXT) && saved.kind === entered.kind;
+export const groupMatches = (saved: Pick<RequirementGroup, 'name' | 'kind' | 'officialNotes'>, entered: GroupValues): boolean => noChanges(groupChanges(saved, entered));
 
 export const LINK_FIELDS = ['courseCode'] as const;
 
@@ -179,7 +177,7 @@ export const newProgramBody = (values: ProgramValues): Entered<CreateProgramBody
 export const programChanges = (saved: SavedProgram, values: ProgramValues): Entered<UpdateProgramBody> => textChanges(saved, values, PROGRAM_TEXT);
 
 export const programMatches = (saved: SavedProgram, values: ProgramValues, withCode = false): boolean =>
-  (!withCode || saved.code === storedCode(values.code)) && textMatches(saved, values, PROGRAM_TEXT);
+  (!withCode || saved.code === storedCode(values.code)) && noChanges(programChanges(saved, values));
 
 export const COHORT_FIELDS = ['cohortYear', 'code', 'nameVi', 'nameEn', 'language'] as const;
 export type CohortField = (typeof COHORT_FIELDS)[number];
@@ -200,7 +198,7 @@ export const newCohortBody = (values: CohortValues): Entered<CreateCohortBody> =
 export const cohortChanges = (saved: CohortDetails, values: CohortValues): Entered<UpdateCohortBody> => textChanges(saved, values, COHORT_TEXT);
 
 export const cohortMatches = (saved: CohortDetails, values: CohortValues, withIdentity = false): boolean =>
-  (!withIdentity || (String(saved.cohortYear) === values.cohortYear.trim() && saved.code === storedCode(values.code))) && textMatches(saved, values, COHORT_TEXT);
+  (!withIdentity || (String(saved.cohortYear) === values.cohortYear.trim() && saved.code === storedCode(values.code))) && noChanges(cohortChanges(saved, values));
 
 export const CALENDAR_EVENT_FIELDS = ['academicYear', 'term', 'kind', 'startsOn', 'endsOn', 'title', 'titleEn', 'sourceUrl', 'notes'] as const;
 export type CalendarEventField = (typeof CALENDAR_EVENT_FIELDS)[number];
@@ -265,18 +263,4 @@ export function calendarEventChanges(saved: CalendarEvent, values: CalendarEvent
   return body;
 }
 
-export function calendarEventMatches(saved: CalendarEvent, values: CalendarEventValues): boolean {
-  const startsOn = values.startsOn.trim();
-  const endsOn = values.endsOn.trim() || startsOn;
-  return (
-    saved.academicYear === enteredNumber(values.academicYear) &&
-    saved.term === enteredTerm(values.term) &&
-    saved.kind === values.kind &&
-    saved.startsOn === startsOn &&
-    saved.endsOn === endsOn &&
-    saved.title === values.title.trim() &&
-    saved.titleEn === blankToNull(values.titleEn) &&
-    saved.sourceUrl === blankToNull(values.sourceUrl) &&
-    saved.notes === blankToNull(values.notes)
-  );
-}
+export const calendarEventMatches = (saved: CalendarEvent, values: CalendarEventValues): boolean => noChanges(calendarEventChanges(saved, values));
