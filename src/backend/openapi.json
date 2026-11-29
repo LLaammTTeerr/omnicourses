@@ -9080,7 +9080,7 @@
           "credits": {
             "type": "number",
             "example": 16,
-            "description": "Courses at their catalog credits plus slots at theirs (Điều 7.1.b)."
+            "description": "Courses at their catalog credits plus slots at theirs, except a course the transcript records as exempt in that term (Điều 7.1.b; decision R2)."
           },
           "caps": {
             "description": "Điều 7.2 for the training type (ADR 0012); null when it is not recorded.",
@@ -10049,7 +10049,7 @@
           "credits": {
             "type": "number",
             "example": 16,
-            "description": "The term's load as the rule engine counts it: courses at their catalog credits plus slots at theirs."
+            "description": "The term's load as the rule engine counts it: courses at their catalog credits plus slots at theirs, except a course the transcript records as exempt in that term (Điều 7.1.b; decision R2)."
           },
           "caps": {
             "description": "The credit caps of the term (ADR 0012); null when the training type is not recorded.",

@@ -92,7 +92,7 @@ export class SharedPlacementDto {
 }
 
 class SharedPlanTermDto extends PlanTermLoadDto {
-  @ApiProperty({ example: 16, description: "The term's load as the rule engine counts it: courses at their catalog credits plus slots at theirs." })
+  @ApiProperty({ example: 16, description: "The term's load as the rule engine counts it: courses at their catalog credits plus slots at theirs, except a course the transcript records as exempt in that term (Điều 7.1.b; decision R2)." })
   declare credits: number;
 
   @ApiProperty({ type: CreditCapsDto, nullable: true, description: 'The credit caps of the term (ADR 0012); null when the training type is not recorded.' })

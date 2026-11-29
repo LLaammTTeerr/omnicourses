@@ -274,9 +274,13 @@ describe('checkPlan', () => {
         expect(codes(termIssues(report.issues))).toEqual(['load_below_minimum', 'credits_not_recorded', 'not_in_curriculum']);
       });
 
-      it('counts it when the term keeps a graded row of it too, as the audit does', () => {
-        const report = check(PLAN, { transcript: [graded('ZZC1', 4, 8, term(2025, 1)), ungraded('ZZC1', 4, 'exempt', term(2025, 1))] });
-        expect(report.terms[0].credits).toBe(12);
+      it('counts it when the term holds another row of it beside the exempt one, in either order', () => {
+        const exempt = ungraded('ZZC1', 4, 'exempt', term(2025, 1));
+        const others = [graded('ZZC1', 4, 8, term(2025, 1)), ungraded('ZZC1', 4, 'in_progress', term(2025, 1)), ungraded('ZZC1', 4, 'pass', term(2025, 1))];
+        for (const other of others) {
+          expect(check(PLAN, { transcript: [other, exempt] }).terms[0].credits).toBe(12);
+          expect(check(PLAN, { transcript: [exempt, other] }).terms[0].credits).toBe(12);
+        }
       });
 
       it('counts it in a term other than the one the transcript records it exempt in', () => {
