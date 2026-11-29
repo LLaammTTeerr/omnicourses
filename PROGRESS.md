@@ -208,6 +208,8 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 **Done.** Round 1: 24 pull requests merged on 28 Nov, then #166, #263 and #269. Round 2: #274 to #279 merged. The rest of round 2 and all of round 3 are built and open: #280 is ready with auto-merge on, and #281, #282, #283 and #285 to #293 are drafts stacked above it. CI is green on all thirteen. The full check at the top of the stack passes (unit-be=1314 unit-fe=1462 e2e=383 browser=68).
 
+**Paused for release v0.8.0 (since 29 Nov, 04:17 UTC).** The Discord session is cutting v0.8.0 through the Version Packages pull request #284, and any merge to `main` would dismiss its approval. So after #285 merged (933ec0d) the loop was stopped before it touched #286: #286 and everything above it are drafts with auto-merge off. Resume only when that session says the release has merged: `HOLD_MERGES = false`, then `runStack('36', 100)`, which merges the new `main` into #286, checks it, makes it ready and asks for the review. Merged so far on 29 Nov: #280, #281, #282, #283, #285 (all approved by Dũng). Merging `main` into #286 after #285 conflicted in `auth.service.spec.ts`; `main`'s tree equalled the layer below, so the branch's own side was kept and the tree is unchanged. Dũng's review of #285 found its description said "no removals" in the contract although `NotSharedDto.error` was removed (the changeset says so); the description is corrected.
+
 **Running.** Nothing is building. A loop in the orchestrating session watches #280 in slices of at most 100 minutes (`runStack('<bottom stack number>', 100)`, helpers in `converge/tools/stack-loop.js`).
 
 **Next.**
