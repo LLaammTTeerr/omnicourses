@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
 import { MAX_INTEGER, NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField, StorableInteger } from '../common/field-validators.js';
+import { ifPresent, MaxCodePoints, NullableTextField, RequiredTextField, StorableInteger, WholeNumberFieldFromZero } from '../common/field-validators.js';
 
 const CONFIRM_IMPACT_MAX_LENGTH = 128;
 
@@ -24,32 +24,16 @@ export class CreateCourseDto {
   @StorableInteger()
   credits!: number;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, description: 'Theory periods ("LT")' })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero('Theory periods ("LT")')
   theoryPeriods?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, description: 'Lab periods ("TH")' })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero('Lab periods ("TH")')
   labPeriods?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, description: 'Exercise periods ("BT")' })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero('Exercise periods ("BT")')
   exercisePeriods?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, description: 'Project periods ("ĐT")' })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero('Project periods ("ĐT")')
   projectPeriods?: number | null;
 }
 
@@ -71,32 +55,16 @@ export class UpdateCourseDto {
   @StorableInteger()
   credits?: number;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero()
   theoryPeriods?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero()
   labPeriods?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero()
   exercisePeriods?: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER })
-  @ifSet
-  @IsInt()
-  @Min(0)
-  @StorableInteger()
+  @WholeNumberFieldFromZero()
   projectPeriods?: number | null;
 
   @ApiProperty({
