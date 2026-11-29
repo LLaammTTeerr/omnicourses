@@ -1,5 +1,5 @@
 import { ref, shallowRef, type Ref } from 'vue';
-import { newestOnly } from '../async-load.js';
+import { newestOnly, reportFailure } from '../async-load.js';
 import { readFailure, type Failure } from './errors.js';
 
 type SavedStatus = 'loading' | 'loaded' | 'failed';
@@ -59,8 +59,7 @@ export function useSavedDocument<S, T, X extends string = never>(options: SavedD
     try {
       await readSaved(of);
     } catch (e) {
-      if (readFailure(e).kind === 'signed_out') return;
-      console.error(`Reloading ${what} failed:`, e);
+      if (!reportFailure(`Reloading ${what}`, e)) return;
       stale.value = true;
     }
   }

@@ -211,4 +211,27 @@ describe('the program and cohort forms (UC-11 A1, A2): what is typed, and nothin
     expect(calendarEventMatches({ ...REGISTRATION, term: null, endsOn: '2026-11-10', notes: null }, shortened)).toBe(true);
     expect(calendarEventMatches(REGISTRATION, shortened)).toBe(false);
   });
+  it('says a saved record matches exactly when the entered form would change nothing', () => {
+    const groupForm = { name: ' Tự chọn thử ', kind: 'elective' as const, officialNotes: 'Chọn tối thiểu 8 tín chỉ.' };
+    const programTyped = { ...programValues(PROGRAM), nameEn: 'Test program', faculty: ' ' };
+    const shortened = { ...calendarEventValues(REGISTRATION), term: '' as const, endsOn: '', notes: ' ' };
+    const cases: [string, boolean, object][] = [
+      ['group', groupMatches(ELECTIVE_GROUP, groupForm), groupChanges(ELECTIVE_GROUP, groupForm)],
+      ['group without notes', groupMatches(ELECTIVE_GROUP, { ...groupForm, officialNotes: '' }), groupChanges(ELECTIVE_GROUP, { ...groupForm, officialNotes: '' })],
+      ['group kind', groupMatches(ELECTIVE_GROUP, { ...groupForm, kind: 'compulsory' }), groupChanges(ELECTIVE_GROUP, { ...groupForm, kind: 'compulsory' })],
+      ['group blank notes', groupMatches(BASE_GROUP, { name: BASE_GROUP.name, kind: 'compulsory', officialNotes: ' ' }), groupChanges(BASE_GROUP, { name: BASE_GROUP.name, kind: 'compulsory', officialNotes: ' ' })],
+      ['program typed after save', programMatches({ ...PROGRAM, nameEn: 'Test program', faculty: null }, programTyped), programChanges({ ...PROGRAM, nameEn: 'Test program', faculty: null }, programTyped)],
+      ['program typed before save', programMatches(PROGRAM, programTyped), programChanges(PROGRAM, programTyped)],
+      ['program untouched', programMatches(PROGRAM, programValues(PROGRAM)), programChanges(PROGRAM, programValues(PROGRAM))],
+      ['cohort untouched', cohortMatches(COHORT, cohortValues(COHORT)), cohortChanges(COHORT, cohortValues(COHORT))],
+      ['cohort language', cohortMatches(COHORT, { ...cohortValues(COHORT), language: '' }), cohortChanges(COHORT, { ...cohortValues(COHORT), language: '' })],
+      ['calendar untouched', calendarEventMatches(REGISTRATION, calendarEventValues(REGISTRATION)), calendarEventChanges(REGISTRATION, calendarEventValues(REGISTRATION))],
+      ['calendar padded title', calendarEventMatches(REGISTRATION, { ...calendarEventValues(REGISTRATION), title: `  ${REGISTRATION.title}  ` }), calendarEventChanges(REGISTRATION, { ...calendarEventValues(REGISTRATION), title: `  ${REGISTRATION.title}  ` })],
+      ['calendar shortened after save', calendarEventMatches({ ...REGISTRATION, term: null, endsOn: '2026-11-10', notes: null }, shortened), calendarEventChanges({ ...REGISTRATION, term: null, endsOn: '2026-11-10', notes: null }, shortened)],
+      ['calendar shortened before save', calendarEventMatches(REGISTRATION, shortened), calendarEventChanges(REGISTRATION, shortened)],
+    ];
+    for (const [, matches, changes] of cases) expect(matches).toBe(Object.keys(changes).length === 0);
+    expect(cases.filter(([, matches]) => matches).length).toBeGreaterThan(0);
+    expect(cases.filter(([, matches]) => !matches).length).toBeGreaterThan(0);
+  });
 });

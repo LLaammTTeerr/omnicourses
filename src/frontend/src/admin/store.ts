@@ -1,8 +1,7 @@
 import { computed, ref, shallowRef, watch } from 'vue';
-import { newestOnly } from '../async-load.js';
+import { newestOnly, reportFailure } from '../async-load.js';
 import { useAdminAccess } from './access.js';
 import { fetchAdminPrograms, type AdminProgram } from './api.js';
-import { readFailure } from './errors.js';
 
 interface ProgramPick {
   programId: string | null;
@@ -26,8 +25,7 @@ export function useProgramPicker(what: string, initial: ProgramPick | null = nul
       programList.value = programs;
       programsStatus.value = 'loaded';
     } catch (e) {
-      if (!isNewest() || readFailure(e).kind === 'signed_out') return;
-      console.error(`Loading ${what} failed:`, e);
+      if (!isNewest() || !reportFailure(`Loading ${what}`, e)) return;
       if (!quiet) programsStatus.value = 'failed';
     }
   }

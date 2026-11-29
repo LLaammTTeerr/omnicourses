@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef } from 'vue';
 import { byField } from '../api.js';
-import { newestOnly, useAsyncLoad } from '../async-load.js';
+import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -168,7 +168,7 @@ async function reloadStale(): Promise<void> {
     await refresh();
     stale.value = false;
   } catch (e) {
-    if (readFailure(e).kind !== 'signed_out') console.error("Reloading a user's grants failed:", e);
+    reportFailure("Reloading a user's grants", e);
   }
 }
 

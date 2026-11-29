@@ -1,10 +1,10 @@
 import { computed, ref, type Ref } from 'vue';
+import { reportFailure } from '../async-load.js';
 import { fetchPrograms } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { createCohort, fetchCohort, fetchCohorts, updateCohort, updateProgram, type CohortDetails, type CohortRef } from './api.js';
 import type { Scope } from './course-links.js';
-import { readFailure } from './errors.js';
 import {
   COHORT_FIELDS,
   cohortChanges,
@@ -61,8 +61,7 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
       if (next) programForm.open(next);
       else detailsFailed.value = failed;
     } catch (e) {
-      if (readFailure(e).kind === 'signed_out') return;
-      console.error('Loading the details to edit failed:', e);
+      if (!reportFailure('Loading the details to edit', e)) return;
       detailsFailed.value = failed;
     } finally {
       opening.value = false;
