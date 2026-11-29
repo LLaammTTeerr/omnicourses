@@ -3,7 +3,8 @@ import { DataSource, EntityManager } from 'typeorm';
 import { conflict, notFound, validationFailed } from '../common/api-errors.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { sentFields, trimmedOrNull } from '../common/field-validators.js';
-import { RequirementGroup } from '../curriculum/requirement-group.entity.js';
+import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
+import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { prerequisiteCycle, referencedItem } from './admin-errors.js';
 import { catalogHas, cohortIn, courseCodeOr400, groupIn, noCatalogCourse } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
@@ -119,10 +120,7 @@ export class CurriculumAdminService {
         ...(combinedMinimums.length ? [REFERENCES.groupCombinedMinimums(combinedMinimums.length)] : []),
       ];
       if (ruleReferences.length) {
-        throw referencedItem(
-          'Curriculum rules still reference this requirement group; keep it while overflow or combined-minimum rules name it',
-          ruleReferences,
-        );
+        throw referencedItem(GROUP_RULE_REFERENCE_MESSAGE, ruleReferences);
       }
       try {
         await em.query('DELETE FROM "requirement_groups" WHERE "id" = $1', [groupId]);
@@ -130,10 +128,7 @@ export class CurriculumAdminService {
         if (isPlanSlotRefusal(error)) throw plansUseGroup([REFERENCES.groupPlans(null)]);
         const ruleReference = groupRuleRefusalReference(error);
         if (ruleReference) {
-          throw referencedItem(
-            'Curriculum rules still reference this requirement group; keep it while overflow or combined-minimum rules name it',
-            [ruleReference],
-          );
+          throw referencedItem(GROUP_RULE_REFERENCE_MESSAGE, [ruleReference]);
         }
         throw error;
       }
@@ -297,9 +292,8 @@ async function savePrerequisites(em: EntityManager, curriculumId: string, code: 
 }
 
 const PLAN_SLOT_GROUP_KEY = 'plan_placements_requirement_group_id_fkey';
-const OVERFLOW_FROM_GROUP_KEY = 'requirement_group_overflows_from_group_id_fkey';
-const OVERFLOW_TO_GROUP_KEY = 'requirement_group_overflows_to_group_id_fkey';
-const COMBINED_MINIMUM_GROUP_KEY = 'combined_minimum_groups_requirement_group_id_fkey';
+const GROUP_RULE_REFERENCE_MESSAGE =
+  'Curriculum rules still reference this requirement group; keep it while overflow or combined-minimum rules name it';
 
 const plansUseGroup = (references: string[]) => referencedItem('Saved plans use the group; it stays while they name it', references);
 
