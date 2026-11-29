@@ -84,7 +84,7 @@ describe('AccountService', () => {
 
   it('refuses with 403 (not 401, which would sign the client out) on a wrong password', async () => {
     auth.verifyPassword.mockResolvedValue(false);
-    await expect(service.requestDeletion(user, 'wrong')).rejects.toThrow(new ForbiddenException('Wrong password'));
+    await expect(service.requestDeletion(user, 'wrong')).rejects.toThrow(new ForbiddenException({ statusCode: 403, code: 'wrong_password', message: 'Wrong password' }));
     expect(tx.query).not.toHaveBeenCalled();
     expect(users.markDeletionRequestedWithin).not.toHaveBeenCalled();
     expect(auth.revokeAllWithin).not.toHaveBeenCalled();

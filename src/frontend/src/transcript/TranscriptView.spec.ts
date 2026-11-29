@@ -173,7 +173,7 @@ describe('TranscriptView (F2, UC-02)', () => {
   });
 
   it('says nothing was saved when the API refuses a row (400), and keeps the rows', async () => {
-    const { w } = await render({ 'PUT /users/me/transcript': status(400, { message: ['rows.0.courseCode must be 2–20 letters or digits'] }) });
+    const { w } = await render({ 'PUT /users/me/transcript': status(400, { statusCode: 400, code: 'validation_failed', message: ['rows.0.courseCode must be 2–20 letters or digits'] }) });
     await row(w, 0).findAll('input')[1]!.setValue('Môn thử một (sửa)');
     await saveButton(w).trigger('click');
     await flushPromises();

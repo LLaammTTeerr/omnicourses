@@ -1,7 +1,8 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, MoreThan, Repository } from 'typeorm';
 import { NAMESPACED_LOCKS } from '../common/advisory-locks.js';
+import { tooManySignInAttempts } from './auth-errors.js';
 import { PASSWORD_ATTEMPTS } from './rate-limits.js';
 import { SignInAttempt } from './sign-in-attempt.entity.js';
 
@@ -23,10 +24,7 @@ export class SignInLimiter {
         where: { attemptKey, attemptedAt: MoreThan(cutoff) },
       });
       if (activeCount >= PASSWORD_ATTEMPTS.limit) {
-        throw new HttpException(
-          'Too many sign-in attempts for this account; try again in a minute',
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
+        throw tooManySignInAttempts();
       }
       await manager.insert(SignInAttempt, { attemptKey, attemptedAt: now });
     });

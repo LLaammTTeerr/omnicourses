@@ -291,7 +291,40 @@ describe('coded-error-home', () => {
         [`${BACKEND}/ai/a.ts`]: coded,
         [`${BACKEND}/other/a.spec.ts`]: coded,
         [`${BACKEND}/other/b.ts`]: "throw new HttpException({ statusCode: 500, message: 'x (code: y)' }, 500);\nconst c = { code: 'z' };\n",
-        [`${BACKEND}/other/c.ts`]: "// new ConflictException({ code: 'x' })\nthrow new NotFoundException('code: none');\n",
+        [`${BACKEND}/other/c.ts`]: "// new ConflictException({ code: 'x' })\nthrow new ServiceUnavailableException('code: none');\n",
+      }),
+      [],
+    );
+  });
+
+  it('reports a client error (4xx) built outside its homes, with or without a code, once each', () => {
+    const errors = problems({
+      [`${BACKEND}/other/a.ts`]: "throw new NotFoundException('code: none');\n",
+      [`${BACKEND}/other/b.ts`]: 'export const f = () => {\n  throw new UnauthorizedException();\n};\n',
+      [`${BACKEND}/other/c.ts`]: "throw new HttpException('Slow down', HttpStatus.TOO_MANY_REQUESTS);\n",
+      [`${BACKEND}/other/d.ts`]: "throw new HttpException({ statusCode: 400, message: f(a, b) }, 400);\n",
+      [`${BACKEND}/other/e.ts`]: coded,
+    });
+    assert.deepEqual(
+      errors.map((e) => [e.rule, e.file, e.line]),
+      [
+        ['coded-error-home', `${BACKEND}/other/a.ts`, 1],
+        ['coded-error-home', `${BACKEND}/other/b.ts`, 2],
+        ['coded-error-home', `${BACKEND}/other/c.ts`, 1],
+        ['coded-error-home', `${BACKEND}/other/d.ts`, 1],
+        ['coded-error-home', `${BACKEND}/other/e.ts`, 1],
+      ],
+    );
+  });
+
+  it('allows a server error (5xx) anywhere, and a client error in its homes and in specs', () => {
+    assert.deepEqual(
+      problems({
+        [`${BACKEND}/other/a.ts`]: "throw new HttpException({ statusCode: 500, message: 'x' }, 500);\nthrow new HttpException('down', HttpStatus.SERVICE_UNAVAILABLE);\n",
+        [`${BACKEND}/other/b.ts`]: "throw new ServiceUnavailableException({ status: 'degraded' });\nthrow new InternalServerErrorException();\n",
+        [`${BACKEND}/common/api-errors.ts`]: "export const f = () => new HttpException({ statusCode: 404, message: 'm' }, 404);\n",
+        [`${BACKEND}/ai/a.ts`]: "throw new BadRequestException('m');\n",
+        [`${BACKEND}/other/a.spec.ts`]: "const expected = new NotFoundException('m');\n",
       }),
       [],
     );

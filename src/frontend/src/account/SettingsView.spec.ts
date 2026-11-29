@@ -236,7 +236,7 @@ describe('SettingsView', () => {
   });
 
   it('keeps the student signed in on a wrong password (403)', async () => {
-    const { w } = await render({ 'DELETE /users/me': status(403, { message: 'Wrong password' }) });
+    const { w } = await render({ 'DELETE /users/me': status(403, { statusCode: 403, code: 'wrong_password', message: 'Wrong password' }) });
     const dialog = await openDeletion(w);
     await dialog.get('#delete-password').setValue('zz-wrong-password');
     await dialog.get('form').trigger('submit');
@@ -261,7 +261,7 @@ describe('SettingsView', () => {
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(true);
 
-    answer(status(403, { message: 'Wrong password' })());
+    answer(status(403, { statusCode: 403, code: 'wrong_password', message: 'Wrong password' })());
     await flushPromises();
     expect(w.get('dialog[open] [role="alert"]').text()).toBe(SETTINGS_MESSAGES.vi.wrongPassword);
     expect(useAuth().signedIn).toBe(true);

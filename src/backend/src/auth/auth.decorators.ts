@@ -1,5 +1,6 @@
 import { applyDecorators, createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
 import { ApiBearerAuth, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiErrorDto } from '../common/api-errors.js';
 import type { User } from '../users/user.entity.js';
 import type { Session } from './session.entity.js';
 
@@ -11,8 +12,10 @@ export const ACCEPTS_PREVIOUS_TOKEN = 'acceptsPreviousToken';
 
 export const AcceptsPreviousToken = () => SetMetadata(ACCEPTS_PREVIOUS_TOKEN, true);
 
-export const Authenticated = () =>
-  applyDecorators(ApiBearerAuth(), ApiUnauthorizedResponse({ description: 'Missing, expired or revoked token' }));
+const UNAUTHORIZED_DESCRIPTION = '`unauthorized`: missing, expired or revoked token';
+
+export const Authenticated = (description = UNAUTHORIZED_DESCRIPTION) =>
+  applyDecorators(ApiBearerAuth(), ApiUnauthorizedResponse({ type: ApiErrorDto, description }));
 
 export interface AuthenticatedRequest {
   headers: Record<string, string | string[] | undefined>;

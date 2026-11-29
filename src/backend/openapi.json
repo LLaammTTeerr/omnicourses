@@ -61,7 +61,14 @@
             "description": "A malformed query value, or `to` before `from` (`validation_failed`)."
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "`not_found`: no program has the code given in `program`.",
@@ -110,7 +117,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -190,7 +204,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -278,7 +299,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -356,7 +384,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -432,7 +467,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -516,7 +558,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -585,7 +634,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -656,7 +712,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -742,7 +805,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -822,7 +892,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -923,7 +1000,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -993,7 +1077,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1022,7 +1113,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1069,7 +1167,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1148,7 +1253,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1226,7 +1338,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1295,7 +1414,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1379,7 +1505,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1448,7 +1581,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1525,7 +1665,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1613,7 +1760,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1699,7 +1853,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1793,7 +1954,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1875,7 +2043,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -1969,7 +2144,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2051,7 +2233,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2138,7 +2327,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2256,7 +2452,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2363,7 +2566,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2450,7 +2660,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2552,7 +2769,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2647,7 +2871,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2730,7 +2961,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
             "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
@@ -2788,8 +3026,25 @@
               }
             }
           },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token. `session_expired`: the session reached its longest lifetime; sign in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2820,8 +3075,25 @@
               }
             }
           },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2851,8 +3123,45 @@
           "204": {
             "description": "The session is revoked."
           },
+          "400": {
+            "description": "`validation_failed`: the id is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no live session of the signed-in user has this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2900,10 +3209,24 @@
             }
           },
           "401": {
-            "description": "Invalid email or password"
+            "description": "`invalid_credentials`: invalid email or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded. `too_many_sign_in_attempts`: too many wrong passwords for this email from this address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2919,8 +3242,25 @@
           "204": {
             "description": "The current session is revoked."
           },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2968,10 +3308,24 @@
             }
           },
           "409": {
-            "description": "Email already registered"
+            "description": "`email_taken`: email already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -3006,10 +3360,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No course has this code."
+            "description": "`not_found`: no course has this code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3068,7 +3436,14 @@
             }
           },
           "404": {
-            "description": "No published guide has this id. Drafts and withdrawn guides get the same answer."
+            "description": "`not_found`: no published guide has this id. Drafts and withdrawn guides get the same answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -3176,7 +3551,14 @@
             "description": "A malformed query value."
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "`not_found`: `before` is not one of the caller's notifications.",
@@ -3215,7 +3597,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3244,7 +3633,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3283,7 +3679,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "`not_found`: no notification with this ID among the caller's (another student's included, and a malformed ID). Nothing changes.",
@@ -3322,7 +3725,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3359,10 +3769,24 @@
             }
           },
           "400": {
-            "description": "Onboarding does not offer this program and cohort to students (message \"Onboarding does not offer {program} {cohort} to students\"), no curriculum for this program and cohort, or a placement is invalid; nothing is saved."
+            "description": "`program_not_offered`: onboarding does not offer this program and cohort to students (message \"Onboarding does not offer {program} {cohort} to students\"). `curriculum_not_found`: no curriculum for this program and cohort. `plan_limit_reached`: the student keeps the most plans allowed. `validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`: a placement is invalid, as for PUT /plans/{id}/placements. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3401,10 +3825,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3434,10 +3872,24 @@
             "description": "The plan and its placements are deleted. It cannot be undone; the UI asks first."
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3484,13 +3936,34 @@
             }
           },
           "400": {
-            "description": "The name is empty or longer than 100 characters."
+            "description": "`validation_failed`: the name is empty or longer than 100 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3539,13 +4012,34 @@
             }
           },
           "400": {
-            "description": "Onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable; nothing is saved."
+            "description": "`program_not_offered`: onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable. `plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3584,10 +4078,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3634,13 +4142,34 @@
             }
           },
           "400": {
-            "description": "A term or placement is invalid, as for PUT /plans/{id}/placements."
+            "description": "A term or placement is invalid, as for PUT /plans/{id}/placements (`validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3689,13 +4218,34 @@
             }
           },
           "400": {
-            "description": "A term, placement or target is invalid, or a board with the drop would be refused by PUT /plans/{id}/placements."
+            "description": "A term, placement or target is invalid, or a board with the drop would be refused by PUT /plans/{id}/placements (`validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3744,13 +4294,34 @@
             }
           },
           "400": {
-            "description": "A term or placement is invalid, a course is placed twice, a code is not in the catalog, or a slot names a group outside the plan’s curriculum; nothing is changed."
+            "description": "A term or placement is invalid or a course is placed twice (`validation_failed`), a code is not in the catalog (`unknown_course`), or a slot names a group outside the plan’s curriculum (`requirement_group_not_in_curriculum`); nothing is changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3789,10 +4360,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3840,13 +4425,34 @@
             }
           },
           "400": {
-            "description": "The body is not an object, or `showName` or `showTranscriptChecks` is sent and is not a boolean (`null` included)."
+            "description": "`validation_failed`: the body is not an object, or `showName` or `showTranscriptChecks` is sent and is not a boolean (`null` included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3876,10 +4482,24 @@
             "description": "The plan is not shared any more: its link stops working at once. The same answer when it was not shared."
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "No plan with this id among the signed-in student’s plans (another student’s plan included)."
+            "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3908,7 +4528,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3958,10 +4585,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "The program does not exist, has no curriculum for this cohort, or the cohort is not a 4-digit year."
+            "description": "`not_found`: the program does not exist, has no curriculum for this cohort, or the cohort is not a 4-digit year.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4011,10 +4652,24 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "404": {
-            "description": "The program does not exist, has no curriculum for this cohort, or the cohort is not a 4-digit year."
+            "description": "`not_found`: the program does not exist, has no curriculum for this cohort, or the cohort is not a 4-digit year.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4053,7 +4708,7 @@
             }
           },
           "404": {
-            "description": "No live link has this token. One answer, with the same body, for a link that was stopped, whose plan or account was deleted, that was mistyped or that never existed.",
+            "description": "`not_found`: no live link has this token. One answer, with the same body, for a link that was stopped, whose plan or account was deleted, that was mistyped or that never existed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4084,7 +4739,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4121,13 +4783,34 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Wrong password"
+            "description": "`wrong_password`: wrong password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit exceeded"
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4167,7 +4850,14 @@
             "description": "A student ID that is not 8 digits, a class name too long or with a control character, or any other field in the body"
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4225,7 +4915,14 @@
             "description": "Only one of asOfYear and asOfNumber, or a value out of range"
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "onboarding_required: onboarding is not finished, so there is no program and cohort; send the student to onboarding. curriculum_not_found: no curriculum for the chosen program and cohort.",
@@ -4264,7 +4961,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4293,7 +4997,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4333,7 +5044,14 @@
             "description": "An answer is invalid or missing; nothing is saved"
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4362,7 +5080,14 @@
             }
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4402,7 +5127,14 @@
             "description": "A row is invalid or incomplete; nothing is saved"
           },
           "401": {
-            "description": "Missing, expired or revoked token"
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7176,19 +7908,19 @@
             "type": "number",
             "example": 404
           },
+          "code": {
+            "type": "string",
+            "example": "not_found"
+          },
           "message": {
             "type": "string",
             "example": "This plan is not shared"
-          },
-          "error": {
-            "type": "string",
-            "example": "Not Found"
           }
         },
         "required": [
           "statusCode",
-          "message",
-          "error"
+          "code",
+          "message"
         ]
       },
       "NotificationDto": {

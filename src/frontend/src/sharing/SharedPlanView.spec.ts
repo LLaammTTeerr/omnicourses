@@ -306,7 +306,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
 
   it('shows the not-shared empty card on 404 and retryable error state on 503', async () => {
     mockApi({
-      'GET /shared-plans/stopped-token': status(404, { statusCode: 404, message: 'This plan is not shared', error: 'Not Found' }),
+      'GET /shared-plans/stopped-token': status(404, { statusCode: 404, code: 'not_found', message: 'This plan is not shared' }),
     });
     const { w } = await renderShared('/shared/stopped-token');
     useLocale().set('en');
