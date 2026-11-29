@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { conflict } from '../common/api-errors.js';
+import { ApiErrorDto, conflict } from '../common/api-errors.js';
 import { RulesService } from '../rules/rules.service.js';
 import { toTerm } from '../terms/term.js';
 import { User } from '../users/user.entity.js';
@@ -18,7 +18,7 @@ export class AuditController {
     type: DegreeAuditDto,
     description: "The student's transcript against the curriculum of their onboarding program and cohort. With asOfYear and asOfNumber, only the transcript rows up to that term count.",
   })
-  @ApiBadRequestResponse({ description: 'Only one of asOfYear and asOfNumber, or a value out of range' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'Only one of asOfYear and asOfNumber, or a value out of range' })
   @ApiConflictResponse({
     type: AuditUnavailableDto,
     description:
