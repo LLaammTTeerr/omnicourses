@@ -90,7 +90,7 @@ describe('describeProblem: each reason in words, in both languages', () => {
       it.each([
         [error('programId', 'isUuid'), 'Chương trình phải là một mã UUID', 'programId must be a UUID'],
         [error('courseCode', 'isCourseCode', { value: 'cs.101' }), 'Mã học phần: “cs.101” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)', 'courseCode: “cs.101” is not a course code (letters A-Z and digits, 2 to 20)'],
-        [error('prerequisites', 'prerequisiteRepeated', { codes: ['ZZ101', 'ZZ102'] }), 'Mã các học phần tiên quyết có các học phần bị liệt kê nhiều lần: ZZ101, ZZ102', 'prerequisites lists a course more than once: ZZ101, ZZ102'],
+        [error('prerequisites', 'prerequisiteRepeated', { codes: ['ZZ101', 'ZZ102'] }), 'Mã các học phần tiên quyết có học phần bị lặp lại: ZZ101, ZZ102', 'prerequisites lists a course more than once: ZZ101, ZZ102'],
         [
           error('prerequisites', 'prerequisiteOutsideCurriculum', { codes: ['ZZ999'] }),
           'Mã các học phần tiên quyết có học phần không thuộc khóa này: ZZ999. Hãy gắn học phần vào một nhóm trước',
