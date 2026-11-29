@@ -312,15 +312,16 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .transcript-page .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.status-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 20px; align-items: center; }
-.status-strip .est { display: flex; gap: 12px; align-items: center; }
+.status-strip { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
+.status-strip .est { display: flex; gap: 12px; align-items: center; flex: 0 1 auto; min-width: 0; }
 .status-strip .cap { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: var(--ok); flex: none; }
 .status-strip.bad .cap { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: var(--bad); }
 .status-strip .est b { display: block; }
 .status-strip .est small { display: block; color: var(--ink-3); font-size: 13px; }
 .diff-summary { display: inline-block; margin-top: 2px; font-family: var(--mono); font-size: 12.5px; font-weight: 650; color: var(--info); }
-.counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
+.counts { flex: 1 1 260px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
 .counts li { display: inline-flex; align-items: center; gap: 6px; }
+.status-strip .head-actions { margin-left: auto; }
 .review-card { container-type: inline-size; }
 .review td { padding: 8px 6px; }
 .review th { padding: 10px 6px; }
@@ -340,9 +341,6 @@ usePageTitle(() => m.value.title);
 .st.ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
 .st.bad { color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
 .empty { padding: 32px 22px; text-align: center; }
-@media (max-width: 1100px) {
-  .status-strip { grid-template-columns: 1fr; }
-}
 @media (max-width: 900px) {
   .transcript-page .notes { grid-template-columns: 1fr; }
 }

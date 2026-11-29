@@ -1,0 +1,160 @@
+2026-11-29T03:30:58.826Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+2026-11-29T03:30:58.827Z axe-core 4.10.2; screenshots in E:/Project/omnicourses-b2-evidence/a11y-01-b2-screens-shots
+  API POST /auth/sign-up → 201
+ok   setup: b2-a11y3@example.com signed up (201) or exists | observed: 201
+  API PUT /users/me/onboarding → 200
+ok   setup: onboarded to APCS 2024 (200) | observed: 200
+  UI sign-in b2-a11y3@example.com → 200
+2026-11-29T03:31:10.631Z state transcript-empty at /transcript
+  b 18 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Transcript · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+2026-11-29T03:31:19.507Z state transcript-row-to-fix at /transcript
+  b 25 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Transcript · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f transcript row light: field border (row input) 4.19
+  f transcript row dark: field border (row input) 3.68
+  f transcript light: focus ring on add-row solid 2px rgb(47, 95, 224) | rgba(16, 24, 40, 0.05) 0px 1px 2px 0px → 5.48 (needs 3)
+  f transcript dark: focus ring on add-row solid 2px rgb(107, 143, 240) | rgba(255, 255, 255, 0.03) 0px 1px 0px 0px inset → 5.81 (needs 3)
+2026-11-29T03:31:32.069Z state transcript-paste-errors at /transcript
+  b 2 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other light-360:scrollable-region-focusable(2),dark-360:scrollable-region-focusable(2)
+  d html lang en then vi, title "Transcript · OmniCourse", vi left in en 3: ["2024-2\tCS201\tLập trình hệ thống\t4\t11.5","Nhập môn Tin học","Cấu trúc dữ liệu"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [{"role":"dialog","name":"Dán bảng điểm","modal":true}], chips without words 0
+  f paste dialog light: paste box border 5.48 | line error text 15.44
+  f paste dialog dark: paste box border 5.81 | line error text 14.02
+  API PUT /users/me/transcript → 200
+2026-11-29T03:31:43.351Z state transcript-saved at /transcript
+  b 39 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Transcript · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+2026-11-29T03:31:53.994Z state transcript-review-diff at /transcript
+  b 40 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Transcript · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  API PUT /users/me/transcript → 200
+  API PUT /users/me/transcript → 200
+2026-11-29T03:32:05.742Z state notifications-unread at /notifications
+  b 20 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Notifications · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f notifications light: unread badge 4.58 | mark-read button 16.54
+  f notifications dark: unread badge 4.58 | mark-read button 14.83
+2026-11-29T03:32:15.312Z state notifications-all-read at /notifications
+  b 17 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Notifications · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  API POST /plans → 201
+ok   setup: plan "A11Y-01 plan" (201), 24 credits in 2026 term 1 | observed: 201
+2026-11-29T03:32:25.129Z state plan-list at /plans/all
+  b 20 Tab stops, loops; no focus indicator: A11Y-01 plan; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Plans · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+2026-11-29T03:32:35.995Z state plan-board-issues at /plans/523db5bd-3474-49c3-b830-3575022ce7e9
+  b 120 Tab stops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "A11Y-01 plan · OmniCourse", vi left in en 32: ["Tiếng Việt","Kiến thức Computer Science (A): bắt buộc: 16/40 credits","Kiến thức Computer Science (A): tự chọn: 0/16 credits","Kiến thức Math: 4/16 credits","Kiến thức Non Computer Science: 4/26 credits","Kiến thức Physics: 4/12 credits","Kiến thức tốt nghiệp: 0/10 credits","Tự chọn Computer Science (C): 0 credits"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f planner board light: save chip 5.96 | load text 6.84 | issue text 8.22 | search box border 3.34
+  f planner board dark: save chip 6.68 | load text 7.07 | issue text 9.47 | search box border 3.75
+  f planner board light: focus ring on tile-CS160 dashed 2px rgb(197, 106, 6) | none → 3.86 (needs 3)
+  f planner board dark: focus ring on tile-CS160 dashed 2px rgb(197, 106, 6) | none → 4.64 (needs 3)
+ok   A11Y-01 states: Space lifts CS160 (class lifted) and the announcer says so | observed: ptile g-core has-flag lifted | Đã nhấc CS160 ở HK1 2026–2027. Dùng mũi tên để chọn học kỳ, Enter để thả, Esc để hủy.
+  lifted: announcer "Đã nhấc CS160 ở HK1 2026–2027. Dùng mũi tên để chọn học kỳ, Enter để thả, Esc để hủy."; e light-360:color-contrast,light-1280:color-contrast
+2026-11-29T03:33:04.151Z state plan-delete-dialog at /plans/all
+  b 2 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Plans · OmniCourse", vi left in en 0: []
+  h unnamed icon-only 0, unlabeled fields [], dialogs [{"role":"alertdialog","name":"Xóa kế hoạch này?","modal":true}], chips without words 0
+2026-11-29T03:33:15.467Z state share-dialog-new at /plans/523db5bd-3474-49c3-b830-3575022ce7e9
+  b 5 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "A11Y-01 plan · OmniCourse", vi left in en 0: []
+  h unnamed icon-only 0, unlabeled fields [], dialogs [{"role":"dialog","name":"Chia sẻ kế hoạch","modal":true}], chips without words 0
+2026-11-29T03:33:27.106Z state share-dialog-warning at /plans/523db5bd-3474-49c3-b830-3575022ce7e9
+  b 5 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "A11Y-01 plan · OmniCourse", vi left in en 0: []
+  h unnamed icon-only 0, unlabeled fields [], dialogs [{"role":"dialog","name":"Chia sẻ kế hoạch","modal":true}], chips without words 0
+  f share dialog light: warning text 15.1 | checkbox border 17.74
+  f share dialog dark: warning text 13.27 | checkbox border 15.43
+2026-11-29T03:33:41.141Z state share-dialog-active at /plans/523db5bd-3474-49c3-b830-3575022ce7e9
+  b 8 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "A11Y-01 plan · OmniCourse", vi left in en 0: []
+  h unnamed icon-only 0, unlabeled fields [], dialogs [{"role":"dialog","name":"Chia sẻ kế hoạch","modal":true}], chips without words 0
+  API GET /plans/523db5bd-3474-49c3-b830-3575022ce7e9/share → 200
+ok   setup: the plan has a share link
+2026-11-29T03:33:57.039Z state shared-plan-public at /shared/{token}
+  b 12 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "A11Y-01 plan · OmniCourse", vi left in en 5: ["Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến (APCS) · Cohort 2024 · Curriculum APCS2024 · Chương trình đào t","Source: QĐ 1175/QĐ-KHTN Điều 7.2","Điều 7.2","Tiếng Việt","Open the regulation: QĐ 1175/QĐ-KHTN Điều 7.2"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f shared plan light: read-only banner 15.07 | term load 8.8 | privacy footer 6.38
+  f shared plan dark: read-only banner 13.36 | term load 10.02 | privacy footer 7.62
+  f shared plan light: focus ring on print-pdf solid 2px rgb(47, 95, 224) | rgba(16, 24, 40, 0.05) 0px 1px 2px 0px → 5.11 (needs 3)
+  f shared plan dark: focus ring on print-pdf solid 2px rgb(107, 143, 240) | rgba(255, 255, 255, 0.03) 0px 1px 0px 0px inset → 6.26 (needs 3)
+  print: axe []; buttons shown []
+  API DELETE /plans/523db5bd-3474-49c3-b830-3575022ce7e9/share → 204
+ok   setup: sharing stopped (204) | observed: 204
+2026-11-29T03:34:10.368Z state shared-not-shared at /shared/{token}
+  b 11 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "This plan is not shared · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  UI sign-in b2-a1@example.com → 200
+2026-11-29T03:34:23.885Z state admin-calendar-list at /admin/calendar
+  b 21 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Administration · OmniCourse", vi left in en 2: ["Tiếng Việt","APCS · Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f admin calendar light: event kind chip not found | event dates not found
+  f admin calendar dark: event kind chip not found | event dates not found
+  f admin calendar light: focus ring on add-event solid 2px rgb(47, 95, 224) | rgba(16, 24, 40, 0.05) 0px 1px 2px 0px → 5.48 (needs 3)
+  f admin calendar dark: focus ring on add-event solid 2px rgb(107, 143, 240) | rgba(255, 255, 255, 0.03) 0px 1px 0px 0px inset → 5.81 (needs 3)
+2026-11-29T03:34:35.459Z state admin-calendar-event-dialog at /admin/calendar
+  b 18 Tab stops, loops; no focus indicator: event-startsOn / event-endsOn; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Administration · OmniCourse", vi left in en 0: []
+  h unnamed icon-only 0, unlabeled fields [], dialogs [{"role":"dialog","name":"Mốc lịch mới","modal":true}], chips without words 0
+  UI sign-in b2-a3@example.com → 200
+2026-11-29T03:34:49.449Z state admin-import-empty at /admin/import
+  b 23 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Administration · OmniCourse", vi left in en 1: ["Tiếng Việt"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+2026-11-29T03:35:00.480Z state admin-import-errors at /admin/import
+  b 25 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Administration · OmniCourse", vi left in en 2: ["Tiếng Việt","Học phần thử A11Y"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f admin import light: error text 17.74 | template header 17.74
+  f admin import dark: error text 15.43 | template header 15.43
+2026-11-29T03:35:12.419Z state admin-import-preview at /admin/import
+  b 26 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Administration · OmniCourse", vi left in en 2: ["Tiếng Việt","Học phần thử A11Y"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  f admin import light: focus ring on import-file none 0px rgb(17, 24, 39) | oklab(0.532396 -0.0187198 -0.202776 / 0.22) 0px 0px 0px 3px → 5.48 (needs 3)
+  f admin import dark: focus ring on import-file none 0px rgb(236, 238, 243) | oklab(0.66764 -0.00784627 -0.149506 / 0.22) 0px 0px 0px 3px → 5.81 (needs 3)
+  UI sign-in b2-a1@example.com → 200
+2026-11-29T03:35:27.348Z state admin-import-links at /admin/import
+  b 26 Tab stops, loops; no focus indicator: none; covered: none
+  c ok | e color-contrast none | e other none
+  d html lang en then vi, title "Administration · OmniCourse", vi left in en 2: ["Tiếng Việt","APCS · Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến"]
+  h unnamed icon-only 0, unlabeled fields [], dialogs [], chips without words 0
+  API POST /auth/sign-in (b2-a3@example.com) → 200
+  API GET /courses/ZZA11Y01 → 404
+ok   clean-up: ZZA11Y01 was never saved (404): only previews ran | observed: 404
+  API DELETE /plans/523db5bd-3474-49c3-b830-3575022ce7e9 → 204
+  API DELETE /users/me → 202
+ok   clean-up: b2-a11y3@example.com deletion requested (202) | observed: 202
+2026-11-29T03:35:38.095Z All checks ok

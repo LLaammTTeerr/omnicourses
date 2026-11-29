@@ -1,5 +1,17 @@
 # @omnicourse/frontend
 
+## 0.8.1
+
+### Patch Changes
+
+- [#299](https://github.com/LLaammTTeerr/omnicourses/pull/299) [`06a5a69`](https://github.com/LLaammTTeerr/omnicourses/commit/06a5a69c52c930c1efd7f8938463e864ce930aaa) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The paste dialog's line errors and preview can be reached and scrolled from the keyboard, and each says what it is ([#296](https://github.com/LLaammTTeerr/omnicourses/issues/296)).
+
+- [#303](https://github.com/LLaammTTeerr/omnicourses/pull/303) [`880ed9a`](https://github.com/LLaammTTeerr/omnicourses/commit/880ed9a1ca6abc1f7a339a5cd76d3643ea3fa047) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Planner: moving a lifted tile with the arrow keys now announces the term it would move to together with that row's drop reason, instead of the reason alone.
+
+- [#300](https://github.com/LLaammTTeerr/omnicourses/pull/300) [`dffbcfd`](https://github.com/LLaammTTeerr/omnicourses/commit/dffbcfd9d8182fc25823b5094ac63d83205ab726) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - A tile's "taken before" note keeps 4.5:1 in the light theme, also while another tile of its row is lifted ([#297](https://github.com/LLaammTTeerr/omnicourses/issues/297)).
+
+- [#302](https://github.com/LLaammTTeerr/omnicourses/pull/302) [`b876045`](https://github.com/LLaammTTeerr/omnicourses/commit/b876045f9a139b9010e121b4b58373898efb5dbe) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Transcript: the summary card's buttons no longer cover the result counts at 1280 px; they move to their own line when the counts need the room.
+
 ## 0.8.0
 
 ### Patch Changes
