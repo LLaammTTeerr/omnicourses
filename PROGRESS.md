@@ -135,7 +135,7 @@ Another session reviewed the repository at an older commit (bd9f32c) and sent it
 
 ## Follow-ups owed to teammates
 
-- **Dũng, review of #281 (29 Nov):** two optional remarks, "for a later PR if wanted": two scoped rules in `RequirementGroups.vue` lean on the parent's `.admin-section` class, and `close` and `cancel` in `CurriculumAdmin.vue` are one-line aliases that could join one statement. Being built as one small layer for the top of the stack (`converge/briefs/45-admin-parts-nits/`), with a computed-style comparison as proof that nothing on screen changes.
+- **Dũng, review of #281 (29 Nov):** two optional remarks, "for a later PR if wanted": two scoped rules in `RequirementGroups.vue` lean on the parent's `.admin-section` class, and `close` and `cancel` in `CurriculumAdmin.vue` are one-line aliases that could join one statement. Done as stack 45, #295 (draft, top of the stack). Its independent review caught a 1px change in the first attempt; it was fixed before the pull request opened.
 Checked on 28 Nov, after the last merge, with a trial merge of `main` into every open pull request outside the stack (nothing pushed):
 
 - PR #251 (Dũng, test evidence): merges cleanly and `npm run lint` passes. Nothing owed.
@@ -188,6 +188,7 @@ Where the work came from: a fresh read-only survey (`converge/survey/round3.md`)
 | 42 | `refactor/cv-42-admin-checks-and-logs` | #291 | In the admin forms each "is this form unchanged?" check means "its list of changes is empty"; seven admin catch blocks log through the shared `reportFailure`. Nothing changes on screen. | unit-be=1310 unit-fe=1450 e2e=381 browser=68 | draft |
 | 43 | `refactor/cv-43-count-field` | #292 | One decorator, `WholeNumberFieldFromZero`, for the eight period fields; `CreditTotalField` moves to `common/`; onboarding uses `MAX_INTEGER`. `openapi.json` byte-identical. | unit-be=1311 unit-fe=1450 e2e=381 browser=68 | draft |
 | 44 | `refactor/cv-44-service-field-errors` | #293 | The validation answers that a service or a path pipe writes itself also carry `fieldErrors`, and the admin screens word them. Additive contract change. Part of #154. | unit-be=1314 unit-fe=1462 e2e=383 browser=68 | draft |
+| 45 | `refactor/cv-45-admin-parts-nits` | #295 | Follow-up to Dũng's two optional remarks on #281: `close` and `cancel` in one statement; the two style rules of `RequirementGroups.vue` no longer lean on the parent's class. Computed styles identical before and after. | unit-be=1314 unit-fe=1462 e2e=383 browser=68 | draft |
 
 All round 3 pieces are on the stack as drafts (29 Nov 2026, 02:10 UTC), and CI is green on each. The last one, stack 44, was built on an older tip and moved onto the stack; its one conflict (`creditTotalMismatch`) was resolved by hand and checked by a second reviewer (`converge/reviews/42-service-field-errors/review-3-conflict.md`). After #290 and #293, #154 has one part left that this work does not touch: the import screen shows the server's English sentence for a CSV row error (its template is Hoà's, #270 and #272).
 
