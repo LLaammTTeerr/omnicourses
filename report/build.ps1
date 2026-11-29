@@ -11,6 +11,7 @@
     .\build.ps1 -Target pa2        # Builds all PA2 documents
     .\build.ps1 -Package pa1       # Builds and packages PA1 for submission
     .\build.ps1 -Package pa2       # Builds and packages PA2 for submission
+    .\build.ps1 -Package pa4       # Builds and packages PA4 for submission
     .\build.ps1 -Clean             # Cleans auxiliary LaTeX files
 #>
 
@@ -200,8 +201,32 @@ if ($Package) {
         Write-Host "  Archive:   $zipFile"
         exit 0
     }
+    elseif ($pkg -eq "pa4") {
+        $pa4GroupId = $GroupId.Replace("PA1", "PA4")
+        Write-Host "=== Packaging PA4 Submission ($pa4GroupId) ===" -ForegroundColor Magenta
+        $pa4Docs = @("SoftwareArchitecture", "UI-Prototypes", "TestPlan", "TestCases", "TestReport", "ConstructionAndVerificationB2")
+        $pa4Weeks = @("WeeklyReport-Week07", "WeeklyReport-Week08")
+        foreach ($doc in $pa4Docs) { $null = Compile-TexFile -TexPath (Join-Path $ScriptDir "assignments\PA4\$doc.tex") }
+        foreach ($week in $pa4Weeks) { $null = Compile-TexFile -TexPath (Join-Path $ScriptDir "weekly\$week.tex") }
+
+        $outDir = Join-Path $distDir $pa4GroupId
+        if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+        New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+        foreach ($doc in $pa4Docs) { Copy-Item (Join-Path $ScriptDir "assignments\PA4\$doc.pdf") (Join-Path $outDir "$doc.pdf") }
+        foreach ($week in $pa4Weeks) { Copy-Item (Join-Path $ScriptDir "weekly\$week.pdf") (Join-Path $outDir "$week.pdf") }
+
+        $zipFile = Join-Path $distDir "$pa4GroupId.zip"
+        if (Test-Path $zipFile) { Remove-Item -Force $zipFile }
+        Compress-Archive -Path $outDir -DestinationPath $zipFile
+
+        Clean-AuxFiles -Dir $ScriptDir
+        Write-Host "PA4 submission packaged successfully:" -ForegroundColor Green
+        Write-Host "  Directory: $outDir"
+        Write-Host "  Archive:   $zipFile"
+        exit 0
+    }
     else {
-        Write-Error "Unknown package target: $Package. Supported: pa1, pa2"
+        Write-Error "Unknown package target: $Package. Supported: pa1, pa2, pa4"
     }
 }
 
