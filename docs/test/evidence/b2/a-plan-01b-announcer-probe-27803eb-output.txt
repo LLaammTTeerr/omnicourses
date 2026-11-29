@@ -1,0 +1,8 @@
+2026-11-29T08:43:52.060Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+  UI sign-in b2-s15@example.com → 200
+2026-11-29T08:44:03.952Z announcer texts, in order: [
+ "3151 Lifted CS470 in Term 3 2026–2027. Use the arrow keys to pick a term, Enter to drop, Escape to cancel.",
+ "4696 CS470 would move to Term 2 2026–2027. Not checked: CS470: offering terms not recorded yet.",
+ "6223 CS470 would move to Term 3 2026–2027.",
+ "7773 Cancelled moving CS470."
+]

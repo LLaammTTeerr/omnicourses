@@ -1,0 +1,15 @@
+2026-11-29T08:44:26.978Z a-trn-249-27803eb
+2026-11-29T08:44:27.394Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+  UI sign-in b2-s8@example.com → 200
+  API GET /users/me/transcript → 200 {"rows":[{"courseCode":"CM102","courseName":"Tư duy độc lập","credits":4,"result":"graded","grade":9,"term":{"year":2024,"number":1}},{"courseCode":"MTH251","courseName":"Vi tích phân I","credits":4,"result":"fail","grade":null,"term":{"year":2024,"number":1}},{"courseCode":"PH211","courseName":"Vật lý đại cương I","credits":4,"result":"graded","grade":6.5,"term":{"year":2024,"number":1}}]}
+  T's saved transcript: 3 rows, results ["graded","fail","graded"]
+ok   #249 start: T has saved rows | observed: 3
+ok   #249 start: Add row shows Cancel changes | observed: null
+  1280 px: counts ["2 Graded","0 In progress","0 Exempt","0 Pass","1 Fail"]; buttons ["Paste grades table","Add row","Cancel changes","Save transcript"]; scrollWidth 1280
+ok   #249: 1280 px: no count under a button, every count visible at its centre, counts and buttons inside the card, no sideways scroll | observed: {"covered":[],"hidden":[],"outside":[],"scrollWidth":1280,"innerWidth":1280}
+  1440 px: counts ["2 Graded","0 In progress","0 Exempt","0 Pass","1 Fail"]; buttons ["Paste grades table","Add row","Cancel changes","Save transcript"]; scrollWidth 1440
+ok   #249: 1440 px: no count under a button, every count visible at its centre, counts and buttons inside the card, no sideways scroll | observed: {"covered":[],"hidden":[],"outside":[],"scrollWidth":1440,"innerWidth":1440}
+  360 px: counts ["2 Graded","0 In progress","0 Exempt","0 Pass","1 Fail"]; buttons ["Paste grades table","Add row","Cancel changes","Save transcript"]; scrollWidth 360
+ok   #249: 360 px: no count under a button, every count visible at its centre, counts and buttons inside the card, no sideways scroll | observed: {"covered":[],"hidden":[],"outside":[],"scrollWidth":360,"innerWidth":360}
+ok   #249 end: Cancel changes; nothing was saved | observed: none
+2026-11-29T08:44:35.214Z All checks ok

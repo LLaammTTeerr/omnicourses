@@ -1,0 +1,24 @@
+2026-11-29T08:45:30.697Z a-a11y-296-27803eb; axe-core 4.10.2
+2026-11-29T08:45:31.109Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+  UI sign-in b2-s8@example.com → 200
+--- light, 360 px
+  {"theme":"light","rows":23,"errors":15}
+  Tab → {"test":"paste-errors","role":"alert","name":"Fix or remove the lines with errors before loading into the review table.","focusVisible":true,"outline":"solid 2px rgb(47, 95, 224)","boxShadow":"none","scrollTop":0,"scrollable":true,"scrollHeight":1359,"clientHeight":158,"scrollTopAfterArrows":200,"stillFocused":true}
+  Tab → {"test":"paste-preview","role":"region","name":"Preview of the parsed rows","focusVisible":true,"outline":"solid 2px rgb(47, 95, 224)","boxShadow":"none","scrollTop":0,"scrollable":true,"scrollHeight":1817,"clientHeight":218,"scrollTopAfterArrows":200,"stillFocused":true}
+ok   #296: light: from the paste box, Tab goes to the error list, then to the preview; both scroll | observed: ["paste-errors","paste-preview"]
+ok   #296: light: each shows a focus ring and has a name | observed: [{"test":"paste-errors","role":"alert","name":"Fix or remove the lines with errors before loading into the review table.","outline":"solid 2px rgb(47, 95, 224)","boxShadow":"none"},{"test":"paste-preview","role":"region","name":"Preview of the parsed rows","outline":"solid 2px rgb(47, 95, 224)","boxShadow":"none"}]
+ok   #296: light: 5 × ArrowDown scrolls each, focus staying on it | observed: [{"test":"paste-errors","scrollTop":0,"scrollTopAfterArrows":200},{"test":"paste-preview","scrollTop":0,"scrollTopAfterArrows":200}]
+  axe violations: []
+ok   #296: light: axe finds no scrollable-region-focusable | observed: []
+ok   #296: light: the dialog is cancelled and nothing is saved | observed: none
+--- dark, 360 px
+  {"theme":"dark","rows":23,"errors":15}
+  Tab → {"test":"paste-errors","role":"alert","name":"Fix or remove the lines with errors before loading into the review table.","focusVisible":true,"outline":"solid 2px rgb(107, 143, 240)","boxShadow":"none","scrollTop":0,"scrollable":true,"scrollHeight":1359,"clientHeight":158,"scrollTopAfterArrows":200,"stillFocused":true}
+  Tab → {"test":"paste-preview","role":"region","name":"Preview of the parsed rows","focusVisible":true,"outline":"solid 2px rgb(107, 143, 240)","boxShadow":"none","scrollTop":0,"scrollable":true,"scrollHeight":1817,"clientHeight":218,"scrollTopAfterArrows":200,"stillFocused":true}
+ok   #296: dark: from the paste box, Tab goes to the error list, then to the preview; both scroll | observed: ["paste-errors","paste-preview"]
+ok   #296: dark: each shows a focus ring and has a name | observed: [{"test":"paste-errors","role":"alert","name":"Fix or remove the lines with errors before loading into the review table.","outline":"solid 2px rgb(107, 143, 240)","boxShadow":"none"},{"test":"paste-preview","role":"region","name":"Preview of the parsed rows","outline":"solid 2px rgb(107, 143, 240)","boxShadow":"none"}]
+ok   #296: dark: 5 × ArrowDown scrolls each, focus staying on it | observed: [{"test":"paste-errors","scrollTop":0,"scrollTopAfterArrows":200},{"test":"paste-preview","scrollTop":0,"scrollTopAfterArrows":200}]
+  axe violations: []
+ok   #296: dark: axe finds no scrollable-region-focusable | observed: []
+ok   #296: dark: the dialog is cancelled and nothing is saved | observed: none
+2026-11-29T08:45:44.899Z All checks ok
