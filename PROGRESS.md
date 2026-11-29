@@ -212,7 +212,9 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 **Issues #265 and #266 are closed (29 Nov).** #266 was done by #282. #265 had one scope item left after #280 and #285: six 400 answers had no body in the contract. Pull request **#304** (base `main`, separate from the stack) typed them with `ApiErrorDto` and added a test that fails when any 4xx response in `openapi.json` has no JSON body schema. It was reviewed independently in two rounds (`converge/reviews/46-4xx-bodies-documented/`), approved by Dũng and merged at 06:45 UTC as 2e500f5: the tenth merge of the day. Afterwards `main` was merged into the five held drafts. Two conflicts came up as expected, where #290 and #293 retype one of those lines with `ValidationFailedDto`: the stack's type was kept and the contract regenerated. The full check passes on #290's branch (unit-be=1311 unit-fe=1447 e2e=381 browser=68) and at the top (unit-be=1315 unit-fe=1462 e2e=383 browser=68). A point the reviewer of #304 raised for a person: `ApiErrorDto.message` is a string or a list of strings in the code but shows as `type: object` in the contract; making it exact changes a documented type.
 
-**Running.** Nothing is building and nothing is waiting for review. The five held drafts (#290, #291, #292, #293, #295) wait for Lâm's answer on #154.
+**Lâm delegated the open questions to Dũng (29 Nov, 09:09 UTC).** His words, in the progress thread, as a reply to the note about the #154 question: "for question, can you please ask Dino (aka Dung)". The message was checked on Discord and is from Lâm himself. Both open questions were put to Dũng through the Discord session: #154 (A: keep #290 and #293 in the stack, or B: take them out) and the rule letters R1 to R3. Dũng's answer, read on Discord from his own account, is the decision. On A: set `HOLD_154 = false`, then `runStack('40', 100)` makes #290 ready. On B: stacks 41 and 44 leave the stack and 42, 43 and 45 are rebuilt on `main`.
+
+**Running.** Nothing is building and nothing is waiting for review. The five held drafts (#290, #291, #292, #293, #295) wait for Dũng's answer on #154.
 
 **Next.**
 
