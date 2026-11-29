@@ -17,7 +17,7 @@ export const SHARED_ISSUE_CODES = [
   'credits_not_recorded',
 ] as const satisfies readonly PlanIssueCode[];
 
-export const TRANSCRIPT_ISSUE_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'] as const satisfies readonly PlanIssueCode[];
+export const TRANSCRIPT_ISSUE_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'] as const satisfies readonly PlanIssueCode[];
 
 const notAmong = (shown: readonly PlanIssueCode[]): PlanIssueCode[] => PLAN_ISSUE_CODES.filter((code) => !shown.includes(code));
 

@@ -205,6 +205,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
     );
   });
 
+  it('shows a course placed in a term that is over with no result as a flag on its tile (decision R1, #240 and #308)', async () => {
+    const t1 = { year: 2026, number: 1 } as const;
+    const { w } = await render({
+      reports: [
+        report({
+          terms: [{ term: t1, kind: 'main', credits: 8, caps: { min: 10, max: 22 } }],
+          issues: [issue({ code: 'past_term_no_attempt', kind: 'flag', term: t1, position: 0, courseCode: 'ZZ101', citation: 'QĐ 1175/QĐ-KHTN Điều 11.4' })],
+        }),
+      ],
+    });
+    expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào, nên không được tính là đã đạt.');
+    expect(w.get('.issues-panel').text()).toContain('Học kỳ đã qua, chưa có kết quả');
+  });
+
   it('shows no load, cap or issue the rule engine did not report', async () => {
     const { w } = await render({ reports: [report()] });
     expect(w.find('[data-test="load"]').exists()).toBe(false);

@@ -240,7 +240,7 @@ describe('Plan sharing API (e2e)', () => {
         ownerName: null,
         curriculum: { code: `${program}2030`, cohortYear: 2030, nameVi: 'CTĐT thử', nameEn: null, program: { code: program, nameVi: 'Chương trình thử', nameEn: 'Test program' } },
         updatedAt: saved.updatedAt,
-        issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'],
+        issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'],
       });
       const tile = (n: number) => ({ kind: 'course', courseCode: code(n), nameVi: `Học phần thử ${n}`, nameEn: n === 1 ? 'Test course 1' : null, credits: 4, requirementGroupName: null });
       expect(body.terms).toEqual([
@@ -266,7 +266,7 @@ describe('Plan sharing API (e2e)', () => {
       const own = (await http().get(`/api/plans/${plan.id}/issues`).set(owner.auth).expect(200)).body;
       const { body } = await read(token).expect(200);
 
-      const hidden = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'];
+      const hidden = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'];
       expect(own.issues.map((i: { code: string }) => i.code)).toEqual(expect.arrayContaining(['prerequisite_not_met', 'not_offered', 'not_in_curriculum']));
       const expected = own.issues
         .filter((i: { code: string }) => !hidden.includes(i.code))
@@ -409,7 +409,7 @@ describe('Plan sharing API (e2e)', () => {
       const token = await share(owner.auth, plan.id);
       const off = (await read(token).expect(200)).body;
       expect(keys(off)).toEqual(KEYS.plan);
-      expect(off.issueCodesNotShown).toHaveLength(4);
+      expect(off.issueCodesNotShown).toHaveLength(5);
       const ownReport = (await http().get(`/api/plans/${plan.id}/issues`).set(owner.auth).expect(200)).body;
       const planOnly = ownReport.issues
         .filter((i: { code: string }) => !off.issueCodesNotShown.includes(i.code))

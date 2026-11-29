@@ -162,6 +162,15 @@ describe('withheldTitles', () => {
   });
 });
 
+describe('wordIssue of a course placed in a term that is over (decision R1, #240 and #308)', () => {
+  it('says in both languages that it does not count as passed', () => {
+    const past = sharedIssue({ code: 'past_term_no_attempt', kind: 'flag', courseCode: 'ZZ101', position: 0 });
+    expect([PLANNER_MESSAGES.vi.issueTitle.past_term_no_attempt, PLANNER_MESSAGES.en.issueTitle.past_term_no_attempt]).toEqual(['Học kỳ đã qua, chưa có kết quả', 'Past term, no result']);
+    expect(wordIssue(PLANNER_MESSAGES.vi, past)).toBe('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào, nên không được tính là đã đạt.');
+    expect(wordIssue(planner, past)).toBe('ZZ101 is placed in a term that is over, but the transcript has no attempt of it, so it does not count as passed.');
+  });
+});
+
 describe('issueLists', () => {
   it('counts only issues placed in a term and lists violations before flags', () => {
     const lists = issueLists([

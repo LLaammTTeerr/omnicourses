@@ -27,10 +27,12 @@ interface PlanCheckInput {
   transcript: readonly TranscriptEntry[];
   terms: readonly BoardTerm[];
   catalogCredits: ReadonlyMap<string, number>;
+  currentTerm: Term;
 }
 
 interface PlanContext {
   rules: CurriculumRules;
+  currentTerm: Term;
   placed: ReadonlyMap<string, CountedLink>;
   records: ReadonlyMap<string, CourseRecord>;
   exemptSittings: ReadonlySet<string>;
@@ -65,9 +67,15 @@ const slotCountsTowardTotal = (rules: CurriculumRules, groupId: string | null): 
 const placedCredits = (plan: Pick<PlanContext, 'placed' | 'catalogCredits'>, code: string): number | undefined =>
   plan.placed.get(code)?.course.credits ?? plan.catalogCredits.get(code);
 
+const attemptedFrom = (records: ReadonlyMap<string, CourseRecord>, tile: Pick<CourseTile, 'term' | 'courseCode'>): boolean =>
+  (records.get(tile.courseCode)?.attempts ?? []).some((a) => compareTerms(a.term, tile.term) >= 0);
+
+const isUnrecordedPast = (plan: Pick<PlanContext, 'records' | 'currentTerm'>, tile: Pick<CourseTile, 'term' | 'courseCode'>): boolean =>
+  compareTerms(tile.term, plan.currentTerm) < 0 && !attemptedFrom(plan.records, tile);
+
 export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const terms = [...input.terms].sort((a, b) => compareTerms(a.term, b.term));
-  const plan: PlanContext = { rules: input.rules, placed: placements(input.rules), records: courseRecords(input.transcript), exemptSittings: exemptSittings(input.transcript), catalogCredits: input.catalogCredits };
+  const plan: PlanContext = { rules: input.rules, currentTerm: input.currentTerm, placed: placements(input.rules), records: courseRecords(input.transcript), exemptSittings: exemptSittings(input.transcript), catalogCredits: input.catalogCredits };
   const issues: PlanIssue[] = [];
   const loads: PlanTermLoad[] = [];
   const firstPlacedIn = new Map<string, Term>();
@@ -77,7 +85,9 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
     const checked = checkTerm(plan, board, firstPlacedIn, plannedEarlier);
     loads.push(checked.load);
     issues.push(...checked.issues);
-    for (const p of board.placements) if (p.kind === 'course' && p.courseCode !== null && !plannedEarlier.has(p.courseCode)) plannedEarlier.set(p.courseCode, copyTerm(board.term));
+    for (const p of board.placements) {
+      if (p.kind === 'course' && p.courseCode !== null && !plannedEarlier.has(p.courseCode) && !isUnrecordedPast(plan, { term: board.term, courseCode: p.courseCode })) plannedEarlier.set(p.courseCode, copyTerm(board.term));
+    }
   }
 
   const coverage = projectedCoverage(input, plan.placed, terms);
@@ -139,6 +149,7 @@ function courseIssues(plan: PlanContext, tile: CourseTile, facts: CourseFacts): 
     facts.first ? placedTwice(tile, facts.first) : null,
     plan.placed.has(tile.courseCode) ? null : notInCurriculum(plan.rules, tile),
     repeatIssue(record ? recordBefore(record, tile.term) : null, tile),
+    isUnrecordedPast(plan, tile) ? pastTermNoAttempt(tile) : null,
     prerequisiteIssue(plan.rules, tile, facts.passed),
     offeringIssue(plan.rules, tile),
   ].filter((i): i is PlanIssue => i !== null);
@@ -186,6 +197,15 @@ function repeatIssue(standing: CourseRecord | null, tile: CourseTile): PlanIssue
   }
   return null;
 }
+
+const pastTermNoAttempt = (tile: CourseTile): PlanIssue =>
+  issue({
+    ...tile,
+    code: 'past_term_no_attempt',
+    kind: 'flag',
+    citation: CITATIONS.passingGrade,
+    message: `${tile.courseCode} is placed in ${termLabel(tile.term)}, which is over, but the transcript has no attempt of it in that term or later, so it does not count as passed.`,
+  });
 
 function prerequisiteIssue(rules: CurriculumRules, tile: CourseTile, passed: ReadonlySet<string>): PlanIssue | null {
   const check = checkPrerequisites(rules.prerequisites.get(tile.courseCode) ?? null, passed);
@@ -297,12 +317,13 @@ export function projectedTranscript(input: PlanCheckInput, placed: ReadonlyMap<s
   const { rules } = input;
   const entries: TranscriptEntry[] = input.transcript.map((e) => (e.result === 'in_progress' ? { ...e, result: 'pass' as const } : e));
   const sat = new Set(input.transcript.map((e) => sitting(e.courseCode, e.term)));
+  const recorded = { records: courseRecords(input.transcript), currentTerm: input.currentTerm };
   const slots: { groupId: string; slot: CurriculumRuleGroup['courses'][number] }[] = [];
 
   for (const { term, placements: tiles } of terms) {
     tiles.forEach((tile, position) => {
       if (tile.kind === 'course' && tile.courseCode !== null) {
-        if (sat.has(sitting(tile.courseCode, term))) return;
+        if (sat.has(sitting(tile.courseCode, term)) || isUnrecordedPast(recorded, { term, courseCode: tile.courseCode })) return;
         const credits = placedCredits({ placed, catalogCredits: input.catalogCredits }, tile.courseCode);
         if (credits !== undefined) entries.push(passOf(tile.courseCode, credits, term));
       } else if (tile.requirementGroupId !== null && tile.credits !== null) {

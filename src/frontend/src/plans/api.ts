@@ -87,6 +87,7 @@ export const PLAN_ISSUE_CODES = [
   'not_in_curriculum',
   'credits_not_recorded',
   'requirement_not_covered',
+  'past_term_no_attempt',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 

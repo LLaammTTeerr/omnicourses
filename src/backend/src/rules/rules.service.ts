@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { Clock } from '../config/clock.js';
+import { vietnamDate } from '../config/time.js';
 import { CurriculumRulesReader } from '../curriculum/curriculum-rules.reader.js';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
-import type { Term } from '../terms/term.js';
+import { currentTerm, type Term } from '../terms/term.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { degreeAudit } from './audit.js';
 import { checkPlan, courseCodesOf } from './plan-issues.js';
@@ -16,6 +18,7 @@ export class RulesService {
     private readonly transcript: TranscriptService,
     private readonly onboarding: OnboardingService,
     private readonly catalog: CurriculumService,
+    private readonly clock: Clock,
   ) {}
 
   async auditFor(userId: string, asOf: Term | null = null): Promise<AuditOutcome> {
@@ -47,7 +50,8 @@ export class RulesService {
       this.catalog.catalogCourses(boards.flatMap(courseCodesOf)),
     ]);
     if (!rules) throw new Error(`The curriculum of plan ${plan.id} is missing`);
+    const now = currentTerm(vietnamDate(this.clock.now()));
     const catalogCredits = new Map([...catalog].map(([code, course]) => [code, course.credits]));
-    return boards.map((terms) => checkPlan({ planId: plan.id, rules, transcript, terms, catalogCredits }));
+    return boards.map((terms) => checkPlan({ planId: plan.id, rules, transcript, terms, catalogCredits, currentTerm: now }));
   }
 }

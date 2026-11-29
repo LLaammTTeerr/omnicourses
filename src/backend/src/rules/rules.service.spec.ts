@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { Clock } from '../config/clock.js';
 import type { CurriculumRulesReader } from '../curriculum/curriculum-rules.reader.js';
 import type { CurriculumService } from '../curriculum/curriculum.service.js';
 import type { OnboardingService, StudentCohort } from '../onboarding/onboarding.service.js';
@@ -10,10 +11,17 @@ import { RulesService } from './rules.service.js';
 import { zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
 
 const ANSWERS: StudentCohort = { programCode: 'ZZPROG', cohortYear: 2024 };
+const DURING_TERM_2026_1 = new Date('2026-11-29T05:00:00Z');
+const VIETNAM_NEW_YEAR_2027 = new Date('2026-12-31T17:00:00Z');
+const UTC_ONE_MINUTE_EARLIER = new Date('2026-12-31T16:59:00Z');
 
 const curriculumId = (programCode: string, cohortYear: number) => `${programCode}-${cohortYear}`;
 
-function service(cohort: StudentCohort | null, curricula: Record<string, ReturnType<typeof zzCurriculum>> = { 'ZZPROG-2024': zzCurriculum({ prerequisites: new Map([['ZZB1', ['ZZX9']]]) }) }) {
+function service(
+  cohort: StudentCohort | null,
+  curricula: Record<string, ReturnType<typeof zzCurriculum>> = { 'ZZPROG-2024': zzCurriculum({ prerequisites: new Map([['ZZB1', ['ZZX9']]]) }) },
+  now: Date = DURING_TERM_2026_1,
+) {
   const reads: string[] = [];
   const transcriptReads: string[] = [];
   const reader = { rulesFor: async (id: string) => (reads.push(`rules:${id}`), curricula[id] ?? null) } as unknown as CurriculumRulesReader;
@@ -23,7 +31,7 @@ function service(cohort: StudentCohort | null, curricula: Record<string, ReturnT
     findCurriculumId: async (p: string, c: number) => (reads.push(`${p}/${c}`), curricula[curriculumId(p, c)] ? curriculumId(p, c) : null),
     catalogCourses: async (codes: string[]) => (reads.push(`catalog:${codes.join(',')}`), new Map([['ZZX9', { nameVi: 'Học phần ZZX9', nameEn: null, credits: 3 }]])),
   } as unknown as CurriculumService;
-  return { rules: new RulesService(reader, transcript, onboarding, catalog), reads, transcriptReads };
+  return { rules: new RulesService(reader, transcript, onboarding, catalog, { now: () => now } as Clock), reads, transcriptReads };
 }
 
 describe('RulesService.auditFor', () => {
@@ -83,13 +91,20 @@ describe('RulesService.issuesFor', () => {
     expect(report.coverage.graduation).toBe('done');
   });
 
+  it('takes the current term from the clock in Vietnam time, and flags a placement in a term that is over (decision R1, #240 and #308)', async () => {
+    const pastFlags = async (now: Date) =>
+      (await service(ANSWERS, undefined, now).rules.issuesFor(plan('ZZPROG', 2024), 'user-1')).issues.filter((i) => i.code === 'past_term_no_attempt').map((i) => i.courseCode);
+    expect(await pastFlags(UTC_ONE_MINUTE_EARLIER)).toEqual([]);
+    expect(await pastFlags(VIETNAM_NEW_YEAR_2027)).toEqual(['ZZB1', 'ZZX9']);
+  });
+
   it('fails loudly when the plan’s curriculum is gone, which ON DELETE RESTRICT forbids', async () => {
     await expect(service(ANSWERS).rules.issuesFor(plan('ZZPROG', 2031), 'user-1')).rejects.toThrow('The curriculum of plan plan-1 is missing');
   });
 });
 
 describe('RulesService.issuesFor without a student', () => {
-  const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'];
+  const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'];
 
   it('checks the plan against its own curriculum and never reads a transcript', async () => {
     const { rules, reads, transcriptReads } = service({ programCode: 'OTHER', cohortYear: 2030 });

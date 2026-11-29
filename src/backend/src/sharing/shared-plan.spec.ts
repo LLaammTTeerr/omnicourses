@@ -42,7 +42,9 @@ const labels: CurriculumLabels = {
 
 const catalog = new Map<string, CourseSummary>(rules.groups.flatMap((g) => g.courses.map((c) => [c.code, { nameVi: c.nameVi, nameEn: c.nameEn, credits: c.credits }] as const)));
 
-const reportWith = (transcript: TranscriptEntry[]) => checkPlan({ planId: plan.id, rules: { ...rules, ...courseRules }, transcript, terms: BOARD, catalogCredits: new Map() });
+const BEFORE_THE_BOARD = term(2024, 1);
+const reportWith = (transcript: TranscriptEntry[], currentTerm: Term = BEFORE_THE_BOARD) =>
+  checkPlan({ planId: plan.id, rules: { ...rules, ...courseRules }, transcript, terms: BOARD, catalogCredits: new Map(), currentTerm });
 const shared = (transcript: TranscriptEntry[] = [], ownerName: string | null = null) => sharedPlan({ plan, report: reportWith(transcript), courses: catalog, curriculum: labels, ownerName });
 
 const RICH_TRANSCRIPT = [
@@ -58,13 +60,13 @@ const RICH_TRANSCRIPT = [
 ];
 
 describe('the issue codes a reader sees', () => {
-  it('classifies every code of the rule engine, and withholds exactly the four the transcript decides', () => {
+  it('classifies every code of the rule engine, and withholds exactly the five the transcript decides', () => {
     expect([...SHARED_ISSUE_CODES, ...WITHHELD_ISSUE_CODES].sort()).toEqual([...PLAN_ISSUE_CODES].sort());
-    expect([...WITHHELD_ISSUE_CODES].sort()).toEqual(['already_in_progress', 'already_passed', 'prerequisite_not_met', 'requirement_not_covered']);
+    expect([...WITHHELD_ISSUE_CODES].sort()).toEqual(['already_in_progress', 'already_passed', 'past_term_no_attempt', 'prerequisite_not_met', 'requirement_not_covered']);
     expect(new Set(SHARED_ISSUE_CODES).size).toBe(SHARED_ISSUE_CODES.length);
   });
 
-  it('lists the four transcript codes one by one, so every code is in exactly one of the two lists', () => {
+  it('lists the five transcript codes one by one, so every code is in exactly one of the two lists', () => {
     expect([...TRANSCRIPT_ISSUE_CODES].sort()).toEqual([...WITHHELD_ISSUE_CODES].sort());
     expect([...SHARED_ISSUE_CODES, ...TRANSCRIPT_ISSUE_CODES].sort()).toEqual([...PLAN_ISSUE_CODES].sort());
     expect(new Set([...SHARED_ISSUE_CODES, ...TRANSCRIPT_ISSUE_CODES]).size).toBe(PLAN_ISSUE_CODES.length);
@@ -102,7 +104,7 @@ describe('sharedPlan', () => {
         },
       ],
       issues: expect.any(Array),
-      issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'],
+      issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'],
     });
     expect(body.issues.map((i) => [i.code, i.kind, i.courseCode, i.term && `${i.term.year}-${i.term.number}`, i.position])).toEqual([
       ['load_below_minimum', 'flag', null, '2025-1', null],
@@ -168,12 +170,12 @@ describe('sharedPlan', () => {
 
   it('shows an empty plan as no terms and no issues', () => {
     const empty = { ...plan, terms: [] };
-    const report = checkPlan({ planId: plan.id, rules: { ...rules, ...courseRules }, transcript: RICH_TRANSCRIPT, terms: [], catalogCredits: new Map() });
+    const report = checkPlan({ planId: plan.id, rules: { ...rules, ...courseRules }, transcript: RICH_TRANSCRIPT, terms: [], catalogCredits: new Map(), currentTerm: BEFORE_THE_BOARD });
     expect(sharedPlan({ plan: empty, report, courses: catalog, curriculum: labels, ownerName: null })).toMatchObject({ terms: [], issues: [] });
   });
 
   it('refuses a report that is not of this board', () => {
-    const report = checkPlan({ planId: plan.id, rules: { ...rules, ...courseRules }, transcript: [], terms: [BOARD[0]!], catalogCredits: new Map() });
+    const report = checkPlan({ planId: plan.id, rules: { ...rules, ...courseRules }, transcript: [], terms: [BOARD[0]!], catalogCredits: new Map(), currentTerm: BEFORE_THE_BOARD });
     expect(() => sharedPlan({ plan, report, courses: catalog, curriculum: labels, ownerName: null })).toThrow(/no load for term 2025-2/);
   });
 });
@@ -283,5 +285,26 @@ describe('sharedPlan when the owner shows the checks that come from their transc
     expect(build(stray('requirementGroupId'), true)).toThrow(/requirement group that its coverage does not list/);
     expect(build(stray('combinedMinimumId'), true)).toThrow(/combined minimum that its coverage does not list/);
     expect(build(stray('requirementGroupId'), false)).not.toThrow();
+  });
+});
+
+describe('sharedPlan of a board whose terms are over (decision R1, #240 and #308)', () => {
+  const AFTER_THE_BOARD = term(2026, 1);
+  const withChecks = (showTranscriptChecks: boolean, transcript: TranscriptEntry[], currentTerm: Term) =>
+    sharedPlan({ plan, report: reportWith(transcript, currentTerm), courses: catalog, curriculum: labels, ownerName: null, showTranscriptChecks });
+  const pastFlags = (body: ReturnType<typeof withChecks>) => body.issues.filter((i) => i.code === 'past_term_no_attempt').map((i) => i.courseCode);
+
+  it('withholds the flag a share checked without the transcript raises on every past tile, and shows nothing else new', () => {
+    expect(reportWith([], AFTER_THE_BOARD).issues.filter((i) => i.code === 'past_term_no_attempt').map((i) => i.courseCode)).toEqual(['ZZB1', 'ZZC1', 'ZZGONE', 'ZZT1', 'ZZA2']);
+    const past = withChecks(false, [], AFTER_THE_BOARD);
+    const notOver = withChecks(false, [], BEFORE_THE_BOARD);
+    expect(past.issueCodesNotShown).toContain('past_term_no_attempt');
+    expect(past.issues).toEqual(notOver.issues);
+    expect(past.terms).toEqual(notOver.terms);
+  });
+
+  it('shows the flag on each past tile the transcript has no attempt of, when the owner shows the transcript checks', () => {
+    expect(pastFlags(withChecks(true, RICH_TRANSCRIPT, AFTER_THE_BOARD))).toEqual(['ZZC1', 'ZZGONE', 'ZZT1', 'ZZA2']);
+    expect(pastFlags(withChecks(true, RICH_TRANSCRIPT, BEFORE_THE_BOARD))).toEqual([]);
   });
 });
