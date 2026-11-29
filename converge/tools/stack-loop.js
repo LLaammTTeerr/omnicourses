@@ -50,6 +50,10 @@ globalThis.restackNext = async (no, opts = {}) => {
       out.failed = m;
       return out;
     };
+    if (globalThis.HOLD_154 !== false && cur.pr === 290 && !opts.refresh) {
+      out.held = true;
+      return fail("held: #290 is not made ready before the Project Lead answers the #154 question");
+    }
     if (opts.refresh) {
       const st = (await $`cd ${WT} && gh pr view ${String(cur.pr)} --json state --jq .state`.nothrow().text()).trim();
       if (st !== "OPEN")
