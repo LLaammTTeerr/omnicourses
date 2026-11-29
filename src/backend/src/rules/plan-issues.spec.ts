@@ -472,7 +472,7 @@ describe('checkPlan', () => {
           credits: null,
           limit: null,
           citation: PASSING_GRADE_CITATION,
-          message: 'ZZA1 is placed in 2025–2026 term 2, which is over, but the transcript has no attempt of it in that term or later, so it does not count as passed.',
+          message: 'ZZA1 is placed in 2025–2026 term 2, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.',
         },
         expect.objectContaining({ code: 'prerequisite_not_met', courseCode: 'ZZB1', missingCourseCodes: ['ZZA1'] }),
       ]);

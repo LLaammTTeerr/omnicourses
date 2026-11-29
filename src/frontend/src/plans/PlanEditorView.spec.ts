@@ -215,7 +215,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         }),
       ],
     });
-    expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào, nên không được tính là đã đạt.');
+    expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
     expect(w.get('.issues-panel').text()).toContain('Học kỳ đã qua, chưa có kết quả');
   });
 

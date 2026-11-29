@@ -204,7 +204,7 @@ const pastTermNoAttempt = (tile: CourseTile): PlanIssue =>
     code: 'past_term_no_attempt',
     kind: 'flag',
     citation: CITATIONS.passingGrade,
-    message: `${tile.courseCode} is placed in ${termLabel(tile.term)}, which is over, but the transcript has no attempt of it in that term or later, so it does not count as passed.`,
+    message: `${tile.courseCode} is placed in ${termLabel(tile.term)}, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
   });
 
 function prerequisiteIssue(rules: CurriculumRules, tile: CourseTile, passed: ReadonlySet<string>): PlanIssue | null {

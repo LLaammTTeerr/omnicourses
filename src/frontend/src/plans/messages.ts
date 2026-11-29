@@ -380,7 +380,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
         `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
         (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
         (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
-      past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào, nên không được tính là đã đạt.`,
+      past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
     },
   },
   en: {
@@ -585,7 +585,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
         `${ctx.requirementName(i) ?? 'Total credits'} still short` +
         (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
         (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),
-      past_term_no_attempt: (i) => `${code(i)} is placed in a term that is over, but the transcript has no attempt of it, so it does not count as passed.`,
+      past_term_no_attempt: (i) => `${code(i)} is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
     },
   },
 };
