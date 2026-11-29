@@ -216,7 +216,7 @@ usePageTitle(() => m.value.auditTitle);
                 <tr>
                   <th scope="col">{{ m.term }}</th>
                   <th scope="col" class="r">{{ m.load }}</th>
-                  <th scope="col" class="r">{{ m.passed }}</th>
+                  <th scope="col" class="r" :title="m.passedHint" data-test="term-passed-header">{{ m.passed }}</th>
                   <th scope="col" class="r">{{ m.termAverage }}</th>
                   <th scope="col" class="r">{{ m.cumulative }}</th>
                   <th scope="col">{{ m.status }}</th>

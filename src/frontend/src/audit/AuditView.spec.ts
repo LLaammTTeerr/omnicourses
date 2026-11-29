@@ -266,6 +266,14 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(w.find(`[data-test="group"][data-group="${GROUP_A}"]`).exists()).toBe(true);
   });
 
+  it('explains that the passed column counts curriculum courses only, in both languages', async () => {
+    const { w } = await render();
+    expect(w.get('[data-test="term-passed-header"]').attributes('title')).toBe(AUDIT_MESSAGES.vi.passedHint);
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.get('[data-test="term-passed-header"]').attributes('title')).toBe(AUDIT_MESSAGES.en.passedHint);
+  });
+
   it('switches to English, with course names in English where the API has them', async () => {
     const { w } = await render();
     useLocale().set('en');
