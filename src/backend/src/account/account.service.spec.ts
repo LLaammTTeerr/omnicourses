@@ -84,7 +84,7 @@ describe('AccountService', () => {
 
   it('refuses with 403 (not 401, which would sign the client out) on a wrong password', async () => {
     auth.verifyPassword.mockResolvedValue(false);
-    await expect(service.requestDeletion(user, 'wrong')).rejects.toThrow(new ForbiddenException('Wrong password'));
+    await expect(service.requestDeletion(user, 'wrong')).rejects.toThrow(new ForbiddenException({ statusCode: 403, code: 'wrong_password', message: 'Wrong password' }));
     expect(tx.query).not.toHaveBeenCalled();
     expect(users.markDeletionRequestedWithin).not.toHaveBeenCalled();
     expect(auth.revokeAllWithin).not.toHaveBeenCalled();
@@ -100,17 +100,17 @@ describe('AccountPurgeService', () => {
       find: due('u1', 'u2', 'u3'),
       delete: vi.fn(async ({ id }: { id: string }) => (id === 'u2' ? Promise.reject(new Error('violates foreign key')) : { affected: 1 })),
     };
-    await expect(new AccountPurgeService(new UsersService(users as never), clock).purge()).resolves.toBe(2);
+    await expect(new AccountPurgeService(new UsersService(users as never), {} as never, clock).purge()).resolves.toBe(2);
     expect(users.delete).toHaveBeenCalledTimes(3);
   });
 
   it('does not count an account signed back in since it was found', async () => {
     const users = { find: due('u1'), delete: vi.fn(async () => ({ affected: 0 })) };
-    await expect(new AccountPurgeService(new UsersService(users as never), clock).purge()).resolves.toBe(0);
+    await expect(new AccountPurgeService(new UsersService(users as never), {} as never, clock).purge()).resolves.toBe(0);
   });
 
   it('logs and survives a failed purge, so the next hour retries', async () => {
     const users = { find: vi.fn(async () => Promise.reject(new Error('db down'))), delete: vi.fn() };
-    await expect(new AccountPurgeService(new UsersService(users as never), clock).purge()).resolves.toBe(0);
+    await expect(new AccountPurgeService(new UsersService(users as never), {} as never, clock).purge()).resolves.toBe(0);
   });
 });

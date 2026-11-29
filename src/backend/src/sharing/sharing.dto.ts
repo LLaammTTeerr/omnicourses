@@ -227,9 +227,9 @@ export class NotSharedDto {
   @ApiProperty({ example: 404 })
   statusCode!: number;
 
+  @ApiProperty({ example: 'not_found' })
+  code!: string;
+
   @ApiProperty({ example: NOT_SHARED_MESSAGE })
   message!: string;
-
-  @ApiProperty({ example: 'Not Found' })
-  error!: string;
 }

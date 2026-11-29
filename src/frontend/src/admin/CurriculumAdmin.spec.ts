@@ -1066,7 +1066,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
   });
 
   it('says when the cohort has no curriculum (404), which is not a failure', async () => {
-    const { w } = await render({ [READ]: status(404, { statusCode: 404, message: 'No curriculum for this program and cohort', error: 'Not Found' }) });
+    const { w } = await render({ [READ]: status(404, { statusCode: 404, code: 'not_found', message: 'No curriculum for this program and cohort' }) });
     expect(get(w, 'no-curriculum').text()).toBe(ADMIN_MESSAGES.vi.curriculum.noCurriculum);
     expect(has(w, 'curriculum-failed')).toBe(false);
   });

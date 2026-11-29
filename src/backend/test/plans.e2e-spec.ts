@@ -100,6 +100,7 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     for (const [programCode, cohortYear] of [[program, 2031], ['APCS', 2023]] as const) {
       const response = await http().post('/api/plans').set(auth).send({ name: 'x', programCode, cohortYear }).expect(400);
       expect(response.body.message).toBe(`Onboarding does not offer ${programCode} ${cohortYear} to students`);
+      expect(response.body.code).toBe('program_not_offered');
     }
     expect((await http().get('/api/plans').set(auth).expect(200)).body.plans).toEqual([]);
   });

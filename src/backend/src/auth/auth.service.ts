@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Algorithm, hash, verify } from '@node-rs/argon2';
-import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
+import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Not, Repository } from 'typeorm';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { sessionTtlDays } from '../config/env.js';
@@ -11,6 +11,7 @@ import { isWaitingForDeletion } from '../users/account-state.js';
 import { UserDto } from '../users/user.dto.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { emailTaken, invalidCredentials, sessionExpired, sessionNotFound } from './auth-errors.js';
 import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 import { SignInLimiter } from './sign-in-limiter.js';
@@ -45,9 +46,8 @@ export class AuthService {
   ) {}
 
   async signUp(dto: SignUpDto, userAgent?: string): Promise<AuthResultDto> {
-    const taken = () => new ConflictException('An account with this email already exists');
     const passwordHash = await hashPassword(dto.password);
-    if (await this.users.findByEmail(dto.email)) throw taken();
+    if (await this.users.findByEmail(dto.email)) throw emailTaken();
     const now = this.clock.now();
     const user = await this.users
       .create({
@@ -57,7 +57,7 @@ export class AuthService {
         consentAt: now,
       })
       .catch((error: unknown) => {
-        throw isEmailTaken(error) ? taken() : error;
+        throw isEmailTaken(error) ? emailTaken() : error;
       });
     return { ...(await this.issue(user, userAgent, now)), accountRestored: false };
   }
@@ -72,11 +72,11 @@ export class AuthService {
       ? await verify(user.passwordHash, dto.password)
       : (await verify(await this.dummyHash, dto.password), false);
     if (!user || !valid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw invalidCredentials();
     }
     const accountRestored = isWaitingForDeletion(user);
     if (accountRestored && !(await this.users.cancelDeletion(user.id, now))) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw invalidCredentials();
     }
     await this.signInLimiter.clear(attemptKey);
     return { ...(await this.issue(user, userAgent, now)), accountRestored };
@@ -112,7 +112,7 @@ export class AuthService {
     const now = this.clock.now();
     const maxExpiresAt = session.createdAt ? session.createdAt.getTime() + maxSessionLifetimeMs() : Infinity;
     const expiresAt = new Date(Math.min(sessionExpiry(now).getTime(), maxExpiresAt));
-    if (expiresAt.getTime() <= now.getTime()) throw new UnauthorizedException('Session expired');
+    if (expiresAt.getTime() <= now.getTime()) throw sessionExpired();
     const token = newToken();
     const presentedPrevious = session.previousTokenHash === hashToken(bearerToken(authorization) ?? '');
     const rotation = presentedPrevious ? {} : { previousTokenHash: session.tokenHash, rotatedAt: now };
@@ -142,9 +142,19 @@ export class AuthService {
       }));
   }
 
+  async deleteDeadSessions(now = this.clock.now()): Promise<number> {
+    const oldestLiveCreation = new Date(now.getTime() - maxSessionLifetimeMs());
+    const result = await this.sessions.delete([
+      { expiresAt: LessThanOrEqual(now) },
+      { createdAt: LessThanOrEqual(oldestLiveCreation) },
+      { revokedAt: Not(IsNull()) },
+    ]);
+    return result.affected ?? 0;
+  }
+
   async revoke(userId: string, sessionId: string): Promise<void> {
     const result = await this.sessions.update({ id: sessionId, userId, revokedAt: IsNull() }, { revokedAt: this.clock.now() });
-    if (!result.affected) throw new NotFoundException('Session not found');
+    if (!result.affected) throw sessionNotFound();
   }
 
   private findWithinRefreshGrace(previousTokenHash: string, now: Date): Promise<Session | null> {

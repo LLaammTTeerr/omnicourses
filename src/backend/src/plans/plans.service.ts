@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
+import { validationFailed } from '../common/api-errors.js';
 import { groupBy } from '../common/collections.js';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
@@ -9,15 +10,12 @@ import type { BoardTerm, Placement } from '../rules/types.js';
 import { compareTerms, type Term, termKey, toTerm } from '../terms/term.js';
 import { lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { boardProblems, groupIdsOf, toBoard, toRows, withPlacement } from './plan-board.js';
-import { planNotFound } from './plan-id.js';
+import { noCurriculumForPlan, planLimitReached, planNotFound, programNotOffered, requirementGroupsNotInCurriculum, unknownCourses } from './plan-errors.js';
 import { PlanPlacement } from './plan-placement.entity.js';
 import { Plan } from './plan.entity.js';
 import { PlanDto, PlanListItemDto, PlanPreviewDto, PlanSummaryDto } from './plans.dto.js';
 
 export const MAX_PLANS_PER_USER = 50;
-
-const notOffered = (programCode: string, cohortYear: number) => new BadRequestException(`Onboarding does not offer ${programCode} ${cohortYear} to students`);
-const tooManyPlans = () => new BadRequestException(`A student may keep at most ${MAX_PLANS_PER_USER} plans`);
 
 @Injectable()
 export class PlansService {
@@ -50,13 +48,13 @@ export class PlansService {
   }
 
   async create(userId: string, input: { name: string; programCode: string; cohortYear: number; terms?: BoardTerm[] }): Promise<PlanDto> {
-    if (!this.onboarding.offers(input.programCode, input.cohortYear)) throw notOffered(input.programCode, input.cohortYear);
+    if (!this.onboarding.offers(input.programCode, input.cohortYear)) throw programNotOffered(input.programCode, input.cohortYear);
     const curriculumId = await this.curriculum.findCurriculumId(input.programCode, input.cohortYear);
-    if (!curriculumId) throw new BadRequestException('No curriculum for this program and cohort');
+    if (!curriculumId) throw noCurriculumForPlan();
     const terms = input.terms ?? [];
     const id = await this.db.transaction(async (tx) => {
       await lockAccountRow(tx, userId, ROW_LOCK.noKeyUpdate);
-      if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw tooManyPlans();
+      if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw planLimitReached(MAX_PLANS_PER_USER);
       await this.checkBoard(curriculumId, terms, tx);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId, name: input.name });
       const planId = identifiers[0].id as string;
@@ -81,9 +79,9 @@ export class PlansService {
         [planId, userId],
       );
       if (!source) throw planNotFound();
-      if (!this.onboarding.offers(source.program_code, source.cohort_year)) throw notOffered(source.program_code, source.cohort_year);
+      if (!this.onboarding.offers(source.program_code, source.cohort_year)) throw programNotOffered(source.program_code, source.cohort_year);
       await lockAccountRow(tx, userId, ROW_LOCK.noKeyUpdate);
-      if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw tooManyPlans();
+      if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw planLimitReached(MAX_PLANS_PER_USER);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId: source.curriculum_id, name: name ?? source.name });
       const copyId = identifiers[0].id as string;
       await tx.query(
@@ -117,11 +115,11 @@ export class PlansService {
 
   async dropBoards(userId: string, planId: string, terms: BoardTerm[], placement: Placement, targets: Term[]): Promise<{ plan: PlanDto; boards: BoardTerm[][] }> {
     const seen = new Set(targets.map(termKey));
-    if (seen.size !== targets.length) throw new BadRequestException('A target term is listed twice');
+    if (seen.size !== targets.length) throw validationFailed('A target term is listed twice');
     const plan = await this.get(userId, planId);
     const boards = targets.map((to) => withPlacement(terms, placement, to));
     const problems = [...new Set(boards.flatMap(boardProblems))];
-    if (problems.length) throw new BadRequestException(problems);
+    if (problems.length) throw validationFailed(problems);
     await this.checkBoard(plan.curriculum.id, boards[0]!);
     return { plan, boards };
   }
@@ -133,16 +131,16 @@ export class PlansService {
 
   private async checkBoard(curriculumId: string, terms: readonly BoardTerm[], manager?: EntityManager): Promise<void> {
     const problems = boardProblems(terms);
-    if (problems.length) throw new BadRequestException(problems);
+    if (problems.length) throw validationFailed(problems);
     const codes = courseCodesOf(terms);
     const known = await this.curriculum.catalogCourses(codes, manager);
     const unknown = codes.filter((c) => !known.has(c));
-    if (unknown.length) throw new BadRequestException(`No course in the catalog has the code ${unknown.join(', ')}`);
+    if (unknown.length) throw unknownCourses(unknown);
     const groups = groupIdsOf(terms);
     if (!groups.length) return;
     const own = await this.curriculum.requirementGroupIds(curriculumId, manager);
     const foreign = [...new Set(groups.filter((g) => !own.has(g)))];
-    if (foreign.length) throw new BadRequestException(`Requirement group ${foreign.join(', ')} is not in the plan's curriculum`);
+    if (foreign.length) throw requirementGroupsNotInCurriculum(foreign);
   }
 }
 

@@ -87,7 +87,7 @@ sequenceDiagram
     Ctrl->>Svc: read(token)
     alt token is not 43 base64url characters
         Svc-->>Ctrl: NotFoundException (NOT_SHARED_MESSAGE, no DB query)
-        Ctrl-->>View: 404 NotSharedDto { statusCode: 404, message: "This plan is not shared" }
+        Ctrl-->>View: 404 NotSharedDto { statusCode: 404, code: "not_found", message: "This plan is not shared" }
         View-->>Reader: "This plan is not shared" (A8)
     else well-formed token
         Svc->>DB: SELECT plan_id, user_id, show_transcript_checks, ownerName (only when show_name)<br/>FROM plan_shares JOIN users WHERE share_token = token AND deletion_requested_at IS NULL

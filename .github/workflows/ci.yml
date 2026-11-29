@@ -135,12 +135,6 @@ jobs:
       - run: npm run test -w src/backend
       - run: npm run build -w src/backend
       - run: npm run test:e2e -w src/backend
-      - name: Export OpenAPI contract
-        run: npm run openapi -w src/backend
-      - uses: actions/upload-artifact@v7
-        with:
-          name: openapi
-          path: src/backend/openapi.json
 
   frontend:
     needs: scope

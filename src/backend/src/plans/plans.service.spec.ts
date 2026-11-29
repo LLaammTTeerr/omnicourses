@@ -80,16 +80,17 @@ describe('PlansService', () => {
   });
 
   it('refuses an unknown curriculum, an unknown course, another curriculum’s group and a course placed twice, writing nothing', async () => {
-    const cases: [ReturnType<typeof service>, BoardTerm[] | undefined, RegExp][] = [
-      [service({ curriculumId: null }), undefined, /No curriculum/],
-      [service(), board(course('ZZ001'), course('ZZ009')), /ZZ009/],
-      [service(), board(slot('g9')), /g9 is not in the plan's curriculum/],
-      [service(), [...board(course('ZZ001')), { term: { year: 2030, number: 2 }, placements: [course('ZZ001')] }], /course ZZ001 is placed twice/],
+    const cases: [ReturnType<typeof service>, BoardTerm[] | undefined, RegExp, string][] = [
+      [service({ curriculumId: null }), undefined, /No curriculum/, 'curriculum_not_found'],
+      [service(), board(course('ZZ001'), course('ZZ009')), /ZZ009/, 'unknown_course'],
+      [service(), board(slot('g9')), /g9 is not in the plan's curriculum/, 'requirement_group_not_in_curriculum'],
+      [service(), [...board(course('ZZ001')), { term: { year: 2030, number: 2 }, placements: [course('ZZ001')] }], /course ZZ001 is placed twice/, 'validation_failed'],
     ];
-    for (const [{ svc, tx }, terms, message] of cases) {
+    for (const [{ svc, tx }, terms, message, code] of cases) {
       const error = await create(svc, terms).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BadRequestException);
       expect(JSON.stringify((error as BadRequestException).getResponse())).toMatch(message);
+      expect((error as BadRequestException).getResponse()).toMatchObject({ statusCode: 400, code });
       expect(tx.insert).not.toHaveBeenCalled();
     }
   });
@@ -99,6 +100,7 @@ describe('PlansService', () => {
     const error = await create(svc, board(course('ZZ001'))).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BadRequestException);
     expect(JSON.stringify((error as BadRequestException).getResponse())).toMatch(/Onboarding does not offer ZZ 2030/);
+    expect((error as BadRequestException).getResponse()).toMatchObject({ code: 'program_not_offered' });
     expect(onboarding.offers).toHaveBeenCalledWith('ZZ', 2030);
     expect(curriculum.findCurriculumId).not.toHaveBeenCalled();
     expect(tx.insert).not.toHaveBeenCalled();
@@ -196,11 +198,11 @@ describe('PlansService', () => {
     expect(allowed.tx.insert).toHaveBeenCalledTimes(2);
 
     const atCapCreate = service({ planCount: 50 });
-    await expect(create(atCapCreate.svc)).rejects.toThrow(new BadRequestException('A student may keep at most 50 plans'));
+    await expect(create(atCapCreate.svc)).rejects.toThrow(new BadRequestException({ statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' }));
     expect(atCapCreate.tx.insert).not.toHaveBeenCalled();
 
     const atCapDuplicate = service({ planCount: 50 });
-    await expect(atCapDuplicate.svc.duplicate('u1', 'p1')).rejects.toThrow(new BadRequestException('A student may keep at most 50 plans'));
+    await expect(atCapDuplicate.svc.duplicate('u1', 'p1')).rejects.toThrow(new BadRequestException({ statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' }));
     expect(atCapDuplicate.tx.insert).not.toHaveBeenCalled();
   });
 });

@@ -310,7 +310,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
   });
 
   it('takes a plan that is already gone (404) out of the list instead of asking to try again', async () => {
-    const { w } = await render({ [`DELETE /plans/${OTHER_ID}`]: status(404, { statusCode: 404, message: 'No plan with this id' }) });
+    const { w } = await render({ [`DELETE /plans/${OTHER_ID}`]: status(404, { statusCode: 404, code: 'not_found', message: 'No plan with this id' }) });
     await card(w, 1).get('[data-test="delete"]').trigger('click');
     await flushPromises();
     await w.get('[data-test="confirm-delete"]').trigger('click');

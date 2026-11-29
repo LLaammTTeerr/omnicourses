@@ -49,7 +49,7 @@ const AUDIT = degreeAudit({
   ],
   graduation: {
     ...BASE_AUDIT.graduation,
-    unmet: [{ id: `group:${LONG_GROUP_ID}`, description: `Requirement group "${LONG_GROUP}"`, citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b', status: 'not_met' }, ...BASE_AUDIT.graduation.unmet],
+    unmet: [{ id: `group:${LONG_GROUP_ID}`, kind: 'requirement_group', subjectId: LONG_GROUP_ID, description: `Requirement group "${LONG_GROUP}"`, citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b', status: 'not_met' }, ...BASE_AUDIT.graduation.unmet],
   },
 });
 const SESSIONS = [

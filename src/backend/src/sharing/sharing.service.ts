@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { notFound } from '../common/api-errors.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
-import { planNotFound } from '../plans/plan-id.js';
+import { planNotFound } from '../plans/plan-errors.js';
 import { PlansService } from '../plans/plans.service.js';
 import { courseCodesOf } from '../rules/plan-issues.js';
 import { RulesService } from '../rules/rules.service.js';
@@ -19,7 +20,7 @@ export const newShareToken = (): string => randomBytes(TOKEN_BYTES).toString('ba
 
 export const isShareToken = (value: unknown): value is string => typeof value === 'string' && SHARE_TOKEN.test(value);
 
-const notShared = () => new NotFoundException(NOT_SHARED_MESSAGE);
+const notShared = () => notFound(NOT_SHARED_MESSAGE);
 
 interface ShareRow {
   share_token: string;

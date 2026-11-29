@@ -16,7 +16,7 @@ describe('ShareBodyPipe', () => {
 
   it('refuses a body that is not an object', () => {
     for (const body of [[], [{ showName: true }], null, 'showName', 1, true]) {
-      expect(() => pipe.transform(body), JSON.stringify(body)).toThrow(new BadRequestException('The body must be a JSON object'));
+      expect(() => pipe.transform(body), JSON.stringify(body)).toThrow(new BadRequestException({ statusCode: 400, code: 'validation_failed', message: 'The body must be a JSON object' }));
     }
   });
 });

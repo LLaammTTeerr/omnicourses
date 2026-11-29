@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
+import { CodedErrorFilter } from './common/coded-error.filter.js';
 import { apiDocs, corsOrigin, trustProxy } from './config/env.js';
 import { FEATURE_SETUPS } from './features.js';
 
@@ -10,6 +11,7 @@ const OPENAPI_VERSION = '3.2.0';
 export function configureApp(app: INestApplication): OpenAPIObject {
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalFilters(new CodedErrorFilter(app.getHttpAdapter()));
   app.enableCors({ origin: corsOrigin() });
   configureExpress(app);
   for (const setup of FEATURE_SETUPS) setup(app, API_PREFIX);

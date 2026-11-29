@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Algorithm, hash, parseOptions, verify } from '@node-rs/argon2';
-import { IsNull, LessThanOrEqual, MoreThan, QueryFailedError } from 'typeorm';
+import { IsNull, LessThanOrEqual, MoreThan, Not, QueryFailedError } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
 import { DAY_MS } from '../config/time.js';
@@ -122,6 +122,14 @@ describe('AuthService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it('says email_taken', async () => {
+      users.findByEmail.mockResolvedValue(makeUser());
+      const refused = await service
+        .signUp({ email: 'student@example.com', password: 'correct horse battery', displayName: 'X', acceptedTerms: true })
+        .catch((error: ConflictException) => error.getResponse());
+      expect(refused).toEqual({ statusCode: 409, code: 'email_taken', message: 'An account with this email already exists' });
+    });
+
     it('answers 409, not 500, when a concurrent sign-up took the email first', async () => {
       const duplicate = Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'uq_users_email' });
       users.create.mockRejectedValueOnce(new QueryFailedError('INSERT INTO "users"', [], duplicate));
@@ -181,11 +189,15 @@ describe('AuthService', () => {
       ), (users.create.mock.calls[0]![0] as User).passwordHash);
       users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash }));
       const wrongPassword = service.signIn({ email: 'student@example.com', password: 'wrong password!' });
-      await expect(wrongPassword).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+      await expect(wrongPassword).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' }));
 
       users.findByEmailForAuth.mockResolvedValueOnce(null);
       const unknownEmail = service.signIn({ email: 'nobody@example.com', password: 'whatever123' });
-      await expect(unknownEmail).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+      await expect(unknownEmail).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' }));
+
+      const bodies = await Promise.all([wrongPassword, unknownEmail].map((attempt) => attempt.catch((error: UnauthorizedException) => [error.getStatus(), error.getResponse()])));
+      expect(bodies[0]).toEqual([401, { statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' }]);
+      expect(bodies[1]).toEqual(bodies[0]);
     });
 
     it('cancels a pending deletion and says so', async () => {
@@ -203,7 +215,7 @@ describe('AuthService', () => {
       );
       users.cancelDeletion.mockResolvedValueOnce(false);
       await expect(service.signIn({ email: 'student@example.com', password: 'correct horse battery' })).rejects.toThrow(
-        new UnauthorizedException('Invalid email or password'),
+        new UnauthorizedException({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' }),
       );
       expect(sessions.save).not.toHaveBeenCalled();
     });
@@ -276,8 +288,10 @@ describe('AuthService', () => {
     });
 
     it('refuses to refresh a session created 31 days ago', async () => {
-      await expect(service.refresh(pastCap(), 'Bearer token')).rejects.toThrow(new UnauthorizedException('Session expired'));
+      await expect(service.refresh(pastCap(), 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'session_expired', message: 'Session expired' }));
       expect(sessions.update).not.toHaveBeenCalled();
+      const refused = await service.refresh(pastCap(), 'Bearer token').catch((error: UnauthorizedException) => error.getResponse());
+      expect(refused).toEqual({ statusCode: 401, code: 'session_expired', message: 'Session expired' });
     });
 
     it('caps the listed expiry at creation plus 30 days', async () => {
@@ -324,7 +338,7 @@ describe('AuthService', () => {
 
       sessions.update.mockClear();
       currentNow = new Date(createdAt.getTime() + THIRTY_DAYS_MS);
-      await expect(service.refresh(session, 'Bearer token')).rejects.toThrow(new UnauthorizedException('Session expired'));
+      await expect(service.refresh(session, 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'session_expired', message: 'Session expired' }));
       expect(sessions.update).not.toHaveBeenCalled();
     });
   });
@@ -374,6 +388,25 @@ describe('AuthService', () => {
     it('404s when nothing matched', async () => {
       sessions.update.mockResolvedValue({ affected: 0 });
       await expect(service.revoke('user-1', 'session-1')).rejects.toBeInstanceOf(NotFoundException);
+      const refused = await service.revoke('user-1', 'session-1').catch((error: NotFoundException) => error.getResponse());
+      expect(refused).toEqual({ statusCode: 404, code: 'not_found', message: 'Session not found' });
+    });
+  });
+
+  describe('deleteDeadSessions', () => {
+    it('deletes the rows that are expired, older than the 30-day cap, or revoked, and returns the count', async () => {
+      sessions.delete.mockResolvedValue({ affected: 4 });
+      await expect(service.deleteDeadSessions()).resolves.toBe(4);
+      expect(sessions.delete).toHaveBeenCalledExactlyOnceWith([
+        { expiresAt: LessThanOrEqual(currentNow) },
+        { createdAt: LessThanOrEqual(new Date(currentNow.getTime() - THIRTY_DAYS_MS)) },
+        { revokedAt: Not(IsNull()) },
+      ]);
+    });
+
+    it('counts nothing when the database reports no count', async () => {
+      sessions.delete.mockResolvedValue({ affected: undefined });
+      await expect(service.deleteDeadSessions()).resolves.toBe(0);
     });
   });
 });

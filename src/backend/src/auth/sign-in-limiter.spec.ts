@@ -157,6 +157,11 @@ describe('SignInLimiter', () => {
     expect((throttled as HttpException).message).toBe(
       'Too many sign-in attempts for this account; try again in a minute',
     );
+    expect((throttled as HttpException).getResponse()).toEqual({
+      statusCode: 429,
+      code: 'too_many_sign_in_attempts',
+      message: 'Too many sign-in attempts for this account; try again in a minute',
+    });
     expect(users.findByEmailForAuth).not.toHaveBeenCalled();
 
     users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash }));
