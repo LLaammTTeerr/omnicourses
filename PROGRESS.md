@@ -167,8 +167,8 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 | 30 | `refactor/cv-30-migration-failure-log` | #278 (merged 29 Nov as 605818b, approved by Dũng) | a failed migration or seed prints only its kind and the stack (S2) |
 | 31 | `refactor/cv-31-contract-limits` | #279 (merged 29 Nov as 2feb825, approved by Dũng) | the `readiness` sentence and six limits the validators enforce, in `openapi.json` (#240) |
 | 32 | `refactor/cv-32-api-error-dto` | #280 (merged 29 Nov as a33f176, approved by Dũng) | `AdminErrorDto` becomes `ApiErrorDto` (first step of #265) |
-| 33 | `refactor/cv-33-curriculum-admin-parts` | #281 (ready, auto-merge on) | `CurriculumAdmin.vue` 795 to 381 lines, in named parts, screen unchanged |
-| 34 | `refactor/cv-34-graduation-condition-kind` | #282 (draft) | graduation conditions carry `kind` and `subjectId` (#266), no rule change |
+| 33 | `refactor/cv-33-curriculum-admin-parts` | #281 (merged 29 Nov as 106b33f, approved by Dũng) | `CurriculumAdmin.vue` 795 to 381 lines, in named parts, screen unchanged |
+| 34 | `refactor/cv-34-graduation-condition-kind` | #282 (ready, auto-merge on) | graduation conditions carry `kind` and `subjectId` (#266), no rule change |
 | 35 | `refactor/cv-35-unused-ci-step` | #283 (draft) | the unused openapi artifact step leaves CI (S4) |
 | 36 | `refactor/cv-36-error-codes` | #285 (draft) | a `code` on every 4xx answer, one global filter, a lint rule and an e2e check (#265) |
 
