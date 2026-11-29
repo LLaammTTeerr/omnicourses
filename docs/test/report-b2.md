@@ -23,8 +23,8 @@ What matters so far:
 - **28 November, staging `778d120`: the newly built screens pass, and the earlier B2 defects are fixed.** NOTIF-01d(2), NOTIF-01j, SHARE-01l (signed-out read-only page, A4 PDF), TRN-01f–g (paste with tabs, `|` or `;`, the change summary, **Cancel changes**) and PLAN-01a, c–f passed. The retests of #137 (PLAN-02a), #138 (PLAN-02c), #170 (A11Y-01d), #174 (export dates) and #163 (null characters and lengths counted in characters) passed.
 - **New defects, and #119 still open.** The planner misses the 300 ms limit by a little in every edit type (PERF-01c–f, [#248](https://github.com/LLaammTTeerr/omnicourses/issues/248)): an edit sends the save and then the check one after the other, two network round trips in a row; their request times, network included, add up to 255–275 ms at the median, and `/api/health` alone takes about 115 ms under the same profile. A screen-reader user does not hear which term a keyboard lift points at (PLAN-01b, [#247](https://github.com/LLaammTTeerr/omnicourses/issues/247)). The transcript's summary buttons cover the result counts at 1280 px ([#249](https://github.com/LLaammTTeerr/omnicourses/issues/249), seen in the TRN-01 screenshots; TRN-01 still passes). #119 still has three colour pairs under their ratios (A11Y-01e, f).
 - **No ADM, TRN-02 or SHARE-01 API case failed.** Every permission boundary, impact review, cohort, removal, CSV import and grant case that could run passed, through the API and on the administration screens. No case found one student's data reaching another, or a write that a refused request left half done.
-- **29 November, staging `f3479ac` (tag `B2`): ADM-07j passes, and the CSV import keeps blank periods blank.** With staging's proxy at 8 MB, the two oversized bodies get the app's JSON 413, not nginx's HTML page. After #166, ADM-07a–i pass again: a blank period cell reads back `null`.
 - **28 November, staging `f3479ac`: the CSV import and calendar screens.** Nothing overflows at 360 or 1280 px, Tab reaches every control in order, and the error messages are readable and in the page's language. Two small defects at 360 px: the event kind chip runs into the term column, and Tab can leave a control behind the phone tab bar. No case fails on them (the screens have no case yet, §6 item 7).
+- **29 November, staging `f3479ac` (tag `B2`): ADM-07j passes, and the CSV import keeps blank periods blank.** With staging's proxy at 8 MB, the two oversized bodies get the app's JSON 413, not nginx's HTML page. After #166, ADM-07a–i pass again: a blank period cell reads back `null`.
 By parent check. A parent passes only when all its required detailed outcomes pass ([test plan §5](test-plan.md#5-required-checks)).
 
 | Parent check | Result so far | Why |
@@ -36,7 +36,7 @@ By parent check. A parent passes only when all its required detailed outcomes pa
 | TC-B2-ADM-01 | passed | `a–e` passed. |
 | TC-B2-ADM-02 | passed | `a–l` passed. |
 | TC-B2-ADM-03 | passed | `a–f` passed (`e7bd617`); `g`, and the reruns of `c` (5) and `d` (3) with #245's bodies, passed on `4b038fe`. |
-| TC-B2-ADM-04 | not passed yet | `a–f` passed. `g` not applicable (Lâm, 28 Nov: no total check). |
+| TC-B2-ADM-04 | passed | `a–f` passed. `g` not applicable (Lâm, 28 Nov: no total check), so not required. |
 | TC-B2-ADM-05 | passed | `a–g` passed. |
 | TC-B2-ADM-06 | passed | `a–g` passed. |
 | TC-B2-ADM-07 | **passed** | `a–j` passed; `a–i` again on `f3479ac` after #166 (29 Nov, blank periods read back `null`), and `j` on `f3479ac` with the app's JSON 413 for (4) and (5). `k` not applicable (Lâm, 28 Nov: no total check). |
@@ -56,7 +56,6 @@ Every run recorded so far was on staging, https://stag-omnicourses.lamter.cc, ex
 | 21 Nov 17:16 – 22 Nov 01:44 | `086d49c` | TRN-02a–h, PLAN-02a–e | [`results-2026-11-22.md`](evidence/b2/results-2026-11-22.md) | #135 |
 | 22 Nov, 02:31–04:52 | `7f7974f` | ADM-01a–c, ADM-05a–d, ADM-06a–f | [`results-2026-11-22-adm.md`](evidence/b2/results-2026-11-22-adm.md) | #139 |
 | 25 Nov, 06:02–06:35 | `5a5b9d5` | ADM-01d–e, ADM-02i–l, ADM-05e–g, ADM-06g, ADM-07a–k, TRN-01a–g, A11Y-01a–i (administration) | [`results-2026-11-25.md`](evidence/b2/results-2026-11-25.md) | #167 |
-| 29 Nov, 02:31–02:35 | `f3479ac` (tag `B2`) | ADM-07a–i (#166), ADM-07j | [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md) | #294 |
 | 25 Nov, 13:17–13:51 | `e7bd617` | NOTIF-01a–j, SHARE-01a–l, ADM-04a–g | [`results-2026-11-25-notif-share-adm04.md`](evidence/b2/results-2026-11-25-notif-share-adm04.md) | #173 |
 | 25 Nov, 14:35 | `e7bd617` | ADM-03a–f | the same file, ADM-03 section | #176 |
 | 28 Nov, 05:51–06:30 | `778d120` | NOTIF-01d(2), NOTIF-01j, SHARE-01l, TRN-01a–g, PLAN-01a–f, PLAN-02a and c (retests), A11Y-01d–f (retests), export and text-limit retests (#174, #163), PERF-01a–f | [`results-2026-11-28.md`](evidence/b2/results-2026-11-28.md) | #246 |
@@ -67,6 +66,7 @@ Every run recorded so far was on staging, https://stag-omnicourses.lamter.cc, ex
 | 28 Nov, 13:53 (host) | host, after `setup.sh`; build `f3479ac` (tag B2) | OPS-01a, OPS-01b | [`results-2026-11-28-ops.md`](evidence/b2/results-2026-11-28-ops.md) | this one |
 | 28 Nov, 14:00 (harness) | local, `f3479ac` | OPS-01c | the same file | this one |
 | 28 Nov, 15:37–15:58 | `f3479ac` | `/admin/import` and `/admin/calendar`: overflow, Tab order and error messages at 360 and 1280 px (§6 item 3) | [`results-2026-11-28-admin-screens.md`](evidence/b2/results-2026-11-28-admin-screens.md) | #271 |
+| 29 Nov, 02:31–02:35 | `f3479ac` (tag `B2`) | ADM-07a–i (#166), ADM-07j | [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md) | #294 |
 
 | Item | Used |
 | --- | --- |
