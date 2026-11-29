@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue';
 import { RouterLink } from 'vue-router';
-import { newestOnly } from '../async-load.js';
+import { newestOnly, reportFailure } from '../async-load.js';
 import { isCourseCode } from '../course-code.js';
 import { fetchCourse, type Course, type CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
@@ -57,8 +57,7 @@ async function find(): Promise<void> {
   try {
     await refresh(wanted);
   } catch (e) {
-    if (!isNewest() || readFailure(e).kind === 'signed_out') return;
-    console.error('Loading a catalog course failed:', e);
+    if (!isNewest() || !reportFailure('Loading a catalog course', e)) return;
     code.value = wanted;
     status.value = 'failed';
   }
@@ -97,7 +96,7 @@ async function reloadStale(): Promise<void> {
     stale.value = null;
     typed.value = of;
   } catch (e) {
-    if (readFailure(e).kind !== 'signed_out') console.error('Reloading the catalog course failed:', e);
+    reportFailure('Reloading the catalog course', e);
   }
 }
 
@@ -105,8 +104,7 @@ async function showSaved(of: string, answered?: Course): Promise<void> {
   try {
     await refresh(of);
   } catch (e) {
-    if (readFailure(e).kind === 'signed_out') return;
-    console.error('Reloading the catalog course after a save failed:', e);
+    if (!reportFailure('Reloading the catalog course after a save', e)) return;
     if (!answered) return;
     course.value = { ...answered, memberships: course.value?.code === answered.code ? course.value.memberships : [] };
     code.value = answered.code;
