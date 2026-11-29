@@ -5,6 +5,7 @@ import { DataSource, QueryFailedError } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcademicCalendarService } from '../src/academic-calendar/academic-calendar.service.js';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
+import { AuthService } from '../src/auth/auth.service.js';
 import { Clock } from '../src/config/clock.js';
 import { NotificationSchedule } from '../src/notifications/notification-schedule.js';
 import { NotificationsService } from '../src/notifications/notifications.service.js';
@@ -98,7 +99,7 @@ describe('Notification inbox (e2e)', () => {
         .overrideProvider(Clock)
         .useValue(clock)
         .overrideProvider(AccountPurgeService)
-        .useFactory({ factory: (users: UsersService) => new AccountPurgeService(users, new Clock()), inject: [UsersService] }),
+        .useFactory({ factory: (users: UsersService, auth: AuthService) => new AccountPurgeService(users, auth, new Clock()), inject: [UsersService, AuthService] }),
     );
     db = app.get(DataSource);
     notifications = app.get(NotificationsService);

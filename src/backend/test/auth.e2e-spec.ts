@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
@@ -201,5 +203,40 @@ describe('Refreshing with the token of a refresh whose answer was lost (e2e)', (
     await http().delete('/api/users/me').set('Authorization', bearer(lost)).send({ password }).expect(202);
     await refresh(previous).expect(401);
     await refresh(lost).expect(401);
+  });
+});
+
+describe('Removing sessions that can no longer sign anyone in (e2e)', () => {
+  let app: INestApplication;
+  let db: DataSource;
+  const http = () => request(app.getHttpServer());
+  const bearer = (token: string) => `Bearer ${token}`;
+
+  beforeAll(async () => {
+    app = await bootApp();
+    db = app.get(DataSource);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('removes expired, over-age and revoked rows, keeps the live ones, and a live session still works', async () => {
+    const address = `student-${randomUUID()}@example.com`;
+    const body = { email: address, password, displayName: 'Test Student', acceptedTerms: true };
+    const live = (await http().post('/api/auth/sign-up').send(body).expect(201)).body.token as string;
+    const signIn = async () => (await http().post('/api/auth/sign-in').send({ email: address, password }).expect(200)).body.token as string;
+    const [expired, overAge, revoked] = [await signIn(), await signIn(), await signIn()];
+    const userId = ((await db.query('SELECT id FROM users WHERE email = $1', [address])) as { id: string }[])[0]!.id;
+    await db.query(`UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE token_hash = encode(sha256($1::bytea), 'hex')`, [expired]);
+    await db.query(`UPDATE sessions SET created_at = now() - interval '31 days' WHERE token_hash = encode(sha256($1::bytea), 'hex')`, [overAge]);
+    await http().post('/api/auth/sign-out').set('Authorization', bearer(revoked)).expect(204);
+    const rowsLeft = async () => ((await db.query('SELECT count(*)::int AS n FROM sessions WHERE user_id = $1', [userId])) as { n: number }[])[0]!.n;
+    expect(await rowsLeft()).toBe(4);
+
+    await app.get(AccountPurgeService, { strict: false }).removeDeadSessions();
+
+    expect(await rowsLeft()).toBe(1);
+    await http().get('/api/users/me').set('Authorization', bearer(live)).expect(200);
   });
 });

@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Algorithm, hash, parseOptions, verify } from '@node-rs/argon2';
-import { IsNull, LessThanOrEqual, MoreThan, QueryFailedError } from 'typeorm';
+import { IsNull, LessThanOrEqual, MoreThan, Not, QueryFailedError } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
 import { DAY_MS } from '../config/time.js';
@@ -390,6 +390,23 @@ describe('AuthService', () => {
       await expect(service.revoke('user-1', 'session-1')).rejects.toBeInstanceOf(NotFoundException);
       const refused = await service.revoke('user-1', 'session-1').catch((error: NotFoundException) => error.getResponse());
       expect(refused).toEqual({ statusCode: 404, code: 'not_found', message: 'Session not found' });
+    });
+  });
+
+  describe('deleteDeadSessions', () => {
+    it('deletes the rows that are expired, older than the 30-day cap, or revoked, and returns the count', async () => {
+      sessions.delete.mockResolvedValue({ affected: 4 });
+      await expect(service.deleteDeadSessions()).resolves.toBe(4);
+      expect(sessions.delete).toHaveBeenCalledExactlyOnceWith([
+        { expiresAt: LessThanOrEqual(currentNow) },
+        { createdAt: LessThanOrEqual(new Date(currentNow.getTime() - THIRTY_DAYS_MS)) },
+        { revokedAt: Not(IsNull()) },
+      ]);
+    });
+
+    it('counts nothing when the database reports no count', async () => {
+      sessions.delete.mockResolvedValue({ affected: undefined });
+      await expect(service.deleteDeadSessions()).resolves.toBe(0);
     });
   });
 });
