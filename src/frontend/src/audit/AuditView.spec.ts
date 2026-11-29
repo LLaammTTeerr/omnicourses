@@ -192,9 +192,23 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(row.text()).toContain('HK1 2024–2025');
     expect(row.text()).toContain('Học kỳ chính · 10–22 TC');
     const violation = row.get('[data-test="cap-violation"]').text();
-    expect(violation).toContain('9 TC, dưới mức tối thiểu 10 TC');
+    expect(violation).toContain('5 TC, dưới mức tối thiểu 10 TC');
     expect(violation).toContain('QĐ 1175/QĐ-KHTN Điều 7.2');
     expect(violation).toContain('Allowed by a petition');
+  });
+
+  it('shows the load without exempt courses, with a note only on a term that has some (Điều 7.1.b; decision R2)', async () => {
+    const base = degreeAudit();
+    const first = base.terms[0]!;
+    const graded = { ...first, term: { year: 2024, number: 2 as const }, credits: 4, loadCredits: 4, attempts: first.attempts.filter((attempt) => attempt.result !== 'exempt') };
+    const { w } = await render(degreeAudit({ terms: [first, graded] }));
+    const exemptTerm = w.get('[data-test="term-2024-1"]');
+    expect(exemptTerm.get('[data-test="term-credits"]').text()).toBe('5');
+    expect(exemptTerm.get('[data-test="term-exempt-note"]').text()).toBe('Không tính học phần được miễn (Điều 7.1.b).');
+    expect(w.get('[data-test="term-2024-2"]').find('[data-test="term-exempt-note"]').exists()).toBe(false);
+    useLocale().set('en');
+    await flushPromises();
+    expect(exemptTerm.get('[data-test="term-exempt-note"]').text()).toBe('Exempt courses are not counted (Điều 7.1.b).');
   });
 
   it('lists the courses that count toward nothing, and the warnings', async () => {
@@ -245,7 +259,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(text('gpa-four-point')).toBe('3,5');
     expect(text('gpa-classification')).toBe(AUDIT_MESSAGES.vi.classifications.very_good);
     const term = w.get('[data-test="term-2024-1"]');
-    expect(term.get('[data-test="term-credits"]').text()).toBe('9');
+    expect(term.get('[data-test="term-credits"]').text()).toBe('5');
     expect(term.get('[data-test="term-passed"]').text()).toBe('9');
     expect(term.get('[data-test="term-average"]').text()).toBe('7,75');
     expect(term.get('[data-test="term-cumulative"]').text()).toBe('8');
