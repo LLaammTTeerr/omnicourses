@@ -3,6 +3,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { conflict, notFound, validationFailed } from '../common/api-errors.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { sentFields, trimmedOrNull } from '../common/field-validators.js';
+import { type CreditTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { prerequisiteCycle, referencedItem } from './admin-errors.js';
@@ -29,10 +30,14 @@ const GROUP_FIELDS = ['name', 'kind', 'officialNotes', 'creditsTotal', 'creditsT
 
 type GroupTotals = Pick<RequirementGroup, 'kind' | 'creditsTotal' | 'creditsTotalMin'>;
 
+const WRONG_TOTAL_MESSAGE: Record<CreditTotalField, string> = {
+  creditsTotalMin: 'creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)',
+  creditsTotal: 'creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)',
+};
+
 export function creditTotalMismatch(group: GroupTotals): string | null {
-  if (group.kind === 'compulsory' && group.creditsTotalMin !== null) return 'creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)';
-  if (group.kind === 'elective' && group.creditsTotal !== null) return 'creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)';
-  return null;
+  const wrongField: CreditTotalField = totalFieldOf(group.kind) === 'creditsTotal' ? 'creditsTotalMin' : 'creditsTotal';
+  return group[wrongField] !== null ? WRONG_TOTAL_MESSAGE[wrongField] : null;
 }
 
 function assertTotalsFitKind(group: GroupTotals): void {

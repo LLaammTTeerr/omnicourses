@@ -1,4 +1,5 @@
 import { CLC_2025_COMMON_GROUPS, clcPrintedRow, type ClcMember, type ClcOwnGroups } from './clc-2025-courses.js';
+import { totalFieldOf } from '../curriculum-rules.js';
 import type { CurriculumSeed, KnownDiscrepancy, Page, PrintedGroup, PrintedRow } from './seed-types.js';
 
 const CLC_2025_BOOKLET = { file: 'TCTA_CTDT_2025_Khoa-2025-all.pdf', pages: 73 };
@@ -49,8 +50,8 @@ function group(
   return {
     name,
     kind,
-    credits_total: kind === 'compulsory' ? credits : null,
-    credits_total_min: kind === 'elective' ? credits : null,
+    credits_total: totalFieldOf(kind) === 'creditsTotal' ? credits : null,
+    credits_total_min: totalFieldOf(kind) === 'creditsTotalMin' ? credits : null,
     official_notes,
     page,
     credits_pages,
