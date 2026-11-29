@@ -318,7 +318,7 @@ are live at the PA4 cutoff; the sources are \texttt{deploy/README.md}, \texttt{d
   \node[ttl,above=1pt of pgd] (pgt) {\st{execution environment} \textbf{Docker container \texttt{omnicourse-db}}};
   \begin{pgfonlayer}{envlayer}\node[envbox,fit=(pgd)(pgt)] (pg) {};\end{pgfonlayer}
 
-  \node[art,text width=6.4cm] (tim) at (11.1,-1.9) {systemd timers: nightly \texttt{pg\_dump} (14 kept); weekly Cloudflare address refresh};
+  \node[art,text width=6.4cm] (tim) at (11.1,-1.25) {systemd timers: nightly \texttt{pg\_dump} (14 kept); weekly Cloudflare address refresh};
   \node[ttl,above=2pt of ngx] (srt) {\st{device}\\\textbf{Linux server (production and staging)}};
   \begin{pgfonlayer}{devlayer}\node[devbox,fit=(ngx)(nd)(pg)(tim)(srt)] (srv) {};\threed{srv}\end{pgfonlayer}
 
@@ -330,17 +330,17 @@ are live at the PA4 cutoff; the sources are \texttt{deploy/README.md}, \texttt{d
   \begin{pgfonlayer}{devlayer}\node[devbox,fit=(ge)(ght)] (gh) {};\threed{gh}\end{pgfonlayer}
 
   % ---------- openrouter (not live)
-  \node[ghost] (or) at (17.0,2.1) {\st{device}\\\textbf{OpenRouter API}\\not called at B2};
+  \node[ghost] (or) at (17.4,2.1) {\st{device}\\\textbf{OpenRouter API}\\not called at B2};
   \begin{pgfonlayer}{devlayer}\threed[ocSubtle]{or}\end{pgfonlayer}
 
   % ---------- links
-  \draw[link] (d1.east) -- node[lbl,sloped] {HTTPS} (cf.north west);
-  \draw[link] (d2.east) -- node[lbl,sloped] {HTTPS} (cf.south west);
+  \draw[link] ([xshift=5pt]d1.east) -| node[lbl,pos=0.3] {HTTPS} (cf.north);
+  \draw[link] ([xshift=5pt]d2.east) -| node[lbl,pos=0.3] {HTTPS} (cf.south);
   \draw[link] (cf.east) -- node[lbl] {HTTPS} (cf.east -| ngx.west);
   \draw[link] (ngx.south) -- node[lbl] {HTTP on loopback (\texttt{/api})} (nd.north);
   \draw[link] (nd.south) -- node[lbl] {SQL over TCP, localhost:5433} (pg.north);
-  \draw[link] (gh.east |- ge.east) -- node[lbl,above=1pt] {SSH} (ge.east -| srv.west);
-  \draw[link,dashed,draw=ocSubtle] (nd.east) -- node[lbl,text=ocGray] {HTTPS} (or.west);
+  \draw[link] ([xshift=5pt]gh.east) -| node[lbl,pos=0.3] {SSH} (srv.south);
+  \draw[link,dashed,draw=ocSubtle] ([xshift=6pt]nd.east -| srv.east) -- node[lbl,text=ocGray] {HTTPS} (or.west);
 \end{tikzpicture}}
 \caption{UML deployment diagram at the PA4 cutoff. Dashed grey: configured in code, but no route calls it at B2.}\label{fig:deploy}
 \end{figure}

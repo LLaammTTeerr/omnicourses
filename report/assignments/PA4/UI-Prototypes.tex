@@ -45,9 +45,9 @@ The screens below are the built application, not mockups.
 
 \textbf{How the screenshots were taken.} Staging (\texttt{stag-omnicourses.lamter.cc}, v0.8.1), 1280$\times$800, light theme,
 Vietnamese interface, with a synthetic student account that was deleted afterwards; the transcript rows and the plan are made up.
-The notifications and administration screens need data or permissions that the new account does not have, so Figures 11 and 13
+The notifications and administration screens need data or permissions that the new account does not have, so Figures~\ref{fig:notifications} and~\ref{fig:admin-import}
 come from the B2 test evidence (\texttt{docs/test/evidence/b2/}), recorded with synthetic \texttt{@example.com} test accounts on
-staging in the same interface; Figure 11 is cropped to its first 800 pixels.
+staging in the same interface; Figure~\ref{fig:notifications} is cropped to its first 800 pixels.
 
 \section{Screens}
 \figpair{ui-sign-in}{Sign in (UC-13 Sign in). Email and password only; the page says the portal password is never asked for.}
@@ -65,12 +65,12 @@ staging in the same interface; Figure 11 is cropped to its first 800 pixels.
 \figpair{ui-share}{Share dialog (UC-09 Share or export a plan). What the link shows and never shows, optional name and transcript-based checks, stop sharing.}
 {ui-shared}{Shared plan (UC-16 View a shared plan). Read-only page for an advisor without an account, with print or save as PDF (UC-09).}
 
-\figpair{ui-notifications}{Notifications inbox (UC-12 Receive notifications). Registration and term reminders and transcript changes, with the action to take and a mark-as-read button.}
+\figpair{ui-notifications}{Notifications inbox (UC-12 Receive notifications). Registration and term reminders and transcript changes, with the action to take and a mark-as-read button.\label{fig:notifications}}
 {ui-guides}{Guides (UC-10 Follow a school-task guide). Search, guide cards grouped by task, and the date each portal link was last checked.}
 
 \begin{figure}[H]\centering
   \shotbox[0.36\textheight]{ui-admin-import}
-  \captionof{figure}{Administration, CSV import of the course catalog (UC-17 Maintain the course catalog, UC-11 Maintain curriculum). The file is read in the browser; the preview lists what is added or updated and which curricula read the new values before the administrator confirms.}
+  \captionof{figure}{Administration, CSV import of the course catalog (UC-17 Maintain the course catalog, UC-11 Maintain curriculum). The file is read in the browser; the preview lists what is added or updated and which curricula read the new values before the administrator confirms.\label{fig:admin-import}}
 \end{figure}
 
 \clearpage
