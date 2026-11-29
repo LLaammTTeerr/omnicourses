@@ -40,6 +40,7 @@ AGENTS.md hard rule 1 leaves every academic rule to the rule engine, and [ADR 00
 - F12 must refuse to delete a curriculum or requirement group that a plan uses; the database refuses it already. A course-code correction must update `plan_placements.course_code` in the same migration as the transcript (ADR 0011).
 - The plan generator saves its result with `POST /api/plans` and `terms` in the body, in one request.
 - Open: whether past terms belong in a plan or are always read from the transcript. The model allows both; the prototype draws past terms from the transcript.
+- 2026-11-29 (decision R1, issues #240 and #308): a course placed in a term before the current one (ADR 0009 months) counts as passed only when the transcript has an attempt of it in that term or later. Without one it counts for neither prerequisites nor coverage, and the plan flags it `past_term_no_attempt` (ADR 0013). A slot in a past term still counts.
 - 2026-11-26: The drag preview adds the dropped placement at the end of each target term. The planner draws a drop in the same place, so the positions in each report match the planner's tiles.
 
 ## Amendment, 26 November 2026: no provider interface
