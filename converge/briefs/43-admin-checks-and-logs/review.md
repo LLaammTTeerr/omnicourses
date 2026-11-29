@@ -1,0 +1,37 @@
+You are the independent reviewer of one refactor batch in the OmniCourse repo. You did not write it. Find what is wrong with it before a human reads it. Default to doubt: "behaviour unchanged" is true only where you checked it.
+
+## Where
+- Worktree /home/lamter/omnicourses/.claude/worktrees/cv-build-fb, branch cvb/43-admin-checks-and-logs. The batch is `git diff 0f87a088ff8466e7bdaef755805adcaeaa37d746..HEAD` (commits: `git log --oneline 0f87a088ff8466e7bdaef755805adcaeaa37d746..HEAD`).
+- READ-ONLY: do not edit, stage, commit, push or post anything. You may run targeted tests, typecheck and lint, and `node /home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/depgraph.mjs <src dir>`. Do not open /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/43-admin-checks-and-logs/report.md until you have written down your own findings; then read it only to check the implementer's stated omissions.
+
+## What the batch was asked to do: the admin "did it land" checks and failure logs each have one definition
+Source: /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/survey-round3.md (a read-only survey of 29 November 2026), items 1 and 2 under "Agent-doable now". Read both items first; each gives the facts with file and line, the smallest change and the proof. The layer below this one changed some of the same files (`admin/forms.ts`, `admin/errors.ts`, `admin/problem.ts`), so line numbers have moved: confirm every fact in the code as it is now. One commit per item. No behaviour changes.
+
+1. Item 1. In `src/frontend/src/admin/forms.ts` each `xMatches` function re-types the field rules of its `xChanges` function (text, group, and most clearly the calendar event pair). Make each "matches" mean "the change list is empty" (plus the identity check a new record needs), delete `textMatches` if nothing else needs it, and settle the `withCode` option the way the survey says (drop it, or have `AccessAdmin.vue` use it; choose the one that changes fewer lines and say why). Proof: `forms.spec.ts` passes with no edited line, and you add one table test that for every case of that spec "matches" equals "no changes". The admin screen specs and the admin browser spec pass unchanged.
+2. Item 2. Six admin catch blocks re-type what `reportFailure` (`src/frontend/src/async-load.ts`) already does: keep a 401 quiet, otherwise log "<what> failed:". Call the helper at those six sites with the same words, so the logged text is the same string. Leave alone the sites that log only when the server gave no answer: that is a different rule on purpose (the survey lists them). Add one admin spec that a 401 logs nothing.
+
+Do not touch: `AdminView.vue`, `csv-file.ts`, the template of `ImportAdmin.vue`, anything under `dashboard/`, the backend. Nothing here is visible to a user: empty changeset.
+
+Verify: the command in the Verify section below leaves out the openapi step, because this batch changes `src/backend/openapi.json` on purpose. After it passes, also run `CV_OPENAPI_CHANGE=1 /home/lamter/omnicourses/.claude/worktrees/converge/converge/tools/verify.sh /home/lamter/omnicourses/.claude/worktrees/cv-build-fb omnicourse_cv_fb openapi`: it must print RESULT: ALL PASS (the committed file equals what the code generates). Regenerate the contract with `npx --yes npm@11.21.1 run build -w src/backend && npx --yes npm@11.21.1 run openapi -w src/backend`; never edit `openapi.json` by hand.
+
+## Boundaries it had to keep
+- Fixed contract: routes, DTO fields and class names, status and error codes, response bodies, database columns, existing migration files, and src/backend/openapi.json byte for byte. What the rule engine decides does not change (AGENTS.md hard rule 1).
+- Tests are the safety net: never delete, skip or weaken a test or an assertion. A test may move with the code it tests; its assertions stay. New logic gets a spec that would fail if the logic were wrong; a pure move needs none.
+- Repo rules that bite: no code comments at all, no new dependency, no lockfile change, relative imports with a .js suffix in the backend, no magic numbers, English, Conventional Commits.
+- Off limits (owned by an open pull request): everything under src/backend/src/advisor/ and src/backend/src/ai/ (PR #77). If the objective needs a one-line import-path change in one of these files because a module moved, make exactly that line and list it in your result.
+
+## Check, in this order, and record what you checked
+1. Behaviour: for every function, query, constant, type or template that moved, merged or was rewritten, compare old and new line by line. Name any difference in results, order, error text, SQL, lock mode, timing or rendered output.
+2. Contract: `git diff 0f87a088ff8466e7bdaef755805adcaeaa37d746..HEAD -- src/backend/openapi.json src/backend/src/database/migrations package-lock.json` shows nothing it should not; no route, DTO field or class name, status or error code changed.
+3. Tests: `git diff 0f87a088ff8466e7bdaef755805adcaeaa37d746..HEAD --stat -- '*.spec.ts' '*.e2e-spec.ts' '*.test.mjs'`. For each changed or deleted test file, confirm no `it(`, `test(` or `expect(` was lost or loosened; a moved test must be the same test. New logic has a test that fails when the logic is wrong (try to think of the mutation that would slip through).
+4. Completeness: search src/, test/, scripts/, deploy/, .github/, docs/analysis-and-design, AGENTS.md, README.md for every name, path and import the batch retired. Nothing still points at them; the old and the new implementation do not coexist.
+5. Structure: is the system simpler, or was the complexity only moved? Any new cross-folder import or cycle (compare the import graph with the base)? A wrapper, flag or parameter that only one caller understands? A smaller change that gets the same result?
+6. Repo rules: no comments, no new dependency, .js import suffixes in the backend, names that say what things are, no magic numbers; `git log --format='%h %G? %s' 0f87a088ff8466e7bdaef755805adcaeaa37d746..HEAD` shows G for every commit and Conventional subjects; exactly one new file under .changeset/.
+7. Scope: nothing outside the objective, nothing in the off-limits files beyond a listed one-line import change.
+8. `git diff 0f87a088ff8466e7bdaef755805adcaeaa37d746..HEAD --stat -- src/frontend/src/admin/forms.spec.ts` shows only added tests, no edited line. For each "matches" function, think of an input where the old hand-written rule and "the change list is empty" could disagree (trimming, blank against null, an empty end date, a new record's identity) and check it by hand or with a temporary test.
+9. The six catch blocks: the logged string is identical to the base for a non-401 failure, and a 401 logs nothing; the sites the survey says to leave are untouched.
+10. Nothing changed in AdminView.vue, csv-file.ts, ImportAdmin.vue's template, dashboard/ or the backend.
+
+Blocking: wrong or changed behaviour, a broken boundary, a lost or weakened test, an incomplete migration, a repo-rule violation, or a clearly simpler design that removes real complexity. Non-blocking: naming, wording, optional polish. Each finding: file, line, the problem, the concrete fix.
+
+Write the review to /tmp/claude-1000/-home-lamter-omnicourses/ee2891ec-152a-4592-ad64-6ac8f4460668/scratchpad/batches/43-admin-checks-and-logs/review-ROUND.md (ROUND is the round number you are told, 1 if none) and return the structured verdict.

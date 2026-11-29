@@ -175,11 +175,25 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 
 Why: Lâm, in the session: "build to stack on top, we currently have no reviewer avaible". Round 2's #280 was waiting for a reviewer with four drafts behind it; instead of waiting, new work is built on the top of that stack (`refactor/cv-36-error-codes`).
 
-- Building: per-field validation codes for the admin routes, so the admin screens can word a validation error in the page language (#154); an hourly clean-up of session rows that can no longer sign anyone in (#240).
-- A fresh read-only survey looks at what other pull requests added since 27 Nov and at areas the first surveys skipped (`converge/survey/round3.md` when done).
-- On the stack as drafts so far: stack 37, `refactor/cv-37-dead-sessions`, #286 (hourly removal of dead session rows; removed rows also leave the account export).
-- Also building, from the round 3 survey: four small backend copies get one owner each; the lint script loses an unused export and a second ratchet loop (no rule changes); an unexpected error in a request is logged by its kind, not its message.
-- Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word), anything in the student-facing frontend or the dashboard.
+Where the work came from: a fresh read-only survey (`converge/survey/round3.md`) of what other pull requests added since 27 Nov and of areas the first surveys skipped, plus two open issues (#154, and the dead-session item of #240). Each piece was built by one agent, reviewed by a second agent that did not write it, and verified on the stack with the full check.
+
+| Stack | Branch | PR | What | Full check on the stack | State |
+| --- | --- | --- | --- | --- | --- |
+| 37 | `refactor/cv-37-dead-sessions` | #286 | An hourly job removes session rows that can no longer sign anyone in; removed rows also leave the account export (#240). | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
+| 38 | `refactor/cv-38-lint-leftovers` | #287 | The lint script loses an unused export and a second ratchet loop. No rule changes. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
+| 39 | `refactor/cv-39-backend-single-owners` | #288 | Four small backend copies get one owner each. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
+| 40 | `refactor/cv-40-unknown-error-log` | #289 | An unexpected error in a request is logged once by its kind and route, never by its message. The answer to the client is unchanged. | unit-be=1272 unit-fe=1420 e2e=380 browser=68 | draft |
+| 41 | `refactor/cv-41-field-error-codes` | #290 | A rejected request body also answers a `fieldErrors` list (field, rule, values); the admin screens word each rule in the page language. Additive contract change. Part of #154. | unit-be=1310 unit-fe=1447 e2e=381 browser=68 | draft |
+
+Building now (29 Nov, 01:20 UTC), each with its own independent review, to go on top of stack 41:
+
+- The rest of #154: the validation sentences that a service or a path pipe builds itself (course-code format, date order, a prerequisite listed twice) also name their field and rule (`converge/briefs/42-service-field-errors/`).
+- The admin screens' "did it land" checks and failure logs each get one definition (survey items 1 and 2; `converge/briefs/43-admin-checks-and-logs/`).
+- One decorator for "a whole number from 0, or null", and one owner for the largest storable integer (survey item 3; `converge/briefs/44-count-field/`).
+
+Waiting on people: #280 (bottom of the stack, ready, auto-merge on) needs one approval; every pull request above it is a draft until the one below it merges. Approvals are asked for through the Discord session, as Lâm said.
+
+Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word; he answered with the articles of QĐ 1175 and was asked for a letter on each), anything in the student-facing frontend or the dashboard, and the survey's "needs a person" points (a blank period on create against the CSV import, the refresh that re-reads the token, the "counted in the group" figure).
 
 ## Next
 
