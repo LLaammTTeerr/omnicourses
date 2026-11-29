@@ -3,11 +3,10 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { authed, runSuffix, type Account } from './support/admin.js';
 import { bootApp } from './support/app.js';
 import { offerAlso } from './support/offer.js';
 import { signedInUser } from './support/users.js';
-
-type Account = { token: string; userId: string };
 
 const NUL = (field: string) => `${field} must not contain a null character (U+0000)`;
 const LONG = (field: string, max: number) => `${field} must be shorter than or equal to ${max} characters`;
@@ -17,17 +16,9 @@ describe('Text fields refuse a null character and a value too long in code point
   let app: INestApplication;
   let db: DataSource;
   const http = () => request(app.getHttpServer());
-  const as = ({ token }: Account) => {
-    const auth = (test: request.Test) => test.set('Authorization', `Bearer ${token}`);
-    return {
-      get: (path: string) => auth(http().get(path)),
-      post: (path: string, body: object) => auth(http().post(path)).send(body),
-      put: (path: string, body: object) => auth(http().put(path)).send(body),
-      patch: (path: string, body: object) => auth(http().patch(path)).send(body),
-    };
-  };
+  const as = authed(() => app);
 
-  const suffix = randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
+  const suffix = runSuffix();
   const PROGRAM = `ZZT-${suffix}`;
   const COURSE = `ZZT${suffix}`;
   let student: Account;
