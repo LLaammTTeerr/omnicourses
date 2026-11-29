@@ -10363,7 +10363,8 @@
             "description": "Every course of the term but the exempt ones: the load the caps are checked against (Điều 7.1.b)"
           },
           "passedCredits": {
-            "type": "number"
+            "type": "number",
+            "description": "Passed credits of this term, counted as credits.accumulated is: curriculum courses only, each at the smaller of its transcript and curriculum credits"
           },
           "average": {
             "type": [
