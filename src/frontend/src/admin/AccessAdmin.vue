@@ -230,7 +230,7 @@ async function recheckProgram(): Promise<void> {
 
 const programProblem = computed(() => {
   if (!programWrites.problem.value) return null;
-  const problem = describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS);
+  const problem = describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields);
   return problem.code === 'duplicate_code' ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
 });
 

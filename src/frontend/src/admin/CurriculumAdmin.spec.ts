@@ -207,6 +207,30 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(get(w, 'groups-title').text()).toBe('2 nhóm yêu cầu');
   });
 
+  it('words each field error the API names by field and rule in the page language, naming the field by its label, and keeps an unknown rule in English (#154)', async () => {
+    const fieldErrors = [
+      { field: 'name', rule: 'isNotEmpty', each: false, values: {}, message: 'name should not be empty' },
+      { field: 'kind', rule: 'isIn', each: false, values: { allowed: ['compulsory', 'elective'] }, message: 'kind must be one of the following values: compulsory, elective' },
+      { field: 'officialNotes', rule: 'zzNewRule', each: false, values: {}, message: 'officialNotes broke a new rule' },
+      { field: 'creditsTotal', rule: 'whitelistValidation', each: false, values: {}, message: 'creditsTotal: property creditsTotal should not exist' },
+    ];
+    const { w } = await render({
+      [`POST ${GROUPS}`]: status(400, { statusCode: 400, code: 'validation_failed', message: fieldErrors.map((error) => error.message), fieldErrors }),
+    });
+    await get(w, 'add-group').trigger('click');
+    await flushPromises();
+    await submit(w);
+
+    const dialog = w.get('dialog[open]');
+    expect(problem(w).get('p').text()).toBe(ADMIN_MESSAGES.vi.problem.validation);
+    expect(problem(w).findAll('li').map((li) => [li.text(), li.attributes('lang')])).toEqual([['Máy chủ không nhận trường creditsTotal', undefined]]);
+    const spans = (id: string) => dialog.get(id).findAll('span').map((span) => [span.text(), span.attributes('lang')]);
+    expect(dialog.get('#group-name-error').attributes('lang')).toBeUndefined();
+    expect(spans('#group-name-error')).toEqual([['Tên nhóm không được để trống', undefined]]);
+    expect(spans('#group-kind-error')).toEqual([['Loại nhóm phải là một trong các giá trị: compulsory, elective', undefined]]);
+    expect(spans('#group-notes-error')).toEqual([['officialNotes broke a new rule', 'en']]);
+  });
+
   it('edits a group by sending only what changed', async () => {
     const { w, fetch } = await render({
       [`PATCH ${GROUPS}/${GROUP_ELECTIVE_ID}`]: () => {

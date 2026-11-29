@@ -1,13 +1,37 @@
 import { failureKind, HttpError } from '../api.js';
-import type { AffectedCurriculum, ImportRowError } from './api.js';
+import type { AffectedCurriculum, FieldError, FieldErrorValues, ImportRowError } from './api.js';
 import { PERMISSION_KINDS, type PermissionKind } from './grants.js';
 
 const CONFLICT_CODES = ['duplicate_name', 'duplicate_code', 'duplicate_cohort', 'referenced_item', 'last_access_manager', 'recipient_deletion_pending'] as const;
 export type ConflictCode = (typeof CONFLICT_CODES)[number];
 
+export const FIELD_RULES = [
+  'isString',
+  'isNotEmpty',
+  'maxCodePoints',
+  'noNullCharacter',
+  'isInt',
+  'min',
+  'max',
+  'storableInteger',
+  'isIn',
+  'isArray',
+  'arrayMaxSize',
+  'arrayNotEmpty',
+  'arrayUnique',
+  'matches',
+  'isUrl',
+  'isCalendarDate',
+  'whitelistValidation',
+] as const;
+export type FieldRule = (typeof FIELD_RULES)[number];
+export type WordedRule = Exclude<FieldRule, 'matches'>;
+export const PATTERN_FIELDS = ['code', 'sourceUrl'] as const;
+export type PatternField = (typeof PATTERN_FIELDS)[number];
+
 export type Failure =
   | { kind: 'signed_out' }
-  | { kind: 'validation'; details: string[] }
+  | { kind: 'validation'; details: string[]; fieldErrors?: FieldError[] }
   | { kind: 'file'; details: string[]; errors: ImportRowError[] }
   | { kind: 'review_changed' }
   | { kind: 'too_large' }
@@ -39,6 +63,29 @@ function rowErrors(value: unknown[]): ImportRowError[] {
     .map((item) => ({ record: item.record, field: typeof item.field === 'string' ? item.field : null, message: item.message }));
 }
 
+const isValue = (item: unknown): item is string | number => typeof item === 'string' || typeof item === 'number';
+
+function ruleValues(value: unknown): FieldErrorValues {
+  const { min, max, allowed } = (value ?? {}) as Record<string, unknown>;
+  return {
+    ...(typeof min === 'number' && { min }),
+    ...(typeof max === 'number' && { max }),
+    ...(Array.isArray(allowed) && { allowed: allowed.filter(isValue) }),
+  };
+}
+
+function fieldErrors(value: unknown): FieldError[] {
+  if (!Array.isArray(value)) return [];
+  return (value as Partial<FieldError>[])
+    .filter((item) => typeof item?.field === 'string' && typeof item.rule === 'string' && typeof item.message === 'string')
+    .map((item) => ({ field: item.field!, rule: item.rule!, each: item.each === true, values: ruleValues(item.values), message: item.message! }));
+}
+
+function validation(details: string[], body: Readonly<Record<string, unknown>>): Failure {
+  const listed = fieldErrors(body.fieldErrors);
+  return listed.length ? { kind: 'validation', details, fieldErrors: listed } : { kind: 'validation', details };
+}
+
 export function readFailure(error: unknown): Failure {
   const kind = failureKind(error);
   if (kind === 'unauthorized') return { kind: 'signed_out' };
@@ -46,7 +93,7 @@ export function readFailure(error: unknown): Failure {
   const { status, code, details } = error as HttpError;
   const body = (error as HttpError).body ?? {};
   if (code === 'validation_failed' && Array.isArray(body.errors)) return { kind: 'file', details, errors: rowErrors(body.errors) };
-  if (code === 'validation_failed') return { kind: 'validation', details };
+  if (code === 'validation_failed') return validation(details, body);
   if (code === 'prerequisite_cycle') return { kind: 'cycle', cycle: strings(body.cycle) };
   if (code === 'permission_required') {
     const permission = (PERMISSION_KINDS as readonly unknown[]).includes(body.permission) ? (body.permission as PermissionKind) : null;

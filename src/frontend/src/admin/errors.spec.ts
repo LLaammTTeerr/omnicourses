@@ -25,6 +25,18 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
     expect(failure).toEqual({ kind: 'validation', details: ['name should not be empty', 'property creditsTotal should not exist'] });
   });
 
+  it('carries the field and rule of each message when the answer lists them, dropping an entry it cannot read', () => {
+    const credits = { field: 'credits', rule: 'min', each: false, values: { min: 1 }, message: 'credits must not be less than 1' };
+    const terms = { field: 'terms', rule: 'isIn', each: true, values: { allowed: [1, 2, 3], other: 'x' }, message: 'terms: each value in terms must be one of the following values: 1, 2, 3' };
+    const failure = readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: [credits.message, terms.message], fieldErrors: [credits, terms, { field: 'x' }] }));
+    expect(failure).toEqual({ kind: 'validation', details: [credits.message, terms.message], fieldErrors: [credits, { ...terms, values: { allowed: [1, 2, 3] } }] });
+  });
+
+  it('still reads a refused CSV file as a file failure, with its rows', () => {
+    const errors = [{ record: 3, field: 'credits', message: 'must be an integer number' }];
+    expect(readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: 'The file has errors', errors }))).toEqual({ kind: 'file', details: ['The file has errors'], errors });
+  });
+
   it('reads a prerequisite cycle by its code, though it is a 400 and not a 409', () => {
     const failure = readFailure(answer(400, { statusCode: 400, code: 'prerequisite_cycle', cycle: ['ZZ101', 'ZZ103', 'ZZ102', 'ZZ101'], message: 'Prerequisite cycle: ZZ101 → ZZ103 → ZZ102 → ZZ101' }));
     expect(failure).toEqual({ kind: 'cycle', cycle: ['ZZ101', 'ZZ103', 'ZZ102', 'ZZ101'] });

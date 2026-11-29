@@ -1,5 +1,6 @@
 import { byField } from '../api.js';
-import { readReference, type Failure } from './errors.js';
+import type { FieldError, FieldErrorValues } from './api.js';
+import { FIELD_RULES, PATTERN_FIELDS, readReference, type Failure, type FieldRule, type PatternField } from './errors.js';
 import type { AdminText } from './messages.js';
 import type { Problem } from './write.js';
 
@@ -10,12 +11,52 @@ export interface ProblemView<F extends string = string> {
   items: string[];
   serverText: boolean;
   fields: Partial<Record<F, string[]>>;
+  english?: string[];
   reload: boolean;
 }
 
-function refusal<F extends string>(failure: Failure, m: AdminText, fields: readonly F[]): Omit<ProblemView<F>, 'tone' | 'reload' | 'serverText'> & { serverText?: true } {
+export type FieldLabels<F extends string> = Partial<Record<F, string>>;
+
+const isFieldRule = (rule: string): rule is FieldRule => (FIELD_RULES as readonly string[]).includes(rule);
+const isPatternField = (field: string): field is PatternField => (PATTERN_FIELDS as readonly string[]).includes(field);
+
+const VALUE_OF_RULE: Partial<Record<FieldRule, keyof FieldErrorValues>> = {
+  min: 'min',
+  max: 'max',
+  storableInteger: 'max',
+  maxCodePoints: 'max',
+  arrayMaxSize: 'max',
+  isIn: 'allowed',
+};
+
+function wordedFieldError(error: FieldError, m: AdminText, label: string): string | null {
+  if (!isFieldRule(error.rule)) return null;
+  const needed = VALUE_OF_RULE[error.rule];
+  if (needed && error.values[needed] === undefined) return null;
+  const subject = error.each ? m.eachValueOf(label) : label;
+  if (error.rule !== 'matches') return m.fieldRules[error.rule](subject, error.values);
+  return isPatternField(error.field) ? m.patterns[error.field](subject) : null;
+}
+
+function fieldErrorView<F extends string>(errors: FieldError[], m: AdminText, fields: readonly F[], labels: FieldLabels<F>): Omit<ProblemView<F>, 'tone' | 'reload'> {
+  const found: Partial<Record<F, string[]>> = {};
+  const items: string[] = [];
+  const english: string[] = [];
+  for (const error of errors) {
+    const field = fields.find((name) => name === error.field.split('.')[0]);
+    const worded = wordedFieldError(error, m, (field && labels[field]) ?? error.field);
+    if (worded === null) english.push(error.message);
+    const text = worded ?? error.message;
+    if (field) (found[field] ??= []).push(text);
+    else items.push(text);
+  }
+  return { code: 'validation_failed', text: m.problem.validation, items, fields: found, english, serverText: items.some((item) => english.includes(item)) };
+}
+
+function refusal<F extends string>(failure: Failure, m: AdminText, fields: readonly F[], labels: FieldLabels<F>): Omit<ProblemView<F>, 'tone' | 'reload' | 'serverText'> & { serverText?: boolean } {
   switch (failure.kind) {
     case 'validation': {
+      if (failure.fieldErrors) return fieldErrorView(failure.fieldErrors, m, fields, labels);
       const split = byField(failure.details, fields);
       return { code: 'validation_failed', text: m.problem.validation, items: split.other, fields: split.fields, serverText: true };
     }
@@ -53,8 +94,8 @@ export function fieldDescription<F extends string>(problem: ProblemView<F> | nul
   return [hint, problem?.fields[field] && `${prefix}-${field}-error`].filter(Boolean).join(' ') || undefined;
 }
 
-export function describeProblem<F extends string = never>(problem: Problem, m: AdminText, fields: readonly F[] = []): ProblemView<F> {
-  if (problem.outcome === 'refused') return { serverText: false, ...refusal(problem.failure, m, fields), tone: 'bad', reload: false };
+export function describeProblem<F extends string = never>(problem: Problem, m: AdminText, fields: readonly F[] = [], labels: FieldLabels<F> = {}): ProblemView<F> {
+  if (problem.outcome === 'refused') return { serverText: false, ...refusal(problem.failure, m, fields, labels), tone: 'bad', reload: false };
   if (problem.outcome === 'not_applied') return { code: 'not_applied', tone: 'warn', text: m.problem.notApplied, items: [], serverText: false, fields: {}, reload: false };
   return { code: 'unknown', tone: 'warn', text: m.problem.unknown, items: [], serverText: false, fields: {}, reload: true };
 }

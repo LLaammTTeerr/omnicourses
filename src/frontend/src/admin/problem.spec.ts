@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FieldError } from './api.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
 import type { Problem } from './write.js';
@@ -36,6 +37,62 @@ describe('describeProblem: each reason in words, in both languages', () => {
       serverText: true,
       fields: { name: ['name should not be empty'] },
       reload: false,
+    });
+  });
+
+  describe('words each field rule the admin forms can break, in the page language', () => {
+    const refused = (fieldErrors: FieldError[]): Problem => ({ outcome: 'refused', failure: { kind: 'validation', details: fieldErrors.map((error) => error.message), fieldErrors } });
+    const error = (field: string, rule: string, values: FieldError['values'] = {}, each = false): FieldError => ({ field, rule, each, values, message: `${field} broke ${rule}` });
+    const labels = { credits: 'Tín chỉ', nameVi: 'Tên tiếng Việt', code: 'Mã chương trình', sourceUrl: 'Liên kết', terms: 'Học kỳ mở' };
+    const fields = Object.keys(labels) as (keyof typeof labels)[];
+
+    it.each([
+      [error('nameVi', 'isString'), 'Tên tiếng Việt phải là văn bản', 'nameVi must be text'],
+      [error('nameVi', 'isNotEmpty'), 'Tên tiếng Việt không được để trống', 'nameVi must not be empty'],
+      [error('nameVi', 'maxCodePoints', { max: 255 }), 'Tên tiếng Việt dài tối đa 255 ký tự', 'nameVi may have at most 255 characters'],
+      [error('nameVi', 'noNullCharacter'), 'Tên tiếng Việt không được chứa ký tự rỗng (U+0000)', 'nameVi must not contain a null character (U+0000)'],
+      [error('credits', 'isInt'), 'Tín chỉ phải là số nguyên', 'credits must be a whole number'],
+      [error('credits', 'min', { min: 1 }), 'Tín chỉ phải từ 1 trở lên', 'credits must be at least 1'],
+      [error('credits', 'max', { max: 2100 }), 'Tín chỉ không được lớn hơn 2100', 'credits must be at most 2100'],
+      [error('credits', 'storableInteger', { max: 2147483647 }), 'Tín chỉ không được lớn hơn 2147483647', 'credits must be at most 2147483647'],
+      [error('terms', 'isIn', { allowed: [1, 2, 3] }, true), 'Mỗi giá trị của Học kỳ mở phải là một trong các giá trị: 1, 2, 3', 'Each value of terms must be one of: 1, 2, 3'],
+      [error('terms', 'isArray'), 'Học kỳ mở phải là một danh sách', 'terms must be a list'],
+      [error('terms', 'arrayMaxSize', { max: 50 }), 'Học kỳ mở có tối đa 50 mục', 'terms may have at most 50 items'],
+      [error('terms', 'arrayNotEmpty'), 'Học kỳ mở cần ít nhất một mục', 'terms needs at least one item'],
+      [error('terms', 'arrayUnique'), 'Học kỳ mở không được có giá trị lặp lại', 'terms must not repeat a value'],
+      [
+        error('code', 'matches'),
+        'Mã chương trình chỉ gồm chữ A–Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)',
+        'code must be letters A–Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)',
+      ],
+      [error('sourceUrl', 'matches'), 'Liên kết phải bắt đầu bằng https://', 'sourceUrl must start with https://'],
+      [error('sourceUrl', 'isUrl'), 'Liên kết phải là một liên kết https://', 'sourceUrl must be an https:// link'],
+      [error('sourceUrl', 'isCalendarDate'), 'Liên kết phải là một ngày viết dạng YYYY-MM-DD', 'sourceUrl must be a date written YYYY-MM-DD'],
+    ] as const)('$1.rule on $0.field', (fieldError, inVietnamese, inEnglish) => {
+      const field = fieldError.field as keyof typeof labels;
+      expect(describeProblem(refused([fieldError]), vi, fields, labels).fields[field]).toEqual([inVietnamese]);
+      expect(describeProblem(refused([fieldError]), en, fields).fields[field]).toEqual([inEnglish]);
+    });
+
+    it('words a field the form does not have below the form, by its name, and marks no text as English', () => {
+      const view = describeProblem(refused([error('creditsTotal', 'whitelistValidation')]), vi, fields, labels);
+      expect(view).toMatchObject({ code: 'validation_failed', items: ['Máy chủ không nhận trường creditsTotal'], fields: {}, english: [], serverText: false });
+      expect(describeProblem(refused([error('creditsTotal', 'whitelistValidation')]), en).items).toEqual(['The server does not accept the field creditsTotal']);
+    });
+
+    it('shows the English sentence for a rule it has no wording for, and marks it as English', () => {
+      const unknown = error('nameVi', 'isEmail');
+      const matchesElsewhere = error('note', 'matches');
+      const view = describeProblem(refused([unknown, error('credits', 'min', { min: 1 }), matchesElsewhere]), vi, fields, labels);
+      expect(view).toMatchObject({ fields: { nameVi: ['nameVi broke isEmail'], credits: ['Tín chỉ phải từ 1 trở lên'] }, items: ['note broke matches'], english: ['nameVi broke isEmail', 'note broke matches'], serverText: true });
+    });
+
+    it('shows the English sentence when a rule comes without the value its wording needs', () => {
+      expect(describeProblem(refused([error('credits', 'min')]), vi, fields, labels)).toMatchObject({ fields: { credits: ['credits broke min'] }, english: ['credits broke min'] });
+    });
+
+    it('puts a nested field or an array item under its form field', () => {
+      expect(describeProblem(refused([error('terms.1', 'isInt')]), vi, fields, labels).fields).toEqual({ terms: ['Học kỳ mở phải là số nguyên'] });
     });
   });
 

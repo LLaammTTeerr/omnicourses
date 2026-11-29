@@ -217,11 +217,11 @@ const {
   cohortProblem,
 } = useProgramDialogs({ picker, scope, notice, showSaved });
 
-const groupProblem = computed(() => (dialog.value?.type === 'group' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS) : null));
+const groupProblem = computed(() => (dialog.value?.type === 'group' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS, { name: m.value.curriculum.groupName, kind: m.value.curriculum.groupKind, officialNotes: m.value.curriculum.groupNotes }) : null));
 const prerequisitesProblem = computed(() =>
-  dialog.value?.type === 'prerequisites' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS) : null,
+  dialog.value?.type === 'prerequisites' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: m.value.curriculum.prerequisiteCodes }) : null,
 );
-const termsProblem = computed(() => (dialog.value?.type === 'terms' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS) : null));
+const termsProblem = computed(() => (dialog.value?.type === 'terms' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: m.value.curriculum.termsLegend }) : null));
 const confirmProblem = computed(() =>
   (dialog.value?.type === 'delete-group' || dialog.value?.type === 'unlink') && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null,
 );

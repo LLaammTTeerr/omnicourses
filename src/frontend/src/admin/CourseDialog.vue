@@ -124,18 +124,18 @@ const changes = computed(() =>
           :aria-describedby="described('code', 'course-code-hint')"
         />
         <p id="course-code-hint" class="hint">{{ course ? text.codeFixed : text.codeHint }}</p>
-        <FieldErrors id="course-code-error" :errors="problem?.fields.code" />
+        <FieldErrors id="course-code-error" :errors="problem?.fields.code" :english="problem?.english" />
       </div>
       <div class="field">
         <label for="course-nameVi">{{ text.fields.nameVi }}</label>
         <input id="course-nameVi" v-model="values.nameVi" class="input" autocomplete="off" :autofocus="course !== null" data-test="course-nameVi" :aria-invalid="invalid('nameVi')" :aria-describedby="described('nameVi')" />
-        <FieldErrors id="course-nameVi-error" :errors="problem?.fields.nameVi" />
+        <FieldErrors id="course-nameVi-error" :errors="problem?.fields.nameVi" :english="problem?.english" />
       </div>
       <div class="field">
         <label for="course-nameEn">{{ text.fields.nameEn }}</label>
         <input id="course-nameEn" v-model="values.nameEn" class="input" autocomplete="off" lang="en" data-test="course-nameEn" :aria-invalid="invalid('nameEn')" :aria-describedby="described('nameEn', 'course-nameEn-hint')" />
         <p id="course-nameEn-hint" class="hint">{{ text.nameEnHint }}</p>
-        <FieldErrors id="course-nameEn-error" :errors="problem?.fields.nameEn" />
+        <FieldErrors id="course-nameEn-error" :errors="problem?.fields.nameEn" :english="problem?.english" />
       </div>
       <div class="course-numbers">
         <div v-for="field in NUMBERS" :key="field" class="field">
@@ -150,7 +150,7 @@ const changes = computed(() =>
             :aria-invalid="invalid(field)"
             :aria-describedby="described(field, field === 'credits' ? undefined : 'course-periods-hint')"
           />
-          <FieldErrors :id="`course-${field}-error`" :errors="problem?.fields[field]" />
+          <FieldErrors :id="`course-${field}-error`" :errors="problem?.fields[field]" :english="problem?.english" />
         </div>
       </div>
       <p id="course-periods-hint" class="hint">{{ course ? text.periodsHintEdit : text.periodsHintNew }}</p>

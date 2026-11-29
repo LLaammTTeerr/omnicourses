@@ -1,11 +1,14 @@
 import { LANGUAGES, type Lang } from '../../locale.js';
 import { BYTES_PER_MIB, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, SIGNED_OUT_BODY_MAX_KIB } from '../api.js';
-import type { ConflictCode, Reference } from '../errors.js';
+import type { FieldErrorValues } from '../api.js';
+import type { ConflictCode, PatternField, Reference, WordedRule } from '../errors.js';
 import type { PermissionKind } from '../grants.js';
 import type { AdminSection } from '../sections.js';
 
 export const MAX_MIB = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MiB`;
 export const maxRecords = (lang: Lang) => IMPORT_MAX_RECORDS.toLocaleString(LANGUAGES[lang].tag);
+
+type RuleWording = (subject: string, values: FieldErrorValues) => string;
 
 export interface SharedMessages {
   title: string;
@@ -36,6 +39,9 @@ export interface SharedMessages {
   notRecorded: string;
   anyOf: (names: string[]) => string;
   importRowError: (record: number, field: string | null, message: string) => string;
+  eachValueOf: (label: string) => string;
+  fieldRules: Record<WordedRule, RuleWording>;
+  patterns: Record<PatternField, (subject: string) => string>;
   problem: {
     validation: string;
     serverAnswered: string;
@@ -89,6 +95,29 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     notRecorded: 'Chưa ghi nhận',
     anyOf: (names) => names.join('” hoặc “'),
     importRowError: (record, field, message) => `Bản ghi ${record}${field ? `, cột ${field}` : ''}: ${message}`,
+    eachValueOf: (label) => `Mỗi giá trị của ${label}`,
+    fieldRules: {
+      isString: (subject) => `${subject} phải là văn bản`,
+      isNotEmpty: (subject) => `${subject} không được để trống`,
+      maxCodePoints: (subject, { max }) => `${subject} dài tối đa ${max} ký tự`,
+      noNullCharacter: (subject) => `${subject} không được chứa ký tự rỗng (U+0000)`,
+      isInt: (subject) => `${subject} phải là số nguyên`,
+      min: (subject, { min }) => `${subject} phải từ ${min} trở lên`,
+      max: (subject, { max }) => `${subject} không được lớn hơn ${max}`,
+      storableInteger: (subject, { max }) => `${subject} không được lớn hơn ${max}`,
+      isIn: (subject, { allowed }) => `${subject} phải là một trong các giá trị: ${(allowed ?? []).join(', ')}`,
+      isArray: (subject) => `${subject} phải là một danh sách`,
+      arrayMaxSize: (subject, { max }) => `${subject} có tối đa ${max} mục`,
+      arrayNotEmpty: (subject) => `${subject} cần ít nhất một mục`,
+      arrayUnique: (subject) => `${subject} không được có giá trị lặp lại`,
+      isUrl: (subject) => `${subject} phải là một liên kết https://`,
+      isCalendarDate: (subject) => `${subject} phải là một ngày viết dạng YYYY-MM-DD`,
+      whitelistValidation: (subject) => `Máy chủ không nhận trường ${subject}`,
+    },
+    patterns: {
+      code: (subject) => `${subject} chỉ gồm chữ A–Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)`,
+      sourceUrl: (subject) => `${subject} phải bắt đầu bằng https://`,
+    },
     problem: {
       validation: 'Máy chủ từ chối giá trị đã nhập. Chưa lưu gì.',
       serverAnswered: 'Máy chủ trả lời:',
@@ -178,6 +207,29 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     notRecorded: 'Not recorded',
     anyOf: (names) => names.join('” or “'),
     importRowError: (record, field, message) => `Record ${record}${field ? `, column ${field}` : ''}: ${message}`,
+    eachValueOf: (label) => `Each value of ${label}`,
+    fieldRules: {
+      isString: (subject) => `${subject} must be text`,
+      isNotEmpty: (subject) => `${subject} must not be empty`,
+      maxCodePoints: (subject, { max }) => `${subject} may have at most ${max} characters`,
+      noNullCharacter: (subject) => `${subject} must not contain a null character (U+0000)`,
+      isInt: (subject) => `${subject} must be a whole number`,
+      min: (subject, { min }) => `${subject} must be at least ${min}`,
+      max: (subject, { max }) => `${subject} must be at most ${max}`,
+      storableInteger: (subject, { max }) => `${subject} must be at most ${max}`,
+      isIn: (subject, { allowed }) => `${subject} must be one of: ${(allowed ?? []).join(', ')}`,
+      isArray: (subject) => `${subject} must be a list`,
+      arrayMaxSize: (subject, { max }) => `${subject} may have at most ${max} items`,
+      arrayNotEmpty: (subject) => `${subject} needs at least one item`,
+      arrayUnique: (subject) => `${subject} must not repeat a value`,
+      isUrl: (subject) => `${subject} must be an https:// link`,
+      isCalendarDate: (subject) => `${subject} must be a date written YYYY-MM-DD`,
+      whitelistValidation: (subject) => `The server does not accept the field ${subject}`,
+    },
+    patterns: {
+      code: (subject) => `${subject} must be letters A–Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)`,
+      sourceUrl: (subject) => `${subject} must start with https://`,
+    },
     problem: {
       validation: 'The server refused the values entered. Nothing was saved.',
       serverAnswered: 'The server answered:',

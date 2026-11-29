@@ -247,11 +247,29 @@ export interface AdminErrorBody {
   message: string | string[];
 }
 
+export interface FieldErrorValues {
+  min?: number;
+  max?: number;
+  allowed?: (string | number)[];
+}
+
+export interface FieldError {
+  field: string;
+  rule: string;
+  each: boolean;
+  values: FieldErrorValues;
+  message: string;
+}
+
+export interface ValidationFailedBody extends AdminErrorBody {
+  fieldErrors?: FieldError[];
+}
+
 export interface PermissionRequiredBody extends AdminErrorBody {
   permission: PermissionKind;
 }
 
-export interface PrerequisiteCycleBody extends AdminErrorBody {
+export interface PrerequisiteCycleBody extends ValidationFailedBody {
   cycle: string[];
 }
 
@@ -266,7 +284,7 @@ export interface AffectedCurriculum {
   cohortYear: number;
 }
 
-export interface ImportRejectedBody extends AdminErrorBody {
+export interface ImportRejectedBody extends ValidationFailedBody {
   errors?: ImportRowError[];
 }
 

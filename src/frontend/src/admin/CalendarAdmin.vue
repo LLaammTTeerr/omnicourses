@@ -125,7 +125,7 @@ async function removeEvent(): Promise<void> {
 }
 
 const eventProblem = computed(() =>
-  dialog.value?.type === 'event' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, CALENDAR_EVENT_FIELDS) : null,
+  dialog.value?.type === 'event' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, CALENDAR_EVENT_FIELDS, m.value.calendar.fields) : null,
 );
 const confirmProblem = computed(() =>
   dialog.value?.type === 'delete-event' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null,
