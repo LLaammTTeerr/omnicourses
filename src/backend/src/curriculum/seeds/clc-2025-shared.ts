@@ -47,11 +47,12 @@ function group(
   rows: PrintedRow[],
   extra: Partial<PrintedGroup> = {},
 ): PrintedGroup {
+  const totalField = totalFieldOf(kind);
   return {
     name,
     kind,
-    credits_total: totalFieldOf(kind) === 'creditsTotal' ? credits : null,
-    credits_total_min: totalFieldOf(kind) === 'creditsTotalMin' ? credits : null,
+    credits_total: totalField === 'creditsTotal' ? credits : null,
+    credits_total_min: totalField === 'creditsTotalMin' ? credits : null,
     official_notes,
     page,
     credits_pages,
