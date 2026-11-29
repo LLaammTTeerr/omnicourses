@@ -238,6 +238,16 @@ describe('Academic calendar API (e2e)', () => {
       expect((await as(student.token).get(calendar()).expect(200)).body.events).toHaveLength(3);
     });
 
+    it('names the field, the rule and the values of a date problem, keeping its one sentence', async () => {
+      const problem = (field: string, rule: string, message: string, values: object) => ({ statusCode: 400, code: 'validation_failed', message, fieldErrors: [{ field, rule, each: false, values, message }] });
+      const reversed = await as(adminA.token).post(events(programA), { ...valid, startsOn: '2026-09-07', endsOn: '2026-09-06' }).expect(400);
+      expect(reversed.body).toEqual(problem('endsOn', 'endsBeforeStart', 'endsOn: 2026-09-06 is before startsOn 2026-09-07', { value: '2026-09-06', against: '2026-09-07' }));
+      const outside = await as(adminA.token).post(events(programA), { ...valid, academicYear: 2026, startsOn: '2028-01-01', endsOn: '2028-01-01' }).expect(400);
+      expect(outside.body).toEqual(problem('startsOn', 'startsOutsideAcademicYear', 'startsOn: 2028-01-01 is outside the academic year 2026–2027', { value: '2028-01-01', academicYear: 2026 }));
+      const query = await as(student.token).get(calendar('?from=2026-10-01&to=2026-09-01')).expect(400);
+      expect(query.body).toEqual(problem('to', 'toBeforeFrom', 'to: 2026-09-01 is before from 2026-10-01', { value: '2026-09-01', against: '2026-10-01' }));
+    });
+
     it('updates the given fields, checks the merged range against stored dates, and clears with null or blank', async () => {
       const path = `${events(programA)}/${registration.id}`;
       const lone = await as(adminA.token).patch(path, { endsOn: '2026-07-19' });

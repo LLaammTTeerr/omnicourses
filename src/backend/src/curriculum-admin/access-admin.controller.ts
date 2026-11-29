@@ -1,7 +1,7 @@
 import { Controller, Delete, Get, Param, PipeTransform, Put } from '@nestjs/common';
 import { ApiConflictResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ApiErrorDto, validationFailed } from '../common/api-errors.js';
+import { ApiErrorDto, fieldProblem, fieldProblemFailed } from '../common/api-errors.js';
 import { uuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { AccessAdminService } from './access-admin.service.js';
@@ -11,7 +11,7 @@ import { AccessProgramListDto, UserGrantsDto } from './access-admin.dto.js';
 
 const permissionParam: PipeTransform<string, GlobalPermission> = {
   transform(value: string): GlobalPermission {
-    if (!(GLOBAL_PERMISSIONS as readonly string[]).includes(value)) throw validationFailed(`permission: must be one of ${GLOBAL_PERMISSIONS.join(', ')}`);
+    if (!(GLOBAL_PERMISSIONS as readonly string[]).includes(value)) throw fieldProblemFailed(fieldProblem('permission', 'isIn', `permission: must be one of ${GLOBAL_PERMISSIONS.join(', ')}`, { allowed: [...GLOBAL_PERMISSIONS] }));
     return value as GlobalPermission;
   },
 };

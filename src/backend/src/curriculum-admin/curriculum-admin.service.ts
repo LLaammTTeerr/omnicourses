@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { conflict, notFound, validationFailed } from '../common/api-errors.js';
+import { conflict, type FieldErrorDto, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { sentFields, trimmedOrNull } from '../common/field-validators.js';
 import { type GroupTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
@@ -30,19 +30,21 @@ const GROUP_FIELDS = ['name', 'kind', 'officialNotes', 'creditsTotal', 'creditsT
 
 type GroupTotals = Pick<RequirementGroup, 'kind' | 'creditsTotal' | 'creditsTotalMin'>;
 
-const WRONG_TOTAL_MESSAGE: Record<GroupTotalField, string> = {
-  creditsTotalMin: 'creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)',
-  creditsTotal: 'creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)',
+const WRONG_TOTAL: Record<GroupTotalField, { rule: string; message: string }> = {
+  creditsTotalMin: { rule: 'minimumOnCompulsoryGroup', message: 'creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)' },
+  creditsTotal: { rule: 'fixedTotalOnElectiveGroup', message: 'creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)' },
 };
 
-export function creditTotalMismatch(group: GroupTotals): string | null {
+export function creditTotalMismatch(group: GroupTotals): FieldErrorDto | null {
   const wrongField: GroupTotalField = totalFieldOf(group.kind) === 'creditsTotal' ? 'creditsTotalMin' : 'creditsTotal';
-  return group[wrongField] !== null ? WRONG_TOTAL_MESSAGE[wrongField] : null;
+  if (group[wrongField] === null) return null;
+  const { rule, message } = WRONG_TOTAL[wrongField];
+  return fieldProblem(wrongField, rule, message);
 }
 
 function assertTotalsFitKind(group: GroupTotals): void {
   const mismatch = creditTotalMismatch(group);
-  if (mismatch) throw validationFailed(mismatch);
+  if (mismatch) throw fieldProblemFailed(mismatch);
 }
 
 @Injectable()
@@ -257,9 +259,12 @@ async function rulesNaming(em: EntityManager, curriculumId: string, code: string
 }
 
 function prerequisiteCodes(sent: string[]): string[] {
-  const prerequisites = sent.map((p, i) => courseCodeOr400(p, `prerequisites[${i}]`));
+  const prerequisites = sent.map((p, i) => courseCodeOr400(p, `prerequisites[${i}]`, `prerequisites.${i}`));
   const repeated = prerequisites.filter((p, i) => prerequisites.indexOf(p) !== i);
-  if (repeated.length) throw validationFailed(`prerequisites: ${[...new Set(repeated)].join(', ')} listed more than once`);
+  if (repeated.length) {
+    const codes = [...new Set(repeated)];
+    throw fieldProblemFailed(fieldProblem('prerequisites', 'prerequisiteRepeated', `prerequisites: ${codes.join(', ')} listed more than once`, { codes }));
+  }
   return prerequisites;
 }
 
@@ -267,7 +272,7 @@ async function assertCurriculumCourses(em: EntityManager, curriculumId: string, 
   const courses = await coursesOf(em, curriculumId);
   if (!courses.has(code)) throw notFound(`${code} is not a course of this curriculum`);
   const outside = prerequisites.filter((p) => !courses.has(p));
-  if (outside.length) throw validationFailed(`prerequisites: ${outside.join(', ')} not a course of this curriculum; link it to a group first`);
+  if (outside.length) throw fieldProblemFailed(fieldProblem('prerequisites', 'prerequisiteOutsideCurriculum', `prerequisites: ${outside.join(', ')} not a course of this curriculum; link it to a group first`, { codes: outside }));
 }
 
 async function prerequisiteGraph(em: EntityManager, curriculumId: string): Promise<Map<string, string[]>> {

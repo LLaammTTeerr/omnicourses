@@ -21,10 +21,22 @@ export class FieldErrorValuesDto {
 
   @ApiProperty({ required: false, type: 'array', items: { oneOf: [{ type: 'string' }, { type: 'number' }] }, example: ['compulsory', 'elective'], description: 'The values allowed (rule `isIn`)' })
   allowed?: (string | number)[];
+
+  @ApiProperty({ required: false, example: 'ZZ 101', description: 'The value that was refused, or the date the field holds (rules `courseCode`, `endsBeforeStart`, `startsOutsideAcademicYear`, `toBeforeFrom`)' })
+  value?: string;
+
+  @ApiProperty({ required: false, example: '2026-09-07', description: 'The date the value is compared with: `startsOn` for `endsBeforeStart`, `from` for `toBeforeFrom`' })
+  against?: string;
+
+  @ApiProperty({ required: false, type: [String], example: ['CS101'], description: 'The course codes the rule names (rules `prerequisiteRepeated`, `prerequisiteOutsideCurriculum`)' })
+  codes?: string[];
+
+  @ApiProperty({ required: false, example: 2026, description: 'The first calendar year of the academic year (rule `startsOutsideAcademicYear`)' })
+  academicYear?: number;
 }
 
 export class FieldErrorDto {
-  @ApiProperty({ example: 'credits', description: 'The path of the field in the body; a nested field or an array item is joined with dots, as `items.0.name`' })
+  @ApiProperty({ example: 'credits', description: 'The path of the field in the body, or the name of the path or query parameter; a nested field or an array item is joined with dots, as `items.0.name`' })
   field!: string;
 
   @ApiProperty({ example: 'min', description: 'The name of the rule that failed, stable for a screen to word, as `isNotEmpty`, `maxCodePoints`, `isIn` or `whitelistValidation` for a field the body may not have' })
@@ -41,7 +53,7 @@ export class FieldErrorDto {
 }
 
 export class ValidationFailedDto extends ApiErrorDto {
-  @ApiProperty({ type: [FieldErrorDto], required: false, description: 'Present when the body broke a field rule: one entry per entry of `message`, in the same order' })
+  @ApiProperty({ type: [FieldErrorDto], required: false, description: 'Present when a field broke a rule: one entry per entry of `message`, in the same order (the one entry of a `message` that is a single sentence)' })
   fieldErrors?: FieldErrorDto[];
 }
 
@@ -71,6 +83,10 @@ export const validationFailed = (message: string | string[]) => codedError(BadRe
 
 export const fieldValidationFailed = (fieldErrors: FieldErrorDto[]) =>
   codedError(BadRequestException, 400, VALIDATION_FAILED, fieldErrors.map((error) => error.message), { after: { fieldErrors } });
+
+export const fieldProblem = (field: string, rule: string, message: string, values: FieldErrorValuesDto = {}, each = false): FieldErrorDto => ({ field, rule, each, values, message });
+
+export const fieldProblemFailed = (problem: FieldErrorDto) => codedError(BadRequestException, 400, VALIDATION_FAILED, problem.message, { after: { fieldErrors: [problem] } });
 
 export const conflict = (code: string, message: string, extra: Fields = {}) => codedError(ConflictException, 409, code, message, { after: extra });
 

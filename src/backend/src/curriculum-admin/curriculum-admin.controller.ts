@@ -46,7 +46,7 @@ export class CurriculumAdminController {
   @ApiBody({ type: CreateRequirementGroupDto })
   @ApiCreatedResponse({ type: RequirementGroupAdminDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_name`: the cohort has a group with this name' })
-  @AdminErrors({ body: true })
+  @AdminErrors()
   createGroup(
     @CurrentUser() user: User,
     @Param('programId', uuidParam('programId')) programId: string,
@@ -60,7 +60,7 @@ export class CurriculumAdminController {
   @ApiBody({ type: UpdateRequirementGroupDto })
   @ApiOkResponse({ type: RequirementGroupAdminDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_name`' })
-  @AdminErrors({ body: true })
+  @AdminErrors()
   updateGroup(
     @CurrentUser() user: User,
     @Param('programId', uuidParam('programId')) programId: string,
@@ -144,7 +144,7 @@ export class CurriculumAdminController {
   @Put(`${COHORT}/courses/:courseCode/offering-terms`)
   @ApiBody({ type: SetOfferingTermsDto })
   @ApiOkResponse({ type: OfferingTermsDto, description: 'The recorded terms replaced the previous ones.' })
-  @AdminErrors({ body: true })
+  @AdminErrors()
   setOfferingTerms(
     @CurrentUser() user: User,
     @Param('programId', uuidParam('programId')) programId: string,

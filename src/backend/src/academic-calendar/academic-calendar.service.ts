@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { notFound, validationFailed } from '../common/api-errors.js';
+import { type FieldErrorDto, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
 import { nullIfBlank, sentFields, yearOf } from '../common/field-validators.js';
 import { Program } from '../curriculum/program.entity.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
@@ -22,10 +22,12 @@ interface EventDates {
   endsOn: string;
 }
 
-export function datesProblem({ academicYear, startsOn, endsOn }: EventDates): string | null {
-  if (endsOn < startsOn) return `endsOn: ${endsOn} is before startsOn ${startsOn}`;
+export function datesProblem({ academicYear, startsOn, endsOn }: EventDates): FieldErrorDto | null {
+  if (endsOn < startsOn) return fieldProblem('endsOn', 'endsBeforeStart', `endsOn: ${endsOn} is before startsOn ${startsOn}`, { value: endsOn, against: startsOn });
   const year = yearOf(startsOn);
-  if (year !== academicYear && year !== academicYear + 1) return `startsOn: ${startsOn} is outside the academic year ${academicYear}–${academicYear + 1}`;
+  if (year !== academicYear && year !== academicYear + 1) {
+    return fieldProblem('startsOn', 'startsOutsideAcademicYear', `startsOn: ${startsOn} is outside the academic year ${academicYear}–${academicYear + 1}`, { value: startsOn, academicYear });
+  }
   return null;
 }
 
@@ -72,7 +74,7 @@ export class AcademicCalendarService {
   ) {}
 
   async list(callerId: string, query: AcademicCalendarQueryDto): Promise<AcademicCalendarDto> {
-    if (query.from && query.to && query.to < query.from) throw validationFailed(`to: ${query.to} is before from ${query.from}`);
+    if (query.from && query.to && query.to < query.from) throw fieldProblemFailed(fieldProblem('to', 'toBeforeFrom', `to: ${query.to} is before from ${query.from}`, { value: query.to, against: query.from }));
     const code = query.program ?? (await this.onboarding.answersFor(callerId)).program;
     if (!code) return { program: null, events: [] };
     const program = await this.db.getRepository(Program).findOneBy({ code });
@@ -119,7 +121,7 @@ export class AcademicCalendarService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       const dates = { academicYear: dto.academicYear, startsOn: dto.startsOn, endsOn: dto.endsOn ?? dto.startsOn };
       const problem = datesProblem(dates);
-      if (problem) throw validationFailed(problem);
+      if (problem) throw fieldProblemFailed(problem);
       const repo = em.getRepository(AcademicCalendarEvent);
       const saved = await repo.save(
         repo.create({
@@ -144,7 +146,7 @@ export class AcademicCalendarService {
       const event = await eventIn(em, programId, eventId);
       const dates = { academicYear: dto.academicYear ?? event.academicYear, startsOn: dto.startsOn ?? event.startsOn, endsOn: dto.endsOn ?? event.endsOn };
       const problem = datesProblem(dates);
-      if (problem) throw validationFailed(problem);
+      if (problem) throw fieldProblemFailed(problem);
       const patch = sentFields(EVENT_FIELDS, dto, OPTIONAL_TEXT) as Partial<AcademicCalendarEvent>;
       const repo = em.getRepository(AcademicCalendarEvent);
       if (Object.keys(patch).length) await repo.update({ id: eventId }, { ...patch, updatedBy: callerId });
