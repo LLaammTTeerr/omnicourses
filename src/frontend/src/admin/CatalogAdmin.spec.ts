@@ -604,7 +604,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       await find(w, typed);
       const note = get(w, 'catalog-not-found').text();
       expect(note).not.toContain(ADMIN_MESSAGES.vi.catalog.add);
-      expect(note).toContain('Mã học phần gồm 2 đến 20 chữ cái A–Z hoặc chữ số');
+      expect(note).toContain('Mã học phần gồm 2 đến 20 chữ cái A-Z hoặc chữ số');
       const dialog = await open(w, 'catalog-add');
       expect(value(dialog, 'course-code')).toBe('');
       await press(w, 'dialog-cancel');

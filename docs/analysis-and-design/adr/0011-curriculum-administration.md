@@ -135,7 +135,7 @@ Reject unsupported fields and nonexistent references before saving. Reconcile #2
 | `401` | Missing, expired or revoked sign-in, handled by the existing global guard. |
 | `403 permission_required` | Missing current program, catalog or access-manager grant; the response identifies the permission kind, without disclosing another program's data. |
 | `404` | Item absent within the authorized scope, including mismatched nested IDs. |
-| `400 validation_failed` | Malformed/unsupported fields, invalid CSV or a deterministic validation failure; return field/row errors and rule-engine findings where applicable. *Since 29 November 2026 the `400` of the `StrictBody` routes also carries a `fieldErrors` list (field, rule, values, English sentence) beside `statusCode`, `code` and `message`, so the admin screens can word each error in the page language (#154).* |
+| `400 validation_failed` | Malformed/unsupported fields, invalid CSV or a deterministic validation failure; return field/row errors and rule-engine findings where applicable. *Since 29 November 2026 the `400` of the `StrictBody` routes also carries a `fieldErrors` list (field, rule, values, each, English sentence) beside `statusCode`, `code` and `message`, so the admin screens can word each error in the page language (#154).* |
 | `409` with a stable reason | Uniqueness conflict, `impact_changed`, `referenced_item`, `last_access_manager`, or `recipient_deletion_pending`; no partial save. |
 | `413` | JSON body, decoded CSV bytes or data-record count exceeds the import limits below; no partial save. |
 

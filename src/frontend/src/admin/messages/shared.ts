@@ -100,7 +100,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isString: (subject) => `${subject} phải là văn bản`,
       isNotEmpty: (subject) => `${subject} không được để trống`,
       maxCodePoints: (subject, { max }) => `${subject} dài tối đa ${max} ký tự`,
-      noNullCharacter: (subject) => `${subject} không được chứa ký tự rỗng (U+0000)`,
+      noNullCharacter: (subject) => `${subject} không được chứa ký tự null (U+0000)`,
       isInt: (subject) => `${subject} phải là số nguyên`,
       min: (subject, { min }) => `${subject} phải từ ${min} trở lên`,
       max: (subject, { max }) => `${subject} không được lớn hơn ${max}`,
@@ -115,7 +115,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       whitelistValidation: (subject) => `Máy chủ không nhận trường ${subject}`,
     },
     patterns: {
-      code: (subject) => `${subject} chỉ gồm chữ A–Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)`,
+      code: (subject) => `${subject} chỉ gồm chữ A-Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)`,
       sourceUrl: (subject) => `${subject} phải bắt đầu bằng https://`,
     },
     problem: {
@@ -227,7 +227,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       whitelistValidation: (subject) => `The server does not accept the field ${subject}`,
     },
     patterns: {
-      code: (subject) => `${subject} must be letters A–Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)`,
+      code: (subject) => `${subject} must be letters A-Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)`,
       sourceUrl: (subject) => `${subject} must start with https://`,
     },
     problem: {
