@@ -50,6 +50,10 @@ globalThis.restackNext = async (no, opts = {}) => {
       out.failed = m;
       return out;
     };
+    if (globalThis.HOLD_RULES !== false && cur.pr === 311 && !opts.refresh) {
+      out.held = true;
+      return fail("held: #311 is not made ready before the two open rule questions (R2.4, R1.7) are answered by a person");
+    }
     if (opts.refresh) {
       const st = (await $`cd ${WT} && gh pr view ${String(cur.pr)} --json state --jq .state`.nothrow().text()).trim();
       if (st !== "OPEN")
