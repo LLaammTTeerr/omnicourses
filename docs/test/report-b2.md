@@ -1,9 +1,9 @@
 # B2 test report
 
-- **Status: partial, in progress.** This report collects the B2 staging runs recorded on 21–28 November 2026 and updates the case inventory as of **28 November 2026**. It is updated as each open item in §6 runs on the B2 candidate, and it has no acceptance decision yet.
+- **Status: partial, in progress.** This report collects the B2 staging runs recorded on 21–29 November 2026 and updates the case inventory as of **29 November 2026**. It is updated as each open item in §6 runs on the B2 candidate, and it has no acceptance decision yet.
 - Owner: Dũng. Drafted with Claude Code from Dũng's staging runs of 21–28 November 2026. The raw results and notes of each run are in its results file under [`evidence/b2/`](evidence/b2/) (§2); this report summarises them and does not repeat them.
 - Build: B2 is due on 29 November 2026 ([test plan §8](test-plan.md#8-schedule-and-remaining-work)) and is tagged at `f3479ac` (deploy run 46151940618, 28 November, 13:54Z). Every manual/scripted run on the app so far was on staging, on the commit staging served that day (§2). The 28 November runs were on staging `778d120` (#214), which holds every B2 feature and the fixes of #137, #138, #170, #174 and #163. After it, `main` took #220–#227, code clean-ups with no new feature (Lâm, 28 November), so the 28 November runs count toward the B2 candidate. Staging then moved to `4b038fe` (#246, at 07:37Z), with #245 and the clean-ups #228–#232: ADM-03g ran there, and the 28 November cases whose screens or routes changed were rerun there with the same results (§6 item 1); PERF-01 was rerun there at 10:16–11:10Z (#259). Staging then moved to `7e56426` (13:06Z), with #257 and #258: the retests of #254, #255 and #261 and B1 PERF-01b–h ran there. OPS-01a and b ran on the host at 13:53Z after `setup.sh`, and OPS-01c in a local harness on `f3479ac` ([`results-2026-11-28-ops.md`](evidence/b2/results-2026-11-28-ops.md)). The B1 regression on B2 also ran on `4b038fe`.
-- Cases: [B2 test cases](test-cases-b2.md) v0.15. Parent checks: [test plan §5](test-plan.md#5-required-checks).
+- Cases: [B2 test cases](test-cases-b2.md) v0.16. Parent checks: [test plan §5](test-plan.md#5-required-checks).
 - Decision: **not made.** Lâm decides once the candidate is tagged and the open items in §6 are run or explained.
 
 ## 1. Summary
@@ -12,9 +12,9 @@
 
 | Result | Cases |
 | --- | --- |
-| Passed | 111. OPS-01a–c, TRN-01a–g, TRN-02a–h, PLAN-01a, c, d, e, f, PLAN-02a–e, ADM-01a–e, ADM-02a–l, ADM-03a–g, ADM-04a–f, ADM-05a–g, ADM-06a–g, ADM-07a–i, SHARE-01a–l, NOTIF-01a–j, PERF-01a, b, A11Y-01a, b, c, d, g, h |
+| Passed | 112. OPS-01a–c, TRN-01a–g, TRN-02a–h, PLAN-01a, c, d, e, f, PLAN-02a–e, ADM-01a–e, ADM-02a–l, ADM-03a–g, ADM-04a–f, ADM-05a–g, ADM-06a–g, ADM-07a–j, SHARE-01a–l, NOTIF-01a–j, PERF-01a, b, A11Y-01a, b, c, d, g, h |
 | Failed | 7, on staging `778d120` (28 Nov); PLAN-01b, A11Y-01e, f and PERF-01c–f failed again on `4b038fe` (28 Nov). PLAN-01b: during a keyboard lift the arrow keys never announce the target term ([#247](https://github.com/LLaammTTeerr/omnicourses/issues/247)). PERF-01c–f: a planner edit takes about 300 ms (medians 298–307 ms; 15, 28, 16 and 19 of 30 runs at or over 300 ms; [#248](https://github.com/LLaammTTeerr/omnicourses/issues/248)). A11Y-01e and f: contrast, [#119](https://github.com/LLaammTTeerr/omnicourses/issues/119) (a light hover at 4.47:1, a light field border on a tinted panel at 2.79:1, card separators at 1.18 / 1.20:1) |
-| Blocked | 2. Staging's proxy: ADM-07j (nginx answered 413 in HTML on 25 Nov; `setup.sh` ran on the host at 13:53Z with `client_max_body_size 8m`; Dũng reruns (4)–(5)). Streamed advisor updates (B3): A11Y-01i (dragging and Print/PDF layout are built; streamed updates wait for F8) |
+| Blocked | 1. Streamed advisor updates (B3): A11Y-01i (dragging and Print/PDF layout are built; streamed updates wait for F8) |
 | Not applicable | 2. ADM-04g, ADM-07k (Lâm, 28 Nov: no total check; [ADR 0011, amendment of 28 November 2026](../analysis-and-design/adr/0011-curriculum-administration.md#amendment-28-november-2026-credit-totals-entered-through-f12)) |
 | **Total** | **122** |
 
@@ -23,6 +23,7 @@ What matters so far:
 - **28 November, staging `778d120`: the newly built screens pass, and the earlier B2 defects are fixed.** NOTIF-01d(2), NOTIF-01j, SHARE-01l (signed-out read-only page, A4 PDF), TRN-01f–g (paste with tabs, `|` or `;`, the change summary, **Cancel changes**) and PLAN-01a, c–f passed. The retests of #137 (PLAN-02a), #138 (PLAN-02c), #170 (A11Y-01d), #174 (export dates) and #163 (null characters and lengths counted in characters) passed.
 - **New defects, and #119 still open.** The planner misses the 300 ms limit by a little in every edit type (PERF-01c–f, [#248](https://github.com/LLaammTTeerr/omnicourses/issues/248)): an edit sends the save and then the check one after the other, two network round trips in a row; their request times, network included, add up to 255–275 ms at the median, and `/api/health` alone takes about 115 ms under the same profile. A screen-reader user does not hear which term a keyboard lift points at (PLAN-01b, [#247](https://github.com/LLaammTTeerr/omnicourses/issues/247)). The transcript's summary buttons cover the result counts at 1280 px ([#249](https://github.com/LLaammTTeerr/omnicourses/issues/249), seen in the TRN-01 screenshots; TRN-01 still passes). #119 still has three colour pairs under their ratios (A11Y-01e, f).
 - **No ADM, TRN-02 or SHARE-01 API case failed.** Every permission boundary, impact review, cohort, removal, CSV import and grant case that could run passed, through the API and on the administration screens. No case found one student's data reaching another, or a write that a refused request left half done.
+- **29 November, staging `f3479ac` (tag `B2`): ADM-07j passes, and the CSV import keeps blank periods blank.** With staging's proxy at 8 MB, the two oversized bodies get the app's JSON 413, not nginx's HTML page. After #166, ADM-07a–i pass again: a blank period cell reads back `null`.
 - **28 November, staging `f3479ac`: the CSV import and calendar screens.** Nothing overflows at 360 or 1280 px, Tab reaches every control in order, and the error messages are readable and in the page's language. Two small defects at 360 px: the event kind chip runs into the term column, and Tab can leave a control behind the phone tab bar. No case fails on them (the screens have no case yet, §6 item 7).
 By parent check. A parent passes only when all its required detailed outcomes pass ([test plan §5](test-plan.md#5-required-checks)).
 
@@ -38,7 +39,7 @@ By parent check. A parent passes only when all its required detailed outcomes pa
 | TC-B2-ADM-04 | not passed yet | `a–f` passed. `g` not applicable (Lâm, 28 Nov: no total check). |
 | TC-B2-ADM-05 | passed | `a–g` passed. |
 | TC-B2-ADM-06 | passed | `a–g` passed. |
-| TC-B2-ADM-07 | not passed yet | `a–i` passed. `j` blocked until Dũng reruns (4)–(5) against the 8 MB limit (`setup.sh` ran on 28 Nov), `k` not applicable (Lâm, 28 Nov: no total check). |
+| TC-B2-ADM-07 | **passed** | `a–j` passed; `a–i` again on `f3479ac` after #166 (29 Nov, blank periods read back `null`), and `j` on `f3479ac` with the app's JSON 413 for (4) and (5). `k` not applicable (Lâm, 28 Nov: no total check). |
 | TC-B2-SHARE-01 | passed | `a–k` passed through the API (`e7bd617`); `l` passed on `778d120`. |
 | TC-B2-NOTIF-01 | passed | `a–c, e–i` and `d(1)` passed (`e7bd617`); `d(2)` and `j` passed on `778d120`. |
 | TC-B2-PERF-01 | **failed** | `a, b` passed; `c–f` failed on `778d120` and again on `4b038fe`: every edit type has runs at or over 300 ms ([#248](https://github.com/LLaammTTeerr/omnicourses/issues/248)). |
@@ -55,6 +56,7 @@ Every run recorded so far was on staging, https://stag-omnicourses.lamter.cc, ex
 | 21 Nov 17:16 – 22 Nov 01:44 | `086d49c` | TRN-02a–h, PLAN-02a–e | [`results-2026-11-22.md`](evidence/b2/results-2026-11-22.md) | #135 |
 | 22 Nov, 02:31–04:52 | `7f7974f` | ADM-01a–c, ADM-05a–d, ADM-06a–f | [`results-2026-11-22-adm.md`](evidence/b2/results-2026-11-22-adm.md) | #139 |
 | 25 Nov, 06:02–06:35 | `5a5b9d5` | ADM-01d–e, ADM-02i–l, ADM-05e–g, ADM-06g, ADM-07a–k, TRN-01a–g, A11Y-01a–i (administration) | [`results-2026-11-25.md`](evidence/b2/results-2026-11-25.md) | #167 |
+| 29 Nov, 02:31–02:35 | `f3479ac` (tag `B2`) | ADM-07a–i (#166), ADM-07j | [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md) | this PR |
 | 25 Nov, 13:17–13:51 | `e7bd617` | NOTIF-01a–j, SHARE-01a–l, ADM-04a–g | [`results-2026-11-25-notif-share-adm04.md`](evidence/b2/results-2026-11-25-notif-share-adm04.md) | #173 |
 | 25 Nov, 14:35 | `e7bd617` | ADM-03a–f | the same file, ADM-03 section | #176 |
 | 28 Nov, 05:51–06:30 | `778d120` | NOTIF-01d(2), NOTIF-01j, SHARE-01l, TRN-01a–g, PLAN-01a–f, PLAN-02a and c (retests), A11Y-01d–f (retests), export and text-limit retests (#174, #163), PERF-01a–f | [`results-2026-11-28.md`](evidence/b2/results-2026-11-28.md) | #246 |
@@ -78,7 +80,15 @@ Rate limits: sign-in allows 10 requests a minute from one address (and per `(IP,
 
 ## 3. Automated checks
 
-To record once B2 is tagged: the CI run on the candidate commit, with the backend unit/coverage, frontend unit, browser and PostgreSQL e2e results, as in [B1 §3](report-b1.md#3-automated-checks).
+[CI run 46150225509](https://github.com/LLaammTTeerr/omnicourses/actions/runs/46150225509) ran on `f3479ac` (push to `main`, 28 November 2026, 13:33Z), the commit tagged `B2`, and is green. It counts as the B2 commit's automated results.
+
+| CI job | What it ran | Result on `f3479ac` |
+| --- | --- | --- |
+| `backend` | typecheck, 1,234 unit tests in 80 files with coverage, build, 372 e2e tests in 25 files on PostgreSQL 18.6 (service container `postgres:18.6`), OpenAPI export | passed |
+| `frontend` | lint, typecheck, 1,407 unit tests in 94 files, 68 browser tests in 13 files (Chromium), build | passed |
+| `signed-commits`, `changeset`, `scope` | every commit signed, a changeset present, the change's scope | passed |
+
+Coverage of the backend unit run: `src/rules` (the rule engine) **98.68 %** of statements (97.19 % of branches, 99.44 % of functions, 98.8 % of lines), above the Vision's 80 % floor; the whole backend 76.35 % of statements. The run's log prints `PayloadTooLargeError: request entity too large` lines during the unit tests: they come from the tests that send bodies over the limits on purpose, and every test passed.
 
 ## 4. Results
 
@@ -120,8 +130,8 @@ One line per group of cases from the same run with the same result. The results 
 | ADM-05a–d | passed | Field validation, duplicate codes, an impact list that changed during the review, deletions refused while a transcript or plan names the course, and edits that leave saved transcripts and plans unchanged. |
 | ADM-05e–g | passed | The same on the screens: field errors, Cancel, the three lost-answer outcomes, and the review after `impact_changed`. |
 | ADM-06a–g | passed | A new account has no grant; the bootstrap refuses when an access manager exists; grants and revocations take effect at once; the export holds the user's own grants only; a granter's purge keeps the grants it gave; the user ID and the access screen. |
-| ADM-07a–i | passed | CSV import of courses and group links: roles, per-record errors in order, nothing saved from a file with an error, preview and confirmation with a review version, re-import with no duplicate, an impact change or a revoked grant at confirmation refused. |
-| ADM-07j | blocked | The 1000-record and 1 MiB limits answered as expected; the two larger bodies got staging nginx's HTML 413, not the app's JSON. Rerun (4) and (5) now that `setup.sh` has run on the host (28 Nov, 13:53Z, `client_max_body_size 8m`). |
+| ADM-07a–i | passed | CSV import of courses and group links: roles, per-record errors in order, nothing saved from a file with an error, preview and confirmation with a review version, re-import with no duplicate, an impact change or a revoked grant at confirmation refused. Run again on `f3479ac` after #166 (29 Nov, [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md)): blank period cells are saved and read back as `null` (ADM-07d); ADM-07e and h passed with cases 0.16, whose F3 `changedFields` also name the three periods F3 sets to 0. |
+| ADM-07j | passed | On `f3479ac` (29 Nov, [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md)): 1,000 records **200**; 1,001 records and 1 MiB + 1 byte **413** `payload_too_large`; the 6.3 MiB body **413** JSON "The CSV is larger than 1 MiB of UTF-8 text" and the 7.2 MiB body **413** JSON "The request body is larger than 7 MiB". On 25 Nov the two larger bodies got staging nginx's HTML 413; `setup.sh` set `client_max_body_size 8m` on 28 Nov. |
 
 ### TC-B2-SHARE-01: export and sharing
 
@@ -194,14 +204,14 @@ Each item updates this report when it runs on the B2 candidate.
 | # | Item | Owner | Next |
 | --- | --- | --- | --- |
 | 1 | Carry the results to the B2 candidate | Dũng, Lâm | Done for staging `4b038fe` (28 November, [`results-2026-11-28-4b038fe.md`](evidence/b2/results-2026-11-28-4b038fe.md)): the 28 November cases whose screens or routes changed since `778d120` were rerun with the same results; RETEST-175 and NOTIF-01d(2) keep their `778d120` result (no change to the export; #229 only moved the same SQL, pinned by `account-state.spec.ts`). PERF-01a–f ran on `4b038fe` at 11:00Z once the connection was normal, with the same results ([`results-2026-11-28-perf.md`](evidence/b2/results-2026-11-28-perf.md)). When B2 is tagged, repeat for the `src/` changes after `4b038fe`. |
-| 2 | `ADM-07j` (4)–(5) | Dũng | `setup.sh` and `OPS-01a–c` are done (28 Nov, [`results-2026-11-28-ops.md`](evidence/b2/results-2026-11-28-ops.md)). Dũng reruns `ADM-07j` (4)–(5) against `client_max_body_size 8m`. B2 is tagged at `f3479ac` by deploy run 46151940618. |
+| 2 | `ADM-07j` (4)–(5) | Dũng | `setup.sh` and `OPS-01a–c` are done (28 Nov, [`results-2026-11-28-ops.md`](evidence/b2/results-2026-11-28-ops.md)). **Done:** ADM-07j passed on `f3479ac` (29 Nov, [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md)), and ADM-07a–i passed again there after #166. B2 is tagged at `f3479ac` by deploy run 46151940618. |
 | 3 | CSV import and `/admin/calendar` screen checks | Thắng | Done on staging `f3479ac` (28 November, [`results-2026-11-28-admin-screens.md`](evidence/b2/results-2026-11-28-admin-screens.md)), at 360 and 1280 px in Vietnamese and in English. Nothing past an edge and no sideways scroll, Tab reaches every control in order, and every error message is readable and in the page's language (the server's own text is English, marked `lang="en"`, deviation #154). **Two defects at 360 px, filed:** [#272](https://github.com/LLaammTTeerr/omnicourses/issues/272) (the event kind chip overlaps the term column in the calendar list) and [#273](https://github.com/LLaammTTeerr/omnicourses/issues/273) (Tab can reach a control hidden behind the fixed tab bar, on any signed-in page from 360 to 960 px; seen on `/admin/import`). Left: the calendar's list, edit and delete dialogs on real data (both calendars are empty on staging, so a synthetic list was drawn in the browser), and 3 of the 7 event kinds. Look-and-feel notes (section tabs on a phone, the CSV template, the footer while a page loads) are in [#270](https://github.com/LLaammTTeerr/omnicourses/issues/270). |
 | 4 | B1 regression on B2 (cases §12) | Dũng | Ran on `4b038fe` on 28 November ([`results-b1-regression-2026-11-28.md`](evidence/b2/results-b1-regression-2026-11-28.md)): as expected, with the cases updated for the dashboard rebuilt in #214 (B1 cases 0.12) and for #207's 503 (B0 cases 0.3); new defects #254 and #255; the light `.delta` chip of the dashboard added to #119. B1 PERF-01b–h ran at 10:16Z ([`results-2026-11-28-perf.md`](evidence/b2/results-2026-11-28-perf.md)): b, c, e and h passed; f failed (2 of 5 cold audit loads at or over 2 s, [#261](https://github.com/LLaammTTeerr/omnicourses/issues/261), rerun once #258 is on staging); d and g are **blocked by #255** (the warm series reloads during the session refresh and is signed out). On `7e56426` ([`results-2026-11-28-7e56426.md`](evidence/b2/results-2026-11-28-7e56426.md)), after #257 and #258, all of b–h passed, with each request's status code recorded (all 200) and at least 4 s between dashboard loads. Left: the phone checks (DEP-01e, GUIDE-01o second reader) and DEP-01f (waits for the tag). |
 | 5 | Retests of B1 defects (cases §13) | Dũng | For each of #101, #114, #115, #117 and #119 once its fix is merged. #119 still fails (A11Y-01e, f on `778d120` and `4b038fe`; on the B1 screens, the sign-up quote block and the light dashboard `.delta` chip). |
 | 6 | New defects of 28 November | Hoà, Triết; Dũng retests | [#247](https://github.com/LLaammTTeerr/omnicourses/issues/247) (PLAN-01b, keyboard lift announcement), [#248](https://github.com/LLaammTTeerr/omnicourses/issues/248) (PERF-01c–f, edit validation about 300 ms) and [#249](https://github.com/LLaammTTeerr/omnicourses/issues/249) (transcript buttons over the result counts). Retest after the fixes. |
 | 7 | Planner, transcript, sharing and notification screens in A11Y-01 | Dũng | Add them, and `/admin/calendar` and `/admin/import`, to §10's table of screens (A11Y-01a), then run A11Y-01 on them. The overflow, Tab and error checks of the last two already ran (item 3); the axe run is still to do. |
 | 8 | Case wording | Dũng | Update TRN-01a, b, f, SHARE-01l, PLAN-01a, b, d, f and PLAN-02a to the screens as built (each listed in [`results-2026-11-28.md`](evidence/b2/results-2026-11-28.md)). |
-| 9 | §3 Automated checks | Dũng | Record the green CI run and `src/rules/**` coverage on the tagged B2 commit. |
+| 9 | §3 Automated checks | Dũng | **Done:** CI run 46150225509 on `f3479ac` is green, `src/rules` at 98.68 % of statements (§3). |
 
 ## 7. Test data left on staging
 
