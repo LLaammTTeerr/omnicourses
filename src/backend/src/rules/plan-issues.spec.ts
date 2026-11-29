@@ -501,6 +501,8 @@ describe('checkPlan', () => {
         [graded('ZZA1', 4, 3, term(2025, 2)), ['ZZA1'], 4],
         [ungraded('ZZA1', 4, 'in_progress', term(2025, 2)), [], 8],
         [graded('ZZA1', 4, 8, term(2025, 3)), [], 8],
+        [graded('ZZA1', 4, 3, term(2025, 3)), ['ZZA1'], 4],
+        [ungraded('ZZA1', 4, 'in_progress', NOW), [], 8],
       ];
       for (const [row, notMet, credits] of attempts) {
         const report = past([at(term(2025, 2), course('ZZA1')), at(term(2026, 2), course('ZZB1'))], [row]);
