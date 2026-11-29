@@ -7022,7 +7022,7 @@
           "value": {
             "type": "string",
             "example": "ZZ 101",
-            "description": "The value that was refused, or the date the field holds (rules `courseCode`, `endsBeforeStart`, `startsOutsideAcademicYear`, `toBeforeFrom`)"
+            "description": "The value that was refused, or the date the field holds (rules `isCourseCode`, `endsBeforeStart`, `startsOutsideAcademicYear`, `toBeforeFrom`)"
           },
           "against": {
             "type": "string",

@@ -22,7 +22,7 @@ export class FieldErrorValuesDto {
   @ApiProperty({ required: false, type: 'array', items: { oneOf: [{ type: 'string' }, { type: 'number' }] }, example: ['compulsory', 'elective'], description: 'The values allowed (rule `isIn`)' })
   allowed?: (string | number)[];
 
-  @ApiProperty({ required: false, example: 'ZZ 101', description: 'The value that was refused, or the date the field holds (rules `courseCode`, `endsBeforeStart`, `startsOutsideAcademicYear`, `toBeforeFrom`)' })
+  @ApiProperty({ required: false, example: 'ZZ 101', description: 'The value that was refused, or the date the field holds (rules `isCourseCode`, `endsBeforeStart`, `startsOutsideAcademicYear`, `toBeforeFrom`)' })
   value?: string;
 
   @ApiProperty({ required: false, example: '2026-09-07', description: 'The date the value is compared with: `startsOn` for `endsBeforeStart`, `from` for `toBeforeFrom`' })
