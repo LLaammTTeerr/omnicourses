@@ -202,7 +202,23 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 ## Next
 
-**All 24 pull requests are merged** (#220 to #239, #243, #244, #252, #253), each approved by a teammate (Dũng) and merged by GitHub's auto-merge on 28 Nov 2026. CI, release and the production deploy of the last merge (7df67b1) are green. No stack branch is left on the remote and nothing is building.
+### Now (29 Nov 2026, 02:15 UTC)
+
+**Done.** Round 1: 24 pull requests merged on 28 Nov, then #166, #263 and #269. Round 2: #274 to #279 merged. The rest of round 2 and all of round 3 are built and open: #280 is ready with auto-merge on, and #281, #282, #283 and #285 to #293 are drafts stacked above it. CI is green on all thirteen. The full check at the top of the stack passes (unit-be=1314 unit-fe=1462 e2e=383 browser=68).
+
+**Running.** Nothing is building. A loop in the orchestrating session watches #280 in slices of at most 100 minutes (`runStack('<bottom stack number>', 100)`, helpers in `converge/tools/stack-loop.js`).
+
+**Next.**
+
+1. On each merge the loop merges `main` into the next branch, runs the full check, pushes, marks that pull request ready, asks the four reviewers, turns auto-merge on and carries the merge up the stack. Approvals are asked for through the Discord session.
+2. **Hold at #290 (stack 41).** The loop refuses to make #290 ready until Lâm answers the #154 question (thread "Questions for Lâm", asked 29 Nov 01:26 UTC). When #289 merges, the loop stops with "held". Then: record the merge of #289 by hand (`recordMerge('40', '41')`), read the thread for an answer from Lâm himself, and only on his yes set `HOLD_154 = false` and restack 41. If he chooses to take #154 out, stacks 41 and 44 leave the stack and stacks 42 and 43 are rebuilt on #289.
+3. Dũng's letters on the academic-rule questions R1 to R3. No rule-engine change without them.
+4. When the last pull request merges: run the full check on `main`, mark the threads done, post the last progress note. The local worktrees (`cv-stack`, `cv-build-*`), their branches (`cvb/*`) and databases (`omnicourse_cv_*`) are leftovers of this work; remove them only with Lâm's word.
+5. No new survey and no new batches (see "Round 3 has stopped building").
+
+### How round 1 ended (28 Nov 2026)
+
+All 24 pull requests of round 1 were merged (#220 to #239, #243, #244, #252, #253), each approved by a teammate (Dũng) and merged by GitHub's auto-merge on 28 Nov 2026. CI, release and the production deploy of the last merge (7df67b1) were green, and at that time no stack branch was left on the remote.
 
 Where the mission stands against `goal.txt`: an independent audit of every section of the goal (`converge/goal-audit.md`, 28 Nov) found the code converged, the contract preserved, and two things still actionable without a decision; both were done. The audit also judged an earlier "stopping conditions reached" line premature: at that time configuration, dependencies and deploy had not been surveyed. They have been since (`converge/survey/config-deploy-ci.md`); what an agent could do became stack 22 (#244). After the audit an outside review brought five more agent-doable points: three became stacks 23 and 24, one joined an item of #240, one was judged too small (see "An outside review").
 
