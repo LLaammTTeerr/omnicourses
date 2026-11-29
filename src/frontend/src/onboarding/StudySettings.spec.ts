@@ -71,7 +71,7 @@ describe('StudySettings (UC-01 A9)', () => {
 
   it('shows a refused goal under its field', async () => {
     const { w } = await render(onboarding(), {
-      'PUT /users/me/onboarding': status(400, { message: ['targetGraduationTerm must be from 2026–2027 term 1 (the current term) to 2034–2035 term 3'] }),
+      'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['targetGraduationTerm must be from 2026–2027 term 1 (the current term) to 2034–2035 term 3'] }),
     });
     await w.get('form').trigger('submit');
     await flushPromises();

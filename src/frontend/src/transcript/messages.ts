@@ -58,6 +58,7 @@ interface TranscriptMessages {
   pasteParsedCount: (rows: number) => string;
   pasteErrorCount: (errors: number) => string;
   pasteFixFirst: string;
+  pastePreviewLabel: string;
   pasteOverLimit: string;
   pasteLineError: (line: number, reason: string) => string;
   pasteReasons: Record<PasteReason, string>;
@@ -123,6 +124,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pasteParsedCount: (rows) => `${rows} dòng hợp lệ`,
     pasteErrorCount: (errors) => `${errors} dòng lỗi`,
     pasteFixFirst: 'Hãy sửa hoặc bỏ các dòng báo lỗi trước khi đưa vào bảng duyệt.',
+    pastePreviewLabel: 'Xem trước các dòng đã đọc',
     pasteOverLimit: 'Tổng số dòng vượt quá giới hạn tối đa 300 dòng của bảng điểm.',
     pasteLineError: (line, reason) => `Dòng ${line}: ${reason}`,
     pasteReasons: {
@@ -194,6 +196,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pasteParsedCount: (rows) => `${rows} parsed row${rows === 1 ? '' : 's'}`,
     pasteErrorCount: (errors) => `${errors} line error${errors === 1 ? '' : 's'}`,
     pasteFixFirst: 'Fix or remove the lines with errors before loading into the review table.',
+    pastePreviewLabel: 'Preview of the parsed rows',
     pasteOverLimit: 'The row count exceeds the 300-row transcript limit.',
     pasteLineError: (line, reason) => `Line ${line}: ${reason}`,
     pasteReasons: {

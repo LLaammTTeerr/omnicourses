@@ -11,7 +11,7 @@ import { useAdminAccess } from './access.js';
 import { AFFECTED_2024, AFFECTED_2025, CATALOG_MAINTAINER, catalogCourse, NO_GRANTS, SHARED_COURSE } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
 
-const NOT_FOUND = status(404, { statusCode: 404, message: 'No course has this code', error: 'Not Found' });
+const NOT_FOUND = status(404, { statusCode: 404, code: 'not_found', message: 'No course has this code' });
 const lost = () => {
   throw new TypeError('Failed to fetch');
 };

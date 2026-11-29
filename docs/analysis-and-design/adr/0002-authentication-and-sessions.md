@@ -32,6 +32,7 @@ F1 (Vision §5) needs sign-up and sign-in. The security NFR (Vision §6) require
   - **Every other route** still answers 401 to the previous token right after a refresh.
   - **Trade-off**: for 30 s after a rotation, someone holding the previous token can take over the session, and the last refresher wins: the other side's token stops working and it gets a 401. Before, the window was zero. The code has no refresh-token reuse detection (an old token simply gets 401), so nothing is lost there. Outside the window that behaviour is unchanged.
   - **Rejected**: refreshing only near expiry (the race stays for that refresh, and ADR 0002's "the client refreshes on start-up" goes); keeping the successor token in plain text to replay it (breaks "stored only as SHA-256"); a window on every route (widens the trade-off with no gain for the reload).
+- 2026-11-29: the hourly job of `account` (`AccountPurgeService`) also asks `AuthService.deleteDeadSessions` to delete every session row that can no longer sign anyone in: expired, older than the 30-day maximum lifetime, or revoked (no read path uses a revoked row, and the refresh grace refuses it). Before, a user's expired rows were removed only at their next sign-in, which stays as it is.
 
 ## Deferred
 

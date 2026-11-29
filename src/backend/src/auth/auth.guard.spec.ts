@@ -44,6 +44,11 @@ describe('AuthGuard', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('answers the code unauthorized with Nest\'s message', async () => {
+    const refused = await guard(false, null).canActivate(contextFor({ headers: {} })).catch((error: UnauthorizedException) => error.getResponse());
+    expect(refused).toEqual({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' });
+  });
+
   it('attaches the user and session for a valid token', async () => {
     const found = { user: { id: 'u1' }, session: { id: 's1' } };
     const request: AuthenticatedRequest = { headers: { authorization: 'Bearer good' } };

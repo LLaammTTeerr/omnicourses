@@ -23,6 +23,9 @@ const TEST_FILE_PATTERN = /\.(?:spec|browser\.spec|e2e-spec)\.ts$/;
 const TESTING_FOLDER_PATTERN = /(?:^|\/)testing\//;
 const CODED_EXCEPTION_PATTERN = /\bnew\s+\w*Exception\s*\(/g;
 const CODE_PROPERTY_PATTERN = /\bcode\s*:\s*['"`]/;
+const CLIENT_ERROR_EXCEPTION_PATTERN =
+  /\bnew\s+(?:BadRequest|Unauthorized|Forbidden|NotFound|MethodNotAllowed|NotAcceptable|RequestTimeout|Conflict|Gone|PreconditionFailed|PayloadTooLarge|UnsupportedMediaType|ImATeapot|MisdirectedRequest|UnprocessableEntity|Http)Exception\s*\(/g;
+const SERVER_ERROR_STATUS_PATTERN = /^\s*(?:5\d\d|HttpStatus\.(?:INTERNAL_SERVER_ERROR|NOT_IMPLEMENTED|BAD_GATEWAY|SERVICE_UNAVAILABLE|GATEWAY_TIMEOUT|HTTP_VERSION_NOT_SUPPORTED))\s*$/;
 const MODULE_SECTION_PATTERN = /^## 4\. [\s\S]*?(?=^## 5\. )/m;
 
 const KERNEL = 'kernel';
@@ -391,28 +394,35 @@ function entryLineLocator(rootDir) {
   };
 }
 
-function checkEdgeRatchet({ rule, rootDir, allowed, imports, edgeOf, addError }) {
+function newDependencyMessage(entry, edge) {
+  return `New dependency "${edge}": add the edge to ${LAYERS_FILE} on purpose, or move the code`;
+}
+
+function listedDependencyMessage(edge) {
+  return `Listed dependency "${edge}" no longer exists: remove it from ${LAYERS_FILE}`;
+}
+
+function checkEdgeRatchet({
+  rule,
+  rootDir,
+  allowed,
+  imports,
+  edgeOf,
+  addError,
+  newMessage = newDependencyMessage,
+  listedMessage = listedDependencyMessage,
+}) {
   const entryLine = entryLineLocator(rootDir);
   const seen = new Set();
   for (const entry of imports) {
     const edge = edgeOf(entry);
     seen.add(edge);
     if (allowed.includes(edge)) continue;
-    addError(
-      entry.file,
-      entry.line,
-      rule,
-      `New dependency "${edge}": add the edge to ${LAYERS_FILE} on purpose, or move the code`,
-    );
+    addError(entry.file, entry.line, rule, newMessage(entry, edge));
   }
   for (const edge of allowed) {
     if (seen.has(edge)) continue;
-    addError(
-      LAYERS_FILE,
-      entryLine(edge),
-      rule,
-      `Listed dependency "${edge}" no longer exists: remove it from ${LAYERS_FILE}`,
-    );
+    addError(LAYERS_FILE, entryLine(edge), rule, listedMessage(edge));
   }
 }
 
@@ -437,31 +447,21 @@ function layerViolation(entry) {
   return null;
 }
 
+function layerViolationMessage(entry) {
+  return `Imports ${entry.to} (${entry.toLayer}) from a ${entry.fromLayer} file: ${layerViolation(entry)}. Move the code, or change the layer lists in ${LAYERS_FILE} on purpose`;
+}
+
 function checkFrontendLayers(rootDir, imports, layers, addError) {
-  const entryLine = entryLineLocator(rootDir);
-  const seen = new Set();
-  for (const entry of imports) {
-    const reason = layerViolation(entry);
-    if (reason === null) continue;
-    const edge = `${entry.from}${EDGE_SEPARATOR}${entry.to}`;
-    seen.add(edge);
-    if (layers.frontendLayerExceptions.includes(edge)) continue;
-    addError(
-      entry.file,
-      entry.line,
-      'frontend-layers',
-      `Imports ${entry.to} (${entry.toLayer}) from a ${entry.fromLayer} file: ${reason}. Move the code, or change the layer lists in ${LAYERS_FILE} on purpose`,
-    );
-  }
-  for (const edge of layers.frontendLayerExceptions) {
-    if (seen.has(edge)) continue;
-    addError(
-      LAYERS_FILE,
-      entryLine(edge),
-      'frontend-layers',
-      `Listed exception "${edge}" no longer exists: remove it from ${LAYERS_FILE}`,
-    );
-  }
+  checkEdgeRatchet({
+    rule: 'frontend-layers',
+    rootDir,
+    allowed: layers.frontendLayerExceptions,
+    imports: imports.filter((entry) => layerViolation(entry) !== null),
+    edgeOf: (entry) => `${entry.from}${EDGE_SEPARATOR}${entry.to}`,
+    addError,
+    newMessage: layerViolationMessage,
+    listedMessage: (edge) => `Listed exception "${edge}" no longer exists: remove it from ${LAYERS_FILE}`,
+  });
 }
 
 function checkFrontendFeatureEdges(rootDir, imports, layers, addError) {
@@ -536,15 +536,48 @@ function argumentsEnd(source, open) {
   return source.length;
 }
 
+function lastArgument(source, open, close) {
+  let depth = 0;
+  let start = open + 1;
+  let i = start;
+  while (i < close) {
+    if (QUOTES.has(source[i])) {
+      i = stringEnd(source, i);
+      continue;
+    }
+    if ('([{'.includes(source[i])) depth++;
+    if (')]}'.includes(source[i])) depth--;
+    if (source[i] === ',' && depth === 0) start = i + 1;
+    i++;
+  }
+  return source.slice(start, close);
+}
+
+function isClientErrorException(code, match) {
+  const open = match.index + match[0].length - 1;
+  return !SERVER_ERROR_STATUS_PATTERN.test(lastArgument(code, open, argumentsEnd(code, open)));
+}
+
 function checkCodedErrorHomes(rootDir, backendFiles, layers, addError) {
   for (const fullPath of backendFiles) {
     const relPath = toPosix(path.relative(rootDir, fullPath));
     if (!isProductionFile(relPath) || layers.codedErrorHomes.some((home) => relPath.startsWith(home))) continue;
     const raw = fs.readFileSync(fullPath, 'utf8');
     const code = maskComments(raw);
+    const reported = new Set();
+    for (const match of code.matchAll(CLIENT_ERROR_EXCEPTION_PATTERN)) {
+      if (!isClientErrorException(code, match)) continue;
+      reported.add(match.index);
+      addError(
+        relPath,
+        lineAt(raw, match.index),
+        'coded-error-home',
+        `A client error (4xx) may be built only under ${layers.codedErrorHomes.join(' or ')}, so its body carries a code: use a helper from common/api-errors.ts, or change ${LAYERS_FILE} on purpose`,
+      );
+    }
     for (const match of code.matchAll(CODED_EXCEPTION_PATTERN)) {
       const open = match.index + match[0].length - 1;
-      if (!CODE_PROPERTY_PATTERN.test(code.slice(open, argumentsEnd(code, open)))) continue;
+      if (reported.has(match.index) || !CODE_PROPERTY_PATTERN.test(code.slice(open, argumentsEnd(code, open)))) continue;
       addError(
         relPath,
         lineAt(raw, match.index),
@@ -588,21 +621,6 @@ function checkModuleIndex(rootDir, addError) {
       `Module folder "${folder}/" is listed in ${FEATURES_FILE} but missing from the module table in section 4: add a row for it`,
     );
   }
-}
-
-export function observedLayerData(rootDir, layers) {
-  const backendFiles = walkFiles(path.join(rootDir, BACKEND_SRC), ['.ts']);
-  const frontendFiles = walkFiles(path.join(rootDir, FRONTEND_SRC), ['.ts', '.vue']);
-  const graph = frontendImports(rootDir, frontendFiles, layers);
-  const edges = (entries, edgeOf) => [...new Set(entries.map(edgeOf))].sort();
-  return {
-    backendEdges: edges(backendFolderImports(rootDir, backendFiles), (e) => `${e.from}${EDGE_SEPARATOR}${e.to}`),
-    frontendLayerExceptions: edges(graph.filter((e) => layerViolation(e) !== null), (e) => `${e.from}${EDGE_SEPARATOR}${e.to}`),
-    frontendFeatureEdges: edges(
-      graph.filter((e) => e.fromLayer === FEATURE && e.toLayer === FEATURE && featureFolder(e.from) !== featureFolder(e.to)),
-      (e) => `${featureFolder(e.from)}${EDGE_SEPARATOR}${featureFolder(e.to)}`,
-    ),
-  };
 }
 
 export function lintWorkspace(rootDir = ROOT, layers = defaultLayers) {

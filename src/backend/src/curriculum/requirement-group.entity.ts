@@ -85,6 +85,9 @@ export class RequirementGroupCourse {
   createdAt!: Date;
 }
 
+export const OVERFLOW_FROM_GROUP_KEY = 'requirement_group_overflows_from_group_id_fkey';
+export const OVERFLOW_TO_GROUP_KEY = 'requirement_group_overflows_to_group_id_fkey';
+
 @Entity({ name: 'requirement_group_overflows' })
 @Check('ck_requirement_group_overflows_not_self', `"from_group_id" <> "to_group_id"`)
 @Index('ix_requirement_group_overflows_to_group_id', ['toGroupId'])
@@ -96,11 +99,11 @@ export class RequirementGroupOverflow {
   toGroupId!: string;
 
   @ManyToOne(() => RequirementGroup, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'from_group_id', foreignKeyConstraintName: 'requirement_group_overflows_from_group_id_fkey' })
+  @JoinColumn({ name: 'from_group_id', foreignKeyConstraintName: OVERFLOW_FROM_GROUP_KEY })
   fromGroup!: RequirementGroup;
 
   @ManyToOne(() => RequirementGroup, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'to_group_id', foreignKeyConstraintName: 'requirement_group_overflows_to_group_id_fkey' })
+  @JoinColumn({ name: 'to_group_id', foreignKeyConstraintName: OVERFLOW_TO_GROUP_KEY })
   toGroup!: RequirementGroup;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

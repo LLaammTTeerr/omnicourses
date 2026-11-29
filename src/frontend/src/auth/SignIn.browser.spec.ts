@@ -15,7 +15,8 @@ import { AUTH_MESSAGES } from './messages.js';
 
 const EMAIL = 'zz-student@example.com';
 const PASSWORD = 'zz-password-1';
-const UNAUTHORIZED = status(401, { statusCode: 401, message: 'Unauthorized' });
+const UNAUTHORIZED = status(401, { statusCode: 401, code: 'unauthorized', message: 'Unauthorized' });
+const INVALID_CREDENTIALS = status(401, { statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' });
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -73,7 +74,7 @@ describe('signing in (UC-01)', () => {
   });
 
   it('says a wrong password is wrong on a 401, without saying which field, and stays signed out', async () => {
-    const router = await open('/sign-in', { 'POST /auth/sign-in': UNAUTHORIZED });
+    const router = await open('/sign-in', { 'POST /auth/sign-in': INVALID_CREDENTIALS });
     await signIn(EMAIL, 'zz-wrong-password');
 
     const alert = page.getByRole('alert');

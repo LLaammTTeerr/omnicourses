@@ -767,7 +767,7 @@ describe('CSV import limits (e2e)', () => {
     const stranger = await f.account();
     const revoked = await f.account('catalog_maintainer');
     await f.db.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1', [revoked.userId]);
-    const unparsed = { statusCode: 413, message: 'request entity too large' };
+    const unparsed = { statusCode: 413, code: 'payload_too_large', message: 'request entity too large' };
     const large = { csv: 'a'.repeat(150 * 1024) };
     const http = () => request(f.app.getHttpServer());
     for (const route of routes()) {

@@ -401,7 +401,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
 
   it('shows the server’s reason when it refuses a board (400)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { message: ['courseCode is not in the catalog'] }) } });
+    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });
     await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toContain('(courseCode is not in the catalog)');
@@ -891,6 +891,21 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(row(w, '2026-2').get('[data-test="drop-reason"]').text()).toBe('ZZ102 cần học xong ZZ101 ở một học kỳ trước.');
       await zz102.trigger('keydown', { key: 'Escape' });
       expect(w.find('[data-test="drop-reason"]').exists()).toBe(false);
+    });
+
+    it('says the term a lifted tile would move to together with that row’s drop reason (#247)', async () => {
+      const { w } = await render({ previews: () => report({ issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: t2, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] })] }) });
+      const zz102 = tile(w, 'ZZ102');
+      const announcer = () => w.get('[data-test="announcer"]').text();
+      const toTerm2 = 'ZZ102 sẽ chuyển tới HK2 2026–2027. ZZ102 cần học xong ZZ101 ở một học kỳ trước.';
+      await zz102.trigger('keydown', { key: ' ' });
+      await zz102.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+      expect(announcer()).toBe(toTerm2);
+      await zz102.trigger('keydown', { key: 'ArrowUp' });
+      expect(announcer()).toBe('ZZ102 sẽ chuyển tới HK1 2026–2027.');
+      await zz102.trigger('keydown', { key: 'ArrowDown' });
+      expect(announcer()).toBe(toTerm2);
     });
 
     it('calls an unknown "not checked", names a new violation in another term, and draws the load the drop would make', async () => {

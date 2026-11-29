@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DegreeAudit } from './api.js';
+import type { DegreeAudit, GraduationConditionKind } from './api.js';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -158,7 +158,7 @@ describe('AuditView (F3, ADR 0013)', () => {
         courses: [course('ZZ301', { status: 'counted_in_other_group', result: 'graded', grade: 7, countedInGroupId: GROUP_A })],
       }),
     ];
-    const met = [{ id: `group:${GROUP_A}`, description: 'Requirement group "Kiến thức Computer Science (A): tự chọn"', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b', status: 'met' as const }];
+    const met = [{ id: `group:${GROUP_A}`, kind: 'requirement_group' as const, subjectId: GROUP_A, description: 'Requirement group "Kiến thức Computer Science (A): tự chọn"', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b', status: 'met' as const }];
     const { w } = await render(degreeAudit({ groups, graduation: { ...base.graduation, unmet: [], met } }));
     expect(section(w, GROUP_A).get('[data-test="group-state"]').text()).toBe('✓ Đã đạt');
     expect(section(w, GROUP_A).text()).toContain('4 TC dư tính cho Tự chọn Computer Science (C)');
@@ -181,7 +181,7 @@ describe('AuditView (F3, ADR 0013)', () => {
 
   it('falls back on the API’s own words for a condition it does not know', async () => {
     const base = degreeAudit();
-    const notChecked = [{ id: 'zz_new_condition', description: 'A synthetic new condition', citation: 'QĐ 1175/QĐ-KHTN Điều 99', status: 'not_checked' as const }];
+    const notChecked = [{ id: 'zz_new_condition', kind: 'zz_new_condition' as GraduationConditionKind, subjectId: null, description: 'A synthetic new condition', citation: 'QĐ 1175/QĐ-KHTN Điều 99', status: 'not_checked' as const }];
     const { w } = await render(degreeAudit({ graduation: { ...base.graduation, notChecked } }));
     expect(w.get('[data-test="conditions-not-checked"]').text()).toContain('A synthetic new condition QĐ 1175/QĐ-KHTN Điều 99');
   });

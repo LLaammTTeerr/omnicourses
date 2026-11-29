@@ -18,7 +18,7 @@ const course = (courseCode: string) => ({ kind: 'course', courseCode, requiremen
 const slot = (requirementGroupId: string, credits: number) => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const NOT_SHARED = { statusCode: 404, message: 'This plan is not shared', error: 'Not Found' };
+const NOT_SHARED = { statusCode: 404, code: 'not_found', message: 'This plan is not shared' };
 const KEYS = {
   plan: ['curriculum', 'issueCodesNotShown', 'issues', 'name', 'ownerName', 'terms', 'updatedAt'],
   curriculum: ['code', 'cohortYear', 'nameEn', 'nameVi', 'program'],

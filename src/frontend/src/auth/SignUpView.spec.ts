@@ -114,7 +114,7 @@ describe('SignUpView (F1, issue #13)', () => {
   });
 
   it('says when the email already has an account, with a way to sign in that keeps the redirect (409)', async () => {
-    mockApi({ 'POST /auth/sign-up': status(409, { message: 'Email already registered' }) });
+    mockApi({ 'POST /auth/sign-up': status(409, { statusCode: 409, code: 'email_taken', message: 'An account with this email already exists' }) });
     const { w } = await render('/sign-up?redirect=/settings');
     await fill(w);
     await submit(w);

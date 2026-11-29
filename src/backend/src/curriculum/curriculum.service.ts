@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { byText } from '../common/collections.js';
 import { isCourseCode } from '../common/course-code.js';
 import { Course } from './course.entity.js';
+import { courseNotFound, curriculumNotFound } from './curriculum-errors.js';
 import type { CourseRules } from './curriculum-rules.js';
 import { cohortCurriculum, CurriculumRulesReader } from './curriculum-rules.reader.js';
 import { Curriculum } from './curriculum.entity.js';
@@ -52,7 +53,7 @@ export class CurriculumService {
 
   async getCurriculum(programCode: string, cohortYear: number): Promise<CurriculumDto> {
     const curriculum = await this.findCurriculum(programCode, cohortYear);
-    if (!curriculum) throw new NotFoundException('No curriculum for this program and cohort');
+    if (!curriculum) throw curriculumNotFound();
     return curriculum;
   }
 
@@ -79,7 +80,7 @@ export class CurriculumService {
 
   async getCourse(code: string): Promise<CourseDetailDto> {
     const course = await this.findCourse(code);
-    if (!course) throw new NotFoundException('No course has this code');
+    if (!course) throw courseNotFound();
     return course;
   }
 

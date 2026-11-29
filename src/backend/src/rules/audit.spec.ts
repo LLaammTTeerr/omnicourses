@@ -25,6 +25,15 @@ describe('degree audit', () => {
       expect(audit.graduation.status).toBe('done');
       expect(audit.graduation.unmet).toEqual([]);
       expect(audit.graduation.met.map((c) => c.id)).toEqual(['group:a-bb', 'group:a-tc', 'group:b', 'group:non', 'group:tn', 'combined:bc', 'total_credits']);
+      expect(audit.graduation.met.map((c) => [c.kind, c.subjectId])).toEqual([
+        ['requirement_group', 'a-bb'],
+        ['requirement_group', 'a-tc'],
+        ['requirement_group', 'b'],
+        ['requirement_group', 'non'],
+        ['requirement_group', 'tn'],
+        ['combined_minimum', 'bc'],
+        ['total_credits', null],
+      ]);
     });
 
     it('counts credits: Thể dục is accumulated but outside the total (Điều 11.4, the curriculum)', () => {
