@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { User } from '../users/user.entity.js';
 import { TranscriptDto } from './transcript.dto.js';
 import { TranscriptService } from './transcript.service.js';
-import { ApiErrorDto } from '../common/api-errors.js';
 
 @ApiTags('users')
 @Authenticated()

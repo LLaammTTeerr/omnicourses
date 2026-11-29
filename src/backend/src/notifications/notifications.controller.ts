@@ -1,11 +1,11 @@
 import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { UuidOr404Pipe } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { NotificationDto, NotificationListDto, NotificationNotFoundDto, NotificationsQueryDto, UnreadCountDto } from './notifications.dto.js';
 import { notificationNotFound, NotificationsService } from './notifications.service.js';
-import { ApiErrorDto } from '../common/api-errors.js';
 
 const notificationIdPipe = new UuidOr404Pipe(notificationNotFound);
 
