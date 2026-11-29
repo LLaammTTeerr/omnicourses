@@ -58,7 +58,14 @@
             }
           },
           "400": {
-            "description": "A malformed query value, or `to` before `from` (`validation_failed`)."
+            "description": "A malformed query value, or `to` before `from` (`validation_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -3548,7 +3555,14 @@
             }
           },
           "400": {
-            "description": "A malformed query value."
+            "description": "A malformed query value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -4919,7 +4933,14 @@
             }
           },
           "400": {
-            "description": "Only one of asOfYear and asOfNumber, or a value out of range"
+            "description": "Only one of asOfYear and asOfNumber, or a value out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -5048,7 +5069,14 @@
             }
           },
           "400": {
-            "description": "An answer is invalid or missing; nothing is saved"
+            "description": "An answer is invalid or missing; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
@@ -5131,7 +5159,14 @@
             }
           },
           "400": {
-            "description": "A row is invalid or incomplete; nothing is saved"
+            "description": "A row is invalid or incomplete; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
