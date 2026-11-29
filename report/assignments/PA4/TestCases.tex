@@ -1,0 +1,536 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Test Cases}
+\hypersetup{pdftitle={OmniCourse -- System Test Cases (PA4)}}
+
+\begin{document}
+
+\makecover{System Test Cases}{1.0}{29 November 2026}{ESE-PA4-TC-1.0}{Project Assignment 4 (PA4)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+29/11/2026 & 1.0 & Functional test cases for all 19 use cases of the use-case specification, built from the B0, B1 and B2 case files and their reports; new cases added where a use case had fewer than five. & OmniCourse Team\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{How to read this document}
+These are the functional (black-box) system test cases for every use case in the Use-Case Specification
+(\texttt{report/assignments/PA2/uc-specs.tex}), UC-01 to UC-19. The test plan is the companion document \emph{System Test Plan}.
+
+\begin{itemize}
+  \item \textbf{Existing cases keep their IDs.} \texttt{TC-B0-*}, \texttt{TC-B1-*} and \texttt{TC-B2-*} come from the B0, B1 and B2 case files
+        in \texttt{docs/test/} (\texttt{test-cases-b*.md}), where the full steps, data and
+        expected values are written. Here each case has one line of steps and one line of expected result.
+  \item \textbf{New cases} (\texttt{TC-PA4-UCxx-n}) were added only where a use case had fewer than five cases. They
+        come from that use case's basic and alternative flows, cited in brackets, and none has been run.
+  \item \textbf{Each case appears under one use case only}, so the counts add up. A case that touches several use
+        cases sits under the one whose flow it follows most closely.
+  \item \textbf{Not in this document:} the cross-cutting checks that follow no single use case. These are deployment
+        and database (DB-01, DEP-01), APCS data (DATA-01), the AI gateway (AI-01), coverage (COV-01), performance
+        (PERF-01), accessibility (A11Y-01) and operations (OPS-01). The test plan lists them, and the B0--B2 reports
+        give their results. So the totals here differ from the reports' 57, 156 and 122.
+\end{itemize}
+
+\paragraph{Result column.} Every result is copied from the test reports. None was added for this document.
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{4.2cm}Y@{}}
+\hcell{Result} & \hcell{Meaning and source}\\\hdrline
+\endhead
+Passed (B2) & Run on staging during B2 (21--29 November 2026), on the commit staging served that day. These are the
+results of \texttt{report-b2.md} for the build tagged \texttt{B2} (\texttt{f3479ac}).\\
+Passed (B2 reg.) & A B0 or B1 case run again in the B1 regression on B2: staging \texttt{4b038fe}, 28 November, with
+the database checks on a local build of the same commit (\texttt{evidence/b2/results-b1-regression-2026-11-28.md}).\\
+Failed / Blocked (\#n) & Failed or blocked in the latest run, with the GitHub issue that tracks it.\\
+Failed on tag; passed on retest & TC-B2-PLAN-01b failed on the tagged build (\#247) and passed on retest on v0.8.1
+(\texttt{27803eb}, 29 November). It is counted as passed below. On the tag alone, B2 reads 112 passed, 7 failed.\\
+N/A & Not applicable: the Project Lead decided on 28 November that there is no credit-total check.\\
+Not run: feature not merged & The feature is not in any build, so the case cannot run (test plan, item pass/fail criteria).\\
+Not run (new case) & Written for this document from the use case. The feature is built, but the case has not been run yet.\\
+\end{xltabular}}
+
+\section{Summary}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.3cm}Yp{1.0cm}p{1.15cm}p{1.0cm}p{1.2cm}p{0.8cm}p{1.15cm}@{}}
+\hcell{UC} & \hcell{Use case} & \hcell{Cases} & \hcell{Passed} & \hcell{Failed} & \hcell{Blocked} & \hcell{N/A} & \hcell{Not run}\\\hdrline
+\endhead
+UC-01 & Sign up and onboard & 33 & 32 & 1 & 0 & 0 & 0\\
+UC-02 & Import transcript & 15 & 15 & 0 & 0 & 0 & 0\\
+UC-03 & View degree audit & 6 & 6 & 0 & 0 & 0 & 0\\
+UC-04 & Explore curriculum & 7 & 1 & 0 & 1 & 0 & 5\\
+UC-05 & Build and edit a plan & 22 & 21 & 1 & 0 & 0 & 0\\
+UC-06 & Simulate a what-if scenario & 6 & 1 & 0 & 0 & 0 & 5\\
+UC-07 & Generate a plan & 6 & 0 & 0 & 0 & 0 & 6\\
+UC-08 & Ask the advisor chat & 6 & 0 & 0 & 0 & 0 & 6\\
+UC-09 & Share or export a plan & 6 & 6 & 0 & 0 & 0 & 0\\
+UC-10 & Follow a school-task guide & 15 & 8 & 0 & 7 & 0 & 0\\
+UC-11 & Maintain curriculum & 20 & 18 & 0 & 0 & 2 & 0\\
+UC-12 & Receive notifications & 10 & 10 & 0 & 0 & 0 & 0\\
+UC-13 & Sign in & 20 & 19 & 0 & 0 & 0 & 1\\
+UC-14 & Manage account and privacy & 19 & 19 & 0 & 0 & 0 & 0\\
+UC-15 & View grades and what each course still needs & 5 & 0 & 0 & 0 & 0 & 5\\
+UC-16 & View a shared plan & 6 & 6 & 0 & 0 & 0 & 0\\
+UC-17 & Maintain the course catalog & 23 & 23 & 0 & 0 & 0 & 0\\
+UC-18 & Manage administration access & 13 & 13 & 0 & 0 & 0 & 0\\
+UC-19 & Evaluate academic rules & 7 & 7 & 0 & 0 & 0 & 0\\
+\textbf{Total} & & \textbf{245} & \textbf{205} & \textbf{2} & \textbf{8} & \textbf{2} & \textbf{28}\\
+\end{xltabular}}
+
+Every use case has at least five cases. Of the 28 not run, 23 belong to features that are not merged: UC-06, UC-07,
+UC-08, UC-15 and UC-04's graph. The other five are SESS-01l, which is not run by hand by design, and four new UC-04
+cases. The two failures are B1 defects still open: \#115, onboarding when the program is not listed, and \#101, the
+planner's Taken strip. The blocked cases wait for portal-checked guides (\#114) and for offering-term data.
+
+\newpage
+\newgeometry{a4paper,left=1.7cm,right=1.7cm,top=2.8cm,bottom=2.5cm}
+\setlength{\headwidth}{\textwidth}
+\section{Test cases by use case}
+\needspace{6\baselineskip}
+\subsection*{UC-01 Sign up and onboard}
+\addcontentsline{toc}{subsection}{UC-01 Sign up and onboard}
+{\small\color{ocGray}F1. Built: sign-up in B0, onboarding in B1. Google sign-up (A4) is not built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B0-AUTH-01a & Sign up with valid data: new synthetic email, password, name, consent ticked. & 201; signed in; session about 7 days; no password hash in the body. & Passed (B2 reg.)\\
+TC-B0-AUTH-01b & Sign up with capitals and spaces in the email; sign in in lower case. & Email stored in lower case; sign-in 200. & Passed (B2 reg.)\\
+TC-B0-AUTH-01c & Sign up with consent not given. & 400; no account is created. & Passed (B2 reg.)\\
+TC-B0-AUTH-01d & Sign up with a 9-character password. & 400; no account. & Passed (B2 reg.)\\
+TC-B0-AUTH-01e & Sign up with exactly 10 characters. & 201. & Passed (B2 reg.)\\
+TC-B0-AUTH-01f & Password of 129, then 128 characters. & 400, then 201. & Passed (B2 reg.)\\
+TC-B0-AUTH-01g & Display name empty, then only spaces. & 400 both times; no account. & Passed (B2 reg.)\\
+TC-B0-AUTH-01h & Display name of 101, then 100 characters. & 400, then 201. & Passed (B2 reg.)\\
+TC-B0-AUTH-01i & Sign up with the email \texttt{not-an-email}. & 400, the email is invalid. & Passed (B2 reg.)\\
+TC-B0-AUTH-01j & Email already registered (A1): sign up again, other letter case. & 409; no second account. & Passed (B2 reg.)\\
+TC-B0-AUTH-01p & Too many attempts (A3): 11 sign-ups in one minute. & Requests 1--10 answered; the 11th gets 429. & Passed (B2 reg.)\\
+TC-B0-UI-01b & Sign up on the screen with valid data. & Signed in; the display name is shown. & Passed (B2 reg.)\\
+TC-B0-UI-01c & Invalid input on the screen (A2): empty form, then a 9-character password. & Each field says in words what is wrong; nothing is sent. & Passed (B2 reg.)\\
+TC-B0-UI-01d & Valid form with consent unticked. & Message at the consent box; no account. & Passed (B2 reg.)\\
+TC-B0-UI-01e & Registered email on the screen (A1). & Says the email is registered, with a link to Sign in. & Passed (B2 reg.)\\
+TC-B0-UI-01m & Sign up and sign in by keyboard only. & Every control reachable in order, with visible focus. & Passed (B2 reg.)\\
+TC-B0-UI-01n & Switch Vietnamese/English on both forms and trigger errors. & Labels, buttons and errors all change language. & Passed (B2 reg.)\\
+TC-B0-UI-01o & Both forms at 360, 768, 1280 and 1920\,px. & No sideways scroll; every control usable. & Passed (B2 reg.)\\
+TC-B1-USER-01a & Onboarding after sign-up (step 6). & Starts at the program question; never asks for a portal password or student ID. & Passed (B2 reg.)\\
+TC-B1-USER-01b & Open the program and cohort lists. & Only the supported programs and cohorts; no free text. & Passed (B2 reg.)\\
+TC-B1-USER-01c & Choose APCS 2024, leave goals empty, Finish; reload; sign in on a second browser. & Dashboard opens in both; goals stay unset. & Passed (B2 reg.)\\
+TC-B1-USER-01d & Set target term, credits per term and internship term; reload. & All three come back unchanged. & Passed (B2 reg.)\\
+TC-B1-USER-01e & Set credits per term to 23, then 9. & Stored as typed; no credit cap applied at onboarding. & Passed (B2 reg.)\\
+TC-B1-USER-01f & Credits per term \texttt{-1}, \texttt{2.5}, \texttt{abc}; then clear. & Each refused with a message; cleared value is unset. & Passed (B2 reg.)\\
+TC-B1-USER-01g & Credits per term 0, then 40. & 0 refused; 40 saved. & Passed (B2 reg.)\\
+TC-B1-USER-01h & Internship term ``None planned'', reload, then clear. & Kept apart from unset; cleared is unset. & Passed (B2 reg.)\\
+TC-B1-USER-01k & Program not offered yet (A6). & Says only listed programs are supported; guides open; dashboard asks to finish. & \textbf{Failed (\#115)}\\
+TC-B1-USER-01l & Onboarding interrupted (A7): close the tab before the goal question, sign in. & Resumes at the goal question; program and cohort kept. & Passed (B2 reg.)\\
+TC-B1-USER-01m & Onboarding API without a token and with another student's token. & 401; only the caller's own answers change. & Passed (B2 reg.)\\
+TC-B1-USER-01n & Read the stored hash; search a dump and the log for the password. & Hash starts \texttt{\$argon2id\$}; password found nowhere. & Passed (B2 reg.)\\
+TC-B1-USER-01o & Inspect auth, profile, onboarding and export responses. & No password or hash key in any body. & Passed (B2 reg.)\\
+TC-B1-USER-01p & Open the privacy notice beside the consent box, in both languages. & Opens signed out; states what is stored and how long. & Passed (B2 reg.)\\
+TC-B1-USER-01q & Check the consent time after sign-up. & Recorded within a minute of the sign-up. & Passed (B2 reg.)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-02 Import transcript}
+\addcontentsline{toc}{subsection}{UC-02 Import transcript}
+{\small\color{ocGray}F2, B2. Built as paste or type with review; the PDF upload of the specification was replaced by a pasted table (ADR 0007 amendment, 15 Nov), so the cases follow the built flow.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-TRN-01a & Typed entry from an empty transcript: add a row, fill it, save. & One save request; the API holds exactly the rows saved. & Passed (B2)\\
+TC-B2-TRN-01b & An incomplete row (A2). & The row says what to fix; Save stays disabled. & Passed (B2)\\
+TC-B2-TRN-01c & Correct, remove and add rows, then save. & One save; the new rows replace the old ones. & Passed (B2)\\
+TC-B2-TRN-01d & Leave the page with unsaved rows. & Browser asks first; Cancel keeps the rows. & Passed (B2)\\
+TC-B2-TRN-01e & Save while the request is blocked. & Error shown; rows kept; saved transcript unchanged. & Passed (B2)\\
+TC-B2-TRN-01f & Paste a grades table with tabs, \texttt{|} or \texttt{;}. & Same 3 rows every time; bad lines listed by number; nothing saved. & Passed (B2)\\
+TC-B2-TRN-01g & Cancel in the paste dialog, then Cancel changes. & Saved rows come back; nothing is sent. & Passed (B2)\\
+TC-B2-TRN-02a & Save one transcript, then another. & Only the second set is kept. & Passed (B2)\\
+TC-B2-TRN-02b & Two saves sent at the same moment, 10 times. & Always exactly one set, never mixed. & Passed (B2)\\
+TC-B2-TRN-02c & Save two attempts of the same course. & Both rows kept, oldest first. & Passed (B2)\\
+TC-B2-TRN-02d & Save a course not in the catalog. & Kept; the audit lists it as unmatched. & Passed (B2)\\
+TC-B2-TRN-02e & Save, then view audit and planner without a reload. & Both show the new rows only. & Passed (B2)\\
+TC-B2-TRN-02f & Export, delete and purge the account. & Export equals saved rows; no row left after purge; other student unchanged. & Passed (B2)\\
+TC-B2-TRN-02g & Save a row with 31 credits. & 400; nothing of the request saved. & Passed (B2)\\
+TC-B2-TRN-02h & Save one row of each result type. & Each result kept as sent; grade empty where not graded. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-03 View degree audit}
+\addcontentsline{toc}{subsection}{UC-03 View degree audit}
+{\small\color{ocGray}F3, B1. Built; the estimated graduation term is not built yet.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B1-ACAD-01a & Audit with no transcript. & 0 of 163 credits, no average, not yet graduated. & Passed (B2 reg.)\\
+TC-B1-ACAD-01b & Audit after two graded courses. & 8 credits; average 7.5. & Passed (B2 reg.)\\
+TC-B1-ACAD-01c & Audit of the 45-row APCS 2024 completion fixture. & Graduation done; 164 credits toward 163; nothing unmet. & Passed (B2 reg.)\\
+TC-B1-ACAD-02d & Save, then save again; read the audit each time. & The audit follows the latest save. & Passed (B2 reg.)\\
+TC-B1-ACAD-02e & Two students save different transcripts. & Neither audit shows the other's data. & Passed (B2 reg.)\\
+TC-B1-ACAD-02f & Audit with a course outside the curriculum (A3). & Listed as unmatched with a warning; not counted in a group. & Passed (B2 reg.)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-04 Explore curriculum}
+\addcontentsline{toc}{subsection}{UC-04 Explore curriculum}
+{\small\color{ocGray}F4, B1. Built without the prerequisite graph (A1).\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B1-ACAD-01g & Open the explorer for APCS 2024; search \texttt{cau truc du lieu}; open CS163. & 8 groups; search with or without diacritics finds CS163; drawer shows its details. & Passed (B2 reg.)\\
+TC-B1-ACAD-01h & A course whose prerequisite is not passed. & Padlock, locked, missing prerequisite listed. & \textbf{Blocked: no offering-term data}\\
+TC-PA4-UC04-1 & Student with passed and in-progress courses opens Curriculum (steps 1--3). & Each group lists in progress, available, locked, passed, in that order. & Not run (new case)\\
+TC-PA4-UC04-2 & Search for text no course matches (A2). & Says nothing matches; the filter stays and can be cleared. & Not run (new case)\\
+TC-PA4-UC04-3 & Open CS469 (step 7). & Drawer lists CS470 among the courses it unlocks, with a link to place it in a plan. & Not run (new case)\\
+TC-PA4-UC04-4 & Open a course with no offering terms recorded (A3). & Says the terms are not known yet; no guess. & Not run (new case)\\
+TC-PA4-UC04-5 & Switch to Graph and click a node (A1). & Its whole prerequisite chain is highlighted. & Not run: feature not merged\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-05 Build and edit a plan}
+\addcontentsline{toc}{subsection}{UC-05 Build and edit a plan}
+{\small\color{ocGray}F5. Basic plans in B1, editing and live checks in B2. Built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B1-PLAN-01a & Create two plans and list them. & 201 each; the list holds both and no other student's plan. & Passed (B2 reg.)\\
+TC-B1-PLAN-01b & Place courses by term, then replace the terms. & Saved terms read back; an empty term is refused (400). & Passed (B2 reg.)\\
+TC-B1-PLAN-01c & Edit a plan in one browser, reload another. & The second shows the saved placements. & Passed (B2 reg.)\\
+TC-B1-PLAN-01d & Another student calls the 8 plan routes with this plan's id. & 404, as for an unknown id; plan unchanged. & Passed (B2 reg.)\\
+TC-B1-PLAN-01e & Save while plan requests are blocked. & ``Could not be saved'' message; Saved never shown. & Passed (B2 reg.)\\
+TC-B1-PLAN-01g & Pick up a course to drag it. & One batched drop check; no save before the drop. & Passed (B2 reg.)\\
+TC-B1-PLAN-01h & Read the status strip in both languages. & Violations, not-checked count and graduation status. & Passed (B2 reg.)\\
+TC-B1-PLAN-01i & Create and delete plans from the tabs. & One tab per plan; the last plan cannot be deleted. & Passed (B2 reg.)\\
+TC-B1-PLAN-01j & Lock a plan and try to edit it. & No edit request is sent while locked. & Passed (B2 reg.)\\
+TC-B1-PLAN-01k & Make three changes, then undo each. & Each undo restores the board and saves it. & Passed (B2 reg.)\\
+TC-B1-PLAN-01m & Save after 120 saves in a minute. & 429 retried; then ``not saved'' and the board goes back. & Passed (B2 reg.)\\
+TC-B1-PLAN-01n & Read the Taken strip with the completion fixture. & Span, credit figure and tags describe the same terms. & \textbf{Failed (\#101)}\\
+TC-B2-PLAN-01a & Drag a course with the mouse. & One batched check while dragging; saved only on drop. & Passed (B2)\\
+TC-B2-PLAN-01b & Keyboard placement and lift; switch plans. & Arrow keys announce the target term; plans stay separate. & Failed on tag (\#247); passed on retest, v0.8.1\\
+TC-B2-PLAN-01d & Delay the answer to an earlier edit. & A late answer never replaces the current result. & Passed (B2)\\
+TC-B2-PLAN-01e & Add terms up to 30, then try 31. & Add disabled at 30; 31 terms refused (400). & Passed (B2)\\
+TC-B2-PLAN-01f & Leave while saving; expired session; lost answer. & Leaving blocked; a 401 never shows Saved; plan re-read. & Passed (B2)\\
+TC-B2-PLAN-02a & Session revoked elsewhere, then edit. & Never shows Saved; says the change was not saved. & Passed (B2)\\
+TC-B2-PLAN-02b & Save blocked, then answered 500. & ``Not saved''; board back to the saved plan. & Passed (B2)\\
+TC-B2-PLAN-02c & A save that never answers. & ``Saving\ldots{}'' until the timeout, then the plan is re-read. & Passed (B2)\\
+TC-B2-PLAN-02d & Another student's plan id on every route. & 404, the same as an unknown id. & Passed (B2)\\
+TC-B2-PLAN-02e & Crafted invalid boards. & 400; nothing changed. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-06 Simulate a what-if scenario}
+\addcontentsline{toc}{subsection}{UC-06 Simulate a what-if scenario}
+{\small\color{ocGray}F7. Formally rescoped out of B3 on 27 Nov 2026; only the plan copy (\emph{What-if} button) exists.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B1-PLAN-01l & Press What-if on a plan and add a course to the copy. & The copy opens in its own tab; the original is unchanged. & Passed (B2 reg.)\\
+TC-PA4-UC06-1 & What if, Fail a course, pick a course of the current term (steps 1--5). & Copy beside the original: moved courses, new violations, graduation term before and after. & Not run: feature not merged\\
+TC-PA4-UC06-2 & Change specialization (A1). & Shows courses that no longer count and those now needed. & Not run: feature not merged\\
+TC-PA4-UC06-3 & Add a summer term (A2). & Summer cap and offerings checked; earlier graduation shown. & Not run: feature not merged\\
+TC-PA4-UC06-4 & Discard the scenario (A5). & Copy deleted; nothing saved. & Not run: feature not merged\\
+TC-PA4-UC06-5 & Scenario needing missing data (A6). & Says what is missing; invents nothing. & Not run: feature not merged\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-07 Generate a plan}
+\addcontentsline{toc}{subsection}{UC-07 Generate a plan}
+{\small\color{ocGray}F6. Formally rescoped out of B3 on 27 Nov 2026; no screen or route. The AI gateway itself is covered by TC-B1-AI-01 and is not counted here.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-PA4-UC07-1 & Type a goal in the goal box, press Fill the form (steps 3--5). & Fields filled and highlighted; waits for review. & Not run: feature not merged\\
+TC-PA4-UC07-2 & Edit the form directly and press Plan (A1, steps 6--8). & Plan to the target term, a reason per course, graduation term; no model call. & Not run: feature not merged\\
+TC-PA4-UC07-3 & Gateway answers \texttt{ai\_unavailable} (A2). & Goal box marked unavailable; form unchanged; manual path works. & Not run: feature not merged\\
+TC-PA4-UC07-4 & Daily AI limit reached (A3). & Says when it works again; manual form works. & Not run: feature not merged\\
+TC-PA4-UC07-5 & Target term that cannot be met (A5). & Earliest reachable plan and the rules that block the target. & Not run: feature not merged\\
+TC-PA4-UC07-6 & Leave without saving (A8). & No plan is stored. & Not run: feature not merged\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-08 Ask the advisor chat}
+\addcontentsline{toc}{subsection}{UC-08 Ask the advisor chat}
+{\small\color{ocGray}F8, planned for B3; not merged (pull request \#77 open).\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-PA4-UC08-1 & First use: agree, ask a prerequisite question (steps 1--8). & Consent time stored; answer streamed with clause links and the rule-engine result. & Not run: feature not merged\\
+TC-PA4-UC08-2 & Press Not now, then ask about own record (A1). & General answers only; record never sent; offers consent. & Not run: feature not merged\\
+TC-PA4-UC08-3 & Gateway answers \texttt{ai\_unavailable} (A2). & Unavailable message; question kept; links to guides and explorer. & Not run: feature not merged\\
+TC-PA4-UC08-4 & Provider fails mid-answer (A3). & Text kept, marked Incomplete; Ask again offered. & Not run: feature not merged\\
+TC-PA4-UC08-5 & Press Stop while answering (A5). & Marked Stopped; the call still counts. & Not run: feature not merged\\
+TC-PA4-UC08-6 & Ask the chat to change a plan (A9). & Nothing changes; explains and links the planner. & Not run: feature not merged\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-09 Share or export a plan}
+\addcontentsline{toc}{subsection}{UC-09 Share or export a plan}
+{\small\color{ocGray}F9, B2. Built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-SHARE-01a & Create a share link and read it back. & One live link per plan; unguessable token. & Passed (B2)\\
+TC-B2-SHARE-01c & Turn Show my name and transcript checks on and off. & The reader sees each only when chosen. & Passed (B2)\\
+TC-B2-SHARE-01g & Stop sharing, then share again (A2, A4). & Old link dead at once; the new link works. & Passed (B2)\\
+TC-B2-SHARE-01i & Delete the account, then restore it (A5). & Owner's links dead at once; another student's link still opens. & Passed (B2)\\
+TC-B2-SHARE-01j & Export the account. & Share row exported without its token. & Passed (B2)\\
+TC-B2-SHARE-01l & Share dialog, signed-out page, Print/PDF, Stop sharing (screen). & Choices off by default with a warning; read-only page; A4 PDF readable; stopped link ``not shared''. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-10 Follow a school-task guide}
+\addcontentsline{toc}{subsection}{UC-10 Follow a school-task guide}
+{\small\color{ocGray}F11. Reading built in B1. G01 and G07 are published; G02 and G06 wait for their portal check (\#114).\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B1-GUIDE-01a & Check the content files of G01, G02, G06, G07. & Every field filled; published; Last checked recorded. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01b & Open Guides signed out. & Guides under their groups, each with portal and link. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01c & Search in both languages, with and without diacritics. & Exactly the expected guides. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01d & Search \texttt{xyzzy}, then clear (A2). & No-match message with task groups; list back. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01e & Open a guide signed out and signed in (step 5). & Every part of step 5 shown. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01f & Inspect and press the portal links (A1). & Plain link to the recorded address, new tab. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01g & Open a guide address directly; open an unknown one. & Guide opens signed out; unknown shows not found. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01h & Switch language on the list and a guide. & Text changes; date in that language's format. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01i & Guide in one language only (A8). & Shown with a note, not blank. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01j & Guides checked 6 months and 6 months plus a day ago. & Only the older one warns. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01k & Draft and withdrawn guides. & Not listed; same not-found page. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01l & Inspect guide requests signed out. & No token sent; no personal field returned. & \textbf{Blocked (\#114): G02, G06 drafts}\\
+TC-B1-GUIDE-01m & Look for password fields and portal forms. & None; no request to a portal. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01n & Call every route without a token. & Guide routes are public GETs; other routes 401. & Passed (B2 reg.)\\
+TC-B1-GUIDE-01o & 121 guide-list requests in a minute. & 121st gets 429; 200 after a minute. & Passed (B2 reg., one reader)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-11 Maintain curriculum}
+\addcontentsline{toc}{subsection}{UC-11 Maintain curriculum}
+{\small\color{ocGray}F12, B2. Built. No credit-total check (ADR 0011 amendment, 28 Nov).\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-ADM-02c & Program administrator writes in the own program. & 200; the change shows in the curriculum. & Passed (B2)\\
+TC-B2-ADM-02d & Same administrator writes to another program. & 403 or 404; nothing changed or leaked. & Passed (B2)\\
+TC-B2-ADM-02j & Grant revoked while a form is open (screen). & Save refused (403); form kept with a note. & Passed (B2)\\
+TC-B2-ADM-02k & Create, edit, link and delete a group in the own program. & Each write succeeds. & Passed (B2)\\
+TC-B2-ADM-02l & Group writes in another program. & 403 or 404; nothing changed. & Passed (B2)\\
+TC-B2-ADM-03a & Record a student's plan, transcript and audit in the first cohort. & Baseline kept for ADM-03e. & Passed (B2)\\
+TC-B2-ADM-03b & Add a second cohort. & 201; code trimmed and upper-cased. & Passed (B2)\\
+TC-B2-ADM-03c & Duplicate cohort or code; refused fields. & 409 or 400; nothing saved. & Passed (B2)\\
+TC-B2-ADM-03d & Groups and links in the second cohort. & Saved; the first cohort's groups untouched. & Passed (B2)\\
+TC-B2-ADM-03e & Re-read the first cohort's plan and audit. & Equal to the baseline. & Passed (B2)\\
+TC-B2-ADM-03f & Unlink and delete the test groups. & 204 each; cohort stays. & Passed (B2)\\
+TC-B2-ADM-03g & Set and clear credit totals; set the training type. & Whole numbers $\geq 0$ saved; negative or decimal 400; type fixed after creation. & Passed (B2)\\
+TC-B2-ADM-04a & Remove one group link. & 204; course stays in the catalog and other groups. & Passed (B2)\\
+TC-B2-ADM-04b & Remove the last link while a rule names the course. & 409, referenced item. & Passed (B2)\\
+TC-B2-ADM-04d & Delete a group a saved plan uses. & 409; group stays. & Passed (B2)\\
+TC-B2-ADM-04g & Removal that breaks a group's credit total. & No total check (Project Lead, 28 Nov). & N/A\\
+TC-B2-ADM-07f & Import a group-link CSV with bad rows. & Per-record errors; nothing saved. & Passed (B2)\\
+TC-B2-ADM-07g & Import valid group links, then the same file again. & Saved once; no duplicate on re-import. & Passed (B2)\\
+TC-B2-ADM-07i & Grant revoked between preview and confirmation. & 403; nothing saved. & Passed (B2)\\
+TC-B2-ADM-07k & Group-link file that breaks a group total. & No total check (Project Lead, 28 Nov). & N/A\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-12 Receive notifications}
+\addcontentsline{toc}{subsection}{UC-12 Receive notifications}
+{\small\color{ocGray}F10, B2. Built, in-app inbox only (no email).\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-NOTIF-01a & Inbox routes: list, unread count, signed out, bad ids. & 200; 401 signed out; 400 or 404 for bad ids. & Passed (B2)\\
+TC-B2-NOTIF-01b & Administrator enters a registration window 7 days ahead. & One ``registration soon'' at once. & Passed (B2)\\
+TC-B2-NOTIF-01c & Dates that start today. & One ``registration open'', one ``term start''; none for other kinds. & Passed (B2)\\
+TC-B2-NOTIF-01d & A date entered late. & No notice for a passed day; opening-day notice at 00:00 Vietnam time. & Passed (B2)\\
+TC-B2-NOTIF-01e & A student who joins later; another program's dates. & Gets current notices; other program's dates reach nobody. & Passed (B2)\\
+TC-B2-NOTIF-01f & Move, re-kind and delete a date. & No repeat; sent notices kept. & Passed (B2)\\
+TC-B2-NOTIF-01g & First import, unchanged, changed and failed transcript saves. & Only a saved change gives one warning. & Passed (B2)\\
+TC-B2-NOTIF-01h & Mark read, page, and use another student's id (A3). & Read state and paging correct; 404 for another's id. & Passed (B2)\\
+TC-B2-NOTIF-01i & Timer run; account waiting for deletion. & Nothing until the account is restored. & Passed (B2)\\
+TC-B2-NOTIF-01j & Inbox screen and bell badge, both languages, 360 and 1280\,px. & Badge equals unread count; mark read lowers it. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-13 Sign in}
+\addcontentsline{toc}{subsection}{UC-13 Sign in}
+{\small\color{ocGray}F1, B0. Built; Google sign-in (A2) is not built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B0-AUTH-01k & Sign in with correct details. & 200 with a new token. & Passed (B2 reg.)\\
+TC-B0-AUTH-01l & Sign in with the email in capitals. & 200. & Passed (B2 reg.)\\
+TC-B0-AUTH-01m & Sign in with a wrong password. & 401 ``Invalid email or password''. & Passed (B2 reg.)\\
+TC-B0-AUTH-01n & Sign in with an email never registered. & Same 401 body as a wrong password. & Passed (B2 reg.)\\
+TC-B0-AUTH-01o & 11 sign-ins in one minute, then wait. & 11th gets 429; 200 after a minute. & Passed (B2 reg.)\\
+TC-B0-SESS-01a & Call a private route without a token. & 401. & Passed (B2 reg.)\\
+TC-B0-SESS-01b & Call it with a made-up token. & 401. & Passed (B2 reg.)\\
+TC-B0-SESS-01c & Call it with a valid token. & 200 with the own profile; no hash. & Passed (B2 reg.)\\
+TC-B0-SESS-01e & Refresh, then use the old and the new token. & Old 401 at once; new 200. & Passed (B2 reg.)\\
+TC-B0-SESS-01k & Call health without a token. & 200. & Passed (B2 reg.)\\
+TC-B0-SESS-01l & Use an expired token. & 401 (unit test; sessions last 7 days). & Not run (by design)\\
+TC-B0-UI-01a & Open the home page and private pages signed out. & Public home page; private pages go to sign-in. & Passed (B2 reg.)\\
+TC-B0-UI-01f & Wrong password on the screen. & Message in words; form stays usable. & Passed (B2 reg.)\\
+TC-B0-UI-01g & 11 wrong sign-ins on the screen. & Says to wait, not ``wrong password''. & Passed (B2 reg.)\\
+TC-B0-UI-01h & Reload while signed in. & Still signed in; one refresh, 200. & Passed (B2 reg.)\\
+TC-B0-UI-01i & Inspect browser storage. & No token in Local Storage. & Passed (B2 reg.)\\
+TC-B0-UI-01j & Reload after the session was ended. & Sign-in screen, no loop. & Passed (B2 reg.)\\
+TC-B0-UI-01l & Close the tab, open a new one. & Signed out. & Passed (B2 reg.)\\
+TC-B0-UI-01p & Sign in while the API cannot be reached. & ``Cannot connect'' message, not ``wrong password''. & Passed (B2 reg.)\\
+TC-B0-UI-01q & Run the automated browser sign-in tests. & They pass. & Passed (B2 reg.)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-14 Manage account and privacy}
+\addcontentsline{toc}{subsection}{UC-14 Manage account and privacy}
+{\small\color{ocGray}F1, B1. Built; AI consent withdrawal (A3) waits for F8.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B0-SESS-01d & Sign in twice; list sessions. & Both listed; exactly one current. & Passed (B2 reg.)\\
+TC-B0-SESS-01f & Revoke another own session (steps 5--6). & 204; that token gets 401. & Passed (B2 reg.)\\
+TC-B0-SESS-01g & Revoke another student's session. & 404; that student stays signed in. & Passed (B2 reg.)\\
+TC-B0-SESS-01h & Revoke the same session twice. & 404. & Passed (B2 reg.)\\
+TC-B0-SESS-01i & Revoke with a malformed id. & 400. & Passed (B2 reg.)\\
+TC-B0-SESS-01j & Sign out (A1). & 204; token 401; other users unaffected. & Passed (B2 reg.)\\
+TC-B0-UI-01k & Press Sign out, then Back (A1). & Home page; no token stored; old token 401. & Passed (B2 reg.)\\
+TC-B1-USER-01i & Change cohort 2024 to 2025 in Settings (A2). & Audit and explorer use the 2025 curriculum. & Passed (B2 reg.)\\
+TC-B1-USER-01j & Change cohort while a plan exists (A2). & The plan keeps its 2024 curriculum. & Passed (B2 reg.)\\
+TC-B1-USER-01r & Export the account (A4). & 200 file with every table the student owns. & Passed (B2 reg.)\\
+TC-B1-USER-01s & Search the export for credentials. & No credential-named key. & Passed (B2 reg.)\\
+TC-B1-USER-01t & Search the export for another student. & Not found. & Passed (B2 reg.)\\
+TC-B1-USER-01u & Export my data on the screen. & Same tables and counts as the API. & Passed (B2 reg.)\\
+TC-B1-USER-01v & Delete with a wrong password. & 403; account unchanged. & Passed (B2 reg.)\\
+TC-B1-USER-01w & Delete the account (A5), signed in on two browsers. & 202; purge in 30 days; both browsers signed out. & Passed (B2 reg.)\\
+TC-B1-USER-01x & Sign in before the deadline. & Account restored; data as before. & Passed (B2 reg.)\\
+TC-B1-USER-01y & Sign in after the deadline, before the purge. & 401, same body as a wrong password. & Passed (B2 reg.)\\
+TC-B1-USER-01z & Restart the backend after the deadline. & Purge removes every row of the account only. & Passed (B2 reg.)\\
+TC-B1-PLAN-01f & Export after creating a plan. & Plan and placement exported with the user id. & Passed (B2 reg.)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-15 View grades and what each course still needs}
+\addcontentsline{toc}{subsection}{UC-15 View grades and what each course still needs}
+{\small\color{ocGray}F3 extension. Deferred beyond B3 on 27 Nov 2026: no grades screen and no part scores are stored.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-PA4-UC15-1 & Open Grades (steps 1--3). & GPA, credits passed, best term, chart; terms listed. & Not run: feature not merged\\
+TC-PA4-UC15-2 & Course in progress with graded parts (step 4). & Minimum still needed to pass and for excellent. & Not run: feature not merged\\
+TC-PA4-UC15-3 & Filter by one requirement group (A1). & Only its courses; empty terms hidden. & Not run: feature not merged\\
+TC-PA4-UC15-4 & Search text nothing matches (A2). & Says nothing matches. & Not run: feature not merged\\
+TC-PA4-UC15-5 & Parts already secure a pass, or cannot reach it (A4). & ``Already sure to pass'' or ``Cannot pass this sitting''. & Not run: feature not merged\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-16 View a shared plan}
+\addcontentsline{toc}{subsection}{UC-16 View a shared plan}
+{\small\color{ocGray}F9, B2. Built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-SHARE-01b & Read a live link signed out. & Only allowed fields; no id, email, grade or transcript; \texttt{noindex}. & Passed (B2)\\
+TC-B2-SHARE-01d & Owner renames and edits the plan. & Reader sees the current plan. & Passed (B2)\\
+TC-B2-SHARE-01e & Owner saves a transcript, checks off. & Reader's answer unchanged. & Passed (B2)\\
+TC-B2-SHARE-01f & Reader sends POST, PUT, PATCH, DELETE. & 404; plan unchanged. & Passed (B2)\\
+TC-B2-SHARE-01h & Open the link of a deleted plan (A1). & Same ``not shared'' 404 page. & Passed (B2)\\
+TC-B2-SHARE-01k & Guess 121 links in a minute. & 404, then 429. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-17 Maintain the course catalog}
+\addcontentsline{toc}{subsection}{UC-17 Maintain the course catalog}
+{\small\color{ocGray}F12, B2. Built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-ADM-01a & Catalog maintainer edits a shared course (steps 3--6). & 409 lists 11 curricula; after confirmation saved for all. & Passed (B2)\\
+TC-B2-ADM-01b & Program administrator edits the catalog (A5). & 403, catalog permission needed. & Passed (B2)\\
+TC-B2-ADM-01c & Cohort-specific value in a catalog edit (A3). & 400. & Passed (B2)\\
+TC-B2-ADM-01d & Impact review on the catalog screen. & Review lists the curricula; saved after confirmation. & Passed (B2)\\
+TC-B2-ADM-01e & Program-only administrator opens the catalog screen. & No catalog tab; refused. & Passed (B2)\\
+TC-B2-ADM-02e & Catalog-only role. & No program rights; creates and edits courses. & Passed (B2)\\
+TC-B2-ADM-04c & Delete a linked course (A4). & 409 with the list of links. & Passed (B2)\\
+TC-B2-ADM-04e & Delete an unreferenced course with each role. & Only the catalog maintainer may; others 403. & Passed (B2)\\
+TC-B2-ADM-04f & Change a linked course's code. & 400 before any impact review. & Passed (B2)\\
+TC-B2-ADM-05a & Create a course with bad codes or numbers (A1). & 400 each; nothing created. & Passed (B2)\\
+TC-B2-ADM-05b & Links change during the impact review (A2). & 409 again with the new impact. & Passed (B2)\\
+TC-B2-ADM-05c & Delete a course a transcript or plan names. & 409; course stays. & Passed (B2)\\
+TC-B2-ADM-05d & Edit a course; check transcripts and plans. & Saved; transcripts and plans unchanged. & Passed (B2)\\
+TC-B2-ADM-05e & Field errors, duplicate and Cancel on the screen. & Errors shown; Cancel discards. & Passed (B2)\\
+TC-B2-ADM-05f & Lost answer on the screen. & Re-reads; never reports success it did not see. & Passed (B2)\\
+TC-B2-ADM-05g & Links change during the review, on the screen (A2). & New review required before saving. & Passed (B2)\\
+TC-B2-ADM-07a & CSV import signed out and with each role. & 401 or 403 except the right role. & Passed (B2)\\
+TC-B2-ADM-07b & Catalog CSV with a bad row. & Errors per row; nothing saved. & Passed (B2)\\
+TC-B2-ADM-07c & Files with a wrong header or no readable row. & 400 with the record number. & Passed (B2)\\
+TC-B2-ADM-07d & Preview, then confirm with the review version. & Saved only on confirmation, in one transaction. & Passed (B2)\\
+TC-B2-ADM-07e & Import the same file again. & No-op; no duplicates. & Passed (B2)\\
+TC-B2-ADM-07h & Impact changes before the confirmation. & 409; review again. & Passed (B2)\\
+TC-B2-ADM-07j & 1,000 and 1,001 records; bodies over 1 and 7\,MiB. & 200; then JSON 413 \texttt{payload\_too\_large}. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-18 Manage administration access}
+\addcontentsline{toc}{subsection}{UC-18 Manage administration access}
+{\small\color{ocGray}F12, B2. Built.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B2-ADM-02a & Administration writes signed out. & 401; nothing changed. & Passed (B2)\\
+TC-B2-ADM-02b & Administration writes by a student with no grant. & 403; empty program list. & Passed (B2)\\
+TC-B2-ADM-02f & Access manager grants and revokes (steps 3--4). & 200 both ways; the access manager itself has no editing right. & Passed (B2)\\
+TC-B2-ADM-02g & Write with a token after revocation (A1). & 403 at once. & Passed (B2)\\
+TC-B2-ADM-02h & Revoke the last access manager (A4). & 409. & Passed (B2)\\
+TC-B2-ADM-02i & Each role opens Administration (screen). & Sees only its own sections. & Passed (B2)\\
+TC-B2-ADM-06a & New sign-up and onboarding. & No grant. & Passed (B2)\\
+TC-B2-ADM-06b & Run the bootstrap when an access manager exists. & Refused, exit code 1. & Passed (B2)\\
+TC-B2-ADM-06c & Give, use and remove each role. & Takes effect at once both ways. & Passed (B2)\\
+TC-B2-ADM-06d & Export of an access manager. & Own grants only; no credentials. & Passed (B2)\\
+TC-B2-ADM-06e & Purge the account that gave grants. & The grants it gave stay. & Passed (B2)\\
+TC-B2-ADM-06f & Purge an account that holds grants. & Its grants are removed with it. & Passed (B2)\\
+TC-B2-ADM-06g & User ID with Copy; grant by user ID (screen). & Copied without a request; grant listed. & Passed (B2)\\
+\end{xltabular}}
+
+\needspace{6\baselineskip}
+\subsection*{UC-19 Evaluate academic rules}
+\addcontentsline{toc}{subsection}{UC-19 Evaluate academic rules}
+{\small\color{ocGray}Rule engine, included by UC-03, 04, 05. Audit rules in B1, plan checks in B2.\par}\vspace{0.2em}
+{\footnotesize\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.55cm}YY>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Result}\\\hdrline
+\endhead
+TC-B1-ACAD-01d & Read an empty elective group and graduation. & Group unmet; graduation lists it with its clause. & Passed (B2 reg.)\\
+TC-B1-ACAD-01e & Main-term loads of 9, 10, 22 and 23 credits. & 9 and 23 flagged with the clause; 10 and 22 clean. & Passed (B2 reg.)\\
+TC-B1-ACAD-01f & Term 3 loads of 12, 13 and 22 credits. & Main-term caps 10--22; no summer limit. & Passed (B2 reg.)\\
+TC-B1-ACAD-02a & Grades 5.0 and 4.9, pass, fail, exempt, in progress. & 5.0 passes, 4.9 fails; credits by result. & Passed (B2 reg.)\\
+TC-B1-ACAD-02b & A failed attempt and a retake; then a third attempt. & Course counted once; the latest attempt counts. & Passed (B2 reg.)\\
+TC-B1-ACAD-02c & 15 courses filling groups (A) and (C). & Surplus elective credits flow to (C); credits counted once. & Passed (B2 reg.)\\
+TC-B2-PLAN-01c & CS470 before CS469; course in a term with offerings set; elective slot. & Violations shown with the rule; cleared when moved back. & Passed (B2)\\
+\end{xltabular}}
+
+\end{document}

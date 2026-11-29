@@ -1,0 +1,242 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Test Plan}
+\hypersetup{pdftitle={OmniCourse -- System Test Plan (PA4)}}
+
+\begin{document}
+
+\makecover{System Test Plan}{1.0}{29 November 2026}{ESE-PA4-TP-1.0}{Project Assignment 4 (PA4)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+\section*{Revision history}
+\vspace{-0.3em}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.3cm}Y>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+29/11/2026 & 1.0 & System test plan for PA4 in the standard template. Built from Test Plan v2.0 (\texttt{docs/test/test-plan.md}), with the build status of \texttt{report-b2.md}. & OmniCourse Team\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+\ocompact
+
+\section{Introduction}
+This plan sets out how OmniCourse is tested at system level: what is tested, how, by whom, on which environment, and when
+a build passes. It follows the standard test-plan template. It condenses Test Plan v2.0 (\texttt{docs/test/test-plan.md},
+1 November 2026, owner Nguyễn Hữu Quốc Thắng), which holds every parent check and its source. It also reports where each
+build stands on 29 November 2026, taken from the test reports.
+
+\paragraph{Objectives.}
+\begin{itemize}
+  \item Show that each use case's basic and alternative flows work on the deployed system (functional, black-box).
+  \item Check the Vision's non-functional requirements (NFRs): speed, usability and accessibility, security and privacy,
+        backups.
+  \item Confirm that only the deterministic rule engine decides academic results, and that no model is called (AGENTS.md
+        hard rule 1).
+  \item Give the Project Lead the evidence to accept or refuse each build.
+\end{itemize}
+
+\paragraph{References.} Vision v2 and Use-Case Specification (PA2); Software Development Plan; Test Plan v2.0; the
+B0, B1 and B2 case files and reports in \texttt{docs/test/}, with raw results in \texttt{docs/test/evidence/}; the ADRs;
+and the companion document \emph{System Test Cases} (PA4).
+
+\section{Test items}
+The item under test is the OmniCourse web application: the Vue single-page app, the NestJS REST API with its OpenAPI 3.2.0
+contract, the PostgreSQL 18.6 schema and migrations, and the deploy scripts (nightly backup, restore, health rollback).
+Each build is a commit on \texttt{main}.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.4cm}Y@{}}
+\hcell{Build} & \hcell{Date} & \hcell{Commit} & \hcell{Content added}\\\hdrline
+\endhead
+B0 & 1 Nov 2026 & \texttt{20a0e60} & Email and password accounts, sessions, migrations, API contract.\\
+B1 & 15 Nov 2026 & tag \texttt{1decf4a} (tested \texttt{7f66b7a}, documents only after it) & Degree audit, curriculum explorer, onboarding, account export and deletion, basic plans, first guides.\\
+B2 & 29 Nov 2026 (tagged 28 Nov) & tag \texttt{f3479ac} & Planner editing with live checks, transcript paste or typing, plan sharing and PDF, calendar and notification inbox, curriculum administration with CSV import, nightly backups.\\
+v0.8.1 & 29 Nov 2026 & \texttt{27803eb} & Fixes of \#247, \#249, \#296 and \#297 after the B2 tag. Retests only.\\
+B3 & 13 Dec 2026 & planned & F8 advisor chat, remaining guides, full NFR and regression pass.\\
+\end{xltabular}}
+
+\section{Features to be tested}
+Each build reruns the earlier cases that still apply (regression). The companion document gives at least five
+functional cases per use case.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}Y@{}}
+\hcell{Feature} & \hcell{Use cases} & \hcell{First build} & \hcell{State on 29 Nov}\\\hdrline
+\endhead
+F1 Account and onboarding & UC-01, UC-13, UC-14 & B0, B1 & Tested\\
+F2 Transcript import & UC-02 & B2 & Tested\\
+F3 Degree audit & UC-03, UC-19 & B1 & Tested\\
+F4 Curriculum explorer & UC-04, UC-19 & B1 & Tested in part (no graph)\\
+F5 Roadmap planner & UC-05, UC-19 & B1 basic, B2 editing & Tested\\
+F9 Plan sharing and PDF & UC-09, UC-16 & B2 & Tested\\
+F10 Calendar and notifications & UC-12 & B2 & Tested\\
+F11 Quicklinks and guides & UC-10 & B1 & G01, G07 tested; G02, G06 blocked (\#114)\\
+F12 Curriculum administration & UC-11, UC-17, UC-18 & B2 & Tested\\
+\end{xltabular}}
+
+\textbf{NFRs tested:} audit and dashboard load in under 2\,s, and a planner edit is checked in under 300\,ms. Keyboard
+use, Vietnamese and English, widths of 360 to 1920\,px and WCAG 2.1 AA contrast. Isolation between students and between
+programs, export without credentials, purge and the public-route allow-list. Nightly backups, restore and health
+rollback. At least 80\,\% statement coverage of the rule engine.
+
+\section{Features not to be tested}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{5.2cm}Y@{}}
+\hcell{Feature} & \hcell{Why}\\\hdrline
+\endhead
+F6 plan generator and goal box (UC-07); F7 what-if simulator (UC-06) & Formally rescoped out of B3 on 27 November 2026 (\texttt{design-differences.md}). There is no screen or route. Their cases are marked \emph{not run: feature not merged}. Only the plan copy behind the What-if button is tested.\\
+UC-15 grades and what each course still needs & Deferred beyond B3. There is no grades screen, and part scores are not stored.\\
+F8 advisor chat (UC-08) & Not merged yet (\#77). It moves to Sprint 5 and B3; until then A11Y-01i (streamed updates) stays blocked. The AI gateway is tested with a fake model (AI-01); CI never calls the provider.\\
+Google sign-in, optional two-factor sign-in, sign-up with a verified student email, the prerequisite graph, change history & Not built (README feature table; Test Plan v2.0, section 8).\\
+Transcript file upload; PDF curriculum import & Replaced by a pasted table (ADR 0007 amendment) and by CSV import (ADR 0003).\\
+Credit-total checks in F12 & Not built, by decision (ADR 0011 amendment, 28 November). ADM-04g and ADM-07k are not applicable.\\
+Offering-term checks with real data & No offering terms are recorded yet, so the planner shows ``not recorded yet'' and ACAD-01h stays blocked.\\
+99\,\% monthly availability & This needs a month of monitoring; planned for B3. The goal-box timing (under 30\,s) goes with F6.\\
+\end{xltabular}}
+
+\section{Approach}
+\begin{itemize}
+  \item \textbf{Functional system testing (black box).} Cases come from each use case's basic and alternative flows,
+        which a case cites in brackets. They also use boundary values (password 9, 10, 128 and 129 characters; credit
+        loads of 9, 10, 22 and 23), equivalence classes (signed out, student, program administrator, catalog maintainer,
+        access manager) and error guessing (a lost answer, a 401 during a save, two saves at once). Cases run on staging,
+        through the screens and through the API. API cases use Node \texttt{fetch} scripts that send the same requests as
+        the Swagger page and print OK or MISMATCH for each expected result. Claude Code ran the scripts and drove the
+        browser under the tester's control.
+  \item \textbf{Case IDs} follow \texttt{TC-<build>-<area>-<nn><letter>}, for example \texttt{TC-B2-TRN-01a}, and never
+        change. Each case gives steps, data, the expected result and its parent check in Test Plan v2.0. A parent and its
+        children are never counted twice.
+  \item \textbf{Regression.} Every build reruns the earlier cases that apply. The B1 regression on B2 ran on 28 and
+        29 November, and a fixed defect is retested on the build that carries the fix.
+  \item \textbf{Automated tests in CI}, on every push: typecheck, unit tests with coverage, API end-to-end tests on
+        PostgreSQL 18.6, Chromium browser tests, build and the OpenAPI drift test. On the B2 tag: 1,234 backend unit tests,
+        372 end-to-end tests, 1,407 frontend unit tests and 68 browser tests, all passed. Rule-engine statement coverage
+        was 98.68\,\%.
+  \item \textbf{Performance.} A throttled profile of 10\,Mbps down, 2\,Mbps up and 50\,ms latency. Five cold runs,
+        then 30 warm runs after five warm-ups. Every measured run must be under the limit.
+  \item \textbf{Usability and accessibility.} Keyboard-only journeys, both languages, the widths of
+        Section~\ref{sec:env}, axe-core and measured contrast ratios.
+  \item \textbf{Data.} Only synthetic accounts (\texttt{b2-*@example.com}) and synthetic transcripts are used, plus the
+        45-course APCS 2024 completion fixture. No real student data, and no model calls.
+  \item \textbf{Defects} are filed as GitHub issues with synthetic input, expected and actual results, the build and the
+        parent ID. The owner fixes each one with a regression test, and the tester retests it.
+\end{itemize}
+
+\section{Item pass/fail criteria}
+\begin{itemize}
+  \item A case \textbf{passes} when every expected outcome is seen. A parent check passes when every case that applies
+        passes; a not-applicable case is not required. \emph{Blocked} and \emph{not run} never count as passed. A case
+        for a feature missing from the build is \emph{not run: feature not merged}.
+  \item An NFR timing passes only if every measured run is under its limit. A later good run does not erase a failure.
+  \item A \textbf{build is accepted} when four things hold. CI is green on the exact commit. The required cases pass,
+        including carried-over and NFR cases, and the rule engine keeps at least 80\,\% statement coverage. No open
+        defect exposes another user's data, loses data, gives a wrong academic result or blocks a required task. And the
+        Project Lead has approved each exception, which stays visible in the report.
+\end{itemize}
+
+\section{Suspension criteria and resumption requirements}
+Affected tests stop when the environment is unreliable, migrations fail, fixtures are damaged or a required decision is
+missing. Evidence is kept, an owner is named, and independent tests go on. Testing resumes once the cause is fixed, the
+fixtures and environment are restored and the basic checks pass; the affected cases and their regressions then run again
+on the new commit. In B2 this happened in three ways:
+\begin{itemize}
+  \item Scripts were refused with 429 for signing in too fast. They were paced and run again.
+  \item Staging moved to a new commit during a run. The cases whose screens or routes changed were run again.
+  \item The connection was too slow. PERF-01 waited until the connection was normal again.
+\end{itemize}
+
+\section{Test deliverables}
+\begin{itemize}
+  \item Test Plan v2.0 and this plan; \emph{System Test Cases} (PA4); case files B0 (57 cases), B1 (99, plus the B0
+        cases run again) and B2 (122).
+  \item Test reports B0, B1 and B2 with a results file per run (\texttt{docs/test/evidence/}), including scripts,
+        outputs and screenshots.
+  \item GitHub issues for every defect, each with its retest; CI runs for each tagged commit; the build acceptance
+        decision written in each report.
+\end{itemize}
+
+\section{Testing tasks}
+\begin{enumerate}
+  \item Prepare the build: confirm scope, staging deploy, fixtures and synthetic accounts.
+  \item Write detailed cases from the parent checks and the use-case flows.
+  \item Run the cases and the regression on staging; record a results file per run.
+  \item File defects; fix them with a regression test; retest on the build that carries the fix.
+  \item Collect CI results for the exact commit; write the build report; take the acceptance decision.
+\end{enumerate}
+Section~\ref{sec:staff} names who does each task.
+
+\section{Environmental needs}\label{sec:env}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{3.4cm}Y@{}}
+\hcell{Need} & \hcell{Used}\\\hdrline
+\endhead
+Servers & Staging \texttt{https://stag-omnicourses.lamter.cc}, deployed from the \texttt{staging} branch; all B2 system tests ran there. Production \texttt{https://omnicourses.lamter.cc}, used for part of B1. Staging shows no version, so each run reads its commit from the deploy runs.\\
+Local and CI & Node 22.22.1, npm 11.21.1, PostgreSQL 18.6 (a disposable container locally; the \texttt{postgres:18.6} service in CI).\\
+Browsers & Chrome 144 on Windows 10, headed, and headless through playwright-core 1.64.1. Chrome 158 on Linux for the administration screens. Chromium 156, headless, for the B1 regression. Chromium in CI for the browser tests.\\
+Screen widths & 360, 768, 1280 and 1920\,px, and each layout breakpoint (420, 620, 960, 1180\,px) at its value and $\pm$1\,px. Phones are simulated by screen width in the browser. DEP-01e needs a phone on mobile data and is not run yet.\\
+Network & 10\,Mbps down, 2\,Mbps up, 50\,ms round trip, no loss, for every timed run.\\
+Tools & Node \texttt{fetch} scripts, playwright-core 1.64.1, axe-core 4.10.2, browser DevTools.\\
+Test data & Synthetic accounts \texttt{b2-s1} to \texttt{b2-s15} and \texttt{b2-a1} to \texttt{b2-a6} at \texttt{example.com}, synthetic \texttt{ZZ} courses, and the completion fixture. Data left on staging is listed in \texttt{report-b2.md}, section 7.\\
+\end{xltabular}}
+
+\section{Responsibilities and staffing}\label{sec:staff}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}
+\hcell{Role} & \hcell{Person} & \hcell{Responsibility}\\\hdrline
+\endhead
+Test plan owner & Nguyễn Hữu Quốc Thắng & Plan, shared tools, acceptance findings.\\
+Tester, cases and reports & Nguyễn Anh Dũng & Detailed cases, runs, regression, reports, retests; owner of F10.\\
+Academic data reviewer & Võ Nguyễn Minh Triết & Expected academic results, data, rule engine.\\
+Planner and screens & Lê Hữu Hoà & Planner screens, browser journeys.\\
+Project Lead & Phan Bình Nguyên Lâm & Scope, environment, server steps, acceptance decision.\\
+\end{xltabular}}
+
+\section{Schedule}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{3.4cm}Y@{}}
+\hcell{When} & \hcell{Activity and outcome}\\\hdrline
+\endhead
+1 Nov (B0) & B0 run on 5 Nov on a local machine (no server yet); accepted by the Project Lead on 5 Nov.\\
+13--15 Nov (B1) & B1 acceptance on staging and production; accepted with exceptions on 15 Nov.\\
+16--29 Nov (B2) & B2 runs on staging from 21 to 29 Nov; tag \texttt{f3479ac} on 28 Nov; B1 regression on 28--29 Nov; retests on v0.8.1 on 29 Nov.\\
+30 Nov--13 Dec (B3) & Sprint 5: open defects \#248 and \#119, F8 and A11Y-01i, portal check of G02 and G06, and the full regression and NFR pass on the B3 candidate.\\
+\end{xltabular}}
+
+\section{Risks and contingencies}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}Y>{\raggedright\arraybackslash}p{7.2cm}@{}}
+\hcell{Risk} & \hcell{Contingency}\\\hdrline
+\endhead
+Academic data incomplete: offering terms not recorded & The check returns ``not recorded'', never a guess; affected cases are blocked, not passed (Võ Nguyễn Minh Triết, Nguyễn Hữu Quốc Thắng).\\
+Guides not checked on the portal (\#114) & G02 and G06 stay drafts; their cases stay blocked until a person records ``Last checked''.\\
+A single staging server, which moves between commits & Unique synthetic prefixes and clean-up after each run; the commit is read from deploy runs; changed cases are run again.\\
+Rate limits refuse fast test scripts (429) & Pace requests, run again and record the refused attempt.\\
+Slow connection skews timings & Measure \texttt{/api/health} first; time only under the agreed profile.\\
+Only one tester and one network & A second tester runs DEP-01e and GUIDE-01o\textquotesingle s second reader.\\
+Open defects: \#248 (edit check about 300\,ms), \#119 (contrast) & Owners named; fixed with regression tests and retested in Sprint 5.\\
+F8 not ready for B3 & UC-08 and A11Y-01i stay not run or blocked; the manual paths stay the tested ones.\\
+Model provider unavailable & Every AI screen has a manual path; CI uses the fake model.\\
+\end{xltabular}}
+
+\section{Approvals}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}
+\hcell{Role} & \hcell{Person} & \hcell{Decision}\\\hdrline
+\endhead
+Project Lead (B0) & Phan Bình Nguyên Lâm & Accepted, 5 November 2026.\\
+Project Lead (B1) & Phan Bình Nguyên Lâm & Accepted with exceptions, 15 November 2026.\\
+Project Lead (B2) & Phan Bình Nguyên Lâm & \textbf{Pending.} \texttt{report-b2.md} records no decision yet. On the tag: 112 passed, 7 failed, 1 blocked, 2 not applicable (122 cases).\\
+Test plan owner & Nguyễn Hữu Quốc Thắng & Not recorded yet.\\
+Tester & Nguyễn Anh Dũng & Not recorded yet.\\
+\end{xltabular}}
+
+\end{document}
