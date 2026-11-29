@@ -24,16 +24,16 @@ export class CreateCourseDto {
   @StorableInteger()
   credits!: number;
 
-  @WholeNumberFieldFromZero({ description: 'Theory periods ("LT")' })
+  @WholeNumberFieldFromZero('Theory periods ("LT")')
   theoryPeriods?: number | null;
 
-  @WholeNumberFieldFromZero({ description: 'Lab periods ("TH")' })
+  @WholeNumberFieldFromZero('Lab periods ("TH")')
   labPeriods?: number | null;
 
-  @WholeNumberFieldFromZero({ description: 'Exercise periods ("BT")' })
+  @WholeNumberFieldFromZero('Exercise periods ("BT")')
   exercisePeriods?: number | null;
 
-  @WholeNumberFieldFromZero({ description: 'Project periods ("ĐT")' })
+  @WholeNumberFieldFromZero('Project periods ("ĐT")')
   projectPeriods?: number | null;
 }
 

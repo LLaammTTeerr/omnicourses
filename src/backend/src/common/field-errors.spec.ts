@@ -109,6 +109,7 @@ const BASE_MESSAGES: [Class<object>, object, string[]][] = [
   [CreateCourseDto, { code: 'ZZ101', nameVi: 'a' + NUL + 'b', credits: 3 }, ['nameVi must not contain a null character (U+0000)']],
   [UpdateCourseDto, { confirmImpact: '', credits: null, nameVi: '   ' }, ['nameVi should not be empty', 'credits must not be less than 1', 'credits must be an integer number', 'confirmImpact should not be empty']],
   [CreateRequirementGroupDto, { name: '  ', kind: 'x', officialNotes: 'a'.repeat(2001), creditsTotal: -1, creditsTotalMin: 2.5 }, ['name should not be empty', 'kind must be one of the following values: compulsory, elective', 'officialNotes must be shorter than or equal to 2000 characters', 'creditsTotal must not be less than 0', 'creditsTotalMin must be an integer number']],
+  [CreateRequirementGroupDto, { name: 'Core', kind: 'compulsory', creditsTotal: '3' }, ['creditsTotal must be an integer number', 'creditsTotal must not be less than 0']],
   [UpdateRequirementGroupDto, { name: 7, officialNotes: 'a' + NUL }, ['name must be shorter than or equal to 255 characters', 'name must not contain a null character (U+0000)', 'name must be a string', 'officialNotes must not contain a null character (U+0000)']],
   [SetPrerequisitesDto, { prerequisites: 'x' }, ['prerequisites must contain no more than 50 elements', 'prerequisites must be an array']],
   [SetPrerequisitesDto, { prerequisites: [1, 'ZZ101', null] }, ['prerequisites: each value in prerequisites must be a string']],

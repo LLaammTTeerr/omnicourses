@@ -105,12 +105,8 @@ export const StorableInteger = () =>
     },
   });
 
-interface WholeNumberFieldOptions {
-  description?: string;
-}
-
-export const WholeNumberFieldFromZero = (api: WholeNumberFieldOptions = {}) =>
-  applyDecorators(StorableInteger(), Min(0), IsInt(), ifSet, ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, ...api }));
+export const WholeNumberFieldFromZero = (description?: string) =>
+  applyDecorators(StorableInteger(), Min(0), IsInt(), ifSet, ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, ...(description === undefined ? {} : { description }) }));
 
 export const CreditTotalField = (description: string) =>
   applyDecorators(
