@@ -3,6 +3,8 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { QueryFailedError } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminWriteService } from '../admin-access/admin-write.service.js';
+import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
+import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY } from '../curriculum/requirement-group.entity.js';
 import { creditTotalMismatch, CurriculumAdminService, isPlanSlotRefusal } from './curriculum-admin.service.js';
 
 const SLOT_KEY = 'plan_placements_requirement_group_id_fkey';
@@ -104,9 +106,9 @@ describe('CurriculumAdminService.deleteGroup', () => {
 
   it('maps concurrent overflow or combined-minimum FK refusals on DELETE to 409 referenced_item', async () => {
     for (const [constraint, expectedRef] of [
-      ['requirement_group_overflows_from_group_id_fkey', 'overflow rules name it'],
-      ['requirement_group_overflows_to_group_id_fkey', 'overflow rules name it'],
-      ['combined_minimum_groups_requirement_group_id_fkey', 'combined-minimum rules name it'],
+      [OVERFLOW_FROM_GROUP_KEY, 'overflow rules name it'],
+      [OVERFLOW_TO_GROUP_KEY, 'overflow rules name it'],
+      [COMBINED_MINIMUM_GROUP_KEY, 'combined-minimum rules name it'],
     ] as const) {
       const { service } = serviceWith({ deleteFails: refused('23503', constraint) });
       const body = await bodyOf(deleteGroup(service));

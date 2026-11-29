@@ -6,6 +6,15 @@ export type TrainingType = (typeof TRAINING_TYPES)[number];
 export const REQUIREMENT_GROUP_KINDS = ['compulsory', 'elective'] as const;
 export type RequirementGroupKind = (typeof REQUIREMENT_GROUP_KINDS)[number];
 
+export type GroupTotalField = 'creditsTotal' | 'creditsTotalMin';
+
+const TOTAL_FIELD_OF_KIND: Record<RequirementGroupKind, GroupTotalField> = {
+  compulsory: 'creditsTotal',
+  elective: 'creditsTotalMin',
+};
+
+export const totalFieldOf = (kind: RequirementGroupKind): GroupTotalField => TOTAL_FIELD_OF_KIND[kind];
+
 export interface CurriculumRuleCourse {
   code: string;
   nameVi: string;

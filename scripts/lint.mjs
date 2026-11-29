@@ -394,28 +394,35 @@ function entryLineLocator(rootDir) {
   };
 }
 
-function checkEdgeRatchet({ rule, rootDir, allowed, imports, edgeOf, addError }) {
+function newDependencyMessage(entry, edge) {
+  return `New dependency "${edge}": add the edge to ${LAYERS_FILE} on purpose, or move the code`;
+}
+
+function listedDependencyMessage(edge) {
+  return `Listed dependency "${edge}" no longer exists: remove it from ${LAYERS_FILE}`;
+}
+
+function checkEdgeRatchet({
+  rule,
+  rootDir,
+  allowed,
+  imports,
+  edgeOf,
+  addError,
+  newMessage = newDependencyMessage,
+  listedMessage = listedDependencyMessage,
+}) {
   const entryLine = entryLineLocator(rootDir);
   const seen = new Set();
   for (const entry of imports) {
     const edge = edgeOf(entry);
     seen.add(edge);
     if (allowed.includes(edge)) continue;
-    addError(
-      entry.file,
-      entry.line,
-      rule,
-      `New dependency "${edge}": add the edge to ${LAYERS_FILE} on purpose, or move the code`,
-    );
+    addError(entry.file, entry.line, rule, newMessage(entry, edge));
   }
   for (const edge of allowed) {
     if (seen.has(edge)) continue;
-    addError(
-      LAYERS_FILE,
-      entryLine(edge),
-      rule,
-      `Listed dependency "${edge}" no longer exists: remove it from ${LAYERS_FILE}`,
-    );
+    addError(LAYERS_FILE, entryLine(edge), rule, listedMessage(edge));
   }
 }
 
@@ -440,31 +447,21 @@ function layerViolation(entry) {
   return null;
 }
 
+function layerViolationMessage(entry) {
+  return `Imports ${entry.to} (${entry.toLayer}) from a ${entry.fromLayer} file: ${layerViolation(entry)}. Move the code, or change the layer lists in ${LAYERS_FILE} on purpose`;
+}
+
 function checkFrontendLayers(rootDir, imports, layers, addError) {
-  const entryLine = entryLineLocator(rootDir);
-  const seen = new Set();
-  for (const entry of imports) {
-    const reason = layerViolation(entry);
-    if (reason === null) continue;
-    const edge = `${entry.from}${EDGE_SEPARATOR}${entry.to}`;
-    seen.add(edge);
-    if (layers.frontendLayerExceptions.includes(edge)) continue;
-    addError(
-      entry.file,
-      entry.line,
-      'frontend-layers',
-      `Imports ${entry.to} (${entry.toLayer}) from a ${entry.fromLayer} file: ${reason}. Move the code, or change the layer lists in ${LAYERS_FILE} on purpose`,
-    );
-  }
-  for (const edge of layers.frontendLayerExceptions) {
-    if (seen.has(edge)) continue;
-    addError(
-      LAYERS_FILE,
-      entryLine(edge),
-      'frontend-layers',
-      `Listed exception "${edge}" no longer exists: remove it from ${LAYERS_FILE}`,
-    );
-  }
+  checkEdgeRatchet({
+    rule: 'frontend-layers',
+    rootDir,
+    allowed: layers.frontendLayerExceptions,
+    imports: imports.filter((entry) => layerViolation(entry) !== null),
+    edgeOf: (entry) => `${entry.from}${EDGE_SEPARATOR}${entry.to}`,
+    addError,
+    newMessage: layerViolationMessage,
+    listedMessage: (edge) => `Listed exception "${edge}" no longer exists: remove it from ${LAYERS_FILE}`,
+  });
 }
 
 function checkFrontendFeatureEdges(rootDir, imports, layers, addError) {
@@ -624,21 +621,6 @@ function checkModuleIndex(rootDir, addError) {
       `Module folder "${folder}/" is listed in ${FEATURES_FILE} but missing from the module table in section 4: add a row for it`,
     );
   }
-}
-
-export function observedLayerData(rootDir, layers) {
-  const backendFiles = walkFiles(path.join(rootDir, BACKEND_SRC), ['.ts']);
-  const frontendFiles = walkFiles(path.join(rootDir, FRONTEND_SRC), ['.ts', '.vue']);
-  const graph = frontendImports(rootDir, frontendFiles, layers);
-  const edges = (entries, edgeOf) => [...new Set(entries.map(edgeOf))].sort();
-  return {
-    backendEdges: edges(backendFolderImports(rootDir, backendFiles), (e) => `${e.from}${EDGE_SEPARATOR}${e.to}`),
-    frontendLayerExceptions: edges(graph.filter((e) => layerViolation(e) !== null), (e) => `${e.from}${EDGE_SEPARATOR}${e.to}`),
-    frontendFeatureEdges: edges(
-      graph.filter((e) => e.fromLayer === FEATURE && e.toLayer === FEATURE && featureFolder(e.from) !== featureFolder(e.to)),
-      (e) => `${featureFolder(e.from)}${EDGE_SEPARATOR}${featureFolder(e.to)}`,
-    ),
-  };
 }
 
 export function lintWorkspace(rootDir = ROOT, layers = defaultLayers) {

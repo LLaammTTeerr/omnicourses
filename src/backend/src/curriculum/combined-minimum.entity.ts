@@ -49,6 +49,8 @@ export class CombinedMinimum {
   updatedAt!: Date;
 }
 
+export const COMBINED_MINIMUM_GROUP_KEY = 'combined_minimum_groups_requirement_group_id_fkey';
+
 @Entity({ name: 'combined_minimum_groups' })
 @Index('ix_combined_minimum_groups_requirement_group_id', ['requirementGroupId'])
 export class CombinedMinimumGroup {
@@ -63,7 +65,7 @@ export class CombinedMinimumGroup {
   combinedMinimum!: CombinedMinimum;
 
   @ManyToOne(() => RequirementGroup, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'requirement_group_id', foreignKeyConstraintName: 'combined_minimum_groups_requirement_group_id_fkey' })
+  @JoinColumn({ name: 'requirement_group_id', foreignKeyConstraintName: COMBINED_MINIMUM_GROUP_KEY })
   requirementGroup!: RequirementGroup;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
