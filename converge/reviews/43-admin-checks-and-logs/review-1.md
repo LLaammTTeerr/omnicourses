@@ -1,0 +1,22 @@
+# Review round 1: 43-admin-checks-and-logs (cvb/43-admin-checks-and-logs, 0f87a088..13f43294)
+
+Verdict: changes requested (one blocking item, small).
+
+## Blocking
+1. src/frontend/src/admin/forms.ts:179-180 — the `withCode` option is not settled. The brief asks to drop it or have AccessAdmin.vue use it, choose the smaller one and say why. The batch did neither and says nothing (commit bodies are silent; no report.md exists in the batch folder). `withCode` is still used only by forms.spec.ts:155.
+   Facts I checked: dropping it would force an edit to forms.spec.ts:155 (third argument), which the brief forbids ("no edited line"). AccessAdmin.vue:210-213 (`programListed`) checks against `AccessProgram` (admin/api.ts:156: id, code, nameVi only), so `programMatches(found, values, true)` cannot be used there without fetching a different list, and it would also compare nameEn/faculty, which that list does not carry: a behaviour change.
+   Fix: record the decision. Most likely "keep `withCode`: dropping it edits forms.spec.ts:155, and AccessAdmin's list has no nameEn/faculty, so using it there changes behaviour", in the report and the commit body (or a follow-up issue to retire it with a spec edit approved by a person). If the implementer prefers dropping it, that needs the spec-line exception put to the owner.
+
+## Non-blocking
+- src/frontend/src/admin/program-dialogs.ts:63-66 has a seventh catch block of exactly the same shape (`readFailure(e).kind === 'signed_out'` then return, else `console.error('Loading the details to edit failed:', e)`), present at the base too. The survey listed six and missed it, so the hand-written 401 rule still coexists with `reportFailure`. Suggest: `if (!reportFailure('Loading the details to edit', e)) return;` in this batch or a follow-up (same string, specs unaffected).
+- forms.spec.ts new table test: the cases array repeats each call pair by hand; a small `[matches, changes]` builder per form would read shorter. Optional.
+- The new 401 spec covers only the store.ts site; acceptable per brief (one spec).
+
+## Checked
+1. Behaviour, forms.ts: textMatches vs textChanges (required: `saved === v.trim()` vs `v.trim() !== saved`; optional: blankToNull both) identical. groupMatches kind: old `saved.kind === entered.kind`, new `entered.kind !== saved.kind` → same; ''/null case same (both say different). calendarEventMatches vs calendarEventChanges field by field: academicYear, term, startsOn, endsOn (`|| startsOn`), title trim, titleEn/sourceUrl/notes blankToNull identical; kind: old `saved.kind === values.kind`, new `(values.kind || null) !== saved.kind` — differs only when saved.kind is null and the form is '', impossible because CalendarEvent.kind is non-nullable (calendar/api.ts:17, admin/api.ts:301). programMatches/cohortMatches keep the identity checks and short-circuit order. textMatches deleted, no other user.
+2. Catch blocks: all six strings identical to base ("Reloading a user's grants failed:", "Loading a catalog course failed:", "Reloading the catalog course failed:", "Reloading the catalog course after a save failed:", `Reloading ${what} failed:`, `Loading ${what} failed:`). Old 401 test `readFailure(e).kind === 'signed_out'` ⇔ failureKind 'unauthorized' ⇔ HttpError status 401 (api.ts:97); reportFailure uses `statusOf(e) === 401`, same set. isNewest short-circuit preserved, so a stale call still logs nothing. Control flow after the log unchanged. Leave-alone sites (AccessAdmin:78-79, ImportAdmin:143-144, write.ts, saved-document.ts:48-49) untouched. Unused readFailure import removed in store.ts; still used where kept.
+3. Contract: no diff in openapi.json, migrations, package-lock.json, backend. verify.sh openapi (CV_OPENAPI_CHANGE=1): RESULT: ALL PASS.
+4. Tests: forms.spec.ts and store.spec.ts only additions (no edited or removed line). New table test would catch a matches function that ignores a field (e.g. kind, cases "group kind"); it asserts both true and false cases exist. store.spec 401/503 test fails if a site logs on 401 or stops logging on 503.
+5. Runs: frontend vitest src/admin 17 files, 402 passed; browser config src/admin 17 passed; vue-tsc typecheck clean; node scripts/lint.mjs passed.
+6. Repo rules: no comments added, no dependency, no magic numbers (401 lives in async-load's SIGNED_OUT_STATUS), both commits signed (G), Conventional subjects, one empty changeset.
+7. Scope: AdminView.vue, csv-file.ts, ImportAdmin.vue, dashboard/, backend, advisor/ai: no diff. No new cross-folder edge (admin already imported ../async-load.js).

@@ -184,12 +184,16 @@ Where the work came from: a fresh read-only survey (`converge/survey/round3.md`)
 | 39 | `refactor/cv-39-backend-single-owners` | #288 | Four small backend copies get one owner each. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
 | 40 | `refactor/cv-40-unknown-error-log` | #289 | An unexpected error in a request is logged once by its kind and route, never by its message. The answer to the client is unchanged. | unit-be=1272 unit-fe=1420 e2e=380 browser=68 | draft |
 | 41 | `refactor/cv-41-field-error-codes` | #290 | A rejected request body also answers a `fieldErrors` list (field, rule, values); the admin screens word each rule in the page language. Additive contract change. Part of #154. | unit-be=1310 unit-fe=1447 e2e=381 browser=68 | draft |
+| 42 | `refactor/cv-42-admin-checks-and-logs` | #291 | In the admin forms each "is this form unchanged?" check means "its list of changes is empty"; seven admin catch blocks log through the shared `reportFailure`. Nothing changes on screen. | unit-be=1310 unit-fe=1450 e2e=381 browser=68 | draft |
+| 43 | `refactor/cv-43-count-field` | #292 | One decorator, `WholeNumberFieldFromZero`, for the eight period fields; `CreditTotalField` moves to `common/`; onboarding uses `MAX_INTEGER`. `openapi.json` byte-identical. | unit-be=1311 unit-fe=1450 e2e=381 browser=68 | draft |
 
-Building now (29 Nov, 01:20 UTC), each with its own independent review, to go on top of stack 41:
+Last piece of round 3 (approved by its independent reviewer on 29 Nov; its small remarks are being applied before it goes on top): the rest of #154. The validation sentences that a service or a path pipe builds itself (course-code format, date order, a prerequisite listed twice, a credit total that does not fit the group kind) also name their field and rule, and the admin screens word them (`converge/briefs/42-service-field-errors/`). After it #154 still has one part left that this work does not touch: the import screen shows the server's English sentence for a CSV row error (its template is Hoà's, #270 and #272).
 
-- The rest of #154: the validation sentences that a service or a path pipe builds itself (course-code format, date order, a prerequisite listed twice) also name their field and rule (`converge/briefs/42-service-field-errors/`).
-- The admin screens' "did it land" checks and failure logs each get one definition (survey items 1 and 2; `converge/briefs/43-admin-checks-and-logs/`).
-- One decorator for "a whole number from 0, or null", and one owner for the largest storable integer (survey item 3; `converge/briefs/44-count-field/`).
+**Open question for Lâm (asked 29 Nov, 01:26 UTC, thread "Questions for Lâm"):** may the #154 fix go in through this stack? It is more than a refactor: it adds to the API contract (new schemas, a backend minor version) and adds Vietnamese admin wording that only a model has read. Recommended: keep it in the stack as drafts and ask the reviewer to read the Vietnamese strings. Until he answers, #290 and the piece above stay drafts. Nothing on record authorises #154 beyond the issue's own "Fix" paragraph and "build to stack on top".
+
+**Round 3 stops building after that piece.** All eight agent-doable items of the round 3 survey are then on the stack, and the reviews of the last pieces found only one-line remarks. What is left is waiting for approvals, restacking after each merge, and the records. A new survey is not planned: the findings have shrunk to one export or one decorator at a time.
+
+One small point for a person, from the review of stack 43: the period fields and the credit totals check "integer" and "not less than 0" in opposite order, so their two validation sentences come in opposite order. Making them the same would change an answer; a test now pins both orders.
 
 Waiting on people: #280 (bottom of the stack, ready, auto-merge on) needs one approval; every pull request above it is a draft until the one below it merges. Approvals are asked for through the Discord session, as Lâm said.
 
