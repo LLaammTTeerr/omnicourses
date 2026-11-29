@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue';
-import { fetchPrograms } from '../curriculum/api.js';
 import { reportFailure } from '../async-load.js';
+import { fetchPrograms } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { createCohort, fetchCohort, fetchCohorts, updateCohort, updateProgram, type CohortDetails, type CohortRef } from './api.js';
