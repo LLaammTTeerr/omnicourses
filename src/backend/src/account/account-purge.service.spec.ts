@@ -61,6 +61,14 @@ describe('AccountPurgeService', () => {
     expect(infos).toEqual(['Removed 3 session(s) that can no longer sign anyone in']);
   });
 
+  it('stays silent when no session was removed', async () => {
+    const infos: string[] = [];
+    vi.spyOn(Logger.prototype, 'log').mockImplementation((...args: unknown[]) => void infos.push(args.map(String).join(' ')));
+    const service = new AccountPurgeService({} as UsersService, noSessions(), new Clock());
+    await expect(service.removeDeadSessions()).resolves.toBe(0);
+    expect(infos).toEqual([]);
+  });
+
   it('logs only the failure kind when it cannot remove sessions, and still purges accounts', async () => {
     const lines = errorLines();
     const auth = { deleteDeadSessions: vi.fn().mockRejectedValue(refused()) } as unknown as AuthService;
