@@ -180,10 +180,10 @@ Where the work came from: a fresh read-only survey (`converge/survey/round3.md`)
 
 | Stack | Branch | PR | What | Full check on the stack | State |
 | --- | --- | --- | --- | --- | --- |
-| 37 | `refactor/cv-37-dead-sessions` | #286 | An hourly job removes session rows that can no longer sign anyone in; removed rows also leave the account export (#240). | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
-| 38 | `refactor/cv-38-lint-leftovers` | #287 | The lint script loses an unused export and a second ratchet loop. No rule changes. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
-| 39 | `refactor/cv-39-backend-single-owners` | #288 | Four small backend copies get one owner each. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | draft |
-| 40 | `refactor/cv-40-unknown-error-log` | #289 | An unexpected error in a request is logged once by its kind and route, never by its message. The answer to the client is unchanged. | unit-be=1272 unit-fe=1420 e2e=380 browser=68 | draft |
+| 37 | `refactor/cv-37-dead-sessions` | #286 | An hourly job removes session rows that can no longer sign anyone in; removed rows also leave the account export (#240). | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | merged 29 Nov as 6ccd5b4, approved by Dũng |
+| 38 | `refactor/cv-38-lint-leftovers` | #287 | The lint script loses an unused export and a second ratchet loop. No rule changes. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | merged 29 Nov as 028f451, approved by Dũng |
+| 39 | `refactor/cv-39-backend-single-owners` | #288 | Four small backend copies get one owner each. | unit-be=1267 unit-fe=1420 e2e=380 browser=68 | merged 29 Nov as feddd72, approved by Dũng |
+| 40 | `refactor/cv-40-unknown-error-log` | #289 | An unexpected error in a request is logged once by its kind and route, never by its message. The answer to the client is unchanged. | unit-be=1272 unit-fe=1420 e2e=380 browser=68 | merged 29 Nov as ff87bac, approved by Dũng |
 | 41 | `refactor/cv-41-field-error-codes` | #290 | A rejected request body also answers a `fieldErrors` list (field, rule, values); the admin screens word each rule in the page language. Additive contract change. Part of #154. | unit-be=1310 unit-fe=1447 e2e=381 browser=68 | draft |
 | 42 | `refactor/cv-42-admin-checks-and-logs` | #291 | In the admin forms each "is this form unchanged?" check means "its list of changes is empty"; seven admin catch blocks log through the shared `reportFailure`. Nothing changes on screen. | unit-be=1310 unit-fe=1450 e2e=381 browser=68 | draft |
 | 43 | `refactor/cv-43-count-field` | #292 | One decorator, `WholeNumberFieldFromZero`, for the eight period fields; `CreditTotalField` moves to `common/`; onboarding uses `MAX_INTEGER`. `openapi.json` byte-identical. | unit-be=1311 unit-fe=1450 e2e=381 browser=68 | draft |
@@ -206,11 +206,11 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 ### Now (29 Nov 2026, 02:15 UTC)
 
-**Done.** Round 1: 24 pull requests merged on 28 Nov, then #166, #263 and #269. Round 2: #274 to #279 merged. The rest of round 2 and all of round 3 are built and open: #280 is ready with auto-merge on, and #281, #282, #283 and #285 to #293 are drafts stacked above it. CI is green on all thirteen. The full check at the top of the stack passes (unit-be=1314 unit-fe=1462 e2e=383 browser=68).
+**Done.** Round 1: 24 pull requests merged on 28 Nov, then #166, #263 and #269. Round 2 is fully merged (#274 to #283 and #285). Round 3: #286 to #289 are merged; #290 to #293 and #295 are built, reviewed and open as drafts. The full check at the top of the stack passes (unit-be=1314 unit-fe=1462 e2e=383 browser=68).
 
-**Paused for release v0.8.0 (since 29 Nov, 04:17 UTC).** The Discord session is cutting v0.8.0 through the Version Packages pull request #284, and any merge to `main` would dismiss its approval. So after #285 merged (933ec0d) the loop was stopped before it touched #286: #286 and everything above it are drafts with auto-merge off. Resume only when that session says the release has merged: `HOLD_MERGES = false`, then `runStack('36', 100)`, which merges the new `main` into #286, checks it, makes it ready and asks for the review. Merged so far on 29 Nov: #280, #281, #282, #283, #285 (all approved by Dũng). Merging `main` into #286 after #285 conflicted in `auth.service.spec.ts`; `main`'s tree equalled the layer below, so the branch's own side was kept and the tree is unchanged. Dũng's review of #285 found its description said "no removals" in the contract although `NotSharedDto.error` was removed (the changeset says so); the description is corrected.
+**Held at #290 since 29 Nov, 05:11 UTC.** Nine pull requests merged on 29 Nov, all approved by Dũng: #280, #281, #282, #283, #285, #286, #287, #288, #289. Release v0.8.0 was cut in between (#284, 40946ab; the stack paused for it from 04:17 to 04:34 UTC). When #289 merged, the loop stopped as planned: #290 is not made ready before Lâm answers the #154 question. Left open: #290, #291, #292, #293, #295, all drafts with auto-merge off, kept up to date with `main`. Notes from the day: merging `main` into #286 after #285 conflicted in `auth.service.spec.ts` (`main`'s tree equalled the layer below, so the branch's side was kept and the tree is unchanged); Dũng's review of #285 found its description said "no removals" although `NotSharedDto.error` was removed (the changeset says so; the description is corrected).
 
-**Running.** Nothing is building. A loop in the orchestrating session watches #280 in slices of at most 100 minutes (`runStack('<bottom stack number>', 100)`, helpers in `converge/tools/stack-loop.js`).
+**Running.** Nothing is building and no loop is running: there is nothing to watch until Lâm answers.
 
 **Next.**
 
