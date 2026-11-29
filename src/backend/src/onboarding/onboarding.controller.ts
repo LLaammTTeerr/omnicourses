@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiExtraModels, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { TermDto } from '../terms/term.dto.js';
 import { User } from '../users/user.entity.js';
 import { OnboardingDto } from './onboarding.dto.js';
@@ -21,7 +22,7 @@ export class OnboardingController {
 
   @Put()
   @ApiOkResponse({ type: OnboardingDto, description: 'Every answer is replaced; the saved answers are returned.' })
-  @ApiBadRequestResponse({ description: 'An answer is invalid or missing; nothing is saved' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'An answer is invalid or missing; nothing is saved' })
   save(@CurrentUser() user: User, @Body() dto: OnboardingDto): Promise<OnboardingDto> {
     return this.onboarding.save(user.id, dto);
   }
