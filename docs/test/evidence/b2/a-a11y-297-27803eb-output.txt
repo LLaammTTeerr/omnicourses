@@ -1,0 +1,31 @@
+2026-11-29T08:51:23.627Z a-a11y-297-27803eb; axe-core 4.10.2
+2026-11-29T08:51:24.084Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+  API POST /auth/sign-up → 201
+ok   setup: b2-a11y6@example.com signed up (201) | observed: 201
+  API PUT /users/me/onboarding → 200
+ok   setup: onboarded to APCS 2024 (200) | observed: 200
+  API PUT /users/me/transcript → 200
+ok   setup: transcript T_A saved (200): CS160 8.5, CM102 7.5, MTH251 7.0 | observed: 200
+  API POST /plans → 201
+ok   setup: plan with CS160, CS163, CS201, CS202, MTH251, PH211 in 2026 term 1 (201) | observed: 201
+  UI sign-in b2-a11y6@example.com → 200
+  light 1280 px: theme light; CS163 lifted and focused true, still lifted after axe true; home row opacity 0.85
+    notes at rest [{"tile":"tile-CS160","opacity":1,"ratio":6.87},{"tile":"tile-MTH251","opacity":1,"ratio":6.87}]; lifted [{"tile":"tile-CS160","opacity":0.85,"ratio":4.81},{"tile":"tile-MTH251","opacity":0.85,"ratio":4.81}]
+    axe violations []
+ok   #297: light 1280 px: CS163 lifted, row faded to 0.85; no color-contrast on [data-test=tile-taken]; every note ≥ 4.5:1 | observed: {"notes":["tile-CS160 4.81:1 at opacity 0.85","tile-MTH251 4.81:1 at opacity 0.85"],"violations":[]}
+  light 360 px: theme light; CS163 lifted and focused true, still lifted after axe true; home row opacity 0.85
+    notes at rest [{"tile":"tile-CS160","opacity":1,"ratio":6.87},{"tile":"tile-MTH251","opacity":1,"ratio":6.87}]; lifted [{"tile":"tile-CS160","opacity":0.85,"ratio":4.81},{"tile":"tile-MTH251","opacity":0.85,"ratio":4.81}]
+    axe violations []
+ok   #297: light 360 px: CS163 lifted, row faded to 0.85; no color-contrast on [data-test=tile-taken]; every note ≥ 4.5:1 | observed: {"notes":["tile-CS160 4.81:1 at opacity 0.85","tile-MTH251 4.81:1 at opacity 0.85"],"violations":[]}
+  dark 1280 px: theme dark; CS163 lifted and focused true, still lifted after axe true; home row opacity 0.85
+    notes at rest [{"tile":"tile-CS160","opacity":1,"ratio":7.37},{"tile":"tile-MTH251","opacity":1,"ratio":7.37}]; lifted [{"tile":"tile-CS160","opacity":0.85,"ratio":5.66},{"tile":"tile-MTH251","opacity":0.85,"ratio":5.66}]
+    axe violations []
+ok   #297: dark 1280 px: CS163 lifted, row faded to 0.85; no color-contrast on [data-test=tile-taken]; every note ≥ 4.5:1 | observed: {"notes":["tile-CS160 5.66:1 at opacity 0.85","tile-MTH251 5.66:1 at opacity 0.85"],"violations":[]}
+  dark 360 px: theme dark; CS163 lifted and focused true, still lifted after axe true; home row opacity 0.85
+    notes at rest [{"tile":"tile-CS160","opacity":1,"ratio":7.37},{"tile":"tile-MTH251","opacity":1,"ratio":7.37}]; lifted [{"tile":"tile-CS160","opacity":0.85,"ratio":5.66},{"tile":"tile-MTH251","opacity":0.85,"ratio":5.66}]
+    axe violations []
+ok   #297: dark 360 px: CS163 lifted, row faded to 0.85; no color-contrast on [data-test=tile-taken]; every note ≥ 4.5:1 | observed: {"notes":["tile-CS160 5.66:1 at opacity 0.85","tile-MTH251 5.66:1 at opacity 0.85"],"violations":[]}
+  API DELETE /plans/16659bf6-63ef-4e7c-acbd-20652d0a83e2 → 204
+  API DELETE /users/me → 202
+ok   clean-up: b2-a11y6@example.com deletion requested (202) | observed: 202
+2026-11-29T08:51:54.214Z All checks ok

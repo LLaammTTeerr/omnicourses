@@ -245,6 +245,23 @@ describe('the new screens at a phone width and on a desktop', () => {
     await expect.element(button).toHaveClass(/router-link-active/);
   });
 
+  it.each([360, 1280, 1440])('keeps the transcript counts clear of its actions at %i px', async (width) => {
+    await page.viewport(width, 800);
+    await open('/transcript');
+    await page.getByRole('button', { name: 'Thêm dòng' }).click();
+    await expect.element(page.getByRole('button', { name: 'Hủy thay đổi' })).toBeVisible();
+    const strip = document.querySelector('.status-strip')!.getBoundingClientRect();
+    const counts = [...document.querySelectorAll('.counts li')].map((li) => li.getBoundingClientRect());
+    const actions = [...document.querySelectorAll('.head-actions button')].map((button) => button.getBoundingClientRect());
+    const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    for (const box of [...counts, ...actions]) {
+      expect(box.left).toBeGreaterThanOrEqual(strip.left);
+      expect(box.right).toBeLessThanOrEqual(strip.right);
+    }
+    for (const count of counts) expect(actions.some((action) => overlap(count, action))).toBe(false);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  });
+
   it('keeps every sidebar label for screen readers when the rail is narrow', async () => {
     await page.viewport(1280, 800);
     await open('/transcript');
