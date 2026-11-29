@@ -22,7 +22,7 @@ export function parseCourseCode(input: string): { code: string; error: null } | 
 
 export function courseCodeOr400(input: string, field = 'courseCode', path = field): string {
   const parsed = parseCourseCode(input);
-  if (parsed.error !== null) throw fieldProblemFailed(fieldProblem(path, 'courseCode', `${field}: ${parsed.error}`, { value: input }));
+  if (parsed.error !== null) throw fieldProblemFailed(fieldProblem(path, 'isCourseCode', `${field}: ${parsed.error}`, { value: input }));
   return parsed.code;
 }
 

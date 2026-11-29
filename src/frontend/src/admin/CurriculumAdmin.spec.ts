@@ -360,6 +360,17 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(document.activeElement?.id).toBe('add-group');
   });
 
+  it('words the refusal of a malformed course code in the page language, naming the box by its label', async () => {
+    const fieldError = { field: 'courseCode', rule: 'isCourseCode', each: false, values: { value: 'zz.1' }, message: 'courseCode: "zz.1" is not a course code (letters A-Z and digits, 2 to 20)' };
+    const { w } = await render({
+      [`PUT ${GROUPS}/${GROUP_BASE_ID}/courses/zz.1`]: status(400, { statusCode: 400, code: 'validation_failed', message: [fieldError.message], fieldErrors: [fieldError] }),
+    });
+    await get(w, 'link-code').setValue('zz.1');
+    await get(w, 'group-panel').get('form').trigger('submit');
+    await flushPromises();
+    expect(w.get('#link-error').text()).toBe('Mã học phần: “zz.1” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)');
+  });
+
   it('links a catalog course by its code, sent as typed, and shows it once the API has it', async () => {
     const link = `PUT ${GROUPS}/${GROUP_BASE_ID}/courses/%20zz104%20`;
     const { w, fetch } = await render({

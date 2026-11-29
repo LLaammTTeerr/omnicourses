@@ -27,7 +27,7 @@ const VALUES_OF_RULE: Partial<Record<FieldRule, (keyof FieldErrorValues)[]>> = {
   maxCodePoints: ['max'],
   arrayMaxSize: ['max'],
   isIn: ['allowed'],
-  courseCode: ['value'],
+  isCourseCode: ['value'],
   prerequisiteRepeated: ['codes'],
   prerequisiteOutsideCurriculum: ['codes'],
   endsBeforeStart: ['value', 'against'],

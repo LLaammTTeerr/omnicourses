@@ -24,7 +24,7 @@ export const FIELD_RULES = [
   'isCalendarDate',
   'whitelistValidation',
   'isUuid',
-  'courseCode',
+  'isCourseCode',
   'prerequisiteRepeated',
   'prerequisiteOutsideCurriculum',
   'minimumOnCompulsoryGroup',
