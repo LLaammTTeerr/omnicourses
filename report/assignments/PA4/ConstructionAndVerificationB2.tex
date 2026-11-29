@@ -7,7 +7,7 @@
 
 \begin{document}
 
-\makecover{Construction \& Verification Report (B2)}{1.1}{29 November 2026}{ESE-PA4-B2-1.1}{Project Assignment 4 (PA4)}
+\makecover{Construction \& Verification Report (B2)}{1.2}{29 November 2026}{ESE-PA4-B2-1.2}{Project Assignment 4 (PA4)}
 
 \pagenumbering{roman}
 \thispagestyle{empty}
@@ -21,6 +21,7 @@
 25/11/2026 & 0.8 & Initial B2 staging verification results across F2, F5, F9, F10 and F12 (\texttt{report-b2.md}). & Nguyễn Anh Dũng, Nguyễn Hữu Quốc Thắng\\
 27/11/2026 & 1.0 & Complete B2 construction report incorporating F2 paste parser, F9 sharing/PDF UI, F10 inbox \& calendar admin, F4 readiness states, and security/WCAG/DB/ops hardening. & OmniCourse Team\\
 29/11/2026 & 1.1 & B2 verification section from the final \texttt{report-b2.md} (122 cases on the tagged build \texttt{f3479ac}); automated metrics taken from the tag's CI run. & Nguyễn Anh Dũng\\
+29/11/2026 & 1.2 & Retests of \#247, \#249, \#296 and \#297 on staging after the tag (v0.8.1); the build's B2 results unchanged. & Nguyễn Anh Dũng\\
 \end{xltabular}}
 
 \par\vspace{0.6cm}
@@ -107,6 +108,11 @@ period cell is saved blank, not 0), ADM-07a--i passed again; two expectations we
 v0.16). The CSV import and calendar administration screens were checked at 360 and 1280\,px, and the backup, restore and
 rollback operations (OPS-01a--c) on the host and in a disposable harness.
 
+After the tag, the fixes for \#247, \#249, \#296 and \#297 shipped in v0.8.1 (\texttt{27803eb}) and were retested on
+staging on 29 November: all four passed. PLAN-01b now passes on retest, so \texttt{report-b2.md} reads 113 passed and 6
+failed, and the PLAN-01 parent check passes. A11Y-01e and f stay failed on \#119 only. The B2 result above stays the
+tagged build's: 112 passed, 7 failed, 1 blocked and 2 not applicable on \texttt{f3479ac}.
+
 \section{Automated Quality Gate Metrics and Sprint 5 Plan}
 CI run 46150225509 on the tagged commit \texttt{f3479ac} is green:
 \begin{itemize}
@@ -118,7 +124,7 @@ CI run 46150225509 on the tagged commit \texttt{f3479ac} is green:
         tests in 13 files; build.
   \item \textbf{Repository rules:} every commit signed, a changeset present, the change's scope checked.
 \end{itemize}
-Sprint 5 (30 Nov -- 13 Dec) focuses on the open B2 defects (\#247, \#248, \#119), F8 Advisor Chat (\#77) and the streamed
+Sprint 5 (30 Nov -- 13 Dec) focuses on the open B2 defects (\#248, \#119), F8 Advisor Chat (\#77) and the streamed
 updates of A11Y-01i, portal verification of guides G02/G06, and formal rescoping of F6, F7 and UC-15 as recorded in
 \texttt{design-differences.md}.
 
