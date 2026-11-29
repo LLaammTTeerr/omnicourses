@@ -93,6 +93,14 @@ const announcement = ref('');
 function announce(text: string): void {
   announcement.value = text;
 }
+const liftedTo = ref('');
+const hoverReason = computed(() => {
+  const reason = hoverKey.value ? (dropOf(hoverKey.value)?.reason ?? '') : '';
+  return reason === m.value.dropChecking ? '' : reason;
+});
+function announceDrop(reason: string): void {
+  announce([lifted.value ? liftedTo.value : '', reason].filter(Boolean).join(' '));
+}
 
 function animate(fn: () => void, lift?: Lift): void {
   const before = snapshot(boardEl.value);
@@ -251,7 +259,8 @@ async function revealRow(index: number): Promise<void> {
 function pickRow(tile: Tile, from: number, step: -1 | 1): void {
   const target = Math.max(0, Math.min(board.value.length - 1, from + step));
   lifted.value = { key: tile.key, target };
-  announce(m.value.liftTarget(tileTitle(tile), nameOf(board.value[target]!.term)));
+  liftedTo.value = m.value.liftTarget(tileTitle(tile), nameOf(board.value[target]!.term));
+  announceDrop(hoverReason.value);
   if (moving.value) previewRow(moving.value, board.value[target]!.term);
   void revealRow(target);
 }
@@ -303,12 +312,9 @@ function onTileBlur(tile: Tile): void {
   if (lifted.value?.key === tile.key) dropLifted();
 }
 
-watch(
-  () => (hoverKey.value ? (dropOf(hoverKey.value)?.reason ?? '') : ''),
-  (reason) => {
-    if (reason && reason !== m.value.dropChecking) announce(reason);
-  },
-);
+watch(hoverReason, (reason) => {
+  if (reason) announceDrop(reason);
+});
 watch(
   () => (dragging.value ? over.value : null),
   (target) => {
