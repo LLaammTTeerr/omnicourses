@@ -210,7 +210,9 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 **Held at #290 since 29 Nov, 05:11 UTC.** Nine pull requests merged on 29 Nov, all approved by Dũng: #280, #281, #282, #283, #285, #286, #287, #288, #289. Release v0.8.0 was cut in between (#284, 40946ab; the stack paused for it from 04:17 to 04:34 UTC). When #289 merged, the loop stopped as planned: #290 is not made ready before Lâm answers the #154 question. Left open: #290, #291, #292, #293, #295, all drafts with auto-merge off, kept up to date with `main`. Notes from the day: merging `main` into #286 after #285 conflicted in `auth.service.spec.ts` (`main`'s tree equalled the layer below, so the branch's side was kept and the tree is unchanged); Dũng's review of #285 found its description said "no removals" although `NotSharedDto.error` was removed (the changeset says so; the description is corrected).
 
-**Running.** Nothing is building and no loop is running: there is nothing to watch until Lâm answers.
+**Issues #265 and #266 (checked against `main` on 29 Nov, 06:28 UTC).** #266 is done by #282 and closed. #265 had one scope item left after #280 and #285: six 400 answers had no body in the contract. That is pull request **#304** (`refactor/cv-46-4xx-bodies-documented`, base `main`, separate from the stack, ready with auto-merge on, "Closes #265"): the six decorators name `ApiErrorDto`, and a test fails when any 4xx response in `openapi.json` has no JSON body schema. Reviewed independently in two rounds (`converge/reviews/46-4xx-bodies-documented/`); full check unit-be=1273 unit-fe=1420 e2e=380 browser=68. When it merges, `main` must be merged into the held drafts: #290 and #293 retype two of the six lines with `ValidationFailedDto`, so expect a conflict there and in `openapi.json` (keep the stack's type, regenerate the contract). A point its reviewer raised for a person: `ApiErrorDto.message` is a string or a list of strings in the code but shows as `type: object` in the contract; making it exact changes a documented type.
+
+**Running.** Nothing is building. Waiting for a review of #304 and for Lâm's answers.
 
 **Next.**
 
