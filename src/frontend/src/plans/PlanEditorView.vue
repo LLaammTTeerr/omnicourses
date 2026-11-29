@@ -814,7 +814,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .ptile.locked .sub { color: var(--c-ink); font-weight: 600; }
 .ptile.has-violation { outline: 2px solid var(--bad); outline-offset: 2px; }
 .ptile.has-flag { outline: 2px dashed var(--warn); outline-offset: 2px; }
-.ptile .rt { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: color-mix(in oklab, var(--warn) 78%, var(--ink)); }
+.ptile .rt { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: color-mix(in oklab, var(--warn) 65%, var(--ink)); }
 .flag-badge {
   position: absolute; top: -9px; right: -9px; z-index: 1; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   background: var(--bad); color: #fff; border: 1px solid var(--edge); font: 700 12px var(--display); animation: badge-in 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);

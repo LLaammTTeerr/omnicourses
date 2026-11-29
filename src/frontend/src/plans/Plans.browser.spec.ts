@@ -1,8 +1,9 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import '../styles.css';
+import { textContrast } from '../testing/contrast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import type { PlanIssues, PlanTerm } from './api.js';
@@ -11,6 +12,13 @@ import { CORE_GROUP, course, CURRICULUM, ELECTIVE_GROUP, issue, OTHER_ID, plan, 
 const PHONE = 360;
 const DESKTOP = 1280;
 const HEIGHT = 800;
+const TEXT_CONTRAST_MIN = 4.5;
+const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
+const TAKEN_BEFORE = {
+  credits: { accumulated: 0, towardTotal: 0, inProgressTowardTotal: 0, totalRequired: 20, remaining: 20, yearLevel: 1 },
+  terms: [{ term: { year: 2025, number: 1 }, inProgressCourseCodes: [] }],
+  groups: [{ courses: [{ code: 'ZZ101', nameVi: 'Học phần thử đã học', nameEn: null, credits: 4, status: 'failed', grade: 3.5 }] }],
+};
 
 const SAVED: PlanTerm[] = [
   { term: { year: 2026, number: 1 }, placements: [course('ZZ101'), course('ZZ102')] },
@@ -65,7 +73,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     vi.restoreAllMocks();
   });
 
-  async function render(width: number) {
+  async function render(width: number, audit: unknown = NO_AUDIT) {
     await page.viewport(width, HEIGHT);
     mockApi({
       [`GET /plans/${PLAN_ID}`]: plan(SAVED),
@@ -73,7 +81,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
       'GET /programs/APCS/curricula/2024': CURRICULUM,
       'GET /users/me/transcript': { rows: [] },
       'GET /plans': { plans: [summary(), summary({ id: OTHER_ID, name: 'Kế hoạch so sánh tải học kỳ' })] },
-      'GET /users/me/audit': status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' }),
+      'GET /users/me/audit': audit,
     });
     const app = await setup(`/plans/${PLAN_ID}`);
     wrapper = mount(RouterView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
@@ -109,5 +117,25 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const phoneSave = box(phone.get('[data-test="save-state"]').element);
     expect(phoneCov.top).toBeGreaterThanOrEqual(phoneEst.bottom);
     expect(phoneSave.top).toBeGreaterThanOrEqual(phoneCov.bottom);
+  });
+
+  it.each(['light', 'dark'])('keeps the "taken before" note of a tile at 4.5:1 or more in the %s theme, also while another tile of its row is lifted', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      const w = await render(DESKTOP, TAKEN_BEFORE);
+      await vi.waitFor(() => expect(w.find('[data-test="tile-ZZ101"] [data-test="tile-taken"]').exists()).toBe(true));
+      const note = () => host.querySelector('[data-test="tile-ZZ101"] [data-test="tile-taken"]')!;
+      expect(textContrast(note())).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+      const row = note().closest('.trow')!;
+      const faded = new Promise((resolve) => row.addEventListener('transitionend', (e) => (e as TransitionEvent).propertyName === 'opacity' && resolve(null)));
+      host.querySelector<HTMLElement>('[data-test="tile-ZZ102"]')!.focus();
+      await userEvent.keyboard(' ');
+      await vi.waitFor(() => expect(row.classList.contains('home')).toBe(true));
+      await faded;
+      expect(textContrast(note())).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+      await userEvent.keyboard('{Escape}');
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
   });
 });
