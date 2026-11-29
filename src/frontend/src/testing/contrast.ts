@@ -20,8 +20,7 @@ function rgba(css: string): Rgba {
   return [r!, g!, b!, a! / CHANNEL_MAX];
 }
 
-/** The product of the opacity of an element and its ancestors: what the page multiplies its paint by. */
-function opacityOf(el: Element): number {
+function effectiveOpacity(el: Element): number {
   let product = 1;
   for (let e: Element | null = el; e; e = e.parentElement) product *= Number(getComputedStyle(e).opacity);
   return product;
@@ -34,7 +33,7 @@ const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map((i) => top[i]! * to
 function background(el: Element): Rgba {
   const layers: Rgba[] = [];
   for (let e: Element | null = el; e; e = e.parentElement) {
-    const layer = faded(rgba(getComputedStyle(e).backgroundColor), opacityOf(e));
+    const layer = faded(rgba(getComputedStyle(e).backgroundColor), effectiveOpacity(e));
     if (layer[3] > 0) layers.push(layer);
     if (layer[3] >= OPAQUE) break;
   }
@@ -49,10 +48,9 @@ function luminance([r, g, b]: Rgba): number {
   return LUMINANCE_WEIGHTS[0] * linear(r) + LUMINANCE_WEIGHTS[1] * linear(g) + LUMINANCE_WEIGHTS[2] * linear(b);
 }
 
-/** The WCAG contrast ratio of an element's text colour against what is painted under it, with every opacity applied. */
 export function textContrast(el: Element): number {
   const under = background(el);
-  const text = over(faded(rgba(getComputedStyle(el).color), opacityOf(el)), under);
+  const text = over(faded(rgba(getComputedStyle(el).color), effectiveOpacity(el)), under);
   const [light, dark] = [luminance(text), luminance(under)].sort((x, y) => y - x);
   return (light! + FLARE) / (dark! + FLARE);
 }
