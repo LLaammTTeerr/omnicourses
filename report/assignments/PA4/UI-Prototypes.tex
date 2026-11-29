@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\usepackage{graphicx}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Final UI Design}
+\hypersetup{pdftitle={OmniCourse -- Final UI Design (PA4)}}
+
+\graphicspath{{shots/}}
+% \figpair[height]{file}{caption}{file}{caption}: two screens side by side, each with its own caption
+\newcommand{\shotbox}[2][0.3\textheight]{{\setlength{\fboxsep}{0pt}\color{ocRule}\fbox{\includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}}}}
+\newcommand{\figpair}[4]{%
+  \begin{figure}[H]\centering
+    \begin{minipage}[t]{0.485\textwidth}\centering\shotbox{#1}\captionof{figure}{#2}\end{minipage}\hfill
+    \begin{minipage}[t]{0.485\textwidth}\centering\shotbox{#3}\captionof{figure}{#4}\end{minipage}
+  \end{figure}}
+
+\begin{document}
+
+\makecover{Final UI Design}{1.0}{29 November 2026}{ESE-PA4-UI-1.0}{Project Assignment 4 (PA4)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+29/11/2026 & 1.0 & Final UI of the built application (staging v0.8.1): one screenshot per main screen, mapped to its use case, with the changes from the PA2 prototype. & OmniCourse Team\\
+\end{xltabular}}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{Chosen Design}
+In PA2 the team built clickable prototypes of every screen (\texttt{docs/analysis-and-design/ui-prototypes/}, shown in
+\texttt{report/assignments/PA2/UI-Prototypes.tex}) and compared design options for the main screens: a planner with one row
+per term and live rule checks against a list-only planner, and a dashboard with one bar per requirement group against a
+single credit counter. The team kept the one-row-per-term planner, the per-group bars and the visible rule citations, and
+dropped what the data could not support yet (the prerequisite graph, PDF upload, and the AI screens, which belong to a later build).
+The screens below are the built application, not mockups.
+
+\textbf{How the screenshots were taken.} Staging (\texttt{stag-omnicourses.lamter.cc}, v0.8.1), 1280$\times$800, light theme,
+Vietnamese interface, with a synthetic student account that was deleted afterwards; the transcript rows and the plan are made up.
+The notifications and administration screens need data or permissions that the new account does not have, so Figures 11 and 13
+come from the B2 test evidence (\texttt{docs/test/evidence/b2/}), recorded with synthetic \texttt{@example.com} test accounts on
+staging in the same interface; Figure 11 is cropped to its first 800 pixels.
+
+\section{Screens}
+\figpair{ui-sign-in}{Sign in (UC-13 Sign in). Email and password only; the page says the portal password is never asked for.}
+{ui-onboarding}{Onboarding (UC-01 Sign up and onboard). Question 1 of 4: the program; \emph{Làm sau} keeps it resumable.}
+
+\figpair{ui-dashboard}{Dashboard (UC-03 View degree audit). Credits by group in the donut, GPA, credits left, requirement bars, this term, and \emph{Cần chú ý} with links to act.}
+{ui-audit}{Degree audit, \emph{Xét tốt nghiệp} (UC-03 View degree audit). Status, credits, GPA, and each unmet requirement with its regulation clause.}
+
+\figpair{ui-transcript}{Transcript, typed (UC-02 Import transcript). One row per course, each with its own check; the save replaces the whole transcript.}
+{ui-transcript-paste}{Transcript, paste dialog (UC-02 Import transcript). A grades table pasted from the portal is parsed in the browser and previewed before it is added.}
+
+\figpair{ui-explorer}{Curriculum explorer (UC-04 Explore curriculum). Groups and courses for the chosen program and cohort, each with its state for this student.}
+{ui-planner}{Roadmap planner (UC-05 Build and edit a plan). Completed terms, a planned term with its credit meter (10--22), and the plan check panel.}
+
+\figpair{ui-share}{Share dialog (UC-09 Share or export a plan). What the link shows and never shows, optional name and transcript-based checks, stop sharing.}
+{ui-shared}{Shared plan (UC-16 View a shared plan). Read-only page for an advisor without an account, with print or save as PDF (UC-09).}
+
+\figpair{ui-notifications}{Notifications inbox (UC-12 Receive notifications). Registration and term reminders and transcript changes, with the action to take and a mark-as-read button.}
+{ui-guides}{Guides (UC-10 Follow a school-task guide). Search, guide cards grouped by task, and the date each portal link was last checked.}
+
+\begin{figure}[H]\centering
+  \shotbox[0.36\textheight]{ui-admin-import}
+  \captionof{figure}{Administration, CSV import of the course catalog (UC-17 Maintain the course catalog, UC-11 Maintain curriculum). The file is read in the browser; the preview lists what is added or updated and which curricula read the new values before the administrator confirms.}
+\end{figure}
+
+\clearpage
+\section{What Changed from the Prototype}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.5cm}p{1.7cm}Y@{}}
+\hcell{Screen} & \hcell{Use case} & \hcell{Change from the PA2 prototype}\\\hdrline
+\endhead
+Sign in & UC-13 & No Google or school-email buttons and no forgot-password link; the floating course tiles became a short tip.\\
+Onboarding & UC-01 & Four questions instead of five; only APCS is offered, the other programs sit in a collapsed list.\\
+Dashboard & UC-03 & Conduct score, expected-graduation tile and GPA sparkline are gone; GPA, credits left, donut, group bars and \emph{Cần chú ý} stay. Sidebar has no AI advisor entry.\\
+Transcript & UC-02 & No PDF upload: typed rows plus a paste dialog, an explicit note that no PDF is read, and a check column per row.\\
+Explorer & UC-04 & The list/prerequisite-graph switch is gone (list only); program and cohort selectors added.\\
+Planner & UC-05 & No AI goal box button on the screen; adds a lock button, optional-slot placeholders and a plan check panel with credit-cap citations.\\
+Share & UC-09, UC-16 & Dialog adds a second option, transcript-based checks, with its warning; the shared page is light, with a notice of the hidden checks and print/save PDF.\\
+Notifications & UC-12 & Single list with unread dots and action buttons; the category filter panel and options menu are not shown.\\
+Guides & UC-10 & Guide cards now grouped by task, each with a last-checked date and a portal link.\\
+Admin & UC-11, UC-17 & Import is a tab with CSV preview and a list of the curricula affected, which the prototype did not show.\\
+\end{xltabular}}
+
+\end{document}
