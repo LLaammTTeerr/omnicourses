@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { TranscriptService } from '../src/transcript/transcript.service.js';
+import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
 import { backendPid, waitUntilAnySessionBlockedBy } from './support/locks.js';
 import { offerAlso } from './support/offer.js';
@@ -28,6 +29,8 @@ const KEYS = {
   issue: ['citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'term'],
 };
 const keys = (value: object) => Object.keys(value).sort();
+
+const CLOCK_BEFORE_THE_2030_BOARDS = new Date('2029-06-01T05:00:00Z');
 
 describe('Plan sharing API (e2e)', () => {
   let app: INestApplication;
@@ -67,7 +70,7 @@ describe('Plan sharing API (e2e)', () => {
   }
 
   beforeAll(async () => {
-    app = await bootApp();
+    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
     offerAlso(app, program, [2030]);
     db = app.get(DataSource);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi, name_en, training_type) VALUES ($1, 'Chương trình thử', 'Test program', 'advanced') RETURNING id`, [program]);
