@@ -67,8 +67,8 @@ Every run recorded so far was on staging, https://stag-omnicourses.lamter.cc, ex
 | 28 Nov, 14:00 (harness) | local, `f3479ac` | OPS-01c | the same file | this one |
 | 28 Nov, 15:37–15:58 | `f3479ac` | `/admin/import` and `/admin/calendar`: overflow, Tab order and error messages at 360 and 1280 px (§6 item 3) | [`results-2026-11-28-admin-screens.md`](evidence/b2/results-2026-11-28-admin-screens.md) | #271 |
 | 29 Nov, 02:31–02:35 | `f3479ac` (tag `B2`) | ADM-07a–i (#166), ADM-07j | [`results-2026-11-29-f3479ac.md`](evidence/b2/results-2026-11-29-f3479ac.md) | #294 |
-| 29 Nov, 03:12 | `f3479ac` (tag `B2`) | DEP-01f of the B1 regression (cases §12) | [`results-b1-regression-2026-11-29.md`](evidence/b2/results-b1-regression-2026-11-29.md) | this PR |
-| 29 Nov, 03:30–03:38 | `f3479ac` (tag `B2`) | A11Y-01a; A11Y-01b–h on the B2 screens | [`results-2026-11-29-a11y.md`](evidence/b2/results-2026-11-29-a11y.md) | this PR |
+| 29 Nov, 03:12 | `f3479ac` (tag `B2`) | DEP-01f of the B1 regression (cases §12) | [`results-b1-regression-2026-11-29.md`](evidence/b2/results-b1-regression-2026-11-29.md) | #298 |
+| 29 Nov, 03:30–03:38 | `f3479ac` (tag `B2`) | A11Y-01a; A11Y-01b–h on the B2 screens | [`results-2026-11-29-a11y.md`](evidence/b2/results-2026-11-29-a11y.md) | #298 |
 
 | Item | Used |
 | --- | --- |
