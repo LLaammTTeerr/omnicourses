@@ -68,7 +68,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -104,7 +104,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -127,7 +127,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -184,7 +184,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -207,7 +207,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -217,7 +217,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -272,7 +272,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -295,7 +295,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -305,7 +305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -350,7 +350,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -373,7 +373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -426,7 +426,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -449,7 +449,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -459,7 +459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -510,7 +510,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -533,7 +533,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -579,7 +579,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -602,7 +602,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -612,7 +612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -650,7 +650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -673,7 +673,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -736,7 +736,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -759,7 +759,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -839,7 +839,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -849,7 +849,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -859,7 +859,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -869,7 +869,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -940,7 +940,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -950,7 +950,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -960,7 +960,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1063,7 +1063,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1086,7 +1086,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1142,7 +1142,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1165,7 +1165,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1220,7 +1220,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1243,7 +1243,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1289,7 +1289,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1312,7 +1312,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1373,7 +1373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1396,7 +1396,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1442,7 +1442,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1465,7 +1465,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1519,7 +1519,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1542,7 +1542,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1552,7 +1552,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1607,7 +1607,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1630,7 +1630,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1693,7 +1693,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1716,7 +1716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1787,7 +1787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1810,7 +1810,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1869,7 +1869,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1892,7 +1892,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1986,7 +1986,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2045,7 +2045,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2068,7 +2068,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2155,7 +2155,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2165,7 +2165,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2175,7 +2175,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2185,7 +2185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2273,7 +2273,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2283,7 +2283,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2293,7 +2293,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2357,7 +2357,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2380,7 +2380,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2390,7 +2390,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2444,7 +2444,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2467,7 +2467,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2546,7 +2546,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2569,7 +2569,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2579,7 +2579,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2641,7 +2641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2664,7 +2664,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2724,7 +2724,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -2747,7 +2747,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminErrorDto"
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -4644,28 +4644,6 @@
           "cohortYear"
         ]
       },
-      "AdminErrorDto": {
-        "type": "object",
-        "properties": {
-          "statusCode": {
-            "type": "number",
-            "example": 409
-          },
-          "code": {
-            "type": "string",
-            "example": "referenced_item"
-          },
-          "message": {
-            "type": "object",
-            "description": "English text for the developer; the screen words its own message from `code`"
-          }
-        },
-        "required": [
-          "statusCode",
-          "code",
-          "message"
-        ]
-      },
       "AdminProgramDto": {
         "type": "object",
         "properties": {
@@ -4735,6 +4713,28 @@
           "curriculumCode",
           "programCode",
           "cohortYear"
+        ]
+      },
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "example": "referenced_item"
+          },
+          "message": {
+            "type": "object",
+            "description": "English text for the developer; the screen words its own message from `code`"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
         ]
       },
       "AuditUnavailableDto": {

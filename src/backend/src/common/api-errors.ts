@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, type HttpException, NotFoundException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 
-export class AdminErrorDto {
+export class ApiErrorDto {
   @ApiProperty({ example: 409 })
   statusCode!: number;
 

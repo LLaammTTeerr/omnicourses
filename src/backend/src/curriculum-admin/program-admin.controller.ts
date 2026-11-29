@@ -1,7 +1,7 @@
 import { applyDecorators, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { AdminErrorDto } from '../common/api-errors.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, uuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
@@ -24,7 +24,7 @@ export class ProgramAdminController {
   @AdminErrors({ notFound: false })
   @ApiBody({ type: CreateProgramDto })
   @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`duplicate_code`: a program has this code already; nothing is saved' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: a program has this code already; nothing is saved' })
   createProgram(@CurrentUser() user: User, @StrictBody() dto: CreateProgramDto): Promise<ProgramDetailsDto> {
     return this.programs.createProgram(user.id, dto);
   }
@@ -48,7 +48,7 @@ export class ProgramAdminController {
   @ProgramRoute()
   @ApiBody({ type: CreateCohortDto })
   @ApiCreatedResponse({ type: CohortDetailsDto, description: 'Created empty: no requirement group, link or rule, and no credit total. No other cohort changes.' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`duplicate_cohort`: the program has a cohort of this year. `duplicate_code`: a curriculum has this code. Nothing is saved.' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_cohort`: the program has a cohort of this year. `duplicate_code`: a curriculum has this code. Nothing is saved.' })
   createCohort(@CurrentUser() user: User, @Param('programId', uuidParam('programId')) programId: string, @StrictBody() dto: CreateCohortDto): Promise<CohortDetailsDto> {
     return this.programs.createCohort(user.id, programId, dto);
   }

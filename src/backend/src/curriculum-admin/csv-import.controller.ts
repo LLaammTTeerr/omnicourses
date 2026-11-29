@@ -1,7 +1,7 @@
 import { applyDecorators, Controller, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiOkResponse, ApiOperation, ApiPayloadTooLargeResponse, ApiTags, ApiUnsupportedMediaTypeResponse } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { AdminErrorDto } from '../common/api-errors.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, uuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { ImportRejectedDto } from './admin-errors.js';
@@ -18,8 +18,8 @@ const STALE = '`impact_changed`: the file, the saved values or the references di
 const ImportErrors = () =>
   applyDecorators(
     ApiBadRequestResponse({ type: ImportRejectedDto, description: REFUSED_FILE }),
-    ApiPayloadTooLargeResponse({ type: AdminErrorDto, description: TOO_LARGE }),
-    ApiUnsupportedMediaTypeResponse({ type: AdminErrorDto, description: COMPRESSED }),
+    ApiPayloadTooLargeResponse({ type: ApiErrorDto, description: TOO_LARGE }),
+    ApiUnsupportedMediaTypeResponse({ type: ApiErrorDto, description: COMPRESSED }),
   );
 
 const PREVIEW = 'Writes nothing. A row error does not fail the request: it is listed in `errors`, and `reviewVersion` is null.';
@@ -48,7 +48,7 @@ export class CsvImportController {
   @ApiOperation({ summary: 'Save a previewed catalog courses file', description: CONFIRM })
   @ApiBody({ type: ImportConfirmRequestDto })
   @ApiOkResponse({ type: ImportResultDto })
-  @ApiConflictResponse({ type: AdminErrorDto, description: STALE })
+  @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmCatalog(@CurrentUser() user: User, @StrictBody() dto: ImportConfirmRequestDto): Promise<ImportResultDto> {
     return this.imports.confirmCatalog(user.id, dto);
   }
@@ -74,7 +74,7 @@ export class CsvImportController {
   @ApiOperation({ summary: 'Save a previewed group-links file for this cohort', description: CONFIRM })
   @ApiBody({ type: ImportConfirmRequestDto })
   @ApiOkResponse({ type: ImportResultDto })
-  @ApiConflictResponse({ type: AdminErrorDto, description: STALE })
+  @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmLinks(
     @CurrentUser() user: User,
     @Param('programId', uuidParam('programId')) programId: string,

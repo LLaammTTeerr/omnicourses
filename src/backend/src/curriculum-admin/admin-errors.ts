@@ -1,13 +1,13 @@
 import { BadRequestException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { AdminErrorDto, codedError, conflict } from '../common/api-errors.js';
+import { ApiErrorDto, codedError, conflict } from '../common/api-errors.js';
 
-export class PrerequisiteCycleDto extends AdminErrorDto {
+export class PrerequisiteCycleDto extends ApiErrorDto {
   @ApiProperty({ type: [String], example: ['ZZ101', 'ZZ201', 'ZZ101'], description: 'The cycle, from the edited course back to it: each code requires the next' })
   cycle!: string[];
 }
 
-export class ReferencedItemDto extends AdminErrorDto {
+export class ReferencedItemDto extends ApiErrorDto {
   @ApiProperty({ type: [String], description: 'What still needs the item, in words' })
   references!: string[];
 }
@@ -26,7 +26,7 @@ export class AffectedCurriculumDto {
   cohortYear!: number;
 }
 
-export class ImpactConfirmationDto extends AdminErrorDto {
+export class ImpactConfirmationDto extends ApiErrorDto {
   @ApiProperty({ type: [AffectedCurriculumDto], description: 'Every curriculum that links the course and will read the new values' })
   affectedCurricula!: AffectedCurriculumDto[];
 
@@ -45,7 +45,7 @@ export class ImportRowErrorDto {
   message!: string;
 }
 
-export class ImportRejectedDto extends AdminErrorDto {
+export class ImportRejectedDto extends ApiErrorDto {
   @ApiProperty({ type: [ImportRowErrorDto], required: false, description: 'Present when a CSV file is refused: where it is wrong. Absent for a malformed request body.' })
   errors?: ImportRowErrorDto[];
 }
