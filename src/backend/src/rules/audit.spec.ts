@@ -523,6 +523,10 @@ describe('degree audit', () => {
       expect(firstTerm([graded('ZZA1', 5, 8)])).toMatchObject({ credits: 5, passedCredits: 4, cumulativeAccumulatedCredits: 4 });
     });
 
+    it('adds the transcript credits when the transcript gives fewer', () => {
+      expect(firstTerm([graded('ZZA1', 3, 8)])).toMatchObject({ credits: 3, passedCredits: 3, cumulativeAccumulatedCredits: 3 });
+    });
+
     it('counts exempt and pass results, and Thể dục outside the total', () => {
       const audit = degreeAudit(zzCurriculum(), [ungraded('ZZB1', 4, 'exempt'), ungraded('ZZA1', 4, 'pass'), ungraded('ZZPE1', 2, 'pass')]);
       expect(audit.terms[0].passedCredits).toBe(10);
