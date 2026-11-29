@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { checkTermLoad, creditCaps, termKind } from './credit-caps.js';
+import { TRANSCRIPT_RESULTS } from '../transcript/transcript-entry.js';
+import { checkTermLoad, countsInTermLoad, creditCaps, termKind } from './credit-caps.js';
+import { term } from './testing/fixtures.js';
 
 const CAP_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2';
 const PETITION_NOTE = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
@@ -78,5 +80,12 @@ describe('credit caps (Điều 7.2)', () => {
 
   it('checks no cap when the training type is not recorded', () => {
     expect(checkTermLoad(null, 1, load(30))).toEqual({ kind: null, credits: 30, caps: null, violations: [] });
+  });
+});
+
+describe('what counts in a transcript term load (Điều 7.1.b; decision R2, #240 and #309)', () => {
+  it('counts every result but exempt', () => {
+    const counted = TRANSCRIPT_RESULTS.map((result) => [result, countsInTermLoad({ courseCode: 'ZZA1', courseName: 'Course ZZA1', credits: 4, result, grade: null, term: term(2024, 1) })]);
+    expect(Object.fromEntries(counted)).toEqual({ graded: true, in_progress: true, exempt: false, pass: true, fail: true });
   });
 });

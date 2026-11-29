@@ -321,8 +321,11 @@ class TermSummaryDto implements TermSummary {
   @ApiProperty({ enum: TERM_KINDS, nullable: true, description: 'null when the training type is not recorded' })
   kind!: TermKind | null;
 
-  @ApiProperty({ description: 'Every course of the term, retakes included (Điều 7.1.b)' })
+  @ApiProperty({ description: 'Every course of the term, retakes and exempt courses included' })
   credits!: number;
+
+  @ApiProperty({ description: 'Every course of the term but the exempt ones: the load the caps are checked against (Điều 7.1.b)' })
+  loadCredits!: number;
 
   @ApiProperty()
   passedCredits!: number;

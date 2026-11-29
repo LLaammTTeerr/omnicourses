@@ -3,8 +3,8 @@ import { groupBy } from '../common/collections.js';
 import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
-import { degreeAudit } from './audit.js';
-import { type CapViolation, checkTermLoad, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
+import { deduplicateTermRows, degreeAudit } from './audit.js';
+import { type CapViolation, checkTermLoad, countsInTermLoad, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
 import {
@@ -33,6 +33,7 @@ interface PlanContext {
   rules: CurriculumRules;
   placed: ReadonlyMap<string, CountedLink>;
   records: ReadonlyMap<string, CourseRecord>;
+  exemptSittings: ReadonlySet<string>;
   catalogCredits: ReadonlyMap<string, number>;
 }
 
@@ -66,7 +67,7 @@ const placedCredits = (plan: Pick<PlanContext, 'placed' | 'catalogCredits'>, cod
 
 export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const terms = [...input.terms].sort((a, b) => compareTerms(a.term, b.term));
-  const plan: PlanContext = { rules: input.rules, placed: placements(input.rules), records: courseRecords(input.transcript), catalogCredits: input.catalogCredits };
+  const plan: PlanContext = { rules: input.rules, placed: placements(input.rules), records: courseRecords(input.transcript), exemptSittings: exemptSittings(input.transcript), catalogCredits: input.catalogCredits };
   const issues: PlanIssue[] = [];
   const loads: PlanTermLoad[] = [];
   const firstPlacedIn = new Map<string, Term>();
@@ -98,8 +99,9 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
     }
     const tile: CourseTile = { term: at, position, courseCode: placement.courseCode };
     const credits = placedCredits(plan, tile.courseCode);
-    if (credits === undefined) unknownCredits.push(tile.courseCode);
-    else load.push({ credits, excludedFromMinimum: plan.placed.get(tile.courseCode)?.course.countsTowardTotal === false });
+    const counted = countsInPlanLoad(plan, tile);
+    if (counted && credits === undefined) unknownCredits.push(tile.courseCode);
+    if (counted && credits !== undefined) load.push({ credits, excludedFromMinimum: plan.placed.get(tile.courseCode)?.course.countsTowardTotal === false });
     const first = firstPlacedIn.get(tile.courseCode);
     if (!first) firstPlacedIn.set(tile.courseCode, at);
     placementIssues.push(...courseIssues(plan, tile, { credits, first, passed }));
@@ -110,6 +112,13 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
     load: { term: at, kind: checked.kind, credits: checked.credits, caps: checked.caps },
     issues: [...loadIssues(plan.rules, at, checked, unknownCredits), ...placementIssues],
   };
+}
+
+const countsInPlanLoad = (plan: Pick<PlanContext, 'exemptSittings'>, tile: CourseTile): boolean => !plan.exemptSittings.has(sitting(tile.courseCode, tile.term));
+
+function exemptSittings(transcript: readonly TranscriptEntry[]): Set<string> {
+  const rowsByTerm = groupBy(transcript, (e) => termKey(e.term));
+  return new Set([...rowsByTerm.values()].flatMap((rows) => deduplicateTermRows(rows).filter((e) => !countsInTermLoad(e)).map((e) => sitting(e.courseCode, e.term))));
 }
 
 const slotLoad = (rules: CurriculumRules, slot: Placement): LoadCourse => ({

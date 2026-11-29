@@ -10356,7 +10356,11 @@
           },
           "credits": {
             "type": "number",
-            "description": "Every course of the term, retakes included (Điều 7.1.b)"
+            "description": "Every course of the term, retakes and exempt courses included"
+          },
+          "loadCredits": {
+            "type": "number",
+            "description": "Every course of the term but the exempt ones: the load the caps are checked against (Điều 7.1.b)"
           },
           "passedCredits": {
             "type": "number"
@@ -10486,6 +10490,7 @@
           "term",
           "kind",
           "credits",
+          "loadCredits",
           "passedCredits",
           "average",
           "accumulatedAverage",

@@ -16,7 +16,7 @@ import type {
   TermSummary,
   UnmatchedCourse,
 } from './types.js';
-import { checkTermLoad } from './credit-caps.js';
+import { checkTermLoad, countsInTermLoad } from './credit-caps.js';
 import { combinedMinimumCoverage, type CountedLink, creditsOf, groupCoverage, placements, recordCredits } from './coverage.js';
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
@@ -149,7 +149,7 @@ function termAttempts(rows: readonly TranscriptEntry[], placed: ReadonlyMap<stri
     }));
 }
 
-function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
+export function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
   return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
     if (courseRows.length === 1) return courseRows[0];
     const resolved = resolve(code, courseRows);
@@ -171,6 +171,8 @@ function termGroupCoverage(group: GroupCoverage): TermGroupCoverage {
 function termCombinedMinimumCoverage({ id, credits, inProgressCredits, remainingCredits }: CombinedMinimumCoverage): TermCombinedMinimumCoverage {
   return { id, credits, inProgressCredits, remainingCredits };
 }
+
+const rowCredits = (rows: readonly TranscriptEntry[]): number => rows.reduce((sum, e) => sum + e.credits, 0);
 
 function termSummary(
   rules: CurriculumRules,
@@ -195,13 +197,14 @@ function termSummary(
   const load = checkTermLoad(
     rules.trainingType,
     term.number,
-    entries.map((e) => ({ credits: e.credits, excludedFromMinimum: placed.get(e.courseCode)?.course.countsTowardTotal === false })),
+    entries.filter(countsInTermLoad).map((e) => ({ credits: e.credits, excludedFromMinimum: placed.get(e.courseCode)?.course.countsTowardTotal === false })),
   );
   return {
     term: { year: term.year, number: term.number },
     kind: load.kind,
-    credits: load.credits,
-    passedCredits: entries.filter(attemptPasses).reduce((sum, e) => sum + e.credits, 0),
+    credits: rowCredits(entries),
+    loadCredits: load.credits,
+    passedCredits: rowCredits(entries.filter(attemptPasses)),
     average: weightedAverage(graded)?.value ?? null,
     accumulatedAverage: weightedAverage(graded.filter((g) => g.passes))?.value ?? null,
     cumulativeAccumulatedAverage,
