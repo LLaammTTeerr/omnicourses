@@ -198,7 +198,7 @@ One small point for a person, from the review of stack 43: the period fields and
 
 Waiting on people: #280 (bottom of the stack, ready, auto-merge on) needs one approval; every pull request above it is a draft until the one below it merges. Approvals are asked for through the Discord session, as Lâm said.
 
-Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word; he answered with the articles of QĐ 1175 and was asked for a letter on each), anything in the student-facing frontend or the dashboard, and the survey's "needs a person" points (a blank period on create against the CSV import, the refresh that re-reads the token, the "counted in the group" figure).
+Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word; he answered with the articles of QĐ 1175, declined to choose a letter on 29 Nov, and the three are back with Lâm), anything in the student-facing frontend or the dashboard, and the survey's "needs a person" points (a blank period on create against the CSV import, the refresh that re-reads the token, the "counted in the group" figure).
 
 ## Next
 
@@ -212,7 +212,7 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 1. On each merge the loop merges `main` into the next branch, runs the full check, pushes, marks that pull request ready, asks the four reviewers, turns auto-merge on and carries the merge up the stack. Approvals are asked for through the Discord session.
 2. **Hold at #290 (stack 41).** The loop refuses to make #290 ready until Lâm answers the #154 question (thread "Questions for Lâm", asked 29 Nov 01:26 UTC). When #289 merges, the loop stops with "held". Then: record the merge of #289 by hand (`recordMerge('40', '41')`), read the thread for an answer from Lâm himself, and only on his yes set `HOLD_154 = false` and restack 41. If he chooses to take #154 out, stacks 41 and 44 leave the stack and stacks 42 and 43 are rebuilt on #289.
-3. Dũng's letters on the academic-rule questions R1 to R3. No rule-engine change without them.
+3. Lâm's letters on the academic-rule questions R1 to R3. Dũng gave the articles of QĐ 1175 but declined to choose on 29 Nov ("a person has to make that call. Please pass it to Lâm"), so they were asked of Lâm again in "Questions for Lâm" (29 Nov, 02:28 UTC). No rule-engine change without his letters.
 4. When the last pull request merges: run the full check on `main`, mark the threads done, post the last progress note. The local worktrees (`cv-stack`, `cv-build-*`), their branches (`cvb/*`) and databases (`omnicourse_cv_*`) are leftovers of this work; remove them only with Lâm's word.
 5. No new survey and no new batches (see "Round 3 has stopped building").
 
