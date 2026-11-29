@@ -135,6 +135,7 @@ Another session reviewed the repository at an older commit (bd9f32c) and sent it
 
 ## Follow-ups owed to teammates
 
+- **Dũng, review of #281 (29 Nov):** two optional remarks, "for a later PR if wanted": two scoped rules in `RequirementGroups.vue` lean on the parent's `.admin-section` class, and `close` and `cancel` in `CurriculumAdmin.vue` are one-line aliases that could join one statement. Being built as one small layer for the top of the stack (`converge/briefs/45-admin-parts-nits/`), with a computed-style comparison as proof that nothing on screen changes.
 Checked on 28 Nov, after the last merge, with a trial merge of `main` into every open pull request outside the stack (nothing pushed):
 
 - PR #251 (Dũng, test evidence): merges cleanly and `npm run lint` passes. Nothing owed.
