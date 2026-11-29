@@ -10,6 +10,18 @@ export type CourseStatus = (typeof COURSE_STATUSES)[number];
 export const CONDITION_STATUSES = ['met', 'not_met', 'not_checked'] as const;
 export type ConditionStatus = (typeof CONDITION_STATUSES)[number];
 
+export const GRADUATION_CONDITION_KINDS = [
+  'requirement_group',
+  'combined_minimum',
+  'total_credits',
+  'no_prosecution_or_suspension',
+  'defence_education_certificate',
+  'foreign_language_standard',
+  'it_standard',
+  'study_time_limit',
+] as const;
+export type GraduationConditionKind = (typeof GRADUATION_CONDITION_KINDS)[number];
+
 export const CLASSIFICATIONS = ['excellent', 'very_good', 'good', 'fairly_good', 'average', 'weak', 'poor'] as const;
 export type Classification = (typeof CLASSIFICATIONS)[number];
 
@@ -146,6 +158,8 @@ export interface TermSummary {
 
 export interface GraduationCondition {
   id: string;
+  kind: GraduationConditionKind;
+  subjectId: string | null;
   description: string;
   citation: string;
   status: ConditionStatus;

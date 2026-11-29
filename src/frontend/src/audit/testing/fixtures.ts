@@ -41,16 +41,25 @@ export function group(id: string, name: string, overrides: Partial<GroupCoverage
   };
 }
 
-const condition = (id: string, description: string, status: GraduationCondition['status'], citation = ARTICLE_17_3_B): GraduationCondition => ({
+const condition = (
+  id: string,
+  kind: GraduationCondition['kind'],
+  subjectId: string | null,
+  description: string,
+  status: GraduationCondition['status'],
+  citation = ARTICLE_17_3_B,
+): GraduationCondition => ({
   id,
+  kind,
+  subjectId,
   description,
   citation,
   status,
 });
 
 const NOT_CHECKED: GraduationCondition[] = [
-  condition('foreign_language_standard', "The school's foreign-language standard", 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 17.3.d'),
-  condition('study_time_limit', 'Finishing within the maximum study time', 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 2.7'),
+  condition('foreign_language_standard', 'foreign_language_standard', null, "The school's foreign-language standard", 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 17.3.d'),
+  condition('study_time_limit', 'study_time_limit', null, 'Finishing within the maximum study time', 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 2.7'),
 ];
 
 export function coverageToDate({ groups, combinedMinimums }: Pick<DegreeAudit, 'groups' | 'combinedMinimums'>): Pick<TermSummary, 'cumulativeGroups' | 'cumulativeCombinedMinimums'> {
@@ -154,11 +163,11 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
     unmatchedCourses: [{ code: 'ZZ999', name: 'Môn ngoài chương trình thử', credits: 3, result: 'graded', grade: 9, passed: true, inProgress: false }],
     graduation: {
       status: 'not_yet',
-      met: [condition(`group:${GROUP_MATH}`, 'Requirement group "Kiến thức Math"', 'met')],
+      met: [condition(`group:${GROUP_MATH}`, 'requirement_group', GROUP_MATH, 'Requirement group "Kiến thức Math"', 'met')],
       unmet: [
-        condition(`group:${GROUP_A}`, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
-        condition(`combined:${COMBINED}`, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
-        condition('total_credits', 'At least 20 credits toward the cohort total', 'not_met'),
+        condition(`group:${GROUP_A}`, 'requirement_group', GROUP_A, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
+        condition(`combined:${COMBINED}`, 'combined_minimum', COMBINED, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
+        condition('total_credits', 'total_credits', null, 'At least 20 credits toward the cohort total', 'not_met'),
       ],
       notChecked: NOT_CHECKED,
     },
@@ -193,10 +202,10 @@ export function emptyAudit(): DegreeAudit {
       status: 'not_yet',
       met: [],
       unmet: [
-        condition(`group:${GROUP_A}`, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
-        condition(`group:${GROUP_MATH}`, 'Requirement group "Kiến thức Math"', 'not_met'),
-        condition(`combined:${COMBINED}`, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
-        condition('total_credits', 'At least 20 credits toward the cohort total', 'not_met'),
+        condition(`group:${GROUP_A}`, 'requirement_group', GROUP_A, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
+        condition(`group:${GROUP_MATH}`, 'requirement_group', GROUP_MATH, 'Requirement group "Kiến thức Math"', 'not_met'),
+        condition(`combined:${COMBINED}`, 'combined_minimum', COMBINED, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
+        condition('total_credits', 'total_credits', null, 'At least 20 credits toward the cohort total', 'not_met'),
       ],
       notChecked: NOT_CHECKED,
     },
