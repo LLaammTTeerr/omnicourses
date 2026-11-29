@@ -55,9 +55,9 @@ describe('describeProblem: each reason in words, in both languages', () => {
       [error('credits', 'min', { min: 1 }), 'Tín chỉ phải từ 1 trở lên', 'credits must be at least 1'],
       [error('credits', 'max', { max: 2100 }), 'Tín chỉ không được lớn hơn 2100', 'credits must be at most 2100'],
       [error('credits', 'storableInteger', { max: 2147483647 }), 'Tín chỉ không được lớn hơn 2147483647', 'credits must be at most 2147483647'],
-      [error('terms', 'isIn', { allowed: [1, 2, 3] }, true), 'Mỗi giá trị của Học kỳ mở phải là một trong các giá trị: 1, 2, 3', 'Each value of terms must be one of: 1, 2, 3'],
+      [error('terms', 'isIn', { allowed: [1, 2, 3] }, true), 'Mỗi giá trị của Học kỳ mở phải thuộc: 1, 2, 3', 'Each value of terms must be one of: 1, 2, 3'],
       [error('terms', 'isArray'), 'Học kỳ mở phải là một danh sách', 'terms must be a list'],
-      [error('terms', 'arrayMaxSize', { max: 50 }), 'Học kỳ mở có tối đa 50 mục', 'terms may have at most 50 items'],
+      [error('terms', 'arrayMaxSize', { max: 50 }), 'Học kỳ mở chỉ được có tối đa 50 mục', 'terms may have at most 50 items'],
       [error('terms', 'arrayNotEmpty'), 'Học kỳ mở cần ít nhất một mục', 'terms needs at least one item'],
       [error('terms', 'arrayUnique'), 'Học kỳ mở không được có giá trị lặp lại', 'terms must not repeat a value'],
       [
@@ -66,8 +66,8 @@ describe('describeProblem: each reason in words, in both languages', () => {
         'code must be letters A-Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)',
       ],
       [error('sourceUrl', 'matches'), 'Liên kết phải bắt đầu bằng https://', 'sourceUrl must start with https://'],
-      [error('sourceUrl', 'isUrl'), 'Liên kết phải là một liên kết https://', 'sourceUrl must be an https:// link'],
-      [error('sourceUrl', 'isCalendarDate'), 'Liên kết phải là một ngày viết dạng YYYY-MM-DD', 'sourceUrl must be a date written YYYY-MM-DD'],
+      [error('sourceUrl', 'isUrl'), 'Liên kết phải là địa chỉ https://', 'sourceUrl must be an https:// link'],
+      [error('sourceUrl', 'isCalendarDate'), 'Liên kết phải là ngày theo định dạng YYYY-MM-DD', 'sourceUrl must be a date written YYYY-MM-DD'],
     ] as const)('$1.rule on $0.field', (fieldError, inVietnamese, inEnglish) => {
       const field = fieldError.field as keyof typeof labels;
       expect(describeProblem(refused([fieldError]), vi, fields, labels).fields[field]).toEqual([inVietnamese]);

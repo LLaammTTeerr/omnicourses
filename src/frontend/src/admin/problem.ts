@@ -39,7 +39,7 @@ function wordedFieldError(error: FieldError, m: AdminText, label: string): strin
   if (!isFieldRule(error.rule)) return null;
   if (VALUES_OF_RULE[error.rule]?.some((needed) => error.values[needed] === undefined)) return null;
   const subject = error.each ? m.eachValueOf(label) : label;
-  if (error.rule !== 'matches') return m.fieldRules[error.rule](subject, error.values);
+  if (error.rule !== 'matches') return m.fieldRules[error.rule](subject, error.values, error.each);
   return isPatternField(error.field) ? m.patterns[error.field](subject) : null;
 }
 
