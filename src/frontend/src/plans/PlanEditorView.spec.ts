@@ -893,6 +893,21 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(w.find('[data-test="drop-reason"]').exists()).toBe(false);
     });
 
+    it('says the term a lifted tile would move to together with that row’s drop reason (#247)', async () => {
+      const { w } = await render({ previews: () => report({ issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: t2, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] })] }) });
+      const zz102 = tile(w, 'ZZ102');
+      const announcer = () => w.get('[data-test="announcer"]').text();
+      const toTerm2 = 'ZZ102 sẽ chuyển tới HK2 2026–2027. ZZ102 cần học xong ZZ101 ở một học kỳ trước.';
+      await zz102.trigger('keydown', { key: ' ' });
+      await zz102.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+      expect(announcer()).toBe(toTerm2);
+      await zz102.trigger('keydown', { key: 'ArrowUp' });
+      expect(announcer()).toBe('ZZ102 sẽ chuyển tới HK1 2026–2027.');
+      await zz102.trigger('keydown', { key: 'ArrowDown' });
+      expect(announcer()).toBe(toTerm2);
+    });
+
     it('calls an unknown "not checked", names a new violation in another term, and draws the load the drop would make', async () => {
       const t3 = { year: 2026, number: 3 };
       const { w } = await render({
