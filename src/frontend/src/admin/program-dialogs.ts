@@ -172,11 +172,11 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
 
   const programProblem = computed<ProblemView<(typeof PROGRAM_FIELDS)[number]> | null>(() => {
     if (programDialog.value?.type !== 'program' || !programWrites.problem.value) return null;
-    return describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS);
+    return describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields);
   });
   const cohortProblem = computed<ProblemView<(typeof COHORT_FIELDS)[number]> | null>(() => {
     if (!programDialog.value || programDialog.value.type === 'program' || !programWrites.problem.value) return null;
-    const problem = describeProblem(programWrites.problem.value, m.value, COHORT_FIELDS);
+    const problem = describeProblem(programWrites.problem.value, m.value, COHORT_FIELDS, m.value.programs.cohortFields);
     return problem.code === 'duplicate_code' ? { ...problem, text: m.value.programs.duplicateCohortCode } : problem;
   });
 

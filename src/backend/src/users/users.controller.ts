@@ -1,7 +1,7 @@
 import { Controller, Get, Patch } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ApiErrorDto } from '../common/api-errors.js';
+import { ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody } from '../common/api-requests.js';
 import { UpdateProfileDto, UserDto } from './user.dto.js';
 import { User } from './user.entity.js';
@@ -22,7 +22,7 @@ export class UsersController {
   @Patch('me')
   @ApiBody({ type: UpdateProfileDto })
   @ApiOkResponse({ type: UserDto, description: 'Saved; the account as it now stands. Only the fields sent change.' })
-  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'A student ID that is not 8 digits, a class name too long or with a control character, or any other field in the body' })
+  @ApiBadRequestResponse({ type: ValidationFailedDto, description: 'A student ID that is not 8 digits, a class name too long or with a control character, or any other field in the body' })
   async updateMe(@CurrentUser() user: User, @StrictBody() dto: UpdateProfileDto): Promise<UserDto> {
     return UserDto.from(await this.users.updateProfile(user.id, dto));
   }

@@ -17,7 +17,7 @@ const m = useMessages(ADMIN_MESSAGES);
       <template v-if="problem.items.length">
         <p v-if="problem.serverText" class="t2">{{ m.problem.serverAnswered }}</p>
         <ul>
-          <li v-for="item in problem.items" :key="item" :lang="problem.serverText ? 'en' : undefined">{{ item }}</li>
+          <li v-for="item in problem.items" :key="item" :lang="problem.serverText && (problem.english?.includes(item) ?? true) ? 'en' : undefined">{{ item }}</li>
         </ul>
       </template>
       <button v-if="problem.reload" class="btn sm" type="button" data-test="admin-reload" @click="$emit('reload')">{{ m.reload }}</button>

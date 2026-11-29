@@ -198,7 +198,7 @@ async function recheck(): Promise<void> {
   notice.value = true;
 }
 
-const problem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value, COURSE_FIELDS) : null));
+const problem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields) : null));
 const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((field) => field !== 'nameVi' && field !== 'nameEn').map((field) => ({ field, value: course.value![field] })) : []));
 </script>
 

@@ -66,7 +66,7 @@ function save(): void {
         />
         <p id="prerequisite-codes-hint" class="hint">{{ m.curriculum.prerequisiteCodesHint }}</p>
         <p v-if="needCodes" id="prerequisite-codes-needed" class="field-error" role="alert" data-test="prerequisite-codes-needed">{{ m.curriculum.prerequisiteCodesNeeded }}</p>
-        <FieldErrors id="prerequisite-codes-error" :errors="problem?.fields.prerequisites" />
+        <FieldErrors id="prerequisite-codes-error" :errors="problem?.fields.prerequisites" :english="problem?.english" />
       </div>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">

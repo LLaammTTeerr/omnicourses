@@ -40,7 +40,7 @@ const invalid = (field: ProgramField) => fieldInvalid(props.problem, field);
           :aria-describedby="described('code', 'program-code-hint')"
         />
         <p id="program-code-hint" class="hint">{{ program ? text.codeFixed : text.codeHint }}</p>
-        <FieldErrors id="program-code-error" :errors="problem?.fields.code" />
+        <FieldErrors id="program-code-error" :errors="problem?.fields.code" :english="problem?.english" />
       </div>
       <div v-for="field in TEXT_FIELDS" :key="field" class="field">
         <label :for="`program-${field}`">{{ text.fields[field] }}</label>
@@ -56,7 +56,7 @@ const invalid = (field: ProgramField) => fieldInvalid(props.problem, field);
           :aria-describedby="described(field, hints[field] ? `program-${field}-hint` : undefined)"
         />
         <p v-if="hints[field]" :id="`program-${field}-hint`" class="hint">{{ text.blankHint }}</p>
-        <FieldErrors :id="`program-${field}-error`" :errors="problem?.fields[field]" />
+        <FieldErrors :id="`program-${field}-error`" :errors="problem?.fields[field]" :english="problem?.english" />
       </div>
       <p class="hint" data-test="program-not-here">{{ text.programNotHere }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />

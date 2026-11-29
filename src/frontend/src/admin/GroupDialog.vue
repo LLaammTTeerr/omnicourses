@@ -32,7 +32,7 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
           :aria-describedby="fieldDescription(problem, 'group', 'name', 'group-name-hint')"
         />
         <p id="group-name-hint" class="hint">{{ m.curriculum.groupNameHint }}</p>
-        <FieldErrors id="group-name-error" :errors="problem?.fields.name" />
+        <FieldErrors id="group-name-error" :errors="problem?.fields.name" :english="problem?.english" />
       </div>
       <fieldset class="field admin-choices" :aria-describedby="fieldDescription(problem, 'group', 'kind', 'group-kind-hint')">
         <legend>{{ m.curriculum.groupKind }}</legend>
@@ -40,7 +40,7 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
           <input v-model="values.kind" type="radio" name="group-kind" :value="option" :data-test="`group-kind-${option}`" />{{ m.curriculum.kinds[option] }}
         </label>
         <p id="group-kind-hint" class="hint">{{ m.curriculum.groupKindHint }}</p>
-        <FieldErrors id="group-kind-error" :errors="problem?.fields.kind" />
+        <FieldErrors id="group-kind-error" :errors="problem?.fields.kind" :english="problem?.english" />
       </fieldset>
       <div class="field">
         <label for="group-notes">{{ m.curriculum.groupNotes }}</label>
@@ -54,7 +54,7 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
           :aria-describedby="['group-notes-hint', problem?.fields.officialNotes && 'group-notes-error'].filter(Boolean).join(' ')"
         ></textarea>
         <p id="group-notes-hint" class="hint">{{ m.curriculum.groupNotesHint }}</p>
-        <FieldErrors id="group-notes-error" :errors="problem?.fields.officialNotes" />
+        <FieldErrors id="group-notes-error" :errors="problem?.fields.officialNotes" :english="problem?.english" />
       </div>
       <p class="hint" data-test="group-totals">{{ m.curriculum.totalsReadOnly }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />

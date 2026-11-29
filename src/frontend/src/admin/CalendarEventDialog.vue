@@ -46,7 +46,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
           :aria-describedby="described('title')"
         />
         <p id="calendar-title-hint" class="hint">{{ text.titleHint }}</p>
-        <FieldErrors id="calendar-title-error" :errors="problem?.fields.title" />
+        <FieldErrors id="calendar-title-error" :errors="problem?.fields.title" :english="problem?.english" />
       </div>
 
       <div class="field">
@@ -62,7 +62,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
           :aria-describedby="described('titleEn')"
         />
         <p id="calendar-titleEn-hint" class="hint">{{ text.titleEnHint }}</p>
-        <FieldErrors id="calendar-titleEn-error" :errors="problem?.fields.titleEn" />
+        <FieldErrors id="calendar-titleEn-error" :errors="problem?.fields.titleEn" :english="problem?.english" />
       </div>
 
       <div class="calendar-row">
@@ -79,7 +79,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
             <option value="">{{ text.pickKind }}</option>
             <option v-for="option in CALENDAR_EVENT_KINDS" :key="option" :value="option">{{ text.kinds[option] }}</option>
           </select>
-          <FieldErrors id="calendar-kind-error" :errors="problem?.fields.kind" />
+          <FieldErrors id="calendar-kind-error" :errors="problem?.fields.kind" :english="problem?.english" />
         </div>
 
         <div class="field">
@@ -95,7 +95,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
             <option value="">{{ text.wholeYearOption }}</option>
             <option v-for="number in TERM_NUMBERS" :key="number" :value="String(number)">{{ text.termOption(number) }}</option>
           </select>
-          <FieldErrors id="calendar-term-error" :errors="problem?.fields.term" />
+          <FieldErrors id="calendar-term-error" :errors="problem?.fields.term" :english="problem?.english" />
         </div>
       </div>
 
@@ -112,7 +112,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
           :aria-describedby="described('academicYear')"
         />
         <p id="calendar-academicYear-hint" class="hint">{{ text.academicYearHint }}</p>
-        <FieldErrors id="calendar-academicYear-error" :errors="problem?.fields.academicYear" />
+        <FieldErrors id="calendar-academicYear-error" :errors="problem?.fields.academicYear" :english="problem?.english" />
       </div>
 
       <div class="calendar-row">
@@ -127,7 +127,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
             :aria-invalid="invalid('startsOn')"
             :aria-describedby="described('startsOn')"
           />
-          <FieldErrors id="calendar-startsOn-error" :errors="problem?.fields.startsOn" />
+          <FieldErrors id="calendar-startsOn-error" :errors="problem?.fields.startsOn" :english="problem?.english" />
         </div>
 
         <div class="field">
@@ -142,7 +142,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
             :aria-describedby="described('endsOn')"
           />
           <p id="calendar-endsOn-hint" class="hint">{{ text.endsOnHint }}</p>
-          <FieldErrors id="calendar-endsOn-error" :errors="problem?.fields.endsOn" />
+          <FieldErrors id="calendar-endsOn-error" :errors="problem?.fields.endsOn" :english="problem?.english" />
         </div>
       </div>
 
@@ -160,7 +160,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
           :aria-describedby="described('sourceUrl')"
         />
         <p id="calendar-sourceUrl-hint" class="hint">{{ text.sourceUrlHint }}</p>
-        <FieldErrors id="calendar-sourceUrl-error" :errors="problem?.fields.sourceUrl" />
+        <FieldErrors id="calendar-sourceUrl-error" :errors="problem?.fields.sourceUrl" :english="problem?.english" />
       </div>
 
       <div class="field">
@@ -175,7 +175,7 @@ const invalid = (field: CalendarEventField) => fieldInvalid(props.problem, field
           :aria-describedby="described('notes')"
         ></textarea>
         <p id="calendar-notes-hint" class="hint">{{ text.notesHint }}</p>
-        <FieldErrors id="calendar-notes-error" :errors="problem?.fields.notes" />
+        <FieldErrors id="calendar-notes-error" :errors="problem?.fields.notes" :english="problem?.english" />
       </div>
 
       <ProblemNote :problem="problem" @reload="emit('reload')" />

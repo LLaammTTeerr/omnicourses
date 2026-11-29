@@ -635,7 +635,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -806,7 +806,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1168,7 +1168,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1254,7 +1254,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1339,7 +1339,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1506,7 +1506,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1666,7 +1666,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1854,7 +1854,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -1955,7 +1955,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -2567,7 +2567,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -2770,7 +2770,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -4865,7 +4865,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -6977,6 +6977,78 @@
           }
         }
       },
+      "FieldErrorDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "credits",
+            "description": "The path of the field in the body; a nested field or an array item is joined with dots, as `items.0.name`"
+          },
+          "rule": {
+            "type": "string",
+            "example": "min",
+            "description": "The name of the rule that failed, stable for a screen to word, as `isNotEmpty`, `maxCodePoints`, `isIn` or `whitelistValidation` for a field the body may not have"
+          },
+          "each": {
+            "type": "boolean",
+            "description": "The rule applies to each item of an array field"
+          },
+          "values": {
+            "description": "The values the rule names; empty for a rule with none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldErrorValuesDto"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "credits must not be less than 1",
+            "description": "The English sentence, the same as the matching entry of `message`"
+          }
+        },
+        "required": [
+          "field",
+          "rule",
+          "each",
+          "values",
+          "message"
+        ]
+      },
+      "FieldErrorValuesDto": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "example": 1,
+            "description": "The smallest value allowed (rule `min`)"
+          },
+          "max": {
+            "type": "number",
+            "example": 255,
+            "description": "The largest value, number of characters or number of items allowed (rules `max`, `storableInteger`, `maxCodePoints`, `arrayMaxSize`)"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "example": [
+              "compulsory",
+              "elective"
+            ],
+            "description": "The values allowed (rule `isIn`)"
+          }
+        }
+      },
       "GlobalGrantDto": {
         "type": "object",
         "properties": {
@@ -7852,6 +7924,13 @@
           "message": {
             "type": "object",
             "description": "English text for the developer; the screen words its own message from `code`"
+          },
+          "fieldErrors": {
+            "description": "Present when the body broke a field rule: one entry per entry of `message`, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDto"
+            }
           },
           "errors": {
             "description": "Present when a CSV file is refused: where it is wrong. Absent for a malformed request body.",
@@ -9011,6 +9090,13 @@
           "message": {
             "type": "object",
             "description": "English text for the developer; the screen words its own message from `code`"
+          },
+          "fieldErrors": {
+            "description": "Present when the body broke a field rule: one entry per entry of `message`, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDto"
+            }
           },
           "cycle": {
             "example": [
@@ -10852,6 +10938,35 @@
           "userId",
           "programs",
           "permissions"
+        ]
+      },
+      "ValidationFailedDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "example": "referenced_item"
+          },
+          "message": {
+            "type": "object",
+            "description": "English text for the developer; the screen words its own message from `code`"
+          },
+          "fieldErrors": {
+            "description": "Present when the body broke a field rule: one entry per entry of `message`, in the same order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDto"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
         ]
       }
     }

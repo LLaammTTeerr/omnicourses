@@ -440,6 +440,12 @@ describe('CSV import of catalog courses (e2e)', () => {
       statusCode: 400,
       code: 'validation_failed',
       message: ['credits must not be less than 1', 'credits must be an integer number', 'theoryPeriods must not be less than 0', 'theoryPeriods must be an integer number'],
+      fieldErrors: [
+        { field: 'credits', rule: 'min', each: false, values: { min: 1 }, message: 'credits must not be less than 1' },
+        { field: 'credits', rule: 'isInt', each: false, values: {}, message: 'credits must be an integer number' },
+        { field: 'theoryPeriods', rule: 'min', each: false, values: { min: 0 }, message: 'theoryPeriods must not be less than 0' },
+        { field: 'theoryPeriods', rule: 'isInt', each: false, values: {}, message: 'theoryPeriods must be an integer number' },
+      ],
     });
     expect((await m.patch(`/api/admin/catalog/courses/${P}K`, { credits: 'abc' }).expect(400)).body.message).toEqual(['credits must not be less than 1', 'credits must be an integer number']);
     expect((await m.post('/api/admin/catalog/courses', { code: `${P}X1`, nameVi: 'Tên', credits: 2_147_483_648 }).expect(400)).body.message).toEqual(['credits must not be greater than 2147483647']);
