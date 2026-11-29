@@ -83,6 +83,14 @@ describe('CodedErrorFilter', () => {
       expect(loggedText()).not.toMatch(/INSERT|a@b\.c|duplicate key|already exists|users/);
     });
 
+    it('keeps the status and message of a shaped 5xx and logs each once by its kind', () => {
+      logged.mockClear();
+      expect(replyTo(httpError(503, 'svc secret', 'x'), request)).toEqual({ status: 503, body: { statusCode: 503, message: 'svc secret' } });
+      expect(replyTo({ statusCode: 502, message: 'objmsg' }, request)).toEqual({ status: 502, body: { statusCode: 502, message: 'objmsg' } });
+      expect(logged).toHaveBeenCalledTimes(2);
+      expect(loggedText()).not.toMatch(/svc secret|objmsg/);
+    });
+
     it('names a request with no route pattern without its url', () => {
       logged.mockClear();
       replyTo(new Error('x'), { method: 'GET', url: '/secret?q=1' });

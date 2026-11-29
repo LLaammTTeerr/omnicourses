@@ -1,23 +1,11 @@
-import { type ArgumentsHost, Catch, HttpException, HttpStatus, IntrinsicException, Logger } from '@nestjs/common';
+import { type ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { isClientError, withClientErrorCode } from './api-errors.js';
+import { isClientError, serverError, withClientErrorCode } from './api-errors.js';
 import { logFailure } from './failure-kind.js';
 
 const UNKNOWN_ERROR_MESSAGE = 'Internal server error';
 const UNMATCHED_ROUTE = 'no route';
-
-class LoggedFailure extends IntrinsicException {
-  readonly expose = false;
-  readonly status: number;
-
-  constructor(
-    readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-    this.status = statusCode;
-  }
-}
+const UNKNOWN_METHOD = 'unknown method';
 
 interface LoggedRequest {
   method?: string;
@@ -43,15 +31,15 @@ export class CodedErrorFilter extends BaseExceptionFilter {
     return this.loggedAndAnswered(exception, host);
   }
 
-  private loggedAndAnswered(exception: unknown, host: ArgumentsHost): LoggedFailure {
+  private loggedAndAnswered(exception: unknown, host: ArgumentsHost): HttpException {
     logFailure(this.failures, `Unhandled error in ${this.routeOf(host)}`, exception);
-    const shaped = this.isHttpError(exception);
-    return shaped ? new LoggedFailure(exception.statusCode, exception.message) : new LoggedFailure(HttpStatus.INTERNAL_SERVER_ERROR, UNKNOWN_ERROR_MESSAGE);
+    const [statusCode, message] = this.isHttpError(exception) ? [exception.statusCode, exception.message] : [HttpStatus.INTERNAL_SERVER_ERROR, UNKNOWN_ERROR_MESSAGE];
+    return serverError(statusCode, message);
   }
 
   private routeOf(host: ArgumentsHost): string {
     const request = host.getArgByIndex<LoggedRequest | undefined>(0);
     const pattern = typeof request?.route?.path === 'string' ? request.route.path : UNMATCHED_ROUTE;
-    return `${request?.method ?? 'unknown method'} ${pattern}`;
+    return `${request?.method ?? UNKNOWN_METHOD} ${pattern}`;
   }
 }
