@@ -1,5 +1,17 @@
 # @omnicourse/backend
 
+## 0.8.0
+
+### Minor Changes
+
+- [#285](https://github.com/LLaammTTeerr/omnicourses/pull/285) [`933ec0d`](https://github.com/LLaammTTeerr/omnicourses/commit/933ec0d07662271f3313b838a457d86e1e4c847f) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Every 4xx answer of the API now carries a stable `code` (for example `invalid_credentials`, `email_taken`, `session_expired`, `wrong_password`, `not_found`, `validation_failed`, `too_many_requests`) in the body `{ statusCode, code, message }`, and no longer Nest's `error` field. Status codes and messages are unchanged. This includes the 413 for a JSON body over the size limit, which is `payload_too_large`.
+
+- [#282](https://github.com/LLaammTTeerr/omnicourses/pull/282) [`5002651`](https://github.com/LLaammTTeerr/omnicourses/commit/500265126111c743be07bbd8609a962afc3b0c61) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Each graduation condition in the degree audit API now says what kind it is and which requirement group or combined minimum it is about, and the audit screen reads those fields instead of the condition id.
+
+### Patch Changes
+
+- [#277](https://github.com/LLaammTTeerr/omnicourses/pull/277) [`1c85d7e`](https://github.com/LLaammTTeerr/omnicourses/commit/1c85d7e492b60d715c09cc31daa9687d92919532) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A session now ends 30 days after sign-in even when SESSION_TTL_DAYS is set above 30; sign-in and refresh never give an expiry later than that.
+
 ## 0.7.0
 
 ### Minor Changes
