@@ -251,6 +251,10 @@ export interface FieldErrorValues {
   min?: number;
   max?: number;
   allowed?: (string | number)[];
+  value?: string;
+  against?: string;
+  codes?: string[];
+  academicYear?: number;
 }
 
 export interface FieldError {

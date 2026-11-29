@@ -30,6 +30,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
   const toast = useToast();
   const m = useMessages(ADMIN_MESSAGES);
   const text = computed(() => m.value.curriculum);
+  const linkLabels = computed(() => ({ courseCode: text.value.linkLabel }));
   const linkWrites = useWrites();
   const late = shallowRef<{ tone: 'ok' | 'bad' | 'warn'; text: string; items: string[] } | null>(null);
 
@@ -59,7 +60,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
     );
     if (!onScreen(at) || openId.value !== group.id) {
       const where = onScreen(at) ? text.value.groupLabel(at.programCode, at.cohortYear, group.name) : text.value.cohortLabel(at.programCode, at.cohortYear);
-      const problem = linkWrites.problem.value && describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS);
+      const problem = linkWrites.problem.value && describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS, linkLabels.value);
       linkWrites.clear();
       if (problem) late.value = { tone: problem.tone, text: m.value.earlier(where, problem.code === 'not_found' ? text.value.linkNotFound : problem.text), items: [...(problem.fields.courseCode ?? []), ...problem.items] };
       else if (result.outcome === 'saved' || result.outcome === 'confirmed')
@@ -78,7 +79,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
 
   const linkProblem = computed(() => {
     if (!linkWrites.problem.value) return null;
-    const problem = describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS);
+    const problem = describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS, linkLabels.value);
     return problem.code === 'not_found' ? { ...problem, text: text.value.linkNotFound } : problem;
   });
 

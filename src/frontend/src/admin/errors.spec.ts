@@ -37,6 +37,23 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
     expect(readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: 'The file has errors', errors }))).toEqual({ kind: 'file', details: ['The file has errors'], errors });
   });
 
+  it('reads the values of a service rule and drops badly typed entries', () => {
+    const entry = { field: 'prerequisites', rule: 'prerequisiteOutsideCurriculum', each: false, message: 'x' };
+    const fieldErrors = [
+      { ...entry, values: { value: 'ZZ101', against: 'ZZPROG2024', codes: ['ZZ102', 7, 'ZZ103'], academicYear: 2026 } },
+      { ...entry, values: { value: 5, against: 6, codes: 'ZZ102', academicYear: '2026' } },
+    ];
+    const failure = readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: ['x'], fieldErrors }));
+    expect(failure).toEqual({
+      kind: 'validation',
+      details: ['x'],
+      fieldErrors: [
+        { ...entry, values: { value: 'ZZ101', against: 'ZZPROG2024', codes: ['ZZ102', 'ZZ103'], academicYear: 2026 } },
+        { ...entry, values: {} },
+      ],
+    });
+  });
+
   it('reads a prerequisite cycle by its code, though it is a 400 and not a 409', () => {
     const failure = readFailure(answer(400, { statusCode: 400, code: 'prerequisite_cycle', cycle: ['ZZ101', 'ZZ103', 'ZZ102', 'ZZ101'], message: 'Prerequisite cycle: ZZ101 → ZZ103 → ZZ102 → ZZ101' }));
     expect(failure).toEqual({ kind: 'cycle', cycle: ['ZZ101', 'ZZ103', 'ZZ102', 'ZZ101'] });

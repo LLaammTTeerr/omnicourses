@@ -16,6 +16,12 @@ describe('uuidParam', () => {
     await expect(refused).rejects.toBeInstanceOf(BadRequestException);
     await expect(refused).rejects.toMatchObject({ response: { code: 'validation_failed', message: 'programId: must be a UUID' } });
   });
+
+  it('names the parameter and the rule in fieldErrors', async () => {
+    await expect(uuidParam('programId').transform('not-a-uuid', meta)).rejects.toMatchObject({
+      response: { fieldErrors: [{ field: 'programId', rule: 'isUuid', each: false, values: {}, message: 'programId: must be a UUID' }] },
+    });
+  });
 });
 
 describe('UuidOr404Pipe', () => {

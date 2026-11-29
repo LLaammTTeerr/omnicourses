@@ -8,9 +8,9 @@ class PermissionRequiredDto extends ApiErrorDto {
   permission!: PermissionKind;
 }
 
-export const AdminErrors = ({ notFound = true, body = false }: { notFound?: boolean; body?: boolean } = {}) =>
+export const AdminErrors = ({ notFound = true }: { notFound?: boolean } = {}) =>
   applyDecorators(
-    ApiBadRequestResponse({ type: body ? ValidationFailedDto : ApiErrorDto, description: '`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved' }),
+    ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved' }),
     ApiForbiddenResponse({ type: PermissionRequiredDto, description: '`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`' }),
     ...(notFound ? [ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: nothing with this ID or code within the authorised scope' })] : []),
   );

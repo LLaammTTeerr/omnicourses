@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessAdminService, bootstrapAccessManager } from '../src/curriculum-admin/access-admin.service.js';
 import { AdminWriteService } from '../src/admin-access/admin-write.service.js';
+import { GLOBAL_PERMISSIONS } from '../src/admin-access/admin-grant.entities.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { authed, grantGlobal, runSuffix } from './support/admin.js';
@@ -187,6 +188,29 @@ describe('Curriculum administration API (e2e)', () => {
         { field: 'creditsTotalMin', rule: 'min', each: false, values: { min: 0 }, message: 'creditsTotalMin must not be less than 0' },
       ],
     });
+  });
+
+  it('names the field, the rule and the values in a validation answer a service builds, keeping its one sentence', async () => {
+    const refused = async (response: request.Test) => (await response.expect(400)).body;
+    const problem = (field: string, rule: string, message: string, values: object) => ({ statusCode: 400, code: 'validation_failed', message, fieldErrors: [{ field, rule, each: false, values, message }] });
+    const oneGroup = (kind: string, totals: object) => as(admin.token).post(`${cohort(apcs, apcs2024)}/requirement-groups`, { name: 'x', kind, ...totals });
+    const badCode = '"cs.101" is not a course code (letters A-Z and digits, 2 to 20)';
+    expect(await refused(as(admin.token).put(prereqs('cs.101'), { prerequisites: [] }))).toEqual(problem('courseCode', 'isCourseCode', `courseCode: ${badCode}`, { value: 'cs.101' }));
+    expect(await refused(as(admin.token).put(prereqs(B), { prerequisites: [D, 'cs.101'] }))).toEqual(problem('prerequisites.1', 'isCourseCode', `prerequisites[1]: ${badCode}`, { value: 'cs.101' }));
+    expect(await refused(as(admin.token).put(prereqs(B), { prerequisites: [D, D] }))).toEqual(problem('prerequisites', 'prerequisiteRepeated', `prerequisites: ${D} listed more than once`, { codes: [D] }));
+    expect(await refused(as(admin.token).put(prereqs(A), { prerequisites: [E] }))).toEqual(
+      problem('prerequisites', 'prerequisiteOutsideCurriculum', `prerequisites: ${E} not a course of this curriculum; link it to a group first`, { codes: [E] }),
+    );
+    expect(await refused(oneGroup('compulsory', { creditsTotalMin: 8 }))).toEqual(
+      problem('creditsTotalMin', 'minimumOnCompulsoryGroup', 'creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)', {}),
+    );
+    expect(await refused(oneGroup('elective', { creditsTotal: 8 }))).toEqual(
+      problem('creditsTotal', 'fixedTotalOnElectiveGroup', 'creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)', {}),
+    );
+    expect(await refused(as(admin.token).post(`/api/admin/programs/not-a-uuid/cohorts/${apcs2024}/requirement-groups`, { name: 'x', kind: 'elective' }))).toEqual(problem('programId', 'isUuid', 'programId: must be a UUID', {}));
+    expect(await refused(as(manager.token).put(`/api/admin/access/users/${maintainer.userId}/global/nobody`))).toEqual(
+      problem('permission', 'isIn', `permission: must be one of ${GLOBAL_PERMISSIONS.join(', ')}`, { allowed: [...GLOBAL_PERMISSIONS] }),
+    );
   });
 
   it('sets prerequisites, then rejects a cycle and names it, saving nothing', async () => {

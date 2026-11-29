@@ -171,8 +171,13 @@ describe('creditTotalMismatch', () => {
   });
 
   it("names the field that holds the other kind's total", () => {
-    expect(creditTotalMismatch({ kind: 'compulsory', creditsTotal: null, creditsTotalMin: 16 })).toBe('creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)');
-    expect(creditTotalMismatch({ kind: 'elective', creditsTotal: 40, creditsTotalMin: null })).toBe('creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)');
-    expect(creditTotalMismatch({ kind: 'compulsory', creditsTotal: 0, creditsTotalMin: 0 })).toContain('creditsTotalMin');
+    expect(creditTotalMismatch({ kind: 'compulsory', creditsTotal: null, creditsTotalMin: 16 })?.message).toBe('creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)');
+    expect(creditTotalMismatch({ kind: 'elective', creditsTotal: 40, creditsTotalMin: null })?.message).toBe('creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)');
+    expect(creditTotalMismatch({ kind: 'compulsory', creditsTotal: 0, creditsTotalMin: 0 })?.message).toContain('creditsTotalMin');
+  });
+
+  it('gives each mismatch the field and a rule of its own', () => {
+    expect(creditTotalMismatch({ kind: 'compulsory', creditsTotal: null, creditsTotalMin: 16 })).toMatchObject({ field: 'creditsTotalMin', rule: 'minimumOnCompulsoryGroup', each: false, values: {} });
+    expect(creditTotalMismatch({ kind: 'elective', creditsTotal: 40, creditsTotalMin: null })).toMatchObject({ field: 'creditsTotal', rule: 'fixedTotalOnElectiveGroup', each: false, values: {} });
   });
 });

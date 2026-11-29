@@ -74,6 +74,47 @@ describe('describeProblem: each reason in words, in both languages', () => {
       expect(describeProblem(refused([fieldError]), en, fields).fields[field]).toEqual([inEnglish]);
     });
 
+    describe('service rules, on the fields they name', () => {
+      const serviceLabels = {
+        programId: 'Chương trình',
+        courseCode: 'Mã học phần',
+        prerequisites: 'Mã các học phần tiên quyết',
+        creditsTotal: 'TC cố định',
+        creditsTotalMin: 'TC tối thiểu',
+        startsOn: 'Ngày bắt đầu',
+        endsOn: 'Ngày kết thúc',
+        to: 'Đến ngày',
+      };
+      const serviceFields = Object.keys(serviceLabels) as (keyof typeof serviceLabels)[];
+
+      it.each([
+        [error('programId', 'isUuid'), 'Chương trình phải là một mã UUID', 'programId must be a UUID'],
+        [error('courseCode', 'isCourseCode', { value: 'cs.101' }), 'Mã học phần: “cs.101” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)', 'courseCode: “cs.101” is not a course code (letters A-Z and digits, 2 to 20)'],
+        [error('prerequisites', 'prerequisiteRepeated', { codes: ['ZZ101', 'ZZ102'] }), 'Mã các học phần tiên quyết liệt kê một học phần nhiều lần: ZZ101, ZZ102', 'prerequisites lists a course more than once: ZZ101, ZZ102'],
+        [
+          error('prerequisites', 'prerequisiteOutsideCurriculum', { codes: ['ZZ999'] }),
+          'Mã các học phần tiên quyết có học phần không thuộc khóa này: ZZ999. Hãy gắn học phần vào một nhóm trước',
+          'prerequisites has courses that are not in this curriculum: ZZ999. Link them to a group first',
+        ],
+        [error('creditsTotalMin', 'minimumOnCompulsoryGroup'), 'Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên TC tối thiểu phải để trống', 'A compulsory group stores a fixed credit total, not a minimum, so creditsTotalMin must stay empty'],
+        [error('creditsTotal', 'fixedTotalOnElectiveGroup'), 'Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên TC cố định phải để trống', 'An elective group stores a minimum of credits, not a fixed total, so creditsTotal must stay empty'],
+        [error('endsOn', 'endsBeforeStart', { value: '2026-09-06', against: '2026-09-07' }), 'Ngày kết thúc (2026-09-06) không được sớm hơn ngày bắt đầu (2026-09-07)', 'endsOn (2026-09-06) must not be before the first day (2026-09-07)'],
+        [error('startsOn', 'startsOutsideAcademicYear', { value: '2028-01-01', academicYear: 2026 }), 'Ngày bắt đầu (2028-01-01) nằm ngoài năm học 2026–2027', 'startsOn (2028-01-01) is outside the academic year 2026–2027'],
+        [error('to', 'toBeforeFrom', { value: '2026-09-01', against: '2026-10-01' }), 'Đến ngày (2026-09-01) không được sớm hơn ngày đầu của khoảng lọc (2026-10-01)', 'to (2026-09-01) must not be before the first day of the range (2026-10-01)'],
+      ] as const)('$1.rule on $0.field', (fieldError, inVietnamese, inEnglish) => {
+        const field = fieldError.field as keyof typeof serviceLabels;
+        expect(describeProblem(refused([fieldError]), vi, serviceFields, serviceLabels).fields[field]).toEqual([inVietnamese]);
+        expect(describeProblem(refused([fieldError]), en, serviceFields).fields[field]).toEqual([inEnglish]);
+      });
+
+      it('shows the English sentence when a service rule comes without the values its wording needs', () => {
+        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
+        for (const rule of needing) {
+          expect(describeProblem(refused([error('endsOn', rule)]), vi, serviceFields, serviceLabels)).toMatchObject({ fields: { endsOn: [`endsOn broke ${rule}`] }, english: [`endsOn broke ${rule}`] });
+        }
+      });
+    });
+
     it('words a field the form does not have below the form, by its name, and marks no text as English', () => {
       const view = describeProblem(refused([error('creditsTotal', 'whitelistValidation')]), vi, fields, labels);
       expect(view).toMatchObject({ code: 'validation_failed', items: ['Máy chủ không nhận trường creditsTotal'], fields: {}, english: [], serverText: false });

@@ -20,19 +20,24 @@ export type FieldLabels<F extends string> = Partial<Record<F, string>>;
 const isFieldRule = (rule: string): rule is FieldRule => (FIELD_RULES as readonly string[]).includes(rule);
 const isPatternField = (field: string): field is PatternField => (PATTERN_FIELDS as readonly string[]).includes(field);
 
-const VALUE_OF_RULE: Partial<Record<FieldRule, keyof FieldErrorValues>> = {
-  min: 'min',
-  max: 'max',
-  storableInteger: 'max',
-  maxCodePoints: 'max',
-  arrayMaxSize: 'max',
-  isIn: 'allowed',
+const VALUES_OF_RULE: Partial<Record<FieldRule, (keyof FieldErrorValues)[]>> = {
+  min: ['min'],
+  max: ['max'],
+  storableInteger: ['max'],
+  maxCodePoints: ['max'],
+  arrayMaxSize: ['max'],
+  isIn: ['allowed'],
+  isCourseCode: ['value'],
+  prerequisiteRepeated: ['codes'],
+  prerequisiteOutsideCurriculum: ['codes'],
+  endsBeforeStart: ['value', 'against'],
+  startsOutsideAcademicYear: ['value', 'academicYear'],
+  toBeforeFrom: ['value', 'against'],
 };
 
 function wordedFieldError(error: FieldError, m: AdminText, label: string): string | null {
   if (!isFieldRule(error.rule)) return null;
-  const needed = VALUE_OF_RULE[error.rule];
-  if (needed && error.values[needed] === undefined) return null;
+  if (VALUES_OF_RULE[error.rule]?.some((needed) => error.values[needed] === undefined)) return null;
   const subject = error.each ? m.eachValueOf(label) : label;
   if (error.rule !== 'matches') return m.fieldRules[error.rule](subject, error.values);
   return isPatternField(error.field) ? m.patterns[error.field](subject) : null;

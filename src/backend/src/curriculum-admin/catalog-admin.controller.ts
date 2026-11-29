@@ -18,7 +18,7 @@ export class CatalogAdminController {
   constructor(private readonly catalog: CatalogAdminService) {}
 
   @Post()
-  @AdminErrors({ body: true })
+  @AdminErrors()
   @ApiBody({ type: CreateCourseDto })
   @ApiCreatedResponse({ type: CourseDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: the catalog has the code already' })
@@ -27,7 +27,7 @@ export class CatalogAdminController {
   }
 
   @Patch(':courseCode')
-  @AdminErrors({ body: true })
+  @AdminErrors()
   @ApiBody({ type: UpdateCourseDto })
   @ApiOkResponse({ type: CourseDto, description: 'Saved; every curriculum that links the course reads the new values.' })
   @ApiConflictResponse({

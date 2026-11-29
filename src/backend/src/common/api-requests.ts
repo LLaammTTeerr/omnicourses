@@ -1,6 +1,6 @@
 import { type ArgumentMetadata, createParamDecorator, ExecutionContext, ParseUUIDPipe, type PipeTransform, type Type, ValidationError, ValidationPipe } from '@nestjs/common';
 import { getMetadataStorage } from 'class-validator';
-import { type FieldErrorDto, type FieldErrorValuesDto, fieldValidationFailed, validationFailed } from './api-errors.js';
+import { type FieldErrorDto, type FieldErrorValuesDto, fieldProblem, fieldProblemFailed, fieldValidationFailed } from './api-errors.js';
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -11,7 +11,7 @@ class LowerCaseUuidPipe extends ParseUUIDPipe {
   }
 }
 
-export const uuidParam = (name: string) => new LowerCaseUuidPipe({ exceptionFactory: () => validationFailed(`${name}: must be a UUID`) });
+export const uuidParam = (name: string) => new LowerCaseUuidPipe({ exceptionFactory: () => fieldProblemFailed(fieldProblem(name, 'isUuid', `${name}: must be a UUID`)) });
 
 export class UuidOr404Pipe implements PipeTransform<string, string> {
   constructor(private readonly notFound: () => Error) {}
@@ -41,7 +41,7 @@ function ruleMetadata(error: ValidationError, rule: string) {
 function fieldError(error: ValidationError, rule: string, message: string, path: string): FieldErrorDto {
   const metadata = ruleMetadata(error, rule);
   const values = VALUES_OF_RULE[rule]?.(metadata?.constraints ?? []) ?? {};
-  return { field: path, rule, each: metadata?.each ?? false, values, message };
+  return fieldProblem(path, rule, message, values, metadata?.each ?? false);
 }
 
 export function fieldErrorsOf(errors: ValidationError[], parent = ''): FieldErrorDto[] {

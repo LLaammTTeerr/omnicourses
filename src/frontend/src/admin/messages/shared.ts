@@ -8,6 +8,8 @@ import type { AdminSection } from '../sections.js';
 export const MAX_MIB = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MiB`;
 export const maxRecords = (lang: Lang) => IMPORT_MAX_RECORDS.toLocaleString(LANGUAGES[lang].tag);
 
+const academicYearSpan = (year = 0) => `${year}–${year + 1}`;
+
 type RuleWording = (subject: string, values: FieldErrorValues) => string;
 
 export interface SharedMessages {
@@ -113,6 +115,15 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isUrl: (subject) => `${subject} phải là một liên kết https://`,
       isCalendarDate: (subject) => `${subject} phải là một ngày viết dạng YYYY-MM-DD`,
       whitelistValidation: (subject) => `Máy chủ không nhận trường ${subject}`,
+      isUuid: (subject) => `${subject} phải là một mã UUID`,
+      isCourseCode: (subject, { value }) => `${subject}: “${value}” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)`,
+      prerequisiteRepeated: (subject, { codes }) => `${subject} liệt kê một học phần nhiều lần: ${(codes ?? []).join(', ')}`,
+      prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} có học phần không thuộc khóa này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào một nhóm trước`,
+      minimumOnCompulsoryGroup: (subject) => `Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên ${subject} phải để trống`,
+      fixedTotalOnElectiveGroup: (subject) => `Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên ${subject} phải để trống`,
+      endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày bắt đầu (${against})`,
+      startsOutsideAcademicYear: (subject, { value, academicYear }) => `${subject} (${value}) nằm ngoài năm học ${academicYearSpan(academicYear)}`,
+      toBeforeFrom: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày đầu của khoảng lọc (${against})`,
     },
     patterns: {
       code: (subject) => `${subject} chỉ gồm chữ A-Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)`,
@@ -225,6 +236,15 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isUrl: (subject) => `${subject} must be an https:// link`,
       isCalendarDate: (subject) => `${subject} must be a date written YYYY-MM-DD`,
       whitelistValidation: (subject) => `The server does not accept the field ${subject}`,
+      isUuid: (subject) => `${subject} must be a UUID`,
+      isCourseCode: (subject, { value }) => `${subject}: “${value}” is not a course code (letters A-Z and digits, 2 to 20)`,
+      prerequisiteRepeated: (subject, { codes }) => `${subject} lists a course more than once: ${(codes ?? []).join(', ')}`,
+      prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} has courses that are not in this curriculum: ${(codes ?? []).join(', ')}. Link them to a group first`,
+      minimumOnCompulsoryGroup: (subject) => `A compulsory group stores a fixed credit total, not a minimum, so ${subject} must stay empty`,
+      fixedTotalOnElectiveGroup: (subject) => `An elective group stores a minimum of credits, not a fixed total, so ${subject} must stay empty`,
+      endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) must not be before the first day (${against})`,
+      startsOutsideAcademicYear: (subject, { value, academicYear }) => `${subject} (${value}) is outside the academic year ${academicYearSpan(academicYear)}`,
+      toBeforeFrom: (subject, { value, against }) => `${subject} (${value}) must not be before the first day of the range (${against})`,
     },
     patterns: {
       code: (subject) => `${subject} must be letters A-Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)`,

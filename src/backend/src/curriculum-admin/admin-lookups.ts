@@ -1,5 +1,5 @@
 import type { EntityManager } from 'typeorm';
-import { conflict, notFound, validationFailed } from '../common/api-errors.js';
+import { conflict, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
 import { canonicalCourseCode } from '../common/course-code.js';
 import { Curriculum } from '../curriculum/curriculum.entity.js';
 import { Program } from '../curriculum/program.entity.js';
@@ -20,9 +20,9 @@ export function parseCourseCode(input: string): { code: string; error: null } | 
   return code ? { code, error: null } : { code: null, error: `"${input}" is not a course code (letters A-Z and digits, 2 to 20)` };
 }
 
-export function courseCodeOr400(input: string, field = 'courseCode'): string {
+export function courseCodeOr400(input: string, field = 'courseCode', path = field): string {
   const parsed = parseCourseCode(input);
-  if (parsed.error !== null) throw validationFailed(`${field}: ${parsed.error}`);
+  if (parsed.error !== null) throw fieldProblemFailed(fieldProblem(path, 'isCourseCode', `${field}: ${parsed.error}`, { value: input }));
   return parsed.code;
 }
 
