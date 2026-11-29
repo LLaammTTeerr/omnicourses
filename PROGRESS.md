@@ -177,6 +177,8 @@ Why: Lâm, in the session: "build to stack on top, we currently have no reviewer
 
 - Building: per-field validation codes for the admin routes, so the admin screens can word a validation error in the page language (#154); an hourly clean-up of session rows that can no longer sign anyone in (#240).
 - A fresh read-only survey looks at what other pull requests added since 27 Nov and at areas the first surveys skipped (`converge/survey/round3.md` when done).
+- On the stack as drafts so far: stack 37, `refactor/cv-37-dead-sessions`, #286 (hourly removal of dead session rows; removed rows also leave the account export).
+- Also building, from the round 3 survey: four small backend copies get one owner each; the lint script loses an unused export and a second ratchet loop (no rule changes); an unexpected error in a request is logged by its kind, not its message.
 - Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word), anything in the student-facing frontend or the dashboard.
 
 ## Next
