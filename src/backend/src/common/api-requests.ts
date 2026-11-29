@@ -1,5 +1,6 @@
 import { type ArgumentMetadata, createParamDecorator, ExecutionContext, ParseUUIDPipe, type PipeTransform, type Type, ValidationError, ValidationPipe } from '@nestjs/common';
-import { validationFailed } from './api-errors.js';
+import { getMetadataStorage } from 'class-validator';
+import { type FieldErrorDto, type FieldErrorValuesDto, fieldValidationFailed, validationFailed } from './api-errors.js';
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -21,17 +22,43 @@ export class UuidOr404Pipe implements PipeTransform<string, string> {
   }
 }
 
-export function flattenErrors(errors: ValidationError[], parent = ''): string[] {
+const VALUES_OF_RULE: Readonly<Record<string, (constraints: unknown[]) => FieldErrorValuesDto>> = {
+  min: ([min]) => ({ min: min as number }),
+  max: ([max]) => ({ max: max as number }),
+  storableInteger: ([max]) => ({ max: max as number }),
+  maxCodePoints: ([max]) => ({ max: max as number }),
+  arrayMaxSize: ([max]) => ({ max: max as number }),
+  isIn: ([allowed]) => ({ allowed: allowed as (string | number)[] }),
+};
+
+function ruleMetadata(error: ValidationError, rule: string) {
+  if (!error.target) return undefined;
+  return getMetadataStorage()
+    .getTargetValidationMetadatas(error.target.constructor, '', true, false)
+    .find((metadata) => metadata.propertyName === error.property && metadata.name === rule);
+}
+
+function fieldError(error: ValidationError, rule: string, message: string, path: string): FieldErrorDto {
+  const metadata = ruleMetadata(error, rule);
+  const values = VALUES_OF_RULE[rule]?.(metadata?.constraints ?? []) ?? {};
+  return { field: path, rule, each: metadata?.each ?? false, values, message };
+}
+
+export function fieldErrorsOf(errors: ValidationError[], parent = ''): FieldErrorDto[] {
   return errors.flatMap((e) => {
     const path = parent ? `${parent}.${e.property}` : e.property;
-    const own = Object.values(e.constraints ?? {}).map((m) => (m.startsWith(e.property) ? (parent ? `${parent}.${m}` : m) : `${path}: ${m}`));
-    return [...own, ...flattenErrors(e.children ?? [], path)];
+    const own = Object.entries(e.constraints ?? {}).map(([rule, m]) =>
+      fieldError(e, rule, m.startsWith(e.property) ? (parent ? `${parent}.${m}` : m) : `${path}: ${m}`, path),
+    );
+    return [...own, ...fieldErrorsOf(e.children ?? [], path)];
   });
 }
 
+export const flattenErrors = (errors: ValidationError[]): string[] => fieldErrorsOf(errors).map((error) => error.message);
+
 const STRICT = { whitelist: true, forbidNonWhitelisted: true, transform: true, validateCustomDecorators: true } as const;
 
-const strictPipe = new ValidationPipe({ ...STRICT, exceptionFactory: (errors) => validationFailed(flattenErrors(errors)) });
+export const strictPipe = new ValidationPipe({ ...STRICT, exceptionFactory: (errors) => fieldValidationFailed(fieldErrorsOf(errors)) });
 
 class StrictValidationErrors extends Error {
   constructor(readonly errors: ValidationError[]) {

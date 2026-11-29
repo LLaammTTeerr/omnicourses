@@ -11,8 +11,9 @@ import { ProgramAdminService } from './program-admin.service.js';
 const PROGRAM = 'admin/programs/:programId';
 const COHORT = `${PROGRAM}/cohorts/:curriculumId`;
 
-const ProgramRoute = () => applyDecorators(AdminErrors(), ApiParam({ name: 'programId', type: String, format: 'uuid' }));
-const CohortRoute = () => applyDecorators(ProgramRoute(), ApiParam({ name: 'curriculumId', type: String, format: 'uuid' }));
+type RouteErrors = Parameters<typeof AdminErrors>[0];
+const ProgramRoute = (errors: RouteErrors = {}) => applyDecorators(AdminErrors(errors), ApiParam({ name: 'programId', type: String, format: 'uuid' }));
+const CohortRoute = (errors: RouteErrors = {}) => applyDecorators(ProgramRoute(errors), ApiParam({ name: 'curriculumId', type: String, format: 'uuid' }));
 
 @ApiTags('curriculum-admin')
 @Authenticated()
@@ -21,7 +22,7 @@ export class ProgramAdminController {
   constructor(private readonly programs: ProgramAdminService) {}
 
   @Post('admin/programs')
-  @AdminErrors({ notFound: false })
+  @AdminErrors({ notFound: false, body: true })
   @ApiBody({ type: CreateProgramDto })
   @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: a program has this code already; nothing is saved' })
@@ -30,7 +31,7 @@ export class ProgramAdminController {
   }
 
   @Patch(PROGRAM)
-  @ProgramRoute()
+  @ProgramRoute({ body: true })
   @ApiBody({ type: UpdateProgramDto })
   @ApiOkResponse({ type: ProgramDetailsDto, description: 'Saved. A body that names the code or the training type is refused with 400, not ignored.' })
   updateProgram(@CurrentUser() user: User, @Param('programId', uuidParam('programId')) programId: string, @StrictBody() dto: UpdateProgramDto): Promise<ProgramDetailsDto> {
@@ -45,7 +46,7 @@ export class ProgramAdminController {
   }
 
   @Post(`${PROGRAM}/cohorts`)
-  @ProgramRoute()
+  @ProgramRoute({ body: true })
   @ApiBody({ type: CreateCohortDto })
   @ApiCreatedResponse({ type: CohortDetailsDto, description: 'Created empty: no requirement group, link or rule, and no credit total. No other cohort changes.' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_cohort`: the program has a cohort of this year. `duplicate_code`: a curriculum has this code. Nothing is saved.' })
@@ -65,7 +66,7 @@ export class ProgramAdminController {
   }
 
   @Patch(COHORT)
-  @CohortRoute()
+  @CohortRoute({ body: true })
   @ApiBody({ type: UpdateCohortDto })
   @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.' })
   updateCohort(

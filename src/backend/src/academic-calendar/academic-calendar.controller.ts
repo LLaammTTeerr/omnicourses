@@ -25,7 +25,7 @@ export class AcademicCalendarController {
   }
 
   @Post(EVENTS)
-  @AdminErrors()
+  @AdminErrors({ body: true })
   @ApiBody({ type: CreateCalendarEventDto })
   @ApiCreatedResponse({ type: AcademicCalendarEventDto })
   create(@CurrentUser() user: User, @Param('programId', uuidParam('programId')) programId: string, @StrictBody() dto: CreateCalendarEventDto): Promise<AcademicCalendarEventDto> {
@@ -33,7 +33,7 @@ export class AcademicCalendarController {
   }
 
   @Patch(`${EVENTS}/:eventId`)
-  @AdminErrors()
+  @AdminErrors({ body: true })
   @ApiBody({ type: UpdateCalendarEventDto })
   @ApiOkResponse({ type: AcademicCalendarEventDto })
   update(

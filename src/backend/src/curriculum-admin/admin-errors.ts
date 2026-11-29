@@ -1,8 +1,8 @@
 import { BadRequestException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { ApiErrorDto, codedError, conflict } from '../common/api-errors.js';
+import { ApiErrorDto, codedError, conflict, ValidationFailedDto } from '../common/api-errors.js';
 
-export class PrerequisiteCycleDto extends ApiErrorDto {
+export class PrerequisiteCycleDto extends ValidationFailedDto {
   @ApiProperty({ type: [String], example: ['ZZ101', 'ZZ201', 'ZZ101'], description: 'The cycle, from the edited course back to it: each code requires the next' })
   cycle!: string[];
 }
@@ -45,7 +45,7 @@ export class ImportRowErrorDto {
   message!: string;
 }
 
-export class ImportRejectedDto extends ApiErrorDto {
+export class ImportRejectedDto extends ValidationFailedDto {
   @ApiProperty({ type: [ImportRowErrorDto], required: false, description: 'Present when a CSV file is refused: where it is wrong. Absent for a malformed request body.' })
   errors?: ImportRowErrorDto[];
 }

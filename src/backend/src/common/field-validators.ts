@@ -98,6 +98,7 @@ export const yearOf = (date: string): number => Number(date.slice(0, 4));
 export const StorableInteger = () =>
   ValidateBy({
     name: 'storableInteger',
+    constraints: [MAX_INTEGER],
     validator: {
       validate: (value: unknown) => !Number.isInteger(value) || (value as number) <= MAX_INTEGER,
       defaultMessage: buildMessage((eachPrefix) => `${eachPrefix}$property must not be greater than ${MAX_INTEGER}`),

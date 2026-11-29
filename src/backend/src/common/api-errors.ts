@@ -12,6 +12,39 @@ export class ApiErrorDto {
   message!: string | string[];
 }
 
+export class FieldErrorValuesDto {
+  @ApiProperty({ required: false, example: 1, description: 'The smallest value allowed (rule `min`)' })
+  min?: number;
+
+  @ApiProperty({ required: false, example: 255, description: 'The largest value, number of characters or number of items allowed (rules `max`, `storableInteger`, `maxCodePoints`, `arrayMaxSize`)' })
+  max?: number;
+
+  @ApiProperty({ required: false, type: 'array', items: { oneOf: [{ type: 'string' }, { type: 'number' }] }, example: ['compulsory', 'elective'], description: 'The values allowed (rule `isIn`)' })
+  allowed?: (string | number)[];
+}
+
+export class FieldErrorDto {
+  @ApiProperty({ example: 'credits', description: 'The path of the field in the body; a nested field or an array item is joined with dots, as `items.0.name`' })
+  field!: string;
+
+  @ApiProperty({ example: 'min', description: 'The name of the rule that failed, stable for a screen to word, as `isNotEmpty`, `maxCodePoints`, `isIn` or `whitelistValidation` for a field the body may not have' })
+  rule!: string;
+
+  @ApiProperty({ description: 'The rule applies to each item of an array field' })
+  each!: boolean;
+
+  @ApiProperty({ type: FieldErrorValuesDto, description: 'The values the rule names; empty for a rule with none' })
+  values!: FieldErrorValuesDto;
+
+  @ApiProperty({ example: 'credits must not be less than 1', description: 'The English sentence, the same as the matching entry of `message`' })
+  message!: string;
+}
+
+export class ValidationFailedDto extends ApiErrorDto {
+  @ApiProperty({ type: [FieldErrorDto], required: false, description: 'Present when the body broke a field rule: one entry per entry of `message`, in the same order' })
+  fieldErrors?: FieldErrorDto[];
+}
+
 type Fields = Record<string, unknown>;
 
 export const codedError = <T extends HttpException>(
@@ -35,6 +68,9 @@ const FALLBACK_CLIENT_ERROR_CODE = 'client_error';
 export const notFound = (message: string) => codedError(NotFoundException, 404, 'not_found', message);
 
 export const validationFailed = (message: string | string[]) => codedError(BadRequestException, 400, VALIDATION_FAILED, message);
+
+export const fieldValidationFailed = (fieldErrors: FieldErrorDto[]) =>
+  codedError(BadRequestException, 400, VALIDATION_FAILED, fieldErrors.map((error) => error.message), { after: { fieldErrors } });
 
 export const conflict = (code: string, message: string, extra: Fields = {}) => codedError(ConflictException, 409, code, message, { after: extra });
 

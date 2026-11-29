@@ -174,6 +174,21 @@ describe('Curriculum administration API (e2e)', () => {
     expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.prerequisites).toBeNull();
   });
 
+  it('names the field and the rule of each problem of an invalid body, beside the English message list (#154)', async () => {
+    const response = await as(admin.token).patch(groupPath(), { name: '', creditsTotalMin: -4, curriculumId: clcCurriculum });
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      statusCode: 400,
+      code: 'validation_failed',
+      message: ['curriculumId: property curriculumId should not exist', 'name should not be empty', 'creditsTotalMin must not be less than 0'],
+      fieldErrors: [
+        { field: 'curriculumId', rule: 'whitelistValidation', each: false, values: {}, message: 'curriculumId: property curriculumId should not exist' },
+        { field: 'name', rule: 'isNotEmpty', each: false, values: {}, message: 'name should not be empty' },
+        { field: 'creditsTotalMin', rule: 'min', each: false, values: { min: 0 }, message: 'creditsTotalMin must not be less than 0' },
+      ],
+    });
+  });
+
   it('sets prerequisites, then rejects a cycle and names it, saving nothing', async () => {
     expect((await as(admin.token).put(prereqs(B.toLowerCase()), { prerequisites: [` ${A.toLowerCase()} `] }).expect(200)).body).toEqual({ courseCode: B, prerequisites: [A] });
     await as(admin.token).put(prereqs(C), { prerequisites: [B] }).expect(200);
