@@ -586,6 +586,7 @@ classDiagram
         term : Term
         kind : TermKind?
         credits : number
+        loadCredits : number
         passedCredits : number
         average : number?
         accumulatedAverage : number?
