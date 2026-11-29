@@ -1,5 +1,13 @@
 # @omnicourse/frontend
 
+## 0.8.0
+
+### Patch Changes
+
+- [#276](https://github.com/LLaammTTeerr/omnicourses/pull/276) [`a521d0e`](https://github.com/LLaammTTeerr/omnicourses/commit/a521d0ecc14ca94751bf48537697bd60185f9515) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The import screen now lists a program given to the administrator while it is open, and the admin screens word the three remaining kinds of 409 reference sentences (overflow rules, combined-minimum rules, a course's own counting rule) in the page's language.
+
+- [#282](https://github.com/LLaammTTeerr/omnicourses/pull/282) [`5002651`](https://github.com/LLaammTTeerr/omnicourses/commit/500265126111c743be07bbd8609a962afc3b0c61) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Each graduation condition in the degree audit API now says what kind it is and which requirement group or combined minimum it is about, and the audit screen reads those fields instead of the condition id.
+
 ## 0.7.0
 
 ### Minor Changes
