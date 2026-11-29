@@ -46,6 +46,8 @@ export const unauthorized = (code: string, message: string) => codedError(Unauth
 
 export const tooManyRequests = (code: string, message: string) => codedError(TooManyRequestsException, 429, code, message);
 
+export const serverError = (statusCode: number, message: string) => new HttpException({ statusCode, message }, statusCode);
+
 export const isClientError = (status: number) => status >= HttpStatus.BAD_REQUEST && status < HttpStatus.INTERNAL_SERVER_ERROR;
 
 export const clientErrorCode = (status: number, message: unknown): string =>
