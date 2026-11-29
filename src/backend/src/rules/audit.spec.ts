@@ -220,6 +220,14 @@ describe('degree audit', () => {
       expect(full.terms[2].cumulativeGroups.find((g) => g.id === 'tn')!.courses.find((c) => c.code === 'ZZT1')!.status).toBe('in_progress');
     });
 
+    it('gives passed credits per term that add up to the accumulated credits when no course is sat again after a pass (decision R3)', () => {
+      for (const rows of [transcript, zzGraduatingTranscript(), sameTermRetake]) {
+        const audit = degreeAudit(zzCurriculum(), rows);
+        expect(audit.terms.reduce((sum, t) => sum + t.passedCredits, 0)).toBe(audit.credits.accumulated);
+      }
+      expect(full.terms.map((t) => t.passedCredits)).toEqual([6, 8, 0]);
+    });
+
     it('reads a course failed by then as failed, though a later term passes it', () => {
       const first = degreeAudit(zzCurriculum(), transcript, term(2024, 1));
       expect(statusOf(first, 'a-bb', 'ZZA1')).toBe('failed');
@@ -501,6 +509,46 @@ describe('degree audit', () => {
       expect(t.attempts.find((x) => x.code === 'ZZB1')).toMatchObject({ result: 'exempt', passed: true, credits: 4 });
       expect(t).toMatchObject({ credits: 16, loadCredits: 12, passedCredits: 16, cumulativeAccumulatedCredits: 16 });
       expect(audit.credits.accumulated).toBe(16);
+    });
+  });
+
+  describe('passed credits of a term, counted as the accumulated credits are (decision R3, #240 and #310)', () => {
+    const firstTerm = (rows: ReturnType<typeof graded>[], rules = zzCurriculum()) => degreeAudit(rules, rows).terms[0];
+
+    it('adds nothing for a passed course outside the curriculum', () => {
+      expect(firstTerm([graded('ZZA1', 4, 8), graded('ZZX1', 3, 9)])).toMatchObject({ credits: 7, passedCredits: 4 });
+    });
+
+    it('adds the curriculum credits when the transcript gives more', () => {
+      expect(firstTerm([graded('ZZA1', 5, 8)])).toMatchObject({ credits: 5, passedCredits: 4, cumulativeAccumulatedCredits: 4 });
+    });
+
+    it('counts exempt and pass results, and Thể dục outside the total', () => {
+      const audit = degreeAudit(zzCurriculum(), [ungraded('ZZB1', 4, 'exempt'), ungraded('ZZA1', 4, 'pass'), ungraded('ZZPE1', 2, 'pass')]);
+      expect(audit.terms[0].passedCredits).toBe(10);
+      expect(audit.credits).toMatchObject({ accumulated: 10, towardTotal: 8 });
+    });
+
+    it('counts (A) tự chọn above its minimum the same with and without its overflow target, with no cap', () => {
+      const rows = [graded('ZZAT1', 4, 8), graded('ZZAT2', 4, 8), graded('ZZAT3', 4, 8)];
+      const noOverflow = zzCurriculum();
+      noOverflow.groups = noOverflow.groups.map((g) => ({ ...g, overflowToGroupId: null }));
+      const withOverflow = degreeAudit(zzCurriculum(), rows);
+      expect(withOverflow.groups.find((g) => g.id === 'c')!.overflowInCredits).toBe(8);
+      expect(withOverflow.terms[0].passedCredits).toBe(12);
+      expect(firstTerm(rows, noOverflow).passedCredits).toBe(12);
+    });
+
+    it('counts a passed improvement in its own term too, so the terms add up to more than the accumulated credits', () => {
+      const audit = degreeAudit(zzCurriculum(), [graded('ZZA1', 4, 8, term(2024, 1)), graded('ZZA1', 4, 9, term(2025, 1))]);
+      expect(audit.terms.map((t) => t.passedCredits)).toEqual([4, 4]);
+      expect(audit.credits.accumulated).toBe(4);
+    });
+
+    it('keeps the earlier pass and adds 0, never a negative figure, when a later improvement fails', () => {
+      const audit = degreeAudit(zzCurriculum(), [graded('ZZA1', 4, 8, term(2024, 1)), graded('ZZA1', 4, 4, term(2025, 1))]);
+      expect(audit.terms.map((t) => t.passedCredits)).toEqual([4, 0]);
+      expect(audit.credits.accumulated).toBe(0);
     });
   });
 });

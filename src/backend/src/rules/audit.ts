@@ -149,6 +149,13 @@ function termAttempts(rows: readonly TranscriptEntry[], placed: ReadonlyMap<stri
     }));
 }
 
+function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMap<string, CountedLink>): number {
+  return rows.filter(attemptPasses).reduce((sum, e) => {
+    const place = placed.get(e.courseCode);
+    return place ? sum + creditsOf(place.course, e.credits) : sum;
+  }, 0);
+}
+
 function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
   return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
     if (courseRows.length === 1) return courseRows[0];
@@ -204,7 +211,7 @@ function termSummary(
     kind: load.kind,
     credits: rowCredits(entries),
     loadCredits: load.credits,
-    passedCredits: rowCredits(entries.filter(attemptPasses)),
+    passedCredits: countedTermCredits(entries, placed),
     average: weightedAverage(graded)?.value ?? null,
     accumulatedAverage: weightedAverage(graded.filter((g) => g.passes))?.value ?? null,
     cumulativeAccumulatedAverage,
