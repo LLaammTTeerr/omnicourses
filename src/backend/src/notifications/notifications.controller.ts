@@ -5,6 +5,7 @@ import { UuidOr404Pipe } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { NotificationDto, NotificationListDto, NotificationNotFoundDto, NotificationsQueryDto, UnreadCountDto } from './notifications.dto.js';
 import { notificationNotFound, NotificationsService } from './notifications.service.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 
 const notificationIdPipe = new UuidOr404Pipe(notificationNotFound);
 
@@ -16,7 +17,7 @@ export class NotificationsController {
 
   @Get()
   @ApiOkResponse({ type: NotificationListDto, description: "The caller's notifications, newest first. The notifications due today are created first, so a school date entered for today shows at once." })
-  @ApiBadRequestResponse({ description: 'A malformed query value.' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'A malformed query value.' })
   @ApiNotFoundResponse({ type: NotificationNotFoundDto, description: "`not_found`: `before` is not one of the caller's notifications." })
   list(@CurrentUser() user: User, @Query() query: NotificationsQueryDto): Promise<NotificationListDto> {
     return this.notifications.list(user.id, query);

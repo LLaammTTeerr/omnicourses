@@ -5,6 +5,7 @@ import { TermDto } from '../terms/term.dto.js';
 import { User } from '../users/user.entity.js';
 import { OnboardingDto } from './onboarding.dto.js';
 import { OnboardingService } from './onboarding.service.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 
 @ApiTags('users')
 @ApiExtraModels(TermDto)
@@ -21,7 +22,7 @@ export class OnboardingController {
 
   @Put()
   @ApiOkResponse({ type: OnboardingDto, description: 'Every answer is replaced; the saved answers are returned.' })
-  @ApiBadRequestResponse({ description: 'An answer is invalid or missing; nothing is saved' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'An answer is invalid or missing; nothing is saved' })
   save(@CurrentUser() user: User, @Body() dto: OnboardingDto): Promise<OnboardingDto> {
     return this.onboarding.save(user.id, dto);
   }

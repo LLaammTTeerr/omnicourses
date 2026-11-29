@@ -18,7 +18,7 @@ export class AcademicCalendarController {
 
   @Get('academic-calendar')
   @ApiOkResponse({ type: AcademicCalendarDto, description: 'The school dates of the program, by date. Empty when nothing is entered.' })
-  @ApiBadRequestResponse({ description: 'A malformed query value, or `to` before `from` (`validation_failed`).' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'A malformed query value, or `to` before `from` (`validation_failed`).' })
   @ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: no program has the code given in `program`.' })
   list(@CurrentUser() user: User, @Query() query: AcademicCalendarQueryDto): Promise<AcademicCalendarDto> {
     return this.calendar.list(user.id, query);
