@@ -1,22 +1,12 @@
-import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsString, Min } from 'class-validator';
-import { MAX_INTEGER, NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField, StorableInteger } from '../common/field-validators.js';
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsString } from 'class-validator';
+import { NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { ifPresent, ifSet, MaxCodePoints, NoNullCharacter, CreditTotalField, RequiredTextField } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
 import { TERM_NUMBERS } from '../terms/term.js';
 
 const MAX_PREREQUISITES = 50;
 export const OFFICIAL_NOTES_MAX_LENGTH = 2000;
-
-export const CreditTotalField = (description: string) =>
-  applyDecorators(
-    ApiProperty({ type: 'integer', nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, description }),
-    ifSet,
-    IsInt(),
-    Min(0),
-    StorableInteger(),
-  );
 
 class AdminCurriculumDto {
   @ApiProperty({ format: 'uuid' })

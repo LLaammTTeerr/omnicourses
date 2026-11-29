@@ -2,7 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, TransformFnParams } from 'class-transformer';
 import { MAX_INTEGER } from './column-limits.js';
-import { buildMessage, IsNotEmpty, IsString, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
+import { buildMessage, IsInt, IsNotEmpty, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
 
 export const MaxCodePoints = (max: number) =>
   ValidateBy({
@@ -104,3 +104,19 @@ export const StorableInteger = () =>
       defaultMessage: buildMessage((eachPrefix) => `${eachPrefix}$property must not be greater than ${MAX_INTEGER}`),
     },
   });
+
+interface WholeNumberFieldOptions {
+  description?: string;
+}
+
+export const WholeNumberFieldFromZero = (api: WholeNumberFieldOptions = {}) =>
+  applyDecorators(StorableInteger(), Min(0), IsInt(), ifSet, ApiProperty({ type: Number, nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, ...api }));
+
+export const CreditTotalField = (description: string) =>
+  applyDecorators(
+    ApiProperty({ type: 'integer', nullable: true, required: false, minimum: 0, maximum: MAX_INTEGER, description }),
+    ifSet,
+    IsInt(),
+    Min(0),
+    StorableInteger(),
+  );

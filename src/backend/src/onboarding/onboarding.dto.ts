@@ -1,6 +1,7 @@
 import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsObject, ValidateBy, ValidateIf, ValidateNested, ValidationOptions } from 'class-validator';
+import { MAX_INTEGER } from '../common/column-limits.js';
 import { vietnamDate } from '../config/time.js';
 import { Term, TERM_NUMBERS, termLabel } from '../terms/term.js';
 import { TermDto } from '../terms/term.dto.js';
@@ -8,7 +9,6 @@ import { goalTermWindow, isInGoalTermWindow, isOfferedCohort, OFFERED_COHORTS, O
 
 export const NO_INTERNSHIP = 'none';
 
-const MAX_STORED_CREDITS = 2_147_483_647;
 const CREDITS_MESSAGE = 'creditsPerTerm must be a whole number of 1 or more';
 
 const isTermShape = (value: unknown): value is Term =>
@@ -87,7 +87,7 @@ export class OnboardingDto {
     type: 'integer',
     nullable: true,
     minimum: 1,
-    maximum: MAX_STORED_CREDITS,
+    maximum: MAX_INTEGER,
     example: 18,
     description: 'Credits the student wants to take per term, a whole number of 1 or more; null when not set. Stored as asked: the rule engine applies the credit cap when it builds a plan.',
   })
@@ -95,8 +95,8 @@ export class OnboardingDto {
   @ValidateBy({
     name: 'isCreditsPerTerm',
     validator: {
-      validate: (credits) => Number.isInteger(credits) && credits >= 1 && credits <= MAX_STORED_CREDITS,
-      defaultMessage: (args) => (Number.isInteger(args?.value) && args?.value > MAX_STORED_CREDITS ? 'creditsPerTerm is too large to store' : CREDITS_MESSAGE),
+      validate: (credits) => Number.isInteger(credits) && credits >= 1 && credits <= MAX_INTEGER,
+      defaultMessage: (args) => (Number.isInteger(args?.value) && args?.value > MAX_INTEGER ? 'creditsPerTerm is too large to store' : CREDITS_MESSAGE),
     },
   })
   creditsPerTerm!: number | null;
