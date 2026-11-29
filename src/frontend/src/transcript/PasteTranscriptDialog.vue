@@ -62,10 +62,17 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
         <span v-if="parsed.errors.length > 0" class="chip bad">{{ m.pasteErrorCount(parsed.errors.length) }}</span>
       </div>
 
-      <div v-if="parsed.errors.length > 0" class="callout bad small error-box" role="alert" data-test="paste-errors">
+      <div
+        v-if="parsed.errors.length > 0"
+        class="callout bad small error-box"
+        role="alert"
+        tabindex="0"
+        aria-labelledby="paste-errors-title"
+        data-test="paste-errors"
+      >
         <Icon name="alert" size="sm" />
         <div class="error-content">
-          <b>{{ m.pasteFixFirst }}</b>
+          <b id="paste-errors-title">{{ m.pasteFixFirst }}</b>
           <ul class="error-list">
             <li v-for="err in parsed.errors" :key="err.line" data-test="paste-error">
               <b>{{ m.pasteLineError(err.line, m.pasteReasons[err.reason]) }}</b> — <code class="mono">{{ err.text }}</code>
@@ -78,7 +85,14 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
         <Icon name="alert" size="sm" /><span>{{ m.pasteOverLimit }}</span>
       </p>
 
-      <div v-if="parsed.rows.length > 0" class="table-wrap preview-table-wrap" data-test="paste-preview">
+      <div
+        v-if="parsed.rows.length > 0"
+        class="table-wrap preview-table-wrap"
+        role="region"
+        tabindex="0"
+        :aria-label="m.pastePreviewLabel"
+        data-test="paste-preview"
+      >
         <table class="table preview-table">
           <thead>
             <tr>
