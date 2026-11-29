@@ -23,6 +23,15 @@ export const FIELD_RULES = [
   'isUrl',
   'isCalendarDate',
   'whitelistValidation',
+  'isUuid',
+  'courseCode',
+  'prerequisiteRepeated',
+  'prerequisiteOutsideCurriculum',
+  'minimumOnCompulsoryGroup',
+  'fixedTotalOnElectiveGroup',
+  'endsBeforeStart',
+  'startsOutsideAcademicYear',
+  'toBeforeFrom',
 ] as const;
 export type FieldRule = (typeof FIELD_RULES)[number];
 export type WordedRule = Exclude<FieldRule, 'matches'>;
@@ -66,11 +75,15 @@ function rowErrors(value: unknown[]): ImportRowError[] {
 const isValue = (item: unknown): item is string | number => typeof item === 'string' || typeof item === 'number';
 
 function ruleValues(value: unknown): FieldErrorValues {
-  const { min, max, allowed } = (value ?? {}) as Record<string, unknown>;
+  const { min, max, allowed, value: sent, against, codes, academicYear } = (value ?? {}) as Record<string, unknown>;
   return {
     ...(typeof min === 'number' && { min }),
     ...(typeof max === 'number' && { max }),
     ...(Array.isArray(allowed) && { allowed: allowed.filter(isValue) }),
+    ...(typeof sent === 'string' && { value: sent }),
+    ...(typeof against === 'string' && { against }),
+    ...(Array.isArray(codes) && { codes: codes.filter((code): code is string => typeof code === 'string') }),
+    ...(typeof academicYear === 'number' && { academicYear }),
   };
 }
 

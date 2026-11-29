@@ -68,6 +68,19 @@ describe('describeProblem: each reason in words, in both languages', () => {
       [error('sourceUrl', 'matches'), 'Liên kết phải bắt đầu bằng https://', 'sourceUrl must start with https://'],
       [error('sourceUrl', 'isUrl'), 'Liên kết phải là một liên kết https://', 'sourceUrl must be an https:// link'],
       [error('sourceUrl', 'isCalendarDate'), 'Liên kết phải là một ngày viết dạng YYYY-MM-DD', 'sourceUrl must be a date written YYYY-MM-DD'],
+      [error('credits', 'isUuid'), 'Tín chỉ phải là một mã UUID', 'credits must be a UUID'],
+      [error('code', 'courseCode', { value: 'cs.101' }), 'Mã chương trình: “cs.101” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)', 'code: “cs.101” is not a course code (letters A-Z and digits, 2 to 20)'],
+      [error('terms', 'prerequisiteRepeated', { codes: ['ZZ101', 'ZZ102'] }), 'Học kỳ mở liệt kê một học phần nhiều lần: ZZ101, ZZ102', 'terms lists a course more than once: ZZ101, ZZ102'],
+      [
+        error('terms', 'prerequisiteOutsideCurriculum', { codes: ['ZZ999'] }),
+        'Học kỳ mở có học phần không thuộc khóa này: ZZ999. Hãy gắn học phần vào một nhóm trước',
+        'terms has courses that are not in this curriculum: ZZ999. Link them to a group first',
+      ],
+      [error('credits', 'minimumOnCompulsoryGroup'), 'Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên Tín chỉ phải để trống', 'A compulsory group stores a fixed credit total, not a minimum, so credits must stay empty'],
+      [error('credits', 'fixedTotalOnElectiveGroup'), 'Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên Tín chỉ phải để trống', 'An elective group stores a minimum of credits, not a fixed total, so credits must stay empty'],
+      [error('credits', 'endsBeforeStart', { value: '2026-09-06', against: '2026-09-07' }), 'Tín chỉ (2026-09-06) không được sớm hơn ngày bắt đầu (2026-09-07)', 'credits (2026-09-06) must not be before the start date (2026-09-07)'],
+      [error('credits', 'startsOutsideAcademicYear', { value: '2028-01-01', academicYear: 2026 }), 'Tín chỉ (2028-01-01) nằm ngoài năm học 2026–2027', 'credits (2028-01-01) is outside the academic year 2026–2027'],
+      [error('credits', 'toBeforeFrom', { value: '2026-09-01', against: '2026-10-01' }), 'Tín chỉ (2026-09-01) không được sớm hơn ngày đầu của khoảng lọc (2026-10-01)', 'credits (2026-09-01) must not be before the first day of the range (2026-10-01)'],
     ] as const)('$1.rule on $0.field', (fieldError, inVietnamese, inEnglish) => {
       const field = fieldError.field as keyof typeof labels;
       expect(describeProblem(refused([fieldError]), vi, fields, labels).fields[field]).toEqual([inVietnamese]);
@@ -89,6 +102,12 @@ describe('describeProblem: each reason in words, in both languages', () => {
 
     it('shows the English sentence when a rule comes without the value its wording needs', () => {
       expect(describeProblem(refused([error('credits', 'min')]), vi, fields, labels)).toMatchObject({ fields: { credits: ['credits broke min'] }, english: ['credits broke min'] });
+    });
+
+    it('shows the English sentence when a service rule comes without the values its wording needs', () => {
+      for (const rule of ['courseCode', 'prerequisiteRepeated', 'endsBeforeStart', 'startsOutsideAcademicYear']) {
+        expect(describeProblem(refused([error('credits', rule)]), vi, fields, labels)).toMatchObject({ fields: { credits: [`credits broke ${rule}`] }, english: [`credits broke ${rule}`] });
+      }
     });
 
     it('puts a nested field or an array item under its form field', () => {
