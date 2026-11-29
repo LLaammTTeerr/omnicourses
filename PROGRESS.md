@@ -192,6 +192,7 @@ Where the work came from: a fresh read-only survey (`converge/survey/round3.md`)
 | 46 | `refactor/cv-46-r2-exempt-term-load` | #311 | Rule decision R2 (#309): exempt courses are left out of the term load, for both caps; new `loadCredits`; the planner leaves out a course whose every row in that term is exempt. | unit-be=1326 unit-fe=1464 e2e=383 browser=76 | draft |
 | 47 | `refactor/cv-47-r3-term-passed-credits` | #312 | Rule decision R3 (#310): a term's passed credits count the term's passing curriculum courses, each at the smaller of transcript and curriculum credits. | unit-be=1334 unit-fe=1465 e2e=383 browser=76 | draft |
 | 48 | `refactor/cv-48-r1-past-term-plan-course` | #313 | Rule decision R1 (#308): a course placed in a past plan term with no attempt in that term or later is not assumed passed; new flag `past_term_no_attempt`. | unit-be=1345 unit-fe=1467 e2e=383 browser=76 | draft |
+| 49 | `refactor/cv-49-reviewer-wording` | #315 | Follow-up to Thắng's reviews of #290 and #293: five Vietnamese sentences for admin form errors as he wrote them; a wording function is told whether a rule applies to each value. Part of #154. | unit-be=1345 unit-fe=1467 e2e=383 browser=76 | draft |
 
 All round 3 pieces are on the stack as drafts (29 Nov 2026, 02:10 UTC), and CI is green on each. The last one, stack 44, was built on an older tip and moved onto the stack; its one conflict (`creditTotalMismatch`) was resolved by hand and checked by a second reviewer (`converge/reviews/42-service-field-errors/review-3-conflict.md`). After #290 and #293, #154 has one part left that this work does not touch: the import screen shows the server's English sentence for a CSV row error (its template is Hoà's, #270 and #272).
 
@@ -217,7 +218,7 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 **The hold at #290 is released (29 Nov, 09:46 UTC).** Lâm delegated the open questions to Dũng (progress thread, 09:09 UTC: "for question, can you please ask Dino (aka Dung)"; checked on Discord, from Lâm himself). Dũng answered the #154 question with "A" (his thread, 09:45 UTC; checked on Discord, from Dũng himself): the fix stays in the stack. `main` (e3cefd39, with release v0.8.1) is merged into #290 and carried up to #295; #290 is ready with auto-merge on and its reviewer is asked to read the Vietnamese admin wording. #291, #292, #293 and #295 follow one at a time.
 
-**Running.** The merge loop watches #290 (`runStack('41', 100)`), which waits for a review by Hoà or Thắng (Dũng reviewed ten pull requests on 29 Nov and asked to hand this one over). Nothing is building. Open on the stack: #290 (ready), then the drafts #291, #292, #293, #295, #311, #312, #313.
+**Running (29 Nov, 16:10 UTC).** The merge loop watches #292 (`runStack('42', 100)`), which is ready and needs Thắng's approval. Merged on 29 Nov so far: #280 to #283, #285 to #289, #304 (all approved by Dũng), then #290 and #291 (approved by Thắng). Thắng also left written reviews with no blocking findings on #292, #293, #295, #311, #312 and #313; a written review is not an approval, so each still needs one. Open on the stack: #292 (ready), then drafts #293, #295, then the held group #311, #312, #313, #315. Nothing is building.
 
 **Next.**
 
