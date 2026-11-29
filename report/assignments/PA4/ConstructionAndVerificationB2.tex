@@ -7,7 +7,7 @@
 
 \begin{document}
 
-\makecover{Construction \& Verification Report (B2)}{1.0}{29 November 2026}{ESE-PA4-B2-1.0}{Project Assignment 4 (PA4)}
+\makecover{Construction \& Verification Report (B2)}{1.2}{29 November 2026}{ESE-PA4-B2-1.2}{Project Assignment 4 (PA4)}
 
 \pagenumbering{roman}
 \thispagestyle{empty}
@@ -20,6 +20,8 @@
 \endhead
 25/11/2026 & 0.8 & Initial B2 staging verification results across F2, F5, F9, F10 and F12 (\texttt{report-b2.md}). & Nguyễn Anh Dũng, Nguyễn Hữu Quốc Thắng\\
 27/11/2026 & 1.0 & Complete B2 construction report incorporating F2 paste parser, F9 sharing/PDF UI, F10 inbox \& calendar admin, F4 readiness states, and security/WCAG/DB/ops hardening. & OmniCourse Team\\
+29/11/2026 & 1.1 & B2 verification section from the final \texttt{report-b2.md} (122 cases on the tagged build \texttt{f3479ac}); automated metrics taken from the tag's CI run. & Nguyễn Anh Dũng\\
+29/11/2026 & 1.2 & Retests of \#247, \#249, \#296 and \#297 on staging after the tag (v0.8.1); the build's B2 results unchanged. & Nguyễn Anh Dũng\\
 \end{xltabular}}
 
 \par\vspace{0.6cm}
@@ -64,11 +66,66 @@ Ahead of the B2 candidate tag, a comprehensive multi-layer audit and remediation
         \texttt{omnicourse-deploy} automatic symlink rollback, plus \texttt{omnicourse-backup.timer} for 14-day nightly dumps.
 \end{itemize}
 
+\section{Verification of Build B2}
+Build B2 is tagged at commit \texttt{f3479ac} (28 November 2026). Every manual and scripted case ran on staging, on the
+commit staging served that day, with synthetic \texttt{@example.com} accounts only; the cases whose screens or routes changed
+before the tag were run again on the later commits, up to \texttt{f3479ac} itself. The full record is
+\texttt{docs/test/report-b2.md}, with one results file per run under \texttt{docs/test/evidence/b2/}.
+
+\subsection{Detailed cases}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.6cm}p{1.2cm}Y@{}}
+\hcell{Result} & \hcell{Cases} & \hcell{Which}\\\hdrline
+\endhead
+Passed & 112 & Every TRN-01, TRN-02, PLAN-02, ADM-01 to ADM-07, SHARE-01, NOTIF-01 and OPS-01 case that applies; PLAN-01a, c--f; PERF-01a, b; A11Y-01a--d, g, h.\\
+Failed & 7 & PLAN-01b (\#247), PERF-01c--f (\#248), A11Y-01e, f (\#119).\\
+Blocked & 1 & A11Y-01i: non-disruptive streamed updates wait for the F8 advisor (B3).\\
+Not applicable & 2 & ADM-04g, ADM-07k: no credit-total check (Project Lead, 28 November; ADR 0011 amendment).\\
+\textbf{Total} & \textbf{122} & \\
+\end{xltabular}}
+
+Of the 16 parent checks of test plan \S5, 13 pass (PLAN-02, TRN-01, TRN-02, ADM-01 to ADM-07, SHARE-01, NOTIF-01, OPS-01)
+and three fail (PLAN-01, PERF-01, A11Y-01). A not-applicable case is not required, so a parent passes when every case
+that applies passes.
+
+\subsection{What the failures mean}
+\begin{itemize}
+  \item \textbf{PERF-01c--f (\#248):} a planner edit draws its checks in about 300\,ms at the median under the throttled
+        profile (medians 298--307\,ms on \texttt{778d120} and 291--330\,ms on \texttt{4b038fe}), against a 300\,ms limit. The save and the check are two network round
+        trips in a row; the fix is to send them together.
+  \item \textbf{PLAN-01b (\#247):} during a keyboard lift, the arrow keys move the course but do not announce the target term
+        to a screen reader. Dragging with the mouse and the keyboard placement controls work.
+  \item \textbf{A11Y-01e, f (\#119):} three light-theme colour pairs fall just under WCAG AA contrast (one at 4.47:1).
+\end{itemize}
+No case found one student's data reaching another, a permission boundary crossed, or a write that a refused request left half
+done. Every defect found earlier in B2 (\#137, \#138, \#163, \#170, \#171, \#174) and the three found by the B1 regression on
+B2 (\#254, \#255, \#261) were fixed and their retests passed.
+
+\subsection{Late runs on the tagged build}
+On \texttt{f3479ac}, ADM-07j passed once \texttt{setup.sh} had set staging's proxy limit to 8\,MB: an oversized CSV import
+body now gets the application's JSON \texttt{413 payload\_too\_large}, not the proxy's HTML page. After \#166 (a blank CSV
+period cell is saved blank, not 0), ADM-07a--i passed again; two expectations were updated to the new behaviour (test cases
+v0.16). The CSV import and calendar administration screens were checked at 360 and 1280\,px, and the backup, restore and
+rollback operations (OPS-01a--c) on the host and in a disposable harness.
+
+After the tag, the fixes for \#247, \#249, \#296 and \#297 shipped in v0.8.1 (\texttt{27803eb}) and were retested on
+staging on 29 November: all four passed. PLAN-01b now passes on retest, so \texttt{report-b2.md} reads 113 passed and 6
+failed, and the PLAN-01 parent check passes. A11Y-01e and f stay failed on \#119 only. The B2 result above stays the
+tagged build's: 112 passed, 7 failed, 1 blocked and 2 not applicable on \texttt{f3479ac}.
+
 \section{Automated Quality Gate Metrics and Sprint 5 Plan}
-On the B2 remediation branch, all automated checks pass: \texttt{npm run lint} (0 violations), \texttt{npm run typecheck} (0
-errors), \textbf{68/68} backend unit spec files (\textbf{100\%} statement coverage on \texttt{src/rules/**}), \textbf{79/79}
-frontend unit spec files (1,223 tests), and \textbf{12/12} Chromium browser spec files (66 tests). Sprint 5 (30 Nov -- 13 Dec)
-focuses on B2 staging sign-off, F8 Advisor Chat (\#77), portal verification of guides G02/G06, and formal rescoping of F6, F7
-and UC-15 as recorded in \texttt{design-differences.md}.
+CI run 46150225509 on the tagged commit \texttt{f3479ac} is green:
+\begin{itemize}
+  \item \textbf{Backend:} typecheck; \textbf{1,234} unit tests in 80 files with coverage; build; \textbf{372} end-to-end tests
+        in 25 files on PostgreSQL 18.6; OpenAPI export.
+  \item \textbf{Rule engine:} \textbf{98.68\%} statement coverage on \texttt{src/rules} (97.19\% of branches), above the
+        Vision's 80\% floor.
+  \item \textbf{Frontend:} lint (0 violations); typecheck; \textbf{1,407} unit tests in 94 files; \textbf{68} Chromium browser
+        tests in 13 files; build.
+  \item \textbf{Repository rules:} every commit signed, a changeset present, the change's scope checked.
+\end{itemize}
+Sprint 5 (30 Nov -- 13 Dec) focuses on the open B2 defects (\#248, \#119), F8 Advisor Chat (\#77) and the streamed
+updates of A11Y-01i, portal verification of guides G02/G06, and formal rescoping of F6, F7 and UC-15 as recorded in
+\texttt{design-differences.md}.
 
 \end{document}

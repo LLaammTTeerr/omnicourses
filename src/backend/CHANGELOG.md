@@ -1,5 +1,13 @@
 # @omnicourse/backend
 
+## 0.8.1
+
+### Patch Changes
+
+- [#286](https://github.com/LLaammTTeerr/omnicourses/pull/286) [`6ccd5b4`](https://github.com/LLaammTTeerr/omnicourses/commit/6ccd5b427bb7b1a650cba8351b3635d8a2590a05) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Session rows that can no longer sign anyone in (expired, older than 30 days, or revoked) are deleted every hour and no longer appear in the account export.
+
+- [#304](https://github.com/LLaammTTeerr/omnicourses/pull/304) [`2e500f5`](https://github.com/LLaammTTeerr/omnicourses/commit/2e500f569af34791439f7726b13f6a8b31e8c93d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The API contract now documents the { statusCode, code, message } body of the 400 answer of GET /academic-calendar, GET /notifications, PATCH /users/me, GET /users/me/audit, PUT /users/me/onboarding and PUT /users/me/transcript. The answers themselves do not change.
+
 ## 0.8.0
 
 ### Minor Changes

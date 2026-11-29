@@ -1,0 +1,5534 @@
+{
+  "startedAt": "2026-11-29T03:30:58.454Z",
+  "base": "https://stag-omnicourses.lamter.cc",
+  "build": "f3479ac",
+  "axeVersion": "4.10.2",
+  "axeTags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa"
+  ],
+  "widths": [
+    360,
+    768,
+    1280,
+    1920,
+    960,
+    961,
+    760,
+    761,
+    620,
+    621
+  ],
+  "states": {
+    "transcript-empty": {
+      "url": "/transcript",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "summary",
+            "live": "status",
+            "text": "0 dòng · chưa có thay đổi\nLưu sẽ thay toàn bộ bảng điểm trước đó."
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Bảng điểm",
+          "H2:Duyệt từng dòng"
+        ]
+      },
+      "b": {
+        "count": 18,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Hướng dẫn thủ tục",
+          "Dán bảng điểm",
+          "Thêm dòng",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Bảng điểm · OmniCourse",
+        "titleInEnglish": "Transcript · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "transcript-row-to-fix": {
+      "url": "/transcript",
+      "notes": {},
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Xóa dòng 1",
+            "test": null
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 1",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-0",
+            "type": "text",
+            "label": "Mã môn, dòng 1",
+            "invalid": true,
+            "described": [
+              "Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số TC (0–30), kết quả"
+            ]
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 1",
+            "invalid": true,
+            "described": [
+              "Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số TC (0–30), kết quả"
+            ]
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 1",
+            "invalid": true,
+            "described": [
+              "Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số TC (0–30), kết quả"
+            ]
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 1",
+            "invalid": true,
+            "described": [
+              "Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số TC (0–30), kết quả"
+            ]
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "summary",
+            "live": "status",
+            "text": "1 dòng · 1 dòng cần sửa\nDòng chưa đủ thông tin không lưu được."
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Bảng điểm",
+          "H2:Duyệt từng dòng"
+        ]
+      },
+      "b": {
+        "count": 25,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Hướng dẫn thủ tục",
+          "Dán bảng điểm",
+          "Thêm dòng",
+          "Hủy thay đổi",
+          "Học kỳ, dòng 1",
+          "Mã môn, dòng 1",
+          "Tên môn, dòng 1",
+          "TC, dòng 1",
+          "Kết quả, dòng 1",
+          "Xóa dòng 1",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Bảng điểm · OmniCourse",
+        "titleInEnglish": "Transcript · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "transcript-paste-errors": {
+      "url": "/transcript",
+      "notes": {
+        "errors": 2
+      },
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "paste-transcript-input",
+            "type": "textarea",
+            "label": "Nội dung bảng điểm",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [
+          {
+            "role": "dialog",
+            "name": "Dán bảng điểm",
+            "modal": true
+          }
+        ],
+        "alerts": [
+          "Hãy sửa hoặc bỏ các dòng báo lỗi trước khi đưa vào bảng duyệt.\nDòng 5: mã môn không hợp lệ (2–20 chữ"
+        ],
+        "live": [
+          {
+            "test": "summary",
+            "live": "status",
+            "text": "0 dòng · chưa có thay đổi\nLưu sẽ thay toàn bộ bảng điểm trước đó."
+          },
+          {
+            "test": "paste-summary",
+            "live": "status",
+            "text": "3 dòng hợp lệ\n2 dòng lỗi"
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Bảng điểm",
+          "H2:Duyệt từng dòng",
+          "H2:Dán bảng điểm"
+        ]
+      },
+      "b": {
+        "count": 2,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Học kỳ Mã MH Tên học phần Tín chỉ Điểm 2",
+          "Đóng",
+          "Học kỳ Mã MH Tên học phần Tín chỉ Điểm 2"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [
+          {
+            "id": "scrollable-region-focusable",
+            "impact": "serious",
+            "nodes": 2,
+            "targets": [
+              ".error-box",
+              ".table-wrap"
+            ],
+            "summary": "Fix any of the following:   Element should have focusable content   Element should be focusable"
+          }
+        ],
+        "light-1280": [],
+        "dark-360": [
+          {
+            "id": "scrollable-region-focusable",
+            "impact": "serious",
+            "nodes": 2,
+            "targets": [
+              ".error-box",
+              ".table-wrap"
+            ],
+            "summary": "Fix any of the following:   Element should have focusable content   Element should be focusable"
+          }
+        ],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Bảng điểm · OmniCourse",
+        "titleInEnglish": "Transcript · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "2024-2\tCS201\tLập trình hệ thống\t4\t11.5",
+          "Nhập môn Tin học",
+          "Cấu trúc dữ liệu"
+        ],
+        "englishMarkedLangEnInVietnamese": []
+      }
+    },
+    "transcript-saved": {
+      "url": "/transcript",
+      "notes": {},
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Xóa dòng 1 (CM102)",
+            "test": null
+          },
+          {
+            "name": "Xóa dòng 2 (CS160)",
+            "test": null
+          },
+          {
+            "name": "Xóa dòng 3 (MTH251)",
+            "test": null
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 1 (CM102)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-0",
+            "type": "text",
+            "label": "Mã môn, dòng 1 (CM102)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 1 (CM102)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 1 (CM102)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 1 (CM102)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Điểm (thang 10), dòng 1 (CM102)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 2 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-1",
+            "type": "text",
+            "label": "Mã môn, dòng 2 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 2 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 2 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 2 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Điểm (thang 10), dòng 2 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 3 (MTH251)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-2",
+            "type": "text",
+            "label": "Mã môn, dòng 3 (MTH251)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 3 (MTH251)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 3 (MTH251)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 3 (MTH251)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Điểm (thang 10), dòng 3 (MTH251)",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "summary",
+            "live": "status",
+            "text": "3 dòng · chưa có thay đổi\nLưu sẽ thay toàn bộ bảng điểm trước đó."
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Bảng điểm",
+          "H2:Duyệt từng dòng"
+        ]
+      },
+      "b": {
+        "count": 39,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Hướng dẫn thủ tục",
+          "Dán bảng điểm",
+          "Thêm dòng",
+          "Học kỳ, dòng 1 (CM102)",
+          "Mã môn, dòng 1 (CM102)",
+          "Tên môn, dòng 1 (CM102)",
+          "TC, dòng 1 (CM102)",
+          "Kết quả, dòng 1 (CM102)",
+          "Điểm (thang 10), dòng 1 (CM102)",
+          "Xóa dòng 1 (CM102)",
+          "Học kỳ, dòng 2 (CS160)",
+          "Mã môn, dòng 2 (CS160)",
+          "Tên môn, dòng 2 (CS160)",
+          "TC, dòng 2 (CS160)",
+          "Kết quả, dòng 2 (CS160)",
+          "Điểm (thang 10), dòng 2 (CS160)",
+          "Xóa dòng 2 (CS160)",
+          "Học kỳ, dòng 3 (MTH251)",
+          "Mã môn, dòng 3 (MTH251)",
+          "Tên môn, dòng 3 (MTH251)",
+          "TC, dòng 3 (MTH251)",
+          "Kết quả, dòng 3 (MTH251)",
+          "Điểm (thang 10), dòng 3 (MTH251)",
+          "Xóa dòng 3 (MTH251)",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Bảng điểm · OmniCourse",
+        "titleInEnglish": "Transcript · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "transcript-review-diff": {
+      "url": "/transcript",
+      "notes": {
+        "diff": "+2 thêm / ~0 sửa / -2 xóa"
+      },
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Xóa dòng 1 (CS160)",
+            "test": null
+          },
+          {
+            "name": "Xóa dòng 2 (CS163)",
+            "test": null
+          },
+          {
+            "name": "Xóa dòng 3 (BAA00030)",
+            "test": null
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 1 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-3",
+            "type": "text",
+            "label": "Mã môn, dòng 1 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 1 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 1 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 1 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Điểm (thang 10), dòng 1 (CS160)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 2 (CS163)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-4",
+            "type": "text",
+            "label": "Mã môn, dòng 2 (CS163)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 2 (CS163)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 2 (CS163)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 2 (CS163)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Điểm (thang 10), dòng 2 (CS163)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Học kỳ, dòng 3 (BAA00030)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "code-5",
+            "type": "text",
+            "label": "Mã môn, dòng 3 (BAA00030)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "Tên môn, dòng 3 (BAA00030)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "text",
+            "label": "TC, dòng 3 (BAA00030)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": null,
+            "type": "button",
+            "label": "Kết quả, dòng 3 (BAA00030)",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "summary",
+            "live": "status",
+            "text": "3 dòng · sẵn sàng lưu\nLưu sẽ thay toàn bộ bảng điểm trước đó.\n+2 thêm / ~0 sửa /"
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": "Đã thay các dòng nháp bằng 3 dòng. Bảng điểm đã lưu chỉ đổi khi bạn bấm lưu."
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Bảng điểm",
+          "H2:Duyệt từng dòng"
+        ]
+      },
+      "b": {
+        "count": 40,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Hướng dẫn thủ tục",
+          "Dán bảng điểm",
+          "Thêm dòng",
+          "Hủy thay đổi",
+          "Lưu bảng điểm",
+          "Học kỳ, dòng 1 (CS160)",
+          "Mã môn, dòng 1 (CS160)",
+          "Tên môn, dòng 1 (CS160)",
+          "TC, dòng 1 (CS160)",
+          "Kết quả, dòng 1 (CS160)",
+          "Điểm (thang 10), dòng 1 (CS160)",
+          "Xóa dòng 1 (CS160)",
+          "Học kỳ, dòng 2 (CS163)",
+          "Mã môn, dòng 2 (CS163)",
+          "Tên môn, dòng 2 (CS163)",
+          "TC, dòng 2 (CS163)",
+          "Kết quả, dòng 2 (CS163)",
+          "Điểm (thang 10), dòng 2 (CS163)",
+          "Xóa dòng 2 (CS163)",
+          "Học kỳ, dòng 3 (BAA00030)",
+          "Mã môn, dòng 3 (BAA00030)",
+          "Tên môn, dòng 3 (BAA00030)",
+          "TC, dòng 3 (BAA00030)",
+          "Kết quả, dòng 3 (BAA00030)",
+          "Xóa dòng 3 (BAA00030)",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Bảng điểm · OmniCourse",
+        "titleInEnglish": "Transcript · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "notifications-unread": {
+      "url": "/notifications",
+      "notes": {
+        "items": 2
+      },
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Thông báo",
+          "H2:Chưa đọc:\nBảng điểm đã thay đổi",
+          "H2:Chưa đọc:\nBảng điểm đã thay đổi"
+        ]
+      },
+      "b": {
+        "count": 20,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo 2 2 chưa đọc",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Đánh dấu đã đọc hết",
+          "Xem xét tốt nghiệp",
+          "Đánh dấu đã đọc: Bảng điểm đã thay đổi",
+          "Xem xét tốt nghiệp",
+          "Đánh dấu đã đọc: Bảng điểm đã thay đổi",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Thông báo · OmniCourse",
+        "titleInEnglish": "Notifications · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "notifications-all-read": {
+      "url": "/notifications",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": "Đã đánh dấu đã đọc hết."
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Thông báo",
+          "H2:Bảng điểm đã thay đổi",
+          "H2:Bảng điểm đã thay đổi"
+        ]
+      },
+      "b": {
+        "count": 17,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Xem xét tốt nghiệp",
+          "Xem xét tốt nghiệp",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Thông báo · OmniCourse",
+        "titleInEnglish": "Notifications · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "plan-list": {
+      "url": "/plans/all",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Lộ trình học tập"
+        ]
+      },
+      "b": {
+        "count": 20,
+        "looped": true,
+        "noIndicator": [
+          "A11Y-01 plan"
+        ],
+        "noIndicatorStyles": [
+          {
+            "label": "A11Y-01 plan",
+            "tag": "a",
+            "outline": "none 0px rgb(17, 24, 39)",
+            "boxShadow": "none",
+            "border": "none 0px rgb(17, 24, 39)",
+            "background": "rgba(0, 0, 0, 0)",
+            "textDecoration": "none"
+          }
+        ],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Kế hoạch mới",
+          "A11Y-01 plan",
+          "Đổi tên",
+          "Tạo bản sao",
+          "Xóa",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Lộ trình học tập · OmniCourse",
+        "titleInEnglish": "Plans · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "plan-board-issues": {
+      "url": "/plans/523db5bd-3474-49c3-b830-3575022ce7e9",
+      "notes": {},
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Thêm CS250 vào HK1 2026–2027",
+            "test": "add-CS250"
+          },
+          {
+            "name": "Thêm CS300 vào HK1 2026–2027",
+            "test": "add-CS300"
+          },
+          {
+            "name": "Thêm CS323 vào HK1 2026–2027",
+            "test": "add-CS323"
+          },
+          {
+            "name": "Thêm CS333 vào HK1 2026–2027",
+            "test": "add-CS333"
+          },
+          {
+            "name": "Thêm CS486 vào HK1 2026–2027",
+            "test": "add-CS486"
+          },
+          {
+            "name": "Thêm ECE341 vào HK1 2026–2027",
+            "test": "add-ECE341"
+          },
+          {
+            "name": "Thêm MTH252 vào HK1 2026–2027",
+            "test": "add-MTH252"
+          },
+          {
+            "name": "Thêm MTH261 vào HK1 2026–2027",
+            "test": "add-MTH261"
+          },
+          {
+            "name": "Thêm STAT451 vào HK1 2026–2027",
+            "test": "add-STAT451"
+          },
+          {
+            "name": "Thêm MTH253 vào HK1 2026–2027",
+            "test": "add-MTH253"
+          },
+          {
+            "name": "Thêm MTH344 vào HK1 2026–2027",
+            "test": "add-MTH344"
+          },
+          {
+            "name": "Thêm MTH346 vào HK1 2026–2027",
+            "test": "add-MTH346"
+          },
+          {
+            "name": "Thêm STAT452 vào HK1 2026–2027",
+            "test": "add-STAT452"
+          },
+          {
+            "name": "Thêm PH212 vào HK1 2026–2027",
+            "test": "add-PH212"
+          },
+          {
+            "name": "Thêm PH213 vào HK1 2026–2027",
+            "test": "add-PH213"
+          },
+          {
+            "name": "Thêm BAA00003 vào HK1 2026–2027",
+            "test": "add-BAA00003"
+          },
+          {
+            "name": "Thêm BAA00004 vào HK1 2026–2027",
+            "test": "add-BAA00004"
+          },
+          {
+            "name": "Thêm BAA00021 vào HK1 2026–2027",
+            "test": "add-BAA00021"
+          },
+          {
+            "name": "Thêm BAA00022 vào HK1 2026–2027",
+            "test": "add-BAA00022"
+          },
+          {
+            "name": "Thêm BAA00030 vào HK1 2026–2027",
+            "test": "add-BAA00030"
+          },
+          {
+            "name": "Thêm BAA00101 vào HK1 2026–2027",
+            "test": "add-BAA00101"
+          },
+          {
+            "name": "Thêm BAA00102 vào HK1 2026–2027",
+            "test": "add-BAA00102"
+          },
+          {
+            "name": "Thêm BAA00103 vào HK1 2026–2027",
+            "test": "add-BAA00103"
+          },
+          {
+            "name": "Thêm BAA00104 vào HK1 2026–2027",
+            "test": "add-BAA00104"
+          },
+          {
+            "name": "Thêm CM102 vào HK1 2026–2027",
+            "test": "add-CM102"
+          },
+          {
+            "name": "Thêm SC203 vào HK1 2026–2027",
+            "test": "add-SC203"
+          },
+          {
+            "name": "Thêm WR227 vào HK1 2026–2027",
+            "test": "add-WR227"
+          },
+          {
+            "name": "Thêm CS251 vào HK1 2026–2027",
+            "test": "add-CS251"
+          },
+          {
+            "name": "Thêm CS252 vào HK1 2026–2027",
+            "test": "add-CS252"
+          },
+          {
+            "name": "Thêm CS311 vào HK1 2026–2027",
+            "test": "add-CS311"
+          },
+          {
+            "name": "Thêm CS320 vào HK1 2026–2027",
+            "test": "add-CS320"
+          },
+          {
+            "name": "Thêm CS350 vào HK1 2026–2027",
+            "test": "add-CS350"
+          },
+          {
+            "name": "Thêm CS420 vào HK1 2026–2027",
+            "test": "add-CS420"
+          },
+          {
+            "name": "Thêm CS404 vào HK1 2026–2027",
+            "test": "add-CS404"
+          },
+          {
+            "name": "Thêm CS405 vào HK1 2026–2027",
+            "test": "add-CS405"
+          },
+          {
+            "name": "Thêm CS407 vào HK1 2026–2027",
+            "test": "add-CS407"
+          },
+          {
+            "name": "Thêm CS408 vào HK1 2026–2027",
+            "test": "add-CS408"
+          },
+          {
+            "name": "Thêm CS409 vào HK1 2026–2027",
+            "test": "add-CS409"
+          },
+          {
+            "name": "Thêm CS411 vào HK1 2026–2027",
+            "test": "add-CS411"
+          },
+          {
+            "name": "Thêm CS412 vào HK1 2026–2027",
+            "test": "add-CS412"
+          },
+          {
+            "name": "Thêm CS414 vào HK1 2026–2027",
+            "test": "add-CS414"
+          },
+          {
+            "name": "Thêm CS415 vào HK1 2026–2027",
+            "test": "add-CS415"
+          },
+          {
+            "name": "Thêm CS416 vào HK1 2026–2027",
+            "test": "add-CS416"
+          },
+          {
+            "name": "Thêm CS417 vào HK1 2026–2027",
+            "test": "add-CS417"
+          },
+          {
+            "name": "Thêm CS418 vào HK1 2026–2027",
+            "test": "add-CS418"
+          },
+          {
+            "name": "Thêm CS419 vào HK1 2026–2027",
+            "test": "add-CS419"
+          },
+          {
+            "name": "Thêm CS421 vào HK1 2026–2027",
+            "test": "add-CS421"
+          },
+          {
+            "name": "Thêm CS422 vào HK1 2026–2027",
+            "test": "add-CS422"
+          },
+          {
+            "name": "Thêm CS423 vào HK1 2026–2027",
+            "test": "add-CS423"
+          },
+          {
+            "name": "Thêm CS424 vào HK1 2026–2027",
+            "test": "add-CS424"
+          },
+          {
+            "name": "Thêm CS426 vào HK1 2026–2027",
+            "test": "add-CS426"
+          },
+          {
+            "name": "Thêm CS427 vào HK1 2026–2027",
+            "test": "add-CS427"
+          },
+          {
+            "name": "Thêm CS428 vào HK1 2026–2027",
+            "test": "add-CS428"
+          },
+          {
+            "name": "Thêm CS430 vào HK1 2026–2027",
+            "test": "add-CS430"
+          },
+          {
+            "name": "Thêm CS431 vào HK1 2026–2027",
+            "test": "add-CS431"
+          },
+          {
+            "name": "Thêm CS432 vào HK1 2026–2027",
+            "test": "add-CS432"
+          },
+          {
+            "name": "Thêm CS433 vào HK1 2026–2027",
+            "test": "add-CS433"
+          },
+          {
+            "name": "Thêm CS434 vào HK1 2026–2027",
+            "test": "add-CS434"
+          },
+          {
+            "name": "Thêm CS435 vào HK1 2026–2027",
+            "test": "add-CS435"
+          },
+          {
+            "name": "Thêm CS494 vào HK1 2026–2027",
+            "test": "add-CS494"
+          },
+          {
+            "name": "Thêm CS468 vào HK1 2026–2027",
+            "test": "add-CS468"
+          },
+          {
+            "name": "Thêm CS469 vào HK1 2026–2027",
+            "test": "add-CS469"
+          },
+          {
+            "name": "Thêm CS470 vào HK1 2026–2027",
+            "test": "add-CS470"
+          },
+          {
+            "name": "Giữ chỗ cho Kiến thức Computer Science (A): tự chọn ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Giữ chỗ cho Kiến thức tốt nghiệp ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Giữ chỗ cho Tự chọn Computer Science (C) ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Giữ chỗ cho Tự chọn Math (B) ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Chuyển CS160 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS160 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS160 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển CS163 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS163 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS163 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển CS201 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS201 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS201 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển CS202 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS202 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS202 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển MTH251 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển MTH251 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ MTH251 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển PH211 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển PH211 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ PH211 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Thu gọn bảng kiểm tra",
+            "test": "issues-toggle"
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "course-search",
+            "type": "search",
+            "label": "Tìm học phần",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "add-to",
+            "type": "button",
+            "label": "Thêm vào",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "save-state",
+            "live": "status",
+            "text": "Đã lưu"
+          },
+          {
+            "test": "checking",
+            "live": "status",
+            "text": "0"
+          },
+          {
+            "test": "announcer",
+            "live": "polite",
+            "text": ""
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:A11Y-01 plan",
+          "H2:Học phần trong chương trình",
+          "H2:Kiểm tra kế hoạch"
+        ]
+      },
+      "b": {
+        "count": 120,
+        "looped": false,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a11y3@example.com",
+          "Danh sách kế hoạch",
+          "Khóa",
+          "What-if",
+          "Chia sẻ",
+          "A11Y-01 plan",
+          "Kế hoạch mới",
+          "Tất cả",
+          "</> Cốt lõi",
+          "∑ Toán",
+          "ℏ Vật lý",
+          "& Kỹ năng",
+          "★ Tự chọn",
+          "∎ Khóa luận",
+          "course-search",
+          "Thêm vào",
+          "Thêm CS250 vào HK1 2026–2027",
+          "Thêm CS300 vào HK1 2026–2027",
+          "Thêm CS323 vào HK1 2026–2027",
+          "Thêm CS333 vào HK1 2026–2027",
+          "Thêm CS486 vào HK1 2026–2027",
+          "Thêm ECE341 vào HK1 2026–2027",
+          "Thêm MTH252 vào HK1 2026–2027",
+          "Thêm MTH261 vào HK1 2026–2027",
+          "Thêm STAT451 vào HK1 2026–2027",
+          "Thêm MTH253 vào HK1 2026–2027",
+          "Thêm MTH344 vào HK1 2026–2027",
+          "Thêm MTH346 vào HK1 2026–2027",
+          "Thêm STAT452 vào HK1 2026–2027",
+          "Thêm PH212 vào HK1 2026–2027",
+          "Thêm PH213 vào HK1 2026–2027",
+          "Thêm BAA00003 vào HK1 2026–2027",
+          "Thêm BAA00004 vào HK1 2026–2027",
+          "Thêm BAA00021 vào HK1 2026–2027",
+          "Thêm BAA00022 vào HK1 2026–2027",
+          "Thêm BAA00030 vào HK1 2026–2027",
+          "Thêm BAA00101 vào HK1 2026–2027",
+          "Thêm BAA00102 vào HK1 2026–2027",
+          "Thêm BAA00103 vào HK1 2026–2027",
+          "Thêm BAA00104 vào HK1 2026–2027",
+          "Thêm CM102 vào HK1 2026–2027",
+          "Thêm SC203 vào HK1 2026–2027",
+          "Thêm WR227 vào HK1 2026–2027",
+          "Thêm CS251 vào HK1 2026–2027",
+          "Thêm CS252 vào HK1 2026–2027",
+          "Thêm CS311 vào HK1 2026–2027",
+          "Thêm CS320 vào HK1 2026–2027",
+          "Thêm CS350 vào HK1 2026–2027",
+          "Thêm CS420 vào HK1 2026–2027",
+          "Thêm CS404 vào HK1 2026–2027",
+          "Thêm CS405 vào HK1 2026–2027",
+          "Thêm CS407 vào HK1 2026–2027",
+          "Thêm CS408 vào HK1 2026–2027",
+          "Thêm CS409 vào HK1 2026–2027",
+          "Thêm CS411 vào HK1 2026–2027",
+          "Thêm CS412 vào HK1 2026–2027",
+          "Thêm CS414 vào HK1 2026–2027",
+          "Thêm CS415 vào HK1 2026–2027",
+          "Thêm CS416 vào HK1 2026–2027",
+          "Thêm CS417 vào HK1 2026–2027",
+          "Thêm CS418 vào HK1 2026–2027",
+          "Thêm CS419 vào HK1 2026–2027",
+          "Thêm CS421 vào HK1 2026–2027",
+          "Thêm CS422 vào HK1 2026–2027",
+          "Thêm CS423 vào HK1 2026–2027",
+          "Thêm CS424 vào HK1 2026–2027",
+          "Thêm CS426 vào HK1 2026–2027",
+          "Thêm CS427 vào HK1 2026–2027",
+          "Thêm CS428 vào HK1 2026–2027",
+          "Thêm CS430 vào HK1 2026–2027",
+          "Thêm CS431 vào HK1 2026–2027",
+          "Thêm CS432 vào HK1 2026–2027",
+          "Thêm CS433 vào HK1 2026–2027",
+          "Thêm CS434 vào HK1 2026–2027",
+          "Thêm CS435 vào HK1 2026–2027",
+          "Thêm CS494 vào HK1 2026–2027",
+          "Thêm CS468 vào HK1 2026–2027",
+          "Thêm CS469 vào HK1 2026–2027",
+          "Thêm CS470 vào HK1 2026–2027",
+          "Giữ chỗ cho Kiến thức Computer Science (",
+          "Giữ chỗ cho Kiến thức tốt nghiệp ở HK1 2",
+          "Giữ chỗ cho Tự chọn Computer Science (C)",
+          "Giữ chỗ cho Tự chọn Math (B) ở HK1 2026–",
+          "CS160",
+          "MTH251",
+          "CM102",
+          "CS160, HK1 2026–2027",
+          "Bỏ CS160 khỏi kế hoạch",
+          "CS163, HK1 2026–2027",
+          "Bỏ CS163 khỏi kế hoạch",
+          "CS201, HK1 2026–2027",
+          "Bỏ CS201 khỏi kế hoạch",
+          "CS202, HK1 2026–2027",
+          "Bỏ CS202 khỏi kế hoạch",
+          "MTH251, HK1 2026–2027",
+          "Bỏ MTH251 khỏi kế hoạch",
+          "PH211, HK1 2026–2027",
+          "Bỏ PH211 khỏi kế hoạch",
+          "Thêm HK2 2026–2027",
+          "Thu gọn bảng kiểm tra",
+          "Nguồn: QĐ 1175/QĐ-KHTN Điều 7.2 Điều 7.2",
+          "Nguồn: QĐ 1175/QĐ-KHTN Điều 14.2 Điều 14",
+          "Đến môn",
+          "Nguồn: QĐ 1175/QĐ-KHTN Điều 14.2 Điều 14",
+          "Đến môn",
+          "Chưa ghi nhận (6)"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "A11Y-01 plan · OmniCourse",
+        "titleInEnglish": "A11Y-01 plan · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt",
+          "Kiến thức Computer Science (A): bắt buộc: 16/40 credits",
+          "Kiến thức Computer Science (A): tự chọn: 0/16 credits",
+          "Kiến thức Math: 4/16 credits",
+          "Kiến thức Non Computer Science: 4/26 credits",
+          "Kiến thức Physics: 4/12 credits",
+          "Kiến thức tốt nghiệp: 0/10 credits",
+          "Tự chọn Computer Science (C): 0 credits",
+          "Tự chọn Math (B): 0/8 credits",
+          "Kiến thức Computer Science (A): tự chọn",
+          "Kiến thức tốt nghiệp",
+          "Tự chọn Computer Science (C)",
+          "Tự chọn Math (B)",
+          "Worth a look: 24 credits, above the maximum of 22. A petition can allow it. QĐ 1175/QĐ-KHTN Điều 7.2",
+          "Worth a look: CS160 is already passed before this term: taking it again improves the grade. QĐ 1175/QĐ-KHTN Điều 14.2",
+          "Worth a look: MTH251 is already passed before this term: taking it again improves the grade. QĐ 1175/QĐ-KHTN Điều 14.2",
+          "Source: QĐ 1175/QĐ-KHTN Điều 7.2",
+          "Điều 7.2",
+          "Source: QĐ 1175/QĐ-KHTN Điều 14.2",
+          "Điều 14.2",
+          "Kiến thức Computer Science (A): bắt buộc",
+          "Kiến thức Math",
+          "Kiến thức Non Computer Science",
+          "Kiến thức Physics",
+          "Kiến thức tự chọn",
+          "Hold a slot for Kiến thức Computer Science (A): tự chọn in Term 1 2026–2027",
+          "Hold a slot for Kiến thức tốt nghiệp in Term 1 2026–2027",
+          "Hold a slot for Tự chọn Computer Science (C) in Term 1 2026–2027",
+          "Hold a slot for Tự chọn Math (B) in Term 1 2026–2027",
+          "24 credits, above the maximum of 22. A petition can allow it.\nQĐ 1175/QĐ-KHTN Điều 7.2",
+          "Open the regulation: QĐ 1175/QĐ-KHTN Điều 7.2",
+          "Open the regulation: QĐ 1175/QĐ-KHTN Điều 14.2"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "plan-board-lifted": {
+      "url": "/plans/523db5bd-3474-49c3-b830-3575022ce7e9",
+      "notes": {
+        "lifted": "ptile g-core has-flag lifted",
+        "announcer": "Đã nhấc CS160 ở HK1 2026–2027. Dùng mũi tên để chọn học kỳ, Enter để thả, Esc để hủy."
+      },
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Thêm CS250 vào HK1 2026–2027",
+            "test": "add-CS250"
+          },
+          {
+            "name": "Thêm CS300 vào HK1 2026–2027",
+            "test": "add-CS300"
+          },
+          {
+            "name": "Thêm CS323 vào HK1 2026–2027",
+            "test": "add-CS323"
+          },
+          {
+            "name": "Thêm CS333 vào HK1 2026–2027",
+            "test": "add-CS333"
+          },
+          {
+            "name": "Thêm CS486 vào HK1 2026–2027",
+            "test": "add-CS486"
+          },
+          {
+            "name": "Thêm ECE341 vào HK1 2026–2027",
+            "test": "add-ECE341"
+          },
+          {
+            "name": "Thêm MTH252 vào HK1 2026–2027",
+            "test": "add-MTH252"
+          },
+          {
+            "name": "Thêm MTH261 vào HK1 2026–2027",
+            "test": "add-MTH261"
+          },
+          {
+            "name": "Thêm STAT451 vào HK1 2026–2027",
+            "test": "add-STAT451"
+          },
+          {
+            "name": "Thêm MTH253 vào HK1 2026–2027",
+            "test": "add-MTH253"
+          },
+          {
+            "name": "Thêm MTH344 vào HK1 2026–2027",
+            "test": "add-MTH344"
+          },
+          {
+            "name": "Thêm MTH346 vào HK1 2026–2027",
+            "test": "add-MTH346"
+          },
+          {
+            "name": "Thêm STAT452 vào HK1 2026–2027",
+            "test": "add-STAT452"
+          },
+          {
+            "name": "Thêm PH212 vào HK1 2026–2027",
+            "test": "add-PH212"
+          },
+          {
+            "name": "Thêm PH213 vào HK1 2026–2027",
+            "test": "add-PH213"
+          },
+          {
+            "name": "Thêm BAA00003 vào HK1 2026–2027",
+            "test": "add-BAA00003"
+          },
+          {
+            "name": "Thêm BAA00004 vào HK1 2026–2027",
+            "test": "add-BAA00004"
+          },
+          {
+            "name": "Thêm BAA00021 vào HK1 2026–2027",
+            "test": "add-BAA00021"
+          },
+          {
+            "name": "Thêm BAA00022 vào HK1 2026–2027",
+            "test": "add-BAA00022"
+          },
+          {
+            "name": "Thêm BAA00030 vào HK1 2026–2027",
+            "test": "add-BAA00030"
+          },
+          {
+            "name": "Thêm BAA00101 vào HK1 2026–2027",
+            "test": "add-BAA00101"
+          },
+          {
+            "name": "Thêm BAA00102 vào HK1 2026–2027",
+            "test": "add-BAA00102"
+          },
+          {
+            "name": "Thêm BAA00103 vào HK1 2026–2027",
+            "test": "add-BAA00103"
+          },
+          {
+            "name": "Thêm BAA00104 vào HK1 2026–2027",
+            "test": "add-BAA00104"
+          },
+          {
+            "name": "Thêm CM102 vào HK1 2026–2027",
+            "test": "add-CM102"
+          },
+          {
+            "name": "Thêm SC203 vào HK1 2026–2027",
+            "test": "add-SC203"
+          },
+          {
+            "name": "Thêm WR227 vào HK1 2026–2027",
+            "test": "add-WR227"
+          },
+          {
+            "name": "Thêm CS251 vào HK1 2026–2027",
+            "test": "add-CS251"
+          },
+          {
+            "name": "Thêm CS252 vào HK1 2026–2027",
+            "test": "add-CS252"
+          },
+          {
+            "name": "Thêm CS311 vào HK1 2026–2027",
+            "test": "add-CS311"
+          },
+          {
+            "name": "Thêm CS320 vào HK1 2026–2027",
+            "test": "add-CS320"
+          },
+          {
+            "name": "Thêm CS350 vào HK1 2026–2027",
+            "test": "add-CS350"
+          },
+          {
+            "name": "Thêm CS420 vào HK1 2026–2027",
+            "test": "add-CS420"
+          },
+          {
+            "name": "Thêm CS404 vào HK1 2026–2027",
+            "test": "add-CS404"
+          },
+          {
+            "name": "Thêm CS405 vào HK1 2026–2027",
+            "test": "add-CS405"
+          },
+          {
+            "name": "Thêm CS407 vào HK1 2026–2027",
+            "test": "add-CS407"
+          },
+          {
+            "name": "Thêm CS408 vào HK1 2026–2027",
+            "test": "add-CS408"
+          },
+          {
+            "name": "Thêm CS409 vào HK1 2026–2027",
+            "test": "add-CS409"
+          },
+          {
+            "name": "Thêm CS411 vào HK1 2026–2027",
+            "test": "add-CS411"
+          },
+          {
+            "name": "Thêm CS412 vào HK1 2026–2027",
+            "test": "add-CS412"
+          },
+          {
+            "name": "Thêm CS414 vào HK1 2026–2027",
+            "test": "add-CS414"
+          },
+          {
+            "name": "Thêm CS415 vào HK1 2026–2027",
+            "test": "add-CS415"
+          },
+          {
+            "name": "Thêm CS416 vào HK1 2026–2027",
+            "test": "add-CS416"
+          },
+          {
+            "name": "Thêm CS417 vào HK1 2026–2027",
+            "test": "add-CS417"
+          },
+          {
+            "name": "Thêm CS418 vào HK1 2026–2027",
+            "test": "add-CS418"
+          },
+          {
+            "name": "Thêm CS419 vào HK1 2026–2027",
+            "test": "add-CS419"
+          },
+          {
+            "name": "Thêm CS421 vào HK1 2026–2027",
+            "test": "add-CS421"
+          },
+          {
+            "name": "Thêm CS422 vào HK1 2026–2027",
+            "test": "add-CS422"
+          },
+          {
+            "name": "Thêm CS423 vào HK1 2026–2027",
+            "test": "add-CS423"
+          },
+          {
+            "name": "Thêm CS424 vào HK1 2026–2027",
+            "test": "add-CS424"
+          },
+          {
+            "name": "Thêm CS426 vào HK1 2026–2027",
+            "test": "add-CS426"
+          },
+          {
+            "name": "Thêm CS427 vào HK1 2026–2027",
+            "test": "add-CS427"
+          },
+          {
+            "name": "Thêm CS428 vào HK1 2026–2027",
+            "test": "add-CS428"
+          },
+          {
+            "name": "Thêm CS430 vào HK1 2026–2027",
+            "test": "add-CS430"
+          },
+          {
+            "name": "Thêm CS431 vào HK1 2026–2027",
+            "test": "add-CS431"
+          },
+          {
+            "name": "Thêm CS432 vào HK1 2026–2027",
+            "test": "add-CS432"
+          },
+          {
+            "name": "Thêm CS433 vào HK1 2026–2027",
+            "test": "add-CS433"
+          },
+          {
+            "name": "Thêm CS434 vào HK1 2026–2027",
+            "test": "add-CS434"
+          },
+          {
+            "name": "Thêm CS435 vào HK1 2026–2027",
+            "test": "add-CS435"
+          },
+          {
+            "name": "Thêm CS494 vào HK1 2026–2027",
+            "test": "add-CS494"
+          },
+          {
+            "name": "Thêm CS468 vào HK1 2026–2027",
+            "test": "add-CS468"
+          },
+          {
+            "name": "Thêm CS469 vào HK1 2026–2027",
+            "test": "add-CS469"
+          },
+          {
+            "name": "Thêm CS470 vào HK1 2026–2027",
+            "test": "add-CS470"
+          },
+          {
+            "name": "Giữ chỗ cho Kiến thức Computer Science (A): tự chọn ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Giữ chỗ cho Kiến thức tốt nghiệp ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Giữ chỗ cho Tự chọn Computer Science (C) ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Giữ chỗ cho Tự chọn Math (B) ở HK1 2026–2027",
+            "test": "add-slot"
+          },
+          {
+            "name": "Chuyển CS160 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS160 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS160 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển CS163 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS163 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS163 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển CS201 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS201 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS201 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển CS202 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển CS202 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ CS202 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển MTH251 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển MTH251 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ MTH251 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Chuyển PH211 lên học kỳ trước",
+            "test": "earlier"
+          },
+          {
+            "name": "Chuyển PH211 xuống học kỳ sau",
+            "test": "later"
+          },
+          {
+            "name": "Bỏ PH211 khỏi kế hoạch",
+            "test": "remove"
+          },
+          {
+            "name": "Thu gọn bảng kiểm tra",
+            "test": "issues-toggle"
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "course-search",
+            "type": "search",
+            "label": "Tìm học phần",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "add-to",
+            "type": "button",
+            "label": "Thêm vào",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "save-state",
+            "live": "status",
+            "text": "Đã lưu"
+          },
+          {
+            "test": "checking",
+            "live": "status",
+            "text": "0"
+          },
+          {
+            "test": "announcer",
+            "live": "polite",
+            "text": "Đã nhấc CS160 ở HK1 2026–2027. Dùng mũi tên để chọn học kỳ, Enter để thả, Esc để"
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:A11Y-01 plan",
+          "H2:Học phần trong chương trình",
+          "H2:Kiểm tra kế hoạch"
+        ]
+      },
+      "e": {
+        "light-360": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "targets": [
+              "#tile-4-body > .sub > .rt[data-test=\"tile-taken\"]"
+            ],
+            "summary": "Fix any of the following:   Element has insufficient color contrast of 4.11 (foreground color: #a87044, background color: #fefefe, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ],
+        "light-1280": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "targets": [
+              "#tile-4-body > .sub > .rt[data-test=\"tile-taken\"]"
+            ],
+            "summary": "Fix any of the following:   Element has insufficient color contrast of 4.11 (foreground color: #a87044, background color: #fefefe, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ],
+        "dark-360": [],
+        "dark-1280": []
+      }
+    },
+    "plan-delete-dialog": {
+      "url": "/plans/all",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [
+          {
+            "role": "alertdialog",
+            "name": "Xóa kế hoạch này?",
+            "modal": true
+          }
+        ],
+        "alerts": [],
+        "live": [
+          {
+            "test": null,
+            "live": "status",
+            "text": ""
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Lộ trình học tập",
+          "H2:Xóa kế hoạch này?"
+        ]
+      },
+      "b": {
+        "count": 2,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Giữ lại",
+          "Xóa",
+          "Giữ lại"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Lộ trình học tập · OmniCourse",
+        "titleInEnglish": "Plans · OmniCourse",
+        "vietnameseLeftInEnglish": [],
+        "englishMarkedLangEnInVietnamese": []
+      }
+    },
+    "share-dialog-new": {
+      "url": "/plans/523db5bd-3474-49c3-b830-3575022ce7e9",
+      "notes": {},
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Đóng",
+            "test": "close-share-dialog"
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "share-show-name",
+            "type": "checkbox",
+            "label": "Hiện tên hiển thị của tôi (Test Student)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "share-show-transcript-checks",
+            "type": "checkbox",
+            "label": "Hiện cả kiểm tra từ bảng điểm và mức đáp ứng nhóm học phần\nT",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [
+          {
+            "role": "dialog",
+            "name": "Chia sẻ kế hoạch",
+            "modal": true
+          }
+        ],
+        "alerts": [],
+        "live": [
+          {
+            "test": "save-state",
+            "live": "status",
+            "text": "Đã lưu"
+          },
+          {
+            "test": "checking",
+            "live": "status",
+            "text": "0"
+          },
+          {
+            "test": null,
+            "live": "status",
+            "text": ""
+          },
+          {
+            "test": "announcer",
+            "live": "polite",
+            "text": ""
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:A11Y-01 plan",
+          "H2:Học phần trong chương trình",
+          "H2:Kiểm tra kế hoạch",
+          "H2:Chia sẻ kế hoạch"
+        ]
+      },
+      "b": {
+        "count": 5,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Đóng",
+          "on",
+          "on",
+          "Đóng",
+          "Tạo liên kết chia sẻ",
+          "Đóng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "A11Y-01 plan · OmniCourse",
+        "titleInEnglish": "A11Y-01 plan · OmniCourse",
+        "vietnameseLeftInEnglish": [],
+        "englishMarkedLangEnInVietnamese": []
+      }
+    },
+    "share-dialog-warning": {
+      "url": "/plans/523db5bd-3474-49c3-b830-3575022ce7e9",
+      "notes": {
+        "warning": "Người xem có thể suy ra quá trình học của bạn\n\nKhi bật mục này, người có liên kết có thể suy ra bạn "
+      },
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Đóng",
+            "test": "close-share-dialog"
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "share-show-name",
+            "type": "checkbox",
+            "label": "Hiện tên hiển thị của tôi (Test Student)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "share-show-transcript-checks",
+            "type": "checkbox",
+            "label": "Hiện cả kiểm tra từ bảng điểm và mức đáp ứng nhóm học phần\nT",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [
+          {
+            "role": "dialog",
+            "name": "Chia sẻ kế hoạch",
+            "modal": true
+          }
+        ],
+        "alerts": [],
+        "live": [
+          {
+            "test": "save-state",
+            "live": "status",
+            "text": "Đã lưu"
+          },
+          {
+            "test": "checking",
+            "live": "status",
+            "text": "0"
+          },
+          {
+            "test": null,
+            "live": "status",
+            "text": ""
+          },
+          {
+            "test": "announcer",
+            "live": "polite",
+            "text": ""
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:A11Y-01 plan",
+          "H2:Học phần trong chương trình",
+          "H2:Kiểm tra kế hoạch",
+          "H2:Chia sẻ kế hoạch"
+        ]
+      },
+      "b": {
+        "count": 5,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Đóng",
+          "on",
+          "on",
+          "Đóng",
+          "Tạo liên kết chia sẻ",
+          "Đóng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "A11Y-01 plan · OmniCourse",
+        "titleInEnglish": "A11Y-01 plan · OmniCourse",
+        "vietnameseLeftInEnglish": [],
+        "englishMarkedLangEnInVietnamese": []
+      }
+    },
+    "share-dialog-active": {
+      "url": "/plans/523db5bd-3474-49c3-b830-3575022ce7e9",
+      "notes": {},
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Đóng",
+            "test": "close-share-dialog"
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "share-show-name",
+            "type": "checkbox",
+            "label": "Hiện tên hiển thị của tôi (Test Student)",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "share-show-transcript-checks",
+            "type": "checkbox",
+            "label": "Hiện cả kiểm tra từ bảng điểm và mức đáp ứng nhóm học phần\nT",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "share-plan-url",
+            "type": "text",
+            "label": "Liên kết đang hoạt động",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [
+          {
+            "role": "dialog",
+            "name": "Chia sẻ kế hoạch",
+            "modal": true
+          }
+        ],
+        "alerts": [],
+        "live": [
+          {
+            "test": "save-state",
+            "live": "status",
+            "text": "Đã lưu"
+          },
+          {
+            "test": "checking",
+            "live": "status",
+            "text": "0"
+          },
+          {
+            "test": null,
+            "live": "status",
+            "text": ""
+          },
+          {
+            "test": "announcer",
+            "live": "polite",
+            "text": ""
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": "Đã tạo liên kết chia sẻ chỉ đọc."
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:A11Y-01 plan",
+          "H2:Học phần trong chương trình",
+          "H2:Kiểm tra kế hoạch",
+          "H2:Chia sẻ kế hoạch"
+        ]
+      },
+      "b": {
+        "count": 8,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Đóng",
+          "on",
+          "on",
+          "https://stag-omnicourses.lamter.cc/share",
+          "Sao chép liên kết",
+          "Ngừng chia sẻ",
+          "Mở trang chia sẻ",
+          "Đóng",
+          "Đóng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "A11Y-01 plan · OmniCourse",
+        "titleInEnglish": "A11Y-01 plan · OmniCourse",
+        "vietnameseLeftInEnglish": [],
+        "englishMarkedLangEnInVietnamese": []
+      }
+    },
+    "shared-plan-public": {
+      "url": "/shared/{token}",
+      "notes": {
+        "robots": "noindex, nofollow"
+      },
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Giao diện tối",
+            "test": null
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:A11Y-01 plan",
+          "H2:Kiểm tra kế hoạch"
+        ]
+      },
+      "b": {
+        "count": 12,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Hướng dẫn",
+          "Giao diện tối",
+          "English",
+          "Đăng nhập",
+          "Tạo tài khoản",
+          "In / Lưu PDF",
+          "Nguồn: QĐ 1175/QĐ-KHTN Điều 7.2 Điều 7.2",
+          "Hướng dẫn",
+          "Quyền riêng tư",
+          "Quy chế đào tạo 2021 (mở ở tab mới)",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "A11Y-01 plan · OmniCourse",
+        "titleInEnglish": "A11Y-01 plan · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến (APCS) · Cohort 2024 · Curriculum APCS2024 · Chương trình đào t",
+          "Source: QĐ 1175/QĐ-KHTN Điều 7.2",
+          "Điều 7.2",
+          "Tiếng Việt",
+          "Open the regulation: QĐ 1175/QĐ-KHTN Điều 7.2"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "EN"
+        ]
+      }
+    },
+    "shared-plan-print": {
+      "notes": {
+        "violations": [],
+        "buttonsShown": []
+      }
+    },
+    "shared-not-shared": {
+      "url": "/shared/{token}",
+      "notes": {},
+      "h": {
+        "iconOnly": [
+          {
+            "name": "Giao diện tối",
+            "test": null
+          }
+        ],
+        "unnamedIconOnly": [],
+        "fields": [],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Kế hoạch này không được chia sẻ"
+        ]
+      },
+      "b": {
+        "count": 11,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Hướng dẫn",
+          "Giao diện tối",
+          "English",
+          "Đăng nhập",
+          "Tạo tài khoản",
+          "Về trang chủ",
+          "Hướng dẫn",
+          "Quyền riêng tư",
+          "Quy chế đào tạo 2021 (mở ở tab mới)",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Kế hoạch này không được chia sẻ · OmniCourse",
+        "titleInEnglish": "This plan is not shared · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "EN"
+        ]
+      }
+    },
+    "admin-calendar-list": {
+      "url": "/admin/calendar",
+      "notes": {
+        "events": 0
+      },
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "admin-program",
+            "type": "button",
+            "label": "Chương trình",
+            "invalid": false,
+            "described": []
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Quản trị",
+          "H2:Lịch năm học của chương trình"
+        ]
+      },
+      "b": {
+        "count": 21,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo 4 4 chưa đọc",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Quản trị",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a1@example.com",
+          "Nhóm yêu cầu",
+          "Lịch năm học",
+          "Nhập CSV",
+          "Chương trình",
+          "Thêm mốc lịch",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Quản trị · OmniCourse",
+        "titleInEnglish": "Administration · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt",
+          "APCS · Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "admin-calendar-event-dialog": {
+      "url": "/admin/calendar",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "calendar-title",
+            "type": "text",
+            "label": "Tiêu đề tiếng Việt",
+            "invalid": false,
+            "described": [
+              "Ghi đúng tiêu đề trên thông báo của trường."
+            ]
+          },
+          {
+            "id": "calendar-titleEn",
+            "type": "text",
+            "label": "Tiêu đề tiếng Anh",
+            "invalid": false,
+            "described": [
+              "Để trống nếu thông báo không có bản tiếng Anh."
+            ]
+          },
+          {
+            "id": "calendar-kind",
+            "type": "select-one",
+            "label": "Loại mốc lịch",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "calendar-term",
+            "type": "select-one",
+            "label": "Học kỳ",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "calendar-academicYear",
+            "type": "text",
+            "label": "Năm học bắt đầu",
+            "invalid": false,
+            "described": [
+              "Ví dụ 2026 nghĩa là năm học 2026–2027. Ngày bắt đầu phải thuộc năm 2026 hoặc 2027."
+            ]
+          },
+          {
+            "id": "calendar-startsOn",
+            "type": "date",
+            "label": "Ngày bắt đầu",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "calendar-endsOn",
+            "type": "date",
+            "label": "Ngày kết thúc",
+            "invalid": false,
+            "described": [
+              "Để trống nếu mốc lịch chỉ diễn ra trong một ngày."
+            ]
+          },
+          {
+            "id": "calendar-sourceUrl",
+            "type": "url",
+            "label": "Liên kết thông báo (https)",
+            "invalid": false,
+            "described": [
+              "Liên kết https:// tới thông báo chính thức của trường. Để trống nếu chưa có."
+            ]
+          },
+          {
+            "id": "calendar-notes",
+            "type": "textarea",
+            "label": "Ghi chú",
+            "invalid": false,
+            "described": [
+              "Ghi chú thêm cho sinh viên nếu cần. Để trống nếu không có."
+            ]
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [
+          {
+            "role": "dialog",
+            "name": "Mốc lịch mới",
+            "modal": true
+          }
+        ],
+        "alerts": [],
+        "live": [
+          {
+            "test": null,
+            "live": "status",
+            "text": ""
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Quản trị",
+          "H2:Lịch năm học của chương trình",
+          "H2:Mốc lịch mới"
+        ]
+      },
+      "b": {
+        "count": 18,
+        "looped": true,
+        "noIndicator": [
+          "event-startsOn",
+          "event-endsOn"
+        ],
+        "noIndicatorStyles": [
+          {
+            "label": "event-startsOn",
+            "tag": "input",
+            "outline": "none 0px rgb(17, 24, 39)",
+            "boxShadow": "none",
+            "border": "solid 1px rgb(132, 141, 159)",
+            "background": "rgb(255, 255, 255)",
+            "textDecoration": "none"
+          },
+          {
+            "label": "event-endsOn",
+            "tag": "input",
+            "outline": "none 0px rgb(17, 24, 39)",
+            "boxShadow": "none",
+            "border": "solid 1px rgb(132, 141, 159)",
+            "background": "rgb(255, 255, 255)",
+            "textDecoration": "none"
+          }
+        ],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "event-title",
+          "event-titleEn",
+          "Chọn loại mốc lịch Bắt đầu học kỳ Kết th",
+          "Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ 3",
+          "event-academicYear",
+          "event-startsOn",
+          "event-startsOn",
+          "event-startsOn",
+          "event-startsOn",
+          "event-endsOn",
+          "event-endsOn",
+          "event-endsOn",
+          "event-endsOn",
+          "event-sourceUrl",
+          "event-notes-input",
+          "Hủy",
+          "Lưu",
+          "Mốc lịch mới Tiêu đề tiếng Việt Ghi đúng",
+          "event-title"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Quản trị · OmniCourse",
+        "titleInEnglish": "Administration · OmniCourse",
+        "vietnameseLeftInEnglish": [],
+        "englishMarkedLangEnInVietnamese": []
+      }
+    },
+    "admin-import-empty": {
+      "url": "/admin/import",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "import-type-catalog_courses",
+            "type": "radio",
+            "label": "Học phần của danh mục dùng chung\nThêm học phần mới, hoặc sửa",
+            "invalid": false,
+            "described": [
+              "Thêm học phần mới, hoặc sửa học phần đã có theo mã. Sửa một học phần dùng chung sẽ đổi mọi chương trình đào tạo dùng nó."
+            ]
+          },
+          {
+            "id": "import-header",
+            "type": "text",
+            "label": "Tiêu đề của tệp",
+            "invalid": false,
+            "described": [
+              "Dòng đầu của tệp phải đúng như sau. Mỗi dòng tiếp theo là một bản ghi."
+            ]
+          },
+          {
+            "id": "import-file",
+            "type": "file",
+            "label": "Tệp CSV",
+            "invalid": false,
+            "described": [
+              "Văn bản UTF-8, phân cách bằng dấu phẩy. Tối đa 1 MiB và 1.000 bản ghi."
+            ]
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Quản trị",
+          "H2:Nhập từ tệp CSV"
+        ]
+      },
+      "b": {
+        "count": 23,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo 4 4 chưa đọc",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Quản trị",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a3@example.com",
+          "Danh mục học phần",
+          "Nhập CSV",
+          "catalog_courses",
+          "code,name_vi,name_en,credits,theory_peri",
+          "Chép tiêu đề",
+          "Tải tệp mẫu",
+          "import-file",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Quản trị · OmniCourse",
+        "titleInEnglish": "Administration · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "admin-import-errors": {
+      "url": "/admin/import",
+      "notes": {
+        "errors": 3
+      },
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "import-type-catalog_courses",
+            "type": "radio",
+            "label": "Học phần của danh mục dùng chung\nThêm học phần mới, hoặc sửa",
+            "invalid": false,
+            "described": [
+              "Thêm học phần mới, hoặc sửa học phần đã có theo mã. Sửa một học phần dùng chung sẽ đổi mọi chương trình đào tạo dùng nó."
+            ]
+          },
+          {
+            "id": "import-header",
+            "type": "text",
+            "label": "Tiêu đề của tệp",
+            "invalid": false,
+            "described": [
+              "Dòng đầu của tệp phải đúng như sau. Mỗi dòng tiếp theo là một bản ghi."
+            ]
+          },
+          {
+            "id": "import-file",
+            "type": "file",
+            "label": "Tệp CSV",
+            "invalid": false,
+            "described": [
+              "Văn bản UTF-8, phân cách bằng dấu phẩy. Tối đa 1 MiB và 1.000 bản ghi."
+            ]
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [
+          "Tệp có 3 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại."
+        ],
+        "live": [
+          {
+            "test": "import-file-read",
+            "live": "status",
+            "text": "Đã đọc a11y-bad.csv (1 KiB)."
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Quản trị",
+          "H2:Nhập từ tệp CSV"
+        ]
+      },
+      "b": {
+        "count": 25,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo 4 4 chưa đọc",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Quản trị",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a3@example.com",
+          "Danh mục học phần",
+          "Nhập CSV",
+          "catalog_courses",
+          "code,name_vi,name_en,credits,theory_peri",
+          "Chép tiêu đề",
+          "Tải tệp mẫu",
+          "C:\\fakepath\\a11y-bad.csv",
+          "Xem trước",
+          "Hủy",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Quản trị · OmniCourse",
+        "titleInEnglish": "Administration · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt",
+          "Học phần thử A11Y"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English",
+          "\"zz.bad\" is not a course code (letters A-Z and digits, 2 to 20)",
+          "should not be empty",
+          "must not be less than 1"
+        ]
+      }
+    },
+    "admin-import-preview": {
+      "url": "/admin/import",
+      "notes": {
+        "rows": 1
+      },
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "import-type-catalog_courses",
+            "type": "radio",
+            "label": "Học phần của danh mục dùng chung\nThêm học phần mới, hoặc sửa",
+            "invalid": false,
+            "described": [
+              "Thêm học phần mới, hoặc sửa học phần đã có theo mã. Sửa một học phần dùng chung sẽ đổi mọi chương trình đào tạo dùng nó."
+            ]
+          },
+          {
+            "id": "import-header",
+            "type": "text",
+            "label": "Tiêu đề của tệp",
+            "invalid": false,
+            "described": [
+              "Dòng đầu của tệp phải đúng như sau. Mỗi dòng tiếp theo là một bản ghi."
+            ]
+          },
+          {
+            "id": "import-file",
+            "type": "file",
+            "label": "Tệp CSV",
+            "invalid": false,
+            "described": [
+              "Văn bản UTF-8, phân cách bằng dấu phẩy. Tối đa 1 MiB và 1.000 bản ghi."
+            ]
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "import-file-read",
+            "live": "status",
+            "text": "Đã đọc a11y-ok.csv (1 KiB)."
+          },
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Quản trị",
+          "H2:Nhập từ tệp CSV"
+        ]
+      },
+      "b": {
+        "count": 26,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo 4 4 chưa đọc",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Quản trị",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a3@example.com",
+          "Danh mục học phần",
+          "Nhập CSV",
+          "catalog_courses",
+          "code,name_vi,name_en,credits,theory_peri",
+          "Chép tiêu đề",
+          "Tải tệp mẫu",
+          "C:\\fakepath\\a11y-ok.csv",
+          "Xem trước",
+          "Hủy",
+          "Xác nhận và lưu",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Quản trị · OmniCourse",
+        "titleInEnglish": "Administration · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt",
+          "Học phần thử A11Y"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    },
+    "admin-import-links": {
+      "url": "/admin/import",
+      "notes": {},
+      "h": {
+        "iconOnly": [],
+        "unnamedIconOnly": [],
+        "fields": [
+          {
+            "id": "import-type-group_links",
+            "type": "radio",
+            "label": "Học phần của các nhóm yêu cầu trong một khóa\nThêm học phần đ",
+            "invalid": false,
+            "described": [
+              "Thêm học phần đã có trong danh mục vào nhóm, theo đúng tên nhóm của khóa đã chọn. Tệp không tạo nhóm, không tạo học phần và không gỡ gì."
+            ]
+          },
+          {
+            "id": "import-program",
+            "type": "button",
+            "label": "Chương trình",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "import-cohort",
+            "type": "button",
+            "label": "Khóa",
+            "invalid": false,
+            "described": []
+          },
+          {
+            "id": "import-header",
+            "type": "text",
+            "label": "Tiêu đề của tệp",
+            "invalid": false,
+            "described": [
+              "Dòng đầu của tệp phải đúng như sau. Mỗi dòng tiếp theo là một bản ghi."
+            ]
+          },
+          {
+            "id": "import-file",
+            "type": "file",
+            "label": "Tệp CSV",
+            "invalid": false,
+            "described": [
+              "Văn bản UTF-8, phân cách bằng dấu phẩy. Tối đa 1 MiB và 1.000 bản ghi."
+            ]
+          }
+        ],
+        "unlabeledFields": [],
+        "dialogs": [],
+        "alerts": [],
+        "live": [
+          {
+            "test": "toast",
+            "live": "polite",
+            "text": ""
+          }
+        ],
+        "chipsWithoutWords": [],
+        "headings": [
+          "H1:Quản trị",
+          "H2:Nhập từ tệp CSV"
+        ]
+      },
+      "b": {
+        "count": 26,
+        "looped": true,
+        "noIndicator": [],
+        "noIndicatorStyles": [],
+        "covered": [],
+        "leftDialog": false,
+        "order": [
+          "Bỏ qua điều hướng",
+          "OmniCourse",
+          "Tổng quan",
+          "Lịch",
+          "Thông báo 4 4 chưa đọc",
+          "Xét tốt nghiệp",
+          "Bảng điểm",
+          "Chương trình",
+          "Lộ trình",
+          "Hướng dẫn",
+          "Cài đặt",
+          "Quản trị",
+          "Giao diện tối",
+          "English",
+          "Thu gọn",
+          "TS Test Student b2-a1@example.com",
+          "Nhóm yêu cầu",
+          "Lịch năm học",
+          "Nhập CSV",
+          "group_links",
+          "Chương trình",
+          "Khóa",
+          "requirement_group_name,course_code",
+          "Chép tiêu đề",
+          "Tải tệp mẫu",
+          "import-file",
+          "Bỏ qua điều hướng"
+        ]
+      },
+      "c": [
+        {
+          "width": 360,
+          "scrollWidth": 360,
+          "innerWidth": 360,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 768,
+          "scrollWidth": 768,
+          "innerWidth": 768,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1280,
+          "scrollWidth": 1280,
+          "innerWidth": 1280,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "innerWidth": 1920,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 960,
+          "scrollWidth": 960,
+          "innerWidth": 960,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 961,
+          "scrollWidth": 961,
+          "innerWidth": 961,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 760,
+          "scrollWidth": 760,
+          "innerWidth": 760,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 761,
+          "scrollWidth": 761,
+          "innerWidth": 761,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 620,
+          "scrollWidth": 620,
+          "innerWidth": 620,
+          "ok": true,
+          "offscreenButtons": []
+        },
+        {
+          "width": 621,
+          "scrollWidth": 621,
+          "innerWidth": 621,
+          "ok": true,
+          "offscreenButtons": []
+        }
+      ],
+      "e": {
+        "light-360": [],
+        "light-1280": [],
+        "dark-360": [],
+        "dark-1280": []
+      },
+      "d": {
+        "htmlLangAfterSwitch": "en",
+        "htmlLangBack": "vi",
+        "titleInVietnamese": "Quản trị · OmniCourse",
+        "titleInEnglish": "Administration · OmniCourse",
+        "vietnameseLeftInEnglish": [
+          "Tiếng Việt",
+          "APCS · Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến"
+        ],
+        "englishMarkedLangEnInVietnamese": [
+          "English"
+        ]
+      }
+    }
+  },
+  "contrast": [
+    {
+      "where": "transcript row",
+      "theme": "light",
+      "label": "field border (row input)",
+      "selector": "main table input",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#d83a3a",
+      "bg": "#fff2f1",
+      "ratio": 4.19,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "transcript row",
+      "theme": "dark",
+      "label": "field border (row input)",
+      "selector": "main table input",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#d83a3a",
+      "bg": "#211b22",
+      "ratio": 3.68,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "transcript",
+      "theme": "light",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#2f5fe0",
+      "bg": "#ffffff",
+      "ratio": 5.48,
+      "required": 3,
+      "pass": true,
+      "text": "Thêm dòng",
+      "ring": {
+        "focus": "add-row",
+        "outline": "solid 2px rgb(47, 95, 224)",
+        "boxShadow": "rgba(16, 24, 40, 0.05) 0px 1px 2px 0px",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "transcript",
+      "theme": "dark",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#6b8ff0",
+      "bg": "#14171f",
+      "ratio": 5.81,
+      "required": 3,
+      "pass": true,
+      "text": "Thêm dòng",
+      "ring": {
+        "focus": "add-row",
+        "outline": "solid 2px rgb(107, 143, 240)",
+        "boxShadow": "rgba(255, 255, 255, 0.03) 0px 1px 0px 0px inset",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "paste dialog",
+      "theme": "light",
+      "label": "paste box border",
+      "selector": "[data-test=\"paste-input\"]",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#2f5fe0",
+      "bg": "#ffffff",
+      "ratio": 5.48,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "paste dialog",
+      "theme": "light",
+      "label": "line error text",
+      "selector": "[data-test=\"paste-error\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#111827",
+      "bg": "#feebe9",
+      "ratio": 15.44,
+      "required": 4.5,
+      "pass": true,
+      "text": "Dòng 5: mã môn không hợp lệ (2–20 chữ ho"
+    },
+    {
+      "where": "paste dialog",
+      "theme": "dark",
+      "label": "paste box border",
+      "selector": "[data-test=\"paste-input\"]",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#6b8ff0",
+      "bg": "#14171f",
+      "ratio": 5.81,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "paste dialog",
+      "theme": "dark",
+      "label": "line error text",
+      "selector": "[data-test=\"paste-error\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#eceef3",
+      "bg": "#281d23",
+      "ratio": 14.02,
+      "required": 4.5,
+      "pass": true,
+      "text": "Dòng 5: mã môn không hợp lệ (2–20 chữ ho"
+    },
+    {
+      "where": "notifications",
+      "theme": "light",
+      "label": "unread badge",
+      "selector": "[data-test=\"unread-badge\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#ffffff",
+      "bg": "#d83a3a",
+      "ratio": 4.58,
+      "required": 4.5,
+      "pass": true,
+      "text": "2\n2 chưa đọc"
+    },
+    {
+      "where": "notifications",
+      "theme": "light",
+      "label": "mark-read button",
+      "selector": "[data-test=\"mark-read\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#111827",
+      "bg": "#f4f7fe",
+      "ratio": 16.54,
+      "required": 4.5,
+      "pass": true,
+      "text": "Đánh dấu đã đọc"
+    },
+    {
+      "where": "notifications",
+      "theme": "dark",
+      "label": "unread badge",
+      "selector": "[data-test=\"unread-badge\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#ffffff",
+      "bg": "#d83a3a",
+      "ratio": 4.58,
+      "required": 4.5,
+      "pass": true,
+      "text": "2\n2 chưa đọc"
+    },
+    {
+      "where": "notifications",
+      "theme": "dark",
+      "label": "mark-read button",
+      "selector": "[data-test=\"mark-read\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#eceef3",
+      "bg": "#161b27",
+      "ratio": 14.83,
+      "required": 4.5,
+      "pass": true,
+      "text": "Đánh dấu đã đọc"
+    },
+    {
+      "where": "planner board",
+      "theme": "light",
+      "label": "save chip",
+      "selector": "[data-test=\"save-state\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#166245",
+      "bg": "#deebe3",
+      "ratio": 5.96,
+      "required": 4.5,
+      "pass": true,
+      "text": "Đã lưu"
+    },
+    {
+      "where": "planner board",
+      "theme": "light",
+      "label": "load text",
+      "selector": "[data-test=\"load\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#525b6c",
+      "bg": "#ffffff",
+      "ratio": 6.84,
+      "required": 4.5,
+      "pass": true,
+      "text": "24 / 22 TC\n· 10–22 TC"
+    },
+    {
+      "where": "planner board",
+      "theme": "light",
+      "label": "issue text",
+      "selector": "[data-test=\"issue-text\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#414b5c",
+      "bg": "#fcf6f2",
+      "ratio": 8.22,
+      "required": 4.5,
+      "pass": true,
+      "text": "24 TC, vượt mức tối đa 22 TC. Được phép "
+    },
+    {
+      "where": "planner board",
+      "theme": "light",
+      "label": "search box border",
+      "selector": "#course-search",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#848d9f",
+      "bg": "#ffffff",
+      "ratio": 3.34,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "planner board",
+      "theme": "dark",
+      "label": "save chip",
+      "selector": "[data-test=\"save-state\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#68c090",
+      "bg": "#1b2b2b",
+      "ratio": 6.68,
+      "required": 4.5,
+      "pass": true,
+      "text": "Đã lưu"
+    },
+    {
+      "where": "planner board",
+      "theme": "dark",
+      "label": "load text",
+      "selector": "[data-test=\"load\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#9ba3b4",
+      "bg": "#14171f",
+      "ratio": 7.07,
+      "required": 4.5,
+      "pass": true,
+      "text": "24 / 22 TC\n· 10–22 TC"
+    },
+    {
+      "where": "planner board",
+      "theme": "dark",
+      "label": "issue text",
+      "selector": "[data-test=\"issue-text\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#bcc2ce",
+      "bg": "#1d1c21",
+      "ratio": 9.47,
+      "required": 4.5,
+      "pass": true,
+      "text": "24 TC, vượt mức tối đa 22 TC. Được phép "
+    },
+    {
+      "where": "planner board",
+      "theme": "dark",
+      "label": "search box border",
+      "selector": "#course-search",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#687387",
+      "bg": "#14171f",
+      "ratio": 3.75,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "planner board",
+      "theme": "light",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#c56a06",
+      "bg": "#ffffff",
+      "ratio": 3.86,
+      "required": 3,
+      "pass": true,
+      "text": "CS160\n4 TC\nNhập môn Tin học\nĐã học trước",
+      "ring": {
+        "focus": "tile-CS160",
+        "outline": "dashed 2px rgb(197, 106, 6)",
+        "boxShadow": "none",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "planner board",
+      "theme": "dark",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#c56a06",
+      "bg": "#14171f",
+      "ratio": 4.64,
+      "required": 3,
+      "pass": true,
+      "text": "CS160\n4 TC\nNhập môn Tin học\nĐã học trước",
+      "ring": {
+        "focus": "tile-CS160",
+        "outline": "dashed 2px rgb(197, 106, 6)",
+        "boxShadow": "none",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "share dialog",
+      "theme": "light",
+      "label": "warning text",
+      "selector": "[data-test=\"transcript-checks-warning\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#111827",
+      "bg": "#f9eae0",
+      "ratio": 15.1,
+      "required": 4.5,
+      "pass": true,
+      "text": "Người xem có thể suy ra quá trình học củ"
+    },
+    {
+      "where": "share dialog",
+      "theme": "light",
+      "label": "checkbox border",
+      "selector": "[data-test=\"share-show-name\"]",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#111827",
+      "bg": "#ffffff",
+      "ratio": 17.74,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "share dialog",
+      "theme": "dark",
+      "label": "warning text",
+      "selector": "[data-test=\"transcript-checks-warning\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#eceef3",
+      "bg": "#2a2323",
+      "ratio": 13.27,
+      "required": 4.5,
+      "pass": true,
+      "text": "Người xem có thể suy ra quá trình học củ"
+    },
+    {
+      "where": "share dialog",
+      "theme": "dark",
+      "label": "checkbox border",
+      "selector": "[data-test=\"share-show-name\"]",
+      "found": true,
+      "kind": "border",
+      "prop": "borderTopColor",
+      "fg": "#eceef3",
+      "bg": "#14171f",
+      "ratio": 15.43,
+      "required": 3,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "shared plan",
+      "theme": "light",
+      "label": "read-only banner",
+      "selector": "[data-test=\"readonly-banner\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#111827",
+      "bg": "#e4edfe",
+      "ratio": 15.07,
+      "required": 4.5,
+      "pass": true,
+      "text": "Kế hoạch được chia sẻ · chỉ đọc\nSửa lần "
+    },
+    {
+      "where": "shared plan",
+      "theme": "light",
+      "label": "term load",
+      "selector": "[data-test=\"term-load\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#414b5c",
+      "bg": "#ffffff",
+      "ratio": 8.8,
+      "required": 4.5,
+      "pass": true,
+      "text": "24 / 22 TC · 10–22 TC"
+    },
+    {
+      "where": "shared plan",
+      "theme": "light",
+      "label": "privacy footer",
+      "selector": "[data-test=\"privacy-footer\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#525b6c",
+      "bg": "#f6f7f9",
+      "ratio": 6.38,
+      "required": 4.5,
+      "pass": true,
+      "text": "Trang chỉ đọc này không bao giờ hiển thị"
+    },
+    {
+      "where": "shared plan",
+      "theme": "dark",
+      "label": "read-only banner",
+      "selector": "[data-test=\"readonly-banner\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#eceef3",
+      "bg": "#1d2434",
+      "ratio": 13.36,
+      "required": 4.5,
+      "pass": true,
+      "text": "Kế hoạch được chia sẻ · chỉ đọc\nSửa lần "
+    },
+    {
+      "where": "shared plan",
+      "theme": "dark",
+      "label": "term load",
+      "selector": "[data-test=\"term-load\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#bcc2ce",
+      "bg": "#14171f",
+      "ratio": 10.02,
+      "required": 4.5,
+      "pass": true,
+      "text": "24 / 22 TC · 10–22 TC"
+    },
+    {
+      "where": "shared plan",
+      "theme": "dark",
+      "label": "privacy footer",
+      "selector": "[data-test=\"privacy-footer\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#9ba3b4",
+      "bg": "#0c0e13",
+      "ratio": 7.62,
+      "required": 4.5,
+      "pass": true,
+      "text": "Trang chỉ đọc này không bao giờ hiển thị"
+    },
+    {
+      "where": "shared plan",
+      "theme": "light",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#2f5fe0",
+      "bg": "#f6f7f9",
+      "ratio": 5.11,
+      "required": 3,
+      "pass": true,
+      "text": "In / Lưu PDF",
+      "ring": {
+        "focus": "print-pdf",
+        "outline": "solid 2px rgb(47, 95, 224)",
+        "boxShadow": "rgba(16, 24, 40, 0.05) 0px 1px 2px 0px",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "shared plan",
+      "theme": "dark",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#6b8ff0",
+      "bg": "#0c0e13",
+      "ratio": 6.26,
+      "required": 3,
+      "pass": true,
+      "text": "In / Lưu PDF",
+      "ring": {
+        "focus": "print-pdf",
+        "outline": "solid 2px rgb(107, 143, 240)",
+        "boxShadow": "rgba(255, 255, 255, 0.03) 0px 1px 0px 0px inset",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "admin calendar",
+      "theme": "light",
+      "label": "event kind chip",
+      "selector": "[data-test=\"event-kind\"]",
+      "found": false
+    },
+    {
+      "where": "admin calendar",
+      "theme": "light",
+      "label": "event dates",
+      "selector": "[data-test=\"event-dates\"]",
+      "found": false
+    },
+    {
+      "where": "admin calendar",
+      "theme": "dark",
+      "label": "event kind chip",
+      "selector": "[data-test=\"event-kind\"]",
+      "found": false
+    },
+    {
+      "where": "admin calendar",
+      "theme": "dark",
+      "label": "event dates",
+      "selector": "[data-test=\"event-dates\"]",
+      "found": false
+    },
+    {
+      "where": "admin calendar",
+      "theme": "light",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#2f5fe0",
+      "bg": "#ffffff",
+      "ratio": 5.48,
+      "required": 3,
+      "pass": true,
+      "text": "Thêm mốc lịch",
+      "ring": {
+        "focus": "add-event",
+        "outline": "solid 2px rgb(47, 95, 224)",
+        "boxShadow": "rgba(16, 24, 40, 0.05) 0px 1px 2px 0px",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "admin calendar",
+      "theme": "dark",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "outlineColor",
+      "fg": "#6b8ff0",
+      "bg": "#14171f",
+      "ratio": 5.81,
+      "required": 3,
+      "pass": true,
+      "text": "Thêm mốc lịch",
+      "ring": {
+        "focus": "add-event",
+        "outline": "solid 2px rgb(107, 143, 240)",
+        "boxShadow": "rgba(255, 255, 255, 0.03) 0px 1px 0px 0px inset",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "admin import",
+      "theme": "light",
+      "label": "error text",
+      "selector": "[data-test=\"import-error\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#111827",
+      "bg": "#ffffff",
+      "ratio": 17.74,
+      "required": 4.5,
+      "pass": true,
+      "text": "Bản ghi 3\tcode\t\"zz.bad\" is not a course "
+    },
+    {
+      "where": "admin import",
+      "theme": "light",
+      "label": "template header",
+      "selector": "[data-test=\"import-header\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#111827",
+      "bg": "#ffffff",
+      "ratio": 17.74,
+      "required": 4.5,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "admin import",
+      "theme": "dark",
+      "label": "error text",
+      "selector": "[data-test=\"import-error\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#eceef3",
+      "bg": "#14171f",
+      "ratio": 15.43,
+      "required": 4.5,
+      "pass": true,
+      "text": "Bản ghi 3\tcode\t\"zz.bad\" is not a course "
+    },
+    {
+      "where": "admin import",
+      "theme": "dark",
+      "label": "template header",
+      "selector": "[data-test=\"import-header\"]",
+      "found": true,
+      "kind": "text",
+      "prop": "color",
+      "fg": "#eceef3",
+      "bg": "#14171f",
+      "ratio": 15.43,
+      "required": 4.5,
+      "pass": true,
+      "text": ""
+    },
+    {
+      "where": "admin import",
+      "theme": "light",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "borderColor",
+      "fg": "#2f5fe0",
+      "bg": "#ffffff",
+      "ratio": 5.48,
+      "required": 3,
+      "pass": true,
+      "text": "",
+      "ring": {
+        "focus": "import-file",
+        "outline": "none 0px rgb(17, 24, 39)",
+        "boxShadow": "oklab(0.532396 -0.0187198 -0.202776 / 0.22) 0px 0px 0px 3px",
+        "focusVisible": true
+      }
+    },
+    {
+      "where": "admin import",
+      "theme": "dark",
+      "label": "focus ring",
+      "selector": ":focus-visible",
+      "found": true,
+      "kind": "border",
+      "prop": "borderColor",
+      "fg": "#6b8ff0",
+      "bg": "#14171f",
+      "ratio": 5.81,
+      "required": 3,
+      "pass": true,
+      "text": "",
+      "ring": {
+        "focus": "import-file",
+        "outline": "none 0px rgb(236, 238, 243)",
+        "boxShadow": "oklab(0.66764 -0.00784627 -0.149506 / 0.22) 0px 0px 0px 3px",
+        "focusVisible": true
+      }
+    }
+  ],
+  "finishedAt": "2026-11-29T03:35:38.091Z"
+}

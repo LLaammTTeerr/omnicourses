@@ -1,0 +1,12 @@
+ADM 07e run at 2026-11-29T02:32:24.123Z
+POST /auth/sign-in (b2-a3@example.com) → 200
+GET /courses/ZZADM07B → 200
+POST /admin/catalog/imports/preview → 200 {"fileType":"catalog_courses","rows":[{"record":2,"action":"no_op","code":"ZZADM07A","nameVi":"Học phần thử ADM-07 A","nameEn":null,"credits":3,"theoryPeriods":45,"labPeriods":null,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]},{"record":3,"action":"no_op","code":"ZZADM07B","nameVi":"Học phần thử ADM-07 B, có dấu phẩy","nameEn":"Test course ADM-07 B","credits":4,"theoryPeriods":null,"labPeriods":30,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]}],"errors":[],"summary":{"inserts":0,"updates":0,"noOps":2},"affectedCurricula":[],"reviewVersion":"qwHgNVsxJ9QDZvlP1Q8sHEzSX0WSrd9v4HiQ2H1gYMk"}
+  OK  preview: both rows no_op, summary {0,0,2}
+POST /admin/catalog/imports/confirm → 200 {"fileType":"catalog_courses","summary":{"inserts":0,"updates":0,"noOps":2}}
+  OK  confirm 200 with the same summary
+POST /admin/catalog/imports/preview → 200 {"fileType":"catalog_courses","rows":[{"record":2,"action":"update","code":"ZZADM07A","nameVi":"Học phần thử ADM-07 A","nameEn":null,"credits":4,"theoryPeriods":45,"labPeriods":0,"exercisePeriods":0,"projectPeriods":0,"changedFields":["credits","labPeriods","exercisePeriods","projectPeriods"],"current":{"code":"ZZADM07A","nameVi":"Học phần thử ADM-07 A","nameEn":null,"credits":3,"theoryPeriods":45,"labPeriods":null,"exercisePeriods":null,"projectPeriods":null},"affectedCurricula":[]}],"errors":[],"summary":{"inserts":0,"updates":1,"noOps":0},"affectedCurricula":[],"reviewVersion":"RuOzpkjyLmH4PJaPp2bA6z_OX9626_P72XRME6bwouM"}
+  MISMATCH  F3: ZZADM07A only, update, changedFields ["credits"], current 3 credits, affectedCurricula []
+GET /courses/ZZADM07B → 200 {"code":"ZZADM07B","nameVi":"Học phần thử ADM-07 B, có dấu phẩy","nameEn":"Test course ADM-07 B","credits":4,"theoryPeriods":null,"labPeriods":30,"exercisePeriods":null,"projectPeriods":null,"memberships":[]}
+  OK  ZZADM07B not in F3 and unchanged
+1 MISMATCH(ES)
