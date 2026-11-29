@@ -1,13 +1,15 @@
 import { type ArgumentsHost, BadRequestException, HttpException, Logger, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { conflict, forbidden } from './api-errors.js';
 import { CodedErrorFilter } from './coded-error.filter.js';
 
-function replyTo(exception: unknown): { body: unknown; status: number } {
+const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+function replyTo(exception: unknown, request: object = {}): { body: unknown; status: number } {
   const reply = vi.fn();
   const adapter = { reply, isHeadersSent: () => false, end: vi.fn() };
-  const host = { getArgByIndex: () => ({}) } as unknown as ArgumentsHost;
-  vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  const host = { getArgByIndex: (index: number) => (index === 0 ? request : {}) } as unknown as ArgumentsHost;
   new CodedErrorFilter(adapter as never).catch(exception, host);
   const [, body, status] = reply.mock.calls[0]!;
   return { body, status };
@@ -57,5 +59,41 @@ describe('CodedErrorFilter', () => {
     expect(replyTo(new ServiceUnavailableException({ status: 'degraded', database: 'down' }))).toEqual({ status: 503, body: { status: 'degraded', database: 'down' } });
     expect(replyTo(new HttpException({ statusCode: 500, message: 'Internal server error' }, 500)).body).toEqual({ statusCode: 500, message: 'Internal server error' });
     expect(replyTo(new Error('secret detail'))).toEqual({ status: 500, body: { statusCode: 500, message: 'Internal server error' } });
+  });
+
+  describe('an unexpected error', () => {
+    const request = { method: 'POST', url: '/api/plans/7?token=abc', route: { path: '/api/plans/:id' }, headers: { authorization: 'Bearer abc' }, body: { note: 'abc' } };
+    const answer = { status: 500, body: { statusCode: 500, message: 'Internal server error' } };
+    const loggedText = () => JSON.stringify(logged.mock.calls);
+
+    it('is logged once by its kind and route, with no message, and the client still gets the plain 500', () => {
+      logged.mockClear();
+      expect(replyTo(new Error('duplicate key value "student-8841"'), request)).toEqual(answer);
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0]![0]).toBe('Unhandled error in POST /api/plans/:id: Error');
+      expect(loggedText()).not.toMatch(/student-8841|token=abc|Bearer|plans\/7/);
+    });
+
+    it('logs a query error by its class and SQLSTATE, never its statement, parameters, message or detail', () => {
+      logged.mockClear();
+      const driver = Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505', detail: 'Key (email)=(a@b.c) already exists.' });
+      expect(replyTo(new QueryFailedError('INSERT INTO users VALUES ($1)', ['a@b.c'], driver), request)).toEqual(answer);
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0]![0]).toBe('Unhandled error in POST /api/plans/:id: QueryFailedError, SQLSTATE 23505');
+      expect(loggedText()).not.toMatch(/INSERT|a@b\.c|duplicate key|already exists|users/);
+    });
+
+    it('names a request with no route pattern without its url', () => {
+      logged.mockClear();
+      replyTo(new Error('x'), { method: 'GET', url: '/secret?q=1' });
+      expect(logged.mock.calls[0]![0]).toBe('Unhandled error in GET no route: Error');
+    });
+
+    it('is not logged for a 4xx', () => {
+      logged.mockClear();
+      replyTo(new NotFoundException('Cannot GET /api/x'), request);
+      replyTo(httpError(413, 'request entity too large', 'entity.too.large'), request);
+      expect(logged).not.toHaveBeenCalled();
+    });
   });
 });
