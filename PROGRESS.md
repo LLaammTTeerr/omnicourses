@@ -190,9 +190,9 @@ Where the work came from: a fresh read-only survey (`converge/survey/round3.md`)
 | 44 | `refactor/cv-44-service-field-errors` | #293 | The validation answers that a service or a path pipe writes itself also carry `fieldErrors`, and the admin screens word them. Additive contract change. Part of #154. | unit-be=1314 unit-fe=1462 e2e=383 browser=68 | merged 29 Nov as 7561057, approved by Thắng |
 | 45 | `refactor/cv-45-admin-parts-nits` | #295 | Follow-up to Dũng's two optional remarks on #281: `close` and `cancel` in one statement; the two style rules of `RequirementGroups.vue` no longer lean on the parent's class. Computed styles identical before and after. | unit-be=1314 unit-fe=1462 e2e=383 browser=68 | merged 30 Nov as 03e96ea, approved by Dũng |
 | 46 | `refactor/cv-46-r2-exempt-term-load` | #311 | Rule decision R2 (#309): exempt courses are left out of the term load, for both caps; new `loadCredits`; the planner leaves out a course whose every row in that term is exempt. | unit-be=1326 unit-fe=1464 e2e=383 browser=76 | merged 30 Nov as 75f966e, approved by Dũng |
-| 47 | `refactor/cv-47-r3-term-passed-credits` | #312 | Rule decision R3 (#310): a term's passed credits count the term's passing curriculum courses, each at the smaller of transcript and curriculum credits. | unit-be=1334 unit-fe=1465 e2e=383 browser=76 | draft |
-| 48 | `refactor/cv-48-r1-past-term-plan-course` | #313 | Rule decision R1 (#308): a course placed in a past plan term with no attempt in that term or later is not assumed passed; new flag `past_term_no_attempt`. | unit-be=1345 unit-fe=1467 e2e=383 browser=76 | draft |
-| 49 | `refactor/cv-49-reviewer-wording` | #315 | Follow-up to Thắng's reviews of #290 and #293: five Vietnamese sentences for admin form errors as he wrote them; a wording function is told whether a rule applies to each value. Part of #154. | unit-be=1345 unit-fe=1467 e2e=383 browser=76 | draft |
+| 47 | `refactor/cv-47-r3-term-passed-credits` | #312 | Rule decision R3 (#310): a term's passed credits count the term's passing curriculum courses, each at the smaller of transcript and curriculum credits. | unit-be=1334 unit-fe=1465 e2e=383 browser=76 | merged 30 Nov as 3380098, approved by Dũng |
+| 48 | `refactor/cv-48-r1-past-term-plan-course` | #313 | Rule decision R1 (#308): a course placed in a past plan term with no attempt in that term or later is not assumed passed; new flag `past_term_no_attempt`. | unit-be=1345 unit-fe=1467 e2e=383 browser=76 | merged 30 Nov as 9bb4d02, approved by Dũng |
+| 49 | `refactor/cv-49-reviewer-wording` | #315 | Follow-up to Thắng's reviews of #290 and #293: five Vietnamese sentences for admin form errors as he wrote them; a wording function is told whether a rule applies to each value. Part of #154. | unit-be=1345 unit-fe=1467 e2e=383 browser=76 | merged 30 Nov as 18e67f9, approved by Dũng |
 
 All round 3 pieces are on the stack as drafts (29 Nov 2026, 02:10 UTC), and CI is green on each. The last one, stack 44, was built on an older tip and moved onto the stack; its one conflict (`creditTotalMismatch`) was resolved by hand and checked by a second reviewer (`converge/reviews/42-service-field-errors/review-3-conflict.md`). After #290 and #293, #154 has one part left that this work does not touch: the import screen shows the server's English sentence for a CSV row error (its template is Hoà's, #270 and #272).
 
@@ -208,7 +208,32 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 ## Next
 
-### Now (29 Nov 2026, 02:15 UTC)
+### Now (30 Nov 2026, 06:25 UTC)
+
+**Done. Every pull request of this work is merged, and nothing is open.**
+
+- Round 1: 24 pull requests (28 Nov), then #166, #263, #269.
+- Round 2 (decisions Lâm opened up): #274 to #283 and #285.
+- Round 3 (built on top while no reviewer was free): #286 to #293, #295, #315.
+- Issue #265 finished by #304; #266 closed.
+- Three academic-rule decisions, made by Dũng at Lâm's delegation on 29 and 30 Nov, built as #311 (R2), #312 (R3) and #313 (R1); issues #308, #309, #310 are closed.
+- Reviews: Dũng approved 15 of the pull requests of 29 and 30 Nov, Thắng 4. Releases v0.8.0, v0.8.1 and v0.9.0 were cut in between by the Discord session.
+- **The full check passes on `main`** (18e67f9, 30 Nov 2026): unit-be=1349 unit-fe=1468 e2e=383 browser=76; typecheck, lint, build, openapi and contract pass; no failed run on `main`. At the start of the work the counts were 1132, 1246, 364 and 68.
+
+**Running.** Nothing. No loop, no build.
+
+**Left for people (nothing here is agent work without a person's word):**
+
+1. **#240**, Lâm: the points not yet decided (see the issue; the rule questions R1 to R3 and their sub-points are decided and built; R5 and R6 stay as they are; R4, warnings on the admin screens, is a product choice not yet asked).
+2. **#241**, Hoà: the frontend points. **#316** (new): the hint of the audit's "Passed" column is only a tooltip; Dũng suggests a visible note.
+3. **#242**: follow-ups that wait on #77 or on an answer in #241.
+4. **#154** stays open for one part: the import screen shows the server's English sentence for a CSV row error (its template is Hoà's). Thắng's optional point, option labels instead of raw codes in the "must be one of" sentence, is also not done.
+5. Open points the deciders chose to keep as built: five on #309 (Dũng: "Keep all five as built. Open an issue for any of them if a student report shows they matter."), three on #313, and the grace period after a term ends ("If students complain, we revisit it with a grace period as its own decision.").
+6. Dũng's optional smoother Vietnamese sentence for the past-term flag (review of #313) was not taken: "học phần này chưa được tính là đã đạt" is untrue when the transcript already has a pass of that course in an earlier term, and he judged the current sentence correct. One line if he still wants it.
+7. Small points from reviews, not taken: the period fields and the credit totals give their two validation sentences in opposite order (a test pins both); `ApiErrorDto.message` shows as `type: object` in the contract; `PATTERN_FIELDS` is keyed by field name only; one blank line between two tests in `forms.spec.ts`.
+8. **Local leftovers of rounds 2 and 3** on Lâm's machine: worktrees `cv-stack`, `cv-build-be`, `cv-build-bc`, `cv-build-bd`, `cv-build-fa`, `cv-build-fb`; local branches `refactor/cv-*` and `cvb/*`; databases `omnicourse_cv_*`. Remove them only with Lâm's word (asked in "Questions for Lâm" on 30 Nov). The records worktree `converge` and this branch stay.
+
+### How rounds 2 and 3 went (29 and 30 Nov 2026), as it was written at the time
 
 **Done.** Round 1: 24 pull requests merged on 28 Nov, then #166, #263 and #269. Round 2 is fully merged (#274 to #283 and #285). Round 3: #286 to #289 are merged; #290 to #293 and #295 are built, reviewed and open as drafts. The full check at the top of the stack passes (unit-be=1314 unit-fe=1462 e2e=383 browser=68).
 
