@@ -122,7 +122,7 @@ describe('SettingsView', () => {
     expect(useAuth().user).toMatchObject({ studentId: null, className: null });
   });
 
-  it.each(['9999900', '999990011', '9999900a', '２４１２００００'])('refuses the student ID %s without calling the API', async (value) => {
+  it.each(['9999900', '999990011', '9999900a', '９９９９９００１'])('refuses the student ID %s without calling the API', async (value) => {
     const { w, fetch } = await render();
     await w.get('[data-test="student-id"]').setValue(value);
     await w.get('[data-test="profile-form"]').trigger('submit');
@@ -196,6 +196,22 @@ describe('SettingsView', () => {
     expect(document.activeElement).toBe(w.get('#security-title').element);
   });
 
+  it('treats a session that already ended as revoked: says so, lists the sessions again and moves the focus like a plain revoke', async () => {
+    let listed = 0;
+    const { w } = await render({
+      'GET /auth/sessions': () => Response.json(listed++ === 0 ? [OLD, PHONE, HERE] : [HERE]),
+      [`DELETE /auth/sessions/${OLD.id}`]: status(404),
+    });
+    await rows(w)[2]!.get('button').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.revoked);
+    expect(rows(w)).toHaveLength(1);
+    expect(w.find('dialog[open]').exists()).toBe(false);
+    expect(document.activeElement).toBe(w.get('#security-title').element);
+  });
+
   it('keeps the focus on Save and Export while they work, and sends one request for a second press (A11Y-01b, #119)', async () => {
     const { w, fetch } = await render({ 'PATCH /users/me': hung, 'GET /users/me/export': hung });
     const save = w.get('[data-test="profile-form"] button[type="submit"]');
@@ -203,9 +219,13 @@ describe('SettingsView', () => {
     (save.element as HTMLElement).focus();
     await w.get('[data-test="profile-form"]').trigger('submit');
     await w.get('[data-test="profile-form"]').trigger('submit');
+    await flushPromises();
+    expect(document.activeElement).toBe(save.element);
+    (exportButton.element as HTMLElement).focus();
     await exportButton.trigger('click');
     await exportButton.trigger('click');
     await flushPromises();
+    expect(document.activeElement).toBe(exportButton.element);
     for (const busy of [save, exportButton]) {
       expect(busy.attributes('disabled')).toBeUndefined();
       expect(busy.attributes('aria-disabled')).toBe('true');

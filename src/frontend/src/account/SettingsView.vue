@@ -35,12 +35,19 @@ const when = (iso: string) => formatDateTime(iso, locale.lang);
 const revoking = ref<Session | null>(null);
 const revokeBusy = ref(false);
 const securityTitle = ref<HTMLElement | null>(null);
+async function revokeUnlessEnded(id: string): Promise<void> {
+  try {
+    await revokeSession(id);
+  } catch (e) {
+    if (statusOf(e) !== 404) throw e;
+  }
+}
 async function revoke(): Promise<void> {
   const session = revoking.value;
   if (!session) return;
   revokeBusy.value = true;
   try {
-    await revokeSession(session.id);
+    await revokeUnlessEnded(session.id);
     toast.show(m.value.revoked);
     revoking.value = null;
     await sessions.reload();
