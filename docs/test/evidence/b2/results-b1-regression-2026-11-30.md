@@ -16,7 +16,7 @@ B0 cases' DEP-01e: tester X runs AUTH-01o on staging; within the same minute tes
 | X (Dũng) | The same script then tried again every 5 s for a minute | **429** on every try from 15:36:28.9Z to 15:37:18.7Z; **401** again from 15:37:24.3Z, once the minute had passed. |
 | Y (Thắng) | Signed in on `https://stag-omnicourses.lamter.cc` in a private window with his own staging test account, from his own network | **Signed in** at **15:36:51Z** (22:36:51 Vietnam time). His report in the team's Discord: "Passed, T2 2026-11-30 15 36 51 UTC … Login test passed". X was refused at 15:36:50.9Z and 15:36:56.5Z, either side of it. |
 
-**Passed.** The sign-in limit counts each reader, not staging's proxy. Y's screenshot is outside git, because it shows his screen: `E:\Project\omnicourses-b2-evidence\b1-regression\`.
+**Passed.** The sign-in limit counts each reader, not staging's proxy. Y's evidence is his report in the team's Discord, posted at 22:37 Vietnam time, within about a minute of signing in. Y took no screenshot of the app. The Discord thread is kept as an image outside git, because it shows the team's channel: `E:\Project\omnicourses-b2-evidence\b1-regression\` (`dep-01e-discord-thread-2026-11-30-1536Z.png`).
 
 ## GUIDE-01o's second reader: tester Y loads the guides while tester X is refused, 15:40Z
 
@@ -26,9 +26,9 @@ B1 cases' GUIDE-01o: request 121 within a minute gets 429, and a second reader o
 | --- | --- | --- |
 | X (Dũng) | `guide-01o-parallel.sh` (unchanged since 27 November): 121 guide-list requests, 12 at a time ([output](b1-regression/r30/guide-01o-parallel-output.txt), [each request](b1-regression/r30/guide-01o-burst-parallel.txt)) | 4,774 ms, finished 15:40:34Z: **120 × 200** and **1 × 429** (request 121 in sending order, 15:40:33.7Z). After a minute, at 15:41:39Z: **200**. |
 | X (Dũng) | `guide-01o-x-probe.sh`: the guide list every 5 s for a minute, right after the burst ([output](b1-regression/r30/guide-01o-x-probe-output.txt)) | **429** on every request from 15:40:38Z to 15:41:32Z; **200** at 15:41:38Z. |
-| Y (Thắng) | From his own network, `curl` of `/api/guides` 6 times, 5 s apart (`date -u`), and the **Guides** page in his browser ([his 6 lines](b1-regression/r30/guide-01o-tester-y.txt), copied as he sent them) | **200** on all 6, from 15:41:01Z to 15:41:27Z, all inside X's refused window. His browser screenshot of the Guides page with the guides is from 15:41:54Z, after X's window had ended (X got 200 at 15:41:38Z): it shows the page loads, and the 6 `curl` lines are what show the overlap. |
+| Y (Thắng) | From his own network, `curl` of `/api/guides` 6 times, 5 s apart (`date -u`), and the **Guides** page in his browser ([his 6 lines](b1-regression/r30/guide-01o-tester-y.txt), copied as he sent them) | **200** on all 6, from 15:41:01Z to 15:41:27Z, all inside X's refused window. He also reported in the team's Discord that the **Guides** page still loaded in his browser ("6 cái 200, Guides bên t vẫn load", that is, six 200s and Guides still loads on his side), and gave 15:41:54Z as the time he passed. That is after X's window had ended (X got 200 at 15:41:38Z), so the 6 `curl` lines are what show the overlap. He took no screenshot of the page. |
 
-**Passed.** Y got the guides while X's address was over the limit. Y's screenshot: `E:\Project\omnicourses-b2-evidence\b1-regression\`.
+**Passed.** Y got the guides while X's address was over the limit. Y's evidence is his 6 lines and his report in the team's Discord, kept as an image outside git: `E:\Project\omnicourses-b2-evidence\b1-regression\` (`guide-01o-discord-thread-2026-11-30-1541Z.png`).
 
 ## Before the run
 
