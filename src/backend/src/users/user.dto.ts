@@ -18,7 +18,7 @@ export class UserDto {
   @ApiProperty({ example: 'Nguyễn Văn A' })
   displayName!: string;
 
-  @ApiProperty({ type: String, nullable: true, example: '24120000', description: `Student ID (MSSV), 8 digits. ${PRIVACY}` })
+  @ApiProperty({ type: String, nullable: true, example: '99999001', description: `Student ID (MSSV), 8 digits. ${PRIVACY}` })
   studentId!: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: '24CTT0', description: `Class name. ${PRIVACY}` })
@@ -53,7 +53,7 @@ export class UpdateProfileDto {
     nullable: true,
     required: false,
     pattern: STUDENT_ID_PATTERN.source,
-    example: '24120000',
+    example: '99999001',
     description: 'Student ID (MSSV): exactly 8 ASCII digits. null or a blank string clears it; leaving it out keeps it.',
   })
   studentId?: string | null;

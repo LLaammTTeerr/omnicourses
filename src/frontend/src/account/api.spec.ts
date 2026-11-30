@@ -46,12 +46,12 @@ describe('updateProfile', () => {
   afterEach(() => restoreMocksAfterCheckingCalls());
 
   it('patches the account with the token and returns the account', async () => {
-    const saved = user({ studentId: '24120000', className: '24CTT0' });
+    const saved = user({ studentId: '99999001', className: '24CTT0' });
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(saved));
-    await expect(updateProfile({ studentId: '24120000', className: '24CTT0' })).resolves.toEqual(saved);
+    await expect(updateProfile({ studentId: '99999001', className: '24CTT0' })).resolves.toEqual(saved);
     expect(fetch).toHaveBeenCalledWith(
       `${API_URL}/users/me`,
-      expect.objectContaining({ method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer zz-token' }, body: '{"studentId":"24120000","className":"24CTT0"}' }),
+      expect.objectContaining({ method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer zz-token' }, body: '{"studentId":"99999001","className":"24CTT0"}' }),
     );
   });
 });
