@@ -204,7 +204,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const { w } = await render(degreeAudit({ terms: [first, graded] }));
     const exemptTerm = w.get('[data-test="term-2024-1"]');
     expect(exemptTerm.get('[data-test="term-credits"]').text()).toBe('5');
-    expect(exemptTerm.get('[data-test="term-exempt-note"]').text()).toBe('Không tính học phần được miễn (Điều 7.1.b).');
+    expect(exemptTerm.get('[data-test="term-exempt-note"]').text()).toBe('Không tính các học phần được miễn (Điều 7.1.b).');
     expect(w.get('[data-test="term-2024-2"]').find('[data-test="term-exempt-note"]').exists()).toBe(false);
     useLocale().set('en');
     await flushPromises();
