@@ -30,6 +30,13 @@ async function render(path: string, signedIn: boolean, routes: Record<string, un
   return { w: wrapper, router };
 }
 
+function skipTarget(w: VueWrapper): HTMLElement {
+  const href = w.get('a.skip').attributes('href')!;
+  const target = document.getElementById(href.slice(1))!;
+  expect(target.tabIndex).toBe(-1);
+  return target;
+}
+
 describe('App shell', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -81,6 +88,24 @@ describe('App shell', () => {
     expect(router.currentRoute.value.name).toBe('onboarding');
     expect(wrapper.findAll('main')).toHaveLength(1);
     expect(document.querySelectorAll('#main')).toHaveLength(1);
+  });
+
+  it.each(['/sign-in', '/sign-up'])('skips the page tools and brand on %s, to its heading and form (A11Y-01b, #119)', async (path) => {
+    const { w } = await render(path, false);
+    const target = skipTarget(w);
+    expect(target.contains(document.querySelector('#main h1'))).toBe(true);
+    expect(target.contains(document.querySelector('#main .btn.ghost'))).toBe(false);
+    expect(target.contains(document.querySelector('#main .brand'))).toBe(false);
+  });
+
+  it('skips the onboarding tools and brand, to its question (A11Y-01b, #119)', async () => {
+    mockApi({ 'GET /health': HEALTHY, 'GET /programs': { programs: [] }, 'GET /admin/grants': NO_GRANTS, 'GET /notifications/unread-count': { unread: 0 } });
+    const { pinia, router } = await setup('/onboarding', { onboarded: NOT_STARTED });
+    wrapper = mount(App, { global: { plugins: [pinia, router] }, attachTo: document.body });
+    await flushPromises();
+    const target = skipTarget(wrapper);
+    expect(target.contains(document.querySelector('#main h1'))).toBe(true);
+    expect(target.contains(document.querySelector('[data-test="later"]'))).toBe(false);
   });
 
   it('shows sign-in without any header', async () => {

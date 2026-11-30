@@ -265,6 +265,28 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="tray"] [role="status"]').text()).toBe('Không có môn nào khớp.');
   });
 
+  it('keeps the focus on a control in view after adding from the tray or removing a term’s last course (A11Y-01b, #119)', async () => {
+    const { w } = await render();
+    const addButton = (code: string) => w.get(`[data-test="add-${code}"]`).element as HTMLElement;
+    addButton('ZZ201').focus();
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(addButton('ZZ414'));
+    await w.get('[data-test="add-ZZ414"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(w.get('#course-search').element);
+
+    await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(tile(w, 'ZZ102').element);
+    await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+    await flushPromises();
+    expect(rowCodes(w)[1]).toBe('HK2 2026–2027: ZZ102');
+    await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(row(w, '2026-2').get('h3').element);
+  });
+
   it('moves a course a term later or earlier and removes one, saving each change', async () => {
     const { w, sent } = await render();
     await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
@@ -717,7 +739,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const termOf = (terms: PlanTerm[], code: string) => terms.find((t) => t.placements.some((p) => p.courseCode === code))?.term;
 
     it('shows the plans as tabs, and copies the plan open into a new one, opened at once', async () => {
-      const copy = plan(SAVED, { id: OTHER_ID, name: 'What-if: Kế hoạch thử' });
+      const copy = plan(SAVED, { id: OTHER_ID, name: 'Giả định: Kế hoạch thử' });
       let body: unknown;
       const { w, router } = await render({
         routes: {
@@ -731,9 +753,10 @@ describe('PlanEditorView (F5, UC-05)', () => {
         ['Kế hoạch thử', 'page'],
         ['Kế hoạch khác', null],
       ]);
+      expect(w.get('[data-test="what-if"]').text()).toBe('Giả định');
       await w.get('[data-test="what-if"]').trigger('click');
       await flushPromises();
-      expect(body).toEqual({ name: 'What-if: Kế hoạch thử' });
+      expect(body).toEqual({ name: 'Giả định: Kế hoạch thử' });
       expect(router.currentRoute.value.params.id).toBe(OTHER_ID);
     });
 
@@ -783,7 +806,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
 
     it('copies the plan for a what-if even when the list of plans could not be loaded', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const copy = plan(SAVED, { id: OTHER_ID, name: 'What-if: Kế hoạch thử' });
+      const copy = plan(SAVED, { id: OTHER_ID, name: 'Giả định: Kế hoạch thử' });
       let body: unknown;
       const { w, router } = await render({
         routes: {
@@ -796,7 +819,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(w.findAll('[data-test="plan-tab"]')).toHaveLength(0);
       await w.get('[data-test="what-if"]').trigger('click');
       await flushPromises();
-      expect(body).toEqual({ name: 'What-if: Kế hoạch thử' });
+      expect(body).toEqual({ name: 'Giả định: Kế hoạch thử' });
       expect(router.currentRoute.value.params.id).toBe(OTHER_ID);
     });
 

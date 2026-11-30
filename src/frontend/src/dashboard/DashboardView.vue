@@ -720,8 +720,8 @@ onBeforeUnmount(() => {
 .db-stat > div:first-child { min-width: 0; }
 @media (max-width: 1320px) and (min-width: 1101px) { .db-stat svg { display: none; } }
 .delta { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 650; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
-.delta.up { color: var(--ok); background: color-mix(in oklab, var(--ok) 12%, var(--surface)); }
-.delta.down { color: var(--bad); background: color-mix(in oklab, var(--bad) 11%, var(--surface)); }
+.delta.up { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); background: color-mix(in oklab, var(--ok) 15%, var(--surface)); }
+.delta.down { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); background: color-mix(in oklab, var(--bad) 14%, var(--surface)); }
 .db-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 12px; }
 .db-key a { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); text-decoration: none; padding: 4px 6px; border-radius: 6px; min-width: 0; }
 .db-key a:hover, .db-key a:focus-visible, .db-key a.on { background: var(--surface-2); color: var(--ink); }

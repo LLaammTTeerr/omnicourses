@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { codePoints, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
@@ -34,6 +34,7 @@ const when = (iso: string) => formatDateTime(iso, locale.lang);
 
 const revoking = ref<Session | null>(null);
 const revokeBusy = ref(false);
+const securityTitle = ref<HTMLElement | null>(null);
 async function revoke(): Promise<void> {
   const session = revoking.value;
   if (!session) return;
@@ -43,6 +44,8 @@ async function revoke(): Promise<void> {
     toast.show(m.value.revoked);
     revoking.value = null;
     await sessions.reload();
+    await nextTick();
+    securityTitle.value?.focus();
   } catch (e) {
     revoking.value = null;
     if (reportFailure('Revoking a session', e)) toast.show(m.value.revokeFailed);
@@ -54,6 +57,7 @@ async function revoke(): Promise<void> {
 const exporting = ref(false);
 const exportFailed = ref(false);
 async function download(): Promise<void> {
+  if (exporting.value) return;
   exporting.value = true;
   exportFailed.value = false;
   try {
@@ -78,7 +82,7 @@ const studentIdInvalid = computed(() => profileChecked.value && studentId.value.
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
 async function saveProfile(): Promise<void> {
   profileChecked.value = true;
-  if (studentIdInvalid.value || classNameTooLong.value) return;
+  if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
   profileSaving.value = true;
   profileFailed.value = false;
   try {
@@ -191,7 +195,7 @@ usePageTitle(() => m.value.title);
             </div>
             <div class="profile-save">
               <p v-if="profileFailed" class="field-error" role="alert" data-test="profile-save-failed">{{ m.profileSaveFailed }}</p>
-              <button class="btn sm primary" type="submit" :disabled="profileSaving">{{ profileSaving ? m.savingProfile : m.saveProfile }}</button>
+              <button class="btn sm primary" type="submit" :aria-disabled="profileSaving || undefined">{{ profileSaving ? m.savingProfile : m.saveProfile }}</button>
             </div>
           </form>
           <div class="srow">
@@ -207,7 +211,7 @@ usePageTitle(() => m.value.title);
         <StudySettings />
 
         <section id="security" class="card flush" aria-labelledby="security-title" :aria-busy="sessions.status.value === 'loading'">
-          <div class="card-head"><h2 id="security-title">{{ m.sessions }}</h2></div>
+          <div class="card-head"><h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2></div>
           <p class="srow-note t2 small">{{ m.sessionsNote }}</p>
           <p v-if="sessions.status.value === 'failed'" class="srow" role="alert">
             {{ m.sessionsFailed }} <button class="btn sm" type="button" @click="sessions.reload()">{{ m.retry }}</button>
@@ -268,7 +272,7 @@ usePageTitle(() => m.value.title);
               <b>{{ m.exportTitle }}</b><p>{{ m.exportNote }}</p>
               <p v-if="exportFailed" class="field-error" role="alert">{{ m.exportFailed }}</p>
             </div>
-            <button class="btn sm" type="button" :disabled="exporting" @click="download">
+            <button class="btn sm" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download">
               <Icon name="download" size="sm" />{{ exporting ? m.exporting : m.export }}
             </button>
           </div>

@@ -9,7 +9,7 @@
   --line: #eaecf0;
   --edge: #e3e6eb;
   --edge-strong: #cdd2da;
-  --field-edge: #848d9f;
+  --field-edge: #737c8e;
   --on-ink: #ffffff;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.05);
@@ -58,7 +58,7 @@
   --line: #222734;
   --edge: #262c3a;
   --edge-strong: #363d4e;
-  --field-edge: #687387;
+  --field-edge: #7a859a;
   --on-ink: #111827;
   --hi: #22305a;
   --thesis: #b8c0d0;
@@ -156,7 +156,7 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; }
 }
 .btn:hover { background: var(--surface-2); }
 .btn.primary { background: var(--acc-bg); color: var(--acc-ink); border-color: transparent; }
-.btn.primary:hover { background: color-mix(in oklab, var(--acc) 88%, #fff); }
+.btn.primary:hover { background: color-mix(in oklab, var(--acc) 88%, #000); }
 :root[data-theme='dark'] .btn.primary:hover { background: #2b54cc; }
 .btn.danger { background: var(--bad); color: #fff; border-color: transparent; }
 .btn.danger:hover { background: color-mix(in oklab, var(--bad) 88%, #000); }
@@ -165,7 +165,7 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; }
 .btn.sm { min-height: 32px; padding: 0 11px; font-size: 13px; border-radius: 8px; }
 .btn.icon-only { width: 38px; padding: 0; }
 .btn.sm.icon-only { width: 32px; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .btn.block { width: 100%; }
 .btn.big { min-height: 50px; }
 
