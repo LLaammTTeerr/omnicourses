@@ -1,7 +1,8 @@
-import { type INestApplication, Injectable } from '@nestjs/common';
+import { type INestApplication, Injectable, Logger } from '@nestjs/common';
 import { json, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service.js';
+import { logFailure } from '../common/failure-kind.js';
 import { compressedBody, payloadTooLarge } from './admin-errors.js';
 import { inMiB, MIB } from './csv-file.js';
 import { grantsOf, missingPermission, type Need } from '../admin-access/grants.js';
@@ -11,6 +12,8 @@ export const COHORT_IMPORTS = 'admin/programs/:programId/cohorts/:curriculumId/i
 const IMPORT_STEPS = ['preview', 'confirm'] as const;
 
 export const IMPORT_JSON_LIMIT_BYTES = 7 * MIB;
+
+const logger = new Logger('ImportBodyGate');
 
 type LargeBodyGate = (authorization: string | undefined, need: Need) => Promise<boolean>;
 
@@ -27,7 +30,10 @@ function importJsonBody(globalPrefix: string, mayUseLargeParser: LargeBodyGate):
     const programId = route.groups?.programId;
     const need: Need = programId ? { program: programId.toLowerCase() } : { permission: 'catalog_maintainer' };
     void mayUseLargeParser(request.headers.authorization, need)
-      .catch(() => false)
+      .catch((error: unknown) => {
+        logFailure(logger, 'Import body gate failed', error);
+        return false;
+      })
       .then((allowed) => {
         if (!allowed) return next();
         parseLargeJson(request, response, (error?: unknown) => {

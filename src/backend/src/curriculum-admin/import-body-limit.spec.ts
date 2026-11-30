@@ -1,8 +1,8 @@
 import { gzipSync } from 'node:zlib';
-import { Body, Controller, HttpCode, INestApplication, Post, Put } from '@nestjs/common';
+import { Body, Controller, HttpCode, INestApplication, Logger, Post, Put } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureApp } from '../bootstrap.js';
 import type { Need } from '../admin-access/grants.js';
 import { CATALOG_IMPORTS, COHORT_IMPORTS, ImportBodyGate } from './import-body-limit.js';
@@ -123,10 +123,13 @@ describe('JSON body limits', () => {
 
   it('gives nobody the large parser when the gate fails', async () => {
     gateFails = true;
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     for (const [path, caller] of GRANTED) {
       await post(path, bodyOf(DEFAULT_LIMIT), caller).expect(200);
       expect((await post(path, bodyOf(DEFAULT_LIMIT + 1), caller).expect(413)).body).toEqual(DEFAULT_REFUSAL);
     }
+    expect(logged.mock.calls.filter(([line]) => String(line).includes('Import body gate failed'))).toHaveLength(GRANTED.length * 2);
+    logged.mockRestore();
   });
 
   it('never inflates a body on an import route: 415 for every caller, before the gate is asked', async () => {
