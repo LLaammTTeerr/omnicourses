@@ -60,6 +60,7 @@ export class PlanCheckSource extends PlanIssuesSource {
   async issuesFor(userId: string): Promise<EngineResult<unknown>> {
     const listed = await this.plans.list(userId);
     const reports = await Promise.all(listed.map(async ({ id }) => this.rules.issuesFor(await this.plans.get(userId, id), userId)));
-    return { engine: 'available', result: { issues: reports.flatMap((r) => r.issues) } };
+    const distinct = new Map(reports.flatMap((r) => r.issues).map((i) => [JSON.stringify([i.code, i.message, i.citation]), i]));
+    return { engine: 'available', result: { issues: [...distinct.values()] } };
   }
 }

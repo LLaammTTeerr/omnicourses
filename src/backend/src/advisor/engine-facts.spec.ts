@@ -27,6 +27,14 @@ describe('engine facts', () => {
     expect(planFacts({ engine: 'unavailable', reason: 'onboarding_required' }).map((f) => f.id)).toEqual(['plan:unavailable']);
   });
 
+  it('caps the plan issues, and says how many more there are', () => {
+    const issues = Array.from({ length: 21 }, (_, i) => ({ message: `Synthetic issue ${i + 1}.`, citation: null }));
+    const facts = planFacts({ engine: 'available', result: { issues } });
+    expect(facts.map((f) => f.id)).toEqual([...Array.from({ length: 20 }, (_, i) => `plan:issue:${i + 1}`), 'plan:more']);
+    expect(renderFact(facts[20].fact, 'en')).toBe('Plan check (rule engine): …and 1 more plan issues: open the planner to see them all.');
+    expect(renderFact(facts[20].fact, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc): …và 1 vấn đề khác: mở trang lập lộ trình để xem tất cả.');
+  });
+
   it('gives no fact for a result of an unknown shape', () => {
     expect(auditFacts({ name: 'x' }, { engine: 'available', result: { eligibleToGraduate: true } }).map((f) => f.id)).toEqual([]);
     expect(planFacts({ issues: 'none' })).toEqual([]);

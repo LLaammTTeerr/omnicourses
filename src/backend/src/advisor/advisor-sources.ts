@@ -11,7 +11,7 @@ export abstract class RecordSource {
   abstract recordFor(userId: string): Promise<AdvisorRecord>;
 }
 
-export const ENGINE_GAPS = AUDIT_UNAVAILABLE_CODES;
+export const ENGINE_GAPS = [...AUDIT_UNAVAILABLE_CODES, 'check_failed'] as const;
 export type EngineGap = (typeof ENGINE_GAPS)[number];
 
 export type EngineResult<T> = { engine: 'available'; result: T } | { engine: 'unavailable'; reason: EngineGap };

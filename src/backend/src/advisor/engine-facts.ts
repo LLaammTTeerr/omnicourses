@@ -39,7 +39,8 @@ export type EngineFact =
   | { kind: 'graduation'; graduation: NonNullable<z.infer<typeof AuditSchema>['graduation']> }
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
-  | { kind: 'plan_issue'; message: string; citation: string | null };
+  | { kind: 'plan_issue'; message: string; citation: string | null }
+  | { kind: 'plan_issues_cut'; count: number };
 
 export interface IdentifiedFact {
   id: string;
@@ -84,7 +85,10 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   if (answer.data.engine === 'unavailable') return [{ id: 'plan:unavailable', fact: { kind: 'engine_unavailable', what: 'plan', reason: answer.data.reason } }];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
-  return report.data.issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', message: issue.message, citation: issue.citation ?? null } }));
+  const { issues } = report.data;
+  const shown: IdentifiedFact[] = issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', message: issue.message, citation: issue.citation ?? null } }));
+  const cut = issues.length - shown.length;
+  return cut > 0 ? [...shown, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: cut } }] : shown;
 }
 
 const grade = (value: number, language: AdvisorLanguage) => (language === 'vi' ? value.toFixed(1).replace('.', ',') : value.toFixed(1));
@@ -109,6 +113,10 @@ const ENGINE_GAP_TEXT: Record<EngineGap, Record<AdvisorLanguage, string>> = {
   curriculum_not_found: {
     vi: 'OmniCourse chưa có chương trình đào tạo cho chương trình và khóa của bạn, nên bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn. Phòng Đào tạo có thể xác nhận.',
     en: 'OmniCourse has no curriculum for your program and cohort, so the rule engine cannot check your record. The academic affairs office can confirm.',
+  },
+  check_failed: {
+    vi: 'Bộ máy quy tắc chưa kiểm tra được lộ trình của bạn lúc này: hãy mở trang lập lộ trình để xem các vấn đề.',
+    en: 'The rule engine could not check your plans this time: open the planner to see their issues.',
   },
 };
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
@@ -182,5 +190,9 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
           : `Degree audit (rule engine): accumulated average ${fact.gpa.accumulatedAverage.toFixed(2)} over ${fact.gpa.gradedCredits} graded credits.`;
     case 'plan_issue':
       return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}: ${fact.message}${fact.citation ? ` (${fact.citation})` : ''}`;
+    case 'plan_issues_cut':
+      return vi
+        ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} vấn đề khác: mở trang lập lộ trình để xem tất cả.`
+        : `Plan check (rule engine): …and ${fact.count} more plan issues: open the planner to see them all.`;
   }
 }

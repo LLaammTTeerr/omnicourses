@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ChatTool } from '../ai/llm.service.js';
-import type { AuditSource, CourseSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
+import type { AuditSource, CourseSource, EngineResult, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 import { auditFacts, courseFacts, type EngineFact, type IdentifiedFact, planFacts } from './engine-facts.js';
 import { type ClauseIndex, type IndexedClause, placeOf } from './retrieval/clause-index.js';
 
@@ -27,9 +27,11 @@ export interface ToolDeps {
 }
 
 const SEARCH_LIMIT = 5;
+const PLAN_CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
 
 export function advisorTools(deps: ToolDeps, userId: string, consented: boolean, evidence: TurnEvidence, stillConsented: () => Promise<boolean>): ChatTool<any>[] {
+  const planCheck = () => deps.planIssues.issuesFor(userId).catch(() => PLAN_CHECK_FAILED);
   const tool = <A>(name: string, description: string, schema: z.ZodType<A>, handler: (args: A) => Promise<unknown>): ChatTool<A> => ({ name, description, schema, handler });
 
   const tools: ChatTool<any>[] = [
@@ -63,7 +65,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
-        const [record, audit, issues] = await Promise.all([deps.records.recordFor(userId), deps.audits.auditFor(userId), deps.planIssues.issuesFor(userId)]);
+        const [record, audit, issues] = await Promise.all([deps.records.recordFor(userId), deps.audits.auditFor(userId), planCheck()]);
         return { record, audit, issues, factIds: evidence.addFacts([...auditFacts(record, audit), ...planFacts(issues)]) };
       },
     ),
@@ -73,7 +75,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
-        const [audit, issues] = await Promise.all([deps.audits.auditFor(userId), deps.planIssues.issuesFor(userId)]);
+        const [audit, issues] = await Promise.all([deps.audits.auditFor(userId), planCheck()]);
         return { audit, issues, factIds: evidence.addFacts([...auditFacts(null, audit), ...planFacts(issues)]) };
       },
     ),
