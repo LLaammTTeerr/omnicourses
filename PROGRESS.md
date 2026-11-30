@@ -1,19 +1,19 @@
 # Convergence mission: progress and recovery state
 
-**State on 28 Nov 2026: the mission's 24 pull requests are all merged; what is left needs a person (see "Next").** This file lives only on `refactor/converge`. It is the task pool and the recovery state of the mission in `/home/lamter/omnicourses/goal.txt`: converge the repo toward the simplest coherent architecture through small, verified, independently mergeable refactors. Public contract, rule-engine results and tests stay intact.
+**State on 30 Nov 2026: every pull request of the mission is merged (round 1: 24 on 28 Nov; rounds 2 and 3 on 29 and 30 Nov); nothing is open or building, and what is left needs a person (see "Now" under "Next").** The sections below the "Now" section keep the state of the day they were written, and say so. This file lives only on `refactor/converge`. It is the task pool and the recovery state of the mission in `/home/lamter/omnicourses/goal.txt`: converge the repo toward the simplest coherent architecture through small, verified, independently mergeable refactors. Public contract, rule-engine results and tests stay intact (the goal as set on 27 Nov; later rounds changed the contract and three rule results on a person's decision, see "Boundaries").
 
 ## How to resume
 
-The stack is merged; steps 2 to 6 describe how the work was set up, for whoever continues it or does the same again. The worktrees and local branches named below were removed on 28 Nov; to continue, add a worktree from `main`.
+The stack is merged; steps 2 to 6 describe how the work was set up, for whoever continues it or does the same again. The worktrees and local branches named below were removed on 28 Nov, and then built again for rounds 2 and 3. Six exist on 30 Nov: `cv-stack` and five `cv-build-*` (`bc`, `bd`, `be`, `fa`, `fb`). The Project Lead approved their removal on 30 Nov ("A", thread "Questions for Lâm"); it is not done yet. After that, to continue, add a worktree from `main`.
 
 1. Read this file, then `git worktree list` and `gh pr list --search "head:refactor/cv-"`.
 2. The work is one stack of small pull requests (Lâm, 28 Nov 2026). Stack branches are `refactor/cv-NN-<topic>`: 01 is based on `main`, each later one on the branch below it, and each PR's base is that branch. The stack worktree is `.claude/worktrees/cv-stack`; build worktrees are `.claude/worktrees/cv-build-{be,fa,fb}` (local branches `cvb/<batch slug>`, never pushed).
 3. Install with `npx --yes npm@11.21.1 ci` (the machine's npm is 9; it rewrites the lockfile). Never commit a lockfile change.
 4. Verify with `converge/tools/verify.sh <worktree> <database name>` (on this branch): typecheck, lint, unit, build, e2e, openapi and migration diffs, browser. It runs at `nice 10` with 4 test workers, one run at a time, and removes `node_modules/.vitest-cache` first (Vitest 5 caches transformed modules by file content; a spec that finds files by glob otherwise runs with a stale file list and its counts differ from CI). Each worktree uses its own database on the Postgres at `127.0.0.1:5432` (a docker container left by an earlier session).
 5. A batch is done when: full verify passes on the stack branch, `src/backend/openapi.json` is byte-identical, an independent reviewer has read the diff, every commit is signed, and it carries a changeset (empty when nothing user-facing changes).
-6. A new batch branches from the current stack tip. Brief, review brief and fix brief of every batch are in `converge/briefs/`; every independent review and each workflow's results are in `converge/reviews/`; the surveys are in `converge/survey/` (the seven first ones, `dashboard.md`, `config-deploy-ci.md`); `converge/final-read.md`, `converge/tests-scan.md` and `converge/goal-audit.md` are the three whole-stack checks.
+6. A new batch branches from the current stack tip. Brief, review brief and fix brief of every batch are in `converge/briefs/`; every independent review and each workflow's results are in `converge/reviews/`; the surveys are in `converge/survey/` (the seven first ones, `dashboard.md`, `config-deploy-ci.md`); `converge/final-read.md`, `converge/tests-scan.md` and `converge/goal-audit.md` are the three whole-stack checks of round 1; `converge/goal-audit-final.md` (30 Nov) is the last independent audit.
 
-## Merging the stack (done: all 24 merged on 28 Nov 2026; kept as the record of how it went)
+## Merging the stack (done: all 24 merged on 28 Nov 2026; kept as the record of how it went, in the present tense of that day)
 
 - Only the bottom PR is ready for review and has auto-merge on. Every PR above it is a draft.
 - When the bottom PR is squash-merged: in `cv-stack`, merge `origin/main` into the next branch (never rebase a pushed branch, never force-push), run the verify script, push, check on GitHub that its base is now `main` and that its diff shows only its own files and exactly one changeset, mark it ready, request the four teammates as reviewers (`gh api repos/LLaammTTeerr/omnicourses/pulls/<n>/requested_reviewers`), and turn on auto-merge. Then merge that branch into the one above it, and so on up, so every layer contains `main`.
@@ -24,8 +24,8 @@ The stack is merged; steps 2 to 6 describe how the work was set up, for whoever 
 
 ## Boundaries
 
-- Fixed: routes, DTO fields, status and error codes, response bodies, columns, existing migrations, `openapi.json`, rule-engine results. No test deleted or weakened.
-- Files owned by open PRs: #166 (`curriculum-admin/csv-import.service*`, its e2e spec, ADR 0011, `docs/test/test-cases-b2.md`), #77 (`src/backend/src/advisor/**`, `src/backend/src/ai/**`; its other files are shared hubs and got minimal edits). #214 merged on 28 Nov.
+- As set on 27 and 28 Nov, for round 1: routes, DTO fields, status and error codes, response bodies, columns, existing migrations, `openapi.json` and rule-engine results were fixed. Round 1 kept to this. Rounds 2 and 3 changed the contract (a `code` on every 4xx, `fieldErrors`, `kind` and `subjectId`, `ApiErrorDto`, stated limits) and three rule results (R1, R2, R3), each on a person's decision. No existing migration was edited. No test was deleted or weakened.
+- As it was on 28 Nov, files owned by open PRs: #166 (`curriculum-admin/csv-import.service*`, its e2e spec, ADR 0011, `docs/test/test-cases-b2.md`), #77 (`src/backend/src/advisor/**`, `src/backend/src/ai/**`; its other files are shared hubs and got minimal edits). #214 and #166 merged on 28 Nov; #77 is still open on 30 Nov.
 - Earlier untangle passes: #56 to #58 (9 Nov) and #183 to #203 (26 Nov).
 
 ## The stack (bottom first)
@@ -65,10 +65,10 @@ End state after the follow-up #263 (f3479ac, 28 Nov): the full verify passes on 
 
 - Backend: the folder cycle `curriculum <-> curriculum-admin <-> database` is gone; `common` and `config` import no feature. One folder pair still imports both ways, `auth <-> users` (the users controller uses the auth decorators; `auth` uses the users service and entity; no two files import each other; left on purpose, see ADR 0020), and one file cycle, the curriculum entities (TypeORM relations). The import graph has 102 folder edges with the root (101 at the start); the gain is direction, not count.
 - Owners that did not exist before: lock keys (`common/advisory-locks.ts`), "account waiting for deletion" and the student row lock (`users/account-state.ts`), coded API errors (`common/api-errors.ts`), the admin write gate (`admin-access/`), the rule engine's input vocabulary (`curriculum/curriculum-rules.ts`), curriculum seed data (`curriculum/seeds/`), each CLC course (`curriculum/seeds/clc-2025-courses.ts`).
-- Frontend: three enforced layers (kernel, features, composition) with no exception left; feature-to-feature imports are a ratchet list. Two-way pairs: `plans <-> sharing` only (accepted: the editor mounts the share dialog, the shared page reuses plan components). Stack 18 moves the dashboard out of `audit/`, which ends `audit <-> plans`; until it merges, layers 01 to 17 list four `audit -> ...` edges for the dashboard. Largest files: `plans/PlanEditorView.vue` 956, `dashboard/DashboardView.vue` 925 (from #214), `admin/CurriculumAdmin.vue` 796, `sharing/SharedPlanView.vue` 769 (1077 at the start).
+- Frontend: three enforced layers (kernel, features, composition) with no exception left; feature-to-feature imports are a ratchet list. Two-way pairs: `plans <-> sharing` only (accepted: the editor mounts the share dialog, the shared page reuses plan components). Stack 18 (#237, merged) moved the dashboard out of `audit/`, which ended `audit <-> plans`. Largest files: `plans/PlanEditorView.vue` 956, `dashboard/DashboardView.vue` 925 (from #214), `admin/CurriculumAdmin.vue` 796, `sharing/SharedPlanView.vue` 769 (1077 at the start).
 - Enforcement, all in `npm run lint` (`scripts/lint.mjs`, tables in `scripts/layers.mjs`, 40-odd tests of its own): backend import direction, frontend layers and feature edges, `fetch(` only in `api.ts`, modules reachable from the registry, the module table of architecture.md, identifier homes, coded-error homes. In specs: rule-engine purity including type imports, contract coverage and nullability, seeded group colours, message catalogues by glob, server reference sentences.
 
-## Decisions from the Project Lead (28 Nov 2026)
+## Decisions from the Project Lead (28 Nov 2026, round 1)
 
 - Landing: a stack of small PRs, auto-merge on, a teammate approves each; one heads-up in the team channel before the first PR.
 - Extras from the untangle skill, both, done last: remove comments that only restate the code; remove tests that could not catch a real bug and fix the ones that fail without one. Every removed test is listed in its PR with the reason it could not fail (AGENTS.md forbids weakening tests to pass CI).
@@ -83,21 +83,21 @@ End state after the follow-up #263 (f3479ac, 28 Nov): the full verify passes on 
 - Lâm, 28 Nov 2026 at 14:04 UTC, from his own Discord account in the thread "Questions for Lâm": **"go with your recoommend"**, in answer to four lettered questions of this session, each with its recommendation first. So: (1) the review's non-security points stay in #240 and #241, which confirms directly what another session had only passed on; (2) #77 is left to its owner; (3) the local worktrees, branches and test databases of this work are removed (done the same hour); (4) this session's notes about the deploy scripts stay in #240 and in `converge/survey/config-deploy-ci.md`.
 - The push of the merge into #166's branch was refused by the session's permission check and was not worked around; the commit reached the branch by another hand.
 
-### Needs a decision (none blocks the stack; tracked in issues #240 and #241)
+### Needs a decision (as it was on 28 Nov; the status of each item on 30 Nov is marked **Done** or **Open**; tracked in issues #240 and #241)
 
-1. BP-3a: should every 4xx carry a `code` (auth, account, plans, curriculum, guides, sharing answer with Nest's default body today)? Changes response bodies. And rename `AdminErrorDto` to `ApiErrorDto` (changes openapi.json)?
-2. BD-5: make graduation-condition ids a contract (`kind` enum + `subjectId`) so the frontend parser is checked? Changes openapi.json.
-3. BD-4: the description of `CourseStandingDto.readiness` is stale ("null for in progress"; the engine returns `locked`). Text-only openapi.json change.
-4. FP-4/FP-8B: may DTOs gain `maxLength`/`maximum` and requirement groups a stable category? Additive openapi.json changes.
-5. BP-4: with `SESSION_TTL_DAYS` above 30 the "hard 30-day cap" follows the TTL (`auth.service.ts:216`). Intended?
-6. BD-3: must `class-model.md` keep field-level copies of engine types (it has already drifted), or may it point at `rules/types.ts`?
-7. T-8: ADR 0019 still says "proposed" although #217 shipped it.
-8. Hoà: should the import admin screen reload its program list when the admin's grants change, as the curriculum and calendar screens do? One line (`reloadProgramsOnGrantChange`); today's behaviour kept.
-8a. Hoà: the plan editor and the shared plan page differ in nine small style details (listed in PR #227). Should the shared page look like the editor? If yes, `CapMeter` and `IssueCard` lose their variants.
-8b. T-1: the backend CI job exports and uploads `openapi.json` as an artifact that no workflow downloads. Remove the step? (CI gates are Lâm-only.)
-9. FA-1: Vietnamese and English wording for three reference kinds (owner: Hoà). FK-4: menu labels from the feature's messages or literal on the route (owner: Hoà).
-10. BD-3: `class-model.md` now has the two standing types it lacked, but it is still a hand copy of `rules/types.ts`. Keep the field lists (course deliverable?) or point at the file?
-11. Hoà: three server "reference" sentences have no Vietnamese or English wording in the admin screens (overflow rules, combined-minimum rules, counting rule). `admin/references.spec.ts` lists them as known gaps; wording them is a small fix PR with a real changeset.
+1. BP-3a: should every 4xx carry a `code` (auth, account, plans, curriculum, guides, sharing answer with Nest's default body today)? Changes response bodies. And rename `AdminErrorDto` to `ApiErrorDto` (changes openapi.json)? **Done:** decided by Lâm on 28 Nov; #280 (rename), #285 (a code on every 4xx), #304 (the last 400 bodies).
+2. BD-5: make graduation-condition ids a contract (`kind` enum + `subjectId`) so the frontend parser is checked? Changes openapi.json. **Done:** decided by Lâm on 28 Nov; #282 (#266 closed).
+3. BD-4: the description of `CourseStandingDto.readiness` is stale ("null for in progress"; the engine returns `locked`). Text-only openapi.json change. **Done:** #279 (no decision by the Project Lead on record; approved by Dũng).
+4. FP-4/FP-8B: may DTOs gain `maxLength`/`maximum` and requirement groups a stable category? Additive openapi.json changes. **Partly done:** the limits are in the contract (#279); the stable category for requirement groups is **Open**.
+5. BP-4: with `SESSION_TTL_DAYS` above 30 the "hard 30-day cap" follows the TTL (`auth.service.ts:216`). Intended? **Done:** decided by Lâm on 28 Nov (S1A, a hard 30 days); #277.
+6. BD-3: must `class-model.md` keep field-level copies of engine types (it has already drifted), or may it point at `rules/types.ts`? **Open** (same as item 10).
+7. T-8: ADR 0019 still says "proposed" although #217 shipped it. **Done:** accepted by Lâm; #264 merged on 28 Nov (ADR 0020: #269).
+8. Hoà: should the import admin screen reload its program list when the admin's grants change, as the curriculum and calendar screens do? One line (`reloadProgramsOnGrantChange`); today's behaviour kept. **Done:** #276 (no decision by Hoà on record; approved by Dũng).
+8a. Hoà: the plan editor and the shared plan page differ in nine small style details (listed in PR #227). Should the shared page look like the editor? If yes, `CapMeter` and `IssueCard` lose their variants. **Open** (the variants are explained in ADR 0020).
+8b. T-1: the backend CI job exports and uploads `openapi.json` as an artifact that no workflow downloads. Remove the step? (CI gates are Lâm-only.) **Done:** decided by Lâm on 28 Nov (S4A); #283.
+9. FA-1: Vietnamese and English wording for three reference kinds (owner: Hoà). FK-4: menu labels from the feature's messages or literal on the route (owner: Hoà). **Partly done:** the wording of the three reference kinds is #276 (see item 11); the menu labels are **Open**.
+10. BD-3: `class-model.md` now has the two standing types it lacked, but it is still a hand copy of `rules/types.ts`. Keep the field lists (course deliverable?) or point at the file? **Open.**
+11. Hoà: three server "reference" sentences have no Vietnamese or English wording in the admin screens (overflow rules, combined-minimum rules, counting rule). `admin/references.spec.ts` listed them as known gaps; wording them is a small fix PR with a real changeset. **Done:** #276 (the known-gap list is gone).
 
 ## An outside review (28 Nov)
 
@@ -109,9 +109,9 @@ Another session reviewed the repository at an older commit (bd9f32c) and sent it
 - Kept out of this public repository: every security and deploy finding of that review. The Project Lead has them directly.
 - Not done (too little benefit): a test that compares the README feature table with the contract.
 
-## Deferred (tracked in issue #242)
+## Deferred (as it was on 28 Nov; tracked in issue #242)
 
-- BA-4 split `curriculum-admin.dto.ts` by service: after PR #166 merges (it imports from that file).
+- BA-4 split `curriculum-admin.dto.ts` by service: after PR #166 merges (it imports from that file). **Done:** #263 (28 Nov).
 - BP-8 `ai/` owns its config shape: after PR #77 (all files are its).
 - Moving the frontend kernel files or the shell kit into their own folders: about 100 import lines in every open branch for no behaviour gain; the lint rule gives the guarantee without the move.
 - `CreditCapsDto` in `rules/` instead of `plans/` (it would remove the backend edge `audit -> plans`): the purity check exempts only a fixed list of loader files and would need a special case.
@@ -135,21 +135,21 @@ Another session reviewed the repository at an older commit (bd9f32c) and sent it
 
 ## Follow-ups owed to teammates
 
-- **Dũng, review of #281 (29 Nov):** two optional remarks, "for a later PR if wanted": two scoped rules in `RequirementGroups.vue` lean on the parent's `.admin-section` class, and `close` and `cancel` in `CurriculumAdmin.vue` are one-line aliases that could join one statement. Done as stack 45, #295 (draft, top of the stack). Its independent review caught a 1px change in the first attempt; it was fixed before the pull request opened.
-Checked on 28 Nov, after the last merge, with a trial merge of `main` into every open pull request outside the stack (nothing pushed):
+- **Dũng, review of #281 (29 Nov):** two optional remarks, "for a later PR if wanted": two scoped rules in `RequirementGroups.vue` lean on the parent's `.admin-section` class, and `close` and `cancel` in `CurriculumAdmin.vue` are one-line aliases that could join one statement. Done as stack 45, #295 (merged 30 Nov as 03e96ea, approved by Dũng). Its independent review caught a 1px change in the first attempt; it was fixed before the pull request opened.
+As it was on 28 Nov: checked, after the last merge, with a trial merge of `main` into every open pull request outside the stack (nothing pushed):
 
 - PR #251 (Dũng, test evidence): merges cleanly and `npm run lint` passes. Nothing owed.
 - PR #166 (csv empty periods, draft; a fix this assistant opened on 25 Nov for #164): its conflicts came from the refactors (the earlier untangle PRs and #234), so carrying it over is this mission's chore. Done locally: `main` (6cd3477) is merged into it and the fix is re-made on the new structure, as commit b5a8c65 on the local branch `cvb/166-merge-main` (worktree `.claude/worktrees/cv-build-fb`). The commit is signed, the full verify passes (backend 1228 unit / 365 e2e), `openapi.json` equals `main`, and an independent review approved it (both mutation proofs are caught by tests; the import screen shows a blank period as "Blank"). This session's permission check refused the push, and the session did not work around it. The commit reached `fix/csv-empty-periods` later on 28 Nov by another hand (the Project Lead or his other session), and the PR was marked ready. A second note on the PR replaces the first and says what the merge did. The item in #242 is ticked.
 - PR #77 (advisor harness): conflicts in 18 files, most of them older than this mission. A note on the PR lists the four things the stack changed that its rebase must carry (the module line in `features.ts`, the lock key in `ai-cost-guard.service.ts`, edges in `scripts/layers.mjs`, the `ai_usage` table of the drift check).
 - Sprite threads: one per PR, named `#N title`, all 24 marked done; the progress log is the thread "refactor: converge the codebase (stacked PRs), progress log", also marked done.
 
-## Round 2 (started 28 Nov 2026, late evening Vietnam time)
+## Round 2 (started 28 Nov 2026, late evening Vietnam time; fully merged 29 Nov; the rules below are as they were then)
 
 Why: Lâm, in the session: "you can actually do the next round and stack on top instead of waiting for manual review of each teamate, we do not leave deadtime", and "when you need approval, ask the other session so it post question to teamte". Earlier the same day, in the thread "Questions for Lâm": "go with your recoommend".
 
 Rules of this round:
 - Only items that are grounded in an accepted ADR or in merged code, or that sit in this assistant's own area (backend, admin screens). Academic rules, security, privacy, schema and CI gates wait for Lâm's letter; ten lettered questions are in the thread "Questions for Lâm" (S1 to S4 with a recommendation, R1 to R6 without).
-- **Hold:** the other OmniCourse session asked for no merge to `main` until release v0.7.0 (#211) is out. Every pull request of this round stays a draft without auto-merge until that session says so.
+- **Hold (ended 28 Nov, 17:08 UTC, with release v0.7.0):** the other OmniCourse session asked for no merge to `main` until release v0.7.0 (#211) is out. Every pull request of this round stays a draft without auto-merge until that session says so.
 - Approval requests go through the other session (it posts to teammates on Discord); it forwards what teammates and Lâm say about this work.
 - Steer around: `deploy/server/omnicourse-deploy` (#267, the other session), `AdminView.vue` and `csv-file.ts` (#270, #272, Hoà).
 - The worktrees `cv-stack` and `cv-build-{be,fa,fb}` exist again (re-created from `main`). The merge loop's helpers are in `converge/tools/stack-loop.js`; `verify.sh` takes `CV_OPENAPI_CHANGE=1` for a layer that changes the contract on purpose.
@@ -172,7 +172,7 @@ The layers, bottom first. Release v0.7.0 went out on 28 Nov at 17:08 UTC; the ho
 | 35 | `refactor/cv-35-unused-ci-step` | #283 (merged 29 Nov as 702199b, approved by Dũng) | the unused openapi artifact step leaves CI (S4) |
 | 36 | `refactor/cv-36-error-codes` | #285 (merged 29 Nov as 933ec0d, approved by Dũng) | a `code` on every 4xx answer, one global filter, a lint rule and an e2e check (#265) |
 
-## Round 3 (started 29 Nov 2026, early morning Vietnam time)
+## Round 3 (started 29 Nov 2026, early morning Vietnam time; fully merged by 30 Nov)
 
 Why: Lâm, in the session: "build to stack on top, we currently have no reviewer avaible". Round 2's #280 was waiting for a reviewer with four drafts behind it; instead of waiting, new work is built on the top of that stack (`refactor/cv-36-error-codes`).
 
@@ -196,15 +196,15 @@ Where the work came from: a fresh read-only survey (`converge/survey/round3.md`)
 
 All round 3 pieces are on the stack as drafts (29 Nov 2026, 02:10 UTC), and CI is green on each. The last one, stack 44, was built on an older tip and moved onto the stack; its one conflict (`creditTotalMismatch`) was resolved by hand and checked by a second reviewer (`converge/reviews/42-service-field-errors/review-3-conflict.md`). After #290 and #293, #154 has one part left that this work does not touch: the import screen shows the server's English sentence for a CSV row error (its template is Hoà's, #270 and #272).
 
-**Open question for Lâm (asked 29 Nov, 01:26 UTC, thread "Questions for Lâm"):** may the #154 fix go in through this stack? It is more than a refactor: it adds to the API contract (new schemas, a backend minor version) and adds Vietnamese admin wording that only a model has read. Recommended: keep it in the stack as drafts and ask the reviewer to read the Vietnamese strings. Until he answers, #290 and the piece above stay drafts. Nothing on record authorises #154 beyond the issue's own "Fix" paragraph and "build to stack on top".
+**Question for Lâm (asked 29 Nov, 01:26 UTC, thread "Questions for Lâm"; answered by Dũng at Lâm's delegation on 29 Nov, 09:45 UTC: "A", the fix stays in the stack):** may the #154 fix go in through this stack? It is more than a refactor: it adds to the API contract (new schemas, a backend minor version) and adds Vietnamese admin wording that only a model has read. Recommended: keep it in the stack as drafts and ask the reviewer to read the Vietnamese strings. Until the answer came, #290 and the pieces above stayed drafts. Nothing on record authorises #154 beyond the issue's own "Fix" paragraph and "build to stack on top".
 
-**Round 3 has stopped building.** All eight agent-doable items of the round 3 survey are on the stack, and the reviews of the last pieces found only one-line remarks. What is left is waiting for approvals, restacking after each merge, and the records. A new survey is not planned: the findings have shrunk to one export or one decorator at a time.
+**Round 3 stopped building (29 Nov).** All eight agent-doable items of the round 3 survey are on the stack, and the reviews of the last pieces found only one-line remarks. What is left is waiting for approvals, restacking after each merge, and the records. A new survey is not planned: the findings have shrunk to one export or one decorator at a time.
 
 One small point for a person, from the review of stack 43: the period fields and the credit totals check "integer" and "not less than 0" in opposite order, so their two validation sentences come in opposite order. Making them the same would change an answer; a test now pins both orders.
 
-Waiting on people: #280 (bottom of the stack, ready, auto-merge on) needs one approval; every pull request above it is a draft until the one below it merges. Approvals are asked for through the Discord session, as Lâm said.
+As it was on 29 Nov, waiting on people: #280 (bottom of the stack, ready, auto-merge on) needed one approval; every pull request above it was a draft until the one below it merged. All merged by 30 Nov. Approvals are asked for through the Discord session, as Lâm said.
 
-Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word; he answered with the articles of QĐ 1175, declined to choose a letter on 29 Nov, and the three are back with Lâm), anything in the student-facing frontend or the dashboard, and the survey's "needs a person" points (a blank period on create against the CSV import, the refresh that re-reads the token, the "counted in the group" figure).
+Not built without a person's letter: the F12 warnings (R4), the academic-rule questions R1 to R3 (asked of Dũng at Lâm's word; on 29 Nov he first answered with the articles of QĐ 1175 and no letter; later that day he chose R1 B, R2 B, R3 B, and the three were built as #311 to #313), anything in the student-facing frontend or the dashboard, and the survey's "needs a person" points (a blank period on create against the CSV import, the refresh that re-reads the token, the "counted in the group" figure).
 
 ## Next
 
@@ -219,7 +219,7 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 - Three academic-rule decisions, made by Dũng at Lâm's delegation on 29 and 30 Nov, built as #311 (R2), #312 (R3) and #313 (R1); issues #308, #309, #310 are closed.
 - Reviews: Dũng approved 15 of the pull requests of 29 and 30 Nov, Thắng 4. Releases v0.8.0, v0.8.1 and v0.9.0 were cut in between by the Discord session.
 - **The full check passes on `main`** (18e67f9, 30 Nov 2026): unit-be=1349 unit-fe=1468 e2e=383 browser=76; typecheck, lint, build, openapi and contract pass; no failed run on `main`. At the start of the work the counts were 1132, 1246, 364 and 68. The release commit after it (40d9def, v0.9.0) changes only versions, changelogs and consumed changeset files; CI, Release and the production Deploy on it are green.
-- Closing notes went to the progress thread and to Lâm ("Questions for Lâm", 30 Nov 06:26 UTC), where the clean-up question is asked. #240 has its finished items ticked with their pull requests; #154 has a status comment.
+- Closing notes went to the progress thread and to Lâm ("Questions for Lâm", 30 Nov 06:26 UTC), where the clean-up question was asked (answered "A"). #240 has its finished items ticked with their pull requests; #154 has a status comment.
 
 **Running.** Nothing. No loop, no build.
 
@@ -232,9 +232,10 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 5. Open points the deciders chose to keep as built: five on #309 (Dũng: "Keep all five as built. Open an issue for any of them if a student report shows they matter."), three on #313, and the grace period after a term ends ("If students complain, we revisit it with a grace period as its own decision.").
 6. Dũng's optional smoother Vietnamese sentence for the past-term flag (review of #313) was not taken: "học phần này chưa được tính là đã đạt" is untrue when the transcript already has a pass of that course in an earlier term, and he judged the current sentence correct. One line if he still wants it.
 7. Small points from reviews, not taken: the period fields and the credit totals give their two validation sentences in opposite order (a test pins both); `ApiErrorDto.message` shows as `type: object` in the contract; `PATTERN_FIELDS` is keyed by field name only; one blank line between two tests in `forms.spec.ts`.
-8. **Local leftovers of rounds 2 and 3** on Lâm's machine: worktrees `cv-stack`, `cv-build-be`, `cv-build-bc`, `cv-build-bd`, `cv-build-fa`, `cv-build-fb`; local branches `refactor/cv-*` and `cvb/*`; databases `omnicourse_cv_*`. Remove them only with Lâm's word (asked in "Questions for Lâm" on 30 Nov). The records worktree `converge` and this branch stay.
+8. **Local leftovers of rounds 2 and 3** on Lâm's machine: worktrees `cv-stack`, `cv-build-be`, `cv-build-bc`, `cv-build-bd`, `cv-build-fa`, `cv-build-fb`; local branches `refactor/cv-*` and `cvb/*`; databases `omnicourse_cv_*`. Lâm approved their removal on 30 Nov ("A", thread "Questions for Lâm"); it is not done yet. The records worktree `converge` and this branch stay.
+9. **The independent audit of 30 Nov** (`converge/goal-audit-final.md`) found the goal reached, except for items that need a person. It also found that #286, #279 and #276 shipped with a teammate's approval but with no recorded decision by the person they had been put to. This is now stated on #240 and #241, and Lâm was told. Its one agent-doable item, a test that ties the frontend's error codes and term table to the backend's, is being built as a last small pull request.
 
-### How rounds 2 and 3 went (29 and 30 Nov 2026), as it was written at the time
+### How rounds 2 and 3 went (29 and 30 Nov 2026), as it was written at the time (older than "Now" above; its present tense is of that time)
 
 **Done.** Round 1: 24 pull requests merged on 28 Nov, then #166, #263 and #269. Round 2 is fully merged (#274 to #283 and #285). Round 3: #286 to #289 are merged; #290 to #293 and #295 are built, reviewed and open as drafts. The full check at the top of the stack passes (unit-be=1314 unit-fe=1462 e2e=383 browser=68).
 
@@ -252,10 +253,10 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 2. The hold at #290 ended on 29 Nov 2026: Dũng chose A at Lâm's delegation (see above). Nothing in the stack is held now.
    **The hold at #311 ended on 30 Nov 2026, 04:58 UTC.** Thắng's pre-review found two cases the rule decisions did not settle; Dũng answered them on 30 Nov (04:40 UTC, his thread, checked on Discord): "R2.4 A / R1.7 A". R1.7 A keeps #313 as built (a student with no transcript still gets the past-term flag). R2.4 A changed #311: the audit leaves a course out of the term load only when every row of it in that term is exempt, the planner's rule, defined once (`everyRowExempt`). Built and reviewed independently (`converge/reviews/51-r24-audit-every-row-exempt/`), then put on #311's branch and carried up; full check at the top: unit-be=1349 unit-fe=1468 e2e=383 browser=76. Nothing in the stack is held now.
 3. The academic-rule questions R1 to R3 are decided: **R1 B, R2 B, R3 B**, by Dũng on 29 Nov 2026 (09:44 UTC, his thread), at Lâm's delegation ("for question, can you please ask Dino (aka Dung)", 09:09 UTC). His note on R3: the per-term count follows the curriculum's own rules, such as the APCS overflow from Computer Science (A) to (C). Recorded in #240; Lâm was told in "Questions for Lâm" before any change. The three are filed with full specs as #308 (R1), #309 (R2) and #310 (R3), label `needs-info` (specs also in `converge/rule-specs/`). Each spec ends with "Open points for a person": twelve small choices the letters do not settle (for example whether the new plan warning is a flag or a violation, and whether the minimum load also ignores exempt courses). Dũng answered them on 29 Nov (10:15 UTC, his thread; checked on Discord): "defaults, but R1.2 (b), R2.1 B, R2.2 both caps, R2.3 exclude". The answers are written out on each issue, and the three now carry `ready-for-agent`. They were built one after the other (R2, then R3, then R1) with a stricter brief: the decision is the only behaviour that changes, and a case the decision does not settle stays as it is and is listed for a person. Each was reviewed independently at high effort with an engine run at the base and at the new commit. They are draft pull requests at the top of the stack: **#311** (R2, closes #309), **#312** (R3, closes #310), **#313** (R1, closes #308). The reviews found and fixed: in R2 the implementer had applied the audit's row deduplication in the planner, which the decision does not say; in R3 and R1 a missing test direction each. Open points kept as today and listed in the pull requests for a person: five for R2, three for R1, none for R3. Wording for a person to read: the note under the audit load column (R2), the hint on the "Passed" column (R3), the sentences of the new plan flag (R1; changed from the spec's proposal so that they are true when the transcript has an earlier attempt). The rule engine is unchanged until those merge.
-4. When the last pull request merges: run the full check on `main`, mark the threads done, post the last progress note. The local worktrees (`cv-stack`, `cv-build-*`), their branches (`cvb/*`) and databases (`omnicourse_cv_*`) are leftovers of this work; remove them only with Lâm's word.
+4. When the last pull request merges: run the full check on `main`, mark the threads done, post the last progress note. The local worktrees (`cv-stack`, `cv-build-*`), their branches (`cvb/*`) and databases (`omnicourse_cv_*`) are leftovers of this work; Lâm approved their removal on 30 Nov ("A"), not done yet.
 5. No new survey and no new batches (see "Round 3 has stopped building").
 
-### How round 1 ended (28 Nov 2026)
+### How round 1 ended (as it was on 28 Nov 2026)
 
 All 24 pull requests of round 1 were merged (#220 to #239, #243, #244, #252, #253), each approved by a teammate (Dũng) and merged by GitHub's auto-merge on 28 Nov 2026. CI, release and the production deploy of the last merge (7df67b1) were green, and at that time no stack branch was left on the remote.
 
@@ -274,6 +275,6 @@ The structural decisions of the stack, with alternatives and accepted exceptions
 
 The "Tests" extra: all 139 specs changed since the last test clean-up were read; 25 tests rewritten in 25 spec files, 23 of them after a mutation of the code showed the old test still passing; 5 removals listed in #239. Stack 23 and 24 added checks that could not fail before (coverage gate, fetch mocks, schema drift). The "Comments" extra removed one line; the 76 comment lines in migrations stay, because applied migrations are never edited.
 
-The Version Packages PR (#211) is open and is not part of this work. Every changeset of the stack is empty: nothing in it is visible to a user.
+On 28 Nov the Version Packages PR (#211) was open and not part of this work (it has merged since, as v0.7.0). Every changeset of the stack is empty: nothing in it is visible to a user.
 
-Local leftovers: removed on 28 Nov 2026 at Lâm's word (see "Authorization"): the worktrees `cv-stack` and `cv-build-{be,fa,fb}`, the 49 local branches `refactor/cv-*` and `cvb/*` (their tips are kept in `converge/local-branch-tips.txt`; every stack branch was also pushed and merged), and the test databases `omnicourse_cv_*`. Still there: this branch (`refactor/converge`) with its worktree, which holds the records and is not meant to merge, and the database `omnicourse_converge`.
+Local leftovers on 28 Nov 2026: removed at Lâm's word (rounds 2 and 3 then built six worktrees again, see "Now"). As first written: removed on 28 Nov 2026 at Lâm's word (see "Authorization"): the worktrees `cv-stack` and `cv-build-{be,fa,fb}`, the 49 local branches `refactor/cv-*` and `cvb/*` (their tips are kept in `converge/local-branch-tips.txt`; every stack branch was also pushed and merged), and the test databases `omnicourse_cv_*`. Still there: this branch (`refactor/converge`) with its worktree, which holds the records and is not meant to merge, and the database `omnicourse_converge`.
