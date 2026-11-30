@@ -1,5 +1,6 @@
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
+import type { CreditCaps } from '../audit/api.js';
 import type { RequirementGroupKind, TrainingType } from '../curriculum/api.js';
 import type { Term } from '../terms.js';
 
@@ -110,10 +111,7 @@ export interface PlanIssue {
   message: string;
 }
 
-export interface CreditCaps {
-  min: number | null;
-  max: number;
-}
+export type { CreditCaps };
 
 export const TERM_KINDS = ['main', 'summer'] as const;
 export type TermKind = (typeof TERM_KINDS)[number];
