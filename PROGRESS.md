@@ -240,7 +240,8 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
     - Point 2: `PlanEditorView.vue` (961 lines) and `DashboardView.vue` (905 lines) are still large. Hoà's screens (#241); Lâm chose to stop the work after #318.
     - Points 8 and 10: adding a feature still appends one or two lines to the shared lists `features.ts`, `router.ts` and `layers.mjs`. That is the composition root ADR 0020 chose on purpose. The one lever left is Lâm's: a ruleset that requires branches to be up to date, or a merge queue.
     - Also a person's call: the `referenced_item` example on `ApiErrorDto` (`common/api-errors.ts:9`) is misleading, but it is contract text.
-    - Agent-doable but low value, left as they are (see 10): `flattenErrors`, `normalizePrintedCode` and `previewPlanIssues` are exported but used only by specs.
+    - Agent-doable but low value, left as they are (see 10): `flattenErrors`, `normalizePrintedCode` and `previewPlanIssues` are exported but used only by specs. Removing them is not a free deletion: `flattenErrors` is the helper of three DTO specs, `normalizePrintedCode` checks every seed row (`curriculum-seeds.spec.ts:37`), and `previewPlanIssues` is a client function no screen calls yet. Lâm can ask for it.
+    - Known gap: #318 changed what `bootstrap-cli.ts` prints for an unexpected failure (its kind and stack frames, not its message), and no test covers that wiring. `failureReport` itself is tested in `database/failure-report.spec.ts`. AGENTS.md wants a test with every behaviour change, so a small follow-up test is owed; it waits for a person to ask for it, since Lâm chose to stop after #318.
 
 ### How rounds 2 and 3 went (29 and 30 Nov 2026), as it was written at the time (older than "Now" above; its present tense is of that time)
 
