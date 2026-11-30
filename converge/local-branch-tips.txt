@@ -50,3 +50,58 @@ b1602b8e2038b2f46ce922dc53ad1c004ece611e refactor/cv-19-route-contract
 c2875b6393ca2c14d35ff35f0ac064abb57485d0 refactor/cv-23-checks-that-can-fail
 dea89364c23cc9348841cf5b899141657f573723 refactor/cv-24-entities-declare-constraints
 80a6a75409c3a380e9153d88241480b9652f099b refactor/cv-25-dto-files
+
+# Local branches of rounds 2 and 3, removed on 30 Nov 2026 at the Project Lead's word ("A", thread "Questions for Lâm"). Everything in them is merged (squash) or recorded.
+cvb/26-env-facts 10338c3c 2026-11-28
+cvb/27-curriculum-admin-parts a3163c14 2026-11-29
+cvb/28-admin-fixes 6d14385a 2026-11-28
+cvb/29-contract-limits 564571f0 2026-11-28
+cvb/30-session-cap dd729d43 2026-11-28
+cvb/31-purged-accounts 4c1cb910 2026-11-28
+cvb/32-migration-failure-log 6bea17dc 2026-11-28
+cvb/33-api-error-dto b52427aa 2026-11-29
+cvb/34-error-codes 3862dc36 2026-11-29
+cvb/36-graduation-condition-kind 62e559cc 2026-11-29
+cvb/37-field-error-codes 0f87a088 2026-11-29
+cvb/38-dead-sessions e223880b 2026-11-29
+cvb/39-backend-single-owners 5691c95d 2026-11-29
+cvb/40-lint-leftovers 845cc2cc 2026-11-29
+cvb/41-unknown-error-log c92780ca 2026-11-29
+cvb/42-on-stack eca2cc9f 2026-11-29
+cvb/42-service-field-errors fcc095ee 2026-11-29
+cvb/43-admin-checks-and-logs 57e53ce0 2026-11-29
+cvb/44-count-field 8b11dbd0 2026-11-29
+cvb/45-admin-parts-nits 5b6f3b5d 2026-11-29
+cvb/46-4xx-bodies-documented ceb0ddb3 2026-11-29
+cvb/47-r2-exempt-term-load ab3a64c7 2026-11-29
+cvb/48-r3-term-passed-credits dae01c98 2026-11-29
+cvb/49-r1-past-term-plan-course 0bb3f486 2026-11-29
+cvb/50-reviewer-wording bcec9c4d 2026-11-30
+cvb/51-r24-audit-every-row-exempt 859d4a7d 2026-11-30
+cvb/52-error-codes-tied 3167db45 2026-11-30
+refactor/cv-26-env-facts 2c6e65b1 2026-11-29
+refactor/cv-27-purged-accounts 0b13403c 2026-11-29
+refactor/cv-28-admin-fixes c0acb29f 2026-11-29
+refactor/cv-29-session-cap a3a256d4 2026-11-29
+refactor/cv-30-migration-failure-log c1bf6029 2026-11-29
+refactor/cv-31-contract-limits d6fbdf77 2026-11-29
+refactor/cv-32-api-error-dto ec18ceb9 2026-11-29
+refactor/cv-33-curriculum-admin-parts 48ca8855 2026-11-29
+refactor/cv-34-graduation-condition-kind 632f4aaf 2026-11-29
+refactor/cv-35-unused-ci-step 10e13907 2026-11-29
+refactor/cv-36-error-codes 5b2687dc 2026-11-29
+refactor/cv-37-dead-sessions 0bfa531e 2026-11-29
+refactor/cv-38-lint-leftovers e3448cba 2026-11-29
+refactor/cv-39-backend-single-owners 6281cc1c 2026-11-29
+refactor/cv-40-unknown-error-log 93898d63 2026-11-29
+refactor/cv-41-field-error-codes 2776ad4e 2026-11-29
+refactor/cv-42-admin-checks-and-logs 9fe37de6 2026-11-29
+refactor/cv-43-count-field 5b780ff3 2026-11-29
+refactor/cv-44-service-field-errors cb7ff2ea 2026-11-29
+refactor/cv-45-admin-parts-nits ab6f03b4 2026-11-29
+refactor/cv-46-4xx-bodies-documented e94e21b6 2026-11-29
+refactor/cv-46-r2-exempt-term-load 8a3b4812 2026-11-30
+refactor/cv-47-r3-term-passed-credits 8f4ed593 2026-11-30
+refactor/cv-48-r1-past-term-plan-course 600613d6 2026-11-30
+refactor/cv-49-reviewer-wording fb9ebc94 2026-11-30
+refactor/cv-50-error-codes-tied 65e7aaa2 2026-11-30
