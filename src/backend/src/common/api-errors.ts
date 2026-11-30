@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
+import { COMMON_ERROR_CODES } from './error-codes.js';
 
 export class ApiErrorDto {
   @ApiProperty({ example: 409 })
@@ -73,20 +74,18 @@ class TooManyRequestsException extends HttpException {
   }
 }
 
-export const VALIDATION_FAILED = 'validation_failed';
-
 const FALLBACK_CLIENT_ERROR_CODE = 'client_error';
 
-export const notFound = (message: string) => codedError(NotFoundException, 404, 'not_found', message);
+export const notFound = (message: string) => codedError(NotFoundException, 404, COMMON_ERROR_CODES.notFound, message);
 
-export const validationFailed = (message: string | string[]) => codedError(BadRequestException, 400, VALIDATION_FAILED, message);
+export const validationFailed = (message: string | string[]) => codedError(BadRequestException, 400, COMMON_ERROR_CODES.validationFailed, message);
 
 export const fieldValidationFailed = (fieldErrors: FieldErrorDto[]) =>
-  codedError(BadRequestException, 400, VALIDATION_FAILED, fieldErrors.map((error) => error.message), { after: { fieldErrors } });
+  codedError(BadRequestException, 400, COMMON_ERROR_CODES.validationFailed, fieldErrors.map((error) => error.message), { after: { fieldErrors } });
 
 export const fieldProblem = (field: string, rule: string, message: string, values: FieldErrorValuesDto = {}, each = false): FieldErrorDto => ({ field, rule, each, values, message });
 
-export const fieldProblemFailed = (problem: FieldErrorDto) => codedError(BadRequestException, 400, VALIDATION_FAILED, problem.message, { after: { fieldErrors: [problem] } });
+export const fieldProblemFailed = (problem: FieldErrorDto) => codedError(BadRequestException, 400, COMMON_ERROR_CODES.validationFailed, problem.message, { after: { fieldErrors: [problem] } });
 
 export const conflict = (code: string, message: string, extra: Fields = {}) => codedError(ConflictException, 409, code, message, { after: extra });
 
@@ -103,7 +102,7 @@ export const serverError = (statusCode: number, message: string) => new HttpExce
 export const isClientError = (status: number) => status >= HttpStatus.BAD_REQUEST && status < HttpStatus.INTERNAL_SERVER_ERROR;
 
 export const clientErrorCode = (status: number, message: unknown): string =>
-  status === HttpStatus.BAD_REQUEST && Array.isArray(message) ? VALIDATION_FAILED : ((HttpStatus[status] as string | undefined)?.toLowerCase() ?? FALLBACK_CLIENT_ERROR_CODE);
+  status === HttpStatus.BAD_REQUEST && Array.isArray(message) ? COMMON_ERROR_CODES.validationFailed : ((HttpStatus[status] as string | undefined)?.toLowerCase() ?? FALLBACK_CLIENT_ERROR_CODE);
 
 const hasCode = (body: object) => typeof (body as { code?: unknown }).code === 'string';
 

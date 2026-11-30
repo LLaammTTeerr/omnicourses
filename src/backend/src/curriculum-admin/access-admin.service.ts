@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { conflict } from '../common/api-errors.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { isWaitingForDeletion, noDeletionWaitingSql } from '../users/account-state.js';
 import type { GlobalPermission } from '../admin-access/admin-grant.entities.js';
 import { assertAccountExists, assertActiveRecipient, programIn } from './admin-lookups.js';
@@ -93,7 +94,7 @@ export class AccessAdminService {
       async (em) => {
         await assertAccountExists(em, userId);
         if (permission === 'access_manager' && (await activeAccessManagers(em, userId)) === 0) {
-          throw conflict('last_access_manager', 'This is the last active access manager; grant the role to someone else first');
+          throw conflict(CURRICULUM_ADMIN_ERROR_CODES.lastAccessManager, 'This is the last active access manager; grant the role to someone else first');
         }
         await em.query('DELETE FROM "global_admin_grants" WHERE "user_id" = $1 AND "permission" = $2', [userId, permission]);
         return userGrants(em, userId);

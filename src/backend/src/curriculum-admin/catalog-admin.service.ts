@@ -6,6 +6,7 @@ import { changedFields, trimmedOrNull } from '../common/field-validators.js';
 import { Course } from '../curriculum/course.entity.js';
 import type { CourseDto } from '../curriculum/curriculum.dto.js';
 import { courseDto } from '../curriculum/curriculum.service.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { AffectedCurriculumDto, referencedItem } from './admin-errors.js';
 import { courseCodeOr400, noCatalogCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
@@ -42,7 +43,7 @@ export class CatalogAdminService {
   createCourse(callerId: string, dto: CreateCourseDto): Promise<CourseDto> {
     const code = courseCodeOr400(dto.code, 'code');
     return this.writes.run(callerId, { permission: 'catalog_maintainer' }, async (em) => {
-      if (await em.getRepository(Course).existsBy({ code })) throw conflict('duplicate_code', `The catalog already has ${code}`);
+      if (await em.getRepository(Course).existsBy({ code })) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateCode, `The catalog already has ${code}`);
       await this.insertCourse(em, code, newCourseValues(dto));
       return courseDto(await em.getRepository(Course).findOneByOrFail({ code }));
     });
@@ -59,13 +60,13 @@ export class CatalogAdminService {
       const { affected, reviewVersion } = await this.reviewChange(em, code, course, change.proposed);
       if (affected.length) {
         if (dto.confirmImpact === undefined) {
-          throw conflict('impact_confirmation_required', `${code} is shared: the change reaches every curriculum listed; confirm with confirmImpact`, {
+          throw conflict(CURRICULUM_ADMIN_ERROR_CODES.impactConfirmationRequired, `${code} is shared: the change reaches every curriculum listed; confirm with confirmImpact`, {
             affectedCurricula: affected,
             reviewVersion,
           });
         }
         if (dto.confirmImpact !== reviewVersion) {
-          throw conflict('impact_changed', `${code} or the curricula linking it changed since the review; review again`, { affectedCurricula: affected, reviewVersion });
+          throw conflict(CURRICULUM_ADMIN_ERROR_CODES.impactChanged, `${code} or the curricula linking it changed since the review; review again`, { affectedCurricula: affected, reviewVersion });
         }
       }
       await this.saveChange(em, code, change);

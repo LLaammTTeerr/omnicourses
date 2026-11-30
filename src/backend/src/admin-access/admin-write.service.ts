@@ -3,13 +3,14 @@ import { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
 import { forbidden } from '../common/api-errors.js';
 import { type AccountState, type DeletionState, deletionStateOf, isWaitingForDeletion, lockAccountStates, ROW_LOCK } from '../users/account-state.js';
+import { ADMIN_ACCESS_ERROR_CODES } from './admin-access-errors.js';
 import { grantsOf, missingPermission, type Need, type PermissionKind } from './grants.js';
 
 const permissionRequired = (permission: PermissionKind) =>
-  forbidden('permission_required', `This needs the ${permission} permission`, { permission });
+  forbidden(ADMIN_ACCESS_ERROR_CODES.permissionRequired, `This needs the ${permission} permission`, { permission });
 
 const accountDeletionPending = () =>
-  forbidden('account_deletion_pending', 'An account waiting for deletion cannot administer curricula');
+  forbidden(ADMIN_ACCESS_ERROR_CODES.accountDeletionPending, 'An account waiting for deletion cannot administer curricula');
 
 export async function lockAdminWrite(
   em: EntityManager,
