@@ -110,12 +110,12 @@ function toggleNote(groupId: string): void {
 </template>
 
 <style scoped>
-.admin-section .card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .admin-note { padding: 0 22px 8px; }
 .admin-empty { padding: 24px 22px; }
 .admin-groups tr.on > * { background: var(--c-air); }
 .admin-groups .group-name { display: flex; gap: 10px; align-items: center; min-width: 160px; }
-.admin-section .admin-groups tr.noted > * { border-bottom: 0; padding-bottom: 6px; }
+.card .admin-groups tr.noted > * { border-bottom: 0; padding-bottom: 6px; }
 .admin-groups tr.group-note > td { padding-top: 0; }
 .admin-groups .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; color: var(--ink-2); padding-left: 36px; }
 .admin-groups .note-label { font-size: 12px; font-weight: 650; color: var(--ink-3); }
