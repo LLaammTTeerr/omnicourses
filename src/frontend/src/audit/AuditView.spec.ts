@@ -211,6 +211,14 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(exemptTerm.get('[data-test="term-exempt-note"]').text()).toBe('Exempt courses are not counted (Điều 7.1.b).');
   });
 
+  it('shows no note on a term that lists an exempt attempt of a course the load still counts (answer R2.4)', async () => {
+    const first = degreeAudit().terms[0]!;
+    const counted = { ...first, credits: first.loadCredits };
+    const { w } = await render(degreeAudit({ terms: [counted] }));
+    expect(counted.attempts.some((attempt) => attempt.result === 'exempt')).toBe(true);
+    expect(w.get('[data-test="term-2024-1"]').find('[data-test="term-exempt-note"]').exists()).toBe(false);
+  });
+
   it('lists the courses that count toward nothing, and the warnings', async () => {
     const { w } = await render();
     expect(w.get('[data-test="unmatched"]').text()).toContain('ZZ999 Môn ngoài chương trình thử · 3 TC · 9');
