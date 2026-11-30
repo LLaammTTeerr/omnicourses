@@ -327,7 +327,7 @@ class TermSummaryDto implements TermSummary {
   @ApiProperty({ description: 'Every course of the term but a course whose every row in that term is exempt, each at the credits of the row the term keeps: the load the caps are checked against (Điều 7.1.b; decision R2)' })
   loadCredits!: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Passed credits of this term, counted as credits.accumulated is: curriculum courses only, each at the smaller of its transcript and curriculum credits' })
   passedCredits!: number;
 
   @ApiProperty({ type: Number, nullable: true, description: 'Term average, every graded attempt (Điều 15.1.a)' })

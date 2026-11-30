@@ -87,6 +87,7 @@ interface AuditMessages {
   load: string;
   exemptNotCounted: string;
   passed: string;
+  passedHint: string;
   termAverage: string;
   cumulative: string;
   caps: (min: number | null, max: number) => string;
@@ -196,6 +197,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     load: 'Khối lượng',
     exemptNotCounted: 'Không tính học phần được miễn (Điều 7.1.b).',
     passed: 'Đạt',
+    passedHint: 'Tín chỉ đạt trong học kỳ, chỉ tính học phần thuộc chương trình đào tạo.',
     termAverage: 'ĐTB học kỳ',
     cumulative: 'ĐTB tích lũy đến kỳ',
     caps: (min, max) => (min === null ? `tối đa ${max} TC` : `${min}–${max} TC`),
@@ -319,6 +321,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     load: 'Load',
     exemptNotCounted: 'Exempt courses are not counted (Điều 7.1.b).',
     passed: 'Passed',
+    passedHint: 'Credits passed this term that count toward your curriculum.',
     termAverage: 'Term average',
     cumulative: 'Accumulated to date',
     caps: (min, max) => (min === null ? `at most ${credits(max)}` : `${min}–${max} credits`),

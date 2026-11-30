@@ -170,7 +170,7 @@ describe('Degree audit API (e2e)', () => {
         t.capViolations.map((v: { rule: string; credits: number; limit: number }) => `${v.rule} ${v.credits}/${v.limit}`),
       ]);
       expect(terms).toEqual([
-        ['2024-1', 'main', 23, 19, 19, (8 * 4 + 7 * 4 + 3 * 4) / 12, (32 + 28) / 8, (32 + 28) / 8, ['MTH251'], [], []],
+        ['2024-1', 'main', 23, 19, 16, (8 * 4 + 7 * 4 + 3 * 4) / 12, (32 + 28) / 8, (32 + 28) / 8, ['MTH251'], [], []],
         ['2024-2', 'main', 18, 18, 14, halfUpTo2(26 + 36 + 32 + 16, 16), halfUpTo2(26 + 36 + 32, 12), halfUpTo2(154, 20), ['CS163'], [], []],
         ['2024-3', 'main', 8, 8, 8, 7, 7, halfUpTo2(210, 28), [], [], ['below_minimum 8/10']],
         ['2025-1', 'main', 12, 12, 12, 7, 7, 7.35, [], [], []],
