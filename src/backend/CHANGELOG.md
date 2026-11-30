@@ -1,5 +1,19 @@
 # @omnicourse/backend
 
+## 0.9.0
+
+### Minor Changes
+
+- [#290](https://github.com/LLaammTTeerr/omnicourses/pull/290) [`ad816a6`](https://github.com/LLaammTTeerr/omnicourses/commit/ad816a6dbad97a8b50cd0f0b311c3b1fae05d525) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A validation error of an administration route (and of PATCH /api/users/me) now also lists `fieldErrors`: for each problem the field, the rule that failed and the values it names, beside the unchanged English `message` list. The admin screens use it to show each field error in the page language.
+
+- [#293](https://github.com/LLaammTTeerr/omnicourses/pull/293) [`7561057`](https://github.com/LLaammTTeerr/omnicourses/commit/756105727a30ee715871af268ace10bebe11f01e) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The 400 `validation_failed` answers that services and path pipes build on the admin, calendar and access routes now also list `fieldErrors`, beside the unchanged English `message`. The admin screens word them in the page language.
+
+- [#311](https://github.com/LLaammTTeerr/omnicourses/pull/311) [`75f966e`](https://github.com/LLaammTTeerr/omnicourses/commit/75f966ec984b4b7b26c21f4a74c024ec73d65524) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Exempt courses no longer count toward a term's credit load (QĐ 1175 Điều 7.1.b, decision R2, [#309](https://github.com/LLaammTTeerr/omnicourses/issues/309)): the audit's Load column and its cap flags use the new `loadCredits`, and a plan term leaves out a course the transcript records as exempt in that term.
+
+- [#312](https://github.com/LLaammTTeerr/omnicourses/pull/312) [`3380098`](https://github.com/LLaammTTeerr/omnicourses/commit/3380098a073c9fb9dfa19106d12d4e286c7b4c5f) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A term's passed credits now count only the courses the curriculum counts, each at the smaller of its transcript and curriculum credits, as the accumulated credits do (decision R3, [#310](https://github.com/LLaammTTeerr/omnicourses/issues/310)). The audit's Passed column says so in its header.
+
+- [#313](https://github.com/LLaammTTeerr/omnicourses/pull/313) [`9bb4d02`](https://github.com/LLaammTTeerr/omnicourses/commit/9bb4d0268b56fe72a5fbc4541413d34979df81ea) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A course placed in a plan term that is over, with no transcript attempt of it in that term or later, no longer counts as passed for prerequisites or requirement coverage, and the planner flags it as "Past term, no result" (decision R1, [#308](https://github.com/LLaammTTeerr/omnicourses/issues/308)). Courses placed in the current or a later term, and courses in progress, are still assumed to pass.
+
 ## 0.8.1
 
 ### Patch Changes
