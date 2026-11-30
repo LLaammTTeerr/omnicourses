@@ -34,6 +34,8 @@ export interface LoadCourse {
 
 export const countsInTermLoad = (entry: TranscriptEntry): boolean => entry.result !== 'exempt';
 
+export const everyRowExempt = (courseRows: readonly TranscriptEntry[]): boolean => courseRows.every((e) => !countsInTermLoad(e));
+
 export const CAP_RULES = ['below_minimum', 'above_maximum'] as const;
 export type CapRule = (typeof CAP_RULES)[number];
 

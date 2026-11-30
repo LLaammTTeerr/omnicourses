@@ -16,7 +16,7 @@ import type {
   TermSummary,
   UnmatchedCourse,
 } from './types.js';
-import { checkTermLoad, countsInTermLoad } from './credit-caps.js';
+import { checkTermLoad, everyRowExempt } from './credit-caps.js';
 import { combinedMinimumCoverage, type CountedLink, creditsOf, groupCoverage, placements, recordCredits } from './coverage.js';
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
@@ -183,6 +183,7 @@ function termSummary(
   previousCumulativeAverage: number | null,
 ): TermSummary {
   const entries = deduplicateTermRows(rows);
+  const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
   const graded = entries.flatMap((e): (WeightedGrade & { passes: boolean })[] => {
     const place = placed.get(e.courseCode);
     if (!place || !place.course.countsTowardGpa || e.result !== 'graded' || e.grade === null) return [];
@@ -197,7 +198,7 @@ function termSummary(
   const load = checkTermLoad(
     rules.trainingType,
     term.number,
-    entries.filter(countsInTermLoad).map((e) => ({ credits: e.credits, excludedFromMinimum: placed.get(e.courseCode)?.course.countsTowardTotal === false })),
+    entries.filter((e) => !exemptCodes.has(e.courseCode)).map((e) => ({ credits: e.credits, excludedFromMinimum: placed.get(e.courseCode)?.course.countsTowardTotal === false })),
   );
   return {
     term: { year: term.year, number: term.number },
