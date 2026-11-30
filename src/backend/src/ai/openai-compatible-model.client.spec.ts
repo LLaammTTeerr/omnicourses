@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_MAX_OUTPUT_TOKENS } from '../config/env.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { OpenAiCompatibleModelClient, sdkOptions, toAiUnavailable, toSdkMessages, toStreamParams } from './openai-compatible-model.client.js';
 
@@ -124,14 +125,14 @@ describe('OpenAiCompatibleModelClient', () => {
 
   it('keeps sending the tools with tool_choice none when the gateway forces an answer', () => {
     const tools = [{ name: 'search', description: 'Find', parameters: { type: 'object' } }];
-    const params = toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'none' });
+    const params = toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'none' }, DEFAULT_MAX_OUTPUT_TOKENS);
     expect(params.tools).toEqual([{ type: 'function', function: { name: 'search', description: 'Find', parameters: { type: 'object' } } }]);
     expect(params.tool_choice).toBe('none');
-    expect(toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'auto' }).tool_choice).toBe('auto');
+    expect(toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'auto' }, DEFAULT_MAX_OUTPUT_TOKENS).tool_choice).toBe('auto');
   });
 
   it('sends neither tools nor tool_choice when there are no tools, since some providers reject an empty list', () => {
-    const params = toStreamParams({ model: 'm', messages: [], tools: [], toolChoice: 'none' });
+    const params = toStreamParams({ model: 'm', messages: [], tools: [], toolChoice: 'none' }, DEFAULT_MAX_OUTPUT_TOKENS);
     expect(params).not.toHaveProperty('tools');
     expect(params).not.toHaveProperty('tool_choice');
     expect(params.stream_options).toEqual({ include_usage: true });

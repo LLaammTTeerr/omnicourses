@@ -5,19 +5,12 @@ import { type EngineFact, renderFact } from './engine-facts.js';
 import { type ExplanationReason, guardExplanation } from './explanation-guard.js';
 import type { ClauseIndex, IndexedClause } from './retrieval/clause-index.js';
 
-// The advisor's answer (ADR 0016, option A; Lâm, 12 Nov 2026). The model returns a JSON object that
-// picks passages and engine facts by id and may add a short explanation. The server checks every id
-// against this turn's evidence, shows each passage word for word and each fact in its own fixed
-// wording, guards the explanation, and assembles typed segments. The only text the model writes that
-// a student can see is an `explanation` segment, and it sits next to the badge.
-
 export const REFUSALS = ['off_topic', 'cannot_act', 'no_disclosure', 'needs_consent', 'no_source'] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 export const MAX_PASSAGES = 5;
 export const MAX_FACTS = 12;
 
-/** What the model must return as its final message. Strict: an extra key fails the whole answer. */
 export const ModelAnswerSchema = z.strictObject({
   refusal: z.enum(REFUSALS).nullable(),
   passageIds: z.array(z.string().max(120)).max(MAX_PASSAGES),
@@ -26,11 +19,6 @@ export const ModelAnswerSchema = z.strictObject({
 });
 export type ModelAnswer = z.infer<typeof ModelAnswerSchema>;
 
-/**
- * The model's final message as an answer, or undefined. Fail-closed: the whole message must be the
- * object (a json code fence around it is tolerated); prose around it, invalid JSON, a missing or
- * extra key, or a wrong type is no answer, and nothing of it is shown.
- */
 export function parseModelAnswer(text: string): ModelAnswer | undefined {
   const trimmed = text.trim();
   const fenced = /^```(?:json)?\s*\n([\s\S]*)\n```$/.exec(trimmed);
@@ -56,7 +44,6 @@ export interface Citation {
 export interface Segment {
   kind: SegmentKind;
   text: string;
-  /** The passage a `passage` segment shows; null for the other kinds. */
   citation: Citation | null;
 }
 
@@ -68,19 +55,14 @@ export type AnswerReason =
   | 'unknown_passage'
   | 'unknown_fact'
   | 'unanchored_explanation'
-  /** The model called more tools than a turn allows (gateway `toolLimit`): the fallback is shown. */
   | 'tool_limit'
-  /** The student withdrew consent during the call: facts from their record were dropped. */
   | 'consent_withdrawn'
-  /** A `no_source` or `needs_consent` refusal next to what contradicts it: the notice was dropped. */
   | 'contradictory_refusal';
 
 export interface AdvisorAnswer {
   outcome: AdvisorOutcome;
   segments: Segment[];
-  /** Always shown with the answer (Lâm, 12 Nov). */
   badge: string;
-  /** Fixed codes: why something was dropped. Never content. */
   reasons: AnswerReason[];
   promptVersion: string;
 }
@@ -104,7 +86,6 @@ export function answer(outcome: AdvisorOutcome, segments: Segment[], language: A
 }
 
 export interface AssembleInput {
-  /** The model's final message. */
   text: string;
   language: AdvisorLanguage;
   evidence: TurnEvidence;
@@ -112,30 +93,15 @@ export interface AssembleInput {
   canary: string;
   instructions: string;
   toolNames: string[];
-  /** Shown first: the redaction notice, when something was removed from the student's messages. */
   lead?: Segment[];
-  /**
-   * Whether the student has consented, read again after the model call: false drops every fact from
-   * their record (consent withdrawn mid-call), and decides whether a `needs_consent` notice is true.
-   */
   consented: boolean;
-  /** The gateway ended the call at the tool-call cap: nothing the model picked is trusted. */
   toolLimit?: boolean;
 }
 
-/** A fact from the student's record or the rule engine's results on it; a catalogue fact is not one. */
 export const isRecordFact = (f: EngineFact): boolean => f.kind !== 'course';
-/** A part of the audit that reads differently without the audit's verdict beside it (J21, J22). */
-const needsHeadline = (f: EngineFact): boolean => f.kind === 'record' || f.kind === 'record_course' || f.kind === 'credits' || f.kind === 'gpa';
-/** The audit's verdict, or why there is none. */
 const HEADLINE_IDS = ['audit:graduation', 'audit:unavailable'];
+const PLAN_FACT_PREFIX = 'plan:';
 
-/**
- * The answer the student sees. A passage or fact id this turn did not produce is dropped, and so is
- * the explanation of an answer that named one (the model is then not trusted for prose). An
- * explanation is shown only beside a passage or a fact. With nothing left, the fixed "could not
- * check" reply and the passages retrieved for the question are shown.
- */
 export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   const { language, evidence } = input;
   const lead = input.lead ?? [];
@@ -156,12 +122,12 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
     if (!evidence.facts.has(id)) reasons.add('unknown_fact');
     return evidence.facts.has(id);
   });
-  // The engine's verdict goes with any part of the record: credits or passed courses alone would
-  // read as "on track" next to a `not_yet` audit. Server policy, so no reason is recorded.
-  const headline = HEADLINE_IDS.find((id) => evidence.facts.has(id));
-  if (headline && !factIds.includes(headline) && factIds.some((id) => needsHeadline(evidence.facts.get(id)!))) factIds.unshift(headline);
+  if (factIds.some((id) => isRecordFact(evidence.facts.get(id)!))) {
+    const headline = HEADLINE_IDS.find((id) => evidence.facts.has(id));
+    if (headline && !factIds.includes(headline)) factIds.unshift(headline);
+    for (const id of evidence.facts.keys()) if (id.startsWith(PLAN_FACT_PREFIX) && !factIds.includes(id)) factIds.push(id);
+  }
   let facts = factIds.map((id) => evidence.facts.get(id)!);
-  // Consent withdrawn while the model ran: what came from the record is not shown.
   if (!input.consented && facts.some(isRecordFact)) {
     facts = facts.filter((f) => !isRecordFact(f));
     reasons.add('consent_withdrawn');
@@ -186,9 +152,6 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
     }
   }
 
-  // A refusal notice never sits next to what contradicts it: "no passage answers this" beside a
-  // passage or a fact, or "consent is needed" for a student who has consented or beside their record.
-  // The checked passages and facts are kept; the notice is dropped.
   let refusal = model.refusal;
   const contradicted =
     (refusal === 'no_source' && (passages.length > 0 || facts.length > 0)) || (refusal === 'needs_consent' && (input.consented || facts.some(isRecordFact)));

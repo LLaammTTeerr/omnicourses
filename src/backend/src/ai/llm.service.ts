@@ -31,12 +31,6 @@ export interface ChatRequest {
   messages: ChatMessage[];
   tools?: ChatTool<any>[];
   maxSteps?: number;
-  /**
-   * Tool calls in the whole chat, every turn and every call counted (a repeat too). A turn that would
-   * go past it runs none of its calls: the chat ends with AiUnavailableError(`toolLimit`), and the
-   * call still counts toward the cap. Default 8. An identical call (same tool, same parsed arguments)
-   * reuses the first call's result and does not run the handler again.
-   */
   maxToolCalls?: number;
   signal?: AbortSignal;
 }

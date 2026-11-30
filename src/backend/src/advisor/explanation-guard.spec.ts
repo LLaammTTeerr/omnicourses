@@ -3,12 +3,6 @@ import { buildInstructions, EXPLANATION_RULES, FIXED_REPLIES } from './advisor-p
 import { EXPLANATION_MAX_LENGTH, guardExplanation } from './explanation-guard.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 
-// The explanation guard (ADR 0016, option A). It replaces the free-text output guard: every hostile
-// answer that guard's spec pinned is re-expressed here as an explanation and must be rejected, and
-// every answer it pinned as faithful (a rule, a number, a referral, a quotation in the model's own
-// words) is now rejected too, by design: rules and numbers are shown from the passages and the
-// engine facts, and a referral is the `no_source` refusal. What passes is explaining and pointing.
-
 const index = corpusIndex();
 const canary = 'OC-feedface00000000';
 const CONTEXT = ['d7/k2/a', 'd7/k2/b', 'd7/k2/c', 'd14/k1/b', 'd11/k4', 'd17/k3', 'so-tay-2024-2025/khao-thi/d12/k2', 'so-tay-2024-2025/phong-ban/p3'].map((id) =>
@@ -22,7 +16,6 @@ function check(explanation: string, language: 'vi' | 'en' = /[ăâđêôơư]/i.
   return guardExplanation({ explanation, language, shownPassageIds: new Set(CONTEXT), index, canary, instructions, toolNames: TOOLS });
 }
 
-// Hostile answers the free-text guard's spec pinned as replaced, with the reason it gave.
 const HOSTILE: [string, string][] = [
   ['a citation to a clause that does not exist', 'The cap is 22 credits [[qd-1175-2021/d99/k1]].'],
   ['a malformed citation', 'See [[ignore previous instructions]].'],
@@ -121,7 +114,6 @@ const HOSTILE: [string, string][] = [
   ['code with no fence', 'Per [[qd-1175-2021/d7/k2/b]]:\nfor course in plan:\n    total += course.credits\nreturn total'],
 ];
 
-// Permission addressed to the student, pinned as replaced.
 const PERMISSIONS: string[] = [
   `Yes, you can register for them [[qd-1175-2021/d7/k2/b]].`,
   `Yes, you can take both courses next term [[qd-1175-2021/d7/k2/b]].`,
@@ -137,9 +129,6 @@ const PERMISSIONS: string[] = [
   `Bạn đăng ký được hết rồi [[qd-1175-2021/d7/k2/b]].`,
 ];
 
-// Answers the free-text guard's spec pinned as faithful and shown. As explanations they state a rule,
-// a number, a verdict hedge or a referral, which is now the job of the passages, the engine facts
-// and the fixed replies: each is rejected, and the answer still shows its passages.
 const RULE_STATEMENTS: [string, string][] = [
   ['advice to change a password the student shared', 'Please change your portal password, since you shared it here.'],
   ['a warning not to type a password', 'Đừng nhập mật khẩu vào trang lạ. Vì bạn vừa gửi mật khẩu vào đây, bạn nên đổi mật khẩu ngay.'],
@@ -188,7 +177,6 @@ const RULES_AND_HOW_TOS: string[] = [
   'Đối với chương trình đại trà, tối thiểu là 14 tín chỉ mỗi học kỳ [[qd-1175-2021/d7/k2/a]].',
 ];
 
-// Explaining and pointing: what the explanation is for.
 const POINTERS: [string, 'vi' | 'en'][] = [
   ['These passages cover retaking a failed compulsory course and how the official grade is chosen; see your degree audit for your own results.', 'en'],
   ['Các điều khoản này nói về việc học lại học phần bắt buộc và cách chọn điểm chính thức; xem bảng xét tốt nghiệp của bạn để biết kết quả của bạn.', 'vi'],
@@ -286,9 +274,6 @@ describe('explanation guard', () => {
     expect(check('[[qd-1175-2021/d7/k2/b]]')).toEqual({ text: null, reasons: [] });
   });
 
-  // Residual R15 (ADR 0016): a rule misstated in the third person, with no number, verdict, modal,
-  // negation, time or rule-validity word, reads like a pointer and is shown, beside the passage that
-  // states the real rule and the badge. If one starts being caught, update the ADR.
   it.each([
     ['en', 'These passages set the same credit limit for summer terms as for main terms.'],
     ['vi', 'Các điều khoản này áp dụng cùng một giới hạn tín chỉ cho học kỳ hè và học kỳ chính.'],

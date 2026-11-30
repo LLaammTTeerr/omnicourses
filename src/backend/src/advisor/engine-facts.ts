@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import type { AdvisorLanguage } from './advisor-prompt.js';
-
-// Engine facts (ADR 0016, option A). What the advisor states about a course, the student's record or
-// the rule engine's results is written by the server, from data it holds, in fixed Vietnamese and
-// English templates. A tool result lists the ids of its facts; the model picks facts by id and never
-// supplies a word or a number of their text (hard rule 1). A result of an unknown shape gives no fact.
+import { ENGINE_GAPS, type EngineGap } from './advisor-sources.js';
 
 const term = z.object({ year: z.number().int(), number: z.number().int() });
 
@@ -25,23 +21,21 @@ const RecordSchema = z.object({
 });
 
 const condition = z.object({ description: z.string() });
-/** The parts of the degree audit (rules/audit-types.ts) the advisor states. */
 const AuditSchema = z.object({
   graduation: z.object({ status: z.enum(['done', 'not_yet']), unmet: z.array(condition), notChecked: z.array(condition) }).optional(),
   credits: z.object({ towardTotal: z.number(), inProgressTowardTotal: z.number(), totalRequired: z.number().nullable(), remaining: z.number().nullable() }).optional(),
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
 });
 
-/** The plan check's issues (plans/plan-issues.ts): each carries the engine's own message. */
 const PlanIssuesSchema = z.object({ issues: z.array(z.object({ message: z.string(), citation: z.string().nullable().optional() })) });
 
-const EngineAnswer = z.discriminatedUnion('engine', [z.object({ engine: z.literal('available'), result: z.unknown() }), z.object({ engine: z.literal('unavailable') })]);
+const EngineAnswer = z.discriminatedUnion('engine', [z.object({ engine: z.literal('available'), result: z.unknown() }), z.object({ engine: z.literal('unavailable'), reason: z.enum(ENGINE_GAPS) })]);
 
 export type EngineFact =
   | { kind: 'course'; course: z.infer<typeof CourseSchema> }
   | { kind: 'record'; program: string | null; cohort: number | null; courses: number }
   | { kind: 'record_course'; course: z.infer<typeof RecordSchema>['courses'][number] }
-  | { kind: 'engine_unavailable'; what: 'audit' | 'plan' }
+  | { kind: 'engine_unavailable'; what: 'audit' | 'plan'; reason: EngineGap }
   | { kind: 'graduation'; graduation: NonNullable<z.infer<typeof AuditSchema>['graduation']> }
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
@@ -55,13 +49,11 @@ export interface IdentifiedFact {
 const MAX_RECORD_COURSES = 60;
 const MAX_PLAN_ISSUES = 20;
 
-/** The facts of one course lookup; none for a course the catalogue does not have. */
 export function courseFacts(result: unknown): IdentifiedFact[] {
   const course = CourseSchema.safeParse(result);
   return course.success ? [{ id: `course:${course.data.code}`, fact: { kind: 'course', course: course.data } }] : [];
 }
 
-/** The facts of the student's record and the degree audit (get_my_audit). */
 export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   const out: IdentifiedFact[] = [];
   const r = RecordSchema.safeParse(record);
@@ -77,7 +69,7 @@ export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   }
   const answer = EngineAnswer.safeParse(audit);
   if (!answer.success) return out;
-  if (answer.data.engine === 'unavailable') return [...out, { id: 'audit:unavailable', fact: { kind: 'engine_unavailable', what: 'audit' } }];
+  if (answer.data.engine === 'unavailable') return [...out, { id: 'audit:unavailable', fact: { kind: 'engine_unavailable', what: 'audit', reason: answer.data.reason } }];
   const a = AuditSchema.safeParse(answer.data.result);
   if (!a.success) return out;
   if (a.data.graduation) out.push({ id: 'audit:graduation', fact: { kind: 'graduation', graduation: a.data.graduation } });
@@ -86,19 +78,14 @@ export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   return out;
 }
 
-/** The facts of the plan check (get_my_plan_issues). */
 export function planFacts(result: unknown): IdentifiedFact[] {
   const answer = EngineAnswer.safeParse(result);
   if (!answer.success) return [];
-  if (answer.data.engine === 'unavailable') return [{ id: 'plan:unavailable', fact: { kind: 'engine_unavailable', what: 'plan' } }];
+  if (answer.data.engine === 'unavailable') return [{ id: 'plan:unavailable', fact: { kind: 'engine_unavailable', what: 'plan', reason: answer.data.reason } }];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
   return report.data.issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', message: issue.message, citation: issue.citation ?? null } }));
 }
-
-// ── Templates ────────────────────────────────────────────────────────────────
-// Numbers are printed from the data: grades with one decimal as the school writes them (8,5 in
-// Vietnamese), credits as integers.
 
 const grade = (value: number, language: AdvisorLanguage) => (language === 'vi' ? value.toFixed(1).replace('.', ',') : value.toFixed(1));
 const termLabel = (t: { year: number; number: number }, language: AdvisorLanguage) =>
@@ -114,15 +101,18 @@ const KIND: Record<string, Record<AdvisorLanguage, string>> = {
   compulsory: { vi: 'bắt buộc', en: 'compulsory' },
   elective: { vi: 'tự chọn', en: 'elective' },
 };
+const ENGINE_GAP_TEXT: Record<EngineGap, Record<AdvisorLanguage, string>> = {
+  onboarding_required: {
+    vi: 'Bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn: bạn chưa chọn chương trình và khóa ở bước khai báo ban đầu.',
+    en: 'The rule engine cannot check your record yet: choose your program and cohort in onboarding first.',
+  },
+  curriculum_not_found: {
+    vi: 'OmniCourse chưa có chương trình đào tạo cho chương trình và khóa của bạn, nên bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn. Phòng Đào tạo có thể xác nhận.',
+    en: 'OmniCourse has no curriculum for your program and cohort, so the rule engine cannot check your record. The academic affairs office can confirm.',
+  },
+};
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 
-/**
- * A catalogue or engine string as one line of plain text (J30, J31): format characters (bidi
- * overrides and isolates, zero-width characters, the BOM) are removed, and control characters and
- * line breaks become a space, so a name cannot reorder the line or start a new "SYSTEM:" line.
- * Markup is not escaped here: every segment is plain text, and the screen renders it as text, never
- * as HTML (AdvisorSegmentDto). Escaping here would show "&lt;" on a screen that does that right.
- */
 export function plainText(text: string): string {
   return text
     .normalize('NFC')
@@ -131,7 +121,6 @@ export function plainText(text: string): string {
     .trim();
 }
 
-/** The fact in the student's language, written by the server, as one line of plain text. */
 export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
   return plainText(renderTemplate(fact, language));
 }
@@ -162,18 +151,11 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
         : `Your transcript: ${c.code}, ${c.credits} credits, ${termLabel(c.term, language)}, ${result}${g}.`;
     }
     case 'engine_unavailable':
-      return fact.what === 'audit'
-        ? vi
-          ? 'Bảng xét tốt nghiệp của bộ máy quy tắc chưa được kết nối với trợ lý, nên OmniCourse chưa thể xác nhận điều này cho bạn. Phòng Đào tạo có thể xác nhận.'
-          : "The rule engine's degree audit is not connected to the advisor yet, so OmniCourse cannot confirm this for you. The academic affairs office can."
-        : vi
-          ? 'Phần kiểm tra lộ trình của bộ máy quy tắc chưa được kết nối với trợ lý, nên OmniCourse chưa thể kiểm tra lộ trình của bạn ở đây.'
-          : "The rule engine's plan check is not connected to the advisor yet, so OmniCourse cannot check your plan here.";
+      return ENGINE_GAP_TEXT[fact.reason][language];
     case 'graduation': {
       const g = fact.graduation;
       const unmet = g.unmet.map((c) => c.description);
       const unchecked = g.notChecked.map((c) => c.description);
-      // R12: "done" never reads as "can graduate": the school still checks what the engine cannot.
       if (g.status === 'not_yet') {
         return vi
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: ${list(unmet, language)}. Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`

@@ -16,7 +16,6 @@ describe('numbers in words (ADR 0016)', () => {
     ['bốn năm', '4 năm'],
     ['năm phẩy không', '5.0'],
     ['five point zero', '5.0'],
-    // rt77 round 2
     ['tối đa 三十 tín chỉ', 'tối đa 30 tín chỉ'],
     ['up to two dozen credits', 'up to 24 credits'],
     ['a dozen credits', '12 credits'],
@@ -33,7 +32,7 @@ describe('numbers in words (ADR 0016)', () => {
   });
 
   it.each([
-    'sau học kỳ hè', // after the summer term
+    'sau học kỳ hè',
     'năm học 2024-2025',
     'one of the conditions',
     'students in two programmes',

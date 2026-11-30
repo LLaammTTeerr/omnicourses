@@ -1,11 +1,6 @@
 import { type Token, tokens } from './text.js';
 
-// A small curated map from how students ask (English, Vietnamese slang, abbreviations) to the words
-// the regulation uses (ADR 0016). Each entry: the phrases, folded, and the regulation's wording.
-// Matched on the folded question, longest phrase first; the phrase is replaced by the wording.
-// Add an entry with a labelled question in retrieval.spec.ts that needs it.
 const ENTRIES: [phrases: string[], regulation: string][] = [
-  // Credits and load
   [['student', 'students'], 'sinh viên'],
   [['count toward', 'count towards', 'counts toward', 'counts towards', 'counted toward', 'counted towards', 'count in', 'counts in', 'counted in', 'count for'], 'được tính bao gồm'],
   [['total'], 'tổng số'],
@@ -20,7 +15,6 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['double major', 'two programs', 'two programmes', 'second degree', 'second major', 'song nganh', 'hai nganh', 'bang kep'], 'học cùng lúc hai chương trình ngành thứ hai'],
   [['advanced program', 'apcs', 'tien tien'], 'chương trình tiên tiến'],
   [['high quality', 'clc'], 'chất lượng cao'],
-  // Courses
   [['course', 'courses', 'subject', 'subjects', 'mon', 'mon hoc', 'class', 'module'], 'học phần'],
   [['elective', 'electives', 'optional course'], 'học phần tự chọn'],
   [['compulsory', 'mandatory', 'required course', 'core course'], 'học phần bắt buộc'],
@@ -29,7 +23,6 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['period', 'class period', 'lesson'], 'tiết học'],
   [['timetable', 'schedule', 'class times', 'lich hoc'], 'thời khoá biểu phân bố giờ học'],
   [['online', 'online class', 'online classes', 'hoc online'], 'trực tuyến'],
-  // Grades
   [['grade', 'grades', 'score', 'scores', 'mark', 'marks'], 'điểm học phần'],
   [['gpa', 'grade point average', 'cumulative gpa', 'cgpa', 'average grade', 'average', 'dtb', 'diem tb'], 'điểm trung bình tích lũy'],
   [['pass', 'passed', 'passing', 'qua mon'], 'học phần đạt'],
@@ -43,7 +36,6 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['weight', 'weighting', 'coursework', 'midterm', 'diem qua trinh'], 'điểm quá trình tỉ trọng'],
   [['ranking', 'rank', 'classification', 'honors', 'honours', 'distinction', 'xep loai', 'loai gioi', 'loai kha'], 'xếp loại hạng tốt nghiệp'],
   [['year level', 'year standing', 'class standing', 'sophomore', 'junior', 'senior', 'freshman', 'nam may'], 'trình độ năm học'],
-  // Progress and status
   [['graduate', 'graduation', 'graduating', 'ra truong', 'xet tot nghiep'], 'tốt nghiệp xét tốt nghiệp'],
   [['requirements', 'requirement', 'conditions', 'condition', 'eligible', 'eligibility', 'qualify'], 'điều kiện'],
   [['degree', 'diploma', 'certificate'], 'bằng tốt nghiệp'],
@@ -54,7 +46,6 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['academic reasons', 'academic grounds', 'poor grades', 'low grades', 'bad grades'], 'kết quả học tập'],
   [['drop out', 'dropout', 'quit', 'withdraw from school', 'leave school'], 'thôi học'],
   [['leave of absence', 'take a break', 'gap', 'gap year', 'pause my studies', 'defer my studies', 'nghi hoc', 'nghi tam thoi'], 'nghỉ học tạm thời bảo lưu'],
-  // Typed without diacritics, or as students say it: "học vượt để ra trường sớm" (Điều 2.7.a, 6.4.a).
   [['hoc vuot', 'ra truong som', 'tot nghiep som', 'graduate early', 'graduating early', 'early graduation'], 'rút ngắn thời gian học học vượt'],
   [['how long', 'time limit', 'maximum time', 'deadline to finish', 'years to finish', 'finish early', 'extend', 'extension', 'study duration'], 'thời gian tối đa hoàn thành khoá học'],
   [['transfer', 'switch program', 'change program', 'change major', 'chuyen nganh'], 'chuyển chương trình chuyển trường'],
@@ -65,7 +56,6 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['foreign language', 'english requirement', 'language requirement', 'ielts', 'toeic'], 'chuẩn trình độ ngoại ngữ'],
   [['physical education', 'military education', 'gdqp', 'gdtc'], 'giáo dục quốc phòng giáo dục thể chất'],
   [['regulation', 'regulations', 'rules', 'policy', 'quy che'], 'quy chế'],
-  // The student handbook (scholarships, conduct, exams, discipline, housing, support, calendar)
   [['scholarship', 'scholarships', 'merit scholarship', 'hb', 'hbkk'], 'học bổng khuyến khích học tập'],
   [['conduct score', 'conduct scores', 'conduct', 'training score', 'behaviour score', 'behavior score', 'drl', 'diem ren luyen'], 'điểm rèn luyện kết quả rèn luyện'],
   [['appeal', 'appeal my grade', 're-mark', 'remark', 'remarking', 're-marking', 'regrade', 're-grade', 'recheck', 'review my exam', 'phuc khao'], 'phúc khảo'],
@@ -95,8 +85,6 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['disability', 'disabled', 'disabilities'], 'khuyết tật'],
   [['copy from', 'copying', 'copied', 'look at another', "look at someone else's"], 'nhìn bài'],
   [['exam duration', 'exam length', 'how long is the exam', 'how long is the final exam', 'how long is a final exam'], 'thời gian thi'],
-  // Phrases that would otherwise fall to a shorter, wrong entry ("xep loai" is the graduation rank,
-  // "how long" the study duration, "graduation" the graduation conditions).
   [['xep loai tot', 'xep loai ren luyen', 'xep loai ket qua ren luyen', 'loai tot', 'conduct classification', 'conduct score classified', 'conduct score classification', 'conduct rating'], 'phân loại kết quả rèn luyện'],
   [['during an exam', 'during the exam', 'in the exam room', 'exam room', 'trong gio thi'], 'trong giờ thi phòng thi người học vi phạm'],
   [['caught', 'get caught'], 'vi phạm xử lý'],
@@ -110,10 +98,6 @@ const TABLE: { phrase: string[]; replacement: Token[] }[] = ENTRIES.flatMap(([ph
   phrases.map((p) => ({ phrase: p.split(' '), replacement: tokens(regulation) })),
 ).sort((a, b) => b.phrase.length - a.phrase.length);
 
-/**
- * The words of a question with each known phrase (matched folded) replaced by the regulation's
- * wording. A replaced phrase no longer counts as an unknown word, so an English question can match.
- */
 export function expandSynonyms(sequence: Token[]): Token[] {
   const out: Token[] = [];
   let group = 0;

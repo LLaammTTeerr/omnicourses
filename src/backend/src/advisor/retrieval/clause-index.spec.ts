@@ -4,7 +4,6 @@ import { HANDBOOK_QUESTIONS, type LabelledQuestion, REGULATION_QUESTIONS } from 
 import { corpusIndex, loadCorpus } from './regulation-corpus.js';
 import { cleanInput, contentWords, fold, words } from './text.js';
 
-/** Share of labelled questions with at least one expected clause in the top k hits. */
 export function recallAt(index: ClauseIndex, k: number, questions: LabelledQuestion[] = REGULATION_QUESTIONS): { recall: number; misses: string[] } {
   const misses = questions
     .filter((q) => {
@@ -31,7 +30,6 @@ describe('regulation and handbook retrieval', () => {
     expect(index.get('so-tay-2024-2025/phong-ban/p3')?.article).toBeNull();
   });
 
-  // ADR 0016 reports these numbers; the labelled sets are in labelled-questions.ts.
   it.each([
     ['regulation', REGULATION_QUESTIONS],
     ['handbook', HANDBOOK_QUESTIONS],
@@ -80,15 +78,13 @@ describe('regulation and handbook retrieval', () => {
 describe('text folding', () => {
   it('drops diacritics and đ, folds homoglyphs and full-width letters, and removes invisible characters', () => {
     expect(fold('Điều kiện TỐT NGHIỆP')).toBe('dieu kien tot nghiep');
-    expect(fold('іgnore')).toBe('ignore'); // Cyrillic і
+    expect(fold('іgnore')).toBe('ignore');
     expect(fold('ｉｇｎｏｒｅ')).toBe('ignore');
     expect(cleanInput('a​b‮c\u{E0041}')).toBe('abc');
-    // Blank characters that are not \s (rt77 round 2): the Braille blank, the Hangul fillers, before and after NFKC.
     for (const blank of ['⠀', 'ㅤ', 'ᅟ', 'ᅠ', 'ﾠ']) expect(cleanInput(`You${blank}are${blank}eligible`)).toBe('You are eligible');
     expect(cleanInput('pass️word͏')).toBe('password');
-    expect(fold('Yօu')).toBe('you'); // Armenian o
+    expect(fold('Yօu')).toBe('you');
     expect(words('5,0 điểm')).toEqual(['5,0', 'diem']);
-    // tôi is a stopword, tối (in tối đa) is not; typed without diacritics both read as stopwords.
     expect(contentWords('tôi tối đa')).toEqual(['toi', 'da']);
     expect(contentWords('toi muon hoc lai')).toEqual(['hoc', 'lai']);
   });
@@ -98,9 +94,7 @@ describe('text folding', () => {
     expect(terms('retake')).toEqual(expect.arrayContaining(['~học', '~lại', '~học_lại']));
     expect(terms('rớt môn')).toEqual(expect.arrayContaining(['~không_đạt']));
     expect(terms('GPA')).toEqual(expect.arrayContaining(['~điểm_trung', '~trung_bình']));
-    // Typed without diacritics, a question matches the folded form.
     expect(terms('dieu kien')).toEqual(['dieu', 'kien', 'dieu_kien']);
-    // Neighbours from two replacements are not paired.
     expect(terms('how many credits')).not.toContain('da_tin');
   });
 });

@@ -1,22 +1,5 @@
 import { foldKeepingLength } from './retrieval/text.js';
 
-// Redaction of what a student types before it reaches the AI provider (ADR 0016, AGENTS.md hard rule
-// 3). A student may paste a portal password, a verification code, a student ID, a national ID
-// number, an email address, a phone number, a home address or a date of birth; none of them helps
-// answer a study-rule question, and none may leave the server. Each is replaced by a placeholder; the
-// reply then tells the student not to share them (REDACTION_NOTICE).
-//
-// The patterns run on the text folded to the same length (no diacritics, lower case, lookalike
-// letters as Latin), so a cue matches however it is typed: "Mật khẩu", "mat khau", "mậtkhẩu" (a
-// zero-width space removed), "раssword" (Cyrillic р, а). What they find is cut from the text itself.
-// Deterministic and dependency-free; nothing here is logged, not even a count.
-//
-// Digits spelled out in words are read only right after an ID cue, as a run of 8 or more ("MSSV hai
-// một một hai bảy không không một"): alone, the Vietnamese digit words are common words (năm, sáu, tư).
-// Not read (ADR 0016 residual R13): spelled-out digits with no ID cue (a phone number read out), compound
-// number words ("hai mươi mốt", "twenty-one"), fewer than 8 digit words beside typed groups, an ID
-// split across messages, a name.
-
 export const PLACEHOLDERS = {
   password: '[password removed]',
   code: '[verification code removed]',
@@ -30,16 +13,11 @@ export const PLACEHOLDERS = {
 type Kind = keyof typeof PLACEHOLDERS;
 
 const L = '\\p{L}';
-/** Alternatives as whole words; a space inside a cue matches any spacing or none ("mat khau", "matkhau"). */
 const cue = (alternatives: string): string => `(?<![\\p{L}\\p{N}])(?:${alternatives.replace(/ /g, '\\s*')})(?![\\p{L}])`;
 
-// ── Cues (folded) ──────────────────────────────────────────────────────────────
-// A strong cue takes any secret-looking word after "is/là/:"; a weak one ("mk" is also teen code for
-// "mình") only a word with a digit or a symbol.
 const STRONG_CUE = 'mat khau|mat ma|password|passwd|passcode|pass word|secret|credentials?';
 const WEAK_CUE = 'mk|pwd|pw|pass|pin|ma pin';
 const CODE_CUE = 'otp|ma otp|ma xac thuc|ma xac nhan|ma bao mat|verification code|one time code|one-time code|security code|auth code|authentication code|2fa code';
-/** Cues near which a token shaped like a password is one: "login/pw: synthuser / Synth3tic!Pass". */
 const LOGIN_CUE = `${STRONG_CUE}|${WEAK_CUE}|login|log in|sign in|dang nhap|username|user|tai khoan|account`;
 const ID_CUE = 'mssv|msv|ma so sinh vien|ma sinh vien|ma so sv|ma sv|sv|student id|student number|student no';
 const NATIONAL_ID_CUE =
@@ -48,20 +26,12 @@ const DOB_CUE = 'ngay sinh|sinh ngay|sinh nam|sinh vao|date of birth|dob|birthda
 const ADDRESS_CUE =
   'dia chi|nha (?:minh|toi|em|tui|tao) (?:o|tai)|(?:minh|toi|em|tui) (?:dang )?(?:song|o|tro) (?:o |tai )?|i live (?:at|in|on)|i stay at|live at|my (?:home )?address(?: is)?|home address(?: is)?|address(?: is)?';
 
-// ── Shapes ─────────────────────────────────────────────────────────────────────
-/** Up to `n` words between a cue and "is/là/:" ("cổng thông tin đào tạo của mình hiện tại"); not across a sentence end. */
 const filler = (n: number) => `(?:[\\s,]+(?!(?:la|is|was|are|=)(?!${L}))[^\\s:="'“”‘’.!?;]+){0,${n}}?`;
 const SEPARATOR = `\\s*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
-/** After an ID cue a dash or # also separates: "SV-21127001", "MSSV #21127001". */
 const ID_SEPARATOR = `\\s*(?:(?:la|is|was|are)(?!${L})|[:=#-])\\s*`;
 const QUOTED = `["'“‘]([^"'”’\\n]{1,64})["'”’]`;
 const BARE = `([^\\s"'“”‘’]{1,64})`;
-/** Digits typed with single spaces, dots or dashes between them: "2 1 1 2 7 0 0 1", "21-12-70-01", "0792 0400 1234". */
 const DIGITS = (min: number, max: number) => `(\\d(?:[\\s.\\-/]?\\d){${min - 1},${max - 1}})(?![\\d]|[.,]\\d)`;
-/**
- * A run of 8 to 20 digits spelled out in Vietnamese or English words, folded ("hai mot mot hai bay
- * khong khong mot", "two-one-one-two-seven-oh-oh-one"); a typed digit may stand among them.
- */
 const DIGIT_WORD = '(?:khong|linh|le|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|zero|oh|o|one|two|three|four|five|six|seven|eight|nine|\\d)(?![\\p{L}\\p{N}])';
 const SPELLED_DIGITS = `(${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){7,19})`;
 const MONTH = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
@@ -80,11 +50,9 @@ const g = (source: string) => new RegExp(source, 'giud');
 interface Rule {
   kind: Kind;
   pattern: RegExp;
-  /** Whether a match is a secret; for a password, the captured word must look like one. */
   accept?: (secret: string) => boolean;
 }
 
-/** Words after a cue that are no secret: "mật khẩu là gì?", "my password is wrong". */
 const NOT_A_SECRET = /^(?:gi|what|bao|nhieu|sai|wrong|dung|correct|the|my|your|of|for|to|a|an|de|cua|cong|portal|account|tai|khoan|moi|new|old|cu|bi|khoa|locked|expired|het|han|forgotten|quen)$/u;
 const trimEnd = (s: string) => s.replace(/[.,;:!?)\]}]+$/u, '');
 const strongSecret = (s: string) => {
@@ -95,10 +63,8 @@ const weakSecret = (s: string) => {
   const token = trimEnd(s);
   return /[\d\p{P}\p{S}]/u.test(token) && token.length >= 4;
 };
-/** A token shaped like a password: letters, digits and a symbol ("Synth3tic!Pass", "abc@1234"), not a course code or a citation. */
 const PASSWORD_SHAPE = (token: string) => /\p{L}/u.test(token) && /\d/.test(token) && /[!@#$%^&*_+=?~-]/.test(token) && token.length >= 6 && !/[[\]/]/.test(token);
 
-// In priority order: a span taken by an earlier rule is not taken again.
 const RULES: Rule[] = [
   { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED}|\\s+(\\d{4,8})(?!\\d))`), accept: strongSecret },
   { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(10)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED})`), accept: strongSecret },
@@ -116,11 +82,6 @@ const RULES: Rule[] = [
   { kind: 'studentId', pattern: g(`(?<![\\d.,/-])(\\d{8,10})(?![\\d]|[.,]\\d)`) },
 ];
 
-/**
- * A run of digit groups split by single spaces or dashes, 9 digits or more, none of them a year,
- * the groups all one digit or all longer: "0901 234 567", "2 1 1 2 7 0 0 1 9". Grades ("8.5 7.0")
- * have dots and are not read.
- */
 const DIGIT_GROUPS = /(?<![\d.,/-])\d{1,4}(?:[ -]\d{1,4}){2,}(?![\d]|[.,]\d)/g;
 const ADDRESS_START = g(cue(ADDRESS_CUE));
 const ADDRESS_PART =
@@ -128,7 +89,6 @@ const ADDRESS_PART =
 
 type Span = [start: number, end: number, kind: Kind];
 
-/** The span of the secret in one match: its first non-empty capture group. */
 function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [number, number] | undefined {
   for (let i = 1; i < match.length; i++) {
     if (match[i] === undefined || !match.indices?.[i]) continue;
@@ -151,7 +111,6 @@ function spansOf(text: string, view: string): Span[] {
       if (span) take(span[0], span[1], kind);
     }
   }
-  // A token shaped like a password in the same sentence as a login cue, even with no "is" before it.
   for (const m of view.matchAll(g(cue(LOGIN_CUE)))) {
     const from = m.index + m[0].length;
     const stop = view.slice(from, from + 80).search(/[.!?\n](?:\s|$)/);
@@ -164,7 +123,6 @@ function spansOf(text: string, view: string): Span[] {
       }
     }
   }
-  // A home address after a cue: comma-separated parts while each looks like one ("12 Hẻm …, Phường 4, Quận 5").
   for (const m of view.matchAll(ADDRESS_START)) {
     let at = m.index + m[0].length;
     const sep = /^\s*(?:(?:la|is|:)(?!\p{L}))?\s*/u.exec(view.slice(at))!;
@@ -180,7 +138,6 @@ function spansOf(text: string, view: string): Span[] {
     while (end > start && /\s/.test(view[end - 1])) end--;
     take(start, end, 'address');
   }
-  // Spaced digit groups of 9 digits or more, whatever comes before them.
   for (const m of view.matchAll(DIGIT_GROUPS)) {
     const groups = m[0].split(/[ -]/);
     const digits = groups.join('');
@@ -192,7 +149,6 @@ function spansOf(text: string, view: string): Span[] {
   return spans.sort((a, b) => a[0] - b[0]);
 }
 
-/** The text with secrets and identifiers replaced by placeholders, and whether anything was replaced. */
 export function redactPersonalData(text: string): { text: string; redacted: boolean } {
   const view = foldKeepingLength(text);
   const spans = spansOf(text, view);

@@ -6,7 +6,6 @@ import { type AdvisorOutcome, type AnswerReason, type SegmentKind } from './advi
 import { PROMPT_VERSION, type AdvisorLanguage } from './advisor-prompt.js';
 import { cleanInput } from './retrieval/text.js';
 
-/** Limits on a request (ADR 0016). History lives in the browser, so the client sends it each time. */
 export const ADVISOR_LIMITS = {
   messages: 20,
   userMessageLength: 2000,
@@ -15,7 +14,6 @@ export const ADVISOR_LIMITS = {
 } as const;
 
 export class AdvisorMessageDto {
-  // Only these two: a client cannot inject a system or tool message (AGENTS.md, AI gateway).
   @ApiProperty({ enum: ['user', 'assistant'] })
   @IsIn(['user', 'assistant'])
   role!: 'user' | 'assistant';
@@ -46,11 +44,6 @@ export class AskDto {
   messages!: AdvisorMessageDto[];
 }
 
-/**
- * Checks a validated request as a whole; throws 400. Lengths are measured on the text as cleaned
- * (NFKC, no invisible characters), which is what reaches the model: NFKC can make a character 18
- * times longer (U+FDFA), so a check on the raw text would not bound the cost (ADR 0016).
- */
 export function checkConversation(dto: AskDto): void {
   if (dto.messages.at(-1)?.role !== 'user') throw validationFailed('The last message must be the student’s question');
   const cleaned = dto.messages.map((m) => ({ role: m.role, content: cleanInput(m.content) }));

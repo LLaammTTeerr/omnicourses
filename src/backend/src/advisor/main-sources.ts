@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
+import { PlansService } from '../plans/plans.service.js';
+import { RulesService } from '../rules/rules.service.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
-import { type AdvisorRecord, CourseSource, RecordSource } from './advisor-sources.js';
-
-// The advisor's sources that exist on main. Only the fields ADR 0003 allows leave: program, cohort,
-// course codes, credits, results, grades and terms; never a name, email or student ID.
+import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 
 @Injectable()
 export class StudentRecordSource extends RecordSource {
@@ -34,5 +33,33 @@ export class CatalogCourseSource extends CourseSource {
 
   find(code: string): Promise<unknown | null> {
     return this.curriculum.findCourse(code);
+  }
+}
+
+@Injectable()
+export class DegreeAuditSource extends AuditSource {
+  constructor(private readonly rules: RulesService) {
+    super();
+  }
+
+  async auditFor(userId: string): Promise<EngineResult<unknown>> {
+    const outcome = await this.rules.auditFor(userId);
+    return outcome.status === 'ok' ? { engine: 'available', result: outcome.audit } : { engine: 'unavailable', reason: outcome.status };
+  }
+}
+
+@Injectable()
+export class PlanCheckSource extends PlanIssuesSource {
+  constructor(
+    private readonly plans: PlansService,
+    private readonly rules: RulesService,
+  ) {
+    super();
+  }
+
+  async issuesFor(userId: string): Promise<EngineResult<unknown>> {
+    const listed = await this.plans.list(userId);
+    const reports = await Promise.all(listed.map(async ({ id }) => this.rules.issuesFor(await this.plans.get(userId, id), userId)));
+    return { engine: 'available', result: { issues: reports.flatMap((r) => r.issues) } };
   }
 }

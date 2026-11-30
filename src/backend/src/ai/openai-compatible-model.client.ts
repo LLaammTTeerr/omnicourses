@@ -27,7 +27,7 @@ function toSdkTools(tools: ModelTool[]): ChatCompletionTool[] {
   return tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
 }
 
-export function toStreamParams(request: StreamRequest, maxOutputTokens = 8192): ChatCompletionStreamParams {
+export function toStreamParams(request: StreamRequest, maxOutputTokens: number): ChatCompletionStreamParams {
   return {
     model: request.model,
     max_tokens: maxOutputTokens,

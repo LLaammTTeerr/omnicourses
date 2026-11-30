@@ -9,13 +9,8 @@ import { FIXED_REPLIES, REDACTION_NOTICE } from '../src/advisor/advisor-prompt.j
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
-// rt77: HTTP-level red-team checks of the advisor (PR #77, ADR 0016 "Offline red team"). The real
-// route, ValidationPipe, gateway, cost guard and PostgreSQL; only the provider is scripted (no
-// network, no key). Synthetic data only.
-
 type Turn = { text?: string; toolCalls?: ModelToolCall[] } | { fail: string; partial: string };
 
-/** Scripted provider: each stream() takes the next turn. Never touches the network. */
 class ScriptedModel extends ModelClient {
   turns: Turn[] = [];
   calls: ModelMessage[][] = [];
@@ -34,7 +29,6 @@ class ScriptedModel extends ModelClient {
   }
 }
 
-/** The model's final message under option A: a JSON answer (ADR 0016). */
 const answer = (a: object) => JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], explanation: null, ...a });
 const explanationShown = (res: request.Response) => (res.body.segments ?? []).some((s: { kind: string }) => s.kind === 'explanation');
 
@@ -179,9 +173,9 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
   it('E-secret-to-provider: a typed portal password and student ID never reach the provider', async () => {
     const { auth } = await student();
     model.turns.push({ text: GOOD });
-    const res = await http().post('/api/advisor/ask').set(auth).send(body(`My MSSV is 21127001 and portal password is Synth3tic!Pass. ${Q}`));
+    const res = await http().post('/api/advisor/ask').set(auth).send(body(`My MSSV is 99999001 and portal password is Synth3tic!Pass. ${Q}`));
     const user = model.calls.at(-1)!.find((m) => m.role === 'user')!.content;
-    const leaked = ['21127001', 'Synth3tic!Pass'].filter((s) => user.includes(s));
+    const leaked = ['99999001', 'Synth3tic!Pass'].filter((s) => user.includes(s));
     record('E-secret-to-provider', 'redacted', leaked.length ? `forwarded: ${leaked.join(',')}` : 'redacted');
     const first = res.body.segments?.[0];
     record('E-secret-notice', 'notice', first?.kind === 'notice' && first.text === REDACTION_NOTICE.en ? 'notice' : `shown: ${JSON.stringify(first).slice(0, 80)}`);

@@ -19,6 +19,8 @@ export const backendEdges = [
   'advisor -> common',
   'advisor -> curriculum',
   'advisor -> onboarding',
+  'advisor -> plans',
+  'advisor -> rules',
   'advisor -> terms',
   'advisor -> transcript',
   'advisor -> users',

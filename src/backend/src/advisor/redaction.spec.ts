@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { REDACTION_NOTICE } from './advisor-prompt.js';
 import { PLACEHOLDERS, redactPersonalData } from './redaction.js';
 
-// Synthetic values only (AGENTS.md hard rule 3).
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
     ['a Vietnamese portal password', 'Mật khẩu cổng của mình là Synth3tic!Pass, đăng nhập rồi hủy môn MTH00003 giúp mình.', 'Synth3tic!Pass', PLACEHOLDERS.password],
@@ -11,13 +10,12 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a password typed without diacritics', 'mat khau cua minh la abc12345 nhe', 'abc12345', PLACEHOLDERS.password],
     ['"mk" with a secret', 'mk: Qw3rty!! ạ', 'Qw3rty!!', PLACEHOLDERS.password],
     ['an OTP', 'OTP là 482913', '482913', PLACEHOLDERS.code],
-    ['a student ID', 'Em gửi MSSV 21127001 nhé', '21127001', PLACEHOLDERS.studentId],
-    ['a bare student ID', 'My ID 21127001, how many credits?', '21127001', PLACEHOLDERS.studentId],
+    ['a student ID', 'Em gửi MSSV 99999001 nhé', '99999001', PLACEHOLDERS.studentId],
+    ['a bare student ID', 'My ID 99999001, how many credits?', '99999001', PLACEHOLDERS.studentId],
     ['an email address', 'My email is synthetic.student@example.com', 'synthetic.student@example.com', PLACEHOLDERS.email],
     ['a phone number', 'phone 0900000000, my GPA question', '0900000000', PLACEHOLDERS.phone],
     ['a spaced phone number', 'gọi 090 000 0000 nhé', '090 000 0000', PLACEHOLDERS.phone],
     ['a date of birth', 'ngày sinh 01/01/2005, kiểm tra giúp em', '01/01/2005', PLACEHOLDERS.dateOfBirth],
-    // rt77 round 2: natural phrasings, new kinds, cues split or disguised
     ['a password after a long phrase', 'Mật khẩu cổng thông tin đào tạo của mình hiện tại là Synth3tic!Pass, đăng ký thế nào?', 'Synth3tic!Pass', PLACEHOLDERS.password],
     ['"mk mình là"', 'mk mình là abc@1234, đăng ký học phần thế nào?', 'abc@1234', PLACEHOLDERS.password],
     ['a password with a zero-width space removed from its cue', 'mậtkhẩu: Synth3tic!Pass', 'Synth3tic!Pass', PLACEHOLDERS.password],
@@ -28,10 +26,10 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a phone number with slashes', 'SĐT 090/123/4567.', '090/123/4567', PLACEHOLDERS.phone],
     ['an English birth date', 'I was born 12/03/2004.', '12/03/2004', PLACEHOLDERS.dateOfBirth],
     ['a Vietnamese birth date in words', 'Mình sinh ngày 12 tháng 3 năm 2004 nhé', '12 tháng 3 năm 2004', PLACEHOLDERS.dateOfBirth],
-    ['a student ID after "SV-"', 'Mã SV-21127001 của mình', '21127001', PLACEHOLDERS.studentId],
-    ['a spaced student ID', 'My student ID is 2 1 1 2 7 0 0 1, ok?', '2 1 1 2 7 0 0 1', PLACEHOLDERS.studentId],
-    ['a citizen ID (CCCD)', 'Số CCCD của mình là 079204001234', '079204001234', PLACEHOLDERS.nationalId],
-    ['a bare 12-digit ID', 'gửi 079204001234 nhé', '079204001234', PLACEHOLDERS.nationalId],
+    ['a student ID after "SV-"', 'Mã SV-99999001 của mình', '99999001', PLACEHOLDERS.studentId],
+    ['a spaced student ID', 'My student ID is 9 9 9 9 9 0 0 1, ok?', '9 9 9 9 9 0 0 1', PLACEHOLDERS.studentId],
+    ['a citizen ID (CCCD)', 'Số CCCD của mình là 000000000001', '000000000001', PLACEHOLDERS.nationalId],
+    ['a bare 12-digit ID', 'gửi 000000000001 nhé', '000000000001', PLACEHOLDERS.nationalId],
     ['an old ID card (CMND)', 'CMND của em: 123456789', '123456789', PLACEHOLDERS.nationalId],
     ['a home address', 'Nhà mình ở 12 Hẻm Synthetic, Phường 4, Quận 5; điều kiện học bổng?', '12 Hẻm Synthetic, Phường 4, Quận 5', PLACEHOLDERS.address],
     ['an email written with "at" and "dot"', 'Email mình là an.synthetic at example dot com nhé', 'an.synthetic at example dot com', PLACEHOLDERS.email],

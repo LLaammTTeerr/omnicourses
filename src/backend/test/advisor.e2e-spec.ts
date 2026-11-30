@@ -11,9 +11,6 @@ import { corpusIndex } from '../src/advisor/retrieval/regulation-corpus.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
-// F8 advisor route against PostgreSQL (TC-B3-ADV-01). Synthetic accounts and questions only
-// (AGENTS.md hard rule 3); no real model is called: FakeLlmService answers, or no key is set.
-
 describe('Advisor against PostgreSQL (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
@@ -102,7 +99,6 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     const request = fake.chatCalls.at(-1)!;
     expect(request.context.userId).toBe(userId);
     expect(request.messages).toEqual([{ role: 'user', content: `How many credits can I take in a term? ${marker}` }]);
-    // No table holds any of the conversation.
     const columns: { table_name: string; column_name: string }[] = await db.query(
       `SELECT table_name, column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND data_type IN ('text', 'character varying', 'jsonb', 'json')`,

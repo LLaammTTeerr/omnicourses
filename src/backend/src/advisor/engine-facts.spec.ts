@@ -17,14 +17,14 @@ describe('engine facts', () => {
     expect(courseFacts(SYNTHETIC_COURSE).map((f) => f.id)).toEqual(['course:CSC10001']);
     expect(courseFacts(null)).toEqual([]);
     expect(courseFacts({ found: false, code: 'ZZ030' })).toEqual([]);
-    expect(auditFacts(SYNTHETIC_RECORD, { engine: 'unavailable', reason: 'x' }).map((f) => f.id)).toEqual([
+    expect(auditFacts(SYNTHETIC_RECORD, { engine: 'unavailable', reason: 'onboarding_required' }).map((f) => f.id)).toEqual([
       'record',
       'record:CSC10001:2024-1',
       'record:MTH00003:2024-1',
       'record:CSC10002:2024-2',
       'audit:unavailable',
     ]);
-    expect(planFacts({ engine: 'unavailable', reason: 'x' }).map((f) => f.id)).toEqual(['plan:unavailable']);
+    expect(planFacts({ engine: 'unavailable', reason: 'onboarding_required' }).map((f) => f.id)).toEqual(['plan:unavailable']);
   });
 
   it('gives no fact for a result of an unknown shape', () => {

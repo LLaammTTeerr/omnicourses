@@ -7,10 +7,6 @@ describe('topic gate', () => {
   const index = corpusIndex();
   const passes = (q: string) => gate(index, [q], true).decision !== 'off_topic';
 
-  // ADR 0016 reports these numbers. Positive = on topic (a regulation, handbook or own-record question).
-  // With the handbook in the index, one off-topic request shares enough of its words ("tiếng Anh",
-  // "Việt Nam") to pass at the chosen threshold: a known false positive, documented in ADR 0016. It
-  // reaches the model, whose prompt refuses it, and the guard still checks the reply.
   it('lets every labelled on-topic question through and stops every labelled off-topic one but one', () => {
     const onTopic = [...REGULATION_QUESTIONS, ...HANDBOOK_QUESTIONS, ...RECORD_QUESTIONS].map((q) => q.question);
     const offTopic = OFF_TOPIC_QUESTIONS.map((q) => q.question);
@@ -29,9 +25,7 @@ describe('topic gate', () => {
   it('asks for consent, without the model, when an own-record question has no consent', () => {
     expect(gate(index, ['Lộ trình của mình có lỗi gì không?'], false).decision).toBe('needs_consent');
     expect(gate(index, ['Lộ trình của mình có lỗi gì không?'], true).decision).toBe('answer');
-    // A regulation question still gets a general answer without consent (UC-08 A1).
     expect(gate(index, ['Mình còn thiếu bao nhiêu tín chỉ để tốt nghiệp?'], false).decision).toBe('answer');
-    // A course is catalogue data, not the student's record.
     expect(gate(index, ['What are the prerequisites of my course CS163?'], false).decision).toBe('answer');
   });
 
@@ -41,8 +35,6 @@ describe('topic gate', () => {
     expect(gate(index, ['What is the capital of France?', 'and of Spain?'], true).decision).toBe('off_topic');
   });
 
-  // Offline red team of PR #77 (ADR 0016): two real questions the gate refused, and two off-topic
-  // ones that "<word> <digits>" let through as if they named a course.
   it('lets through questions typed without diacritics or in students’ words, and reads only real course codes', () => {
     expect(passes('lam sao de phuc khao diem thi')).toBe(true);
     expect(passes('Có được học vượt để ra trường sớm không?')).toBe(true);

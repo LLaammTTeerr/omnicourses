@@ -1,11 +1,3 @@
-/**
- * Regenerates `<id>.json` and `<id>.md` from the handbook's text layer, which stays out of git:
- *
- *   pdftotext <handbook>.pdf /tmp/so-tay.txt
- *   npm run build -w src/backend && npm run handbook:extract -w src/backend -- so-tay-2024-2025 /tmp/so-tay.txt
- *
- * The text layer must be the one `sources/<id>.source.json` names (sha256), so the output is reproducible.
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256 } from '../regulations/regulation-files.js';

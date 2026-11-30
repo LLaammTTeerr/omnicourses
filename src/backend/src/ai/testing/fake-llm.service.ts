@@ -46,8 +46,6 @@ export class FakeLlmService extends LlmService {
     for (const step of script) {
       if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
       if ('tool' in step) {
-        // Like the real gateway: a call to a tool that was not offered, or with arguments its schema
-        // rejects, is reported back as a failed tool result and the handler never runs.
         const tool = request.tools?.find((t) => t.name === step.tool);
         const parsed = tool?.schema.safeParse(step.args);
         if (!tool || !parsed?.success) {

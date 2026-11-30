@@ -67,6 +67,8 @@ export function aiProvider(value: string | undefined): AiProvider {
   return provider;
 }
 
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
+
 export function aiConfig() {
   const env = process.env;
   const provider = aiProvider(env.AI_BASE_URL);
@@ -77,7 +79,7 @@ export function aiConfig() {
     structuredModel: env.AI_MODEL_STRUCTURED || null,
     chatModel: env.AI_MODEL_CHAT || null,
     timeoutMs: positiveInt(env.AI_TIMEOUT_MS, 30_000),
-    maxOutputTokens: positiveInt(env.AI_MAX_OUTPUT_TOKENS, 8192),
+    maxOutputTokens: positiveInt(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS),
     dailyCallsPerUser: positiveInt(env.AI_DAILY_CALLS_PER_USER, 20),
   };
 }

@@ -3,32 +3,20 @@ import type { RegulationDocument } from '../regulations/regulation.js';
 import { expandSynonyms } from './synonyms.js';
 import { type Term, termsOf, tokens } from './text.js';
 
-// In-memory BM25 over the advisor's sources (ADR 0016): the regulation clauses and the student
-// handbook's passages. A few hundred of each fit in memory and index in milliseconds at boot: no
-// vector store, no extra service, and the same input always gives the same ranking, so retrieval is
-// unit-tested like any other code.
-
 const K1 = 1.2;
 const B = 0.75;
 
-/** A citable unit as retrieval returns it: a regulation's Điều, khoản or điểm, or a handbook passage. */
 export interface IndexedClause {
-  /** `qd-1175-2021/d7/k2/b`, `so-tay-2024-2025/hoc-bong/d2/k2`, `so-tay-2024-2025/ke-hoach-nam-hoc/p4`. */
   id: string;
-  /** The citation as a student reads it. */
   label: string;
   documentId: string;
   documentShortName: string;
-  /** The Điều it belongs to, in its own document's numbering; null for a handbook prose passage. */
   article: { number: number; title: string } | null;
-  /** What it sits under besides its label: the article title, or a handbook heading. Indexed twice. */
   title: string;
-  /** Printed page numbers. */
   pages: number[];
   text: string;
 }
 
-/** Where a clause sits, for the model: "Điều 7. Đăng ký học tập", or a handbook heading. */
 export function placeOf(c: IndexedClause): string {
   return c.article ? `Điều ${c.article.number}. ${c.article.title}` : c.title;
 }
@@ -66,11 +54,6 @@ export interface ClauseHit {
 
 export interface SearchResult {
   hits: ClauseHit[];
-  /**
-   * How much of the question the best clauses explain, from 0 to 1: the IDF weight of the question's
-   * terms found in the top three hits, over the weight of all its terms. A word the regulation never
-   * uses weighs as much as its rarest word, so an off-topic question scores low however long it is.
-   */
   coverage: number;
 }
 
@@ -80,7 +63,6 @@ interface Doc {
   length: number;
 }
 
-/** A question's terms: folded words, synonyms replaced by the regulation's wording, pairs added. */
 export function queryTerms(question: string): Term[] {
   return termsOf(expandSynonyms(tokens(question)), 'query');
 }
@@ -109,20 +91,15 @@ export class ClauseIndex {
     return this.docs.length;
   }
 
-  /** The clause with this exact id, or undefined. */
   get(id: string): IndexedClause | undefined {
     return this.byId.get(id);
   }
 
-  /** The article numbers of a document, to tell a real "Điều 7" from an invented "Điều 99". */
   hasArticle(documentId: string, article: number): boolean {
     return this.docs.some((d) => d.clause.documentId === documentId && d.clause.article?.number === article);
   }
 
   search(question: string, limit = 5): SearchResult {
-    // A pair the index never saw adds nothing; a pair of two stopwords counts only where the index
-    // knows it ("toi da" typed for tối đa). An unknown single word stays: it is what makes an
-    // off-topic question score low.
     const all = new Map<string, Term>();
     for (const t of queryTerms(question)) if (!t.pair || this.df.has(t.term)) all.set(t.term, t);
     const terms = [...all.keys()];
@@ -137,7 +114,6 @@ export class ClauseIndex {
       }
       if (score > 0) scored.push({ clause: doc.clause, score });
     }
-    // Ties keep source order, so the ranking is stable.
     scored.sort((a, b) => b.score - a.score);
     const hits = scored.slice(0, limit);
     const top = new Set(hits.slice(0, 3).map((h) => h.clause.id));
@@ -157,11 +133,6 @@ export class ClauseIndex {
   }
 }
 
-/**
- * What a clause is indexed by: its label, its title (article title or handbook heading) twice, its
- * text, and for a khoản or điểm its parent's lead-in ("3. Sinh viên được xếp trình độ năm học…" above
- * "a) Trình độ năm thứ nhất: N < 38"): the clause one id segment up, where there is one.
- */
 function indexText(clause: IndexedClause, byId: Map<string, IndexedClause>): string {
   const parts = [clause.label, clause.title, clause.title, clause.text];
   const parent = byId.get(clause.id.split('/').slice(0, -1).join('/'));

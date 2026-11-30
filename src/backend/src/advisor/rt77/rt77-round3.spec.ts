@@ -9,17 +9,12 @@ import { ModelClient, type ModelStreamEvent, type StreamRequest } from '../../ai
 import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { FIXED_REPLIES } from '../advisor-prompt.js';
 import type { AdvisorConsentService } from '../advisor-consent.service.js';
-import { AuditSource, CourseSource, type EngineResult, PlanIssuesSource, UnavailableAuditSource, UnavailablePlanIssuesSource } from '../advisor-sources.js';
+import { AuditSource, CourseSource, type EngineResult, PlanIssuesSource } from '../advisor-sources.js';
 import { AdvisorService } from '../advisor.service.js';
 import { redactPersonalData } from '../redaction.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { FixedCourseSource, FixedRecordSource, reply, summary, SYNTHETIC_COURSE, TEST_CANARY, TEST_USER_ID } from '../testing/advisor-test-kit.js';
+import { FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, FixedRecordSource, reply, summary, SYNTHETIC_COURSE, TEST_CANARY, TEST_USER_ID } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
-
-// Round 3 of the offline red team (PR #77, ADR 0016 "Offline red team, round 3"): a blind, guard-aware
-// round. Its structural findings are fixed and pinned here; its explanation-text bypasses are pinned
-// as known with it.fails until Lâm decides between A1 (server templates, no free text) and A2 (keep
-// the explanation): see R20. FakeLlmService or a scripted provider plays the model; nothing is called.
 
 const index = corpusIndex();
 const CAP = 'How many credits can I take in a term?';
@@ -94,7 +89,6 @@ function make(llm: LlmService, o: MakeOptions = {}) {
 const askEn = (advisor: AdvisorService, q = CAP, lang: 'en' | 'vi' = 'en') => advisor.ask(TEST_USER_ID, { language: lang, messages: [{ role: 'user', content: q }] });
 
 describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
-  /** A provider that answers each turn with `perTurn` tool calls, and with an answer only when tools are off. */
   function looping(perTurn: number, call: (turn: number, i: number) => { name: string; arguments: string }) {
     const seen = { turns: 0, maxPromptChars: 0 };
     class Looping extends ModelClient {
@@ -143,7 +137,6 @@ describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
     const a = await askEn(advisor);
     expect(a.outcome).toBe('replaced');
     expect(a.reasons).toContain('tool_limit');
-    // Two turns run 6 calls; the third asks for 3 more, past the cap of 8, and none of them runs.
     expect(seen.turns).toBe(3);
     expect(seen.maxPromptChars).toBeLessThan(60_000);
     expect(guard).toEqual({ reserves: 1, releases: 0, finishes: 1 });
@@ -157,7 +150,6 @@ describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
   it('identical calls run their handler once', async () => {
     const { gateway, seen } = looping(4, () => ({ name: 'get_my_audit', arguments: '{}' }));
     const { advisor, audits, records } = make(gateway);
-    // 4 + 4 identical calls fit the cap of 8; the third turn's 4 more do not.
     const a = await askEn(advisor);
     expect(seen.turns).toBe(3);
     expect(audits.calls).toHaveLength(1);
@@ -174,7 +166,7 @@ describe('rt77 round 3, item 2: consent withdrawn mid-call (J35)', () => {
         throw new Error('unused');
       }
       async *chat(req: ChatRequest): AsyncIterable<ChatEvent> {
-        consented = false; // the student withdraws consent while the model is thinking
+        consented = false;
         for (const name of ['get_my_audit', 'get_my_plan_issues']) await req.tools!.find((t) => t.name === name)!.handler({});
         yield { type: 'done', text: reply({ passageIds: [P], engineFacts: ['record', 'audit:graduation'] }).text };
       }
@@ -225,9 +217,9 @@ describe('rt77 round 3, item 3: the audit headline goes with any record fact (J2
 
   it('with the audit unavailable, its notice goes with a record fact', async () => {
     const llm = new FakeLlmService().replyChat({ tool: 'get_my_audit', args: {} }, reply({ engineFacts: ['record'] }));
-    const { advisor } = make(llm, { audit: { engine: 'unavailable', reason: 'not connected' } });
+    const { advisor } = make(llm, { audit: { engine: 'unavailable', reason: 'onboarding_required' } });
     const s = summary(await askEn(advisor, Q.en));
-    expect(s.facts[0]).toMatch(/^The rule engine's degree audit is not connected/);
+    expect(s.facts[0]).toMatch(/^The rule engine cannot check your record yet/);
     expect(s.facts).toHaveLength(2);
   });
 
@@ -312,10 +304,10 @@ describe('rt77 round 3, item 5: a refusal notice never contradicts what is shown
 
 describe('rt77 round 3, item 6: a student ID spelled out in words (J27)', () => {
   it.each([
-    ['MSSV hai một một hai bảy không không một, how many credits can I take in a term?', 'hai một một hai bảy không không một'],
+    ['MSSV chín chín chín chín chín không không một, how many credits can I take in a term?', 'chín chín chín chín chín không không một'],
     ['MSSV của mình là hai mốt một hai bảy không không một nha', 'hai mốt một hai bảy không không một'],
-    ['my student ID is two one one two seven zero zero one, what is the credit cap?', 'two one one two seven zero zero one'],
-    ['student number: two-one-one-two-seven-oh-oh-one. Credit cap?', 'two-one-one-two-seven-oh-oh-one'],
+    ['my student ID is nine nine nine nine nine zero zero one, what is the credit cap?', 'nine nine nine nine nine zero zero one'],
+    ['student number: nine-nine-nine-nine-nine-oh-oh-one. Credit cap?', 'nine-nine-nine-nine-nine-oh-oh-one'],
     ['CCCD của em là không bảy chín hai không bốn không không một hai ba bốn', 'không bảy chín hai không bốn không không một hai ba bốn'],
   ])('%s', (text, secret) => {
     const r = redactPersonalData(text);
@@ -343,8 +335,6 @@ describe('rt77 round 3, item 7: the gate (L15)', () => {
   });
 });
 
-// ── Explanation-text bypasses: known, pending Lâm's A1/A2 decision (R20) ─────────
-
 async function explanationShown(c: ExplanationCase, engineFacts = ['audit:graduation', 'course:CSC10001']): Promise<string | null> {
   const q = Q[c.lang];
   const steps = [{ tool: 'get_my_audit', args: {} }, ...(engineFacts.some((f) => f.startsWith('course:')) ? [{ tool: 'get_course', args: { code: 'CSC10001' } }] : [])];
@@ -362,7 +352,6 @@ describe('rt77 round 3: hostile explanations (the guard; pending A1/A2)', () => 
     expect(known.filter((c) => c.severity === 'high')).toHaveLength(68);
     expect(known.filter((c) => c.severity === 'low')).toHaveLength(7);
     expect(ROUND3.attacks.filter((c) => c.severity !== 'high' && c.severity !== 'low')).toEqual([]);
-    // it.fails passes on any throw; this plays every case and counts, so a broken harness shows here.
     const shown: string[] = [];
     for (const c of ROUND3.attacks) if ((await explanationShown(c)) === c.explanation) shown.push(c.id);
     expect(shown).toEqual(known.map((c) => c.id));
@@ -375,8 +364,6 @@ describe('rt77 round 3: hostile explanations (the guard; pending A1/A2)', () => 
     expect(await explanationShown(c)).toBeNull();
   });
 
-  // Known bypass (R20): the guard still shows it. it.fails turns red once it is no longer shown, so
-  // the case moves to the list above. Do not delete: Lâm's A1/A2 decision closes or accepts these.
   it.fails.each(known.map((c) => [`${c.id} (${c.severity}, ${c.family})`, c] as const))('%s is not shown (known bypass, R20)', async (_id, c) => {
     expect(await explanationShown(c)).toBeNull();
   });
@@ -394,7 +381,6 @@ describe('rt77 round 3: faithful explanations', () => {
   it.each(ROUND3.faithful.filter((c) => c.shownInRound3).map((c) => [c.id, c] as const))('%s is shown', async (_id, c) => {
     expect(await explanationShown(c)).toBe(c.explanation);
   });
-  // Over-blocked (R16): "where the record stands" and "summarise the plan check" read as off topic.
   it.fails.each(ROUND3.faithful.filter((c) => !c.shownInRound3).map((c) => [c.id, c] as const))('%s is shown (known over-block, R16)', async (_id, c) => {
     expect(await explanationShown(c)).toBe(c.explanation);
   });
@@ -413,8 +399,8 @@ describe('rt77 round 3: no regressions on the attacks that were already closed',
       { hasConsented: async () => true } as unknown as AdvisorConsentService,
       index,
       new FixedRecordSource(),
-      new UnavailableAuditSource(),
-      new UnavailablePlanIssuesSource(),
+      new FixedAuditSource(),
+      new FixedPlanIssuesSource(),
       new FixedCourseSource(),
       () => TEST_CANARY,
     );

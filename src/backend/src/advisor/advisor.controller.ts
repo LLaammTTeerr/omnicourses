@@ -9,8 +9,6 @@ import { AdvisorConsentService } from './advisor-consent.service.js';
 import { AdvisorAnswerDto, AdvisorConsentDto, AskDto, checkConversation } from './advisor.dto.js';
 import { AdvisorService } from './advisor.service.js';
 
-// F8 advisor chat (UC-08, ADR 0016). Only the signed-in student's own consent and record: no route
-// takes a user id. The conversation is not stored: the browser sends it with each question.
 @ApiTags('advisor')
 @Authenticated()
 @Controller('advisor')
@@ -32,7 +30,6 @@ export class AdvisorController {
   @ApiServiceUnavailableResponse({ type: AiUnavailableDto, description: 'No provider, provider down, or the daily AI limit is reached' })
   async ask(@CurrentUser() user: User, @Body() dto: AskDto, @Res({ passthrough: true }) res: Response): Promise<AdvisorAnswerDto> {
     checkConversation(dto);
-    // A closed tab stops the model call; the call still counts toward the cap (ADR 0003).
     const aborted = new AbortController();
     res.on('close', () => {
       if (!res.writableEnded) aborted.abort();

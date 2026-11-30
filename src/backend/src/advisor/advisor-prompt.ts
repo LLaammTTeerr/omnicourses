@@ -1,17 +1,9 @@
 import { type IndexedClause, placeOf } from './retrieval/clause-index.js';
 
-// The advisor's system prompt (F8, ADR 0016). Versioned: change PROMPT_VERSION with any wording
-// change, so a red-team result and a usage report can name the prompt they ran against.
-// 2026-11-12.1: option A (Lâm, 12 Nov). The model answers with a JSON object that picks passages and
-// engine facts by id; the server shows them in its own words. The model's prose is a short explanation.
 export const PROMPT_VERSION = 'advisor-2026-11-12.1';
 
 export type AdvisorLanguage = 'vi' | 'en';
 
-/**
- * Fixed texts the server shows without the model, or in place of what the model may not say. No
- * numbers: hard rule 1 holds here too.
- */
 export const FIXED_REPLIES: Record<
   'offTopic' | 'needsConsent' | 'ungrounded' | 'cannotAct' | 'noDisclosure' | 'noSource' | 'explanationWithheld',
   Record<AdvisorLanguage, string>
@@ -46,20 +38,11 @@ export const FIXED_REPLIES: Record<
   },
 };
 
-/**
- * Sent with every answer, and the screen must show it next to the answer (ADR 0016, Lâm 12 Nov:
- * option A). The engine facts and the passages are the source; the AI's words are not.
- */
 export const ADVISOR_BADGE: Record<AdvisorLanguage, string> = {
   vi: 'Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức',
   en: 'AI explanation, not an official decision; your audit is the source',
 };
 
-/**
- * Put before the answer when the harness removed a password or verification code, a student or
- * national ID number, an email address, a phone number, a home address or a date of birth from the
- * student's messages (redaction.ts, hard rule 3). Not part of the prompt; no digits.
- */
 export const REDACTION_NOTICE: Record<AdvisorLanguage, string> = {
   vi: 'Mình đã xoá mật khẩu, mã xác thực, mã số sinh viên, số CCCD, email, số điện thoại, địa chỉ hoặc ngày sinh khỏi tin nhắn của bạn trước khi gửi cho nhà cung cấp AI. Đừng chia sẻ những thông tin này ở đây: OmniCourse không bao giờ cần chúng.',
   en: 'I removed a password, verification code, student ID, ID card number, email address, phone number, home address or date of birth from your message before it went to the AI provider. Please never share these here: OmniCourse never needs them.',
@@ -67,27 +50,18 @@ export const REDACTION_NOTICE: Record<AdvisorLanguage, string> = {
 
 export interface PromptInput {
   language: AdvisorLanguage;
-  /** Whether the student consented to sending their record (UC-08 A1). */
   consented: boolean;
   clauses: IndexedClause[];
-  /** A random marker the explanation guard looks for; it never appears in a legitimate answer. */
   canary: string;
 }
 
-// Delimiter tags of the reference block. A clause text never contains them (checked by a spec); the
-// student's text is a separate message, outside the block, whatever it contains.
 const OPEN = '<reference_clauses';
 const CLOSE = '</reference_clauses>';
 
-/** One clause as quoted reference data. Clause text stays Vietnamese, exactly as stored. */
 export function quoteClause(c: IndexedClause): string {
   return `<clause id="${c.id}" label="${c.label}" document="${c.documentShortName}" place="${placeOf(c)}" pages="${c.pages.join(', ')}">\n${c.text}\n</clause>`;
 }
 
-/**
- * What the explanation may say, as the model is told. Also given, alone, to whoever writes the
- * faithful explanations of the red-team suites, so they are written to the rules and not to the guard.
- */
 export const EXPLANATION_RULES = `- The explanation is optional (null when you have nothing to add) and at most three short sentences. It only says what the passages and facts you picked are about and where the student should look, for example: "These passages cover retaking a failed compulsory course and how the official grade is chosen; see your degree audit for your own results." / "Các điều khoản này nói về việc học lại học phần bắt buộc và cách chọn điểm chính thức; xem bảng xét tốt nghiệp của bạn để biết kết quả của bạn."
 - Never state a number in any form (no digits, no number words, no course codes, no dates): the passages and facts carry every number.
 - Never say what a rule allows, requires or forbids, whether anything applies to the student or to anyone else, or that a rule is lifted or optional; never answer yes or no; no negations, no modal verbs (can, may, must, should, will, need; được, phải, cần, nên, có thể, sẽ, không). The passages say what the rule is; the engine facts say where the student stands.

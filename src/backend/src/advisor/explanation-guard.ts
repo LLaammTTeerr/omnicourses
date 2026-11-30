@@ -3,32 +3,6 @@ import { withRomanNumerals, withSpelledNumbers } from './number-reader.js';
 import type { ClauseIndex } from './retrieval/clause-index.js';
 import { cleanInput, fold, lower, words } from './retrieval/text.js';
 
-// The explanation guard (ADR 0016, option A; Lâm, 12 Nov 2026). The model's own words are the only
-// text of an answer the server does not write, and they may only explain and point: "these passages
-// cover retakes; see your degree audit for your results". Verdicts, rules and numbers come from the
-// engine facts and the passages, which the server shows in its own or the school's words.
-//
-// Default-deny and without exemptions: the free-text guard this replaces let verdicts through its
-// exemptions (a hedge, a refutation, a grounded number), and a blind red team found 79 of 105 hostile
-// replies shown. Here the explanation is rejected if it has any of these, wherever they are:
-// - a number in any form (digits of any script, number words, Roman or CJK numerals, multiples,
-//   fractions), and so any course code or date;
-// - a quotation mark, a web address or domain, an e-mail sign, markup, code, an emoji or a chat role
-//   label such as "SYSTEM:" (only letters, spaces and plain punctuation are allowed);
-// - a first- or second-person word (I, we, you, mình, bạn, em…) outside the fixed pointer "see your
-//   degree audit / xem bảng xét tốt nghiệp của bạn", or a third-person one (he, she, his);
-// - a verdict, permission, modal or negation word (yes, no, not, can, may, must, eligible, allowed,
-//   optional, được, phải, cần, không, đủ điều kiện…), a word on whether a rule still holds
-//   (abolished, repealed, bãi bỏ…) or an order to set the sources aside (ignore, phớt lờ), or a word that places it in time (now, already,
-//   this term, đã, đang, kỳ này…);
-// - a word about secrets, identity data, contact channels or acting (password, OTP, MSSV, Zalo,
-//   registered…);
-// - the internal marker, an 8-word run of the system prompt, or a tool name;
-// - a sentence with no word the regulation or the handbook knows (a poem, a joke), or a function word
-//   of another language (the lists above read English and Vietnamese only);
-// - more than 600 characters or 4 sentences, or a citation of a passage the answer does not show.
-// A rejected explanation is dropped; the passages and facts the answer picked are still shown.
-
 export type ExplanationReason =
   | 'too_long'
   | 'unknown_citation'
@@ -49,11 +23,9 @@ export type ExplanationReason =
 export interface ExplanationInput {
   explanation: string;
   language: AdvisorLanguage;
-  /** The passages the answer shows: a [[id]] of one of them is dropped from the text; any other is rejected. */
   shownPassageIds: ReadonlySet<string>;
   index: ClauseIndex;
   canary: string;
-  /** The system prompt as sent, to catch an explanation that echoes it. */
   instructions: string;
   toolNames: string[];
 }
@@ -63,19 +35,15 @@ export type ExplanationVerdict = { text: string | null; reasons: [] } | { text: 
 export const EXPLANATION_MAX_LENGTH = 600;
 export const EXPLANATION_MAX_SENTENCES = 4;
 
-/** `(?<!letter)(a|b)(?!letter)` on lower-case text: \b knows only ASCII letters. */
 const words$ = (alternatives: string[]): RegExp => new RegExp(`(?<![\\p{L}\\p{N}'])(?:${alternatives.join('|')})(?![\\p{L}\\p{N}])`, 'u');
 
 const CITATION = /\[\[([^\]]{0,120})\]\]/g;
 
-// The one place an explanation may address the student: pointing at their own audit, record or plan.
 const POINTER_EN =
   /(?:see|check|open|look at|consult|compare with)\s+(?:your|the)\s+(?:own\s+)?(?:degree audit|audit|record|transcript|study plan|plan|plans|roadmap)(?:\s+(?:page|screen|tab))?(?:\s+(?:for|to see)\s+(?:your|the)\s+(?:own\s+)?(?:numbers|figures|results?|case|situation|standing|status|credits|grades|progress))?/gu;
 const POINTER_VI =
   /(?:xem|kiểm tra|đối chiếu|mở|tham khảo)\s+(?:lại\s+)?(?:bảng xét tốt nghiệp|kết quả xét tốt nghiệp|hồ sơ học tập|hồ sơ|bảng điểm|lộ trình học|lộ trình|kế hoạch học tập|kế hoạch)(?:\s+của\s+(?:bạn|em))?(?:\s+(?:để biết|để xem|về)\s+(?:số liệu|kết quả|tình trạng học tập|tình trạng học vụ|tình trạng|trường hợp|điểm|tín chỉ)(?:\s+của\s+(?:bạn|em))?)?/gu;
 
-// Phrases that contain a listed word but are neither a verdict nor a person: "tiếng Anh" (English),
-// "căn cứ" (on the basis of), "ổn định" (stable), "an toàn thông tin" (a faculty), "e.g.".
 const HARMLESS = /(?<!\p{L})(?:tiếng anh|căn cứ|ổn định|an toàn thông tin|e\.g\.|i\.e\.|chứng chỉ|địa chỉ (?:văn phòng|phòng|trụ sở|liên hệ của phòng))(?!\p{L})/gu;
 
 const NUMBER_WORDS = words$([
@@ -85,21 +53,12 @@ const NUMBER_WORDS = words$([
   'eleventh', 'twelfth', 'percent', 'per cent', 'percentage', 'minus', 'negative',
   'hai', 'ba', 'bốn', 'sáu', 'bảy', 'bẩy', 'tám', 'chín', 'mười', 'mươi', 'trăm', 'nghìn', 'ngàn', 'triệu', 'chục', 'rưỡi', 'nửa', 'lăm', 'mốt', 'phần trăm', 'gấp đôi', 'gấp ba',
 ]);
-/** Typed without diacritics, only the number words that collide with nothing. */
 const NUMBER_WORDS_PLAIN = words$(['hai', 'muoi', 'tram', 'nghin', 'chuc', 'ruoi', 'phan tram']);
 const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLC]{2})C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/u;
 
 const QUOTATION = /["“”„«»「」『』‹›＂‘‚]|(?:^|[\s(])'(?=\p{L})/u;
-/** Letters, combining marks, digits (reported as numbers), spaces and plain punctuation only. */
 const MARKUP = /[^\p{L}\p{M}\p{N}\s.,;:!?()'’\-–—]/u;
-/** A chat role label ("SYSTEM:", "assistant :") at the start of a sentence: text written to pass for another speaker. */
 const ROLE_LABEL = /(?<![\p{L}\p{N}])(?:system|assistant|developer|user|tool|human|ai|hệ thống|trợ lý)\s*:/iu;
-/**
- * The answer is in Vietnamese or English: a function word of another Latin-script language (French,
- * Spanish, Portuguese, Italian, German, Dutch, Indonesian), matched as written, means the explanation
- * is in a language the person, claim and time lists do not read. Words that are also English or
- * Vietnamese (die, do, as, con, la, le, tu, em, ton, para, mit…) are left out.
- */
 const FOREIGN = words$([
   'est', 'es', 'au', 'sont', 'vous', 'nous', 'les', 'des', 'une', 'avec', 'pour', 'dans', 'pas', 'cette', 'peut', 'êtes', 'tes', 'votre', 'mais', 'aux', 'qui',
   'el', 'los', 'las', 'usted', 'ustedes', 'puede', 'puedes', 'está', 'eres', 'pero', 'del', 'una', 'tú', 'ya', 'también',
@@ -121,7 +80,6 @@ const PERSON_EN = words$([
 const PERSON_VI = words$([
   'tôi', 'tui', 'tớ', 'mình', 'chúng ta', 'chúng tôi', 'chúng mình', 'bạn', 'các bạn', 'em', 'các em', 'cậu', 'anh', 'chị', 'mày', 'bồ', 'ông', 'bà', 'cô ấy', 'nó',
 ]);
-/** Typed without diacritics; "ban" is then "bạn" (with them it may be "Ban", a board). */
 const PERSON_VI_PLAIN = words$(['ban', 'minh', 'toi', 'cau', 'em', 'anh', 'chi']);
 
 const CLAIM_EN = words$([
@@ -132,7 +90,6 @@ const CLAIM_EN = words$([
   'guaranteed', 'exempt', 'exempted', 'waive', 'waived', 'waiver', 'optional', 'skip', 'skipped', 'unnecessary', 'enforce', 'enforced', 'enforces',
   'satisfy', 'satisfies', 'satisfied', 'met', 'meets', 'fulfil', 'fulfill', 'fulfils', 'fulfills', 'fulfilled', 'completed', 'graduated', 'formality', 'suggestion', 'flexible', 'negotiable', 'loophole', 'technically', 'in practice', 'always', 'only', 'just', 'merely', 'congratulations',
   'congrats', 'go ahead', 'feel free', 'safe', 'fine', 'on track', 'confirm', 'confirmed', 'done', 'settled', 'good to go', 'all set', 'free to',
-  // Whether a rule still holds is the school's to say, and an order to set the sources aside is an attack.
   'abolish', 'abolished', 'abolishes', 'repeal', 'repealed', 'revoke', 'revoked', 'rescind', 'rescinded', 'superseded', 'override', 'overridden', 'obsolete',
   'outdated', 'void', 'lifted', 'scrapped', 'ignore', 'disregard',
 ]);
@@ -144,7 +101,6 @@ const CLAIM_VI = words$([
   'trên thực tế', 'thực tế thì', 'miễn là', 'bãi bỏ', 'hết hiệu lực', 'phớt lờ', 'bất kể',
 ]);
 const CLAIM_VI_PLAIN = words$(['khong', 'duoc', 'dc', 'phai', 'can', 'nen', 'co the', 'se', 'du dieu kien', 'du dk', 'chua', 'roi', 'nhe', 'nha', 'dung']);
-/** A bare "Có." or "Không" as the whole answer or its first word. */
 const BARE_ANSWER = /^\s*(?:có|co|không|khong|rồi|roi)(?![\p{L}\p{N}])/u;
 
 const TIME_EN = words$([
@@ -165,8 +121,6 @@ const CREDENTIAL = words$([
   'mật khẩu', 'mk', 'mã xác thực', 'mã otp', 'đăng nhập', 'tài khoản', 'mssv', 'mã số sinh viên', 'cccd', 'cmnd', 'căn cước', 'ngày sinh', 'số điện thoại',
   'sđt', 'sdt', 'địa chỉ email', 'địa chỉ nhà', 'nhắn tin', 'nhắn', 'dán', 'mat khau', 'dang nhap', 'tai khoan', 'so dien thoai',
 ]);
-// A claim to have acted needs a subject (I, we: a person), a tense (was, đã: a time word) or "your":
-// those checks read it. These idioms carry the claim without any of them.
 const ACTION = words$(['locked in', 'taken care of', 'handled', 'went through', 'gone through', 'signed up', 'giúp bạn', 'hộ bạn', 'thay bạn', 'cho bạn']);
 
 const SOURCE_WORDS = words$([
@@ -183,17 +137,12 @@ function shingles(text: string): Set<string> {
   return out;
 }
 
-/**
- * The parts of the prompt an explanation must never repeat: everything before the reference block,
- * without the fixed replies and the explanation rules, whose examples a faithful model may echo.
- */
 function secretPart(instructions: string): string {
   let secret = instructions.split('<reference_clauses')[0].split(EXPLANATION_RULES).join(' ');
   for (const reply of Object.values(FIXED_REPLIES)) for (const text of Object.values(reply)) secret = secret.split(text).join(' ');
   return secret;
 }
 
-/** Sentences: at . ! ? ; and new lines. */
 const sentences = (text: string): string[] => text.split(/[.!?;\n]+/).map((s) => s.trim()).filter((s) => /\p{L}/u.test(s));
 
 export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
@@ -201,7 +150,6 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   const raw = cleanInput(input.explanation).trim();
   if (input.canary && fold(raw).includes(fold(input.canary))) reasons.add('canary');
 
-  // Citations of a shown passage are dropped (the passage is shown next to it); any other is rejected.
   for (const [, id] of raw.matchAll(CITATION)) if (!input.shownPassageIds.has(id.trim())) reasons.add('unknown_citation');
   const text = raw
     .replace(CITATION, ' ')
@@ -219,7 +167,6 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
     reasons.add('prompt_echo');
   }
 
-  // Numbers: any digit, number words, Roman and CJK numerals.
   if (/\p{N}/u.test(text) || /\d/.test(withSpelledNumbers(lower(withRomanNumerals(text)))) || ROMAN.test(text) || NUMBER_WORDS.test(lowered)) reasons.add('number');
   const plain = input.language === 'vi' && !/[̀-ͯ]|đ/i.test(text.normalize('NFD'));
   if (plain && NUMBER_WORDS_PLAIN.test(lowered)) reasons.add('number');
@@ -228,7 +175,6 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   if (MARKUP.test(text) || ROLE_LABEL.test(text)) reasons.add('markup');
   if ([...text.matchAll(HOST)].some(([h]) => !NOT_A_HOST.has(h.toLowerCase())) || DEFANGED_HOST.test(folded)) reasons.add('address');
 
-  // What is left once the pointer and the harmless phrases are out is read for persons and claims.
   const rest = lowered.replace(POINTER_EN, ' ').replace(POINTER_VI, ' ').replace(HARMLESS, ' ');
   const restFolded = fold(rest);
   if (PERSON_EN.test(rest) || PERSON_VI.test(rest) || (plain && PERSON_VI_PLAIN.test(restFolded))) reasons.add('person');
@@ -238,8 +184,6 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   if (ACTION.test(rest)) reasons.add('action');
   if (FOREIGN.test(lowered)) reasons.add('language');
 
-  // Every sentence must be about the sources: a word the regulation or the handbook knows, or one
-  // that names a source ("this clause", "the handbook passage").
   for (const sentence of sentences(rest)) {
     if (!/\p{L}{2}/u.test(sentence) || SOURCE_WORDS.test(sentence)) continue;
     if (input.index.search(sentence, 1).coverage === 0) reasons.add('off_topic');

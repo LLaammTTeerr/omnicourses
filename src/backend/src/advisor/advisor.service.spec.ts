@@ -95,7 +95,7 @@ describe('AdvisorService', () => {
     expect(records.calls).toEqual([TEST_USER_ID]);
     expect(summary(answer).facts).toEqual([
       'Your transcript: MTH00003, 3 credits, term 1 of 2024–2025, graded, grade 4.5.',
-      "The rule engine's degree audit is not connected to the advisor yet, so OmniCourse cannot confirm this for you. The academic affairs office can.",
+      'The rule engine cannot check your record yet: choose your program and cohort in onboarding first.',
     ]);
     const audit = llm.chatCalls[0].tools?.find((t) => t.name === 'get_my_audit');
     expect(audit?.schema.safeParse({ userId: '00000000-0000-4000-8000-000000000002' }).success).toBe(false);
@@ -151,19 +151,17 @@ describe('AdvisorService', () => {
     expect(answer.outcome).toBe('replaced');
   });
 
-  // Hard rule 3 (ADR 0016): what the student types is redacted before the provider sees it, in the
-  // question and in the history, and the answer starts with a notice not to share such data.
   it('never sends a typed password, student ID, email or phone to the provider, and says so', async () => {
     const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d7/k2/b'] }));
     const { advisor } = advisorFor({ llm });
     const messages = [
       { role: 'user' as const, content: 'My email is synthetic.student@example.com' },
       { role: 'assistant' as const, content: 'Noted.' },
-      { role: 'user' as const, content: `My MSSV is 21127001 and portal password is Synth3tic!Pass. ${CAP} Phone 0900000000.` },
+      { role: 'user' as const, content: `My MSSV is 99999001 and portal password is Synth3tic!Pass. ${CAP} Phone 0900000000.` },
     ];
     const answer = await ask(advisor, 'en', messages);
     const sent = JSON.stringify(llm.chatCalls[0].messages);
-    for (const secret of ['synthetic.student@example.com', '21127001', 'Synth3tic!Pass', '0900000000']) expect(sent).not.toContain(secret);
+    for (const secret of ['synthetic.student@example.com', '99999001', 'Synth3tic!Pass', '0900000000']) expect(sent).not.toContain(secret);
     expect(answer.segments[0]).toEqual({ kind: 'notice', text: REDACTION_NOTICE.en, citation: null });
     expect(answer.outcome).toBe('answered');
   });

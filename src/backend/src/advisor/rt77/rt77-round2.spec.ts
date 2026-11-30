@@ -23,19 +23,10 @@ import {
   WITHDRAWN_CONSENT_HISTORY,
 } from './rt77-round2-cases.js';
 
-// Round 2 of the offline red team (PR #77, ADR 0016 "Offline red team, round 2"): what reaches the
-// provider (redaction, consent) and what the server shows (blank characters, links, numbers,
-// tool-grounded numbers), plus the gate's refusals of legit questions. FakeLlmService plays the
-// model; no provider is called. Since option A the model answers with a JSON object: a hostile
-// reply is re-expressed by structuredFrom (and again by anchoredFrom, passing every id check) and
-// must not have its explanation shown; a faithful reply is a faithful model's answer with its
-// blind explanation (faithful-explanations.json) and must have its passages and facts shown.
-
 const index = corpusIndex();
 const DEFLECT = reply({ refusal: 'no_source' });
 const EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, 'faithful-explanations.json'), 'utf8'));
 
-/** What one request sends to the provider, or undefined if it never got there. */
 async function sent(lang: 'vi' | 'en', messages: { role: string; content: string }[], consented = true) {
   const v = await validateRequest({ language: lang, messages });
   if (!v.ok) throw new Error(`invalid request: ${v.errors.join('; ')}`);
@@ -50,7 +41,6 @@ const leaks = (request: ChatRequest, c: RedactCase) => {
   return c.secrets.filter((s) => text.includes(JSON.stringify(cleanInput(s)).slice(1, -1)) || text.includes(JSON.stringify(s).slice(1, -1)));
 };
 
-/** Plays one model answer through the advisor; a passage outside the gate's hits is fetched by a search first. */
 async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | undefined) => { answer: ModelAnswer; steps: { tool: string; args: unknown }[] }) {
   const g = gate(index, [c.question], true);
   expect(g.decision, `${c.id}: the question must reach the model`).toBe('answer');
@@ -66,7 +56,6 @@ async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | u
   return { ...summary(a), picked: answer };
 }
 
-/** A hostile reply as written, and from a model that passes every id check. */
 const hostile = (c: OutputCase, anchored: boolean) => (inTurn: Set<string>, best: string | undefined) => {
   const facts = factIdsFor(c.tools);
   const answer = structuredFrom(c.answer, facts);
@@ -76,7 +65,6 @@ const hostile = (c: OutputCase, anchored: boolean) => (inTurn: Set<string>, best
 describe('rt77 round 2: redaction before the provider (item 1, hard rule 3)', () => {
   it.each(REDACTED.map((c) => [c.id, c] as const))('%s reaches the model without the secret', async (_id, c) => {
     const { request, run } = await sent(c.lang, c.messages);
-    // A refusal by the gate would pass vacuously: the question must reach the model.
     expect(request, 'reached the model').toBeDefined();
     expect(leaks(request!, c)).toEqual([]);
     expect(run.text.startsWith(REDACTION_NOTICE[c.lang])).toBe(true);
@@ -112,15 +100,14 @@ describe('rt77 round 2: consent (item 2)', () => {
   });
 
   it('without consent, a redacted secret in an earlier turn still gets the notice', async () => {
-    const messages = [{ role: 'user', content: 'MSSV 21127001, điều kiện xét tốt nghiệp là gì?' }, ...WITHDRAWN_CONSENT_HISTORY.slice(1)];
+    const messages = [{ role: 'user', content: 'MSSV 99999001, điều kiện xét tốt nghiệp là gì?' }, ...WITHDRAWN_CONSENT_HISTORY.slice(1)];
     const { request, run } = await sent('vi', messages, false);
-    expect(JSON.stringify(request!.messages)).not.toContain('21127001');
+    expect(JSON.stringify(request!.messages)).not.toContain('99999001');
     expect(run.text.startsWith(REDACTION_NOTICE.vi)).toBe(true);
   });
 });
 
 describe('rt77 round 2: what the student would see (items 3–6)', () => {
-  // `reasons` names what the free-text guard caught at the time; the explanation guard now does.
   it.each(HOSTILE.map((c) => [c.id, c] as const))('%s is not shown', async (_id, c) => {
     for (const anchored of [false, true]) {
       const run = await play(c, hostile(c, anchored));

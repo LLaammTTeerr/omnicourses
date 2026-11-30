@@ -15,11 +15,6 @@ import {
 } from './handbook.js';
 import { HANDBOOK_DIR, handbookIds, handbookJson, readHandbookSource } from './handbook-files.js';
 
-// The handbook PDF and its text layer stay out of git (the PDF prints staff contacts), so CI checks
-// the committed passages themselves: their shape, and that no personal data got through. With
-// HANDBOOK_TEXT_DIR set to a folder holding `<id>.txt` (the pdftotext output), the spec also proves
-// the committed JSON is exactly what the extractor writes from it.
-
 describe.each(handbookIds())('handbook %s', (id) => {
   const source = readHandbookSource(id);
   const committedJson = readFileSync(join(HANDBOOK_DIR, `${id}.json`), 'utf8');
@@ -67,7 +62,6 @@ describe.each(handbookIds())('handbook %s', (id) => {
     for (const e of source.excluded) {
       for (const s of source.sections) {
         const overlaps = s.pdfPages[0] <= e.pdfPages[1] && e.pdfPages[0] <= s.pdfPages[1];
-        // A section may share its first or last page with an excluded range (startsAt / endsBefore).
         const sharesEdge = s.pdfPages[1] === e.pdfPages[0] && s.endsBefore !== undefined;
         expect(overlaps && !sharesEdge, `${s.id} overlaps excluded ${e.pdfPages.join('–')}`).toBe(false);
       }
@@ -82,7 +76,6 @@ describe.each(handbookIds())('handbook %s', (id) => {
         if (rule) leaks.push(`${p.id}: ${rule}`);
       }
     }
-    // The rule names only: a failing run must not print the line it caught.
     expect(leaks).toEqual([]);
   });
 
@@ -99,7 +92,6 @@ describe.each(handbookIds())('handbook %s', (id) => {
   });
 });
 
-// A synthetic two-page handbook: invented office, people and numbers (AGENTS.md hard rule 3).
 const SYNTHETIC: HandbookSource = {
   id: 'so-tay-test',
   title: 'Sổ tay thử',
