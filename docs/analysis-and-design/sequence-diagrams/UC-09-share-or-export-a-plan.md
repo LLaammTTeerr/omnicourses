@@ -129,7 +129,7 @@ sequenceDiagram
     end
 ```
 
-- **Transcript privacy guarantee:** when `showTranscriptChecks` is `false`, `RulesService.issuesFor(plan, null)` does not query `transcript_rows`, `SharedPlanDto.coverage` is omitted, and `issueCodesNotShown` lists `prerequisite_not_met`, `already_passed`, `already_in_progress` and `requirement_not_covered` so the screen states plainly that those checks are hidden.
+- **Transcript privacy guarantee:** when `showTranscriptChecks` is `false`, `RulesService.issuesFor(plan, null)` does not query `transcript_rows`, `SharedPlanDto.coverage` is omitted, and `issueCodesNotShown` lists `prerequisite_not_met`, `already_passed`, `already_in_progress`, `requirement_not_covered` and `past_term_no_attempt` (the fifth added 29 November 2026, decision R1, issues #240 and #308) so the screen states plainly that those checks are hidden.
 
 ## Plan deletion and account deletion stopping shared links (UC-09 A6, A7)
 

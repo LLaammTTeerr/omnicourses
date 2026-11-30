@@ -193,6 +193,7 @@ export const CITATIONS = {
   termLoad: `${REGULATION} Điều 7.1.b`,
   creditCaps: `${REGULATION} Điều 7.2`,
   capPetition: `${REGULATION} Điều 7.2.b`,
+  passingGrade: `${REGULATION} Điều 11.4`,
   gradeImprovement: `${REGULATION} Điều 14.2`,
   curriculum: `${REGULATION} Điều 15.1`,
   noProsecution: `${REGULATION} Điều 17.3.a`,
@@ -234,6 +235,7 @@ export const PLAN_ISSUE_CODES = [
   'not_in_curriculum',
   'credits_not_recorded',
   'requirement_not_covered',
+  'past_term_no_attempt',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 

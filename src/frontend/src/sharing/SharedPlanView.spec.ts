@@ -89,7 +89,7 @@ function sharedFixture(overrides: Partial<SharedPlan> = {}): SharedPlan {
         message: 'CS161: prerequisites not recorded yet.',
       },
     ],
-    issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'],
+    issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'],
     ...overrides,
   };
 }
@@ -149,6 +149,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     const notice = w.get('[data-test="withheld-checks-notice"]');
     expect(notice.text()).toContain('Thiếu môn tiên quyết');
     expect(notice.text()).toContain('Nhóm còn thiếu');
+    expect(notice.text()).toContain('Học kỳ đã qua, chưa có kết quả');
     expect(w.find('[data-test="shared-coverage"]').exists()).toBe(false);
 
     const term = w.get('[data-test="term-2026-1"]');

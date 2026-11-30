@@ -792,7 +792,7 @@ classDiagram
     PlanIssue ..> PlanIssueKind
 ```
 
-`PlanIssueCode` (`PLAN_ISSUE_CODES`) has fourteen values: `prerequisite_not_met`, `prerequisites_not_recorded`, `not_offered`, `offering_terms_not_recorded`, `load_below_minimum`, `load_above_maximum`, `caps_not_checked`, `load_not_checked`, `placed_twice`, `already_passed`, `already_in_progress`, `not_in_curriculum`, `credits_not_recorded`, `requirement_not_covered`. A `violation` breaks an academic rule, a `flag` is worth the student's attention, and `unknown` means the data to check the rule is not recorded: it is never reported as a pass or a fail. No issue blocks a save.
+`PlanIssueCode` (`PLAN_ISSUE_CODES`) has fifteen values: `prerequisite_not_met`, `prerequisites_not_recorded`, `not_offered`, `offering_terms_not_recorded`, `load_below_minimum`, `load_above_maximum`, `caps_not_checked`, `load_not_checked`, `placed_twice`, `already_passed`, `already_in_progress`, `not_in_curriculum`, `credits_not_recorded`, `requirement_not_covered`, `past_term_no_attempt` (added 29 November 2026, decision R1, issues #240 and #308). A `violation` breaks an academic rule, a `flag` is worth the student's attention, and `unknown` means the data to check the rule is not recorded: it is never reported as a pass or a fail. No issue blocks a save.
 
 ### 2.4 Functions
 

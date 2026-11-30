@@ -4,6 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
+import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
 import { offerAlso } from './support/offer.js';
 import { PASSWORD as password, signedInUser } from './support/users.js';
@@ -19,6 +20,8 @@ interface Catalog {
 
 const course = (courseCode: string) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null });
 const slot = (requirementGroupId: string, credits: number) => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
+
+const CLOCK_BEFORE_THE_2030_BOARDS = new Date('2029-06-01T05:00:00Z');
 
 describe('Plans API against PostgreSQL (e2e)', () => {
   let app: INestApplication;
@@ -43,7 +46,7 @@ describe('Plans API against PostgreSQL (e2e)', () => {
   }
 
   beforeAll(async () => {
-    app = await bootApp();
+    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
     db = app.get(DataSource);
     offerAlso(app, program, [2030]);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi) VALUES ($1, 'Chương trình thử') RETURNING id`, [program]);

@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
 import { offerAlso } from './support/offer.js';
 import { signedInUser } from './support/users.js';
@@ -15,6 +16,8 @@ const course = (courseCode: string) => ({ kind: 'course', courseCode, requiremen
 const slot = (requirementGroupId: string, credits: number) => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
 const brief = (issues: { code: string; courseCode: string | null; term: { year: number; number: number } | null }[]) =>
   issues.map((i) => [i.code, i.courseCode, i.term ? `${i.term.year}-${i.term.number}` : null].join(' '));
+
+const CLOCK_BEFORE_THE_2030_BOARDS = new Date('2029-06-01T05:00:00Z');
 
 describe('Plan issues API (e2e)', () => {
   let app: INestApplication;
@@ -32,7 +35,7 @@ describe('Plan issues API (e2e)', () => {
   }
 
   beforeAll(async () => {
-    app = await bootApp();
+    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
     offerAlso(app, program, [2030]);
     db = app.get(DataSource);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi, training_type) VALUES ($1, 'Chương trình thử', 'advanced') RETURNING id`, [program]);

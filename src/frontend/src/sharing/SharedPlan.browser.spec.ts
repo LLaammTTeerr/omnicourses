@@ -43,7 +43,7 @@ const SHARED_PLAN: SharedPlan = {
     },
   ],
   issues: [],
-  issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered'],
+  issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'],
 };
 
 describe('SharedPlanView print media in a real browser', () => {

@@ -340,6 +340,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       not_in_curriculum: 'Ngoài chương trình',
       credits_not_recorded: 'Không còn trong danh mục',
       requirement_not_covered: 'Nhóm còn thiếu',
+      past_term_no_attempt: 'Học kỳ đã qua, chưa có kết quả',
     },
     issuesTitle: 'Kiểm tra kế hoạch',
     issuesLead: 'Do rule engine tính theo quy chế đào tạo, không do AI.',
@@ -379,6 +380,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
         `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
         (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
         (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
+      past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
     },
   },
   en: {
@@ -543,6 +545,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       not_in_curriculum: 'Outside the curriculum',
       credits_not_recorded: 'No longer in the catalog',
       requirement_not_covered: 'Requirement short',
+      past_term_no_attempt: 'Past term, no result',
     },
     issuesTitle: 'Plan check',
     issuesLead: 'Computed by the rule engine from the training regulation, not by AI.',
@@ -582,6 +585,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
         `${ctx.requirementName(i) ?? 'Total credits'} still short` +
         (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
         (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),
+      past_term_no_attempt: (i) => `${code(i)} is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
     },
   },
 };
