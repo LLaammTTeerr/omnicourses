@@ -60,7 +60,7 @@ If the email is unknown or the password is wrong, the system says only that the 
 
 **A6. Signing in cancels a pending deletion** (#14, ADR 0004). At A5 step 2 the account was scheduled for deletion less than 30 days ago (privacy NFR). The system cancels the deletion, signs the student in, and tells them their account has been restored.
 
-**A7. Program not offered yet.** At step 7 the student's program or cohort is not in the list. The system explains that only the listed programs are supported in this release. The student can leave onboarding unfinished. Guides (UC-10) work without a program; the degree audit and the planner wait until onboarding is finished.
+**A7. Program not offered yet.** At step 7 the student's program or cohort is not in the list. The system names the programs that are not in this release and explains that only the listed programs are supported. The student can leave onboarding unfinished (**Later**); no program is saved. Guides (UC-10) and account settings work without a program. Every other signed-in page, the dashboard, the degree audit and the planner among them, opens onboarding instead until it is finished. (Decided on #115, 1 December 2026: the specification follows the build; a choice for a program that is not listed is for B3.)
 
 **A8. Onboarding interrupted.** The student closes the app between steps 6 and 9. The account stays signed in. The answers already saved are kept, and onboarding resumes at the first unanswered step on the next visit.
 
