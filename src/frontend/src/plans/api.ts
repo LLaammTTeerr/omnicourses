@@ -173,7 +173,11 @@ export const duplicatePlan = (id: string, name: string) => requestAsUser<Plan>('
 
 export const deletePlan = (id: string) => requestAsUser<void>('DELETE', path(id));
 
-export const savePlacements = (id: string, terms: PlanTerm[]) => requestAsUser<Plan>('PUT', `${path(id)}/placements`, { body: { terms } satisfies PlanBoardBody });
+export interface SavedPlan extends Plan {
+  check: PlanIssues;
+}
+
+export const savePlacements = (id: string, terms: PlanTerm[]) => requestAsUser<SavedPlan>('PUT', `${path(id)}/placements`, { body: { terms } satisfies PlanBoardBody });
 
 export const fetchPlanIssues = (id: string) => requestAsUser<PlanIssues>('GET', `${path(id)}/issues`);
 

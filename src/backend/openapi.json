@@ -4468,11 +4468,11 @@
         },
         "responses": {
           "200": {
-            "description": "The board replaces every placement of the plan.",
+            "description": "The board replaces every placement of the plan. The answer carries the rule engine's check of the saved board.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlanDto"
+                  "$ref": "#/components/schemas/SavedPlanDto"
                 }
               }
             }
@@ -9906,6 +9906,60 @@
           "creditsTotalMin",
           "officialNotes",
           "courses"
+        ]
+      },
+      "SavedPlanDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Main plan"
+          },
+          "curriculum": {
+            "description": "The curriculum the plan is made against; it stays the same when the student changes program or cohort.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanCurriculumDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last rename or change of placements."
+          },
+          "terms": {
+            "description": "Terms oldest first, placements in order. A body to PUT back as it is.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanTermDto"
+            }
+          },
+          "check": {
+            "description": "The rule engine's check of the board just saved, as GET /plans/{id}/issues reports it, so the planner shows an edit's result without a second request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanIssuesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "curriculum",
+          "createdAt",
+          "updatedAt",
+          "terms",
+          "check"
         ]
       },
       "SessionDto": {

@@ -6,7 +6,7 @@ import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
-import type { PlanIssues, PlanTerm } from './api.js';
+import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { FLIP_MS } from './flip.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
@@ -36,6 +36,11 @@ const REPORT: PlanIssues = report({
 
 let wrapper: VueWrapper | undefined;
 
+const savedPlan = (terms: PlanTerm[], check: PlanIssues, overrides: Partial<Plan> = {}) => ({ ...plan(terms, overrides), check });
+let savedAnswer: (terms: PlanTerm[]) => Response = () => {
+  throw new Error('render() sets the answer to a save');
+};
+
 interface Options {
   routes?: Record<string, unknown>;
   reports?: (PlanIssues | number)[];
@@ -47,6 +52,10 @@ async function render({ routes = {}, reports = [REPORT], previews = () => report
   const previewed: PlanTerm[][] = [];
   let previewRequests = 0;
   let checks = 0;
+  const nextReport = () => reports[Math.min(checks++, reports.length - 1)]!;
+  const respond = (report: PlanIssues | number, body: (report: PlanIssues) => object) =>
+    typeof report === 'number' ? new Response(null, { status: report }) : Response.json(body(report));
+  savedAnswer = (terms) => respond(nextReport(), (report) => savedPlan(terms, report));
   const fetch = mockApi({
     [`GET /plans/${PLAN_ID}`]: plan(SAVED),
     'GET /programs/APCS/curricula/2024': CURRICULUM,
@@ -56,7 +65,7 @@ async function render({ routes = {}, reports = [REPORT], previews = () => report
     [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
       const { terms } = sentBody(init) as { terms: PlanTerm[] };
       sent.push(terms);
-      return Response.json(plan(terms));
+      return savedAnswer(terms);
     },
     [`POST /plans/${PLAN_ID}/issues/drops`]: (init: RequestInit) => {
       const { terms, placement, targets } = sentBody(init) as { terms: PlanTerm[]; placement: PlanTerm['placements'][number]; targets: PlanTerm['term'][] };
@@ -72,10 +81,7 @@ async function render({ routes = {}, reports = [REPORT], previews = () => report
       }
       return Response.json({ reports });
     },
-    [`GET /plans/${PLAN_ID}/issues`]: () => {
-      const answer = reports[Math.min(checks++, reports.length - 1)]!;
-      return typeof answer === 'number' ? new Response(null, { status: answer }) : Response.json(answer);
-    },
+    [`GET /plans/${PLAN_ID}/issues`]: () => respond(nextReport(), (report) => report),
     ...routes,
   });
   const app = await setup(`/plans/${PLAN_ID}`);
@@ -360,20 +366,40 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(document.body.classList.contains('dragging')).toBe(false);
   });
 
-  it('marks the issues as being re-checked until the new report arrives', async () => {
-    let answer!: (value: Response) => void;
-    const { w, fetch } = await render();
-    const original = fetch.getMockImplementation()!;
-    fetch.mockImplementation(async (input, init) => (String(input).endsWith('/issues') ? new Promise<Response>((resolve) => (answer = resolve)) : original(input, init)));
+  it('marks the issues as being re-checked until the save brings the new report', async () => {
+    const puts = held();
+    const { w, sent } = await render({
+      reports: [REPORT, report()],
+      routes: {
+        [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+          sent.push((sentBody(init) as { terms: PlanTerm[] }).terms);
+          return puts.respond();
+        },
+      },
+    });
     await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
     await flushPromises();
     expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(row(w, '2026-2').classes()).toContain('stale');
-    answer(Response.json(report()));
+    puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
     expect(tile(w, 'ZZ102').classes()).not.toContain('has-violation');
+  });
+
+  it('shows an edit’s result from the save’s answer, with no second request (#248)', async () => {
+    const afterMove = report({
+      issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] })],
+    });
+    const { w, checks, fetch } = await render({ reports: [report(), afterMove] });
+    expect(tile(w, 'ZZ102').classes()).not.toContain('has-violation');
+    await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+    await flushPromises();
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+    expect(checks()).toBe(2);
+    const issueRequests = fetch.mock.calls.filter(([input]) => String(input).endsWith(`/plans/${PLAN_ID}/issues`));
+    expect(issueRequests).toHaveLength(1);
   });
 
   it('puts back the saved board and says so when a save fails, never reporting it saved (PLAN-01e)', async () => {
@@ -395,7 +421,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
           const { terms } = sentBody(init) as { terms: PlanTerm[] };
           sent.push(terms);
-          return ++puts <= 2 ? new Response(null, { status: 429 }) : Response.json(plan(terms));
+          return ++puts <= 2 ? new Response(null, { status: 429 }) : savedAnswer(terms);
         },
       },
     });
@@ -485,7 +511,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         [`PUT /plans/${OTHER_ID}/placements`]: (init: RequestInit) => {
           const { terms } = sentBody(init) as { terms: PlanTerm[] };
           other.push(terms);
-          return Response.json(plan(terms, { id: OTHER_ID, name: 'Nhẹ tải thử' }));
+          return Response.json(savedPlan(terms, report(), { id: OTHER_ID, name: 'Nhẹ tải thử' }));
         },
       },
     });
@@ -495,7 +521,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     await router.push(`/plans/${OTHER_ID}`);
     await flushPromises();
-    puts.answer(Response.json(plan(sent[0]!)));
+    puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
     otherLoad.answer(Response.json(plan([{ term: { year: 2026, number: 1 }, placements: [course('ZZ201')] }], { id: OTHER_ID, name: 'Nhẹ tải thử' })));
     await flushPromises();
@@ -519,7 +545,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         [`PUT /plans/${OTHER_ID}/placements`]: (init: RequestInit) => {
           const { terms } = sentBody(init) as { terms: PlanTerm[] };
           other.push(terms);
-          return Response.json(plan(terms, { id: OTHER_ID, name: 'Nhẹ tải thử' }));
+          return Response.json(savedPlan(terms, report(), { id: OTHER_ID, name: 'Nhẹ tải thử' }));
         },
       },
     });
@@ -549,12 +575,12 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
     await flushPromises();
-    puts.answer(Response.json(plan(sent[0]!)));
+    puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
     puts.answer(new Response(null, { status: 503 }));
     await flushPromises();
     expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
-    expect(checks()).toBe(2);
+    expect(checks()).toBe(3);
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
     expect(w.findAll('.trow.stale')).toHaveLength(0);
   });
@@ -601,15 +627,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
     issues.answer(Response.json(afterRemoval));
     await flushPromises();
     expect(w.find('[data-test="issue-violation"]').exists()).toBe(false);
-    puts.answer(Response.json(plan(sent[0]!)));
-    await flushPromises();
-    issues.answer(Response.json(afterRemoval));
+    puts.answer(Response.json(savedPlan(sent[0]!, afterRemoval)));
     await flushPromises();
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(w.findAll('[data-test="issue-violation"]')).toHaveLength(1);
   });
 
-  it('leaves a retried check to the save in flight, which checks when it ends', async () => {
+  it('replaces a failed check with the save in flight, which brings the check when it ends', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const puts = held();
     const { w, sent, checks } = await render({
@@ -621,12 +645,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
         },
       },
     });
+    expect(w.find('[data-test="issues-failed"]').exists()).toBe(true);
     await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
     await flushPromises();
-    await w.get('[data-test="issues-failed"] button').trigger('click');
-    await flushPromises();
+    expect(w.find('[data-test="issues-failed"]').exists()).toBe(false);
+    expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(checks()).toBe(1);
-    puts.answer(Response.json(plan(sent[0]!)));
+    puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
     expect(checks()).toBe(2);
     expect(w.find('[data-test="issues-failed"]').exists()).toBe(false);
@@ -808,7 +833,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
             const { terms } = sentBody(init) as { terms: PlanTerm[] };
             if (fail) return new Response(null, { status: 503 });
             sent.push(terms);
-            return Response.json(plan(terms));
+            return savedAnswer(terms);
           },
         },
       });
@@ -1218,7 +1243,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       window.dispatchEvent(savingUnload);
       expect(savingUnload.defaultPrevented).toBe(true);
 
-      puts.answer(Response.json(plan(sent[0]!)));
+      puts.answer(savedAnswer(sent[0]!));
       await flushPromises();
       expect(w.get('[data-test="save-state"]').text()).toBe('Đã lưu');
 

@@ -7,7 +7,7 @@ import { User } from '../users/user.entity.js';
 import { PlanNotFoundResponse } from './plan-errors.js';
 import { PlanId } from './plan-id.js';
 import { PlanDropReportsDto, PlanIssuesDto } from './plan-issues.dto.js';
-import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, PlanDropPreviewDto, PlanDto, PlanListDto, RenamePlanDto } from './plans.dto.js';
+import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, PlanDropPreviewDto, PlanDto, PlanListDto, RenamePlanDto, SavedPlanDto } from './plans.dto.js';
 import { PlansService } from './plans.service.js';
 
 @ApiTags('plans')
@@ -112,15 +112,16 @@ export class PlansController {
 
   @Put(':id/placements')
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: PlanDto, description: 'The board replaces every placement of the plan.' })
+  @ApiOkResponse({ type: SavedPlanDto, description: "The board replaces every placement of the plan. The answer carries the rule engine's check of the saved board." })
   @ApiBadRequestResponse({
     type: ApiErrorDto,
     description:
       'A term or placement is invalid or a course is placed twice (`validation_failed`), a code is not in the catalog (`unknown_course`), or a slot names a group outside the plan’s curriculum (`requirement_group_not_in_curriculum`); nothing is changed.',
   })
   @PlanNotFoundResponse()
-  replacePlacements(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: PlanBoardDto): Promise<PlanDto> {
-    return this.plans.replacePlacements(user.id, id, dto.terms);
+  async replacePlacements(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: PlanBoardDto): Promise<SavedPlanDto> {
+    const plan = await this.plans.replacePlacements(user.id, id, dto.terms);
+    return { ...plan, check: await this.rules.issuesFor(plan, user.id) };
   }
 
   @Delete(':id')

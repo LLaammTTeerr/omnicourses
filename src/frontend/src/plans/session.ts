@@ -6,7 +6,7 @@ import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { useToast } from '../shell/toast.js';
 import { currentTermNow, termKey, type Term } from '../terms.js';
-import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan } from './api.js';
+import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
 import {
   attachIssues,
   boardBody,
@@ -42,6 +42,10 @@ interface Opened {
   saving: boolean;
 }
 
+interface Sent {
+  report: PlanIssues | null;
+}
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function usePlanSession(id: () => string, hooks: SessionHooks) {
@@ -65,6 +69,17 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   function dropCheckInFlight(): void {
     ++checkCall;
     if (issuesStatus.value === 'loading') issuesStatus.value = 'idle';
+  }
+
+  function checkWithSave(): void {
+    ++checkCall;
+    issuesStatus.value = 'loading';
+  }
+
+  function show(snapshot: Board, report: PlanIssues): void {
+    ++checkCall;
+    issues.value = attachIssues(snapshot, report);
+    issuesStatus.value = 'idle';
   }
 
   async function check(snapshot: Board): Promise<void> {
@@ -106,39 +121,42 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     }
   }
 
-  async function sendUntilSaved(mine: Opened): Promise<boolean> {
+  async function sendUntilSaved(mine: Opened): Promise<Sent | null> {
     let waits = 0;
+    let report: PlanIssues | null = null;
     for (;;) {
       const sending = board.value;
       if (sameTiles(sending, saved.value)) {
         saved.value = sending;
-        return true;
+        return { report };
       }
-      dropCheckInFlight();
+      checkWithSave();
       let updated: Plan;
       try {
-        updated = await savePlacements(mine.id, boardBody(sending));
+        ({ check: report, ...updated } = await savePlacements(mine.id, boardBody(sending)));
       } catch (e) {
         const code = statusOf(e);
         if (code === 429 && waits < SAVE_RETRY_MS.length) {
           await wait(SAVE_RETRY_MS[waits++]!);
-          if (mine !== opened) return false;
+          if (mine !== opened) return null;
           continue;
         }
         if (isSignedOut(e)) throw e;
         const recovered = code === null || code >= 500 ? await recoverSaved(mine, sending) : null;
-        if (mine !== opened) return false;
+        if (mine !== opened) return null;
         if (!recovered) throw e;
         updated = recovered;
+        report = null;
       }
       waits = 0;
-      if (mine !== opened) return false;
+      if (mine !== opened) return null;
       plan.value = updated;
       saved.value = sending;
     }
   }
 
   function failSave(e: unknown): void {
+    dropCheckInFlight();
     hooks.revert(() => (board.value = saved.value));
     if (isSignedOut(e)) {
       saveState.value = 'signed_out';
@@ -162,9 +180,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     mine.saving = true;
     saveState.value = 'saving';
     try {
-      if (!(await sendUntilSaved(mine))) return;
+      const sent = await sendUntilSaved(mine);
+      if (!sent) return;
       saveState.value = 'saved';
-      void check(saved.value);
+      if (sent.report) show(saved.value, sent.report);
+      else void check(saved.value);
     } catch (e) {
       if (mine === opened) failSave(e);
     } finally {
