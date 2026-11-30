@@ -1,0 +1,35 @@
+{
+ "edit": "V",
+ "code": "MTH346",
+ "from": "2028-1",
+ "to": "2028-2",
+ "keys": [
+  "ArrowDown"
+ ],
+ "expect": "valid",
+ "profile": null,
+ "limitMs": 300,
+ "baseline": {
+  "counts": "0 violations0 worth a look46 not recorded yet",
+  "violations": 0,
+  "flags": 0
+ },
+ "runs": [
+  {
+   "kind": "run 1",
+   "ms": 223.8,
+   "error": null,
+   "server": [
+    "PUT 174.2"
+   ],
+   "undone": true
+  }
+ ],
+ "summary": {
+  "n": 1,
+  "median": 223.8,
+  "p95": 223.8,
+  "max": 223.8,
+  "atOrOver": 0
+ }
+}
