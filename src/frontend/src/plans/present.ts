@@ -110,11 +110,14 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
   const past = computed(() => {
     const now = currentTermNow();
     const terms = audit.value?.terms.filter((t) => compareTerms(t.term, now) < 0) ?? [];
-    if (!audit.value || terms.length === 0) return null;
+    if (terms.length === 0) return null;
+    const passedInTerms = new Set(terms.flatMap((t) => t.attempts.filter((a) => a.passed).map((a) => a.code)));
     return {
       span: m.value.pastTerms(terms.length, nameOf(terms[0]!.term), nameOf(terms.at(-1)!.term)),
-      accumulated: audit.value.credits.accumulated,
-      courses: passed.value.map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code) })),
+      accumulated: terms.at(-1)!.cumulativeAccumulatedCredits,
+      courses: passed.value
+        .filter((c) => passedInTerms.has(c.code))
+        .map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code) })),
     };
   });
 
