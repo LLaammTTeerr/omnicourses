@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { TRANSCRIPT_RESULTS } from '../transcript/transcript-entry.js';
-import { checkTermLoad, countsInTermLoad, creditCaps, termKind } from './credit-caps.js';
+import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
+import { checkTermLoad, countsInTermLoad, creditCaps, everyRowExempt, termKind } from './credit-caps.js';
 import { term } from './testing/fixtures.js';
 
 const CAP_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2';
@@ -87,5 +87,11 @@ describe('what counts in a transcript term load (Điều 7.1.b; decision R2, #24
   it('counts every result but exempt', () => {
     const counted = TRANSCRIPT_RESULTS.map((result) => [result, countsInTermLoad({ courseCode: 'ZZA1', courseName: 'Course ZZA1', credits: 4, result, grade: null, term: term(2024, 1) })]);
     expect(Object.fromEntries(counted)).toEqual({ graded: true, in_progress: true, exempt: false, pass: true, fail: true });
+  });
+
+  it('leaves a course out only when every row of it in the term is exempt (answer R2.4)', () => {
+    const row = (result: TranscriptResult) => ({ courseCode: 'ZZA1', courseName: 'Course ZZA1', credits: 4, result, grade: null, term: term(2024, 1) });
+    expect(everyRowExempt([row('exempt'), row('exempt')])).toBe(true);
+    expect(TRANSCRIPT_RESULTS.filter((result) => result !== 'exempt').map((result) => everyRowExempt([row('exempt'), row(result)]))).toEqual([false, false, false, false]);
   });
 });

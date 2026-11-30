@@ -37,7 +37,7 @@ export function combinedNamesOf(audit: DegreeAudit, groupId: string): string[] {
   return audit.combinedMinimums.filter((combined) => combined.groupIds.includes(groupId)).map((combined) => combined.name);
 }
 
-export const hasExemptAttempt = (term: TermSummary): boolean => term.attempts.some((attempt) => attempt.result === 'exempt');
+export const hasCreditsLeftOutOfLoad = (term: TermSummary): boolean => term.loadCredits < term.credits;
 
 export const groupName = (audit: DegreeAudit, id: string | null): string | null => audit.groups.find((group) => group.id === id)?.name ?? null;
 
