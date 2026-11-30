@@ -85,6 +85,7 @@ interface AuditMessages {
   term: string;
   termKinds: Record<TermKind, string>;
   load: string;
+  exemptNotCounted: string;
   passed: string;
   termAverage: string;
   cumulative: string;
@@ -193,6 +194,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     term: 'Học kỳ',
     termKinds: { main: 'Học kỳ chính', summer: 'Học kỳ hè' },
     load: 'Khối lượng',
+    exemptNotCounted: 'Không tính học phần được miễn (Điều 7.1.b).',
     passed: 'Đạt',
     termAverage: 'ĐTB học kỳ',
     cumulative: 'ĐTB tích lũy đến kỳ',
@@ -315,6 +317,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     term: 'Term',
     termKinds: { main: 'Main term', summer: 'Summer term' },
     load: 'Load',
+    exemptNotCounted: 'Exempt courses are not counted (Điều 7.1.b).',
     passed: 'Passed',
     termAverage: 'Term average',
     cumulative: 'Accumulated to date',

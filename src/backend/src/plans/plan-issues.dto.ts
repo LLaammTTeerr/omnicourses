@@ -77,7 +77,7 @@ export class PlanTermLoadDto implements PlanTermLoad {
   @ApiProperty({ enum: TERM_KINDS, nullable: true, description: "null: the program's training type is not recorded." })
   kind!: TermKind | null;
 
-  @ApiProperty({ example: 16, description: 'Courses at their catalog credits plus slots at theirs (Điều 7.1.b).' })
+  @ApiProperty({ example: 16, description: 'Courses at their catalog credits plus slots at theirs, except a course whose every transcript row in that term is exempt (Điều 7.1.b; decision R2); a term that also holds a non-exempt row of the course still counts it.' })
   credits!: number;
 
   @ApiProperty({ type: CreditCapsDto, nullable: true, description: 'Điều 7.2 for the training type (ADR 0012); null when it is not recorded.' })

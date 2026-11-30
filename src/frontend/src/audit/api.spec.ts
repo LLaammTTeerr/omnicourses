@@ -74,6 +74,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
         'term',
         'kind',
         'credits',
+        'loadCredits',
         'passedCredits',
         'average',
         'accumulatedAverage',

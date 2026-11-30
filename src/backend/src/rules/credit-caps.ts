@@ -1,5 +1,6 @@
 import type { TrainingType } from '../curriculum/curriculum-rules.js';
 import type { Term } from '../terms/term.js';
+import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { CITATIONS } from './types.js';
 
 export const TERM_KINDS = ['main', 'summer'] as const;
@@ -30,6 +31,10 @@ export interface LoadCourse {
   credits: number;
   excludedFromMinimum?: boolean;
 }
+
+export const countsInTermLoad = (entry: TranscriptEntry): boolean => entry.result !== 'exempt';
+
+export const everyRowExempt = (courseRows: readonly TranscriptEntry[]): boolean => courseRows.every((e) => !countsInTermLoad(e));
 
 export const CAP_RULES = ['below_minimum', 'above_maximum'] as const;
 export type CapRule = (typeof CAP_RULES)[number];

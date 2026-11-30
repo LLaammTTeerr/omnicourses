@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
+import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
 import { checkPlan, projectedTranscript } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
@@ -256,6 +257,55 @@ describe('checkPlan', () => {
       expect(report.trainingType).toBeNull();
       expect(report.terms).toEqual([{ term: term(2025, 1), kind: null, credits: 4, caps: null }]);
       expect(termIssues(report.issues)).toMatchObject([{ code: 'caps_not_checked', kind: 'unknown', term: term(2025, 1), credits: 4, citation: CAP_CITATION }]);
+    });
+    describe('with a course the transcript records as exempt (Điều 7.1.b; decision R2, #240 and #309)', () => {
+      const PLAN = [at(term(2025, 1), course('ZZA1'), course('ZZA2'), course('ZZC1'))];
+
+      it('leaves it out of the load of the term the transcript records it exempt in, for both caps', () => {
+        expect(check(PLAN).terms[0].credits).toBe(12);
+        const report = check(PLAN, { transcript: [ungraded('ZZC1', 4, 'exempt', term(2025, 1))] });
+        expect(report.terms[0]).toMatchObject({ credits: 8, caps: { min: 10, max: 22 } });
+        expect(termIssues(report.issues)).toMatchObject([{ code: 'load_below_minimum', term: term(2025, 1), credits: 8, limit: 10 }]);
+      });
+
+      it('leaves it out of the load even when its credits are unknown, and still reports the unknown credits', () => {
+        const options = { prerequisites: { ...NONE, ZZGONE: [] }, offering: { ...EVERY_TERM, ZZGONE: [1, 2, 3] } };
+        const report = check([at(term(2025, 1), course('ZZA1'), course('ZZGONE'), course('ZZC1'))], { ...options, transcript: [ungraded('ZZGONE', 3, 'exempt', term(2025, 1))] });
+        expect(report.terms[0].credits).toBe(8);
+        expect(codes(termIssues(report.issues))).toEqual(['load_below_minimum', 'credits_not_recorded', 'not_in_curriculum']);
+      });
+
+      it('counts it when the term holds another row of it beside the exempt one, in either order', () => {
+        const exempt = ungraded('ZZC1', 4, 'exempt', term(2025, 1));
+        const others = [graded('ZZC1', 4, 8, term(2025, 1)), ungraded('ZZC1', 4, 'in_progress', term(2025, 1)), ungraded('ZZC1', 4, 'pass', term(2025, 1))];
+        for (const other of others) {
+          expect(check(PLAN, { transcript: [other, exempt] }).terms[0].credits).toBe(12);
+          expect(check(PLAN, { transcript: [exempt, other] }).terms[0].credits).toBe(12);
+        }
+      });
+
+      it('counts it in a term other than the one the transcript records it exempt in', () => {
+        const report = check(PLAN, { transcript: [ungraded('ZZC1', 4, 'exempt', term(2024, 3))] });
+        expect(report.terms[0].credits).toBe(12);
+        expect(codes(termIssues(report.issues))).not.toContain('load_below_minimum');
+      });
+
+      it('gives the course the same load as the audit for the same term, whatever its rows (answer R2.4)', () => {
+        const sat = term(2025, 1);
+        const exempt = ungraded('ZZC1', 4, 'exempt', sat);
+        const pass = ungraded('ZZC1', 4, 'pass', sat);
+        const cases: [TranscriptEntry[], number][] = [
+          [[graded('ZZC1', 4, 8, sat), exempt], 4],
+          [[ungraded('ZZC1', 4, 'in_progress', sat), exempt], 4],
+          [[pass, exempt], 4],
+          [[exempt, pass], 4],
+          [[exempt, ungraded('ZZC1', 4, 'exempt', sat)], 0],
+        ];
+        for (const [transcript, load] of cases) {
+          expect(degreeAudit(zzCurriculum(), transcript).terms[0].loadCredits).toBe(load);
+          expect(check([at(sat, course('ZZC1'))], { transcript }).terms[0].credits).toBe(load);
+        }
+      });
     });
   });
 

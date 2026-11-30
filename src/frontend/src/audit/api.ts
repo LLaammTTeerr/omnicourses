@@ -137,6 +137,7 @@ export interface TermSummary {
   term: Term;
   kind: TermKind | null;
   credits: number;
+  loadCredits: number;
   passedCredits: number;
   average: number | null;
   accumulatedAverage: number | null;

@@ -119,7 +119,7 @@ A short optional term after the two main terms of a đại trà program, for ret
 _Avoid_: third term, học kỳ hè (in English text)
 
 **Credit cap**:
-The minimum and maximum credits a student may take in one term, set by the program's training type: 10–22 in every term for Tiên tiến, Liên kết and Chất lượng cao; 14–25 in a main term and at most 12 in a summer term for đại trà (QĐ 1175/QĐ-KHTN Điều 7.2). A student may go beyond either by a petition the faculty and the Rector approve.
+The minimum and maximum credits a student may take in one term, set by the program's training type: 10–22 in every term for Tiên tiến, Liên kết and Chất lượng cao; 14–25 in a main term and at most 12 in a summer term for đại trà (QĐ 1175/QĐ-KHTN Điều 7.2). A student may go beyond either by a petition the faculty and the Rector approve. The load counts new, retaken and improvement courses, not exempt ones: a course is left out of a term's load only when every row of it in that term is exempt (Điều 7.1.b; decision R2, 29 November 2026, and answer R2.4, 30 November 2026, issues #240 and #309).
 _Avoid_: credit limit, load limit, max credits
 
 **Plan**:

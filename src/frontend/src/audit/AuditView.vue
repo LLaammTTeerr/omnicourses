@@ -10,7 +10,7 @@ import { termName } from '../terms.js';
 import type { CourseCoverage, DegreeAudit, GraduationCondition, GroupCoverage } from './api.js';
 import AuditGate from './AuditGate.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, notPassedByStatus, shownGroups, useAudit, withoutOwnCondition } from './present.js';
+import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, hasCreditsLeftOutOfLoad, notPassedByStatus, shownGroups, useAudit, withoutOwnCondition } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -228,7 +228,10 @@ usePageTitle(() => m.value.auditTitle);
                     <b>{{ termName(t.term, locale.lang) }}</b>
                     <span v-if="t.kind" class="small t3"><br />{{ m.termKinds[t.kind] }}<template v-if="t.caps"> · {{ m.caps(t.caps.min, t.caps.max) }}</template></span>
                   </td>
-                  <td class="r" :data-label="m.load" data-test="term-credits">{{ t.credits }}</td>
+                  <td class="r" :data-label="m.load">
+                    <span data-test="term-credits">{{ t.loadCredits }}</span>
+                    <span v-if="hasCreditsLeftOutOfLoad(t)" class="small t3" data-test="term-exempt-note"><br />{{ m.exemptNotCounted }}</span>
+                  </td>
                   <td class="r" :data-label="m.passed" data-test="term-passed">{{ t.passedCredits }}</td>
                   <td class="r" :data-label="m.termAverage" data-test="term-average">{{ score(t.average) }}</td>
                   <td class="r" :data-label="m.cumulative" data-test="term-cumulative">{{ score(t.cumulativeAccumulatedAverage) }}</td>

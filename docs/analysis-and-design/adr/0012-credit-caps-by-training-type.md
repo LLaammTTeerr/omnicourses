@@ -15,7 +15,7 @@ Vision §4 (Assumptions) took the credit caps to be 14–25 credits in a main te
 - **Điều 7.2.a, minimum per term:** 10 credits for Tiên tiến, Liên kết and Chất lượng cao; 14 for đại trà, not counting Giáo dục quốc phòng, Giáo dục thể chất or general foreign language.
 - **Điều 7.2.b, maximum:** 22 credits per main term for Tiên tiến, Liên kết and Chất lượng cao; 25 per main term for đại trà; 12 in a summer term. In special cases a student may go above the maximum or below the minimum with a petition that the faculty supports and the Rector approves.
 - **Điều 7.2.c:** a student in two programs at once may take at most 37 credits per main term and 15 per summer term.
-- **Điều 7.1.b:** a term's load counts new courses, retaken courses and courses taken again to improve a grade.
+- **Điều 7.1.b:** a term's load counts new courses, retaken courses and courses taken again to improve a grade. Exempt courses are not in the list, so they are not counted (decision R2, 29 November 2026, issues #240 and #309). A course is left out of a term's load only when every row of it in that term is exempt, the audit and the planner leave out the same courses, and the order of the rows no longer decides whether a course counts; the credits counted for a course can still differ between the two screens, and between two rows of it with different credits (answer R2.4, 30 November 2026, issues #240 and #309).
 
 APCS is the Advanced Program (Chương trình Tiên tiến), and the seeded CLC 2025 programs are Chất lượng cao. The seeded APCS 2024 and 2025 teaching plans (`src/backend/src/curriculum/seeds/apcs-202{4,5}.teaching-plan.ts`) place courses in 12 terms over 4 years: three a year, as Điều 6.4.b says.
 

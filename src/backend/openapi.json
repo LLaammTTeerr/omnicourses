@@ -9080,7 +9080,7 @@
           "credits": {
             "type": "number",
             "example": 16,
-            "description": "Courses at their catalog credits plus slots at theirs (Điều 7.1.b)."
+            "description": "Courses at their catalog credits plus slots at theirs, except a course whose every transcript row in that term is exempt (Điều 7.1.b; decision R2); a term that also holds a non-exempt row of the course still counts it."
           },
           "caps": {
             "description": "Điều 7.2 for the training type (ADR 0012); null when it is not recorded.",
@@ -10049,7 +10049,7 @@
           "credits": {
             "type": "number",
             "example": 16,
-            "description": "The term's load as the rule engine counts it: courses at their catalog credits plus slots at theirs."
+            "description": "The term's load as the rule engine counts it: courses at their catalog credits plus slots at theirs, except a course whose every transcript row in that term is exempt (Điều 7.1.b; decision R2), and only when the share shows transcript checks; a term that also holds a non-exempt row of the course still counts it."
           },
           "caps": {
             "description": "The credit caps of the term (ADR 0012); null when the training type is not recorded.",
@@ -10356,7 +10356,11 @@
           },
           "credits": {
             "type": "number",
-            "description": "Every course of the term, retakes included (Điều 7.1.b)"
+            "description": "Every course of the term, retakes and exempt courses included"
+          },
+          "loadCredits": {
+            "type": "number",
+            "description": "Every course of the term but a course whose every row in that term is exempt, each at the credits of the row the term keeps: the load the caps are checked against (Điều 7.1.b; decision R2)"
           },
           "passedCredits": {
             "type": "number"
@@ -10486,6 +10490,7 @@
           "term",
           "kind",
           "credits",
+          "loadCredits",
           "passedCredits",
           "average",
           "accumulatedAverage",

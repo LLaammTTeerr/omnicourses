@@ -458,4 +458,62 @@ describe('degree audit', () => {
     const short = degreeAudit(zzCurriculum({ trainingType: 'standard' }), [graded('ZZT1', 10, 8), graded('ZZPE1', 2, 8), graded('ZZA2', 2, 8)]);
     expect(short.terms[0].capViolations.map((v) => [v.rule, v.credits])).toEqual([['below_minimum', 12]]);
   });
+
+  describe('the term load, which leaves exempt courses out (Điều 7.1.b; decision R2, #240 and #309)', () => {
+    const firstTerm = (rows: ReturnType<typeof graded>[], rules = zzCurriculum()) => degreeAudit(rules, rows).terms[0];
+    const violations = (t: ReturnType<typeof firstTerm>) => t.capViolations.map((v) => [v.rule, v.credits, v.limit]);
+
+    it('checks 16 graded and 8 exempt credits as a load of 16, within the caps', () => {
+      const t = firstTerm([graded('ZZA1', 4, 8), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8), graded('ZZB1', 4, 8), ungraded('ZZC1', 4, 'exempt'), ungraded('ZZC2', 4, 'exempt')]);
+      expect(t).toMatchObject({ credits: 24, loadCredits: 16, caps: { min: 10, max: 22 } });
+      expect(violations(t)).toEqual([]);
+    });
+
+    it('flags 4 graded and 8 exempt credits below the minimum by the load of 4', () => {
+      const t = firstTerm([graded('ZZA1', 4, 8), ungraded('ZZC1', 4, 'exempt'), ungraded('ZZC2', 4, 'exempt')]);
+      expect(t).toMatchObject({ credits: 12, loadCredits: 4 });
+      expect(violations(t)).toEqual([['below_minimum', 4, 10]]);
+    });
+
+    it('gives a term of exempt courses only a load of 0, below the minimum', () => {
+      const t = firstTerm([ungraded('ZZC1', 4, 'exempt'), ungraded('ZZC2', 4, 'exempt')]);
+      expect(t).toMatchObject({ credits: 8, loadCredits: 0 });
+      expect(violations(t)).toEqual([['below_minimum', 0, 10]]);
+    });
+
+    it('counts a course with a graded or an in-progress row beside an exempt row in one term once (answer R2.4)', () => {
+      const gradedKept = firstTerm([graded('ZZA1', 4, 8), ungraded('ZZA1', 4, 'exempt'), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8)]);
+      expect(gradedKept).toMatchObject({ credits: 12, loadCredits: 12 });
+      expect(gradedKept.attempts.map((x) => [x.code, x.result])).toEqual([['ZZA1', 'graded'], ['ZZA2', 'graded'], ['ZZN1', 'graded']]);
+      const exemptKept = firstTerm([ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 4, 'exempt'), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8), graded('ZZB1', 4, 8)]);
+      expect(exemptKept).toMatchObject({ credits: 16, loadCredits: 16 });
+    });
+
+    it('counts a course with a pass row and an exempt row in one term in either order (answer R2.4)', () => {
+      const pass = ungraded('ZZA1', 4, 'pass');
+      const exempt = ungraded('ZZA1', 4, 'exempt');
+      const others = [graded('ZZA2', 4, 8), graded('ZZN1', 4, 8)];
+      expect(firstTerm([pass, exempt, ...others])).toMatchObject({ credits: 12, loadCredits: 12 });
+      expect(firstTerm([exempt, pass, ...others])).toMatchObject({ credits: 12, loadCredits: 12 });
+    });
+
+    it('leaves out a course whose every row in the term is exempt (answer R2.4)', () => {
+      const t = firstTerm([ungraded('ZZA1', 4, 'exempt'), ungraded('ZZA1', 4, 'exempt'), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8)]);
+      expect(t).toMatchObject({ credits: 12, loadCredits: 8 });
+    });
+
+    it('keeps exempt courses from pushing a đại trà summer term over its maximum of 12', () => {
+      const t = firstTerm([graded('ZZT1', 10, 8, term(2024, 3)), ungraded('ZZA1', 4, 'exempt', term(2024, 3))], zzCurriculum({ trainingType: 'standard' }));
+      expect(t).toMatchObject({ kind: 'summer', credits: 14, loadCredits: 10, caps: { min: null, max: 12 } });
+      expect(violations(t)).toEqual([]);
+    });
+
+    it('still lists an exempt row among the attempts and counts it as passed and accumulated', () => {
+      const audit = degreeAudit(zzCurriculum(), [graded('ZZA1', 4, 8), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8), ungraded('ZZB1', 4, 'exempt')]);
+      const t = audit.terms[0];
+      expect(t.attempts.find((x) => x.code === 'ZZB1')).toMatchObject({ result: 'exempt', passed: true, credits: 4 });
+      expect(t).toMatchObject({ credits: 16, loadCredits: 12, passedCredits: 16, cumulativeAccumulatedCredits: 16 });
+      expect(audit.credits.accumulated).toBe(16);
+    });
+  });
 });

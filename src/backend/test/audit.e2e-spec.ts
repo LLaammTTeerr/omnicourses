@@ -160,6 +160,7 @@ describe('Degree audit API (e2e)', () => {
         `${t.term.year}-${t.term.number}`,
         t.kind,
         t.credits,
+        t.loadCredits,
         t.passedCredits,
         t.average,
         t.accumulatedAverage,
@@ -169,14 +170,14 @@ describe('Degree audit API (e2e)', () => {
         t.capViolations.map((v: { rule: string; credits: number; limit: number }) => `${v.rule} ${v.credits}/${v.limit}`),
       ]);
       expect(terms).toEqual([
-        ['2024-1', 'main', 23, 19, (8 * 4 + 7 * 4 + 3 * 4) / 12, (32 + 28) / 8, (32 + 28) / 8, ['MTH251'], [], ['above_maximum 23/22']],
-        ['2024-2', 'main', 18, 14, halfUpTo2(26 + 36 + 32 + 16, 16), halfUpTo2(26 + 36 + 32, 12), halfUpTo2(154, 20), ['CS163'], [], []],
-        ['2024-3', 'main', 8, 8, 7, 7, halfUpTo2(210, 28), [], [], ['below_minimum 8/10']],
-        ['2025-1', 'main', 12, 12, 7, 7, 7.35, [], [], []],
-        ['2025-2', 'main', 4, 0, null, null, 7.35, [], ['CS412'], ['below_minimum 4/10']],
+        ['2024-1', 'main', 23, 19, 19, (8 * 4 + 7 * 4 + 3 * 4) / 12, (32 + 28) / 8, (32 + 28) / 8, ['MTH251'], [], []],
+        ['2024-2', 'main', 18, 18, 14, halfUpTo2(26 + 36 + 32 + 16, 16), halfUpTo2(26 + 36 + 32, 12), halfUpTo2(154, 20), ['CS163'], [], []],
+        ['2024-3', 'main', 8, 8, 8, 7, 7, halfUpTo2(210, 28), [], [], ['below_minimum 8/10']],
+        ['2025-1', 'main', 12, 12, 12, 7, 7, 7.35, [], [], []],
+        ['2025-2', 'main', 4, 4, 0, null, null, 7.35, [], ['CS412'], ['below_minimum 4/10']],
       ]);
       expect(audit.terms[0].caps).toEqual({ min: 10, max: 22 });
-      expect(audit.terms[0].capViolations[0]).toMatchObject({ citation: 'QĐ 1175/QĐ-KHTN Điều 7.2' });
+      expect(audit.terms[2].capViolations[0]).toMatchObject({ citation: 'QĐ 1175/QĐ-KHTN Điều 7.2' });
     });
 
     it('lists the course outside the curriculum as unmatched', () => {

@@ -128,6 +128,7 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
         term: { year: 2024, number: 1 },
         kind: 'main',
         credits: 9,
+        loadCredits: 5,
         passedCredits: 9,
         average: 7.75,
         accumulatedAverage: 8,
@@ -145,7 +146,7 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
         capViolations: [
           {
             rule: 'below_minimum',
-            credits: 9,
+            credits: 5,
             limit: 10,
             citation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
             petition: 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).',
