@@ -16,4 +16,4 @@ B0 cases' DEP-01f, with `B2` in place of `B0` (B1 cases §8).
 
 ## DEP-01e and GUIDE-01o's second reader
 
-Not run yet. Both need a second tester on another network at the same time as Dũng's burst (DEP-01e: Y signs in while X's AUTH-01o burst is refused; GUIDE-01o: Y opens **Guides** while X's 121 requests are refused). Asked of Thắng or Hoà on 29 November.
+Not run yet. Both need a second tester on another network at the same time as Dũng's burst (DEP-01e: Y signs in while X's AUTH-01o burst is refused; GUIDE-01o: Y opens **Guides** while X's 121 requests are refused). Asked of Thắng or Hoà on 29 November. Run on 30 November with Thắng, both passed: [results-b1-regression-2026-11-30.md](results-b1-regression-2026-11-30.md).
