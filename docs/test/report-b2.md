@@ -72,7 +72,7 @@ Every run recorded so far was on staging, https://stag-omnicourses.lamter.cc, ex
 | 29 Nov, 03:30–03:38 | `f3479ac` (tag `B2`) | A11Y-01a; A11Y-01b–h on the B2 screens | [`results-2026-11-29-a11y.md`](evidence/b2/results-2026-11-29-a11y.md) | #298 |
 | 29 Nov, 08:42–08:52 | `27803eb` | Retests of #247 (PLAN-01b), #249, #296 and #297; A11Y-01b–h on the B2 screens again | [`results-2026-11-29-27803eb.md`](evidence/b2/results-2026-11-29-27803eb.md) | #305 |
 | 30 Nov, 15:36–15:41 | `40d9def` | DEP-01e and GUIDE-01o's second reader of the B1 regression (cases §12), with Thắng as tester Y | [`results-b1-regression-2026-11-30.md`](evidence/b2/results-b1-regression-2026-11-30.md) | #321 |
-| 30 Nov, 16:09–16:11 | `40d9def` | Retest of #117 (PLAN-01m, cases §13) | [`results-2026-11-30-retest-117.md`](evidence/b2/results-2026-11-30-retest-117.md) | this PR |
+| 30 Nov, 16:09–16:11 | `40d9def` | Retest of #117 (PLAN-01m, cases §13) | [`results-2026-11-30-retest-117.md`](evidence/b2/results-2026-11-30-retest-117.md) | #327 |
 
 | Item | Used |
 | --- | --- |
