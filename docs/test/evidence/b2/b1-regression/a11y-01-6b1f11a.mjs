@@ -1,10 +1,10 @@
-// Copy of a11y-01.mjs for the #119 retest on staging 6b1f11a (1 Dec 2026). Only change: axe-core is evaluated through DevTools
-// (page.evaluate), because the site's Content-Security-Policy refuses an injected <script> (since #207).
+// Copy of a11y-01.mjs for the #119 retest on staging 6b1f11a (1 Dec 2026). Changes: axe-core is evaluated through DevTools
+// (page.evaluate), because the site's Content-Security-Policy refuses an injected <script> (since #207); and B1_BASE defaults to staging.
 // TC-B1-A11Y-01c, d and e (docs/test/test-cases-b1.md §5), plus a clean-browser check that Esc closes dialogs (01b).
 //
 // Run by the tester, who supplies P's password through the environment:
 //   PowerShell:  $env:B1_PASSWORD = '<password>'; node a11y-01.mjs
-// Optional: B1_BASE (default https://omnicourses.lamter.cc), B1_REPO (where node_modules/playwright is).
+// Optional: B1_BASE (default https://stag-omnicourses.lamter.cc in this copy), B1_REPO (where node_modules/playwright is).
 //
 // Signs in as b1-perf (the PERF-01 fixture account) three times. Opening /plans gives that account a "Kế hoạch mặc
 // định" plan if it has none. Writes results.json and screenshots to a new folder next to this script.
@@ -21,7 +21,7 @@ const AXE_DIR = process.env.AXE_DIR ?? join(HERE, 'axe');
 const AXE_PATH = join(AXE_DIR, 'node_modules', 'axe-core', 'axe.min.js');
 const AXE_VERSION = JSON.parse(readFileSync(join(AXE_DIR, 'node_modules', 'axe-core', 'package.json'), 'utf8')).version;
 
-const BASE = (process.env.B1_BASE ?? 'https://omnicourses.lamter.cc').replace(/\/$/, '');
+const BASE = (process.env.B1_BASE ?? 'https://stag-omnicourses.lamter.cc').replace(/\/$/, '');
 const EMAIL = process.env.B1_EMAIL ?? 'b1-perf@example.com';
 const PASSWORD = process.env.B1_PASSWORD;
 if (!PASSWORD) {
