@@ -208,7 +208,7 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 
 ## Next
 
-### Now (30 Nov 2026, 14:15 UTC)
+### Now (30 Nov 2026, 14:30 UTC)
 
 **Done. Every pull request of this work is merged, and nothing is open.**
 
@@ -221,7 +221,7 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 - **The full check passes on `main`** (78b8e8b, 30 Nov 2026): unit-be=1385 unit-fe=1472 e2e=383 browser=76; typecheck, lint, build, openapi and contract pass. It was run on the branch of #318, whose tree is identical to the tree of `main` after the squash (checked: both 9e221dd91b56). CI, Release and the production Deploy are green on 78b8e8b. At the start of the work the counts were 1132, 1246, 364 and 68.
 - Closing notes went to the progress thread and to Lâm ("Questions for Lâm", 30 Nov 06:26 UTC), where the clean-up question was asked (answered "A"). #240 has its finished items ticked with their pull requests; #154 has a status comment.
 
-**Running.** One pull request: **#319** (30 Nov, 14:13 UTC), the test #318 owed (see 11). It waits for CI and one approval and merges by itself (auto-merge). Its worktree `cv-bootstrap-test` and database `omnicourse_cv_bt` stay until it merges, then go. No loop, no other build. The last two pull requests: #317 (a spec ties the admin screens' error codes and the term month table to the backend's; approved by Dũng, merged 30 Nov 07:04 UTC as 880886f) and #318 (the audit's small points, at Lâm's choice; approved by Thắng, merged 30 Nov 13:51 UTC as 78b8e8b). The worktree `cv-build-last`, its two local branches and its two test databases, made for #318, were removed after the merge.
+**Running.** Nothing. No loop, no build, no open pull request, no temporary worktree. The last pull request, **#319** (the test #318 owed), was approved by Dũng and merged on 30 Nov at 14:23 UTC as afe388f; CI, Release and the production Deploy are green on it. Its worktree, local branch and test database are removed.
 
 **Left for people (nothing here is agent work without a person's word):**
 
@@ -241,7 +241,7 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
     - Points 8 and 10: adding a feature still appends one or two lines to the shared lists `features.ts`, `router.ts` and `layers.mjs`. That is the composition root ADR 0020 chose on purpose. The one lever left is Lâm's: a ruleset that requires branches to be up to date, or a merge queue.
     - Also a person's call: the `referenced_item` example on `ApiErrorDto` (`common/api-errors.ts:9`) is misleading, but it is contract text.
     - Agent-doable but low value, left as they are (see 10): `flattenErrors`, `normalizePrintedCode` and `previewPlanIssues` are exported but used only by specs. Removing them is not a free deletion: `flattenErrors` is the helper of three DTO specs, `normalizePrintedCode` checks every seed row (`curriculum-seeds.spec.ts:37`), and `previewPlanIssues` is a client function no screen calls yet. Lâm can ask for it.
-    - The test #318 owed (what `bootstrap-cli.ts` prints for a usage error, success, a refusal and an unexpected failure; AGENTS.md wants a test with every behaviour change) is **#319**: one spec file, six cases, each shown to fail when the command is broken on purpose. It was reviewed independently (approved) and waits for one teammate's approval.
+    - The test #318 owed (what `bootstrap-cli.ts` prints for a usage error, success, a refusal and an unexpected failure; AGENTS.md wants a test with every behaviour change) is **#319**, merged on 30 Nov as afe388f (approved by Dũng): one spec file, six cases, each shown to fail when the command is broken on purpose, reviewed independently. unit-be is now 1391.
     - Asked Lâm on 30 Nov (14:14 UTC, "Questions for Lâm"): Q1, ask Hoà for a yes or no on points 1 and 2 (A, recommended) or leave them (B); Q2, keep the shared lists as ADR 0020 decided (A, recommended) or turn on "require branches to be up to date" (B, his setting). Without his or Hoà's answer, points 1, 2, 8 and 10 stay partly met.
 
 ### How rounds 2 and 3 went (29 and 30 Nov 2026), as it was written at the time (older than "Now" above; its present tense is of that time)
