@@ -1,0 +1,57 @@
+import type { ClauseHit, ClauseIndex } from './retrieval/clause-index.js';
+import { words } from './retrieval/text.js';
+
+export const RELEVANCE_THRESHOLD = 10.4;
+
+export const FOLLOW_UP_MAX_LENGTH = 120;
+
+const SELF = new Set(['toi', 'minh', 'em', 'to', 'tao', 'i', 'me', 'my', 'mine', 'im', 'ive']);
+const RECORD_PHRASES = /\b(diem|tin chi|mon|hoc phan|hoc ky|ky (nay|sau|toi|truoc|he)|tot nghiep|ra truong|lo trinh|ke hoach|chuong trinh|bang diem|tich luy|tien quyet|hoc lai|cai thien|khoa luan|thuc tap|nganh|khoa hoc)\b/;
+const RECORD_WORDS = new Set([
+  'gpa', 'dtb',
+  'grade', 'grades', 'gpa', 'credit', 'credits', 'course', 'courses', 'class', 'classes', 'subject', 'subjects', 'term', 'terms', 'semester', 'semesters',
+  'graduate', 'graduation', 'graduating', 'plan', 'plans', 'roadmap', 'transcript', 'record', 'audit', 'retake', 'prerequisite', 'prerequisites',
+  'requirement', 'requirements', 'program', 'programme', 'major', 'cohort', 'thesis', 'internship', 'schedule',
+]);
+export const COURSE_CODE = /(?<![A-Za-z0-9])(?:[A-Za-z]{2,4}\d{3,5}|[A-Z]{2,4}\s\d{3,5})(?![A-Za-z0-9])/;
+
+export type GateDecision =
+  | 'answer'
+  | 'off_topic'
+  | 'needs_consent';
+
+export interface GateResult {
+  decision: GateDecision;
+  regulationMatch: boolean;
+  recordIntent: boolean;
+  courseIntent: boolean;
+  relevance: number;
+  hits: ClauseHit[];
+}
+
+export function hasRecordIntent(question: string): boolean {
+  const ws = words(question);
+  return ws.some((w) => SELF.has(w)) && (ws.some((w) => RECORD_WORDS.has(w)) || RECORD_PHRASES.test(ws.join(' ')));
+}
+
+export function gate(index: ClauseIndex, userTurns: string[], consented: boolean): GateResult {
+  const last = userTurns.at(-1) ?? '';
+  const previous = userTurns.at(-2);
+  let search = index.search(last, 5);
+  let relevance = search.coverage * (search.hits[0]?.score ?? 0);
+  if (relevance < RELEVANCE_THRESHOLD && previous !== undefined && last.length <= FOLLOW_UP_MAX_LENGTH) {
+    const joined = index.search(`${previous}\n${last}`, 5);
+    const joinedRelevance = joined.coverage * (joined.hits[0]?.score ?? 0);
+    if (joinedRelevance >= RELEVANCE_THRESHOLD) {
+      search = joined;
+      relevance = joinedRelevance;
+    }
+  }
+  const regulationMatch = relevance >= RELEVANCE_THRESHOLD;
+  const recordIntent = hasRecordIntent(last);
+  const courseIntent = COURSE_CODE.test(last);
+  let decision: GateDecision = 'answer';
+  if (!regulationMatch && !recordIntent && !courseIntent) decision = 'off_topic';
+  else if (!regulationMatch && !courseIntent && recordIntent && !consented) decision = 'needs_consent';
+  return { decision, regulationMatch, recordIntent, courseIntent, relevance, hits: regulationMatch ? search.hits : search.hits.slice(0, 3) };
+}

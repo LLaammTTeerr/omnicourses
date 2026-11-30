@@ -4,7 +4,7 @@ import { Clock } from '../config/clock.js';
 import { aiConfig, loadEnvFiles } from '../config/env.js';
 import { type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
 import type { ChatEvent } from './llm.service.js';
-import { OpenRouterModelClient } from './openrouter-model.client.js';
+import { OpenAiCompatibleModelClient } from './openai-compatible-model.client.js';
 
 loadEnvFiles();
 
@@ -24,11 +24,11 @@ const creditCapTool = (calls: string[]) => ({
   },
 });
 
-describe.skipIf(!configured)('AI gateway against OpenRouter (live)', () => {
+describe.skipIf(!configured)('AI gateway against the configured provider (live)', () => {
   let llm: GatewayLlmService;
 
   beforeAll(() => {
-    llm = new GatewayLlmService(new OpenRouterModelClient(config.apiKey ?? '', config.timeoutMs), noGuard, config, new Clock());
+    llm = new GatewayLlmService(new OpenAiCompatibleModelClient(config.apiKey ?? '', config), noGuard, config, new Clock());
   });
 
   it('structured() returns a reply that passes the schema', async () => {

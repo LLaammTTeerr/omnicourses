@@ -32,7 +32,16 @@ describe('Student ID and class name on the account (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
   const model = new RecordingModel();
-  const config: AiConfig = { apiKey: 'test-key', structuredModel: 'any-model', chatModel: 'any-model', timeoutMs: 1000, dailyCallsPerUser: 50 };
+  const config: AiConfig = {
+    provider: 'openrouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: 'test-key',
+    structuredModel: 'any-model',
+    chatModel: 'any-model',
+    timeoutMs: 1000,
+    maxOutputTokens: 1000,
+    dailyCallsPerUser: 50,
+  };
   const http = () => request(app.getHttpServer());
   const patch = (token: string, body: unknown) => http().patch('/api/users/me').set('Authorization', `Bearer ${token}`).send(body as object);
   const stored = async (userId: string) => (await db.query('SELECT student_id, class_name FROM users WHERE id = $1', [userId]))[0];

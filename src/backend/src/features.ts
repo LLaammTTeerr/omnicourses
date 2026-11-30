@@ -2,6 +2,7 @@ import type { DynamicModule, INestApplication } from '@nestjs/common';
 import { AcademicCalendarModule } from './academic-calendar/academic-calendar.module.js';
 import { AccountModule } from './account/account.module.js';
 import { AdminAccessModule } from './admin-access/admin-access.module.js';
+import { AdvisorModule } from './advisor/advisor.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -22,6 +23,7 @@ export const FEATURE_MODULES = [
   AcademicCalendarModule,
   AccountModule,
   AdminAccessModule,
+  AdvisorModule,
   AiModule,
   AuditModule,
   AuthModule,

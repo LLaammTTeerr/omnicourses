@@ -15,6 +15,7 @@ import { HardenConstraintsAndIndexes1795600000000 } from './1795600000000-harden
 import { CreateSignInAttempts1795600000001 } from './1795600000001-create-sign-in-attempts.js';
 import { AddUsersStudentIdAndClassName1795700000000 } from './1795700000000-add-users-student-id-and-class-name.js';
 import { AddSessionsPreviousTokenHash1795800000000 } from './1795800000000-add-sessions-previous-token-hash.js';
+import { CreateAdvisorConsents1795900000000 } from './1795900000000-create-advisor-consents.js';
 
 // Imported classes, not a glob: globs break between ts (tests) and compiled js
 // (dist) (ADR 0002). A migration left out of this list never runs.
@@ -36,4 +37,5 @@ export const MIGRATIONS = [
   CreateSignInAttempts1795600000001,
   AddUsersStudentIdAndClassName1795700000000,
   AddSessionsPreviousTokenHash1795800000000,
+  CreateAdvisorConsents1795900000000,
 ];

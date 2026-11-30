@@ -10,6 +10,8 @@ import { ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelToolCall, 
 
 const DEFAULT_MAX_STEPS = 5;
 const MAX_SCHEMA_ATTEMPTS = 2;
+export const DEFAULT_MAX_TOOL_CALLS = 8;
+export const MAX_TOOL_RESULT_CHARS = 200_000;
 
 interface Meter {
   usage: ModelUsage;
@@ -24,6 +26,10 @@ interface Conversation {
   modelTools: ModelTool[];
   messages: ModelMessage[];
   maxSteps: number;
+  maxToolCalls: number;
+  toolCalls: number;
+  toolChars: number;
+  results: Map<string, Promise<ToolResult>>;
   signal?: AbortSignal;
 }
 
@@ -61,7 +67,8 @@ function clientMessages(messages: ChatMessage[]): ModelMessage[] {
     .map((m) => ({ role: m.role, content: m.content }));
 }
 
-type ParsedToolCall = { args: unknown; run: () => Promise<{ ok: boolean; content: string }> };
+type ToolResult = { ok: boolean; content: string };
+type ParsedToolCall = { args: unknown; key?: string; run: () => Promise<ToolResult> };
 
 const toolError = (error: string) => ({ ok: false, content: JSON.stringify({ error }) });
 
@@ -79,6 +86,7 @@ function parseToolCall(tools: ChatTool<any>[], call: ModelToolCall): ParsedToolC
   if (!parsed.success) return failed(raw, `Invalid arguments: ${z.prettifyError(parsed.error)}`);
   return {
     args: parsed.data,
+    key: `${tool.name}\u0000${JSON.stringify(parsed.data ?? null)}`,
     run: async () => {
       try {
         return { ok: true, content: JSON.stringify((await tool.handler(parsed.data)) ?? null) };
@@ -113,6 +121,8 @@ async function* converse(conversation: Conversation, meter: Meter): AsyncGenerat
       yield { type: 'done', text: end.content };
       return;
     }
+    conversation.toolCalls += end.toolCalls.length;
+    if (conversation.toolCalls > conversation.maxToolCalls) throw new AiUnavailableError(AI_REASONS.toolLimit);
     conversation.messages.push({ role: 'assistant', content: end.content, toolCalls: end.toolCalls });
     yield* runToolCalls(conversation, end.toolCalls);
   }
@@ -128,13 +138,22 @@ async function* streamTurn({ client, model, messages, modelTools, signal }: Conv
   return end;
 }
 
-async function* runToolCalls({ tools, messages }: Conversation, calls: ModelToolCall[]): AsyncGenerator<ChatEvent, void> {
+function runOnce(results: Map<string, Promise<ToolResult>>, parsed: ParsedToolCall): Promise<ToolResult> {
+  if (parsed.key === undefined) return parsed.run();
+  const result = results.get(parsed.key) ?? parsed.run();
+  results.set(parsed.key, result);
+  return result;
+}
+
+async function* runToolCalls(conversation: Conversation, calls: ModelToolCall[]): AsyncGenerator<ChatEvent, void> {
   for (const call of calls) {
-    const parsed = parseToolCall(tools, call);
+    const parsed = parseToolCall(conversation.tools, call);
     yield { type: 'tool_call', name: call.name, args: parsed.args };
-    const result = await parsed.run();
+    const result = await runOnce(conversation.results, parsed);
+    conversation.toolChars += result.content.length;
+    if (conversation.toolChars > MAX_TOOL_RESULT_CHARS) throw new AiUnavailableError(AI_REASONS.toolLimit);
     yield { type: 'tool_result', name: call.name, ok: result.ok };
-    messages.push({ role: 'tool', toolCallId: call.id, content: result.content });
+    conversation.messages.push({ role: 'tool', toolCallId: call.id, content: result.content });
   }
 }
 
@@ -173,6 +192,10 @@ export class GatewayLlmService extends LlmService {
       modelTools: tools.map((t) => ({ name: t.name, description: t.description, parameters: toModelSchema(t.schema) })),
       messages: [{ role: 'system', content: request.instructions }, ...clientMessages(request.messages)],
       maxSteps: request.maxSteps ?? DEFAULT_MAX_STEPS,
+      maxToolCalls: request.maxToolCalls ?? DEFAULT_MAX_TOOL_CALLS,
+      toolCalls: 0,
+      toolChars: 0,
+      results: new Map(),
       signal: request.signal,
     };
     yield* this.metered(request.context, model, (meter) => converse(conversation, meter));

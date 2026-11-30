@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import { CurriculumService } from '../curriculum/curriculum.service.js';
+import { OnboardingService } from '../onboarding/onboarding.service.js';
+import { PlansService } from '../plans/plans.service.js';
+import { RulesService } from '../rules/rules.service.js';
+import { TranscriptService } from '../transcript/transcript.service.js';
+import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from './advisor-sources.js';
+
+@Injectable()
+export class StudentRecordSource extends RecordSource {
+  constructor(
+    private readonly onboarding: OnboardingService,
+    private readonly transcript: TranscriptService,
+  ) {
+    super();
+  }
+
+  async recordFor(userId: string): Promise<AdvisorRecord> {
+    const [answers, rows] = await Promise.all([this.onboarding.answersFor(userId), this.transcript.rowsFor(userId)]);
+    return {
+      program: answers.program,
+      cohort: answers.cohort,
+      courses: rows.map((r) => ({ code: r.courseCode, credits: r.credits, result: r.result, grade: r.grade, term: r.term })),
+    };
+  }
+}
+
+@Injectable()
+export class CatalogCourseSource extends CourseSource {
+  constructor(private readonly curriculum: CurriculumService) {
+    super();
+  }
+
+  find(code: string): Promise<unknown | null> {
+    return this.curriculum.findCourse(code);
+  }
+}
+
+@Injectable()
+export class DegreeAuditSource extends AuditSource {
+  constructor(private readonly rules: RulesService) {
+    super();
+  }
+
+  async auditFor(userId: string): Promise<EngineResult<unknown>> {
+    const outcome = await this.rules.auditFor(userId);
+    return outcome.status === 'ok' ? { engine: 'available', result: outcome.audit } : { engine: 'unavailable', reason: outcome.status };
+  }
+}
+
+@Injectable()
+export class PlanCheckSource extends PlanIssuesSource {
+  constructor(
+    private readonly plans: PlansService,
+    private readonly rules: RulesService,
+  ) {
+    super();
+  }
+
+  async issuesFor(userId: string): Promise<EngineResult<unknown>> {
+    const listed = await this.plans.list(userId);
+    const reports = await Promise.all(listed.map(async ({ id }) => this.rules.issuesFor(await this.plans.get(userId, id), userId)));
+    const distinct = new Map(reports.flatMap((r) => r.issues).map((i) => [JSON.stringify([i.code, i.message, i.citation]), i]));
+    return { engine: 'available', result: { issues: [...distinct.values()] } };
+  }
+}

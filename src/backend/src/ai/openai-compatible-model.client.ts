@@ -3,11 +3,11 @@ import OpenAI from 'openai';
 import type { ChatCompletionMessageParam, ChatCompletionStreamParams, ChatCompletionTool } from 'openai/resources/chat/completions';
 import { failureKind } from '../common/failure-kind.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
+import type { AiConfig } from '../config/env.js';
 import { type CompleteRequest, ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelUsage, StreamRequest } from './model-client.js';
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
 const SDK_RETRIES_PER_REQUEST = 1;
-const logger = new Logger('OpenRouterModelClient');
+const logger = new Logger('OpenAiCompatibleModelClient');
 
 export function toSdkMessages(messages: ModelMessage[]): ChatCompletionMessageParam[] {
   return messages.map((message): ChatCompletionMessageParam => {
@@ -27,9 +27,10 @@ function toSdkTools(tools: ModelTool[]): ChatCompletionTool[] {
   return tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
 }
 
-export function toStreamParams(request: StreamRequest): ChatCompletionStreamParams {
+export function toStreamParams(request: StreamRequest, maxOutputTokens: number): ChatCompletionStreamParams {
   return {
     model: request.model,
+    max_tokens: maxOutputTokens,
     messages: toSdkMessages(request.messages),
     ...(request.tools.length ? { tools: toSdkTools(request.tools), ...(request.toolChoice ? { tool_choice: request.toolChoice } : {}) } : {}),
     stream_options: { include_usage: true },
@@ -46,30 +47,44 @@ export function toAiUnavailable(error: unknown, signal?: AbortSignal): AiUnavail
     return new AiUnavailableError(AI_REASONS.streamEndedEarly);
   }
   if (error instanceof OpenAI.APIConnectionTimeoutError) {
-    logger.warn('OpenRouter error: timeout');
+    logger.warn('Model provider error: timeout');
     return new AiUnavailableError(AI_REASONS.timedOut);
   }
   if (error instanceof OpenAI.APIConnectionError) {
-    logger.warn('OpenRouter error: connection');
+    logger.warn('Model provider error: connection');
     return new AiUnavailableError(AI_REASONS.providerFailed);
   }
   if (error instanceof OpenAI.APIError) {
-    logger.warn(`OpenRouter error: status=${error.status ?? '-'} code=${error.code ?? '-'} type=${error.type ?? '-'}`);
+    logger.warn(`Model provider error: status=${error.status ?? '-'} code=${error.code ?? '-'} type=${error.type ?? '-'}`);
     if (error.status === 401 || error.status === 403) return new AiUnavailableError(AI_REASONS.notConfigured, { billed: false });
     if (error.status === 402) return new AiUnavailableError(AI_REASONS.creditUsedUp, { billed: false });
     if (error.status === 429) return new AiUnavailableError(AI_REASONS.busy, { billed: false });
     return new AiUnavailableError(AI_REASONS.providerFailed);
   }
-  logger.warn(`OpenRouter error: ${failureKind(error)}`);
+  logger.warn(`Model provider error: ${failureKind(error)}`);
   return new AiUnavailableError(AI_REASONS.providerFailed);
 }
 
-export class OpenRouterModelClient extends ModelClient {
-  private readonly sdk: OpenAI;
+export type ClientSettings = Pick<AiConfig, 'provider' | 'baseUrl' | 'timeoutMs' | 'maxOutputTokens'>;
 
-  constructor(apiKey: string, timeoutMs: number) {
+export function sdkOptions(apiKey: string, settings: ClientSettings): ConstructorParameters<typeof OpenAI>[0] {
+  return {
+    apiKey,
+    baseURL: settings.baseUrl,
+    timeout: settings.timeoutMs,
+    maxRetries: SDK_RETRIES_PER_REQUEST,
+    ...(settings.provider === 'openrouter' ? { defaultHeaders: { 'X-Title': 'OmniCourse' } } : {}),
+  };
+}
+
+export class OpenAiCompatibleModelClient extends ModelClient {
+  private readonly sdk: OpenAI;
+  private readonly maxOutputTokens: number;
+
+  constructor(apiKey: string, settings: ClientSettings) {
     super();
-    this.sdk = new OpenAI({ apiKey, baseURL: OPENROUTER_URL, timeout: timeoutMs, maxRetries: SDK_RETRIES_PER_REQUEST, defaultHeaders: { 'X-Title': 'OmniCourse' } });
+    this.sdk = new OpenAI(sdkOptions(apiKey, settings));
+    this.maxOutputTokens = settings.maxOutputTokens;
   }
 
   async complete(request: CompleteRequest): Promise<{ content: string; usage: ModelUsage }> {
@@ -77,6 +92,7 @@ export class OpenRouterModelClient extends ModelClient {
       const completion = await this.sdk.chat.completions.create(
         {
           model: request.model,
+          max_tokens: this.maxOutputTokens,
           messages: toSdkMessages(request.messages),
           response_format: { type: 'json_schema', json_schema: { name: request.jsonSchema.name, schema: request.jsonSchema.schema, strict: true } },
         },
@@ -90,7 +106,7 @@ export class OpenRouterModelClient extends ModelClient {
 
   async *stream(request: StreamRequest): AsyncIterable<ModelStreamEvent> {
     try {
-      const stream = this.sdk.chat.completions.stream(toStreamParams(request), { signal: request.signal });
+      const stream = this.sdk.chat.completions.stream(toStreamParams(request, this.maxOutputTokens), { signal: request.signal });
       let finished = false;
       try {
         for await (const chunk of stream) {

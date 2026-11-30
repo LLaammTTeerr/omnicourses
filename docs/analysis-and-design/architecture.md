@@ -111,7 +111,7 @@ C4Container
 **Protocols.**
 
 - **SPA → API:** JSON over HTTPS. A signed-in request carries `Authorization: Bearer <token>`, where the token is 32 random bytes the server stores only as a SHA-256 hash ([ADR 0002](adr/0002-authentication-and-sessions.md)). Bearer, not cookies, so no CSRF defence is needed while the SPA and API sit on different origins; CORS allows only `CORS_ORIGIN`.
-- **F8 advisor chat stream:** `POST` answered with `text/event-stream`. The SPA reads it with `fetch`, because `EventSource` cannot send the bearer header ([ADR 0003](adr/0003-language-model-scope.md)). The helper is `streamChat` in `ai/sse.ts`.
+- **F8 advisor:** `POST /api/advisor/ask` answers JSON (`AdvisorAnswerDto`) once the whole answer is checked: typed segments (engine facts, passages, the model's explanation, notices) and a badge ([ADR 0016](adr/0016-advisor-harness.md), option A). The helper `streamChat` in `ai/sse.ts` stays for a feature that may stream ([ADR 0003](adr/0003-language-model-scope.md)), read with `fetch` because `EventSource` cannot send the bearer header.
 - **API → OpenRouter:** HTTPS through the `openai` SDK with OpenRouter's `baseURL`.
 - **API, CLI → Database:** SQL through `pg`; the API uses TypeORM repositories and transactions.
 
@@ -144,6 +144,7 @@ Every module reaches the database through its own TypeORM repositories and regis
 | sharing | `sharing/` | F9 | The owner's routes `GET`, `PUT` and `DELETE /api/plans/:id/share`, and the public read `GET /api/shared-plans/:token` ([ADR 0010](adr/0010-public-pages-and-guide-content.md), amendment of 25 November 2026). | `SharingService` (the account deletion stops every link) |
 | notifications | `notifications/` | F10 inbox | `/api/notifications`: list, unread count, mark one read, mark all read. Creates the notifications that school dates and transcript changes cause ([ADR 0018](adr/0018-notification-inbox.md)). |  |
 | account | `account/` | F1, privacy NFR | `GET /api/users/me/export` and `DELETE /api/users/me`. Owns the deletion flows: request, find accounts past their deadline, purge one account at a time, hourly ([ADR 0004](adr/0004-account-export-and-deletion.md)). Scheduling a deletion and revoking every session commit in one transaction, through the `…Within(manager)` methods of `users` and `auth`; `account` never writes the `sessions` table itself. |  |
+| advisor | `advisor/` | F8 | `POST /api/advisor/ask`: the topic gate, then the model through `ai`, then the answer guard; it answers JSON (`AdvisorAnswerDto`) once the whole answer is checked ([ADR 0016](adr/0016-advisor-harness.md)). `GET`, `PUT` and `DELETE /api/advisor/consent`: the student's consent to send their pseudonymous record (the `advisor_consents` table, [ADR 0003](adr/0003-language-model-scope.md)). Reads the transcript, the onboarding answers and the curriculum to build its sources. |  |
 
 - 2026-11-26: guides: `OUT_OF_DATE_MONTHS` in `guides/out-of-date.ts` sets the 6 months after which a guide shows as out of date. The frontend wording in `src/frontend/src/guides/messages.ts` repeats the number, so a change must update both.
 

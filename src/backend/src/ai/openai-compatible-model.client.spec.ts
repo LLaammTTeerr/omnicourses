@@ -1,13 +1,14 @@
 import OpenAI from 'openai';
 import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_MAX_OUTPUT_TOKENS } from '../config/env.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
-import { OpenRouterModelClient, toAiUnavailable, toSdkMessages, toStreamParams } from './openrouter-model.client.js';
+import { OpenAiCompatibleModelClient, sdkOptions, toAiUnavailable, toSdkMessages, toStreamParams } from './openai-compatible-model.client.js';
 
 const apiError = (status: number, body?: Record<string, unknown>) =>
   new OpenAI.APIError(status, body, 'provider said something with the prompt in it', new Headers());
 
-describe('OpenRouterModelClient', () => {
+describe('OpenAiCompatibleModelClient', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
@@ -31,20 +32,20 @@ describe('OpenRouterModelClient', () => {
   it('logs status, code and type of a provider error, never its message', () => {
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     toAiUnavailable(apiError(400, { code: 'model_not_found', type: 'invalid_request_error', message: 'the prompt was: graduate by 2028' }));
-    expect(warn).toHaveBeenCalledWith('OpenRouter error: status=400 code=model_not_found type=invalid_request_error');
+    expect(warn).toHaveBeenCalledWith('Model provider error: status=400 code=model_not_found type=invalid_request_error');
     toAiUnavailable(apiError(500));
-    expect(warn).toHaveBeenLastCalledWith('OpenRouter error: status=500 code=- type=-');
+    expect(warn).toHaveBeenLastCalledWith('Model provider error: status=500 code=- type=-');
     expect(JSON.stringify(warn.mock.calls)).not.toContain('prompt');
   });
 
   it('logs timeout, connection and unexpected errors by kind only', () => {
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     toAiUnavailable(new OpenAI.APIConnectionTimeoutError());
-    expect(warn).toHaveBeenLastCalledWith('OpenRouter error: timeout');
+    expect(warn).toHaveBeenLastCalledWith('Model provider error: timeout');
     toAiUnavailable(new OpenAI.APIConnectionError({ message: 'ECONNREFUSED prompt' }));
-    expect(warn).toHaveBeenLastCalledWith('OpenRouter error: connection');
+    expect(warn).toHaveBeenLastCalledWith('Model provider error: connection');
     toAiUnavailable(new TypeError('prompt text could be in here'));
-    expect(warn).toHaveBeenLastCalledWith('OpenRouter error: TypeError');
+    expect(warn).toHaveBeenLastCalledWith('Model provider error: TypeError');
     expect(JSON.stringify(warn.mock.calls)).not.toContain('prompt');
   });
 
@@ -56,7 +57,7 @@ describe('OpenRouterModelClient', () => {
   });
 
   it('forwards AbortSignal to SDK complete and stream calls and maps abort errors to streamEndedEarly', async () => {
-    const client = new OpenRouterModelClient('test-key', 5000);
+    const client = new OpenAiCompatibleModelClient('test-key', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
     const sdk = (client as unknown as { sdk: OpenAI }).sdk;
     const controller = new AbortController();
 
@@ -124,17 +125,32 @@ describe('OpenRouterModelClient', () => {
 
   it('keeps sending the tools with tool_choice none when the gateway forces an answer', () => {
     const tools = [{ name: 'search', description: 'Find', parameters: { type: 'object' } }];
-    const params = toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'none' });
+    const params = toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'none' }, DEFAULT_MAX_OUTPUT_TOKENS);
     expect(params.tools).toEqual([{ type: 'function', function: { name: 'search', description: 'Find', parameters: { type: 'object' } } }]);
     expect(params.tool_choice).toBe('none');
-    expect(toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'auto' }).tool_choice).toBe('auto');
+    expect(toStreamParams({ model: 'm', messages: [], tools, toolChoice: 'auto' }, DEFAULT_MAX_OUTPUT_TOKENS).tool_choice).toBe('auto');
   });
 
   it('sends neither tools nor tool_choice when there are no tools, since some providers reject an empty list', () => {
-    const params = toStreamParams({ model: 'm', messages: [], tools: [], toolChoice: 'none' });
+    const params = toStreamParams({ model: 'm', messages: [], tools: [], toolChoice: 'none' }, DEFAULT_MAX_OUTPUT_TOKENS);
     expect(params).not.toHaveProperty('tools');
     expect(params).not.toHaveProperty('tool_choice');
     expect(params.stream_options).toEqual({ include_usage: true });
+  });
+
+  it('sends an explicit output cap, which Anthropic requires', () => {
+    expect(toStreamParams({ model: 'm', messages: [], tools: [] }, 2048).max_tokens).toBe(2048);
+  });
+
+  it('points the SDK at the configured provider and sends the OpenRouter header only to OpenRouter', () => {
+    const settings = { timeoutMs: 1000, maxOutputTokens: 100 };
+    expect(sdkOptions('k', { ...settings, provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' })).toMatchObject({
+      baseURL: 'https://openrouter.ai/api/v1',
+      defaultHeaders: { 'X-Title': 'OmniCourse' },
+    });
+    const anthropic = sdkOptions('k', { ...settings, provider: 'anthropic', baseUrl: 'https://api.anthropic.com/v1/' });
+    expect(anthropic).toMatchObject({ baseURL: 'https://api.anthropic.com/v1/', timeout: 1000, maxRetries: 1 });
+    expect(anthropic).not.toHaveProperty('defaultHeaders');
   });
 
   it('converts tool calls and tool results to the OpenAI wire format', () => {

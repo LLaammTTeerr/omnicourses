@@ -10,6 +10,8 @@ See [Browser tests](browser-tests.md) for Chromium installation, run commands, s
 
 [B2 detailed cases](test-cases-b2.md) hold the B2 checks, the B1 regression run on B2 and the retests of B1 defects; each case says whether it is written, blocked or not started. The [B2 test report](report-b2.md) records the B2 runs and lists what is still to run.
 
+[Advisor red team](advisor-red-team.md) records the adversarial test of the F8 advisor harness: 81 attacks, how each one ended, the fixes and the residual risks. Its replies run in CI as `src/backend/src/advisor/red-team/red-team.spec.ts`.
+
 The test plan and the reports are dated records. What is built today is in the [README feature table](../../README.md#what-is-built).
 
 ## Evidence policy

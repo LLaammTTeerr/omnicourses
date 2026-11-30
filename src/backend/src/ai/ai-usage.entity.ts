@@ -1,4 +1,5 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, ForeignKey, Index, PrimaryGeneratedColumn } from 'typeorm';
+import { User } from '../users/user.entity.js';
 
 @Entity({ name: 'ai_usage' })
 @Index('ix_ai_usage_user_id_created_at', ['userId', 'createdAt'])
@@ -7,6 +8,7 @@ export class AiUsage {
   id!: string;
 
   @Column({ name: 'user_id', type: 'uuid' })
+  @ForeignKey(() => User, { onDelete: 'CASCADE', name: 'ai_usage_user_id_fkey' })
   userId!: string;
 
   @Column({ type: 'varchar', length: 50 })

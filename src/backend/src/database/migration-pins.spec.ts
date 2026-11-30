@@ -23,6 +23,7 @@ const APPLIED_MIGRATION_SHA256: Readonly<Record<string, string>> = {
   '1795600000001-create-sign-in-attempts.ts': '5d03dccb7019b0e621740e63f563ec0c17e903858aa42c1c22c64ddfc948901c',
   '1795700000000-add-users-student-id-and-class-name.ts': '583798bf5ad5c7fe811a8bbe6ef15d1f30befddb70dd6525c67700aa6afa0cd2',
   '1795800000000-add-sessions-previous-token-hash.ts': '6eb826918597583309d19c1bae03fd3f63fe12ce8bdaf76c4ba2e9573c88cc23',
+  '1795900000000-create-advisor-consents.ts': '3a1255efc2c17b351e9ce630829cc319ebd486262f2e5cad85cdc5d193e2583c',
 };
 
 const migrationFiles = readdirSync(MIGRATIONS_FOLDER).filter((name) => MIGRATION_FILE_PATTERN.test(name));

@@ -31,6 +31,7 @@ export interface ChatRequest {
   messages: ChatMessage[];
   tools?: ChatTool<any>[];
   maxSteps?: number;
+  maxToolCalls?: number;
   signal?: AbortSignal;
 }
 

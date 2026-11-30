@@ -2,9 +2,11 @@ import type { Response } from 'express';
 import { AiUnavailableError } from './ai-unavailable.error.js';
 import type { ChatEvent } from './llm.service.js';
 
+type StreamEvent = ChatEvent | { type: string };
+
 export async function streamChat(
   response: Response,
-  eventsOrFactory: AsyncIterable<ChatEvent> | ((signal: AbortSignal) => AsyncIterable<ChatEvent>),
+  eventsOrFactory: AsyncIterable<StreamEvent> | ((signal: AbortSignal) => AsyncIterable<StreamEvent>),
 ): Promise<void> {
   const controller = new AbortController();
   const events = typeof eventsOrFactory === 'function' ? eventsOrFactory(controller.signal) : eventsOrFactory;
@@ -16,7 +18,7 @@ export async function streamChat(
     iterator.return?.()?.catch(() => undefined);
   });
 
-  let first: IteratorResult<ChatEvent>;
+  let first: IteratorResult<StreamEvent>;
   try {
     first = await iterator.next();
   } catch (error) {

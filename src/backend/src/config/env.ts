@@ -53,13 +53,33 @@ export const sessionTtlDays = (): number => positiveInt(process.env.SESSION_TTL_
 
 export const accountDeletionGraceDays = (): number => positiveInt(process.env.ACCOUNT_DELETION_GRACE_DAYS, 30);
 
+export const AI_BASE_URLS = {
+  openrouter: 'https://openrouter.ai/api/v1',
+  anthropic: 'https://api.anthropic.com/v1/',
+} as const;
+export type AiProvider = keyof typeof AI_BASE_URLS;
+
+export function aiProvider(value: string | undefined): AiProvider {
+  const url = value?.trim();
+  if (!url) return 'openrouter';
+  const provider = (Object.keys(AI_BASE_URLS) as AiProvider[]).find((p) => AI_BASE_URLS[p] === url);
+  if (!provider) throw new Error(`AI_BASE_URL must be one of ${Object.values(AI_BASE_URLS).join(', ')}`);
+  return provider;
+}
+
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
+
 export function aiConfig() {
   const env = process.env;
+  const provider = aiProvider(env.AI_BASE_URL);
   return {
-    apiKey: env.OPENROUTER_API_KEY || null,
+    provider,
+    baseUrl: AI_BASE_URLS[provider],
+    apiKey: env.AI_API_KEY || env.OPENROUTER_API_KEY || null,
     structuredModel: env.AI_MODEL_STRUCTURED || null,
     chatModel: env.AI_MODEL_CHAT || null,
     timeoutMs: positiveInt(env.AI_TIMEOUT_MS, 30_000),
+    maxOutputTokens: positiveInt(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS),
     dailyCallsPerUser: positiveInt(env.AI_DAILY_CALLS_PER_USER, 20),
   };
 }

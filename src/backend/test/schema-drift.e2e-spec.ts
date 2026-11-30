@@ -3,8 +3,6 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootApp } from './support/app.js';
 
-const TABLES_OF_THE_AI_GATEWAY_OWNED_BY_AN_OPEN_PULL_REQUEST = ['ai_usage'];
-
 describe('Entities against migrations (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
@@ -20,8 +18,6 @@ describe('Entities against migrations (e2e)', () => {
 
   it('maps every table exactly as its migration creates it', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
-    const excluded = TABLES_OF_THE_AI_GATEWAY_OWNED_BY_AN_OPEN_PULL_REQUEST;
-    const wanted = upQueries.map((q) => q.query).filter((q) => !excluded.some((t) => q.includes(`"${t}"`)));
-    expect(wanted).toEqual([]);
+    expect(upQueries.map((q) => q.query)).toEqual([]);
   });
 });

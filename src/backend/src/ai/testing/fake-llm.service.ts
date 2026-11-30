@@ -47,8 +47,13 @@ export class FakeLlmService extends LlmService {
       if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
       if ('tool' in step) {
         const tool = request.tools?.find((t) => t.name === step.tool);
-        if (!tool) throw new Error(`FakeLlmService: the request has no tool ${step.tool}`);
-        const args = tool.schema.parse(step.args);
+        const parsed = tool?.schema.safeParse(step.args);
+        if (!tool || !parsed?.success) {
+          yield { type: 'tool_call', name: step.tool, args: step.args };
+          yield { type: 'tool_result', name: step.tool, ok: false };
+          continue;
+        }
+        const args = parsed.data;
         yield { type: 'tool_call', name: step.tool, args };
         const ok = await tool.handler(args).then(
           () => true,
