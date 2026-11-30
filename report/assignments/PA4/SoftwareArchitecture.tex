@@ -1,0 +1,473 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+\usepackage{dirtree}
+\usetikzlibrary{positioning,fit,backgrounds,arrows.meta}
+\pgfdeclarelayer{devlayer}\pgfdeclarelayer{envlayer}
+\pgfsetlayers{background,devlayer,envlayer,main}
+\sloppy\emergencystretch=2em
+
+\renewcommand{\docshortname}{Software Architecture Document}
+\hypersetup{pdftitle={OmniCourse -- Software Architecture Document v2.0 (PA4)}}
+
+\newcommand{\nw}[1]{\textcolor{blue}{#1}}
+\newcommand{\st}[1]{{\scriptsize\guillemotleft#1\guillemotright}}
+\newcommand{\fld}{\tikz[baseline=-0.3ex]{\fill[orange!60!yellow] (0,0) rectangle (0.30,0.20);\fill[orange!60!yellow] (0,0.20) -- (0.11,0.20) -- (0.14,0.25) -- (0,0.25) -- cycle;}\,}
+\newcommand{\dt}[2]{\fld\texttt{#1}\DTcomment{\textcolor{ocGray}{#2}}}
+\DTsetlength{0.2em}{0.9em}{0.2em}{0.4pt}{1.4pt}
+\renewcommand*\DTstylecomment{\rmfamily\footnotesize}
+\renewcommand*\DTstyle{\footnotesize}
+
+\tikzset{
+  box/.style={draw=ocNavy,fill=white,align=center,font=\scriptsize,inner sep=4pt,rounded corners=1pt},
+  dev/.style={draw=ocNavy,fill=ocMint,align=center,font=\scriptsize,inner sep=5pt},
+  env/.style={draw=ocNavy,fill=white,align=center,font=\scriptsize,inner sep=4pt},
+  art/.style={draw=ocGray,fill=ocSurface,align=center,font=\scriptsize,inner sep=2.5pt},
+  link/.style={draw=ocNavy,thick},
+  lbl/.style={font=\tiny,fill=white,inner sep=1.5pt,align=center},
+  ttl/.style={align=center,font=\scriptsize,inner sep=1pt},
+  envbox/.style={draw=ocNavy,fill=white,inner sep=4pt},
+  devbox/.style={draw=ocNavy,fill=ocMint,inner sep=5pt},
+  ghost/.style={draw=ocSubtle,dashed,fill=white,text=ocGray,align=center,font=\scriptsize,inner sep=5pt},
+}
+\newcommand{\threed}[2][ocNavy]{%
+  \draw[#1,fill=ocHdrBg] (#2.north west) -- ++(0.18,0.18) -- ($(#2.north east)+(0.18,0.18)$) -- (#2.north east) -- cycle;
+  \draw[#1,fill=ocHdrBg] (#2.north east) -- ($(#2.north east)+(0.18,0.18)$) -- ($(#2.south east)+(0.18,0.18)$) -- (#2.south east) -- cycle;}
+
+\begin{document}
+
+\makecover{Software Architecture Document}{2.0}{29 November 2026}{ESE-PA4-SAD-2.0}{Project Assignment 4 (PA4)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+09/11/2026 & 0.9 & Initial C4 architecture model, domain/class diagrams and Elaboration test plan v2.0. & Phan Bình Nguyên Lâm, Nguyễn Hữu Quốc Thắng\\
+15/11/2026 & 1.0 & PA3 baseline aligned with Build B1, ADRs 0001--0015, sequence models and B1 acceptance results. & OmniCourse Team\\
+\nw{29/11/2026} & \nw{2.0} & \nw{Revised §1--4 after B2; added §5 deployment view and §6 implementation view.} & \nw{OmniCourse Team}\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+%% ====================================================================
+\section{Introduction}
+
+\subsection{Purpose}
+This document synthesises the Elaboration-phase Software Architecture Document (\texttt{docs/analysis-and-design/architecture.md}),
+detailed class and sequence models (\texttt{class-model.md}, \texttt{sequence-diagrams/}) and the Architecture Decision Records
+\nw{(ADRs 0001--0015 and 0017--0020; number 0016 is not used)} for OmniCourse.
+\nw{It describes the system as built on \texttt{main} at the PA4 cutoff (commit \texttt{e3cefd3}, 29 November 2026), which
+includes Build B2 (tag \texttt{B2}, commit \texttt{f3479ac}) and release v0.8.1. Version 2.0 revises §1--4 of the PA3 version and
+adds the deployment view (§5) and the implementation view (§6). Text that is new or changed since PA3 is in blue; §5 and §6
+are new as a whole and are printed in black.}
+
+\subsection{Scope}
+\nw{OmniCourse is a web application for HCMUS students, APCS first: degree audit (F3), curriculum explorer (F4), semester
+roadmap planner (F5), plan sharing (F9), school calendar and notification inbox (F10), quicklinks and guides (F11) and
+curriculum administration (F12), on top of accounts (F1) and the transcript (F2). The AI plan generator (F6), what-if
+simulator (F7) and advisor chat (F8) are not built at B2. The scope of this document is the code in \texttt{src/}, the
+server configuration in \texttt{deploy/} and the CI/CD workflows in \texttt{.github/workflows/}.}
+
+\subsection{Definitions, acronyms and abbreviations}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{3.2cm}Y@{}}
+\hcell{Term} & \hcell{Meaning}\\\hdrline
+\endhead
+\nw{Rule engine} & \nw{The pure, deterministic functions in \texttt{src/backend/src/rules/} that compute every academic result (UC-19).}\\
+\nw{Degree audit} & \nw{The rule engine's report of requirement coverage, GPA and graduation status for one student.}\\
+\nw{Plan, placement, slot} & \nw{A board of terms; a course or a credit slot placed in a term (ADR 0014).}\\
+\nw{Term} & \nw{\texttt{\{year, number\}} with \texttt{number} $\in\{1,2,3\}$ (ADR 0009).}\\
+\nw{Guide} & \nw{A versioned page that explains one school task done on an HCMUS portal (F11).}\\
+\nw{Grant} & \nw{A permission for program administration, catalog maintenance or access management (ADR 0011).}\\
+\nw{ADR, C4, SPA, API} & \nw{Architecture Decision Record; Context--Containers--Components--Code model; single-page app; the REST API.}\\
+\nw{B0--B3} & \nw{Build tags that a manual run of the deploy workflow puts on the deployed commit.}\\
+\end{xltabular}}
+
+\subsection{References}
+{\color{blue}
+\begin{itemize}[noitemsep]
+  \item OmniCourse Vision v2.0 (\texttt{report/assignments/PA2/Vision.tex}) and Use-Case Specification v1.0 (\texttt{uc-specs.tex}).
+  \item Software Architecture \& Test Plan v1.0 (PA3, ESE-PA3-ARCH-1.0).
+  \item \texttt{docs/analysis-and-design/}: \texttt{architecture.md}, \texttt{class-model.md}, \texttt{design-differences.md}, \texttt{adr/}.
+  \item \texttt{deploy/README.md}, \texttt{deploy/server/}, \texttt{.github/workflows/deploy.yml}.
+  \item Construction \& Verification Report B2 v1.2 (ESE-PA4-B2-1.2) and \texttt{docs/test/report-b2.md}.
+\end{itemize}}
+
+%% ====================================================================
+\section{Architectural Representation, Goals and Constraints}
+
+\subsection{Representation}
+\nw{The architecture is described in four views: the use-case view (§3), the logical view drawn with the C4 model at the
+container and component levels (§4), the UML deployment view (§5) and the implementation view (§6). The fourth C4 level,
+code, is the class model in \texttt{docs/analysis-and-design/class-model.md}.}
+
+\subsection{Goals: the three hard invariants}
+Three hard invariants govern every component:
+\begin{enumerate}
+  \item \textbf{Deterministic academic authority (Hard Rule 1, ADR 0013):} Every academic computation---GPA in integer tenths,
+        chronological retake resolution, requirement coverage, single-hop overflow, combined minimums, prerequisites, offering
+        terms and training-type credit caps (ADR 0012)---executes exclusively inside pure functions in
+        \texttt{src/backend/src/rules/}, enforced at $\ge 80\%$ statement coverage in CI
+        (\nw{98.68\% on the B2 tag}). \nw{A language model may call the engine and explain it, never override it.}
+  \item \textbf{Link-only portal boundary (Hard Rule 2, ADR 0010):} OmniCourse never stores HCMUS portal passwords or
+        automates registration; school tasks outside planning are served by versioned, SHA-256-checked guides.
+  \item \textbf{Privacy by schema construction (Hard Rule 3, ADR 0003, ADR 0004):} Every user-owned table carries
+        \texttt{user\_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE}, verified against \texttt{pg\_constraint} in e2e
+        tests so account export and 30-day grace purge cover every table automatically without leaking credential columns.
+\end{enumerate}
+
+\subsection{Constraints}
+{\color{blue}
+\begin{itemize}[noitemsep]
+  \item \textbf{Pinned stack (ADR 0001):} exact versions only: PostgreSQL 18.6, NestJS 12.1.3, TypeORM 1.1.2, Vue 3.5.44,
+        Vite 8.3.4, Pinia 4.1.0, vue-router 5.4.0, TypeScript 6.0.3, Vitest 5.0.4, Node 22.22.1, npm 11.21.1.
+  \item \textbf{Module boundaries (ADR 0020):} every allowed import between backend folders and between frontend feature
+        folders is one line in \texttt{scripts/layers.mjs}; \texttt{npm run lint} fails on any other.
+  \item \textbf{Contract:} the OpenAPI 3.2.0 document \texttt{src/backend/openapi.json} is committed; a test fails when it drifts,
+        and the SPA's hand-written API types are checked against it.
+  \item \textbf{Schema:} changed only by ordered TypeORM migrations (\texttt{synchronize: false}); an e2e test fails when an
+        entity differs from the migrated schema.
+  \item \textbf{Quality NFRs:} WCAG 2.1 AA, Vietnamese and English on every screen, a nightly backup (Vision §6); a planner
+        check in under 300\,ms (UC-05, ADR 0015).
+  \item \textbf{Hosting:} one self-hosted Linux server behind Cloudflare for production and staging (§5).
+\end{itemize}}
+
+%% ====================================================================
+\section{Use-Case View}
+\nw{The use cases below are architecturally significant: each one fixes a component, a protocol or a cross-cutting rule.
+Status is the state on \texttt{main} at the PA4 cutoff (README feature table, \texttt{design-differences.md}).}
+
+{\small\color{blue}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.3cm}Yp{3.2cm}p{1.6cm}@{}}
+\hcell{Use case} & \hcell{Why it shapes the architecture} & \hcell{Components} & \hcell{Status}\\\hdrline
+\endhead
+UC-01, UC-13, UC-14 Sign up, sign in, manage account & Default-deny global \texttt{AuthGuard}, opaque bearer tokens, throttling; export and 30-day purge by the \texttt{user\_id} rule. & \texttt{auth}, \texttt{users}, \texttt{account} & Built\\
+UC-02 Import transcript & Deterministic paste parser in the browser, whole-set replace under a row lock; no file and no model. & \texttt{transcript} & Built\\
+UC-03 View degree audit & The rule engine computes every academic result from transcript and curriculum. & \texttt{audit}, \texttt{rules} & Built (UC-15 deferred)\\
+UC-04 Explore curriculum & Readiness states computed by the engine, so the browser holds no academic rule. & \texttt{curriculum}, \texttt{audit} & Built\\
+UC-05 Build and edit a plan & Drag preview checked by the engine through one batched API call per drag (ADR 0015 keeps the in-browser option). & \texttt{plans}, \texttt{rules} & Built\\
+UC-09, UC-16 Share a plan, view a shared plan & The only public read of a student's data: an unguessable token, \texttt{noindex}, allow-list e2e test. & \texttt{sharing} & Built\\
+UC-11, UC-17, UC-18 Maintain curriculum, catalog, access & Grants denied by default and one advisory write lock for all administration writes. & \texttt{admin-access}, \texttt{curriculum-admin} & Built\\
+UC-12 Receive notifications & An in-process timer and read-time creation; a uniqueness key prevents repeats. & \texttt{notifications}, \texttt{academic-calendar} & Built (inbox)\\
+UC-10 Follow a guide & Public, read-only, versioned content files loaded by a seed. & \texttt{guides} & Partial\\
+UC-19 Evaluate academic rules & Included by the use cases of F3--F7: one pure engine, no framework imports. & \texttt{rules} & Built\\
+UC-07, UC-08 Generate a plan, advisor chat & The only places a model may run, through the AI gateway, with a 503 fallback. & \texttt{ai} (no route yet) & Not built (UC-07 beyond B3)\\
+\end{xltabular}}
+
+%% ====================================================================
+\section{Logical View}
+
+\subsection{C4 container view}
+OmniCourse is deployed as a modular monolith behind Cloudflare and Nginx (Figure~\ref{fig:containers}):
+\begin{itemize}
+  \item \textbf{Single-Page Application (\texttt{src/frontend}):} Vue 3.5.44, Vite 8.3.4, Pinia 4.1.0 and \texttt{vue-router}
+        5.4.0, bilingual (Vietnamese and English) with light and dark themes and lazy per-route chunks.
+  \item \textbf{REST API (\texttt{src/backend}):} NestJS 12.1.3 on Node 22.22.1 with TypeORM 1.1.2, global
+        \texttt{ThrottlerGuard} and default-deny \texttt{AuthGuard}, publishing a drift-tested OpenAPI 3.2.0 contract
+        (\texttt{src/backend/openapi.json}).
+  \item \textbf{Database:} PostgreSQL 18.6 managed strictly through ordered TypeORM migrations (\texttt{synchronize: false}),
+        with insert-only provenance-checked curriculum and guide seeds.
+  \item \nw{\textbf{CLI jobs:} \texttt{db:migrate}, \texttt{db:seed} and \texttt{admin:bootstrap}, run by the deploy script or
+        an operator, never by a request.}
+  \item \textbf{AI Gateway (\texttt{src/backend/src/ai}):} Scoped strictly to F6's goal box and F8's advisor chat (ADR 0003),
+        guarded by advisory-locked daily per-user quotas and zero-content usage rows. \nw{It has no route at B2, so no request
+        reaches OpenRouter yet.}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.9cm]
+  \node[box,fill=ocMint] (p1) {\textbf{Signed-out reader}\\guides, shared plans};
+  \node[box,fill=ocMint,right=of p1] (p2) {\textbf{Student}\\audit, plans, inbox};
+  \node[box,fill=ocMint,right=of p2] (p3) {\textbf{Staff}\\program admin, catalog,\\access manager};
+  \node[box,below=1.0cm of p2,minimum width=4.2cm] (spa) {\textbf{Single-page app}\\{[}Vue 3.5, Vite 8, Pinia{]}\\every screen, VI and EN};
+  \node[box,below=1.0cm of spa,minimum width=4.2cm] (api) {\textbf{REST API}\\{[}NestJS 12, Node 22, TypeORM 1.1{]}\\modules, rule engine, AI gateway};
+  \node[box,below=1.0cm of api,minimum width=4.2cm] (db) {\textbf{Database}\\{[}PostgreSQL 18.6{]}};
+  \node[box,left=1.4cm of db] (cli) {\textbf{CLI jobs}\\migrate, seed, bootstrap};
+  \node[ghost,right=1.4cm of api] (or) {\textbf{OpenRouter}\\LLM provider\\(no caller at B2)};
+  \node[box,fill=ocHdrBg,right=1.4cm of spa] (hc) {\textbf{HCMUS portals}\\linked only};
+  \begin{scope}[on background layer]
+    \node[draw=ocAccent,dashed,rounded corners,fit=(spa)(api)(db)(cli),inner sep=8pt,label={[font=\scriptsize\color{ocAccent}]north west:OmniCourse}] {};
+  \end{scope}
+  \foreach \p in {p1,p2,p3} \draw[link,-{Stealth}] (\p) -- (spa) node[lbl,pos=0.5] {HTTPS};
+  \draw[link,-{Stealth}] (spa) -- node[lbl] {JSON, Bearer, SSE / HTTPS} (api);
+  \draw[link,-{Stealth}] (api) -- node[lbl] {SQL} (db);
+  \draw[link,-{Stealth}] (cli) -- node[lbl] {SQL} (db);
+  \draw[link,dashed,draw=ocSubtle,-{Stealth}] (api) -- node[lbl] {HTTPS} (or);
+  \draw[link,dotted,-{Stealth}] (spa) -- node[lbl] {hyperlink} (hc);
+\end{tikzpicture}
+\caption{\nw{C4 container view (L2). Dashed grey: present in code, not called at B2.}}\label{fig:containers}
+\end{figure}
+
+\subsection{Component view of the API}
+\nw{One Nest module per feature folder, listed in \texttt{src/backend/src/features.ts} (\texttt{FEATURE\_MODULES}); the app
+and the OpenAPI generator load the same list. \texttt{RulesModule} has no routes and is not in the list: \texttt{audit},
+\texttt{plans} and \texttt{sharing} import it. Every request passes the throttler guard (120 requests a minute per route,
+10 on sign-up, sign-in and deletion) and then the auth guard (7-day sliding session, 30-day cap) before a controller.}
+
+{\small\color{blue}
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{3.3cm}p{1.6cm}Y@{}}
+\hcell{Module(s)} & \hcell{Feature} & \hcell{Responsibility and key classes}\\\hdrline
+\endhead
+\texttt{auth}, \texttt{users}, \texttt{account} & F1 & \texttt{AuthService}, \texttt{AuthGuard}, \texttt{UsersService}, \texttt{AccountService}: argon2id, session rotation, profile (ADR 0019), export, hourly purge.\\
+\texttt{onboarding}, \texttt{transcript} & F1, F2 & Program, cohort and goal; \texttt{TranscriptService.rowsFor()} feeds the engine.\\
+\texttt{curriculum} & F4 & Read side of programs, curricula, catalog, prerequisites and offering terms; \texttt{CurriculumRulesReader}.\\
+\texttt{rules} (no routes) & F3--F5 & \texttt{RulesService}: \texttt{auditFor}, \texttt{issuesFor}, \texttt{standingFor}; pure functions \texttt{degreeAudit}, \texttt{checkPlan}, \texttt{checkPrerequisites}, \texttt{creditCaps}.\\
+\texttt{audit}, \texttt{plans} & F3, F4, F5 & Degree audit and explorer standing; plan boards, placements, batched drop checks (ADR 0014).\\
+\texttt{sharing} & F9 & \texttt{PlanShare}: owner share routes and the public \texttt{GET /api/shared-plans/:token}.\\
+\texttt{academic-calendar}, \texttt{notifications} & F10 & School dates per program (ADR 0017); \texttt{NotificationsService.createDue()} on a timer and on read (ADR 0018).\\
+\texttt{guides} & F11 & Public, read-only guide records seeded from content files (ADR 0010).\\
+\texttt{admin-access}, \texttt{curriculum-admin} & F12 & \texttt{AdminWriteService}: grant check and write lock; programs, cohorts, groups, catalog, CSV import, grants.\\
+\texttt{ai} (no routes) & F6, F8 & \texttt{LlmService}, \texttt{AiCostGuard}, \texttt{streamChat}; 503 \texttt{ai\_unavailable} on any failure.\\
+\texttt{health} & ops & Public \texttt{GET /api/health}: 503 when the database is down; the deploy checks it.\\
+\end{xltabular}}
+
+\nw{Shared folders that are not modules: \texttt{common/} (coded error body, advisory-lock keys), \texttt{config/} (the only
+reader of environment variables), \texttt{terms/}, \texttt{database/} (data source, migrations, seed runner).}
+
+\subsection{Component view of the SPA}
+\nw{The app shell (\texttt{App.vue}, \texttt{shell/}) renders the router (\texttt{router.ts}), which spreads the route records of each
+feature folder. A feature folder holds its views, its \texttt{api.ts} (built on the kernel client \texttt{api.ts}), its
+\texttt{messages.ts} in two languages and its \texttt{routes.ts}. The kernel (HTTP client, session store \texttt{auth/store.ts},
+locale, shared components) imports no feature; composition files import anything and are imported by nothing else
+(ADR 0020).}
+
+\subsection{Key domain classes}
+{\color{blue}The persistent model (TypeORM entities, \texttt{class-model.md} §1): \texttt{User} 1--* \texttt{Session}, \texttt{TranscriptRow},
+\texttt{Plan}, \texttt{Notification}; \texttt{Plan} 1--* \texttt{PlanPlacement} and 0..1 \texttt{PlanShare}; \texttt{Program} 1--*
+\texttt{Curriculum} 1--* \texttt{RequirementGroup} *--* \texttt{Course} (through \texttt{RequirementGroupCourse}); prerequisites and
+offering terms are stored per curriculum; \texttt{Program} 1--* \texttt{AcademicCalendarEvent}; \texttt{ProgramAdminGrant} and
+\texttt{GlobalAdminGrant} hold the F12 grants. Every user-owned row cascades on account deletion; shared academic rows use
+\texttt{RESTRICT}.\par}
+
+\subsection{Key architecture decisions}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.0cm}p{3.6cm}Yp{2.3cm}@{}}
+\hcell{ADR} & \hcell{Title} & \hcell{Core Decision} & \hcell{Status}\\\hdrline
+\endhead
+0001 & Technology stack & Exact version pins; NestJS 12, Vue 3.5, PG 18.6, OpenAPI 3.2, Vitest 5. & Accepted\\
+0002 & Authentication \& sessions & 32-byte CSPRNG Bearer token stored as SHA-256; Argon2id; rotation. & Accepted\\
+0003 & Language model scope & LLM limited to F6 goal box \& F8; \texttt{503 ai\_unavailable} fallback. & Accepted\\
+0004 & Account export \& deletion & \texttt{REPEATABLE READ} catalog export; 30-day grace cascade purge. & Accepted\\
+0005 & Curriculum \& catalog & Cohort-versioned curricula over a shared course catalog. & Accepted\\
+0006 & Plan generator & Deterministic topological planner downstream of reviewed goal form. & Accepted (unbuilt)\\
+0007 & Storing the transcript & Whole-set locked replacement; amended 15 Nov to paste or type, no file\nw{; amended 27 Nov: deterministic paste parser and pre-save diff}. & Accepted\\
+0008 & Browser test provider & \texttt{@vitest/browser-playwright} headless Chromium in CI. & Accepted\\
+0009 & Term encoding & \texttt{\{year, number\}} with \texttt{number} $\in \{1,2,3\}$. & Accepted\\
+0010 & Public pages \& guides & Public allowlist enforced by e2e router inspection; SHA-256 guides\nw{; amended 25 Nov: shared-plan links}. & Accepted\\
+0011 & Curriculum administration & Independent program, catalog and access-manager grants; advisory lock\nw{; amended 28 Nov: credit totals with structural checks only}. & Accepted\\
+0012 & Credit caps by training type & 10--22 in all 3 main terms for APCS/CLC; 14--25 and 12 summer for \emph{đại trà}. & Accepted\\
+0013 & Rule engine \& degree audit & Pure integer-tenths engine citing QĐ 1175/QĐ-KHTN clause by clause. & Accepted\\
+0014 & The plan model & Multi-plan boards supporting named courses and elective credit slots. & Accepted\\
+0015 & Rule engine in browser & Optional shared pure engine in SPA if drag latency breaches 300 ms. & Accepted (unbuilt)\\
+\nw{0017} & \nw{Academic calendar} & \nw{One \texttt{academic\_calendar} table per program; date ranges; written under the F12 program grant.} & \nw{Accepted}\\
+\nw{0018} & \nw{Notification inbox} & \nw{One idempotent \texttt{createDue()} run by a timer and by reads; no repeats by a unique key; in-app only.} & \nw{Accepted}\\
+\nw{0019} & \nw{Student ID \& class name} & \nw{Two optional, self-typed columns on \texttt{users}; never read from the portal.} & \nw{Accepted}\\
+\nw{0020} & \nw{Module boundaries} & \nw{Allowed imports listed in \texttt{scripts/layers.mjs} and enforced by lint; one owner per shared concept.} & \nw{Accepted}\\
+\end{xltabular}}
+
+%% ====================================================================
+\section{Deployment View}
+Production and staging run on one self-hosted Linux server behind Cloudflare. Figure~\ref{fig:deploy} shows the nodes that
+are live at the PA4 cutoff; the sources are \texttt{deploy/README.md}, \texttt{deploy/server/} and
+\texttt{.github/workflows/deploy.yml}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  % ---------- clients
+  \node[art] (a1) at (1.5,3.2) {\st{artifact} Vue SPA bundle};
+  \node[ttl,above=1pt of a1] (e1t) {\st{execution environment}\\Web browser};
+  \begin{pgfonlayer}{envlayer}\node[envbox,fit=(a1)(e1t)] (e1) {};\end{pgfonlayer}
+  \node[ttl,above=1pt of e1] (d1t) {\st{device}\\\textbf{Desktop PC}};
+  \begin{pgfonlayer}{devlayer}\node[devbox,fit=(e1)(d1t)] (d1) {};\threed{d1}\end{pgfonlayer}
+
+  \node[art] (a2) at (1.5,-0.4) {\st{artifact} Vue SPA bundle};
+  \node[ttl,above=1pt of a2] (e2t) {\st{execution environment}\\Mobile web browser};
+  \begin{pgfonlayer}{envlayer}\node[envbox,fit=(a2)(e2t)] (e2) {};\end{pgfonlayer}
+  \node[ttl,above=1pt of e2] (d2t) {\st{device}\\\textbf{Mobile phone}};
+  \begin{pgfonlayer}{devlayer}\node[devbox,fit=(e2)(d2t)] (d2) {};\threed{d2}\end{pgfonlayer}
+
+  % ---------- cloudflare
+  \node[dev,minimum height=1.3cm] (cf) at (5.2,1.6) {\st{device}\\\textbf{Cloudflare edge}\\DNS, TLS, proxy};
+  \begin{pgfonlayer}{devlayer}\threed{cf}\end{pgfonlayer}
+
+  % ---------- server
+  \node[art,text width=3.1cm] (n1) at (9.3,4.4) {\st{artifact} site\\{\tiny\texttt{omnicourses.lamter.cc}}\\SPA \texttt{dist/}, \texttt{/api} proxy};
+  \node[art,text width=3.1cm] (n2) at (12.9,4.4) {\st{artifact} site\\{\tiny\texttt{stag-omnicourses.lamter.cc}}\\SPA \texttt{dist/}, \texttt{/api} proxy};
+  \node[ttl,above=1pt of $(n1.north)!0.5!(n2.north)$] (ngt) {\st{execution environment} \textbf{nginx}};
+  \begin{pgfonlayer}{envlayer}\node[envbox,fit=(n1)(n2)(ngt)] (ngx) {};\end{pgfonlayer}
+
+  \node[art,text width=3.1cm] (u1) at (9.3,2.1) {\st{artifact} NestJS API\\\texttt{omnicourse@prod}, port 3101};
+  \node[art,text width=3.1cm] (u2) at (12.9,2.1) {\st{artifact} NestJS API\\\texttt{omnicourse@stag}, port 3102};
+  \node[ttl,above=1pt of $(u1.north)!0.5!(u2.north)$] (ndt) {\st{execution environment} \textbf{Node.js 22.22.1 under systemd}};
+  \begin{pgfonlayer}{envlayer}\node[envbox,fit=(u1)(u2)(ndt)] (nd) {};\end{pgfonlayer}
+
+  \node[art,text width=4.6cm] (pgd) at (11.1,0.0) {\st{database} PostgreSQL 18.6\\\texttt{omnicourse\_prod}, \texttt{omnicourse\_stag}};
+  \node[ttl,above=1pt of pgd] (pgt) {\st{execution environment} \textbf{Docker container \texttt{omnicourse-db}}};
+  \begin{pgfonlayer}{envlayer}\node[envbox,fit=(pgd)(pgt)] (pg) {};\end{pgfonlayer}
+
+  \node[art,text width=6.4cm] (tim) at (11.1,-1.25) {systemd timers: nightly \texttt{pg\_dump} (14 kept); weekly Cloudflare address refresh};
+  \node[ttl,above=2pt of ngx] (srt) {\st{device}\\\textbf{Linux server (production and staging)}};
+  \begin{pgfonlayer}{devlayer}\node[devbox,fit=(ngx)(nd)(pg)(tim)(srt)] (srv) {};\threed{srv}\end{pgfonlayer}
+
+  % ---------- github
+  \node[art] (ga) at (4.0,-2.5) {\texttt{ci.yml}, \texttt{deploy.yml}};
+  \node[ttl,above=1pt of ga] (gat) {\st{execution environment}\\GitHub Actions runner};
+  \begin{pgfonlayer}{envlayer}\node[envbox,fit=(ga)(gat)] (ge) {};\end{pgfonlayer}
+  \node[ttl,above=1pt of ge] (ght) {\st{device} \textbf{GitHub cloud}};
+  \begin{pgfonlayer}{devlayer}\node[devbox,fit=(ge)(ght)] (gh) {};\threed{gh}\end{pgfonlayer}
+
+  % ---------- openrouter (not live)
+  \node[ghost] (or) at (17.4,2.1) {\st{device}\\\textbf{OpenRouter API}\\not called at B2};
+  \begin{pgfonlayer}{devlayer}\threed[ocSubtle]{or}\end{pgfonlayer}
+
+  % ---------- links
+  \draw[link] ([xshift=5pt]d1.east) -| node[lbl,pos=0.3] {HTTPS} (cf.north);
+  \draw[link] ([xshift=5pt]d2.east) -| node[lbl,pos=0.3] {HTTPS} (cf.south);
+  \draw[link] (cf.east) -- node[lbl] {HTTPS} (cf.east -| ngx.west);
+  \draw[link] (ngx.south) -- node[lbl] {HTTP on loopback (\texttt{/api})} (nd.north);
+  \draw[link] (nd.south) -- node[lbl] {SQL over TCP, localhost:5433} (pg.north);
+  \draw[link] ([xshift=5pt]gh.east) -| node[lbl,pos=0.3] {SSH} (srv.south);
+  \draw[link,dashed,draw=ocSubtle] ([xshift=6pt]nd.east -| srv.east) -- node[lbl,text=ocGray] {HTTPS} (or.west);
+\end{tikzpicture}}
+\caption{UML deployment diagram at the PA4 cutoff. Dashed grey: configured in code, but no route calls it at B2.}\label{fig:deploy}
+\end{figure}
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{3.1cm}Y@{}}
+\hcell{Node or link} & \hcell{Description}\\\hdrline
+\endhead
+Desktop PC, mobile phone & Any current web browser runs the Vue SPA. Below 960\,px the SPA switches to a phone layout (top bar and tab bar). Signed-in requests carry \texttt{Authorization: Bearer}; the token lives in \texttt{sessionStorage}.\\
+Cloudflare edge & Public DNS and TLS for \texttt{omnicourses.lamter.cc} and \texttt{stag-omnicourses.lamter.cc}. nginx answers only Cloudflare's address ranges (a list refreshed weekly); any other request is dropped.\\
+nginx & One server block per environment, generated by \texttt{setup.sh} from \texttt{nginx-site.conf}: serves the built SPA (\texttt{index.html} never cached, hashed assets for a year), proxies \texttt{/api/} to the API without buffering (F8 streams), sets HSTS, a hash-pinned CSP and other security headers, and allows 8\,MB bodies for the CSV import.\\
+Node.js 22.22.1 & A private Node copy in \texttt{/opt/omnicourse/node}. systemd runs one hardened API unit per environment (\texttt{omnicourse@prod}, \texttt{omnicourse@stag}), capped at 1\,GB memory and two cores, bound to loopback, settings from \texttt{/etc/omnicourse/<env>.env}. Staging also serves the Swagger pages.\\
+Docker: \texttt{omnicourse-db} & PostgreSQL 18.6 container bound to localhost, one database and one role per environment. Schema changes only through \texttt{db:migrate} during a deploy.\\
+GitHub Actions & \texttt{ci.yml} runs lint, typecheck, unit, e2e (PostgreSQL 18.6) and browser tests and the build. \texttt{deploy.yml} deploys \texttt{main} to production after CI passes and the \texttt{staging} branch to staging on every push; a manual run can tag B0--B3. \texttt{reset-staging.yml} resets staging to \texttt{main} every other day.\\
+SSH deploy link & One forced-command key per environment runs \texttt{omnicourse-deploy <env>}: only commits on that environment's branch; build once, \texttt{pg\_dump} (14 kept), \texttt{db:migrate}, \texttt{db:seed}, switch the \texttt{current} release, restart, check \texttt{/api/health}; an unhealthy release is switched back.\\
+OpenRouter (not live) & The AI gateway's provider (\texttt{OPENROUTER\_API\_KEY}, ADR 0003). No route calls the gateway at B2 and \texttt{setup.sh} writes no key, so the node is drawn dashed.\\
+Browser -- Cloudflare & HTTPS to the public hostname; JSON with a bearer token, and server-sent events for F8 later.\\
+Cloudflare -- nginx & HTTPS with the server's certbot certificate; nginx restores the visitor's address for the rate limit.\\
+nginx -- API & HTTP on loopback to port 3101 (production) or 3102 (staging); \texttt{TRUST\_PROXY=loopback}.\\
+API -- PostgreSQL & SQL over TCP to localhost port 5433, one role per environment (\texttt{DATABASE\_URL}).\\
+\end{xltabular}}
+
+%% ====================================================================
+\section{Implementation View}
+The repository is an npm workspace with two packages, \texttt{src/backend} and \texttt{src/frontend}. The tree shows the main
+folders at \texttt{HEAD}; tests sit beside the code as \texttt{*.spec.ts}, and backend e2e tests are in \texttt{src/backend/test/}.
+
+\vspace{0.3em}
+\noindent
+\begin{minipage}[t]{0.49\textwidth}
+\dirtree{%
+.1 \fld\texttt{omnicourses}.
+.2 \dt{.github}{CI/CD and templates}.
+.3 \dt{workflows}{CI, deploy, release, staging reset}.
+.3 \dt{ISSUE\_TEMPLATE}{issue forms}.
+.2 \dt{deploy}{operator guide}.
+.3 \dt{server}{setup, nginx, systemd, deploy script}.
+.2 \dt{docs}{project documentation}.
+.3 \dt{analysis-and-design}{architecture, class model}.
+.4 \dt{adr}{decision records}.
+.4 \dt{sequence-diagrams}{behaviour models}.
+.4 \dt{ui-prototypes}{HTML prototypes}.
+.3 \dt{requirements}{use cases, guides plan}.
+.3 \dt{test}{test plan, cases, reports}.
+.3 \dt{management}{weekly reports}.
+.3 \dt{agents}{issue-tracker rules}.
+.2 \dt{report}{LaTeX course deliverables}.
+.3 \dt{assignments}{PA1 to PA4}.
+.3 \dt{shared}{style, cover, metadata}.
+.3 \dt{weekly}{weekly report sources}.
+.2 \dt{scripts}{lint and import rules}.
+.2 \dt{src}{application code}.
+.3 \dt{backend}{NestJS API (right)}.
+.3 \dt{frontend}{Vue SPA (below)}.
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\dirtree{%
+.1 \fld\texttt{src/backend}.
+.2 \dt{src}{one folder per module}.
+.3 \dt{academic-calendar}{school dates}.
+.3 \dt{account}{export and deletion}.
+.3 \dt{admin-access}{grants, write lock}.
+.3 \dt{advisor}{F8 source texts (data only)}.
+.3 \dt{ai}{AI gateway (no route yet)}.
+.3 \dt{audit}{degree audit, standing}.
+.3 \dt{auth}{sign-in, sessions, guards}.
+.3 \dt{common}{coded errors, lock keys}.
+.3 \dt{config}{settings, clock}.
+.3 \dt{curriculum-admin}{curriculum editing, CSV}.
+.3 \dt{curriculum}{programs, catalog (read)}.
+.3 \dt{database}{migrations, seed runner}.
+.3 \dt{guides}{public guides}.
+.3 \dt{health}{health check}.
+.3 \dt{notifications}{notification inbox}.
+.3 \dt{onboarding}{program, cohort, goal}.
+.3 \dt{plans}{plan boards and checks}.
+.3 \dt{rules}{rule engine (pure)}.
+.3 \dt{sharing}{shared-plan links}.
+.3 \dt{terms}{term type and limits}.
+.3 \dt{transcript}{transcript rows}.
+.3 \dt{users}{accounts and profile}.
+.2 \dt{test}{e2e specs on PostgreSQL}.
+}
+\end{minipage}
+
+\vspace{0.6em}
+\noindent
+\begin{minipage}[t]{0.49\textwidth}
+\dirtree{%
+.1 \fld\texttt{src/frontend}.
+.2 \dt{src}{one folder per feature}.
+.3 \dt{account}{settings, export, deletion}.
+.3 \dt{admin}{administration screens}.
+.3 \dt{audit}{degree audit page}.
+.3 \dt{auth}{sign-in, session store}.
+.3 \dt{calendar}{school calendar page}.
+.3 \dt{components}{shared components}.
+.3 \dt{curriculum}{curriculum helpers}.
+.3 \dt{dashboard}{dashboard page}.
+.3 \dt{explorer}{curriculum explorer}.
+.3 \dt{guides}{guide list and pages}.
+.3 \dt{notifications}{inbox, unread badge}.
+.3 \dt{onboarding}{onboarding form}.
+.3 \dt{plans}{plan list and editor}.
+.3 \dt{privacy}{privacy notice}.
+.3 \dt{sharing}{share dialog, shared page}.
+.3 \dt{shell}{header, sidebar, theme}.
+.3 \dt{testing}{test helpers}.
+.3 \dt{transcript}{transcript import}.
+.3 \dt{views}{home page}.
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\small\raggedright
+\textbf{Inside a folder.} A backend module folder holds its \texttt{*.module.ts}, controller, service, entities, DTOs and
+\texttt{*.spec.ts}; migrations are listed in \texttt{database/migrations/index.ts}. A frontend feature folder holds its views
+(\texttt{*.vue}), \texttt{api.ts}, \texttt{messages.ts} (Vietnamese and English) and \texttt{routes.ts}.
+
+\medskip
+\textbf{Root files.} \texttt{package.json} (npm workspaces), \texttt{compose.yaml} (local PostgreSQL 18.6),
+\texttt{.env.example}, \texttt{.nvmrc}, \texttt{.changeset/} (release notes), \texttt{README.md}, \texttt{AGENTS.md},
+\texttt{CONTRIBUTING.md}, \texttt{GLOSSARY.md}.
+
+\medskip
+\textbf{Build output.} \texttt{npm run build} writes \texttt{src/backend/dist/} and \texttt{src/frontend/dist/}; neither is
+committed. The deploy script builds them on the server for each release.
+\end{minipage}
+
+\end{document}

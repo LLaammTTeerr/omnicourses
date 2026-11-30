@@ -1,0 +1,156 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{System Test Report (B2)}
+\hypersetup{pdftitle={OmniCourse -- System Test Report B2 (PA4)}}
+
+\graphicspath{{assignments/PA4/shots/}{assignments/PA4/}{shots/}{./}}
+
+\begin{document}
+
+\makecover{System Test Report (B2)}{1.0}{29 November 2026}{ESE-PA4-TR-1.0}{Project Assignment 4 (PA4)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+29/11/2026 & 1.0 & First System Test Report: working software, scope, environment, results and defects of Build B2, with the retests on v0.8.1 (from \texttt{docs/test/report-b2.md}). & Nguyễn Anh Dũng\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{Working Software}
+\begin{itemize}
+  \item \textbf{Repository:} \url{https://github.com/LLaammTTeerr/omnicourses}
+  \item \textbf{Production:} \url{https://omnicourses.lamter.cc}\quad \textbf{Staging:} \url{https://stag-omnicourses.lamter.cc}
+  \item \textbf{Releases:} \url{https://github.com/LLaammTTeerr/omnicourses/releases}. The latest release is \textbf{v0.8.1} (29 November 2026). \textbf{Build B2} (Sprint 4) is the release on tag \texttt{B2}, commit \texttt{f3479ac}. The tags are \texttt{B0}, \texttt{B1} and \texttt{B2}.
+  \item \textbf{Versions:} backend and frontend are both at 0.8.1 (\texttt{src/backend/CHANGELOG.md}, \texttt{src/frontend/CHANGELOG.md}). v0.8.1 holds the fixes for \#247, \#249, \#296 and \#297 (section 5).
+\end{itemize}
+
+The use cases below have a main flow that works in the release (README, “What is built”; checked by the cases of section 4).
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.0cm}p{3.5cm}Yp{2.6cm}@{}}
+\hcell{Feature} & \hcell{Use case} & \hcell{Main flow in the release} & \hcell{Tested by}\\\hdrline
+\endhead
+F1 & Sign up and onboard & Sign-up, sign-in, onboarding (program, cohort), settings, account export and deletion. & B1 cases; TRN-02f\\
+F2 & Import transcript & Paste a grades table (deterministic parser) or type rows, review, diff summary, save; \textbf{Cancel changes}. & TRN-01, TRN-02\\
+F3 & View degree audit & Dashboard and degree audit from the rule engine. & B1 regression\\
+F4 & Explore curriculum & Explorer with recorded prerequisites, readiness states and downstream unlocks. & B1 regression\\
+F5 & Plan roadmap & Multi-plan board, drag-and-drop and keyboard moves, live rule checks. & PLAN-01, PLAN-02\\
+F9 & Share and export plan & Share dialog, public read-only \texttt{/shared/:token}, Print/Save as PDF. & SHARE-01\\
+F10 & Notifications & School-date calendar, inbox with unread badge, \texttt{/admin/calendar}. & NOTIF-01\\
+F11 & Guides and quicklinks & Public bilingual guide list and pages (some guides still drafts). & B1 regression\\
+F12 & Maintain curriculum & \texttt{/admin}: programs, cohorts, groups, course links, prerequisites, catalog, CSV import, access grants. & ADM-01 to ADM-07\\
+\end{xltabular}}
+
+Not built in this release: F6 (AI plan generator), F7 (what-if simulator) and F8 (advisor chat). They are outside the B2 scope.
+
+\section{Scope}
+System testing covered the use cases above with these case groups (122 detailed cases, test cases v0.17): TRN-01/02, PLAN-01/02, ADM-01 to ADM-07, SHARE-01, NOTIF-01, PERF-01, A11Y-01 and OPS-01, plus a regression of the B1 cases on B2 and retests of earlier defects.
+\begin{itemize}
+  \item \textbf{Build B2:} tag \texttt{B2}, commit \texttt{f3479ac} (28 November 2026). Runs between 21 and 28 November used the commit staging served that day (\texttt{c804c3f} to \texttt{4b038fe}); cases whose screens changed were rerun on later commits, and ADM-07, the B2 screens' A11Y-01 and DEP-01f ran on \texttt{f3479ac} itself (29 November).
+  \item \textbf{Retests:} on 29 November staging served \texttt{27803eb} (v0.8.1): retests of \#247 (PLAN-01b), \#249, \#296 and \#297.
+  \item \textbf{Not run:} F6, F7, F8 (not built); A11Y-01i (streamed advisor updates) is blocked until F8; ADM-04g and ADM-07k are not applicable (no credit-total check, Project Lead decision of 28 November).
+\end{itemize}
+The full record is \texttt{docs/test/report-b2.md}; one results file per run is in \texttt{docs/test/evidence/b2/}.
+
+\section{Test Environment}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{3.0cm}Y@{}}
+\hcell{Item} & \hcell{Used}\\\hdrline
+\endhead
+Server & Staging \url{https://stag-omnicourses.lamter.cc}; OPS-01a, b on the host after \texttt{setup.sh}; OPS-01c in a local harness.\\
+Browsers & Chrome 144 on Windows 10, headed through Claude in Chrome (TRN-02, PLAN-02, 22 November). Headless Chrome 144.0.7559.110 through playwright-core 1.64.1 for the screens (25--29 November); axe-core 4.10.2 for A11Y-01e. Chrome 158 on Linux, headed, for the administration screens (28 November).\\
+Screen widths & 360\,px (phone) and 1280\,px (desktop) in the screen cases; also 1440\,px (\#249 retest); screenshots 1280\,$\times$\,800 or 900; A11Y-01 swept 8 widths.\\
+Themes, languages & Light and dark themes; English and Vietnamese, as each case states.\\
+API client & Node \texttt{fetch} scripts with no dependencies, sending the same requests as the cases.\\
+Test accounts & Synthetic \texttt{@example.com} accounts \texttt{b2-s1} to \texttt{b2-s15} (students) and \texttt{b2-a1} to \texttt{b2-a6} (administrators), plus short-lived \texttt{b2-a11y*} accounts; synthetic \texttt{ZZ} courses and test groups, removed after each run. No real name, student ID, transcript or secret.\\
+Model calls & None.\\
+\end{xltabular}}
+Sign-in allows 10 requests a minute from one address; first attempts of ADM-05b--d and ADM-07c--i were refused with 429 for sending too fast and were rerun (noted in each results file).
+
+\section{Results Summary}
+Build B2 (tag \texttt{f3479ac}): \textbf{112 passed, 7 failed, 1 blocked, 2 not applicable, of 122}. After the v0.8.1 retests, \texttt{report-b2.md} reads \textbf{113 passed, 6 failed, 1 blocked, 2 not applicable}: PLAN-01b now passes. The tagged build's own result stays 112 / 7 / 1 / 2.
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.8cm}p{2.0cm}Y@{}}
+\hcell{Parent check} & \hcell{Result} & \hcell{Notes}\\\hdrline
+\endhead
+PLAN-01 & passed$^{*}$ & a, c--f passed; b failed on the tag (\#247), passed on retest.\\
+PLAN-02 & passed & a--e; \#137, \#138 retested.\\
+TRN-01, TRN-02 & passed & Typed and pasted entry; save, concurrency, export, deletion.\\
+ADM-01 to ADM-07 & passed & Permissions, cohorts, removal, CSV import, grants; no cross-user leak found.\\
+SHARE-01 & passed & a--k through the API, l on screen (read-only page, A4 PDF).\\
+NOTIF-01 & passed & Scheduler, inbox, badge, bilingual cards.\\
+OPS-01 & passed & Backups, restore rehearsal, health rollback.\\
+PERF-01 & \textbf{failed} & a, b passed; c--f: medians 298--307\,ms against a 300\,ms limit (\#248).\\
+A11Y-01 & \textbf{failed} & a--d, g, h pass; e, f fail on \#119 only; i blocked on F8. \#296, \#297 found and fixed.\\
+\end{xltabular}}
+{\footnotesize $^{*}$ On the tag PLAN-01 failed on case b; with the v0.8.1 retest it passes. Of the 16 parent checks of the test plan, 13 passed on the tag and three failed (PLAN-01, PERF-01, A11Y-01); after the retests two fail.}
+
+Automated checks on \texttt{f3479ac} (CI run 46150225509, green): 1,234 backend unit tests, 372 end-to-end tests on PostgreSQL 18.6, 1,407 frontend unit tests and 68 Chromium browser tests; the rule engine has 98.68\% statement coverage, above the 80\% floor.
+
+\section{Defects Found}
+Severity is the test team's judgement: \emph{major} = data loss, a server error, or a user blocked; \emph{minor} = a feature works but a check or limit is missed; \emph{cosmetic} = looks only. State is as of 29 November 2026 (GitHub issue state checked).
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.0cm}Yp{3.1cm}p{3.5cm}@{}}
+\hcell{Issue} & \hcell{Title} & \hcell{Severity} & \hcell{Status}\\\hdrline
+\endhead
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/247}{\#247} & Keyboard lift never announces the target term & Major (screen-reader users cannot use the keyboard alternative to dragging) & Fixed by \#303 (v0.8.1); retest passed on \texttt{27803eb}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/248}{\#248} & Planner edit takes about 300\,ms: save and check run one after the other & Minor (limit missed by a few ms at the median) & Open (PERF-01c--f fail)\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/249}{\#249} & Transcript summary buttons overlap the result counts at 1280\,px & Minor & Fixed by \#302; retest passed on \texttt{27803eb}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/296}{\#296} & Paste dialog error list and preview cannot be scrolled by keyboard at 360\,px & Major (keyboard users blocked) & Fixed by \#299; retest passed on \texttt{27803eb}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/297}{\#297} & Lifted tile's “taken” note is 4.11:1 in the light theme & Minor & Fixed by \#300; retest 4.81:1 light, 5.66:1 dark\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/119}{\#119} & Contrast: light hover 4.47:1, field border 2.79:1, card separators 1.18/1.20:1 (B1 defect, still open) & Minor & Open (A11Y-01e, f fail)\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/272}{\#272} & Calendar event kind chip overlaps the term column at 360\,px & Cosmetic & Open\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/273}{\#273} & On phones, Tab can reach a control hidden behind the fixed tab bar & Minor & Open\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/270}{\#270} & Section tabs on phones, sample CSV file, footer while a page loads (look and feel) & Cosmetic & Open\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/267}{\#267} & Deploy runs no health probe after a rollback (about 2\,s refused) & Minor (operations) & Open; OPS-01c passes as written\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/154}{\#154} & Server field errors in English on a Vietnamese page & Minor (known deviation) & Open; Project Lead decides at acceptance\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/137}{\#137} & A save refused with 401 shows Saved and hides the lost change & Major (silent data loss) & Fixed; retest passed on \texttt{778d120}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/138}{\#138} & A save with no answer says Not saved without re-reading the plan & Major & Fixed; retest passed on \texttt{778d120}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/170}{\#170} & Saved-after-all notice ignores a language switch & Cosmetic & Fixed by \#210; retest passed\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/171}{\#171} & Deleting a group a saved plan names answers 500 & Major & Fixed by \#172; verified 409 in ADM-04d\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/174}{\#174} & Export writes date columns as the day before & Minor & Fixed by \#175; retest passed\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/163}{\#163} & Null character or variation selector in text fields answers 500 & Major & Fixed by \#179; retest passed\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/254}{\#254} & One dashboard load sends one audit request per past term & Minor (performance) & Fixed by \#258; retest passed on \texttt{7e56426}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/255}{\#255} & A reload during the session refresh signs the student out & Major & Fixed by \#257; retest passed on \texttt{7e56426}\\
+\href{https://github.com/LLaammTTeerr/omnicourses/issues/261}{\#261} & Cold \texttt{/audit} load takes 2\,s or more in 2 of 5 runs & Minor (performance) & Issue closed; rerun passed on \texttt{7e56426}\\
+\end{xltabular}}
+Open at the time of writing: \#119, \#154, \#248, \#267, \#270, \#272, \#273. No case found one student's data reaching another, or a write that a refused request left half done.
+
+\section{Screenshots of Testing Sessions}
+All three screenshots are from staging with synthetic accounts, taken by the scripted runs.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{test-plan-01c-4b038fe.png}
+\caption{PLAN-01c, build \texttt{4b038fe} (28 November): a lifted tile dragged over a term with a prerequisite violation; Plan check shows the preview before the drop.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{test-trn-01f-4b038fe.png}
+\caption{TRN-01f, build \texttt{4b038fe}: pasted grades table in the review table (+3 added). The summary buttons cover the result counts: this is \#249, fixed in v0.8.1 and retested on \texttt{27803eb}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{test-share-01l-4b038fe.png}
+\caption{SHARE-01l, build \texttt{4b038fe}: the signed-out, read-only shared plan at 1280\,px, with no grade, email or student ID.}
+\end{figure}
+
+\end{document}

@@ -166,6 +166,26 @@ if [ "$TARGET" = "package-pa2" ] || [ "$TARGET" = "pa2-package" ]; then
   exit 0
 fi
 
+if [ "$TARGET" = "package-pa4" ] || [ "$TARGET" = "pa4-package" ]; then
+  GROUP_ID="$(get_group_id | sed 's/PA1/PA4/')"
+  echo "=== Packaging PA4 Submission ($GROUP_ID) ==="
+  PA4_DOCS=(SoftwareArchitecture UI-Prototypes TestPlan TestCases TestReport ConstructionAndVerificationB2)
+  PA4_WEEKS=(WeeklyReport-Week07 WeeklyReport-Week08)
+  for doc in "${PA4_DOCS[@]}"; do compile_tex "$SCRIPT_DIR/assignments/PA4/$doc.tex"; done
+  for week in "${PA4_WEEKS[@]}"; do compile_tex "$SCRIPT_DIR/weekly/$week.tex"; done
+
+  DIST_DIR="$SCRIPT_DIR/dist/$GROUP_ID"
+  rm -rf "$DIST_DIR"
+  mkdir -p "$DIST_DIR"
+  for doc in "${PA4_DOCS[@]}"; do cp "$SCRIPT_DIR/assignments/PA4/$doc.pdf" "$DIST_DIR/"; done
+  for week in "${PA4_WEEKS[@]}"; do cp "$SCRIPT_DIR/weekly/$week.pdf" "$DIST_DIR/"; done
+
+  create_zip "$GROUP_ID.zip" "$GROUP_ID"
+  clean_aux
+  echo "PA4 packaged into $SCRIPT_DIR/dist/$GROUP_ID.zip"
+  exit 0
+fi
+
 # Target files selection
 FILES=()
 case "$TARGET" in
@@ -198,7 +218,7 @@ case "$TARGET" in
       FILES=("$TARGET")
     else
       echo "Unknown target: $TARGET"
-      echo "Options: all, weekly, pa1, pa2, pa3, pa4, week1..week10, pa1-package, pa2-package, clean"
+      echo "Options: all, weekly, pa1, pa2, pa3, pa4, week1..week10, pa1-package, pa2-package, pa4-package, clean"
       exit 1
     fi
     ;;
