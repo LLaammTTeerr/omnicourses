@@ -12,7 +12,11 @@ import { userGrants } from './user-grants.js';
 
 const ACCESS_MANAGER: Need = { permission: 'access_manager' };
 
-class BootstrapRefused extends Error {}
+export class BootstrapRefused extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
 
 export async function bootstrapAccessManager(db: DataSource, userId: string): Promise<void> {
   await db.transaction(async (em) => {

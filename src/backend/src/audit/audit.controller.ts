@@ -28,10 +28,10 @@ export class AuditController {
     const asOf = query.asOfYear === undefined || query.asOfNumber === undefined ? null : toTerm(query.asOfYear, query.asOfNumber);
     const outcome = await this.rules.auditFor(user.id, asOf);
     if (outcome.status === 'onboarding_required') {
-      throw conflict('onboarding_required', 'Finish onboarding to choose a program and cohort first');
+      throw conflict(outcome.status, 'Finish onboarding to choose a program and cohort first');
     }
     if (outcome.status === 'curriculum_not_found') {
-      throw conflict('curriculum_not_found', `No curriculum for ${outcome.programCode} cohort ${outcome.cohortYear}`);
+      throw conflict(outcome.status, `No curriculum for ${outcome.programCode} cohort ${outcome.cohortYear}`);
     }
     return outcome.audit;
   }

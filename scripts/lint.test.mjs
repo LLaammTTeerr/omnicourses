@@ -16,6 +16,8 @@ const BASE_LAYERS = {
   frontendFeatureEdges: [],
   identifierHomes: [],
   codedErrorHomes: [`${BACKEND}/common/api-errors.ts`, `${BACKEND}/ai/`],
+  failureLogHomes: [`${BACKEND}/common/failure-kind.ts`],
+  fileCycleExceptions: [],
 };
 
 const BASE_FILES = {
@@ -436,7 +438,7 @@ describe('modules-registered', () => {
         [`${BACKEND}/a/a.module.ts`]: "import { BModule } from '../b/b.module.js';\nexport class AModule {}\n",
         [`${BACKEND}/b/b.module.ts`]: "import { AModule } from '../a/a.module.js';\nexport class BModule {}\n",
       },
-      { backendEdges: ['a -> b', 'b -> a'] },
+      { backendEdges: ['a -> b', 'b -> a'], fileCycleExceptions: [`${BACKEND}/a/a.module.ts <-> ${BACKEND}/b/b.module.ts`] },
     );
     assert.deepEqual(errors.map((error) => [error.rule, error.file]), [
       ['modules-registered', `${BACKEND}/a/a.module.ts`],
@@ -471,5 +473,92 @@ describe('module-index', () => {
 
   it('accepts a table that names every folder', () => {
     assert.deepEqual(problems({}), []);
+  });
+});
+
+describe('no-logged-error-text', () => {
+  it('reports a log call that carries the message or the stack of an error, also over several lines', () => {
+    const errors = problems({
+      [`${BACKEND}/other/a.ts`]: 'console.error(error instanceof Error ? error.message : error);\n',
+      [`${BACKEND}/other/b.ts`]: 'export const f = () => {\n  this.logger.warn(`failed: ${e.message}`);\n};\n',
+      [`${BACKEND}/other/c.ts`]: 'logger.error(\n  line,\n  error.stack,\n);\n',
+    });
+    assert.deepEqual(
+      errors.map((e) => [e.rule, e.file, e.line]),
+      [
+        ['no-logged-error-text', `${BACKEND}/other/a.ts`, 1],
+        ['no-logged-error-text', `${BACKEND}/other/b.ts`, 2],
+        ['no-logged-error-text', `${BACKEND}/other/c.ts`, 1],
+      ],
+    );
+  });
+
+  it('allows the failure module, specs, a comment, and a log call without an error text', () => {
+    assert.deepEqual(
+      problems({
+        [`${BACKEND}/common/failure-kind.ts`]: 'logger.error(line, error.stack);\n',
+        [`${BACKEND}/other/a.spec.ts`]: 'console.error(error.message);\n',
+        [`${BACKEND}/other/b.ts`]: "// console.error(error.message)\nlogger.error(failureKind(error));\nconst text = error.message;\nconsole.log('done');\n",
+      }),
+      [],
+    );
+  });
+});
+
+describe('file-cycle', () => {
+  const pair = {
+    [`${BACKEND}/x/a.ts`]: "import { b } from './b.js';\nexport const a = 1;\n",
+    [`${BACKEND}/x/b.ts`]: "import { a } from './a.js';\nexport const b = 2;\n",
+  };
+  const pairKey = `${BACKEND}/x/a.ts <-> ${BACKEND}/x/b.ts`;
+
+  it('reports two files of one folder that import each other, in the backend and in the frontend', () => {
+    const frontend = { [`${FRONTEND}/f/a.ts`]: "import { b } from './b.js';\n", [`${FRONTEND}/f/b.ts`]: "import { a } from './a.js';\n" };
+    const errors = problems({ ...pair, ...frontend });
+    assert.deepEqual(
+      errors.map((e) => [e.rule, e.file, e.line]),
+      [
+        ['file-cycle', `${BACKEND}/x/a.ts`, 1],
+        ['file-cycle', `${FRONTEND}/f/a.ts`, 1],
+      ],
+    );
+    assert.match(errors[0].message, new RegExp(pairKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  });
+
+  it('reports a cycle through a third file and a file that imports itself', () => {
+    const errors = problems({
+      [`${BACKEND}/y/a.ts`]: "import { b } from './b.js';\n",
+      [`${BACKEND}/y/b.ts`]: "import { c } from './c.js';\n",
+      [`${BACKEND}/y/c.ts`]: "import { a } from './a.js';\n",
+      [`${BACKEND}/y/d.ts`]: "import { d } from './d.js';\n",
+    });
+    assert.deepEqual(
+      errors.map((e) => [e.rule, e.file]),
+      [
+        ['file-cycle', `${BACKEND}/y/a.ts`],
+        ['file-cycle', `${BACKEND}/y/d.ts`],
+      ],
+    );
+  });
+
+  it('allows a chain, a type-only import, a spec and a testing file that close a loop', () => {
+    assert.deepEqual(
+      problems({
+        [`${BACKEND}/x/a.ts`]: "import { b } from './b.js';\n",
+        [`${BACKEND}/x/b.ts`]: "import type { A } from './a.js';\nexport * from './c.js';\n",
+        [`${BACKEND}/x/c.ts`]: 'export const c = 1;\n',
+        [`${BACKEND}/x/a.spec.ts`]: "import { a } from './a.js';\n",
+        [`${BACKEND}/x/testing/t.ts`]: "import { a } from '../a.js';\n",
+      }),
+      [],
+    );
+  });
+
+  it('allows a listed exception, and reports a listed exception that no longer exists', () => {
+    assert.deepEqual(problems(pair, { fileCycleExceptions: [pairKey] }), []);
+    const [error] = problems({}, { fileCycleExceptions: [pairKey] });
+    assert.equal(error.rule, 'file-cycle');
+    assert.equal(error.file, 'scripts/layers.mjs');
+    assert.match(error.message, /no longer exists/);
   });
 });

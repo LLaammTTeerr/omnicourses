@@ -1,6 +1,6 @@
 import { failureKind, stackFrames } from '../common/failure-kind.js';
 
-const FAILURE_EXIT_CODE = 1;
+export const FAILURE_EXIT_CODE = 1;
 
 export function failureReport(error: unknown): string {
   const frames = stackFrames(error);
