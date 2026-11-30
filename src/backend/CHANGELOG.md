@@ -1,5 +1,11 @@
 # @omnicourse/backend
 
+## 0.10.1
+
+### Patch Changes
+
+- [#330](https://github.com/LLaammTTeerr/omnicourses/pull/330) [`963f5bf`](https://github.com/LLaammTTeerr/omnicourses/commit/963f5bf25ad9acbd6845242ac95887738de2feb3) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Saving a plan's placements answers with the rule engine's check of the saved board, so the planner shows an edit's result after one request instead of two.
+
 ## 0.10.0
 
 ### Minor Changes

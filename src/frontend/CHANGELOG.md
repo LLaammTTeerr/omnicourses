@@ -1,5 +1,15 @@
 # @omnicourse/frontend
 
+## 0.10.1
+
+### Patch Changes
+
+- [#331](https://github.com/LLaammTTeerr/omnicourses/pull/331) [`6b1f11a`](https://github.com/LLaammTTeerr/omnicourses/commit/6b1f11a6e6f54f92d1aece33b6a19dd99717b7c0) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Accessibility fixes from the B1 run: the skip link on sign-in, sign-up and onboarding jumps past the page tools; focus stays on a visible control after adding or removing a planner course, saving or exporting in Settings, and revoking a session; the What-if button reads "Giả định" in Vietnamese; the primary button's hover, field borders on group tints, the sign-up quote and the dashboard's GPA change chip meet their contrast ratios.
+
+- [#330](https://github.com/LLaammTTeerr/omnicourses/pull/330) [`963f5bf`](https://github.com/LLaammTTeerr/omnicourses/commit/963f5bf25ad9acbd6845242ac95887738de2feb3) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Saving a plan's placements answers with the rule engine's check of the saved board, so the planner shows an edit's result after one request instead of two.
+
+- [#329](https://github.com/LLaammTTeerr/omnicourses/pull/329) [`330565d`](https://github.com/LLaammTTeerr/omnicourses/commit/330565df804bcc7f0fa543aa194436f1abab2299) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The planner's Taken strip counts only the credits and courses of the terms it names, so a term graded now or later no longer shows up in it.
+
 ## 0.10.0
 
 No changes in this release.
