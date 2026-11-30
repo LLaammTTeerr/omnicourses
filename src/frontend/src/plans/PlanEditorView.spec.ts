@@ -976,9 +976,9 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const audit = {
         credits: { accumulated: 9, towardTotal: 8, inProgressTowardTotal: 4, totalRequired: 20, remaining: 12, yearLevel: 1 },
         terms: [
-          { term: { year: 2025, number: 1 }, inProgressCourseCodes: [] },
-          { term: { year: 2025, number: 2 }, inProgressCourseCodes: [] },
-          { term: t1, inProgressCourseCodes: ['ZZ201'] },
+          { term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 4, inProgressCourseCodes: [], attempts: [{ code: 'ZZ414', passed: true }] },
+          { term: { year: 2025, number: 2 }, cumulativeAccumulatedCredits: 9, inProgressCourseCodes: [], attempts: [{ code: 'ZZ102', passed: false }] },
+          { term: t1, cumulativeAccumulatedCredits: 9, inProgressCourseCodes: ['ZZ201'], attempts: [{ code: 'ZZ201', passed: false }] },
         ],
         groups: [
           {
@@ -1004,6 +1004,30 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await past.get('[data-test="past-ZZ414"]').trigger('click');
       await vi.waitFor(() => expect(w.vm.$router.currentRoute.value).toMatchObject({ name: 'explorer', query: { course: 'ZZ414' } }));
       await flushPromises();
+    });
+
+    it('counts in the Taken strip only the credits and courses of the terms it names', async () => {
+      const audit = {
+        credits: { accumulated: 17, towardTotal: 17, inProgressTowardTotal: 0, totalRequired: 20, remaining: 3, yearLevel: 1 },
+        terms: [
+          { term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 4, inProgressCourseCodes: [], attempts: [{ code: 'ZZ414', passed: true }] },
+          { term: { year: 2025, number: 2 }, cumulativeAccumulatedCredits: 9, inProgressCourseCodes: [], attempts: [{ code: 'ZZ102', passed: true }] },
+          { term: t1, cumulativeAccumulatedCredits: 13, inProgressCourseCodes: [], attempts: [{ code: 'ZZ300', passed: true }] },
+          { term: { year: 2026, number: 2 }, cumulativeAccumulatedCredits: 17, inProgressCourseCodes: [], attempts: [{ code: 'ZZ500', passed: true }] },
+        ],
+        groups: [
+          {
+            courses: [
+              { code: 'ZZ414', nameVi: 'Học máy thử', nameEn: null, credits: 4, status: 'passed', grade: 4.6 },
+              { code: 'ZZ102', nameVi: 'Cấu trúc thử', nameEn: null, credits: 5, status: 'passed', grade: 7 },
+              { code: 'ZZ300', nameVi: 'Đồ án thử', nameEn: null, credits: 4, status: 'passed', grade: 8 },
+              { code: 'ZZ500', nameVi: 'Khóa luận thử', nameEn: null, credits: 4, status: 'passed', grade: 9 },
+            ],
+          },
+        ],
+      };
+      const { w } = await render({ routes: { 'GET /users/me/audit': audit } });
+      expect(w.get('[data-test="past"]').text()).toBe('Đã học2 học kỳ · HK1 2025–2026 → HK2 2025–20269 tín chỉ tích lũyZZ414ZZ102');
     });
 
     it('labels each tile with its group, badges one with a violation, and filters the tray by group', async () => {

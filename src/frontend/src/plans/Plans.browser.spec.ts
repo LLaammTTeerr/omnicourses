@@ -16,7 +16,7 @@ const TEXT_CONTRAST_MIN = 4.5;
 const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
 const TAKEN_BEFORE = {
   credits: { accumulated: 0, towardTotal: 0, inProgressTowardTotal: 0, totalRequired: 20, remaining: 20, yearLevel: 1 },
-  terms: [{ term: { year: 2025, number: 1 }, inProgressCourseCodes: [] }],
+  terms: [{ term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 0, inProgressCourseCodes: [], attempts: [{ code: 'ZZ101', passed: false }] }],
   groups: [{ courses: [{ code: 'ZZ101', nameVi: 'Học phần thử đã học', nameEn: null, credits: 4, status: 'failed', grade: 3.5 }] }],
 };
 
