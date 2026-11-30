@@ -1,0 +1,43 @@
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-07T17:28:39.174Z","user":{"id":"7bda9b1d-298b-4247-9006-f2be9daf3dd8","email":"b2-r119-u@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:28:39.175Z"},"accountRestored":false}
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-07T17:28:46.164Z","user":{"id":"8e457408-3f3d-4dda-8370-c830b3c99a89","email":"b2-r119-k@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:28:46.165Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/plans → 201
+ok   setup: K has the plan A11Y-119 (201) | observed: 201
+2026-11-30T17:28:54.555Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+ok   A11Y-01b skip link: /sign-in: first Tab reaches the skip link | observed: a Bỏ qua điều hướng
+ok   A11Y-01b skip link: /sign-in: Enter moves the focus to #content | observed: content
+ok   A11Y-01b skip link: /sign-in: the next Tab is in the form, past the theme, language and brand | observed: input #sign-in-email
+ok   A11Y-01b skip link: /sign-up: first Tab reaches the skip link | observed: a Bỏ qua điều hướng
+ok   A11Y-01b skip link: /sign-up: Enter moves the focus to #content | observed: content
+ok   A11Y-01b skip link: /sign-up: the next Tab is in the form, past the theme, language and brand | observed: input #sign-up-displayName
+  UI sign-in b2-r119-u@example.com → 200
+ok   A11Y-01b skip link: /onboarding: Enter moves the focus to #content | observed: content
+ok   A11Y-01b skip link: /onboarding: the next Tab is in the question, past the theme, language and Later | observed: button [data-test=program-APCS] </>
+Cử nhân ngành Khoa học máy tính - Ch
+  UI sign-in b2-r119-k@example.com → 200
+  GET /api/plans → 200
+ok   A11Y-01d: vi: the What-if button reads "Giả định" | observed: Giả định
+ok   A11Y-01b planner: Enter on add-CS163 adds the course (PUT 200) | observed: 200
+ok   A11Y-01b planner: after adding, the focus is on the next course's add button, in view | observed: button #add-CS201 [data-test=add-CS201] "Thêm CS201 vào HK1 2026–2027"
+ok   A11Y-01b planner: after removing the last course of 2027-1, the focus is on that term's heading, in view | observed: h3 #term-2027-1 HK1 2027–2028
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-07T17:29:07.211Z","user":{"id":"8e457408-3f3d-4dda-8370-c830b3c99a89","email":"b2-r119-k@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:28:46.165Z"},"accountRestored":false}
+ok   A11Y-01b skip link: /settings: the skip link still goes to #main | observed: main #main Cài đặt
+
+b2-r119-k@example.com
+
+Hồ sơ
+Ch
+ok   A11Y-01b settings: Enter on Save sends the profile (PATCH 200) | observed: null
+ok   A11Y-01b settings: after saving, the focus is still on Save | observed: button Lưu
+ok   A11Y-01b settings: Enter on Export downloads the file | observed: null
+ok   A11Y-01b settings: after exporting, the focus is still on Export | observed: button [data-test=export] Xuất dữ liệu
+ok   A11Y-01b settings: Tab, Enter in the dialog revokes the other session (DELETE 204) | observed: button Thu hồi
+ok   A11Y-01b settings: after the revoke, the focus is on the sessions heading | observed: h2 #security-title Các thiết bị đang đăng nhập
+ok   A11Y-01b: no page error in the console | observed: []
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-07T17:29:14.183Z","user":{"id":"7bda9b1d-298b-4247-9006-f2be9daf3dd8","email":"b2-r119-u@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:28:39.175Z"},"accountRestored":false}
+  DELETE /api/users/me → 202 {"purgeAfter":"2026-12-30T17:29:21.137Z"}
+2026-11-30T17:29:28.952Z b2-r119-u@example.com deleted: 202
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-07T17:29:28.167Z","user":{"id":"8e457408-3f3d-4dda-8370-c830b3c99a89","email":"b2-r119-k@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:28:46.165Z"},"accountRestored":false}
+  DELETE /api/users/me → 202 {"purgeAfter":"2026-12-30T17:29:35.220Z"}
+2026-11-30T17:29:43.025Z b2-r119-k@example.com deleted: 202
+2026-11-30T17:29:43.025Z All checks ok

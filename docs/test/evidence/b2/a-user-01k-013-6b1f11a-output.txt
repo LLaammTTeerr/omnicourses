@@ -1,0 +1,24 @@
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-07T17:47:27.662Z","user":{"id":"9d1bd373-5b59-4645-80aa-17761f611bd6","email":"b2-r115@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:47:27.664Z"},"accountRestored":false}
+2026-11-30T17:47:35.733Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+  UI sign-in b2-r115@example.com → 200
+ok   USER-01k: after sign-in, onboarding opens at the program question | observed: /onboarding?redirect=/dashboard
+ok   USER-01k: the programs of this release are cards | observed: ["</>"]
+ok   USER-01k: the others are in a collapsed list "n chương trình khác chưa hỗ trợ trong bản này" | observed: 10 chương trình khác chưa hỗ trợ trong bản này; 10 names
+ok   USER-01k: no name in that list can be chosen | observed: 0 controls
+ok   USER-01k: the note says only the listed programs are in this release, the others once their data is checked | observed: Mỗi chương trình có CTĐT và quy định tín chỉ riêng. Bản này chỉ có APCS; chương trình khác sẽ có khi dữ liệu được kiểm tra xong.
+ok   USER-01k: "Làm sau" goes to the home page | observed: /
+  GET /api/users/me/onboarding → 200 {"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false}
+ok   USER-01k: no program is saved: program null, finished false | observed: {"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false}
+ok   USER-01k: Guides open normally | observed: /guides, 2 guides
+ok   USER-01k: /dashboard opens onboarding at the program question instead | observed: /onboarding?redirect=/dashboard
+ok   USER-01k: /audit opens onboarding at the program question instead | observed: /onboarding?redirect=/audit
+ok   USER-01k: /settings opens and says "Bạn chưa xong phần bắt đầu." with a "Làm tiếp" link to onboarding | observed: /settings; link /onboarding
+  GET /api/users/me/audit → 409 {"statusCode":409,"code":"onboarding_required","message":"Finish onboarding to choose a program and cohort first"}
+ok   USER-01k: the audit answers 409 onboarding_required | observed: 409
+ok   USER-01k: no error on screen or in the console (the Cloudflare beacon refused by the CSP left out) | observed: []
+  UI sign-in b2-r115@example.com → 200
+ok   USER-01k: after signing in again, onboarding opens | observed: /onboarding?redirect=/dashboard
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-07T17:47:49.568Z","user":{"id":"9d1bd373-5b59-4645-80aa-17761f611bd6","email":"b2-r115@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-30T17:47:27.664Z"},"accountRestored":false}
+  DELETE /api/users/me → 202 {"purgeAfter":"2026-12-30T17:47:56.647Z"}
+2026-11-30T17:48:04.401Z b2-r115@example.com deleted: 202
+2026-11-30T17:48:04.401Z All checks ok
