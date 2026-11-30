@@ -178,8 +178,17 @@ function remove(tile: Tile, moveFocus = true): void {
   const found = findTile(board.value, tile.key);
   const beside = found ? (found.row.tiles[found.index + 1] ?? found.row.tiles[found.index - 1]) : undefined;
   change(removeTile(board.value, tile.key), m.value.removed(tileTitle(tile)));
-  if (!moveFocus) return;
-  void nextTick(() => (document.getElementById(beside ? `tile-${beside.key}` : 'course-search') as HTMLElement | null)?.focus({ preventScroll: true }));
+  if (!moveFocus || !found) return;
+  const next = beside ? `tile-${beside.key}` : `term-${termKey(found.row.term)}`;
+  void nextTick(() => document.getElementById(next)?.focus({ preventScroll: true }));
+}
+
+function addFromTray(code: string): void {
+  const listed = shown.value;
+  const at = listed.findIndex(({ course }) => course.code === code);
+  const next = listed[at + 1] ?? listed[at - 1];
+  add(code);
+  void nextTick(() => document.getElementById(next ? `add-${next.course.code}` : 'course-search')?.focus());
 }
 
 const query = ref('');
@@ -543,8 +552,9 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                   type="button"
                   :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
                   :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                  :id="`add-${course.code}`"
                   :data-test="`add-${course.code}`"
-                  @click="add(course.code)"
+                  @click="addFromTray(course.code)"
                 >
                   <Icon name="plus" size="sm" />
                 </button>
@@ -606,7 +616,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             >
               <div class="trow-l">
                 <div class="tname">
-                  <h3 :id="`term-${row.key}`">{{ row.name }}</h3>
+                  <h3 :id="`term-${row.key}`" tabindex="-1">{{ row.name }}</h3>
                   <span v-if="row.summer" class="chip info">{{ m.summer }}</span>
                   <span v-if="row.now" class="chip info" data-test="now"><Icon name="lock" size="sm" />{{ m.inProgress }}</span>
                   <small class="when" data-test="when">{{ row.when }}</small>

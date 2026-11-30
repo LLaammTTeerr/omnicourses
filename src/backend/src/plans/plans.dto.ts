@@ -27,6 +27,7 @@ import { type BoardTerm, type Placement, PLACEMENT_KINDS, type PlacementKind } f
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
 import { PLAN_NAME_MAX_LENGTH } from './plan.entity.js';
 import { MAX_BOARD_PLACEMENTS, MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { PlanIssuesDto } from './plan-issues.dto.js';
 
 const MAX_SLOT_CREDITS = 30;
 
@@ -198,6 +199,11 @@ export class PlanSummaryDto {
 export class PlanDto extends PlanSummaryDto {
   @ApiProperty({ type: [PlanTermDto], description: 'Terms oldest first, placements in order. A body to PUT back as it is.' })
   terms!: PlanTermDto[];
+}
+
+export class SavedPlanDto extends PlanDto {
+  @ApiProperty({ type: PlanIssuesDto, description: "The rule engine's check of the board just saved, as GET /plans/{id}/issues reports it, so the planner shows an edit's result without a second request." })
+  check!: PlanIssuesDto;
 }
 
 export class PlanPreviewDto {

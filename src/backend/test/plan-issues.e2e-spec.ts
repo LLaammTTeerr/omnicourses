@@ -159,6 +159,16 @@ describe('Plan issues API (e2e)', () => {
     await send({ terms: plan.terms, placement: course(code(1)), targets }, await student()).expect(404);
   });
 
+  it('answers a save with the check of the board it saved, so an edit needs no second request (#248)', async () => {
+    const auth = await student();
+    const plan = await newPlan(auth, [{ term: { year: 2032, number: 1 }, placements: [course(code(1))] }]);
+    const board = [{ term: { year: 2032, number: 2 }, placements: [course(code(1))] }];
+    const { body } = await http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: board }).expect(200);
+    expect(body.terms).toEqual(board);
+    expect(body.check.issues.find((i: { code: string }) => i.code === 'not_offered')).toMatchObject({ courseCode: code(1), term: { year: 2032, number: 2 } });
+    expect(body.check).toEqual((await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200)).body);
+  });
+
   it('checks a board that is not saved (POST), without changing the saved plan', async () => {
     const auth = await student();
     const plan = await newPlan(auth, [{ term: { year: 2032, number: 1 }, placements: [course(code(1))] }]);

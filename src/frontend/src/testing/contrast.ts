@@ -48,9 +48,17 @@ function luminance([r, g, b]: Rgba): number {
   return LUMINANCE_WEIGHTS[0] * linear(r) + LUMINANCE_WEIGHTS[1] * linear(g) + LUMINANCE_WEIGHTS[2] * linear(b);
 }
 
+function ratio(a: Rgba, b: Rgba): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light! + FLARE) / (dark! + FLARE);
+}
+
 export function textContrast(el: Element): number {
   const under = background(el);
-  const text = over(faded(rgba(getComputedStyle(el).color), effectiveOpacity(el)), under);
-  const [light, dark] = [luminance(text), luminance(under)].sort((x, y) => y - x);
-  return (light! + FLARE) / (dark! + FLARE);
+  return ratio(over(faded(rgba(getComputedStyle(el).color), effectiveOpacity(el)), under), under);
+}
+
+export function borderContrast(el: Element): number {
+  const under = background(el.parentElement!);
+  return ratio(over(faded(rgba(getComputedStyle(el).borderTopColor), effectiveOpacity(el)), under), under);
 }
