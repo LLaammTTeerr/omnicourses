@@ -1,0 +1,65 @@
+# OPS-01 host run, 28 Nov 2026 (13:53Z), after setup.sh (backup in /root/omnicourse-backup-20261128T135316)
+## setup verification
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+    client_max_body_size 8m;
+2
+omnicourse-backup.service Sun 2026-11-29
+omnicourse-cloudflare-ips.service Mon 2026-11-30
+active
+active
+active
+200 {"status":"ok","database":"up"}
+qhhoj:301
+prod 200 stag 200 qhhoj 200
+## OPS-01a
++ systemctl is-enabled omnicourse-backup.timer
+enabled
++ systemctl show omnicourse-backup.timer -p TimersCalendar -p Persistent
+TimersCalendar={ OnCalendar=*-*-* 20:00:00 UTC ; next_elapse=Sun 2026-11-29 03:00:00 +07 }
+Persistent=yes
++ systemctl start omnicourse-backup.service
+exit=0
++ echo exit=0
++ systemctl show omnicourse-backup.service -p ExecMainStatus -p Result
+Result=success
+ExecMainStatus=0
++ journalctl -u omnicourse-backup.service -n 12 --no-pager -o cat
+Starting omnicourse-backup.service - OmniCourse nightly PostgreSQL backup (prod and stag)...
+nightly backup: /var/backups/omnicourse/daily/prod-2026-11-28.sql.gz
+nightly backup: /var/backups/omnicourse/daily/stag-2026-11-28.sql.gz
+omnicourse-backup.service: Deactivated successfully.
+Finished omnicourse-backup.service - OmniCourse nightly PostgreSQL backup (prod and stag).
++ stat -c '%a %U:%G %s %n' /var/backups/omnicourse /var/backups/omnicourse/daily /var/backups/omnicourse/daily/prod-2026-11-28.sql.gz /var/backups/omnicourse/daily/stag-2026-11-28.sql.gz
+750 root:omnicourse 4096 /var/backups/omnicourse
+750 root:omnicourse 4096 /var/backups/omnicourse/daily
+640 root:omnicourse 46967 /var/backups/omnicourse/daily/prod-2026-11-28.sql.gz
+640 root:omnicourse 160278 /var/backups/omnicourse/daily/stag-2026-11-28.sql.gz
++ for p in prod stag
+++ wc -l
+++ ls /var/backups/omnicourse/prod-20261128T084657Z.sql.gz /var/backups/omnicourse/prod-20261128T085546Z.sql.gz /var/backups/omnicourse/prod-20261128T090444Z.sql.gz /var/backups/omnicourse/prod-20261128T091256Z.sql.gz /var/backups/omnicourse/prod-20261128T092101Z.sql.gz /var/backups/omnicourse/prod-20261128T092739Z.sql.gz /var/backups/omnicourse/prod-20261128T094137Z.sql.gz /var/backups/omnicourse/prod-20261128T124751Z.sql.gz /var/backups/omnicourse/prod-20261128T125505Z.sql.gz /var/backups/omnicourse/prod-20261128T125947Z.sql.gz /var/backups/omnicourse/prod-20261128T130340Z.sql.gz /var/backups/omnicourse/prod-20261128T130942Z.sql.gz /var/backups/omnicourse/prod-20261128T131222Z.sql.gz /var/backups/omnicourse/prod-20261128T133639Z.sql.gz
+++ ls /var/backups/omnicourse/daily/prod-2026-11-28.sql.gz
+++ wc -l
+prod predeploy=14 daily=1
++ echo 'prod predeploy=14 daily=1'
++ for p in prod stag
+++ ls /var/backups/omnicourse/stag-20261115T231944Z.sql.gz /var/backups/omnicourse/stag-20261118T012953Z.sql.gz /var/backups/omnicourse/stag-20261120T010241Z.sql.gz /var/backups/omnicourse/stag-20261121T094811Z.sql.gz /var/backups/omnicourse/stag-20261121T234317Z.sql.gz /var/backups/omnicourse/stag-20261124T041139Z.sql.gz /var/backups/omnicourse/stag-20261124T222943Z.sql.gz /var/backups/omnicourse/stag-20261125T055227Z.sql.gz /var/backups/omnicourse/stag-20261125T114050Z.sql.gz /var/backups/omnicourse/stag-20261126T020248Z.sql.gz /var/backups/omnicourse/stag-20261127T090329Z.sql.gz /var/backups/omnicourse/stag-20261128T014747Z.sql.gz /var/backups/omnicourse/stag-20261128T073807Z.sql.gz /var/backups/omnicourse/stag-20261128T130630Z.sql.gz
+++ wc -l
+++ ls /var/backups/omnicourse/daily/stag-2026-11-28.sql.gz
+++ wc -l
+stag predeploy=14 daily=1
+no-sync-hook
++ echo 'stag predeploy=14 daily=1'
++ test -x /etc/omnicourse/backup-sync.sh
++ echo no-sync-hook
+## OPS-01b
+dump=/var/backups/omnicourse/daily/stag-2026-11-28.sql.gz
+gzip-ok
+stag-before: 17 249 114 11 12 133
+prod-before: 17 249 18 10 11 133
+NOTICE:  database "omnicourse_rehearsal" does not exist, skipping
+restore-exit=0
+rehearsal: 17 249 114 11 12 133
+fk-rules: CASCADE=20 RESTRICT=12 SET NULL=4
+stag-after: 17 249 114 11 12 133
+prod-after: 17 249 18 10 11 133
+left: 0

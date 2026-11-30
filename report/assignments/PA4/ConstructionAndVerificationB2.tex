@@ -1,0 +1,131 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Construction \& Verification (B2)}
+\hypersetup{pdftitle={OmniCourse -- Construction \& Verification Report B2 (PA4)}}
+
+\begin{document}
+
+\makecover{Construction \& Verification Report (B2)}{1.2}{29 November 2026}{ESE-PA4-B2-1.2}{Project Assignment 4 (PA4)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+25/11/2026 & 0.8 & Initial B2 staging verification results across F2, F5, F9, F10 and F12 (\texttt{report-b2.md}). & Nguyễn Anh Dũng, Nguyễn Hữu Quốc Thắng\\
+27/11/2026 & 1.0 & Complete B2 construction report incorporating F2 paste parser, F9 sharing/PDF UI, F10 inbox \& calendar admin, F4 readiness states, and security/WCAG/DB/ops hardening. & OmniCourse Team\\
+29/11/2026 & 1.1 & B2 verification section from the final \texttt{report-b2.md} (122 cases on the tagged build \texttt{f3479ac}); automated metrics taken from the tag's CI run. & Nguyễn Anh Dũng\\
+29/11/2026 & 1.2 & Retests of \#247, \#249, \#296 and \#297 on staging after the tag (v0.8.1); the build's B2 results unchanged. & Nguyễn Anh Dũng\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{Construction Scope Delivered in Sprint 4 (Build B2)}
+Sprint 4 advanced OmniCourse from the read-mostly B1 audit baseline to a full interactive planning, sharing, notification and
+curriculum-administration platform (ADRs 0017 and 0018 accepted on 27 November 2026):
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.1cm}p{3.6cm}Yp{2.1cm}@{}}
+\hcell{ID} & \hcell{Feature} & \hcell{Delivered API \& SPA Capabilities} & \hcell{Status}\\\hdrline
+\endhead
+F1 & Account \& onboarding & Hardened Argon2id auth, \texttt{select: false} password hash, per-email throttling, 30-day session cap, export \& deletion. & Built (core)\\
+F2 & Transcript import & Deterministic TSV/pipe/semicolon grades-table paste parser (\texttt{paste.ts}), typed editor, curriculum lookup, pre-save diff \& \textbf{Cancel}. & Built\\
+F3 & Degree audit & Pure integer-tenths audit with same-term duplicate deduplication and unrecorded-total graduation guard. & Built (core)\\
+F4 & Curriculum explorer & Bilingual group/course explorer with recorded prerequisites, readiness states (\emph{passed, locked, available}) and downstream unlocks. & Built (no graph)\\
+F5 & Roadmap planner & Multi-plan board, pointer/keyboard drag-and-drop, batched drop checks, 30-term cap, navigation guards, and \#137/\#138 reconciliation. & Built\\
+F9 & Plan sharing \& PDF & Owner share dialog with ADR 0010 privacy warning, public \texttt{/shared/:token} (\texttt{noindex}), and \texttt{@media print} PDF export. & Built\\
+F10 & Calendar \& inbox & School-date calendar (\texttt{/calendar}), admin editor (\texttt{/admin/calendar}), notification scheduler, \texttt{/notifications} inbox \& unread badge. & Built\\
+F11 & Quicklinks \& guides & Public bilingual guides (\texttt{G01}, \texttt{G07} published; \texttt{G02}, \texttt{G06} awaiting portal check). & Partial (B1 batch)\\
+F12 & Curriculum admin & Program/catalog/access grants, cohort CRUD, impact-versioned catalog edits, and 7 MiB permission-gated CSV bulk import. & Built (totals gated)\\
+\end{xltabular}}
+
+\section{Security, Database, Accessibility and Operations Hardening}
+Ahead of the B2 candidate tag, a comprehensive multi-layer audit and remediation pass delivered:
+\begin{itemize}
+  \item \textbf{Database \& Concurrency (\texttt{1795600000000}):} Changed overflow and combined-minimum FKs to
+        \texttt{ON DELETE RESTRICT}, guarded non-default GPA/credit flags on unlink, serialized \texttt{AccountService.requestDeletion}
+        with \texttt{ADMIN\_WRITE\_LOCK} to preserve \texttt{last\_access\_manager}, and added five missing lookup indexes.
+  \item \textbf{Security \& AI Gateway:} Added strict \texttt{Content-Security-Policy} (SHA-256 pinned boot script), HSTS and
+        Express security headers; rejected unsafe \texttt{TRUST\_PROXY=true}; released AI daily quota on unbilled connection and
+        \texttt{400/404} errors; and wired SSE client disconnects to abort upstream OpenRouter streams.
+  \item \textbf{Frontend \& WCAG 2.1 AA:} Converted all 20+ routes to lazy dynamic imports (reducing max JS chunk from
+        537.8 kB to 77.8 kB), scoped every view SFC stylesheet (enforced by \texttt{npm run lint}), fixed WCAG AA light/dark
+        contrast ratios, and eliminated W3C combobox accessible-name pollution.
+  \item \textbf{Disaster Recovery \& Rollback:} Configured HTTP \texttt{503} on degraded \texttt{GET /api/health} paired with
+        \texttt{omnicourse-deploy} automatic symlink rollback, plus \texttt{omnicourse-backup.timer} for 14-day nightly dumps.
+\end{itemize}
+
+\section{Verification of Build B2}
+Build B2 is tagged at commit \texttt{f3479ac} (28 November 2026). Every manual and scripted case ran on staging, on the
+commit staging served that day, with synthetic \texttt{@example.com} accounts only; the cases whose screens or routes changed
+before the tag were run again on the later commits, up to \texttt{f3479ac} itself. The full record is
+\texttt{docs/test/report-b2.md}, with one results file per run under \texttt{docs/test/evidence/b2/}.
+
+\subsection{Detailed cases}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.6cm}p{1.2cm}Y@{}}
+\hcell{Result} & \hcell{Cases} & \hcell{Which}\\\hdrline
+\endhead
+Passed & 112 & Every TRN-01, TRN-02, PLAN-02, ADM-01 to ADM-07, SHARE-01, NOTIF-01 and OPS-01 case that applies; PLAN-01a, c--f; PERF-01a, b; A11Y-01a--d, g, h.\\
+Failed & 7 & PLAN-01b (\#247), PERF-01c--f (\#248), A11Y-01e, f (\#119).\\
+Blocked & 1 & A11Y-01i: non-disruptive streamed updates wait for the F8 advisor (B3).\\
+Not applicable & 2 & ADM-04g, ADM-07k: no credit-total check (Project Lead, 28 November; ADR 0011 amendment).\\
+\textbf{Total} & \textbf{122} & \\
+\end{xltabular}}
+
+Of the 16 parent checks of test plan \S5, 13 pass (PLAN-02, TRN-01, TRN-02, ADM-01 to ADM-07, SHARE-01, NOTIF-01, OPS-01)
+and three fail (PLAN-01, PERF-01, A11Y-01). A not-applicable case is not required, so a parent passes when every case
+that applies passes.
+
+\subsection{What the failures mean}
+\begin{itemize}
+  \item \textbf{PERF-01c--f (\#248):} a planner edit draws its checks in about 300\,ms at the median under the throttled
+        profile (medians 298--307\,ms on \texttt{778d120} and 291--330\,ms on \texttt{4b038fe}), against a 300\,ms limit. The save and the check are two network round
+        trips in a row; the fix is to send them together.
+  \item \textbf{PLAN-01b (\#247):} during a keyboard lift, the arrow keys move the course but do not announce the target term
+        to a screen reader. Dragging with the mouse and the keyboard placement controls work.
+  \item \textbf{A11Y-01e, f (\#119):} three light-theme colour pairs fall just under WCAG AA contrast (one at 4.47:1).
+\end{itemize}
+No case found one student's data reaching another, a permission boundary crossed, or a write that a refused request left half
+done. Every defect found earlier in B2 (\#137, \#138, \#163, \#170, \#171, \#174) and the three found by the B1 regression on
+B2 (\#254, \#255, \#261) were fixed and their retests passed.
+
+\subsection{Late runs on the tagged build}
+On \texttt{f3479ac}, ADM-07j passed once \texttt{setup.sh} had set staging's proxy limit to 8\,MB: an oversized CSV import
+body now gets the application's JSON \texttt{413 payload\_too\_large}, not the proxy's HTML page. After \#166 (a blank CSV
+period cell is saved blank, not 0), ADM-07a--i passed again; two expectations were updated to the new behaviour (test cases
+v0.16). The CSV import and calendar administration screens were checked at 360 and 1280\,px, and the backup, restore and
+rollback operations (OPS-01a--c) on the host and in a disposable harness.
+
+After the tag, the fixes for \#247, \#249, \#296 and \#297 shipped in v0.8.1 (\texttt{27803eb}) and were retested on
+staging on 29 November: all four passed. PLAN-01b now passes on retest, so \texttt{report-b2.md} reads 113 passed and 6
+failed, and the PLAN-01 parent check passes. A11Y-01e and f stay failed on \#119 only. The B2 result above stays the
+tagged build's: 112 passed, 7 failed, 1 blocked and 2 not applicable on \texttt{f3479ac}.
+
+\section{Automated Quality Gate Metrics and Sprint 5 Plan}
+CI run 46150225509 on the tagged commit \texttt{f3479ac} is green:
+\begin{itemize}
+  \item \textbf{Backend:} typecheck; \textbf{1,234} unit tests in 80 files with coverage; build; \textbf{372} end-to-end tests
+        in 25 files on PostgreSQL 18.6; OpenAPI export.
+  \item \textbf{Rule engine:} \textbf{98.68\%} statement coverage on \texttt{src/rules} (97.19\% of branches), above the
+        Vision's 80\% floor.
+  \item \textbf{Frontend:} lint (0 violations); typecheck; \textbf{1,407} unit tests in 94 files; \textbf{68} Chromium browser
+        tests in 13 files; build.
+  \item \textbf{Repository rules:} every commit signed, a changeset present, the change's scope checked.
+\end{itemize}
+Sprint 5 (30 Nov -- 13 Dec) focuses on the open B2 defects (\#248, \#119), F8 Advisor Chat (\#77) and the streamed
+updates of A11Y-01i, portal verification of guides G02/G06, and formal rescoping of F6, F7 and UC-15 as recorded in
+\texttt{design-differences.md}.
+
+\end{document}

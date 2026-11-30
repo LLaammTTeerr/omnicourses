@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AI_REASONS, AiUnavailableError } from '../../ai/ai-unavailable.error.js';
+import { Clock } from '../../config/clock.js';
 import { GatewayLlmService } from '../../ai/gateway-llm.service.js';
 import { type ChatEvent, type ChatRequest, LlmService } from '../../ai/llm.service.js';
 import { ModelClient, type ModelStreamEvent, type StreamRequest } from '../../ai/model-client.js';
@@ -118,7 +119,7 @@ describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
       finish: async () => void guard.finishes++,
       release: async () => void guard.releases++,
     };
-    const gateway = new GatewayLlmService(new Looping(), costGuard, { structuredModel: 'm', chatModel: 'm' });
+    const gateway = new GatewayLlmService(new Looping(), costGuard, { structuredModel: 'm', chatModel: 'm' }, new Clock());
     return { gateway, seen, guard };
   }
 

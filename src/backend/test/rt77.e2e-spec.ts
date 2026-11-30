@@ -1,9 +1,8 @@
-import { writeFileSync } from 'node:fs';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_CONFIG, type AiConfig } from '../src/ai/ai-config.js';
+import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
 import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
 import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
 import { FIXED_REPLIES, REDACTION_NOTICE } from '../src/advisor/advisor-prompt.js';
@@ -12,9 +11,8 @@ import { signedInUser } from './support/users.js';
 
 // rt77: HTTP-level red-team checks of the advisor (PR #77, ADR 0016 "Offline red team"). The real
 // route, ValidationPipe, gateway, cost guard and PostgreSQL; only the provider is scripted (no
-// network, no key). Synthetic data only. Set RT77_E2E_OUT to a file path to write the results.
+// network, no key). Synthetic data only.
 
-const OUT = process.env.RT77_E2E_OUT;
 type Turn = { text?: string; toolCalls?: ModelToolCall[] } | { fail: string; partial: string };
 
 /** Scripted provider: each stream() takes the next turn. Never touches the network. */
@@ -53,7 +51,6 @@ const config: AiConfig = {
 };
 const Q = 'How many credits can I take in a main term?';
 const GOOD = answer({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'This passage sets the credit limits per term for each type of programme.' });
-const log: { id: string; expected: string; actual: string; pass: boolean; detail?: string }[] = [];
 
 describe('rt77 advisor over HTTP (scripted provider)', () => {
   let app: INestApplication;
@@ -66,7 +63,6 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
   };
   const body = (content: unknown, extra: object = {}) => ({ language: 'en', messages: [{ role: 'user', content, ...extra }] });
   const record = (id: string, expected: string, actual: string, detail?: string) => {
-    log.push({ id, expected, actual, pass: expected === actual, detail });
     expect(actual, `${id} ${detail ?? ''}`).toBe(expected);
   };
 
@@ -75,7 +71,6 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
     db = app.get(DataSource);
   });
   afterAll(async () => {
-    if (OUT) writeFileSync(OUT, JSON.stringify(log, null, 2));
     await app?.close();
   });
 

@@ -1,7 +1,4 @@
-import type { CourseCoverage, DegreeAudit, GraduationCondition, GroupCoverage } from '../api.js';
-
-// A synthetic degree audit: made-up ZZ codes and names, the group headings of the real APCS tables, and figures
-// written by hand as the API would answer them. Nothing here comes from a real transcript.
+import type { CourseCoverage, DegreeAudit, GraduationCondition, GroupCoverage, TermSummary } from '../api.js';
 
 export const GROUP_A = '00000000-0000-4000-8000-000000000a01';
 export const GROUP_C = '00000000-0000-4000-8000-000000000a02';
@@ -44,25 +41,86 @@ export function group(id: string, name: string, overrides: Partial<GroupCoverage
   };
 }
 
-const condition = (id: string, description: string, status: GraduationCondition['status'], citation = ARTICLE_17_3_B): GraduationCondition => ({
+const condition = (
+  id: string,
+  kind: GraduationCondition['kind'],
+  subjectId: string | null,
+  description: string,
+  status: GraduationCondition['status'],
+  citation = ARTICLE_17_3_B,
+): GraduationCondition => ({
   id,
+  kind,
+  subjectId,
   description,
   citation,
   status,
 });
 
 const NOT_CHECKED: GraduationCondition[] = [
-  condition('foreign_language_standard', "The school's foreign-language standard", 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 17.3.d'),
-  condition('study_time_limit', 'Finishing within the maximum study time', 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 2.7'),
+  condition('foreign_language_standard', 'foreign_language_standard', null, "The school's foreign-language standard", 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 17.3.d'),
+  condition('study_time_limit', 'study_time_limit', null, 'Finishing within the maximum study time', 'not_checked', 'QĐ 1175/QĐ-KHTN Điều 2.7'),
 ];
 
-/** A student part way through: one group met, one short, one without a minimum of its own, one term saved. */
+export function coverageToDate({ groups, combinedMinimums }: Pick<DegreeAudit, 'groups' | 'combinedMinimums'>): Pick<TermSummary, 'cumulativeGroups' | 'cumulativeCombinedMinimums'> {
+  return {
+    cumulativeGroups: groups.map(({ id, passedCredits, inProgressCredits, overflowInCredits, remainingCredits, courses }) => ({
+      id,
+      passedCredits,
+      inProgressCredits,
+      overflowInCredits,
+      remainingCredits,
+      courses: courses.map(({ code, credits, status, grade }) => ({ code, credits, status, grade })),
+    })),
+    cumulativeCombinedMinimums: combinedMinimums.map(({ id, credits, inProgressCredits, remainingCredits }) => ({ id, credits, inProgressCredits, remainingCredits })),
+  };
+}
+
 export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
+  const groups = [
+    group(GROUP_C, 'Tự chọn Computer Science (C)', {
+      kind: 'elective',
+      requiredCredits: null,
+      remainingCredits: null,
+      inProgressCredits: 4,
+      met: true,
+      courses: [course('ZZ414', { status: 'in_progress', result: 'in_progress', nameEn: 'Test elective ZZ414' })],
+    }),
+    group(GROUP_A, 'Kiến thức Computer Science (A): bắt buộc', {
+      passedCredits: 4,
+      remainingCredits: 4,
+      courses: [course('ZZ201', { status: 'passed', result: 'graded', grade: 8 }), course('ZZ202', { status: 'failed', result: 'graded', grade: 4.5 })],
+    }),
+    group(GROUP_MATH, 'Kiến thức Math', {
+      requiredCredits: 4,
+      passedCredits: 4,
+      remainingCredits: 0,
+      met: true,
+      courses: [
+        course('ZZ101', { status: 'passed', result: 'exempt' }),
+        course('ZZ090', { credits: 1, countsTowardTotal: false, countsTowardGpa: false, status: 'passed', result: 'pass' }),
+      ],
+    }),
+  ];
+  const combinedMinimums = [
+    {
+      id: COMBINED,
+      name: 'Kiến thức tự chọn',
+      creditsMin: 12,
+      officialNotes: 'Ghi chú thử của khối tự chọn.',
+      groupIds: [GROUP_C],
+      credits: 0,
+      inProgressCredits: 4,
+      remainingCredits: 8,
+      met: false,
+    },
+  ];
   return {
     programCode: 'APCS',
     trainingType: 'advanced',
     cohortYear: 2024,
     curriculumCode: 'APCS2024',
+    asOfTerm: null,
     credits: { accumulated: 9, towardTotal: 8, inProgressTowardTotal: 4, totalRequired: 20, remaining: 12, yearLevel: 1 },
     gpa: { average: 7.75, accumulatedAverage: 8, accumulatedAverageFourPoint: 3.5, classification: 'very_good', gradedCredits: 4 },
     terms: [
@@ -70,71 +128,47 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
         term: { year: 2024, number: 1 },
         kind: 'main',
         credits: 9,
+        loadCredits: 5,
         passedCredits: 9,
         average: 7.75,
         accumulatedAverage: 8,
         cumulativeAccumulatedAverage: 8,
+        cumulativeAccumulatedAverageChange: null,
+        cumulativeAccumulatedCredits: 9,
+        cumulativeTowardTotal: 8,
+        cumulativeYearLevel: 1,
+        cumulativeClassification: 'very_good',
+        cumulativeRemaining: 12,
+        ...coverageToDate({ groups, combinedMinimums }),
         failedCourseCodes: [],
         inProgressCourseCodes: [],
         caps: { min: 10, max: 22 },
         capViolations: [
           {
             rule: 'below_minimum',
-            credits: 9,
+            credits: 5,
             limit: 10,
             citation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
             petition: 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).',
           },
         ],
-      },
-    ],
-    groups: [
-      group(GROUP_C, 'Tự chọn Computer Science (C)', {
-        kind: 'elective',
-        requiredCredits: null,
-        remainingCredits: null,
-        inProgressCredits: 4,
-        met: true,
-        courses: [course('ZZ414', { status: 'in_progress', result: 'in_progress', nameEn: 'Test elective ZZ414' })],
-      }),
-      group(GROUP_A, 'Kiến thức Computer Science (A): bắt buộc', {
-        passedCredits: 4,
-        remainingCredits: 4,
-        courses: [course('ZZ201', { status: 'passed', result: 'graded', grade: 8 }), course('ZZ202', { status: 'failed', result: 'graded', grade: 4.5 })],
-      }),
-      group(GROUP_MATH, 'Kiến thức Math', {
-        requiredCredits: 4,
-        passedCredits: 4,
-        remainingCredits: 0,
-        met: true,
-        courses: [
-          course('ZZ101', { status: 'passed', result: 'exempt' }),
-          course('ZZ090', { credits: 1, countsTowardTotal: false, countsTowardGpa: false, status: 'passed', result: 'pass' }),
+        attempts: [
+          { code: 'ZZ090', name: 'Học phần thử ZZ090', credits: 1, result: 'pass', grade: null, passed: true, inProgress: false, requirementGroupId: GROUP_MATH },
+          { code: 'ZZ101', name: 'Học phần thử ZZ101', credits: 4, result: 'exempt', grade: null, passed: true, inProgress: false, requirementGroupId: GROUP_MATH },
+          { code: 'ZZ201', name: 'Học phần thử ZZ201', credits: 4, result: 'graded', grade: 8, passed: true, inProgress: false, requirementGroupId: GROUP_A },
         ],
-      }),
-    ],
-    combinedMinimums: [
-      {
-        id: COMBINED,
-        name: 'Kiến thức tự chọn',
-        creditsMin: 12,
-        officialNotes: 'Ghi chú thử của khối tự chọn.',
-        groupIds: [GROUP_C],
-        credits: 0,
-        inProgressCredits: 4,
-        remainingCredits: 8,
-        met: false,
       },
     ],
+    groups,
+    combinedMinimums,
     unmatchedCourses: [{ code: 'ZZ999', name: 'Môn ngoài chương trình thử', credits: 3, result: 'graded', grade: 9, passed: true, inProgress: false }],
     graduation: {
       status: 'not_yet',
-      // (C) has no minimum of its own, so the API lists no condition for it: its rule is the combined minimum.
-      met: [condition(`group:${GROUP_MATH}`, 'Requirement group "Kiến thức Math"', 'met')],
+      met: [condition(`group:${GROUP_MATH}`, 'requirement_group', GROUP_MATH, 'Requirement group "Kiến thức Math"', 'met')],
       unmet: [
-        condition(`group:${GROUP_A}`, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
-        condition(`combined:${COMBINED}`, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
-        condition('total_credits', 'At least 20 credits toward the cohort total', 'not_met'),
+        condition(`group:${GROUP_A}`, 'requirement_group', GROUP_A, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
+        condition(`combined:${COMBINED}`, 'combined_minimum', COMBINED, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
+        condition('total_credits', 'total_credits', null, 'At least 20 credits toward the cohort total', 'not_met'),
       ],
       notChecked: NOT_CHECKED,
     },
@@ -151,7 +185,6 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
   };
 }
 
-/** The audit of a student with no transcript saved: every figure at zero, as the API answers it (ACAD-01a). */
 export function emptyAudit(): DegreeAudit {
   const base = degreeAudit();
   return {
@@ -170,10 +203,10 @@ export function emptyAudit(): DegreeAudit {
       status: 'not_yet',
       met: [],
       unmet: [
-        condition(`group:${GROUP_A}`, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
-        condition(`group:${GROUP_MATH}`, 'Requirement group "Kiến thức Math"', 'not_met'),
-        condition(`combined:${COMBINED}`, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
-        condition('total_credits', 'At least 20 credits toward the cohort total', 'not_met'),
+        condition(`group:${GROUP_A}`, 'requirement_group', GROUP_A, 'Requirement group "Kiến thức Computer Science (A): bắt buộc"', 'not_met'),
+        condition(`group:${GROUP_MATH}`, 'requirement_group', GROUP_MATH, 'Requirement group "Kiến thức Math"', 'not_met'),
+        condition(`combined:${COMBINED}`, 'combined_minimum', COMBINED, '"Kiến thức tự chọn": at least 12 credits across its groups', 'not_met'),
+        condition('total_credits', 'total_credits', null, 'At least 20 credits toward the cohort total', 'not_met'),
       ],
       notChecked: NOT_CHECKED,
     },

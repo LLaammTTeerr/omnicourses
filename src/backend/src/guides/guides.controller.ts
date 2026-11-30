@@ -1,11 +1,10 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/auth.decorators.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { GuideDto, GuideListDto } from './guides.dto.js';
 import { GuidesService } from './guides.service.js';
 
-// Reading guides needs no account (ADR 0010). @Public() goes on each read route, not on
-// the controller, so a later write here (Report a problem, B3) stays behind sign-in.
 @ApiTags('guides')
 @Controller('guides')
 export class GuidesController {
@@ -21,7 +20,7 @@ export class GuidesController {
   @Public()
   @Get(':id')
   @ApiOkResponse({ type: GuideDto, description: 'One published guide. No sign-in needed.' })
-  @ApiNotFoundResponse({ description: 'No published guide has this id. Drafts and withdrawn guides get the same answer.' })
+  @ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: no published guide has this id. Drafts and withdrawn guides get the same answer.' })
   get(@Param('id') id: string): Promise<GuideDto> {
     return this.guides.get(id);
   }

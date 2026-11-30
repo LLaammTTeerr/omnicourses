@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import type { CurriculumRules } from '../curriculum/curriculum-rules.reader.js';
-import type { BoardTerm, Placement } from '../plans/plan-board.js';
-import type { PlanIssue } from '../plans/plan-issues.js';
+import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { CAP_CITATION, PETITION_NOTE } from './credit-caps.js';
-import { checkPlan, CURRICULUM_CITATION, GRADUATION_CITATION, IMPROVEMENT_CITATION, OFFERING_CITATION, PLAN_MODEL_CITATION, PREREQUISITE_CITATION } from './plan-issues.js';
+import { degreeAudit } from './audit.js';
+import { placements } from './coverage.js';
+import { checkPlan, projectedTranscript } from './plan-issues.js';
+import type { BoardTerm, Placement, PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum } from './testing/fixtures.js';
 
-// Synthetic curriculum and transcripts only (AGENTS.md hard rule 3): zzCurriculum is Tiên tiến,
-// 10–22 credits in every term, and needs 38 credits.
+const PREREQUISITE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 3.1.c';
+const OFFERING_CITATION = 'QĐ 1175/QĐ-KHTN Điều 6.5, 7.1.a';
+const CAP_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2';
+const IMPROVEMENT_CITATION = 'QĐ 1175/QĐ-KHTN Điều 14.2';
+const CURRICULUM_CITATION = 'QĐ 1175/QĐ-KHTN Điều 15.1';
+const GRADUATION_CITATION = 'QĐ 1175/QĐ-KHTN Điều 17.3.b';
+const PASSING_GRADE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 11.4';
+const EARLIEST_FIXTURE_TERM = term(2024, 1);
+const PLAN_MODEL_CITATION = 'ADR 0014';
+const PETITION_NOTE = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
 const course = (courseCode: string): Placement => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null });
 const slot = (requirementGroupId: string, credits: number): Placement => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
@@ -18,18 +26,15 @@ const at = (t: Term, ...placements: Placement[]): BoardTerm => ({ term: t, place
 const ALL_CODES = zzCurriculum().groups.flatMap((g) => g.courses.map((c) => c.code));
 const NONE: Record<string, string[]> = Object.fromEntries(ALL_CODES.map((c) => [c, []]));
 const EVERY_TERM: Record<string, number[]> = Object.fromEntries(ALL_CODES.map((c) => [c, [1, 2, 3]]));
-/** A group wholly outside the cohort total, like CLC 2025's Giáo dục thể chất. */
 const PE_GROUP = group('pe', 'compulsory', 2, [fixtureCourse('ZZPE2', 2, { countsTowardTotal: false, countsTowardGpa: false })]);
 
 interface Options {
   transcript?: TranscriptEntry[];
   rules?: CurriculumRules;
-  /** Recorded prerequisites; by default every curriculum course is recorded with none. */
   prerequisites?: Record<string, string[]>;
-  /** Recorded offering terms; by default every curriculum course is taught in every term. */
   offering?: Record<string, number[]>;
-  /** Catalog credits of courses outside the curriculum. */
   catalog?: Record<string, number>;
+  currentTerm?: Term;
 }
 
 function check(terms: BoardTerm[], options: Options = {}) {
@@ -37,18 +42,17 @@ function check(terms: BoardTerm[], options: Options = {}) {
   const offering = options.offering ?? Object.fromEntries(ALL_CODES.map((c) => [c, [1, 2, 3]]));
   return checkPlan({
     planId: 'plan-1',
-    rules: options.rules ?? zzCurriculum(),
-    courseRules: { prerequisites: new Map(Object.entries(prerequisites)), offeringTerms: new Map(Object.entries(offering)) },
+    rules: { ...(options.rules ?? zzCurriculum()), prerequisites: new Map(Object.entries(prerequisites)), offeringTerms: new Map(Object.entries(offering)) as Map<string, Term['number'][]> },
     transcript: options.transcript ?? [],
     terms,
     catalogCredits: new Map(Object.entries(options.catalog ?? {})),
+    currentTerm: options.currentTerm ?? EARLIEST_FIXTURE_TERM,
   });
 }
 
 const codes = (issues: PlanIssue[]) => issues.map((i) => i.code);
 const termIssues = (issues: PlanIssue[]) => issues.filter((i) => i.code !== 'requirement_not_covered');
 
-/** Every requirement of zzCurriculum, 10–22 credits a term: 12, 10 and 18. */
 const COMPLETE_PLAN = [
   at(term(2024, 1), course('ZZA1'), course('ZZA2'), course('ZZN1')),
   at(term(2024, 2), course('ZZPE1'), course('ZZAT1'), course('ZZB1')),
@@ -125,11 +129,9 @@ describe('checkPlan', () => {
       expect(termIssues(report.issues)).toContainEqual(expect.objectContaining({ code: 'prerequisite_not_met', term: term(2025, 2), courseCode: 'ZZA2', missingCourseCodes: ['ZZA1'] }));
       expect(report.issues).toContainEqual(expect.objectContaining({ code: 'requirement_not_covered', requirementGroupId: 'a-bb', missingCourseCodes: ['ZZA1'] }));
 
-      // A fail recorded in a later term than the placement wins too; the transcript's last completed attempt counts (Điều 14.1.a).
       const later = check([at(term(2025, 1), course('ZZA1')), at(term(2025, 3), course('ZZA2'))], { prerequisites: withA2, transcript: [graded('ZZA1', 4, 3, term(2025, 2))] });
       expect(termIssues(later.issues)).toContainEqual(expect.objectContaining({ code: 'prerequisite_not_met', courseCode: 'ZZA2', missingCourseCodes: ['ZZA1'] }));
 
-      // A pass, or an attempt still in progress, in the placement's term keeps the placement's assumption.
       for (const transcript of [[graded('ZZA1', 4, 6, term(2025, 1))], [ungraded('ZZA1', 4, 'in_progress', term(2025, 1))], [graded('ZZA1', 4, 3, term(2025, 1)), graded('ZZA1', 4, 7, term(2025, 2))]]) {
         const fine = check([at(term(2025, 1), course('ZZA1')), at(term(2025, 3), course('ZZA2'))], { prerequisites: withA2, transcript });
         expect(fine.issues.filter((i) => i.code === 'prerequisite_not_met')).toEqual([]);
@@ -205,7 +207,6 @@ describe('checkPlan', () => {
         expect(report.terms[0].credits).toBe(14);
         expect(termIssues(report.issues)).toMatchObject([{ code: 'load_below_minimum', credits: 12, limit: 14 }]);
       }
-      // A slot whose group the curriculum no longer has counts toward the minimum, as any course does.
       expect(termIssues(check([at(term(2025, 1), course('ZZA1'), course('ZZA2'), course('ZZB1'), slot('gone', 2))], options).issues)).toEqual([]);
     });
 
@@ -261,6 +262,55 @@ describe('checkPlan', () => {
       expect(report.terms).toEqual([{ term: term(2025, 1), kind: null, credits: 4, caps: null }]);
       expect(termIssues(report.issues)).toMatchObject([{ code: 'caps_not_checked', kind: 'unknown', term: term(2025, 1), credits: 4, citation: CAP_CITATION }]);
     });
+    describe('with a course the transcript records as exempt (Điều 7.1.b; decision R2, #240 and #309)', () => {
+      const PLAN = [at(term(2025, 1), course('ZZA1'), course('ZZA2'), course('ZZC1'))];
+
+      it('leaves it out of the load of the term the transcript records it exempt in, for both caps', () => {
+        expect(check(PLAN).terms[0].credits).toBe(12);
+        const report = check(PLAN, { transcript: [ungraded('ZZC1', 4, 'exempt', term(2025, 1))] });
+        expect(report.terms[0]).toMatchObject({ credits: 8, caps: { min: 10, max: 22 } });
+        expect(termIssues(report.issues)).toMatchObject([{ code: 'load_below_minimum', term: term(2025, 1), credits: 8, limit: 10 }]);
+      });
+
+      it('leaves it out of the load even when its credits are unknown, and still reports the unknown credits', () => {
+        const options = { prerequisites: { ...NONE, ZZGONE: [] }, offering: { ...EVERY_TERM, ZZGONE: [1, 2, 3] } };
+        const report = check([at(term(2025, 1), course('ZZA1'), course('ZZGONE'), course('ZZC1'))], { ...options, transcript: [ungraded('ZZGONE', 3, 'exempt', term(2025, 1))] });
+        expect(report.terms[0].credits).toBe(8);
+        expect(codes(termIssues(report.issues))).toEqual(['load_below_minimum', 'credits_not_recorded', 'not_in_curriculum']);
+      });
+
+      it('counts it when the term holds another row of it beside the exempt one, in either order', () => {
+        const exempt = ungraded('ZZC1', 4, 'exempt', term(2025, 1));
+        const others = [graded('ZZC1', 4, 8, term(2025, 1)), ungraded('ZZC1', 4, 'in_progress', term(2025, 1)), ungraded('ZZC1', 4, 'pass', term(2025, 1))];
+        for (const other of others) {
+          expect(check(PLAN, { transcript: [other, exempt] }).terms[0].credits).toBe(12);
+          expect(check(PLAN, { transcript: [exempt, other] }).terms[0].credits).toBe(12);
+        }
+      });
+
+      it('counts it in a term other than the one the transcript records it exempt in', () => {
+        const report = check(PLAN, { transcript: [ungraded('ZZC1', 4, 'exempt', term(2024, 3))] });
+        expect(report.terms[0].credits).toBe(12);
+        expect(codes(termIssues(report.issues))).not.toContain('load_below_minimum');
+      });
+
+      it('gives the course the same load as the audit for the same term, whatever its rows (answer R2.4)', () => {
+        const sat = term(2025, 1);
+        const exempt = ungraded('ZZC1', 4, 'exempt', sat);
+        const pass = ungraded('ZZC1', 4, 'pass', sat);
+        const cases: [TranscriptEntry[], number][] = [
+          [[graded('ZZC1', 4, 8, sat), exempt], 4],
+          [[ungraded('ZZC1', 4, 'in_progress', sat), exempt], 4],
+          [[pass, exempt], 4],
+          [[exempt, pass], 4],
+          [[exempt, ungraded('ZZC1', 4, 'exempt', sat)], 0],
+        ];
+        for (const [transcript, load] of cases) {
+          expect(degreeAudit(zzCurriculum(), transcript).terms[0].loadCredits).toBe(load);
+          expect(check([at(sat, course('ZZC1'))], { transcript }).terms[0].credits).toBe(load);
+        }
+      });
+    });
   });
 
   describe('repeats', () => {
@@ -274,7 +324,6 @@ describe('checkPlan', () => {
     it('flags a course the transcript has passed before the term, as a grade improvement (Điều 14.2)', () => {
       const transcript = [graded('ZZA1', 4, 6, term(2024, 1)), graded('ZZA2', 4, 4, term(2024, 1)), graded('ZZN1', 4, 7, term(2025, 1))];
       const report = check([at(term(2025, 1), course('ZZA1'), course('ZZA2'), course('ZZN1'))], { transcript });
-      // ZZA2 failed: a retake, nothing to flag. ZZN1 passed in the same term: the plan shows that term as it was.
       expect(termIssues(report.issues)).toEqual([
         expect.objectContaining({ code: 'already_passed', kind: 'flag', term: term(2025, 1), position: 0, courseCode: 'ZZA1', citation: IMPROVEMENT_CITATION }),
       ]);
@@ -287,7 +336,6 @@ describe('checkPlan', () => {
       ]);
       expect(report.issues[0].message).toBe('ZZA1 is in progress before 2025–2026 term 2, and the plan assumes it passes. Taking it again is a grade improvement, or a retake if it fails.');
 
-      // Passed, then in progress again (an improvement under way): already passed, flagged once.
       const improving = check([at(term(2025, 2), course('ZZA1'), course('ZZC1'), course('ZZC2'))], {
         transcript: [graded('ZZA1', 4, 6, term(2024, 1)), ungraded('ZZA1', 4, 'in_progress', term(2025, 1))],
       });
@@ -318,6 +366,37 @@ describe('checkPlan', () => {
   });
 
   describe('coverage with the plan completed (Điều 17.3.b)', () => {
+    it('projects one sitting for a course the plan places in a term the transcript already has it in', () => {
+      const terms = [at(term(2025, 1), course('ZZA1'), course('ZZA2')), at(term(2025, 2), course('ZZB1'))];
+      const transcript = [ungraded('ZZA1', 3, 'in_progress', term(2025, 1)), graded('ZZB1', 4, 3, term(2024, 3))];
+      const { entries } = projectedTranscript({ planId: 'plan-1', rules: zzCurriculum(), transcript, terms, catalogCredits: new Map(), currentTerm: EARLIEST_FIXTURE_TERM }, placements(zzCurriculum()), terms);
+      expect(entries).toEqual([
+        { ...transcript[0], result: 'pass' },
+        transcript[1],
+        { courseCode: 'ZZA2', courseName: 'ZZA2', credits: 4, result: 'pass', grade: null, term: term(2025, 1) },
+        { courseCode: 'ZZB1', courseName: 'ZZB1', credits: 4, result: 'pass', grade: null, term: term(2025, 2) },
+      ]);
+    });
+
+    it('counts a course the plan places in a term the transcript already has it in once, as the transcript says', () => {
+      const cases: [TranscriptEntry, number][] = [
+        [ungraded('ZZA1', 3, 'in_progress', term(2025, 1)), 3 + 4],
+        [ungraded('ZZA1', 5, 'in_progress', term(2025, 1)), 4 + 4],
+        [ungraded('ZZA1', 3, 'exempt', term(2025, 1)), 3 + 4],
+        [graded('ZZA1', 3, 8, term(2025, 1)), 3 + 4],
+        [ungraded('ZZA1', 4, 'fail', term(2025, 1)), 4],
+        [graded('ZZA1', 4, 3, term(2025, 1)), 4],
+      ];
+      for (const courseName of ['đại số', 'Algebra']) {
+        for (const [row, counted] of cases) {
+          const report = check([at(term(2025, 1), course('ZZA1'), course('ZZA2'), course('ZZC1'))], { transcript: [{ ...row, courseName }] });
+          const group = report.coverage.groups.find((g) => g.id === 'a-bb');
+          expect(group?.credits).toBe(counted);
+          expect(group?.met).toBe(counted > 4);
+        }
+      }
+    });
+
     it('names a failed course in every compulsory group that lists it, not only the one it counts in', () => {
       const rules = zzCurriculum({
         groups: [group('p', 'compulsory', 8, [fixtureCourse('ZZP1', 4), fixtureCourse('ZZF1', 4)]), group('q', 'compulsory', 8, [fixtureCourse('ZZQ1', 4), fixtureCourse('ZZF1', 4)])],
@@ -365,7 +444,6 @@ describe('checkPlan', () => {
         { transcript },
       );
       expect(report.issues).toEqual([]);
-      // a-tc's 8 slot credits pass its minimum of 4; the other 4 overflow into C, so B + C = 4 + 4 + 4.
       expect(report.coverage.groups.find((g) => g.id === 'a-tc')).toMatchObject({ credits: 8, met: true });
       expect(report.coverage.groups.find((g) => g.id === 'c')).toMatchObject({ credits: 8, met: true });
       expect(report.coverage).toMatchObject({ totalCredits: 38, graduation: 'done' });
@@ -378,7 +456,6 @@ describe('checkPlan', () => {
       expect(total(course('ZZA1'))).toBe(4);
       expect(total(course('ZZA1'), course('ZZPE2'))).toBe(4);
       expect(total(course('ZZA1'), slot('pe', 2))).toBe(4);
-      // `non` mixes ZZN1 (counted) with ZZPE1 (not): the slot may hold either, so it is not counted.
       expect(total(course('ZZA1'), slot('non', 2))).toBe(4);
       expect(total(course('ZZA1'), slot('b', 4))).toBe(8);
     });
@@ -387,6 +464,113 @@ describe('checkPlan', () => {
       const report = check(COMPLETE_PLAN.slice(0, 1), { rules: zzCurriculum({ totalCreditsMin: null }) });
       expect(report.coverage).toMatchObject({ totalRequired: null, totalRemaining: null });
       expect(report.issues.some((i) => i.code === 'requirement_not_covered' && i.requirementGroupId === null && i.combinedMinimumId === null)).toBe(false);
+    });
+  });
+
+  describe('a course placed in a term that is over (Điều 11.4; decision R1, #240 and #308)', () => {
+    const NOW = term(2026, 1);
+    const prerequisites = { ...NONE, ZZB1: ['ZZA1'], ZZC1: ['ZZB1'] };
+    const past = (terms: BoardTerm[], transcript: TranscriptEntry[] = []) => check(terms, { prerequisites, transcript, currentTerm: NOW });
+    const pastFlags = (issues: PlanIssue[]) => issues.filter((i) => i.code === 'past_term_no_attempt').map((i) => i.courseCode);
+    const missing = (issues: PlanIssue[], courseCode: string) => issues.find((i) => i.code === 'prerequisite_not_met' && i.courseCode === courseCode)?.missingCourseCodes ?? [];
+
+    it('flags a course placed before the current term with no attempt, drops it from prerequisites and coverage, and keeps it in the load', () => {
+      const report = past([at(term(2025, 2), course('ZZA1')), at(term(2026, 2), course('ZZB1'))]);
+      expect(termIssues(report.issues).filter((i) => !i.code.startsWith('load_'))).toEqual([
+        {
+          code: 'past_term_no_attempt',
+          kind: 'flag',
+          term: term(2025, 2),
+          position: 0,
+          courseCode: 'ZZA1',
+          requirementGroupId: null,
+          combinedMinimumId: null,
+          missingCourseCodes: [],
+          offeredTermNumbers: [],
+          credits: null,
+          limit: null,
+          citation: PASSING_GRADE_CITATION,
+          message: 'ZZA1 is placed in 2025–2026 term 2, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.',
+        },
+        expect.objectContaining({ code: 'prerequisite_not_met', courseCode: 'ZZB1', missingCourseCodes: ['ZZA1'] }),
+      ]);
+      expect(report.coverage.totalCredits).toBe(4);
+      expect(report.terms.map((t) => t.credits)).toEqual([4, 4]);
+    });
+
+    it('assumes a course placed in the current term or a later one passes', () => {
+      const cases: [Term, string[], number][] = [
+        [term(2025, 3), ['ZZA1'], 4],
+        [NOW, [], 8],
+        [term(2026, 2), [], 8],
+      ];
+      for (const [placedIn, flagged, credits] of cases) {
+        const report = past([at(placedIn, course('ZZA1')), at(term(2027, 1), course('ZZB1'))]);
+        expect(pastFlags(report.issues)).toEqual(flagged);
+        expect(missing(report.issues, 'ZZB1')).toEqual(flagged);
+        expect(report.coverage.totalCredits).toBe(credits);
+      }
+    });
+
+    it('follows any attempt in the placement term or later, in progress included, as it does today', () => {
+      const attempts: [TranscriptEntry, string[], number][] = [
+        [graded('ZZA1', 4, 7, term(2025, 2)), [], 8],
+        [ungraded('ZZA1', 4, 'exempt', term(2025, 2)), [], 8],
+        [graded('ZZA1', 4, 3, term(2025, 2)), ['ZZA1'], 4],
+        [ungraded('ZZA1', 4, 'in_progress', term(2025, 2)), [], 8],
+        [graded('ZZA1', 4, 8, term(2025, 3)), [], 8],
+        [graded('ZZA1', 4, 3, term(2025, 3)), ['ZZA1'], 4],
+        [ungraded('ZZA1', 4, 'in_progress', NOW), [], 8],
+      ];
+      for (const [row, notMet, credits] of attempts) {
+        const report = past([at(term(2025, 2), course('ZZA1')), at(term(2026, 2), course('ZZB1'))], [row]);
+        expect(pastFlags(report.issues)).toEqual([]);
+        expect(missing(report.issues, 'ZZB1')).toEqual(notMet);
+        expect(report.coverage.totalCredits).toBe(credits);
+      }
+    });
+
+    it('flags a course that failed before the placement term and has no attempt in or after it', () => {
+      const report = past([at(term(2025, 2), course('ZZA1')), at(term(2026, 2), course('ZZB1'))], [graded('ZZA1', 4, 3, term(2024, 3))]);
+      expect(pastFlags(report.issues)).toEqual(['ZZA1']);
+      expect(missing(report.issues, 'ZZB1')).toEqual(['ZZA1']);
+      expect(report.coverage.totalCredits).toBe(4);
+    });
+
+    it('still counts what the transcript records before the placement term: a pass, or a course in progress', () => {
+      const records: TranscriptEntry[] = [graded('ZZA1', 4, 7, term(2024, 3)), ungraded('ZZA1', 4, 'in_progress', term(2025, 1))];
+      for (const row of records) {
+        const report = past([at(term(2025, 2), course('ZZA1')), at(term(2026, 2), course('ZZB1'))], [row]);
+        expect(pastFlags(report.issues)).toEqual(['ZZA1']);
+        expect(missing(report.issues, 'ZZB1')).toEqual([]);
+        expect(report.coverage.totalCredits).toBe(8);
+      }
+    });
+
+    it('carries the missing prerequisite down a chain through the course it drops', () => {
+      const terms = [at(term(2025, 1), course('ZZA1')), at(term(2025, 2), course('ZZB1')), at(term(2026, 2), course('ZZC1'))];
+      const report = past(terms, [graded('ZZA1', 4, 7, term(2025, 1))]);
+      expect(pastFlags(report.issues)).toEqual(['ZZB1']);
+      expect(missing(report.issues, 'ZZB1')).toEqual([]);
+      expect(missing(report.issues, 'ZZC1')).toEqual(['ZZB1']);
+      const unrecorded = past(terms);
+      expect(pastFlags(unrecorded.issues)).toEqual(['ZZA1', 'ZZB1']);
+      expect(missing(unrecorded.issues, 'ZZB1')).toEqual(['ZZA1']);
+      expect(missing(unrecorded.issues, 'ZZC1')).toEqual(['ZZB1']);
+    });
+
+    it('still counts a slot placed in a term that is over', () => {
+      const report = past([at(term(2025, 1), slot('b', 4))]);
+      expect(pastFlags(report.issues)).toEqual([]);
+      expect(report.coverage.groups.find((g) => g.id === 'b')).toMatchObject({ credits: 4, met: true });
+      expect(report.terms[0].credits).toBe(4);
+    });
+
+    it('adds no projected pass for the course it drops', () => {
+      const terms = [at(term(2025, 2), course('ZZA1'), course('ZZA2'))];
+      const transcript = [graded('ZZA2', 4, 7, term(2025, 2))];
+      const { entries } = projectedTranscript({ planId: 'plan-1', rules: zzCurriculum(), transcript, terms, catalogCredits: new Map(), currentTerm: NOW }, placements(zzCurriculum()), terms);
+      expect(entries).toEqual(transcript);
     });
   });
 

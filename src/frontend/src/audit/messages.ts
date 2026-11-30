@@ -2,9 +2,6 @@ import type { RequirementGroupKind } from '../curriculum/api.js';
 import type { Lang } from '../locale.js';
 import type { AuditWarning, AuditWarningCode, CapRule, Classification, CourseStatus, TermKind } from './api.js';
 
-// The words of the dashboard and the degree audit. Every number they hold is the API's; these only phrase it.
-
-/** "1 credit", "4 credits". */
 const credits = (n: number) => `${n} credit${n === 1 ? '' : 's'}`;
 
 interface AuditMessages {
@@ -24,7 +21,6 @@ interface AuditMessages {
   noTranscriptTitle: string;
   noTranscriptText: string;
   enterTranscript: string;
-  // Graduation
   graduation: string;
   graduationDone: string;
   graduationNotYet: string;
@@ -36,7 +32,6 @@ interface AuditMessages {
   notCheckedText: string;
   metTitle: string;
   unmetTitle: string;
-  // Credits
   creditsTitle: string;
   creditsOf: (passed: number, total: number | null) => string;
   totalNotRecorded: string;
@@ -45,7 +40,6 @@ interface AuditMessages {
   accumulated: (n: number) => string;
   accumulatedHint: string;
   creditsShort: (n: number) => string;
-  // GPA
   gpaTitle: string;
   average: string;
   accumulatedAverage: string;
@@ -53,7 +47,6 @@ interface AuditMessages {
   classification: string;
   classifications: Record<Classification, string>;
   noGrade: string;
-  // Groups
   groupsTitle: string;
   legendPassed: string;
   legendOverflow: string;
@@ -73,12 +66,10 @@ interface AuditMessages {
   combinedTitle: string;
   combinedCredits: (credits: number, min: number) => string;
   combinedOf: (names: string) => string;
-  // Unmet on the dashboard
   attentionTitle: string;
   attentionNone: string;
   attentionMore: (n: number) => string;
   seeAudit: string;
-  // Courses
   courseTable: (group: string) => string;
   code: string;
   course: string;
@@ -90,28 +81,26 @@ interface AuditMessages {
   outsideTotal: string;
   outsideGpa: string;
   results: { exempt: string; pass: string; fail: string };
-  // Terms
   termsTitle: string;
   term: string;
   termKinds: Record<TermKind, string>;
   load: string;
+  exemptNotCounted: string;
   passed: string;
+  passedHint: string;
   termAverage: string;
   cumulative: string;
   caps: (min: number | null, max: number) => string;
   capRules: Record<CapRule, (credits: number, limit: number) => string>;
   noViolation: string;
-  // Unmatched and warnings
   unmatchedTitle: string;
   unmatchedText: string;
   warningsTitle: string;
   warnings: Record<AuditWarningCode, (warning: AuditWarning) => string>;
-  // Conditions
   totalCondition: (n: number | null) => string;
   combinedCondition: (name: string, min: number) => string;
   conditions: Record<string, string>;
   citation: string;
-  // Links
   nextTitle: string;
   openAudit: string;
   openAuditText: string;
@@ -206,7 +195,9 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     term: 'Học kỳ',
     termKinds: { main: 'Học kỳ chính', summer: 'Học kỳ hè' },
     load: 'Khối lượng',
+    exemptNotCounted: 'Không tính các học phần được miễn (Điều 7.1.b).',
     passed: 'Đạt',
+    passedHint: 'Tín chỉ đạt trong học kỳ, chỉ tính học phần thuộc chương trình đào tạo.',
     termAverage: 'ĐTB học kỳ',
     cumulative: 'ĐTB tích lũy đến kỳ',
     caps: (min, max) => (min === null ? `tối đa ${max} TC` : `${min}–${max} TC`),
@@ -328,7 +319,9 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     term: 'Term',
     termKinds: { main: 'Main term', summer: 'Summer term' },
     load: 'Load',
+    exemptNotCounted: 'Exempt courses are not counted (Điều 7.1.b).',
     passed: 'Passed',
+    passedHint: 'Credits passed this term that count toward your curriculum.',
     termAverage: 'Term average',
     cumulative: 'Accumulated to date',
     caps: (min, max) => (min === null ? `at most ${credits(max)}` : `${min}–${max} credits`),

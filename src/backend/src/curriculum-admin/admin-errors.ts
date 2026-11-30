@@ -1,32 +1,15 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import type { PermissionKind } from './grant-scope.js';
+import { ApiErrorDto, codedError, conflict, ValidationFailedDto } from '../common/api-errors.js';
+import { COMMON_ERROR_CODES } from '../common/error-codes.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 
-// Every F12 error carries a stable `code` (ADR 0011, "Validation, errors and removal"), the
-// same body shape as `ai_unavailable`, so a client branches on the code, not the message.
-
-export class AdminErrorDto {
-  @ApiProperty({ example: 409 })
-  statusCode!: number;
-
-  @ApiProperty({ example: 'referenced_item' })
-  code!: string;
-
-  @ApiProperty({ description: 'English text for the developer; the screen words its own message from `code`' })
-  message!: string | string[];
-}
-
-export class PermissionRequiredDto extends AdminErrorDto {
-  @ApiProperty({ enum: ['program_admin', 'catalog_maintainer', 'access_manager'], description: 'The grant the caller lacks' })
-  permission!: PermissionKind;
-}
-
-export class PrerequisiteCycleDto extends AdminErrorDto {
+export class PrerequisiteCycleDto extends ValidationFailedDto {
   @ApiProperty({ type: [String], example: ['ZZ101', 'ZZ201', 'ZZ101'], description: 'The cycle, from the edited course back to it: each code requires the next' })
   cycle!: string[];
 }
 
-export class ReferencedItemDto extends AdminErrorDto {
+export class ReferencedItemDto extends ApiErrorDto {
   @ApiProperty({ type: [String], description: 'What still needs the item, in words' })
   references!: string[];
 }
@@ -45,7 +28,7 @@ export class AffectedCurriculumDto {
   cohortYear!: number;
 }
 
-export class ImpactConfirmationDto extends AdminErrorDto {
+export class ImpactConfirmationDto extends ApiErrorDto {
   @ApiProperty({ type: [AffectedCurriculumDto], description: 'Every curriculum that links the course and will read the new values' })
   affectedCurricula!: AffectedCurriculumDto[];
 
@@ -53,20 +36,31 @@ export class ImpactConfirmationDto extends AdminErrorDto {
   reviewVersion!: string;
 }
 
-export const permissionRequired = (permission: PermissionKind) =>
-  new ForbiddenException({ statusCode: 403, code: 'permission_required', permission, message: `This needs the ${permission} permission` });
+export class ImportRowErrorDto {
+  @ApiProperty({ example: 3, description: 'The logical CSV record, counting the header as record 1: the row number in a spreadsheet. A blank line is not a record. For malformed quoting: the record where reading stopped.' })
+  record!: number;
 
-export const accountDeletionPending = () =>
-  new ForbiddenException({ statusCode: 403, code: 'account_deletion_pending', message: 'An account waiting for deletion cannot administer curricula' });
+  @ApiProperty({ type: String, nullable: true, example: 'credits', description: 'The CSV column, or null when the whole record is wrong' })
+  field!: string | null;
 
-export const notFound = (message: string) => new NotFoundException({ statusCode: 404, code: 'not_found', message });
+  @ApiProperty({ example: 'must be an integer number' })
+  message!: string;
+}
 
-export const validationFailed = (message: string | string[]) => new BadRequestException({ statusCode: 400, code: 'validation_failed', message });
+export class ImportRejectedDto extends ValidationFailedDto {
+  @ApiProperty({ type: [ImportRowErrorDto], required: false, description: 'Present when a CSV file is refused: where it is wrong. Absent for a malformed request body.' })
+  errors?: ImportRowErrorDto[];
+}
 
 export const prerequisiteCycle = (cycle: string[]) =>
-  new BadRequestException({ statusCode: 400, code: 'prerequisite_cycle', cycle, message: `Prerequisite cycle: ${cycle.join(' → ')}` });
+  codedError(BadRequestException, 400, CURRICULUM_ADMIN_ERROR_CODES.prerequisiteCycle, `Prerequisite cycle: ${cycle.join(' → ')}`, { before: { cycle } });
 
-export const conflict = (code: string, message: string, extra: Record<string, unknown> = {}) =>
-  new ConflictException({ statusCode: 409, code, message, ...extra });
+export const importRejected = (message: string, errors: ImportRowErrorDto[]) => codedError(BadRequestException, 400, COMMON_ERROR_CODES.validationFailed, message, { after: { errors } });
 
-export const referencedItem = (message: string, references: string[]) => conflict('referenced_item', message, { references });
+export const payloadTooLarge = (message: string) => codedError(PayloadTooLargeException, 413, COMMON_ERROR_CODES.payloadTooLarge, message);
+
+export const compressedBody = () =>
+  codedError(UnsupportedMediaTypeException, 415, CURRICULUM_ADMIN_ERROR_CODES.unsupportedContentEncoding, 'The import routes do not accept a compressed request body');
+
+export const referencedItem = (message: string, references: string[]) => conflict(CURRICULUM_ADMIN_ERROR_CODES.referencedItem, message, { references });
+

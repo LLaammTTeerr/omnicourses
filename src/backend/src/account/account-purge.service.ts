@@ -1,25 +1,24 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, Repository } from 'typeorm';
-import { User } from '../users/user.entity.js';
+import { AuthService } from '../auth/auth.service.js';
+import { logFailure } from '../common/failure-kind.js';
+import { Clock } from '../config/clock.js';
+import { HOUR_MS } from '../config/time.js';
+import { UsersService } from '../users/users.service.js';
 
-const HOUR_MS = 3_600_000;
-
-// Purges accounts whose grace period has ended, at start-up and every hour.
-// A plain interval instead of a scheduler library: each account is one
-// idempotent DELETE, so two instances running it at once is harmless. One
-// DELETE per account, so an account whose rows can't be deleted doesn't keep
-// every other account past its deadline.
 @Injectable()
 export class AccountPurgeService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(AccountPurgeService.name);
   private timer?: NodeJS.Timeout;
 
-  constructor(@InjectRepository(User) private readonly users: Repository<User>) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly auth: AuthService,
+    private readonly clock: Clock,
+  ) {}
 
   onApplicationBootstrap(): void {
-    void this.purge();
-    this.timer = setInterval(() => void this.purge(), HOUR_MS);
+    void this.runHourlyJobs();
+    this.timer = setInterval(() => void this.runHourlyJobs(), HOUR_MS);
     this.timer.unref();
   }
 
@@ -27,32 +26,42 @@ export class AccountPurgeService implements OnApplicationBootstrap, OnModuleDest
     clearInterval(this.timer);
   }
 
-  async purge(now = new Date()): Promise<number> {
-    let due: User[];
+  async runHourlyJobs(): Promise<void> {
+    await this.removeDeadSessions();
+    await this.purge();
+  }
+
+  async removeDeadSessions(now = this.clock.now()): Promise<number> {
     try {
-      due = await this.users.find({ select: { id: true }, where: { purgeAfter: LessThanOrEqual(now) } });
+      const removed = await this.auth.deleteDeadSessions(now);
+      if (removed) this.logger.log(`Removed ${removed} session(s) that can no longer sign anyone in`);
+      return removed;
     } catch (error) {
-      this.logger.error(`Account purge failed: ${message(error)}`);
+      logFailure(this.logger, 'Dead session removal failed', error);
+      return 0;
+    }
+  }
+
+  async purge(now = this.clock.now()): Promise<number> {
+    let due: string[];
+    try {
+      due = await this.users.findDueForPurge(now);
+    } catch (error) {
+      logFailure(this.logger, 'Account purge failed', error);
       return 0;
     }
     let purged = 0;
     let failed = 0;
-    for (const { id } of due) {
+    for (const id of due) {
       try {
-        // Still due: a sign-in since the find cancels the deletion. Every user table cascades.
-        const { affected } = await this.users.delete({ id, purgeAfter: LessThanOrEqual(now) });
-        if (affected) purged++;
+        if (await this.users.purgeIfDue(id, now)) purged++;
       } catch (error) {
         failed++;
-        this.logger.error(`Could not purge an account: ${message(error)}`);
+        logFailure(this.logger, 'Could not purge an account', error);
       }
     }
     if (purged) this.logger.log(`Purged ${purged} account(s) after the deletion grace period`);
     if (failed) this.logger.error(`${failed} account(s) are past their deletion deadline and could not be purged; retrying next hour`);
     return purged;
   }
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

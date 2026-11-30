@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { currentTerm, goalTerms, parseTermKey, sameTerm, termKey, termName, vietnamDate } from './terms.js';
+import * as backendTerms from '../../backend/src/terms/term.js';
+import { currentTerm, goalTerms, parseTermKey, sameTerm, TERM_1_FIRST_MONTH, TERM_2_FIRST_MONTH, TERM_3_FIRST_MONTH, TERM_NUMBERS, termKey, termName, vietnamDate } from './terms.js';
 
-// The same cases as the API's current-term.spec, so the choices match what the API accepts.
+describe('the term table of ADR 0009 the server writes', () => {
+  it('has the same first months and term numbers', () => {
+    expect({ TERM_1_FIRST_MONTH, TERM_2_FIRST_MONTH, TERM_3_FIRST_MONTH, TERM_NUMBERS }).toEqual({
+      TERM_1_FIRST_MONTH: backendTerms.TERM_1_FIRST_MONTH,
+      TERM_2_FIRST_MONTH: backendTerms.TERM_2_FIRST_MONTH,
+      TERM_3_FIRST_MONTH: backendTerms.TERM_3_FIRST_MONTH,
+      TERM_NUMBERS: backendTerms.TERM_NUMBERS,
+    });
+  });
+});
 
 describe('currentTerm', () => {
   it.each([

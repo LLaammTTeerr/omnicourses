@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_CONFIG, type AiConfig } from '../src/ai/ai-config.js';
+import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
 import { LlmService } from '../src/ai/llm.service.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';

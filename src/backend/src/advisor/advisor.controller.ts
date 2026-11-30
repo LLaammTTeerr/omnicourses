@@ -3,6 +3,7 @@ import { ApiBadRequestResponse, ApiOkResponse, ApiServiceUnavailableResponse, Ap
 import type { Response } from 'express';
 import { AiUnavailableDto } from '../ai/ai-unavailable.error.js';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { User } from '../users/user.entity.js';
 import { AdvisorConsentService } from './advisor-consent.service.js';
 import { AdvisorAnswerDto, AdvisorConsentDto, AskDto, checkConversation } from './advisor.dto.js';
@@ -27,7 +28,7 @@ export class AdvisorController {
       'The checked answer as typed segments, with the badge the screen must show (ADR 0016, option A). Nothing the model writes is sent before the whole answer is checked, so the route answers JSON, not a stream. ' +
       'Off-topic questions get a fixed reply without a model call, which does not count toward the daily limit.',
   })
-  @ApiBadRequestResponse({ description: 'A role other than user or assistant, a message too long (counted after NFKC) or with no visible text, too many messages, or no question last' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: a role other than user or assistant, a message too long (counted after NFKC) or with no visible text, too many messages, or no question last' })
   @ApiServiceUnavailableResponse({ type: AiUnavailableDto, description: 'No provider, provider down, or the daily AI limit is reached' })
   async ask(@CurrentUser() user: User, @Body() dto: AskDto, @Res({ passthrough: true }) res: Response): Promise<AdvisorAnswerDto> {
     checkConversation(dto);

@@ -55,7 +55,7 @@ Credits a student passes in a requirement group beyond its own minimum that the 
 _Avoid_: excess transfer, spill-over, tín chỉ dư (in English text)
 
 **Compulsory course**:
-A course every student of the cohort must pass.
+A course every student of the cohort must pass. The curriculum PDFs mark a compulsory course BB (bắt buộc) and an elective course TC (tự chọn) (added 2026-11-26).
 _Avoid_: required course, mandatory course, core course
 
 **Elective group**:
@@ -85,7 +85,7 @@ A student's record of the courses they have taken, with credits, term and result
 _Avoid_: grade report, results, bảng điểm
 
 **Transcript import**:
-Turning an uploaded transcript file into transcript rows that the student reviews before they count.
+Turning a pasted grades table, or rows the student types in, into transcript rows that the student reviews before they count. OmniCourse reads no file ([ADR 0007, amendment of 15 November 2026](docs/analysis-and-design/adr/0007-transcript.md#amendment-15-november-2026-paste-or-type-no-file)).
 _Avoid_: OCR, scan, upload
 
 **Graduation status**:
@@ -119,7 +119,7 @@ A short optional term after the two main terms of a đại trà program, for ret
 _Avoid_: third term, học kỳ hè (in English text)
 
 **Credit cap**:
-The minimum and maximum credits a student may take in one term, set by the program's training type: 10–22 in every term for Tiên tiến, Liên kết and Chất lượng cao; 14–25 in a main term and at most 12 in a summer term for đại trà (QĐ 1175/QĐ-KHTN Điều 7.2). A student may go beyond either by a petition the faculty and the Rector approve.
+The minimum and maximum credits a student may take in one term, set by the program's training type: 10–22 in every term for Tiên tiến, Liên kết and Chất lượng cao; 14–25 in a main term and at most 12 in a summer term for đại trà (QĐ 1175/QĐ-KHTN Điều 7.2). A student may go beyond either by a petition the faculty and the Rector approve. The load counts new, retaken and improvement courses, not exempt ones: a course is left out of a term's load only when every row of it in that term is exempt (Điều 7.1.b; decision R2, 29 November 2026, and answer R2.4, 30 November 2026, issues #240 and #309).
 _Avoid_: credit limit, load limit, max credits
 
 **Plan**:
@@ -169,12 +169,16 @@ A user who maintains the shared course records that the curricula of every progr
 _Avoid_: course editor, catalog admin
 
 **Access manager**:
-A user who creates programs and grants or revokes the program administrator, catalog maintainer and access manager roles. The role does not itself grant program or catalog editing rights. Proposed [ADR 0011](docs/analysis-and-design/adr/0011-curriculum-administration.md) defines bootstrap and protection against revoking the last active access manager.
+A user who creates programs and grants or revokes the program administrator, catalog maintainer and access manager roles. The role does not itself grant program or catalog editing rights. [ADR 0011](docs/analysis-and-design/adr/0011-curriculum-administration.md) defines bootstrap and protection against revoking the last active access manager.
 _Avoid_: superuser, permission admin
 
 **Advisor**:
-A lecturer or academic advisor who reads a student's shared plan; needs no OmniCourse account.
+A person: a lecturer or academic advisor who reads a student's shared plan; needs no OmniCourse account. Never the F8 chat.
 _Avoid_: mentor, counsellor, reviewer
+
+**Advisor chat**:
+The F8 feature: an AI chat that answers a student's questions about the regulations, cites the clause, and explains the rule engine's answers without overriding them ([ADR 0003](docs/analysis-and-design/adr/0003-language-model-scope.md)). The backend folder `advisor/` and the `advisor` usage tag belong to it.
+_Avoid_: the advisor, chatbot, AI advisor
 
 **Shared plan**:
 A read-only link to one plan that a student gives to someone else.
@@ -195,5 +199,5 @@ A guide taken off the guide pages but kept, so problem reports about it stay val
 _Avoid_: deleted guide, archived guide
 
 **Out-of-date guide**:
-A published guide not checked on the portal for more than 6 months (UC-10 A5, rule still proposed); it stays readable, with a warning.
+A published guide not checked on the portal for more than 6 months (UC-10 A5; decided by Lâm on 9 November 2026, computed in `src/backend/src/guides/out-of-date.ts`); it stays readable, with a warning.
 _Avoid_: expired guide, stale guide

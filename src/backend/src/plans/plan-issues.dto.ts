@@ -1,8 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CreditCapsDto } from '../audit/audit.dto.js';
-import { TRAINING_TYPES, type TrainingType } from '../curriculum/program.entity.js';
-import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/requirement-group.entity.js';
-import { TERM_KINDS, type TermKind } from '../rules/credit-caps.js';
+import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind, TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
+import { type CreditCaps, TERM_KINDS, type TermKind } from '../rules/credit-caps.js';
 import { TermDto } from '../terms/term.dto.js';
 import {
   PLAN_ISSUE_CODES,
@@ -15,16 +13,15 @@ import {
   type PlanIssueKind,
   type PlanIssuesReport,
   type PlanTermLoad,
-} from './plan-issues.js';
+  GRADUATION_STATUSES,
+  type GraduationVerdict,
+} from '../rules/types.js';
 
-// GET /api/plans/{id}/issues (ADR 0014). Each class implements the rule engine's result type, so
-// this contract cannot drift from what the engine returns.
-
-export class PlanIssueDto implements PlanIssue {
+class PlanIssueDto implements PlanIssue {
   @ApiProperty({
     enum: PLAN_ISSUE_CODES,
     description:
-      'prerequisite_not_met, not_offered, placed_twice, requirement_not_covered: violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum: flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed.',
+      'prerequisite_not_met, not_offered, placed_twice, requirement_not_covered: violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed.',
   })
   code!: PlanIssueCode;
 
@@ -65,6 +62,14 @@ export class PlanIssueDto implements PlanIssue {
   message!: string;
 }
 
+export class CreditCapsDto implements CreditCaps {
+  @ApiProperty({ type: Number, nullable: true })
+  min!: number | null;
+
+  @ApiProperty()
+  max!: number;
+}
+
 export class PlanTermLoadDto implements PlanTermLoad {
   @ApiProperty({ type: TermDto })
   term!: TermDto;
@@ -72,7 +77,7 @@ export class PlanTermLoadDto implements PlanTermLoad {
   @ApiProperty({ enum: TERM_KINDS, nullable: true, description: "null: the program's training type is not recorded." })
   kind!: TermKind | null;
 
-  @ApiProperty({ example: 16, description: 'Courses at their catalog credits plus slots at theirs (Điều 7.1.b).' })
+  @ApiProperty({ example: 16, description: 'Courses at their catalog credits plus slots at theirs, except a course whose every transcript row in that term is exempt (Điều 7.1.b; decision R2); a term that also holds a non-exempt row of the course still counts it.' })
   credits!: number;
 
   @ApiProperty({ type: CreditCapsDto, nullable: true, description: 'Điều 7.2 for the training type (ADR 0012); null when it is not recorded.' })
@@ -122,7 +127,7 @@ export class PlanCombinedMinimumCoverageDto implements PlanCombinedMinimumCovera
   met!: boolean;
 }
 
-export class PlanCoverageDto implements PlanCoverage {
+class PlanCoverageDto implements PlanCoverage {
   @ApiProperty({ type: [PlanGroupCoverageDto], description: 'By name.' })
   groups!: PlanGroupCoverageDto[];
 
@@ -138,8 +143,8 @@ export class PlanCoverageDto implements PlanCoverage {
   @ApiProperty({ type: Number, nullable: true })
   totalRemaining!: number | null;
 
-  @ApiProperty({ enum: ['done', 'not_yet'], description: 'done: every requirement the data can check would be met; the school still checks the rest (Điều 17.3).' })
-  graduation!: 'done' | 'not_yet';
+  @ApiProperty({ enum: GRADUATION_STATUSES, description: 'done: every requirement the data can check would be met; the school still checks the rest (Điều 17.3).' })
+  graduation!: GraduationVerdict;
 }
 
 export class PlanIssuesDto implements PlanIssuesReport {
@@ -159,8 +164,7 @@ export class PlanIssuesDto implements PlanIssuesReport {
   coverage!: PlanCoverageDto;
 }
 
-/** The engine's report on the board with the placement dropped on one target term. */
-export class PlanDropReportDto {
+class PlanDropReportDto {
   @ApiProperty({ type: TermDto })
   term!: TermDto;
 

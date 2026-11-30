@@ -1,23 +1,21 @@
 import { Controller, Delete, Get, Param, PipeTransform, Put } from '@nestjs/common';
 import { ApiConflictResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { ApiErrorDto, fieldProblem, fieldProblemFailed } from '../common/api-errors.js';
+import { uuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
-import { AdminErrorDto, validationFailed } from './admin-errors.js';
-import { GLOBAL_PERMISSIONS, type GlobalPermission } from './admin-grant.entities.js';
-import { AdminErrors, uuidParam } from './admin-params.js';
 import { AccessAdminService } from './access-admin.service.js';
-import { AccessProgramListDto, UserGrantsDto } from './curriculum-admin.dto.js';
+import { GLOBAL_PERMISSIONS, type GlobalPermission } from '../admin-access/admin-grant.entities.js';
+import { AdminErrors } from '../admin-access/admin-error-responses.js';
+import { AccessProgramListDto, UserGrantsDto } from './access-admin.dto.js';
 
 const permissionParam: PipeTransform<string, GlobalPermission> = {
   transform(value: string): GlobalPermission {
-    if (!(GLOBAL_PERMISSIONS as readonly string[]).includes(value)) throw validationFailed(`permission: must be one of ${GLOBAL_PERMISSIONS.join(', ')}`);
+    if (!(GLOBAL_PERMISSIONS as readonly string[]).includes(value)) throw fieldProblemFailed(fieldProblem('permission', 'isIn', `permission: must be one of ${GLOBAL_PERMISSIONS.join(', ')}`, { allowed: [...GLOBAL_PERMISSIONS] }));
     return value as GlobalPermission;
   },
 };
 
-// F12 access-manager routes (ADR 0011). The recipient gives their user ID (GET /api/users/me)
-// to the access manager; there is no user search. The first access manager comes from the
-// operator command `npm run admin:bootstrap`, never from an HTTP route.
 @ApiTags('curriculum-admin')
 @Authenticated()
 @AdminErrors()
@@ -39,7 +37,7 @@ export class AccessAdminController {
 
   @Put('users/:userId/programs/:programId')
   @ApiOkResponse({ type: UserGrantsDto, description: 'Granted (or already held; the original attribution stays).' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`recipient_deletion_pending`' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`recipient_deletion_pending`' })
   grantProgram(
     @CurrentUser() user: User,
     @Param('userId', uuidParam('userId')) userId: string,
@@ -61,7 +59,7 @@ export class AccessAdminController {
   @Put('users/:userId/global/:permission')
   @ApiParam({ name: 'permission', enum: GLOBAL_PERMISSIONS })
   @ApiOkResponse({ type: UserGrantsDto, description: 'Granted (or already held).' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`recipient_deletion_pending`' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`recipient_deletion_pending`' })
   grantGlobal(
     @CurrentUser() user: User,
     @Param('userId', uuidParam('userId')) userId: string,
@@ -73,7 +71,7 @@ export class AccessAdminController {
   @Delete('users/:userId/global/:permission')
   @ApiParam({ name: 'permission', enum: GLOBAL_PERMISSIONS })
   @ApiOkResponse({ type: UserGrantsDto, description: 'Revoked (or not held).' })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`last_access_manager`: revoking it would leave no active access manager' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`last_access_manager`: revoking it would leave no active access manager' })
   revokeGlobal(
     @CurrentUser() user: User,
     @Param('userId', uuidParam('userId')) userId: string,

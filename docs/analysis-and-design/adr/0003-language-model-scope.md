@@ -1,6 +1,7 @@
 # ADR 0003: Where a language model is used
 
 - Status: accepted
+- F2 amended by: [ADR 0007, amendments of 15 and 27 November 2026](0007-transcript.md#amendment-15-november-2026-paste-or-type-no-file) (paste or type, no file; deterministic client-side paste parser and pre-save diff)
 - Date: 2026-10-24
 - Deciders: Lâm (Project Lead)
 - Informed: Triết, Hoà (Vision v2), Dũng (F8), Thắng (F12)
@@ -43,11 +44,11 @@ Vision v1.0 §5 puts a language model in four features: F2 (transcript extractio
 - Vision v2 (Hoà) must restate F2, F6 and F12; the Work Breakdown loses "curriculum PDF import" (Thắng, Sprint 4).
 - Robustness NFR gets easier: only the goal box and the advisor go dark when the provider is down.
 - The planner algorithm and F8's retrieval of regulation clauses are separate designs, owned by Lâm and Dũng.
-- Open: confirm on one real portal transcript, locally, that the PDF has a text layer and a fixed layout before Sprint 4.
+- Open: confirm on one real portal transcript, locally, that the PDF has a text layer and a fixed layout before Sprint 4. *Closed 15 November 2026: the portals offer no transcript PDF, and F2 reads no file ([ADR 0007, amendment of 15 November 2026](0007-transcript.md#amendment-15-november-2026-paste-or-type-no-file)).*
 
 ## Notes
 
-- 2026-10-29 (Lâm): the curriculum seed files (`src/backend/src/database/seeds/`) were transcribed from the official PDFs by a model, and humans check every row against its printed page. This is allowed: it is a one-time dev-time seed reviewed like code, not a runtime import feature, and the deterministic rule engine still decides every rule.
+- 2026-10-29 (Lâm; reconciled with [ADR 0005](0005-curriculum-cohort-and-course-catalog.md) on 2026-11-27): the curriculum seed TypeScript structures (`src/backend/src/curriculum/seeds/`) were transcribed from the official PDFs (including the 16 scanned APCS PDF pages of `ChuongTrinhDaoTao_APCS_2024.pdf` and `ChuongTrinhDaoTao_APCS_2025.pdf`) with model assistance and verified line-by-line by human review and `curriculum-seeds.spec.ts` provenance checks. This is allowed: it is a one-time dev-time seed reviewed like code, not a runtime import feature, and the deterministic rule engine still decides every rule.
 - 2026-11-09 (Lâm, Discord; written up by an agent in the advisor harness PR): **the provider becomes configurable, and the first live key is Anthropic's.** Lâm supplies an Anthropic Claude API key with a $200 budget instead of an OpenRouter key.
   - `AI_BASE_URL` selects the provider: unset means OpenRouter (`https://openrouter.ai/api/v1`), `https://api.anthropic.com/v1/` means Anthropic's OpenAI-compatible endpoint. Any other value stops the backend from booting (`config/env.ts`), so a changed env file can never send the key, or a request, to another host (no SSRF). The key is `AI_API_KEY`; `OPENROUTER_API_KEY` is still read when it is empty. The gateway, `LlmService`, the cap, the 503 and `FakeLlmService` are unchanged; the one adapter is renamed `OpenAiCompatibleModelClient`.
   - Models: a Sonnet-class model for chat and a Haiku-class model for structured output (`AI_MODEL_CHAT=claude-sonnet-5-5`, `AI_MODEL_STRUCTURED=claude-haiku-5-5` on Anthropic). Limits stay 20 calls per student per day, plus a monthly spend limit on the key, set in the Anthropic Console.
@@ -55,3 +56,13 @@ Vision v1.0 §5 puts a language model in four features: F2 (transcript extractio
   - Gaps, none silent: Anthropic calls the compatibility layer a way "to test and compare model capabilities", "not … a long-term or production-ready solution". Prompt caching is not available through it. A request refused for an empty balance may come back as a 400 rather than OpenRouter's 402, and would then count toward the student's cap; check it in the live smoke test. **Smallest fix if the live test shows a gap:** a second `ModelClient` adapter on the official `@anthropic-ai/sdk` (exact version), chosen by the same `AI_BASE_URL` value, behind the same `LlmService` interface. Nothing above it changes.
   - No training on prompts is still required (privacy NFR). This PR did not verify Anthropic's data terms: before the first live call, Lâm confirms in the Anthropic Console and its commercial terms that API inputs are not used for training, and sets the monthly spend limit. The two OpenRouter settings above apply only while OpenRouter is the provider.
 - 2026-11-12 (Lâm; written up by an agent in the advisor harness PR): **F8 no longer streams the model's text.** Under option A of [ADR 0016](0016-advisor-harness.md) the model's final message is a JSON object that picks passages and engine facts by id and may add a short explanation; the server checks it, writes the facts in fixed templates, and answers `POST /api/advisor/ask` with JSON (`AdvisorAnswerDto`: typed segments and an "AI explanation, not an official decision" badge) once the whole answer is checked. The decision "F8 answers stream" above is superseded for the advisor: a failure mid-answer is a 503 before anything is sent. `chat()`, its tool loop and `streamChat` are unchanged; the advisor reads only the final message. The model still never decides a rule: verdicts and numbers reach the student only as rule-engine facts or the regulation's own text.
+- 2026-11-26: `npm run test:live -w src/backend` is manual only and never runs in CI. It needs `OPENROUTER_API_KEY`, `AI_MODEL_STRUCTURED` and `AI_MODEL_CHAT`, and it spends credit.
+- 2026-11-26: One AI call is one `structured()` or one `chat()`, whatever the number of model requests and tool steps. The daily cap counts the calls of the last 24 hours, not of a calendar day, so no time zone is involved.
+- 2026-11-26: A `structured()` schema uses `.nullable()`, not `.optional()`, because the strict JSON Schema mode requires every property.
+- 2026-11-26: In the F8 stream, `text` events come from every model turn, also the short text before a tool call. `done.text` holds only the text of the last turn.
+- 2026-11-26: A provider error is logged with its HTTP status, code and type only, never its message. This lets an operator tell a wrong model name or a request that is too long from an outage.
+- 2026-11-26: The gateway removes `$schema` from the JSON Schema it sends to the model, because some providers refuse it.
+- 2026-11-26: OpenRouter takes `response_format` only as a preference, so a reply can still miss the schema. The gateway asks once more, then answers `ai_unavailable`.
+- 2026-11-26: Some providers ignore `tool_choice: none` and answer with tool calls only. The gateway then answers `ai_unavailable`, not a blank answer.
+- 2026-11-26: On the last tool step, the gateway keeps the tools defined and sets `tool_choice: none`, because some providers refuse a history with tool calls when no tools are defined. The chat model accepts this (`gateway.live-spec.ts`).
+- 2026-11-26: An assistant message with tool calls and no text sends `null` as its content, because some providers (Anthropic) refuse an empty text block.

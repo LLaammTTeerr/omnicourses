@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
+import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import { useMessages } from './locale.js';
+import { useUnreadPolling } from './notifications/store.js';
 import AppSidebar from './shell/AppSidebar.vue';
 import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
@@ -22,14 +24,12 @@ const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
 
-// The frame around the page (RouteMeta.layout in router.ts).
 const layout = computed(() => {
   const wanted = route.meta.layout ?? 'public';
   if (wanted === 'auto') return auth.signedIn ? 'app' : 'public';
   return wanted;
 });
 
-// A session that ends while a private page is open (revoked on another device, expired): sign in, then come back.
 watch(
   () => auth.signedIn,
   (signedIn) => {
@@ -39,7 +39,9 @@ watch(
   },
 );
 
-// ADR 0004: tell the student that signing in cancelled their pending deletion.
+useGrantsFollowSession();
+useUnreadPolling();
+
 watch(
   () => auth.accountRestored,
   (restored) => {

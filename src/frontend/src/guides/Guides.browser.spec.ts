@@ -6,9 +6,8 @@ import { createOmniCourseApp } from '../app.js';
 import { createAppRouter } from '../router.js';
 import type { Guide, GuideListItem } from './api.js';
 import { guideText } from './testing/guide-fixtures.js';
+import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
-// Long words and addresses with no break opportunity (no space, hyphen or slash inside):
-// the content most likely to push a narrow page sideways (A11Y-01c).
 const LONG = 'ĐăngkýhọcphầntrongthờigianmởcổngtheothôngbáocủaPhòngĐàotạo';
 const URL_LONG = `https://portal.example.com/${'DangKyHocPhan'.repeat(6)}`;
 
@@ -36,10 +35,9 @@ let host: HTMLDivElement | undefined;
 afterEach(() => {
   app?.unmount();
   host?.remove();
-  vi.restoreAllMocks();
+  restoreMocksAfterCheckingCalls();
 });
 
-// The whole app, header and padding included, so the width is the one a student gets.
 async function expectNoSidewaysScroll(path: string) {
   const router = createAppRouter(createMemoryHistory());
   await router.push(path);
@@ -60,5 +58,25 @@ describe('guide pages in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => Response.json(String(input).endsWith('/guides/zz-long') ? GUIDE : { guides: LIST }));
     await expectNoSidewaysScroll('/guides');
     await expectNoSidewaysScroll('/guides/zz-long');
+  });
+
+  it('keeps a step link beside its text, not under the step number', async () => {
+    await page.viewport(1280, 800);
+    const step = { text: 'Open the “Forget Password” page.', link: { label: 'The portal’s “Forget Password” page', url: 'https://portal.example.com/forget-password' } };
+    const guide: Guide = { id: 'zz-step-link', group: 'accounts-and-portals', texts: { en: guideText({ steps: [{ text: 'Sign in.' }, step] }) } };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(guide));
+    const router = createAppRouter(createMemoryHistory());
+    await router.push('/guides/zz-step-link');
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createOmniCourseApp(router);
+    app.mount(host);
+    await expect.poll(() => document.querySelector('[data-test=steps] a')).not.toBeNull();
+
+    const item = document.querySelectorAll<HTMLLIElement>('[data-test=steps] > li')[1]!;
+    const link = item.querySelector('a')!.getBoundingClientRect();
+    const number = parseFloat(getComputedStyle(item, '::before').width);
+    expect(link.left).toBeGreaterThanOrEqual(item.getBoundingClientRect().left + number);
+    expect(link.width).toBeGreaterThan(4 * number);
   });
 });

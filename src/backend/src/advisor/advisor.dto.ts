@@ -1,7 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsNotEmpty, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { validationFailed } from '../common/api-errors.js';
 import { type AdvisorOutcome, type AnswerReason, type SegmentKind } from './advisor-answer.js';
 import { PROMPT_VERSION, type AdvisorLanguage } from './advisor-prompt.js';
 import { cleanInput } from './retrieval/text.js';
@@ -52,17 +52,17 @@ export class AskDto {
  * times longer (U+FDFA), so a check on the raw text would not bound the cost (ADR 0016).
  */
 export function checkConversation(dto: AskDto): void {
-  if (dto.messages.at(-1)?.role !== 'user') throw new BadRequestException('The last message must be the student’s question');
+  if (dto.messages.at(-1)?.role !== 'user') throw validationFailed('The last message must be the student’s question');
   const cleaned = dto.messages.map((m) => ({ role: m.role, content: cleanInput(m.content) }));
-  if (cleaned.some((m) => !m.content.trim())) throw new BadRequestException('A message has no visible text');
+  if (cleaned.some((m) => !m.content.trim())) throw validationFailed('A message has no visible text');
   if (cleaned.some((m) => m.role === 'user' && m.content.length > ADVISOR_LIMITS.userMessageLength)) {
-    throw new BadRequestException(`A question has at most ${ADVISOR_LIMITS.userMessageLength} characters`);
+    throw validationFailed(`A question has at most ${ADVISOR_LIMITS.userMessageLength} characters`);
   }
   if (cleaned.some((m) => m.role === 'assistant' && m.content.length > ADVISOR_LIMITS.assistantMessageLength)) {
-    throw new BadRequestException(`An earlier answer has at most ${ADVISOR_LIMITS.assistantMessageLength} characters`);
+    throw validationFailed(`An earlier answer has at most ${ADVISOR_LIMITS.assistantMessageLength} characters`);
   }
   if (cleaned.reduce((sum, m) => sum + m.content.length, 0) > ADVISOR_LIMITS.totalLength) {
-    throw new BadRequestException('The conversation is too long; start a new one');
+    throw validationFailed('The conversation is too long; start a new one');
   }
 }
 

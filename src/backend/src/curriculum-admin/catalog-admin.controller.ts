@@ -1,15 +1,15 @@
 import { Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { ApiErrorDto } from '../common/api-errors.js';
+import { StrictBody } from '../common/api-requests.js';
 import { CourseDto } from '../curriculum/curriculum.dto.js';
 import { User } from '../users/user.entity.js';
-import { AdminErrorDto, ImpactConfirmationDto, ReferencedItemDto } from './admin-errors.js';
-import { AdminErrors } from './admin-params.js';
+import { ImpactConfirmationDto, ReferencedItemDto } from './admin-errors.js';
+import { AdminErrors } from '../admin-access/admin-error-responses.js';
 import { CatalogAdminService } from './catalog-admin.service.js';
-import { CreateCourseDto, UpdateCourseDto } from './curriculum-admin.dto.js';
-import { StrictBody } from './strict-body.js';
+import { CreateCourseDto, UpdateCourseDto } from './catalog-admin.dto.js';
 
-// F12 catalog-maintainer routes (ADR 0011, UC-11 A8). A program grant does not reach them.
 @ApiTags('curriculum-admin')
 @Authenticated()
 @AdminErrors()
@@ -18,14 +18,16 @@ export class CatalogAdminController {
   constructor(private readonly catalog: CatalogAdminService) {}
 
   @Post()
+  @AdminErrors()
   @ApiBody({ type: CreateCourseDto })
   @ApiCreatedResponse({ type: CourseDto })
-  @ApiConflictResponse({ type: AdminErrorDto, description: '`duplicate_code`: the catalog has the code already' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: the catalog has the code already' })
   create(@CurrentUser() user: User, @StrictBody() dto: CreateCourseDto): Promise<CourseDto> {
     return this.catalog.createCourse(user.id, dto);
   }
 
   @Patch(':courseCode')
+  @AdminErrors()
   @ApiBody({ type: UpdateCourseDto })
   @ApiOkResponse({ type: CourseDto, description: 'Saved; every curriculum that links the course reads the new values.' })
   @ApiConflictResponse({

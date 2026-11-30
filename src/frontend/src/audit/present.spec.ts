@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import type { GraduationCondition } from './api.js';
+import { AUDIT_MESSAGES } from './messages.js';
+import { conditionAnchor, conditionFor, conditionLabel, withoutOwnCondition } from './present.js';
+import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from './testing/fixtures.js';
+
+const OPAQUE_ID = 'zz-opaque-id';
+const m = AUDIT_MESSAGES.en;
+
+const opaque = (kind: GraduationCondition['kind'], subjectId: string | null): GraduationCondition => ({
+  id: OPAQUE_ID,
+  kind,
+  subjectId,
+  description: 'The API’s own words',
+  citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b',
+  status: 'not_met',
+});
+
+describe('graduation conditions read by kind and subject, never by id (#266)', () => {
+  const audit = degreeAudit();
+
+  it('names a group, a combined minimum and the cohort total from the audit', () => {
+    expect(conditionLabel(audit, opaque('requirement_group', GROUP_A), m)).toBe('Kiến thức Computer Science (A): bắt buộc');
+    expect(conditionLabel(audit, opaque('combined_minimum', COMBINED), m)).toBe(m.combinedCondition('Kiến thức tự chọn', 12));
+    expect(conditionLabel(audit, opaque('total_credits', null), m)).toBe(m.totalCondition(audit.credits.totalRequired));
+    expect(conditionLabel(audit, opaque('foreign_language_standard', null), m)).toBe(m.conditions.foreign_language_standard);
+  });
+
+  it('falls back on the API’s words when the subject is not in the audit', () => {
+    expect(conditionLabel(audit, opaque('requirement_group', 'zz-gone'), m)).toBe('The API’s own words');
+    expect(conditionLabel(audit, opaque('combined_minimum', 'zz-gone'), m)).toBe('The API’s own words');
+  });
+
+  it('links a group and a combined minimum to their section, and the rest to the graduation summary', () => {
+    expect(conditionAnchor(opaque('requirement_group', GROUP_A))).toBe(`#group-${GROUP_A}`);
+    expect(conditionAnchor(opaque('combined_minimum', COMBINED))).toBe(`#combined-${COMBINED}`);
+    expect(conditionAnchor(opaque('total_credits', null))).toBe('#graduation');
+    expect(conditionAnchor(opaque('it_standard', null))).toBe('#graduation');
+  });
+
+  it('finds the condition of a group or a combined minimum by kind and subject', () => {
+    expect(conditionFor(audit, 'requirement_group', GROUP_MATH)).toMatchObject({ kind: 'requirement_group', subjectId: GROUP_MATH, status: 'met' });
+    expect(conditionFor(audit, 'combined_minimum', COMBINED)).toMatchObject({ kind: 'combined_minimum', subjectId: COMBINED, status: 'not_met' });
+    expect(conditionFor(audit, 'combined_minimum', GROUP_MATH)).toBeNull();
+    expect(withoutOwnCondition(audit, audit.groups.find((g) => g.id === GROUP_C)!)).toBe(true);
+    expect(withoutOwnCondition(audit, audit.groups.find((g) => g.id === GROUP_A)!)).toBe(false);
+  });
+});

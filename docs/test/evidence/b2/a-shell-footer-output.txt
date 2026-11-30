@@ -1,0 +1,5 @@
+2026-11-28T15:58:40.845Z index.html loads 4 script(s) itself; every other script is delayed 4000 ms
+2026-11-28T15:58:42.477Z 1280 px, page not loaded yet: main 112 px high, footer from 175 to 273 px of a 800 px window
+2026-11-28T15:58:47.172Z 1280 px, page loaded: main 1658 px high, footer from 1722 to 1820 px (jump of 1547 px)
+2026-11-28T15:58:48.225Z 360 px, page not loaded yet: main 112 px high, footer from 204 to 356 px of a 780 px window
+2026-11-28T15:58:52.851Z 360 px, page loaded: main 3324 px high, footer from 3416 to 3588 px (jump of 3212 px)
