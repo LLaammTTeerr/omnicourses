@@ -1,5 +1,21 @@
 # @omnicourse/backend
 
+## 0.10.0
+
+### Minor Changes
+
+- [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77) [`8d3b7bb`](https://github.com/LLaammTTeerr/omnicourses/commit/8d3b7bba520e0303ffd3e9f164fdd9d3e0e97b35) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor chat also answers from the 2024–2025 student handbook (scholarships, conduct, exams, dormitories, the year's calendar, offices), with section and page citations.
+
+- [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77) [`8d3b7bb`](https://github.com/LLaammTTeerr/omnicourses/commit/8d3b7bba520e0303ffd3e9f164fdd9d3e0e97b35) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor chat API answers questions about the training regulation with cited clauses, behind a topic gate and an answer check.
+
+- [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77) [`8d3b7bb`](https://github.com/LLaammTTeerr/omnicourses/commit/8d3b7bba520e0303ffd3e9f164fdd9d3e0e97b35) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor chat API now answers with checked JSON instead of a stream: rule-engine facts in fixed wording, regulation and handbook passages word for word, and the AI's short explanation only when it states no number, verdict or permission, always with an "AI explanation, not an official decision" badge.
+
+### Patch Changes
+
+- [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77) [`8d3b7bb`](https://github.com/LLaammTTeerr/omnicourses/commit/8d3b7bba520e0303ffd3e9f164fdd9d3e0e97b35) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor chat removes passwords, verification codes, student and ID card numbers, emails, phone numbers, home addresses and birth dates from a question before it reaches the AI provider and tells the student not to share them, and sends no earlier answer to the provider once consent is withdrawn.
+
+- [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77) [`8d3b7bb`](https://github.com/LLaammTTeerr/omnicourses/commit/8d3b7bba520e0303ffd3e9f164fdd9d3e0e97b35) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor stops a model that keeps calling tools and shows the related passages instead, reads nothing from a student's record once they withdraw consent mid-answer, always shows the degree audit's verdict next to any part of the record, shows catalogue and engine text as one line of plain text, drops a "no passage" or "consent needed" notice that contradicts what is shown, removes a student ID spelled out in words, and understands "tuition fee exemptions".
+
 ## 0.9.0
 
 ### Minor Changes
