@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADMIN_ACCESS_ERROR_CODES as BACKEND_ADMIN_ACCESS } from '../../../backend/src/admin-access/admin-access-errors.js';
+import { ADMIN_ACCESS_ERROR_CODES as BACKEND_ADMIN_ACCESS } from '../../../backend/src/admin-access/admin-access-error-codes.js';
 import { COMMON_ERROR_CODES as BACKEND_COMMON } from '../../../backend/src/common/error-codes.js';
 import { CURRICULUM_ADMIN_ERROR_CODES as BACKEND_CURRICULUM_ADMIN } from '../../../backend/src/curriculum-admin/admin-error-codes.js';
 import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES } from './error-codes.js';

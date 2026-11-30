@@ -3,7 +3,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
 import { forbidden } from '../common/api-errors.js';
 import { type AccountState, type DeletionState, deletionStateOf, isWaitingForDeletion, lockAccountStates, ROW_LOCK } from '../users/account-state.js';
-import { ADMIN_ACCESS_ERROR_CODES } from './admin-access-errors.js';
+import { ADMIN_ACCESS_ERROR_CODES } from './admin-access-error-codes.js';
 import { grantsOf, missingPermission, type Need, type PermissionKind } from './grants.js';
 
 const permissionRequired = (permission: PermissionKind) =>

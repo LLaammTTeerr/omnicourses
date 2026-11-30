@@ -17,6 +17,7 @@ import {
   revokeProgram,
 } from './api.js';
 import ConfirmDialog from './ConfirmDialog.vue';
+import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES } from './error-codes.js';
 import { readFailure, type Failure } from './errors.js';
 import FieldErrors from './FieldErrors.vue';
 import { newProgramBody, PROGRAM_FIELDS, storedCode, type ProgramValues } from './forms.js';
@@ -84,12 +85,14 @@ async function find(): Promise<void> {
   }
 }
 
+const lookupMissing = computed(() => lookupRefusal.value?.code === COMMON_ERROR_CODES.notFound);
+
 const lookupRefusal = computed(() => {
   const failure = lookupFailure.value;
   if (status.value !== 'refused' || !failure) return null;
-  if (failure.kind === 'not_found') return { code: 'not_found', text: text.value.noAccount, errors: [] as string[] };
-  if (failure.kind === 'validation') return { code: 'validation_failed', text: text.value.badUserId, errors: byField(failure.details, ['userId']).fields.userId ?? failure.details };
-  if (failure.kind === 'permission') return { code: 'permission_required', text: m.value.sectionDenied(m.value.permissions[failure.permission ?? 'access_manager']), errors: [] };
+  if (failure.kind === 'not_found') return { code: COMMON_ERROR_CODES.notFound, text: text.value.noAccount, errors: [] as string[] };
+  if (failure.kind === 'validation') return { code: COMMON_ERROR_CODES.validationFailed, text: text.value.badUserId, errors: byField(failure.details, ['userId']).fields.userId ?? failure.details };
+  if (failure.kind === 'permission') return { code: ADMIN_ACCESS_ERROR_CODES.permissionRequired, text: m.value.sectionDenied(m.value.permissions[failure.permission ?? 'access_manager']), errors: [] };
   return { code: 'refused', text: text.value.lookupFailed, errors: [] };
 });
 
@@ -231,7 +234,7 @@ async function recheckProgram(): Promise<void> {
 const programProblem = computed(() => {
   if (!programWrites.problem.value) return null;
   const problem = describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields);
-  return problem.code === 'duplicate_code' ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
+  return problem.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
 });
 
 const inlineProblem = computed(() => (inlineWrites.problem.value ? describeProblem(inlineWrites.problem.value, m.value) : null));
@@ -277,8 +280,8 @@ async function recheckDialog(): Promise<void> {
         <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="access-failed">
           <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="find">{{ m.retry }}</button></span>
         </p>
-        <p v-else-if="lookupRefusal" class="callout" :class="{ bad: lookupRefusal.code !== 'not_found' }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
-          <Icon :name="lookupRefusal.code === 'not_found' ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
+        <p v-else-if="lookupRefusal" class="callout" :class="{ bad: !lookupMissing }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
+          <Icon :name="lookupMissing ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
         </p>
       </div>
 
