@@ -489,12 +489,25 @@ describe('degree audit', () => {
       expect(violations(t)).toEqual([['below_minimum', 0, 10]]);
     });
 
-    it('counts a course with a graded and an exempt row in one term once, by the row the term keeps', () => {
+    it('counts a course with a graded or an in-progress row beside an exempt row in one term once (answer R2.4)', () => {
       const gradedKept = firstTerm([graded('ZZA1', 4, 8), ungraded('ZZA1', 4, 'exempt'), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8)]);
       expect(gradedKept).toMatchObject({ credits: 12, loadCredits: 12 });
       expect(gradedKept.attempts.map((x) => [x.code, x.result])).toEqual([['ZZA1', 'graded'], ['ZZA2', 'graded'], ['ZZN1', 'graded']]);
       const exemptKept = firstTerm([ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 4, 'exempt'), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8), graded('ZZB1', 4, 8)]);
-      expect(exemptKept).toMatchObject({ credits: 16, loadCredits: 12 });
+      expect(exemptKept).toMatchObject({ credits: 16, loadCredits: 16 });
+    });
+
+    it('counts a course with a pass row and an exempt row in one term in either order (answer R2.4)', () => {
+      const pass = ungraded('ZZA1', 4, 'pass');
+      const exempt = ungraded('ZZA1', 4, 'exempt');
+      const others = [graded('ZZA2', 4, 8), graded('ZZN1', 4, 8)];
+      expect(firstTerm([pass, exempt, ...others])).toMatchObject({ credits: 12, loadCredits: 12 });
+      expect(firstTerm([exempt, pass, ...others])).toMatchObject({ credits: 12, loadCredits: 12 });
+    });
+
+    it('leaves out a course whose every row in the term is exempt (answer R2.4)', () => {
+      const t = firstTerm([ungraded('ZZA1', 4, 'exempt'), ungraded('ZZA1', 4, 'exempt'), graded('ZZA2', 4, 8), graded('ZZN1', 4, 8)]);
+      expect(t).toMatchObject({ credits: 12, loadCredits: 8 });
     });
 
     it('keeps exempt courses from pushing a đại trà summer term over its maximum of 12', () => {

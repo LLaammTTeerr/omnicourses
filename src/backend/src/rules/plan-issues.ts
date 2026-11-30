@@ -4,7 +4,7 @@ import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
 import { degreeAudit } from './audit.js';
-import { type CapViolation, checkTermLoad, countsInTermLoad, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
+import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
 import {
@@ -128,7 +128,7 @@ const countsInPlanLoad = (plan: Pick<PlanContext, 'exemptSittings'>, tile: Cours
 
 function exemptSittings(transcript: readonly TranscriptEntry[]): Set<string> {
   const rowsBySitting = groupBy(transcript, (e) => sitting(e.courseCode, e.term));
-  return new Set([...rowsBySitting].filter(([, rows]) => rows.every((e) => !countsInTermLoad(e))).map(([key]) => key));
+  return new Set([...rowsBySitting].filter(([, rows]) => everyRowExempt(rows)).map(([key]) => key));
 }
 
 const slotLoad = (rules: CurriculumRules, slot: Placement): LoadCourse => ({
