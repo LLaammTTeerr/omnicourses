@@ -10814,7 +10814,7 @@
               "null"
             ],
             "pattern": "^[0-9]{8}$",
-            "example": "24120000",
+            "example": "99999001",
             "description": "Student ID (MSSV): exactly 8 ASCII digits. null or a blank string clears it; leaving it out keeps it."
           },
           "className": {
@@ -10913,7 +10913,7 @@
               "string",
               "null"
             ],
-            "example": "24120000",
+            "example": "99999001",
             "description": "Student ID (MSSV), 8 digits. Typed by the student; shown to them only, exported with the account and never sent to an AI model (ADR 0019)."
           },
           "className": {

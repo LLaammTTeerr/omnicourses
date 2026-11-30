@@ -10,7 +10,7 @@ import { UsersService } from '../src/users/users.service.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
-const STUDENT_ID = '24120000';
+const STUDENT_ID = '99999001';
 const CLASS_NAME = '24CTT0';
 
 class RecordingModel extends ModelClient {
@@ -68,18 +68,18 @@ describe('Student ID and class name on the account (e2e)', () => {
     vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => (keep(chunk), true));
     for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, method).mockImplementation((...args) => keep(args.join(' ')));
     const refusals = [
-      { studentId: '2412000X' },
-      { studentId: '24120000', className: `24CTT0\u0000` },
+      { studentId: '9999900X' },
+      { studentId: '99999001', className: `24CTT0\u0000` },
       { className: 'x'.repeat(33) },
       { displayName: 'Someone else' },
-      { studentId: '24120001', email: 'zz-other@example.com' },
+      { studentId: '99999002', email: 'zz-other@example.com' },
     ];
     for (const body of refusals) {
       const answer = await patch(token, body).expect(400);
-      expect(JSON.stringify(answer.body)).not.toMatch(/2412000X|24120001|24CTT0/);
+      expect(JSON.stringify(answer.body)).not.toMatch(/9999900X|99999002|24CTT0/);
     }
     expect(await stored(userId)).toEqual({ student_id: STUDENT_ID, class_name: CLASS_NAME });
-    expect(written.join('\n')).not.toMatch(/2412000|24CTT0/);
+    expect(written.join('\n')).not.toMatch(/9999900|24CTT0/);
   });
 
   it('needs a signed-in student', async () => {
@@ -88,7 +88,7 @@ describe('Student ID and class name on the account (e2e)', () => {
 
   it('the database refuses a student ID that is not 8 digits, whatever writes it', async () => {
     const { userId } = await signedInUser(app);
-    await expect(db.query(`UPDATE users SET student_id = '2412000' WHERE id = $1`, [userId])).rejects.toThrow(/ck_users_student_id/);
+    await expect(db.query(`UPDATE users SET student_id = '9999900' WHERE id = $1`, [userId])).rejects.toThrow(/ck_users_student_id/);
   });
 
   it('exports both with the account (ADR 0004)', async () => {

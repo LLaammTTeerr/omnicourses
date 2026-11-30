@@ -155,9 +155,9 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('shows the class and student ID the student saved in Settings beside the name, as the prototype does', async () => {
     const { w } = await render();
-    useAuth().user = user({ studentId: '24120000', className: '24CTT0' });
+    useAuth().user = user({ studentId: '99999001', className: '24CTT0' });
     await flushPromises();
-    expect(w.findAll('[data-test="who"] > span:not(.sep)').map((s) => s.text())).toEqual([user().displayName, '24CTT0', '24120000']);
+    expect(w.findAll('[data-test="who"] > span:not(.sep)').map((s) => s.text())).toEqual([user().displayName, '24CTT0', '99999001']);
     useAuth().user = user({ studentId: null, className: '24CTT0' });
     await flushPromises();
     expect(w.findAll('[data-test="who"] > span:not(.sep)').map((s) => s.text())).toEqual([user().displayName, '24CTT0']);
