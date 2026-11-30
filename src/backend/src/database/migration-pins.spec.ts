@@ -26,7 +26,9 @@ const APPLIED_MIGRATION_SHA256: Readonly<Record<string, string>> = {
 };
 
 const migrationFiles = readdirSync(MIGRATIONS_FOLDER).filter((name) => MIGRATION_FILE_PATTERN.test(name));
-const sha256Of = (name: string) => createHash('sha256').update(readFileSync(`${MIGRATIONS_FOLDER}/${name}`)).digest('hex');
+const withLfLineEndings = (text: string) => text.replace(/\r\n/g, '\n');
+const sha256OfText = (text: string) => createHash('sha256').update(withLfLineEndings(text)).digest('hex');
+const sha256Of = (name: string) => sha256OfText(readFileSync(`${MIGRATIONS_FOLDER}/${name}`, 'utf8'));
 
 describe('applied migrations', () => {
   it.each(migrationFiles)('%s has a pin, since a migration that may already have run is never edited: add a new migration instead, and a new migration adds its own pin', (name) => {
@@ -35,6 +37,12 @@ describe('applied migrations', () => {
 
   it.each(migrationFiles)('%s is the file that was pinned', (name) => {
     expect(sha256Of(name), name).toBe(APPLIED_MIGRATION_SHA256[name]);
+  });
+
+  it('hashes a copy with CRLF line endings to the same pin', () => {
+    const [name] = migrationFiles;
+    const crlfCopy = readFileSync(`${MIGRATIONS_FOLDER}/${name}`, 'utf8').replace(/\n/g, '\r\n');
+    expect(sha256OfText(crlfCopy)).toBe(APPLIED_MIGRATION_SHA256[name]);
   });
 
   it('pins no file that is gone', () => {
