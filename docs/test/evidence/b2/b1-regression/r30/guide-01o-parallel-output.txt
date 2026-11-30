@@ -1,0 +1,4 @@
+burst took 4774 ms, finished 15:40:34Z
+status 200 x120
+status 429 x1
+after one minute (15:41:39Z): 200
