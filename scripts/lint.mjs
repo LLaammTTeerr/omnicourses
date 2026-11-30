@@ -28,6 +28,7 @@ const CLIENT_ERROR_EXCEPTION_PATTERN =
 const SERVER_ERROR_STATUS_PATTERN = /^\s*(?:5\d\d|HttpStatus\.(?:INTERNAL_SERVER_ERROR|NOT_IMPLEMENTED|BAD_GATEWAY|SERVICE_UNAVAILABLE|GATEWAY_TIMEOUT|HTTP_VERSION_NOT_SUPPORTED))\s*$/;
 const LOG_CALL_PATTERN = /(?:\bconsole\.(?:log|info|warn|error|debug)|[\w$.]*[lL]ogger\.(?:log|error|warn|debug|verbose|fatal))\s*\(/g;
 const ERROR_TEXT_PATTERN = /\.(?:message|stack)\b/;
+const CYCLE_SEPARATOR = ' <-> ';
 const MODULE_SECTION_PATTERN = /^## 4\. [\s\S]*?(?=^## 5\. )/m;
 
 const KERNEL = 'kernel';
@@ -302,6 +303,8 @@ function keepOnlyScriptBlocks(maskedSource) {
   return kept.join('');
 }
 
+const TYPE_ONLY_STATEMENT_PATTERN = /^(?:import|export)\s+type\b/;
+
 const IMPORT_PATTERNS = [
   /\b(?:import|export)\s+[\w$*{},\s]*?\bfrom\s*['"]([^'"]+)['"]/g,
   /\bimport\s*['"]([^'"]+)['"]/g,
@@ -322,6 +325,7 @@ export function importsOf(fullPath) {
         found.set(key, {
           specifier,
           line: lineAt(raw, match.index),
+          typeOnly: TYPE_ONLY_STATEMENT_PATTERN.test(match[0]),
           target: resolveImportTarget(fullPath, specifier),
         });
       }
@@ -338,6 +342,7 @@ function relativeImports(rootDir, files) {
       .map((entry) => ({
         file,
         line: entry.line,
+        typeOnly: entry.typeOnly,
         target: toPosix(path.relative(rootDir, entry.target)),
       }));
   });
@@ -609,6 +614,51 @@ function checkLoggedErrorText(rootDir, backendFiles, layers, addError) {
   }
 }
 
+function stronglyConnected(adjacency) {
+  const index = new Map();
+  const low = new Map();
+  const stack = [];
+  const components = [];
+  const visit = (node) => {
+    index.set(node, index.size);
+    low.set(node, index.get(node));
+    stack.push(node);
+    for (const next of adjacency.get(node)) {
+      if (!index.has(next)) visit(next);
+      if (stack.includes(next)) low.set(node, Math.min(low.get(node), low.get(next)));
+    }
+    if (low.get(node) !== index.get(node)) return;
+    components.push(stack.splice(stack.indexOf(node)));
+  };
+  for (const node of adjacency.keys()) if (!index.has(node)) visit(node);
+  return components.filter((component) => component.length > 1 || adjacency.get(component[0]).has(component[0]));
+}
+
+function fileCycles(rootDir, files) {
+  const production = new Set(files.map((fullPath) => toPosix(path.relative(rootDir, fullPath))).filter(isProductionFile));
+  const imports = relativeImports(rootDir, files).filter((entry) => !entry.typeOnly && production.has(entry.file) && production.has(entry.target));
+  const adjacency = new Map([...production].map((file) => [file, new Set()]));
+  for (const entry of imports) adjacency.get(entry.file).add(entry.target);
+  return stronglyConnected(adjacency).map((component) => {
+    const members = component.sort();
+    const inside = imports.filter((entry) => entry.file === members[0] && members.includes(entry.target));
+    return { file: members[0], line: inside[0].line, cycle: members.join(CYCLE_SEPARATOR) };
+  });
+}
+
+function checkFileCycles(rootDir, backendFiles, frontendFiles, layers, addError) {
+  checkEdgeRatchet({
+    rule: 'file-cycle',
+    rootDir,
+    allowed: layers.fileCycleExceptions,
+    imports: [...fileCycles(rootDir, backendFiles), ...fileCycles(rootDir, frontendFiles)],
+    edgeOf: (entry) => entry.cycle,
+    addError,
+    newMessage: (entry) => `Import cycle between files: ${entry.cycle}. Break it by moving the shared code, or list it as an exception in ${LAYERS_FILE} and explain it in ADR 0020`,
+    listedMessage: (edge) => `Listed cycle "${edge}" no longer exists: remove it from ${LAYERS_FILE} and from ADR 0020`,
+  });
+}
+
 function checkModulesRegistered(rootDir, backendFiles, addError) {
   const moduleFiles = backendFiles
     .map((fullPath) => toPosix(path.relative(rootDir, fullPath)))
@@ -665,6 +715,7 @@ export function lintWorkspace(rootDir = ROOT, layers = defaultLayers) {
   const frontendGraph = frontendImports(rootDir, frontendFiles, layers);
   checkFrontendLayers(rootDir, frontendGraph, layers, addError);
   checkFrontendFeatureEdges(rootDir, frontendGraph, layers, addError);
+  checkFileCycles(rootDir, backendFiles, frontendFiles, layers, addError);
   checkModulesRegistered(rootDir, backendFiles, addError);
   checkModuleIndex(rootDir, addError);
   checkNginxCspScriptHashes(rootDir, addError);

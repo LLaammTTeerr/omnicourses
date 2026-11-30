@@ -92,6 +92,9 @@ export const identifierHomes = [
   },
 ];
 export const codedErrorHomes = ['src/backend/src/common/api-errors.ts', 'src/backend/src/ai/'];
+export const fileCycleExceptions = [
+  'src/backend/src/curriculum/curriculum.entity.ts <-> src/backend/src/curriculum/program.entity.ts <-> src/backend/src/curriculum/requirement-group.entity.ts',
+];
 export const failureLogHomes = ['src/backend/src/common/failure-kind.ts'];
 export const frontendKernel = [
   'account-storage.ts',
