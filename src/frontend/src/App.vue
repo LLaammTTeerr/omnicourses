@@ -11,6 +11,7 @@ import MobileBars from './shell/MobileBars.vue';
 import PublicFooter from './shell/PublicFooter.vue';
 import PublicHeader from './shell/PublicHeader.vue';
 import { useSidebar } from './shell/sidebar.js';
+import { CONTENT_ID, MAIN_ID } from './shell/skip.js';
 import { useTheme } from './shell/theme.js';
 import { useToast } from './shell/toast.js';
 import ToastHost from './shell/ToastHost.vue';
@@ -29,6 +30,7 @@ const layout = computed(() => {
   if (wanted === 'auto') return auth.signedIn ? 'app' : 'public';
   return wanted;
 });
+const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
 
 watch(
   () => auth.signedIn,
@@ -53,13 +55,13 @@ watch(
 </script>
 
 <template>
-  <a class="skip" href="#main">{{ m.skip }}</a>
+  <a class="skip" :href="skipTo">{{ m.skip }}</a>
   <PublicHeader v-if="layout === 'public'" />
   <div :class="['frame', `frame-${layout}`, { 'side-mini': layout === 'app' && sidebar.mini }]">
     <AppSidebar v-if="layout === 'app'" />
     <div class="column">
       <MobileBars v-if="layout === 'app'" part="top" />
-      <main id="main" tabindex="-1">
+      <main :id="MAIN_ID" tabindex="-1">
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />

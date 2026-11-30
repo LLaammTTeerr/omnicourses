@@ -8,6 +8,7 @@ import { usePageTitle } from '../page-title.js';
 import BrandLink from '../shell/BrandLink.vue';
 import Icon from '../shell/Icon.vue';
 import LangButton from '../shell/LangButton.vue';
+import { CONTENT_ID } from '../shell/skip.js';
 import ThemeButton from '../shell/ThemeButton.vue';
 import { useToast } from '../shell/toast.js';
 import { creditsProblem, resumeStep, useAnswerForm, type AnswerField } from './answers.js';
@@ -83,98 +84,102 @@ usePageTitle(() => m.value.title);
       </div>
     </div>
 
-    <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-    <div v-else-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" />
-      <div>
-        <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
-      </div>
-    </div>
-
-    <form v-else class="stack wizard-step" novalidate @submit.prevent="onNext">
-      <div>
-        <p class="eyebrow" data-test="eyebrow">{{ m.step(step + 1, STEPS, m.stepNames[step]!) }}</p>
-        <h1 id="question" ref="heading" class="q" tabindex="-1">{{ question }}</h1>
-      </div>
-
-      <template v-if="step === 0">
-        <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'program' ? 'missing' : undefined">
-          <button
-            v-for="choice in offered"
-            :key="choice.code"
-            type="button"
-            :class="['opt', groupClass('core')]"
-            :aria-pressed="program === choice.code"
-            :data-test="`program-${choice.code}`"
-            @click="pickProgram(choice.code)"
-          >
-            <span class="glyph" aria-hidden="true">&lt;/&gt;</span>
-            <b>{{ programName(choice) }}</b>
-            <small>{{ choice.code }}</small>
-          </button>
-        </div>
-        <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
-          <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
-          <ul>
-            <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
-          </ul>
-        </details>
-        <p class="small t3">{{ m.programNote }}</p>
-      </template>
-
-      <template v-else-if="step === 1">
-        <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'cohort' ? 'missing' : undefined">
-          <button
-            v-for="year in cohorts"
-            :key="year"
-            type="button"
-            class="opt"
-            :aria-pressed="cohort === year"
-            :data-test="`cohort-${year}`"
-            @click="(cohort = year), (missing = null)"
-          >
-            <b>{{ m.cohortOption(year) }}</b>
-            <small>{{ m.cohortSub(program ?? '', year) }}</small>
-          </button>
-        </div>
-        <p class="small t3">{{ m.cohortNote }}</p>
-      </template>
-
-      <template v-else>
-        <div class="card">
-          <GoalFields
-            v-model:graduation="goal.graduation"
-            v-model:credits="goal.credits"
-            v-model:internship="goal.internship"
-            id-prefix="onboarding"
-            :fields="[...goalFields]"
-            :errors="goalErrors"
-          />
-        </div>
-        <p v-if="step === 2" class="small t3">{{ m.graduationNote }}</p>
-      </template>
-
-      <p v-if="missing" id="missing" class="callout bad" role="alert"><Icon name="alert" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
-      <div v-if="otherErrors.length" class="callout bad" role="alert" data-test="rejected">
+    <div :id="CONTENT_ID" class="wizard-body" tabindex="-1">
+      <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
+      <div v-else-if="status === 'failed'" class="callout bad" role="alert">
         <Icon name="alert" />
-        <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small">{{ error }}</p></div>
+        <div>
+          <p>{{ m.loadFailed }}</p>
+          <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
+        </div>
       </div>
-      <p v-if="saveFailed" class="callout bad" role="alert" data-test="save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
 
-      <div class="wizard-nav">
-        <button v-if="step > 0" class="btn" type="button" @click="show(step - 1)"><Icon name="left" size="sm" />{{ m.back }}</button>
-        <span v-else />
-        <button class="btn primary" type="submit" :disabled="saving">
-          {{ saving ? m.saving : step === STEPS - 1 ? m.finish : m.next }}<Icon name="right" size="sm" />
-        </button>
-      </div>
-    </form>
+      <form v-else class="stack wizard-step" novalidate @submit.prevent="onNext">
+        <div>
+          <p class="eyebrow" data-test="eyebrow">{{ m.step(step + 1, STEPS, m.stepNames[step]!) }}</p>
+          <h1 id="question" ref="heading" class="q" tabindex="-1">{{ question }}</h1>
+        </div>
+
+        <template v-if="step === 0">
+          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'program' ? 'missing' : undefined">
+            <button
+              v-for="choice in offered"
+              :key="choice.code"
+              type="button"
+              :class="['opt', groupClass('core')]"
+              :aria-pressed="program === choice.code"
+              :data-test="`program-${choice.code}`"
+              @click="pickProgram(choice.code)"
+            >
+              <span class="glyph" aria-hidden="true">&lt;/&gt;</span>
+              <b>{{ programName(choice) }}</b>
+              <small>{{ choice.code }}</small>
+            </button>
+          </div>
+          <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
+            <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
+            <ul>
+              <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
+            </ul>
+          </details>
+          <p class="small t3">{{ m.programNote }}</p>
+        </template>
+
+        <template v-else-if="step === 1">
+          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'cohort' ? 'missing' : undefined">
+            <button
+              v-for="year in cohorts"
+              :key="year"
+              type="button"
+              class="opt"
+              :aria-pressed="cohort === year"
+              :data-test="`cohort-${year}`"
+              @click="(cohort = year), (missing = null)"
+            >
+              <b>{{ m.cohortOption(year) }}</b>
+              <small>{{ m.cohortSub(program ?? '', year) }}</small>
+            </button>
+          </div>
+          <p class="small t3">{{ m.cohortNote }}</p>
+        </template>
+
+        <template v-else>
+          <div class="card">
+            <GoalFields
+              v-model:graduation="goal.graduation"
+              v-model:credits="goal.credits"
+              v-model:internship="goal.internship"
+              id-prefix="onboarding"
+              :fields="[...goalFields]"
+              :errors="goalErrors"
+            />
+          </div>
+          <p v-if="step === 2" class="small t3">{{ m.graduationNote }}</p>
+        </template>
+
+        <p v-if="missing" id="missing" class="callout bad" role="alert"><Icon name="alert" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
+        <div v-if="otherErrors.length" class="callout bad" role="alert" data-test="rejected">
+          <Icon name="alert" />
+          <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small">{{ error }}</p></div>
+        </div>
+        <p v-if="saveFailed" class="callout bad" role="alert" data-test="save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
+
+        <div class="wizard-nav">
+          <button v-if="step > 0" class="btn" type="button" @click="show(step - 1)"><Icon name="left" size="sm" />{{ m.back }}</button>
+          <span v-else />
+          <button class="btn primary" type="submit" :disabled="saving">
+            {{ saving ? m.saving : step === STEPS - 1 ? m.finish : m.next }}<Icon name="right" size="sm" />
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .wizard { max-width: 860px; margin: 0 auto; display: grid; gap: 26px; padding: 24px 16px 96px; align-content: start; min-height: 100vh; }
+.wizard-body { display: grid; gap: 26px; }
+.wizard-body:focus { outline: none; }
 .wizard-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .wizard-tools { display: flex; gap: 6px; align-items: center; }
 .dots { display: flex; gap: 8px; align-items: center; list-style: none; margin: 0; padding: 0; }

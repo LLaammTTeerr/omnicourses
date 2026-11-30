@@ -126,6 +126,7 @@ export const frontendKernel = [
   'shell/ThemeButton.vue',
   'shell/icons.ts',
   'shell/messages.ts',
+  'shell/skip.ts',
   'shell/theme.ts',
   'shell/toast.ts',
   'terms.ts',

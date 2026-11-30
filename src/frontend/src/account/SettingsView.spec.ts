@@ -183,6 +183,37 @@ describe('SettingsView', () => {
     expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.revoked);
   });
 
+  it('puts the focus on the sessions heading after a revoke, since the row that opened the dialog is gone (A11Y-01b, #119)', async () => {
+    let listed = 0;
+    const { w } = await render({
+      'GET /auth/sessions': () => Response.json(listed++ === 0 ? [OLD, PHONE, HERE] : [HERE]),
+      [`DELETE /auth/sessions/${PHONE.id}`]: status(204),
+    });
+    await rows(w)[1]!.get('button').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(w.get('#security-title').element);
+  });
+
+  it('keeps the focus on Save and Export while they work, and sends one request for a second press (A11Y-01b, #119)', async () => {
+    const { w, fetch } = await render({ 'PATCH /users/me': hung, 'GET /users/me/export': hung });
+    const save = w.get('[data-test="profile-form"] button[type="submit"]');
+    const exportButton = w.get('[data-test="export"]');
+    (save.element as HTMLElement).focus();
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await exportButton.trigger('click');
+    await exportButton.trigger('click');
+    await flushPromises();
+    for (const busy of [save, exportButton]) {
+      expect(busy.attributes('disabled')).toBeUndefined();
+      expect(busy.attributes('aria-disabled')).toBe('true');
+    }
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([input]) => String(input).endsWith('/users/me/export'))).toHaveLength(1);
+  });
+
   it('keeps the session when the student cancels', async () => {
     const { w, fetch } = await render();
     await rows(w)[1]!.get('button').trigger('click');
