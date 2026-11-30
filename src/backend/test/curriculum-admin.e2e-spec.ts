@@ -4,12 +4,14 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessAdminService, bootstrapAccessManager } from '../src/curriculum-admin/access-admin.service.js';
+import { SINGLE_KEY_LOCKS } from '../src/common/advisory-locks.js';
 import { AdminWriteService } from '../src/admin-access/admin-write.service.js';
 import { GLOBAL_PERMISSIONS } from '../src/admin-access/admin-grant.entities.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { authed, grantGlobal, runSuffix } from './support/admin.js';
 import { bootApp } from './support/app.js';
+import { STILL_WAITING, within } from './support/locks.js';
 import { privateSchema } from './support/schema.js';
 import { signedInUser } from './support/users.js';
 
@@ -24,6 +26,8 @@ interface ReadGroup {
   name: string;
   courses: ReadCourse[];
 }
+
+const READ_LIMIT_MS = 1_000;
 
 describe('Curriculum administration API (e2e)', () => {
   let app: INestApplication;
@@ -399,6 +403,23 @@ describe('Curriculum administration API (e2e)', () => {
     const exported = await as(admin.token).get('/api/users/me/export').expect(200);
     expect(exported.body.tables.program_admin_grants).toEqual([{ user_id: admin.userId, program_id: apcs, granted_at: expect.any(String), granted_by: manager.userId }]);
     expect(exported.body.tables.global_admin_grants).toEqual([]);
+  });
+
+  it.each([
+    ['the program list', () => '/api/admin/access/programs'],
+    ["a user's grants", () => `/api/admin/access/users/${admin.userId}/grants`],
+  ])('serves %s while the admin write lock is held', async (_name, path) => {
+    const holder = db.createQueryRunner();
+    await holder.startTransaction();
+    try {
+      await holder.query('SELECT pg_advisory_xact_lock($1)', [SINGLE_KEY_LOCKS.adminWrite]);
+      const status = await within(as(manager.token).get(path()).then((response) => response.status), READ_LIMIT_MS);
+      expect(status).not.toBe(STILL_WAITING);
+      expect(status).toBe(200);
+    } finally {
+      await holder.rollbackTransaction();
+      await holder.release();
+    }
   });
 });
 

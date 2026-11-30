@@ -47,14 +47,14 @@ export class AccessAdminService {
   constructor(private readonly writes: AdminWriteService) {}
 
   programs(callerId: string): Promise<AccessProgramDto[]> {
-    return this.writes.run(callerId, ACCESS_MANAGER, async (em) => {
+    return this.writes.read(callerId, ACCESS_MANAGER, async (em) => {
       const rows: { id: string; code: string; name_vi: string }[] = await em.query('SELECT "id", "code", "name_vi" FROM "programs" ORDER BY "code" COLLATE "C"');
       return rows.map((row) => ({ id: row.id, code: row.code, nameVi: row.name_vi }));
     });
   }
 
   grantsOf(callerId: string, userId: string): Promise<UserGrantsDto> {
-    return this.writes.run(callerId, ACCESS_MANAGER, async (em) => {
+    return this.writes.read(callerId, ACCESS_MANAGER, async (em) => {
       await assertAccountExists(em, userId);
       return userGrants(em, userId);
     });
