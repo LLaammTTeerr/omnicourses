@@ -53,14 +53,26 @@ describe('PlanCheckSource', () => {
 });
 
 describe('the rule results beside a record fact', () => {
-  it('always shows the unmet conditions and every plan issue, whatever the model picks', async () => {
-    const llm = new FakeLlmService().replyChat({ tool: 'get_my_audit', args: {} }, reply({ engineFacts: ['record:CSC10001:2024-1'] }));
+  const askWith = async (tool: string, engineFacts: string[]) => {
+    const llm = new FakeLlmService().replyChat({ tool, args: {} }, reply({ engineFacts }));
     const { advisor } = advisorFor({
       llm,
       audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }),
       planIssues: new FixedPlanIssuesSource({ engine: 'available', result: { issues: [issue('First synthetic issue.'), issue('Second synthetic issue.')] } }),
     });
-    const { facts } = summary(await ask(advisor, 'en', [{ role: 'user', content: 'How many credits do I still need to graduate?' }]));
+    return summary(await ask(advisor, 'en', [{ role: 'user', content: 'How many credits do I still need to graduate?' }])).facts;
+  };
+
+  it('shows the unmet conditions when the model reads only the plan check', async () => {
+    expect(await askWith('get_my_plan_issues', ['plan:issue:2'])).toEqual([
+      'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
+      'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
+      'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
+    ]);
+  });
+
+  it('always shows the unmet conditions and every plan issue, whatever the model picks', async () => {
+    const facts = await askWith('get_my_audit', ['record:CSC10001:2024-1']);
     expect(facts).toEqual([
       'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
       'Your transcript: CSC10001, 4 credits, term 1 of 2024–2025, graded, grade 8.5.',

@@ -69,12 +69,12 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ),
     tool(
       'get_my_plan_issues',
-      "The rule engine's violations for the signed-in student's plans: credit caps, prerequisites, offering terms, uncovered requirements. Takes no arguments. Put the \"factIds\" you want shown in \"engineFacts\".",
+      "The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements) and its degree audit. Takes no arguments. Put the \"factIds\" you want shown in \"engineFacts\".",
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
-        const issues = await deps.planIssues.issuesFor(userId);
-        return { issues, factIds: evidence.addFacts(planFacts(issues)) };
+        const [audit, issues] = await Promise.all([deps.audits.auditFor(userId), deps.planIssues.issuesFor(userId)]);
+        return { audit, issues, factIds: evidence.addFacts([...auditFacts(null, audit), ...planFacts(issues)]) };
       },
     ),
   ];

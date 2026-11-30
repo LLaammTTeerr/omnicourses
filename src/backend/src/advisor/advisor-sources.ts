@@ -1,3 +1,4 @@
+import { AUDIT_UNAVAILABLE_CODES } from '../rules/types.js';
 import type { Term } from '../terms/term.js';
 
 export interface AdvisorRecord {
@@ -10,7 +11,7 @@ export abstract class RecordSource {
   abstract recordFor(userId: string): Promise<AdvisorRecord>;
 }
 
-export const ENGINE_GAPS = ['onboarding_required', 'curriculum_not_found'] as const;
+export const ENGINE_GAPS = AUDIT_UNAVAILABLE_CODES;
 export type EngineGap = (typeof ENGINE_GAPS)[number];
 
 export type EngineResult<T> = { engine: 'available'; result: T } | { engine: 'unavailable'; reason: EngineGap };
