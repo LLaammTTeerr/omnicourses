@@ -26,6 +26,8 @@ const CODE_PROPERTY_PATTERN = /\bcode\s*:\s*['"`]/;
 const CLIENT_ERROR_EXCEPTION_PATTERN =
   /\bnew\s+(?:BadRequest|Unauthorized|Forbidden|NotFound|MethodNotAllowed|NotAcceptable|RequestTimeout|Conflict|Gone|PreconditionFailed|PayloadTooLarge|UnsupportedMediaType|ImATeapot|MisdirectedRequest|UnprocessableEntity|Http)Exception\s*\(/g;
 const SERVER_ERROR_STATUS_PATTERN = /^\s*(?:5\d\d|HttpStatus\.(?:INTERNAL_SERVER_ERROR|NOT_IMPLEMENTED|BAD_GATEWAY|SERVICE_UNAVAILABLE|GATEWAY_TIMEOUT|HTTP_VERSION_NOT_SUPPORTED))\s*$/;
+const LOG_CALL_PATTERN = /(?:\bconsole\.(?:log|info|warn|error|debug)|[\w$.]*[lL]ogger\.(?:log|error|warn|debug|verbose|fatal))\s*\(/g;
+const ERROR_TEXT_PATTERN = /\.(?:message|stack)\b/;
 const MODULE_SECTION_PATTERN = /^## 4\. [\s\S]*?(?=^## 5\. )/m;
 
 const KERNEL = 'kernel';
@@ -588,6 +590,25 @@ function checkCodedErrorHomes(rootDir, backendFiles, layers, addError) {
   }
 }
 
+function checkLoggedErrorText(rootDir, backendFiles, layers, addError) {
+  for (const fullPath of backendFiles) {
+    const relPath = toPosix(path.relative(rootDir, fullPath));
+    if (!isProductionFile(relPath) || layers.failureLogHomes.includes(relPath)) continue;
+    const raw = fs.readFileSync(fullPath, 'utf8');
+    const code = maskComments(raw);
+    for (const match of code.matchAll(LOG_CALL_PATTERN)) {
+      const open = match.index + match[0].length - 1;
+      if (!ERROR_TEXT_PATTERN.test(code.slice(open, argumentsEnd(code, open)))) continue;
+      addError(
+        relPath,
+        lineAt(raw, match.index),
+        'no-logged-error-text',
+        `A log call may not carry an error's \`message\` or \`stack\` (it can hold a prompt, a reply or a row): log failureKind from ${layers.failureLogHomes.join(' or ')}, or change ${LAYERS_FILE} on purpose`,
+      );
+    }
+  }
+}
+
 function checkModulesRegistered(rootDir, backendFiles, addError) {
   const moduleFiles = backendFiles
     .map((fullPath) => toPosix(path.relative(rootDir, fullPath)))
@@ -640,6 +661,7 @@ export function lintWorkspace(rootDir = ROOT, layers = defaultLayers) {
   checkBackendImportDirection(rootDir, backendFiles, layers, addError);
   checkIdentifierHomes(rootDir, backendFiles, layers, addError);
   checkCodedErrorHomes(rootDir, backendFiles, layers, addError);
+  checkLoggedErrorText(rootDir, backendFiles, layers, addError);
   const frontendGraph = frontendImports(rootDir, frontendFiles, layers);
   checkFrontendLayers(rootDir, frontendGraph, layers, addError);
   checkFrontendFeatureEdges(rootDir, frontendGraph, layers, addError);

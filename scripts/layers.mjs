@@ -92,6 +92,7 @@ export const identifierHomes = [
   },
 ];
 export const codedErrorHomes = ['src/backend/src/common/api-errors.ts', 'src/backend/src/ai/'];
+export const failureLogHomes = ['src/backend/src/common/failure-kind.ts'];
 export const frontendKernel = [
   'account-storage.ts',
   'api.ts',

@@ -16,6 +16,7 @@ const BASE_LAYERS = {
   frontendFeatureEdges: [],
   identifierHomes: [],
   codedErrorHomes: [`${BACKEND}/common/api-errors.ts`, `${BACKEND}/ai/`],
+  failureLogHomes: [`${BACKEND}/common/failure-kind.ts`],
 };
 
 const BASE_FILES = {
@@ -471,5 +472,34 @@ describe('module-index', () => {
 
   it('accepts a table that names every folder', () => {
     assert.deepEqual(problems({}), []);
+  });
+});
+
+describe('no-logged-error-text', () => {
+  it('reports a log call that carries the message or the stack of an error, also over several lines', () => {
+    const errors = problems({
+      [`${BACKEND}/other/a.ts`]: 'console.error(error instanceof Error ? error.message : error);\n',
+      [`${BACKEND}/other/b.ts`]: 'export const f = () => {\n  this.logger.warn(`failed: ${e.message}`);\n};\n',
+      [`${BACKEND}/other/c.ts`]: 'logger.error(\n  line,\n  error.stack,\n);\n',
+    });
+    assert.deepEqual(
+      errors.map((e) => [e.rule, e.file, e.line]),
+      [
+        ['no-logged-error-text', `${BACKEND}/other/a.ts`, 1],
+        ['no-logged-error-text', `${BACKEND}/other/b.ts`, 2],
+        ['no-logged-error-text', `${BACKEND}/other/c.ts`, 1],
+      ],
+    );
+  });
+
+  it('allows the failure module, specs, a comment, and a log call without an error text', () => {
+    assert.deepEqual(
+      problems({
+        [`${BACKEND}/common/failure-kind.ts`]: 'logger.error(line, error.stack);\n',
+        [`${BACKEND}/other/a.spec.ts`]: 'console.error(error.message);\n',
+        [`${BACKEND}/other/b.ts`]: "// console.error(error.message)\nlogger.error(failureKind(error));\nconst text = error.message;\nconsole.log('done');\n",
+      }),
+      [],
+    );
   });
 });
