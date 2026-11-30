@@ -10,7 +10,7 @@ export const maxRecords = (lang: Lang) => IMPORT_MAX_RECORDS.toLocaleString(LANG
 
 const academicYearSpan = (year = 0) => `${year}–${year + 1}`;
 
-type RuleWording = (subject: string, values: FieldErrorValues) => string;
+type RuleWording = (subject: string, values: FieldErrorValues, each: boolean) => string;
 
 export interface SharedMessages {
   title: string;
@@ -107,17 +107,17 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       min: (subject, { min }) => `${subject} phải từ ${min} trở lên`,
       max: (subject, { max }) => `${subject} không được lớn hơn ${max}`,
       storableInteger: (subject, { max }) => `${subject} không được lớn hơn ${max}`,
-      isIn: (subject, { allowed }) => `${subject} phải là một trong các giá trị: ${(allowed ?? []).join(', ')}`,
+      isIn: (subject, { allowed }, each) => `${subject} phải ${each ? 'thuộc' : 'là một trong các giá trị'}: ${(allowed ?? []).join(', ')}`,
       isArray: (subject) => `${subject} phải là một danh sách`,
-      arrayMaxSize: (subject, { max }) => `${subject} có tối đa ${max} mục`,
+      arrayMaxSize: (subject, { max }) => `${subject} chỉ được có tối đa ${max} mục`,
       arrayNotEmpty: (subject) => `${subject} cần ít nhất một mục`,
       arrayUnique: (subject) => `${subject} không được có giá trị lặp lại`,
-      isUrl: (subject) => `${subject} phải là một liên kết https://`,
-      isCalendarDate: (subject) => `${subject} phải là một ngày viết dạng YYYY-MM-DD`,
+      isUrl: (subject) => `${subject} phải là địa chỉ https://`,
+      isCalendarDate: (subject) => `${subject} phải là ngày theo định dạng YYYY-MM-DD`,
       whitelistValidation: (subject) => `Máy chủ không nhận trường ${subject}`,
       isUuid: (subject) => `${subject} phải là một mã UUID`,
       isCourseCode: (subject, { value }) => `${subject}: “${value}” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)`,
-      prerequisiteRepeated: (subject, { codes }) => `${subject} liệt kê một học phần nhiều lần: ${(codes ?? []).join(', ')}`,
+      prerequisiteRepeated: (subject, { codes }) => `${subject} có học phần bị lặp lại: ${(codes ?? []).join(', ')}`,
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} có học phần không thuộc khóa này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào một nhóm trước`,
       minimumOnCompulsoryGroup: (subject) => `Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên ${subject} phải để trống`,
       fixedTotalOnElectiveGroup: (subject) => `Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên ${subject} phải để trống`,

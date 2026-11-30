@@ -195,7 +195,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     term: 'Học kỳ',
     termKinds: { main: 'Học kỳ chính', summer: 'Học kỳ hè' },
     load: 'Khối lượng',
-    exemptNotCounted: 'Không tính học phần được miễn (Điều 7.1.b).',
+    exemptNotCounted: 'Không tính các học phần được miễn (Điều 7.1.b).',
     passed: 'Đạt',
     passedHint: 'Tín chỉ đạt trong học kỳ, chỉ tính học phần thuộc chương trình đào tạo.',
     termAverage: 'ĐTB học kỳ',
