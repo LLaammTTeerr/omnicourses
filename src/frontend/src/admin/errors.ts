@@ -1,8 +1,16 @@
 import { failureKind, HttpError } from '../api.js';
 import type { AffectedCurriculum, FieldError, FieldErrorValues, ImportRowError } from './api.js';
+import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES as ADMIN } from './error-codes.js';
 import { PERMISSION_KINDS, type PermissionKind } from './grants.js';
 
-const CONFLICT_CODES = ['duplicate_name', 'duplicate_code', 'duplicate_cohort', 'referenced_item', 'last_access_manager', 'recipient_deletion_pending'] as const;
+const CONFLICT_CODES = [
+  ADMIN.duplicateName,
+  ADMIN.duplicateCode,
+  ADMIN.duplicateCohort,
+  ADMIN.referencedItem,
+  ADMIN.lastAccessManager,
+  ADMIN.recipientDeletionPending,
+] as const;
 export type ConflictCode = (typeof CONFLICT_CODES)[number];
 
 export const FIELD_RULES = [
@@ -105,23 +113,23 @@ export function readFailure(error: unknown): Failure {
   if (kind === 'server_error' || kind === 'timed_out' || kind === 'unreachable') return { kind: 'no_answer' };
   const { status, code, details } = error as HttpError;
   const body = (error as HttpError).body ?? {};
-  if (code === 'validation_failed' && Array.isArray(body.errors)) return { kind: 'file', details, errors: rowErrors(body.errors) };
-  if (code === 'validation_failed') return validation(details, body);
-  if (code === 'prerequisite_cycle') return { kind: 'cycle', cycle: strings(body.cycle) };
-  if (code === 'permission_required') {
+  if (code === COMMON_ERROR_CODES.validationFailed && Array.isArray(body.errors)) return { kind: 'file', details, errors: rowErrors(body.errors) };
+  if (code === COMMON_ERROR_CODES.validationFailed) return validation(details, body);
+  if (code === ADMIN.prerequisiteCycle) return { kind: 'cycle', cycle: strings(body.cycle) };
+  if (code === ADMIN_ACCESS_ERROR_CODES.permissionRequired) {
     const permission = (PERMISSION_KINDS as readonly unknown[]).includes(body.permission) ? (body.permission as PermissionKind) : null;
     return { kind: 'permission', permission };
   }
-  if (code === 'account_deletion_pending') return { kind: 'deletion_pending' };
-  if (code === 'impact_confirmation_required' || code === 'impact_changed') {
+  if (code === ADMIN_ACCESS_ERROR_CODES.accountDeletionPending) return { kind: 'deletion_pending' };
+  if (code === ADMIN.impactConfirmationRequired || code === ADMIN.impactChanged) {
     const rows = affected(body.affectedCurricula);
-    if (rows && typeof body.reviewVersion === 'string') return { kind: 'impact', changed: code === 'impact_changed', affected: rows, reviewVersion: body.reviewVersion };
-    if (code === 'impact_changed') return { kind: 'review_changed' };
+    if (rows && typeof body.reviewVersion === 'string') return { kind: 'impact', changed: code === ADMIN.impactChanged, affected: rows, reviewVersion: body.reviewVersion };
+    if (code === ADMIN.impactChanged) return { kind: 'review_changed' };
   }
   if (status === 413) return { kind: 'too_large' };
-  if (status === 415 || code === 'unsupported_content_encoding') return { kind: 'compressed' };
+  if (status === 415 || code === ADMIN.unsupportedContentEncoding) return { kind: 'compressed' };
   if ((CONFLICT_CODES as readonly (string | null)[]).includes(code)) return { kind: 'conflict', code: code as ConflictCode, references: strings(body.references) };
-  if (code === 'not_found' || (kind === 'not_found' && code === null)) return { kind: 'not_found' };
+  if (code === COMMON_ERROR_CODES.notFound || (kind === 'not_found' && code === null)) return { kind: 'not_found' };
   if (kind === 'invalid' && code === null) return { kind: 'validation', details };
   return { kind: 'refused', status, code, details };
 }

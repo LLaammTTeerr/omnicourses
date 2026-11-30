@@ -1,4 +1,5 @@
 import { byField } from '../api.js';
+import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES as ADMIN } from './error-codes.js';
 import type { FieldError, FieldErrorValues } from './api.js';
 import { FIELD_RULES, PATTERN_FIELDS, readReference, type Failure, type FieldRule, type PatternField } from './errors.js';
 import type { AdminText } from './messages.js';
@@ -55,7 +56,7 @@ function fieldErrorView<F extends string>(errors: FieldError[], m: AdminText, fi
     if (field) (found[field] ??= []).push(text);
     else items.push(text);
   }
-  return { code: 'validation_failed', text: m.problem.validation, items, fields: found, english, serverText: items.some((item) => english.includes(item)) };
+  return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.validation, items, fields: found, english, serverText: items.some((item) => english.includes(item)) };
 }
 
 function refusal<F extends string>(failure: Failure, m: AdminText, fields: readonly F[], labels: FieldLabels<F>): Omit<ProblemView<F>, 'tone' | 'reload' | 'serverText'> & { serverText?: boolean } {
@@ -63,28 +64,28 @@ function refusal<F extends string>(failure: Failure, m: AdminText, fields: reado
     case 'validation': {
       if (failure.fieldErrors) return fieldErrorView(failure.fieldErrors, m, fields, labels);
       const split = byField(failure.details, fields);
-      return { code: 'validation_failed', text: m.problem.validation, items: split.other, fields: split.fields, serverText: true };
+      return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.validation, items: split.other, fields: split.fields, serverText: true };
     }
     case 'file':
-      return { code: 'validation_failed', text: m.problem.file, items: failure.errors.map((error) => m.importRowError(error.record, error.field, error.message)), fields: {}, serverText: true };
+      return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.file, items: failure.errors.map((error) => m.importRowError(error.record, error.field, error.message)), fields: {}, serverText: true };
     case 'review_changed':
-      return { code: 'impact_changed', text: m.problem.reviewChanged, items: [], fields: {} };
+      return { code: ADMIN.impactChanged, text: m.problem.reviewChanged, items: [], fields: {} };
     case 'too_large':
-      return { code: 'payload_too_large', text: m.problem.tooLarge, items: [], fields: {} };
+      return { code: COMMON_ERROR_CODES.payloadTooLarge, text: m.problem.tooLarge, items: [], fields: {} };
     case 'compressed':
-      return { code: 'unsupported_content_encoding', text: m.problem.compressed, items: [], fields: {} };
+      return { code: ADMIN.unsupportedContentEncoding, text: m.problem.compressed, items: [], fields: {} };
     case 'cycle':
-      return { code: 'prerequisite_cycle', text: m.problem.cycle(failure.cycle), items: [], fields: {} };
+      return { code: ADMIN.prerequisiteCycle, text: m.problem.cycle(failure.cycle), items: [], fields: {} };
     case 'permission':
-      return { code: 'permission_required', text: m.problem.permission(failure.permission && m.permissions[failure.permission]), items: [], fields: {} };
+      return { code: ADMIN_ACCESS_ERROR_CODES.permissionRequired, text: m.problem.permission(failure.permission && m.permissions[failure.permission]), items: [], fields: {} };
     case 'deletion_pending':
-      return { code: 'account_deletion_pending', text: m.problem.deletionPending, items: [], fields: {} };
+      return { code: ADMIN_ACCESS_ERROR_CODES.accountDeletionPending, text: m.problem.deletionPending, items: [], fields: {} };
     case 'not_found':
-      return { code: 'not_found', text: m.problem.notFound, items: [], fields: {} };
+      return { code: COMMON_ERROR_CODES.notFound, text: m.problem.notFound, items: [], fields: {} };
     case 'conflict':
       return { code: failure.code, text: m.problem.conflict[failure.code], items: failure.references.map((text) => m.reference(readReference(text))), fields: {} };
     case 'impact':
-      return { code: failure.changed ? 'impact_changed' : 'impact_confirmation_required', text: m.problem.impact, items: [], fields: {} };
+      return { code: failure.changed ? ADMIN.impactChanged : ADMIN.impactConfirmationRequired, text: m.problem.impact, items: [], fields: {} };
     case 'refused':
       return { code: failure.code ?? `http_${failure.status}`, text: failure.status === 429 ? m.problem.rateLimited : m.problem.refused(failure.status), items: failure.details, fields: {}, serverText: true };
     case 'signed_out':

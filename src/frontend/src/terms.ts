@@ -7,9 +7,9 @@ export interface Term {
   number: (typeof TERM_NUMBERS)[number];
 }
 
-const TERM_2_FIRST_MONTH = 1;
-const TERM_3_FIRST_MONTH = 6;
-const TERM_1_FIRST_MONTH = 9;
+export const TERM_2_FIRST_MONTH = 1;
+export const TERM_3_FIRST_MONTH = 6;
+export const TERM_1_FIRST_MONTH = 9;
 
 export const GOAL_YEARS_AHEAD = 8;
 

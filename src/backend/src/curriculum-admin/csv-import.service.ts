@@ -5,6 +5,7 @@ import { conflict } from '../common/api-errors.js';
 import { validateStrict } from '../common/api-requests.js';
 import { logFailure } from '../common/failure-kind.js';
 import { Course } from '../curriculum/course.entity.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { AffectedCurriculumDto, importRejected, ImportRowErrorDto } from './admin-errors.js';
 import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
@@ -134,7 +135,7 @@ function summaryOf(rows: { action: Action }[]): ImportSummaryDto {
 function assertReviewed(plan: Plan<unknown>, reviewVersion: string): void {
   if (plan.errors.some((e) => !e.reference)) throw importRejected('The file has errors; correct it and preview it again', publicErrors(plan.errors));
   if (plan.reviewVersion === null || plan.reviewVersion !== reviewVersion) {
-    throw conflict('impact_changed', 'The file, or the saved data it touches, changed since the preview; preview it again');
+    throw conflict(CURRICULUM_ADMIN_ERROR_CODES.impactChanged, 'The file, or the saved data it touches, changed since the preview; preview it again');
   }
 }
 

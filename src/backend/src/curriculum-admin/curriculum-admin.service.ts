@@ -6,6 +6,7 @@ import { sentFields, trimmedOrNull } from '../common/field-validators.js';
 import { type GroupTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { prerequisiteCycle, referencedItem } from './admin-errors.js';
 import { catalogHas, cohortIn, courseCodeOr400, groupIn, noCatalogCourse } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
@@ -232,7 +233,7 @@ export class CurriculumAdminService {
 
 async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string): Promise<void> {
   const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND "name" = $2', [curriculumId, name]);
-  if (taken) throw conflict('duplicate_name', 'This cohort already has a requirement group with this name');
+  if (taken) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateName, 'This cohort already has a requirement group with this name');
 }
 
 async function coursesOf(em: EntityManager, curriculumId: string): Promise<Set<string>> {

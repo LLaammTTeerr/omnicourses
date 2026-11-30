@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { conflict } from '../common/api-errors.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { changedFields, trimmedOrNull } from '../common/field-validators.js';
 import { Curriculum } from '../curriculum/curriculum.entity.js';
 import { Program } from '../curriculum/program.entity.js';
@@ -20,7 +21,7 @@ export class ProgramAdminService {
   createProgram(callerId: string, dto: CreateProgramDto): Promise<ProgramDetailsDto> {
     return this.writes.run(callerId, { permission: 'access_manager' }, async (em) => {
       const programs = em.getRepository(Program);
-      if (await programs.existsBy({ code: dto.code })) throw conflict('duplicate_code', `A program already has the code ${dto.code}`);
+      if (await programs.existsBy({ code: dto.code })) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateCode, `A program already has the code ${dto.code}`);
       const { identifiers } = await programs.insert({ code: dto.code, nameVi: dto.nameVi, nameEn: trimmedOrNull(dto.nameEn), faculty: trimmedOrNull(dto.faculty), trainingType: dto.trainingType ?? null });
       return programDto(await programs.findOneByOrFail({ id: identifiers[0].id as string }));
     });
@@ -52,9 +53,9 @@ export class ProgramAdminService {
       const curriculums = em.getRepository(Curriculum);
       await programIn(em, programId);
       if (await curriculums.existsBy({ programId, cohortYear: dto.cohortYear })) {
-        throw conflict('duplicate_cohort', `This program already has a cohort ${dto.cohortYear}`);
+        throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateCohort, `This program already has a cohort ${dto.cohortYear}`);
       }
-      if (await curriculums.existsBy({ code: dto.code })) throw conflict('duplicate_code', `A curriculum already has the code ${dto.code}`);
+      if (await curriculums.existsBy({ code: dto.code })) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateCode, `A curriculum already has the code ${dto.code}`);
       const { identifiers } = await curriculums.insert({
         programId,
         cohortYear: dto.cohortYear,

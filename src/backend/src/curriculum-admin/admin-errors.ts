@@ -1,6 +1,8 @@
 import { BadRequestException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { ApiErrorDto, codedError, conflict, ValidationFailedDto } from '../common/api-errors.js';
+import { COMMON_ERROR_CODES } from '../common/error-codes.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 
 export class PrerequisiteCycleDto extends ValidationFailedDto {
   @ApiProperty({ type: [String], example: ['ZZ101', 'ZZ201', 'ZZ101'], description: 'The cycle, from the edited course back to it: each code requires the next' })
@@ -51,14 +53,14 @@ export class ImportRejectedDto extends ValidationFailedDto {
 }
 
 export const prerequisiteCycle = (cycle: string[]) =>
-  codedError(BadRequestException, 400, 'prerequisite_cycle', `Prerequisite cycle: ${cycle.join(' → ')}`, { before: { cycle } });
+  codedError(BadRequestException, 400, CURRICULUM_ADMIN_ERROR_CODES.prerequisiteCycle, `Prerequisite cycle: ${cycle.join(' → ')}`, { before: { cycle } });
 
-export const importRejected = (message: string, errors: ImportRowErrorDto[]) => codedError(BadRequestException, 400, 'validation_failed', message, { after: { errors } });
+export const importRejected = (message: string, errors: ImportRowErrorDto[]) => codedError(BadRequestException, 400, COMMON_ERROR_CODES.validationFailed, message, { after: { errors } });
 
-export const payloadTooLarge = (message: string) => codedError(PayloadTooLargeException, 413, 'payload_too_large', message);
+export const payloadTooLarge = (message: string) => codedError(PayloadTooLargeException, 413, COMMON_ERROR_CODES.payloadTooLarge, message);
 
 export const compressedBody = () =>
-  codedError(UnsupportedMediaTypeException, 415, 'unsupported_content_encoding', 'The import routes do not accept a compressed request body');
+  codedError(UnsupportedMediaTypeException, 415, CURRICULUM_ADMIN_ERROR_CODES.unsupportedContentEncoding, 'The import routes do not accept a compressed request body');
 
-export const referencedItem = (message: string, references: string[]) => conflict('referenced_item', message, { references });
+export const referencedItem = (message: string, references: string[]) => conflict(CURRICULUM_ADMIN_ERROR_CODES.referencedItem, message, { references });
 

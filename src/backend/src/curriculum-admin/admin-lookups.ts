@@ -1,5 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import { conflict, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { canonicalCourseCode } from '../common/course-code.js';
 import { Curriculum } from '../curriculum/curriculum.entity.js';
 import { Program } from '../curriculum/program.entity.js';
@@ -57,5 +58,5 @@ export async function assertAccountExists(em: EntityManager, userId: string): Pr
 export async function assertActiveRecipient(em: EntityManager, userId: string): Promise<void> {
   const user = await deletionStateOf(em, userId);
   if (!user) throw notFound(NO_ACCOUNT);
-  if (isWaitingForDeletion(user)) throw conflict('recipient_deletion_pending', 'That account is waiting for deletion');
+  if (isWaitingForDeletion(user)) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.recipientDeletionPending, 'That account is waiting for deletion');
 }

@@ -5,6 +5,7 @@ import { useMessages } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { createCohort, fetchCohort, fetchCohorts, updateCohort, updateProgram, type CohortDetails, type CohortRef } from './api.js';
 import type { Scope } from './course-links.js';
+import { CURRICULUM_ADMIN_ERROR_CODES } from './error-codes.js';
 import {
   COHORT_FIELDS,
   cohortChanges,
@@ -176,7 +177,7 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
   const cohortProblem = computed<ProblemView<(typeof COHORT_FIELDS)[number]> | null>(() => {
     if (!programDialog.value || programDialog.value.type === 'program' || !programWrites.problem.value) return null;
     const problem = describeProblem(programWrites.problem.value, m.value, COHORT_FIELDS, m.value.programs.cohortFields);
-    return problem.code === 'duplicate_code' ? { ...problem, text: m.value.programs.duplicateCohortCode } : problem;
+    return problem.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateCohortCode } : problem;
   });
 
   return {

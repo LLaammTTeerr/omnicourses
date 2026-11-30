@@ -2,6 +2,7 @@ import { computed, nextTick, ref, shallowRef, type Ref } from 'vue';
 import type { Curriculum, RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import { useToast } from '../shell/toast.js';
+import { COMMON_ERROR_CODES } from './error-codes.js';
 import { linkCourse, type CohortRef } from './api.js';
 import { groupHas, LINK_FIELDS, storedCode } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -62,7 +63,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
       const where = onScreen(at) ? text.value.groupLabel(at.programCode, at.cohortYear, group.name) : text.value.cohortLabel(at.programCode, at.cohortYear);
       const problem = linkWrites.problem.value && describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS, linkLabels.value);
       linkWrites.clear();
-      if (problem) late.value = { tone: problem.tone, text: m.value.earlier(where, problem.code === 'not_found' ? text.value.linkNotFound : problem.text), items: [...(problem.fields.courseCode ?? []), ...problem.items] };
+      if (problem) late.value = { tone: problem.tone, text: m.value.earlier(where, problem.code === COMMON_ERROR_CODES.notFound ? text.value.linkNotFound : problem.text), items: [...(problem.fields.courseCode ?? []), ...problem.items] };
       else if (result.outcome === 'saved' || result.outcome === 'confirmed')
         late.value = { tone: 'ok', text: m.value.earlier(where, result.outcome === 'saved' ? text.value.linked(code, group.name) : m.value.problem.confirmed), items: [] };
       return;
@@ -80,7 +81,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
   const linkProblem = computed(() => {
     if (!linkWrites.problem.value) return null;
     const problem = describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS, linkLabels.value);
-    return problem.code === 'not_found' ? { ...problem, text: text.value.linkNotFound } : problem;
+    return problem.code === COMMON_ERROR_CODES.notFound ? { ...problem, text: text.value.linkNotFound } : problem;
   });
 
   return { linkWrites, late, dropLinkProblem, recheckLink, linkCode, link, linkProblem };
