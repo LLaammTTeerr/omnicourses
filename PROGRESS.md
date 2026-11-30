@@ -218,7 +218,8 @@ Not built without a person's letter: the F12 warnings (R4), the academic-rule qu
 - Issue #265 finished by #304; #266 closed.
 - Three academic-rule decisions, made by Dũng at Lâm's delegation on 29 and 30 Nov, built as #311 (R2), #312 (R3) and #313 (R1); issues #308, #309, #310 are closed.
 - Reviews: Dũng approved 15 of the pull requests of 29 and 30 Nov, Thắng 4. Releases v0.8.0, v0.8.1 and v0.9.0 were cut in between by the Discord session.
-- **The full check passes on `main`** (18e67f9, 30 Nov 2026): unit-be=1349 unit-fe=1468 e2e=383 browser=76; typecheck, lint, build, openapi and contract pass; no failed run on `main`. At the start of the work the counts were 1132, 1246, 364 and 68.
+- **The full check passes on `main`** (18e67f9, 30 Nov 2026): unit-be=1349 unit-fe=1468 e2e=383 browser=76; typecheck, lint, build, openapi and contract pass; no failed run on `main`. At the start of the work the counts were 1132, 1246, 364 and 68. The release commit after it (40d9def, v0.9.0) changes only versions, changelogs and consumed changeset files; CI, Release and the production Deploy on it are green.
+- Closing notes went to the progress thread and to Lâm ("Questions for Lâm", 30 Nov 06:26 UTC), where the clean-up question is asked. #240 has its finished items ticked with their pull requests; #154 has a status comment.
 
 **Running.** Nothing. No loop, no build.
 
