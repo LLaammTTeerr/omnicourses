@@ -40,6 +40,7 @@ import {
   type PlanTerm,
   type PlanTermLoad,
   type RenamePlanBody,
+  type SavedPlan,
 } from './api.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import { course, PLAN_ID } from './testing/fixtures.js';
@@ -64,6 +65,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ['PlanListItemDto', { ...summary, preview: 'required' } satisfies Shape<PlanListItem>],
     ['PlanPreviewDto', { termCount: 'required', courseCount: 'required', slotCount: 'required', firstTerm: 'required', lastTerm: 'required' } satisfies Shape<PlanPreview>],
     ['PlanDto', { ...summary, terms: 'required' } satisfies Shape<Plan>],
+    ['SavedPlanDto', { ...summary, terms: 'required', check: 'required' } satisfies Shape<SavedPlan>],
     ['PlanListDto', { plans: 'required' } satisfies Shape<PlanList>],
     ['PlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<PlanTerm>],
     ['PlanPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional' } satisfies Shape<Placement>],
