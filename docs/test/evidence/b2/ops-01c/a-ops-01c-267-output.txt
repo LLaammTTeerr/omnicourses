@@ -1,0 +1,230 @@
+TC-B2-OPS-01c local harness, 2026-12-01T07:20:33Z, commit 4d806fad082942094ca259ac535dbc26c232c384
+
+### 1.0 throwaway PostgreSQL 18.6 on 127.0.0.1:<free port>, API on another free port
+postgres (PostgreSQL) 18.6 (Debian 18.6-1.pgdg13+2)
+Applied: CreateUsersAndSessions1761696000000, CreateAiUsage1792800000000, AddUsersDeletionRequestedAt1792886400000, CreateCurriculumCourseSchema1792912952302, CreateTranscriptRows1793159431000, CreateGuides1793872582380, CreateOnboardingAnswers1794216390492, CreatePlans1794218005469, CreateCurriculumAdmin1794230000000, AddAuditRulesToCurriculum1794300000000, CreateAcademicCalendar1794500000000, CreatePlanShares1795564800000, CreateNotifications1795575059760, HardenConstraintsAndIndexes1795600000000, CreateSignInAttempts1795600000001, AddUsersStudentIdAndClassName1795700000000, AddSessionsPreviousTokenHash1795800000000, CreateAdvisorConsents1795900000000
+
+### 1.1 database up: curl -i /api/health
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 118
+X-RateLimit-Reset: 60
+Content-Type: application/json; charset=utf-8
+Content-Length: 31
+ETag: W/"1f-BzM09vVaal/q+1Om0BD2Xq/F0u0"
+Date: Tue, 01 Dec 2026 07:20:36 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","database":"up"}
+curl -fsS exit=0
+
+### 1.2 stop the database container
+stopped
+API process still alive (pid check)
+HTTP/1.1 503 Service Unavailable
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 116
+X-RateLimit-Reset: 59
+Content-Type: application/json; charset=utf-8
+Content-Length: 39
+ETag: W/"27-RhmjMDypeDEPRyZc+QF9UUaGtRE"
+Date: Tue, 01 Dec 2026 07:20:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"degraded","database":"down"}
+curl: (22) The requested URL returned error: 503
+curl -fsS exit=22
+no PostgreSQL name or version in the 503 response
+
+### 2 deploy rollback rehearsal in a disposable pod (PostgreSQL 18.6 + node:22-bookworm, no published ports)
+
+### 2.0 install the script under test unmodified, plus stubs
+omnicourse-deploy identical to repo copy
+3f2c0dd9133e360933a6a84f8b4957ff6736a5d58bf2048ce321c33d364e0d47  /src/deploy/server/omnicourse-deploy
+3f2c0dd9133e360933a6a84f8b4957ff6736a5d58bf2048ce321c33d364e0d47  /usr/local/bin/omnicourse-deploy
+
+### 2.1 synthetic git source: a staging branch with two commits, bare clone at /opt/omnicourse/repo.git
+PREV=f503d82690f9474bdb556abbacd92e7f061c18fa
+NEW=a4de5eae404788566eb543ef3c2f937f92676683
+
+### 2.2 pre-built releases (the script's own .built reuse path): same built backend; NEW gets a health defect
+36:            await this.dataSource.query('SELECT 1 FROM no_such_table');
+
+### 2.3 control run: deploy PREV with the real script (expect live, exit 0)
+[07:20:40] stag: backing up the database
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[07:20:40] stag: migrating and seeding
+Applied: CreateUsersAndSessions1761696000000, CreateAiUsage1792800000000, AddUsersDeletionRequestedAt1792886400000, CreateCurriculumCourseSchema1792912952302, CreateTranscriptRows1793159431000, CreateGuides1793872582380, CreateOnboardingAnswers1794216390492, CreatePlans1794218005469, CreateCurriculumAdmin1794230000000, AddAuditRulesToCurriculum1794300000000, CreateAcademicCalendar1794500000000, CreatePlanShares1795564800000, CreateNotifications1795575059760, HardenConstraintsAndIndexes1795600000000, CreateSignInAttempts1795600000001, AddUsersStudentIdAndClassName1795700000000, AddSessionsPreviousTokenHash1795800000000, CreateAdvisorConsents1795900000000
+Guides: {"inserted":4,"updated":0,"rechecked":0,"unchanged":0,"withdrawn":0,"drafts":4}
+Inserted: {"programs":10,"curriculums":11,"requirement_groups":133,"courses":249,"links":1823,"combined_minimums":2,"overflows":2,"prerequisite_lists":140,"prerequisites":2}
+Already present, left untouched: {"programs":1,"curriculums":0,"requirement_groups":0,"courses":0,"links":0,"combined_minimums":0,"overflows":0,"prerequisite_lists":0,"prerequisites":0}
+[omnicourse-root stub] restart stag: started release f503d82690f9474bdb556abbacd92e7f061c18fa as pid 69
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+[07:20:46] stag: live: f503d82690f9474bdb556abbacd92e7f061c18fa
+exit=0
+current -> /opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://staging.example.invalid
+Vary: Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-RateLimit-Limit: 120
+X-RateLimit-Remaining: 118
+X-RateLimit-Reset: 60
+Content-Type: application/json; charset=utf-8
+Content-Length: 31
+ETag: W/"1f-BzM09vVaal/q+1Om0BD2Xq/F0u0"
+Date: Tue, 01 Dec 2026 07:20:46 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","database":"up"}
+
+### 2.4 failing run: deploy NEW (trace in /work/trace.txt)
+before: current -> /opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa
+[07:20:47] stag: backing up the database
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[07:20:47] stag: migrating and seeding
+Database is up to date.
+Guides: {"inserted":0,"updated":0,"rechecked":0,"unchanged":4,"withdrawn":0,"drafts":4}
+Inserted: {"programs":0,"curriculums":0,"requirement_groups":0,"courses":0,"links":0,"combined_minimums":0,"overflows":0,"prerequisite_lists":0,"prerequisites":0}
+Already present, left untouched: {"programs":11,"curriculums":11,"requirement_groups":133,"courses":249,"links":1823,"combined_minimums":2,"overflows":2,"prerequisite_lists":140,"prerequisites":2}
+[omnicourse-root stub] restart stag: stopped pid 69
+[omnicourse-root stub] restart stag: started release a4de5eae404788566eb543ef3c2f937f92676683 as pid 139
+[07:21:18] stag: health check failed for a4de5eae404788566eb543ef3c2f937f92676683
+[omnicourse-root stub] restart stag: stopped pid 139
+[omnicourse-root stub] restart stag: started release f503d82690f9474bdb556abbacd92e7f061c18fa as pid 228
+[07:21:20] stag: rolled back to f503d82690f9474bdb556abbacd92e7f061c18fa; its database was already migrated, the backup above is the way back
+exit=1 after 34s
+PASS: exit code after a healthy rollback (1)
+after:  current -> /opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa
+PASS: current is back on PREV (/opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa)
+lrwxrwxrwx 1 root root   70 Dec  1 07:21 current -> /opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa
+
+### 2.5 trace lines of step 4 (switch, restart, rollback)
+25:+ log 'backing up the database'
+28:+ sudo -n /usr/local/sbin/omnicourse-root dump stag
+39:+ log 'migrating and seeding'
+47:+ ln -sfn /opt/omnicourse/stag/releases/a4de5eae404788566eb543ef3c2f937f92676683 /opt/omnicourse/stag/current.new
+48:+ mv -T /opt/omnicourse/stag/current.new /opt/omnicourse/stag/current
+49:+ sudo -n /usr/local/sbin/omnicourse-root restart stag
+204:+ log 'health check failed for a4de5eae404788566eb543ef3c2f937f92676683'
+209:+ ln -sfn /opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa /opt/omnicourse/stag/current.new
+210:+ mv -T /opt/omnicourse/stag/current.new /opt/omnicourse/stag/current
+211:+ sudo -n /usr/local/sbin/omnicourse-root restart stag
+232:+ log 'rolled back to f503d82690f9474bdb556abbacd92e7f061c18fa; its database was already migrated, the backup above is the way back'
+235:+ exit 1
+health probes made: 0
+
+### 2.6 restart stub log
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[omnicourse-root stub] restart stag: started release f503d82690f9474bdb556abbacd92e7f061c18fa as pid 69
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[omnicourse-root stub] restart stag: stopped pid 69
+[omnicourse-root stub] restart stag: started release a4de5eae404788566eb543ef3c2f937f92676683 as pid 139
+[omnicourse-root stub] restart stag: stopped pid 139
+[omnicourse-root stub] restart stag: started release f503d82690f9474bdb556abbacd92e7f061c18fa as pid 228
+
+### 2.6b what the NEW release answered during the probe loop (curl stderr in the trace)
+     28 curl: (22) The requested URL returned error: 503
+      4 curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+
+### 2.7 previous release answers as soon as the script exits (the script probed it after the rollback)
+PASS: previous release health right after exit (200)
+rolled-back log lines: 2
+current -> /opt/omnicourse/stag/releases/f503d82690f9474bdb556abbacd92e7f061c18fa
+
+### 2.8 previous release unhealthy too: patch PREV's health query, deploy NEW again (expect exit 4)
+[07:21:20] stag: backing up the database
+[omnicourse-root stub] dump stag: pg_dump stubbed, nothing written
+[07:21:20] stag: migrating and seeding
+Database is up to date.
+Guides: {"inserted":0,"updated":0,"rechecked":0,"unchanged":4,"withdrawn":0,"drafts":4}
+Inserted: {"programs":0,"curriculums":0,"requirement_groups":0,"courses":0,"links":0,"combined_minimums":0,"overflows":0,"prerequisite_lists":0,"prerequisites":0}
+Already present, left untouched: {"programs":11,"curriculums":11,"requirement_groups":133,"courses":249,"links":1823,"combined_minimums":2,"overflows":2,"prerequisite_lists":140,"prerequisites":2}
+[omnicourse-root stub] restart stag: stopped pid 228
+[omnicourse-root stub] restart stag: started release a4de5eae404788566eb543ef3c2f937f92676683 as pid 308
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+[07:21:52] stag: health check failed for a4de5eae404788566eb543ef3c2f937f92676683
+[omnicourse-root stub] restart stag: stopped pid 308
+[omnicourse-root stub] restart stag: started release f503d82690f9474bdb556abbacd92e7f061c18fa as pid 397
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 3102 after 0 ms: Couldn't connect to server
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+curl: (22) The requested URL returned error: 503
+[07:22:22] stag: ROLLBACK UNHEALTHY: f503d82690f9474bdb556abbacd92e7f061c18fa also fails /api/health, so stag is down; restore by hand
+PASS: exit code when the rollback is unhealthy (4)
+PASS: loud rollback line (1)
+PASS: no rolled-back-to line (0)
+
+### 3 cleanup
+containers left: 0  pods left: 0  new volumes left: 0  temp dirs left: 0
+worktree status: 1 changed files
