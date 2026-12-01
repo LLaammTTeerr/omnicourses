@@ -22,7 +22,9 @@ const SYNTHETIC_AUDIT = {
   credits: { towardTotal: 7, inProgressTowardTotal: 4, totalRequired: 138, remaining: 131 },
   gpa: { accumulatedAverage: 6.5, gradedCredits: 7 },
 };
-const issue = (message: string) => ({ code: 'synthetic_issue', message, citation: 'QĐ 1175/QĐ-KHTN Điều 7' });
+const issue = (message: string) => ({ code: 'not_in_curriculum', courseCode: 'ZZ001', requirementGroupId: null, combinedMinimumId: null, message, citation: 'QĐ 1175/QĐ-KHTN Điều 7' });
+const report = (...issues: ReturnType<typeof issue>[]) => ({ issues, coverage: { groups: [], combinedMinimums: [] } });
+const listed = (message: string, plans: number[]) => ({ ...issue(message), requirementName: null, plans });
 
 const rulesAnswering = (outcome: AuditOutcome) => ({ auditFor: async () => outcome }) as unknown as RulesService;
 
@@ -48,12 +50,12 @@ describe('PlanCheckSource', () => {
     const rules = {
       issuesFor: async (plan: { id: string }, userId: string | null) => {
         checked.push(`${plan.id}:${userId}`);
-        return { issues: [issue(`issue of ${plan.id}`)] };
+        return report(issue(`issue of ${plan.id}`));
       },
     } as unknown as RulesService;
     const result = await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID);
     expect(checked).toEqual([`p1:${TEST_USER_ID}`, `p2:${TEST_USER_ID}`]);
-    expect(result).toEqual({ engine: 'available', result: { issues: [{ ...issue('issue of p1'), plans: [1] }, { ...issue('issue of p2'), plans: [2] }] } });
+    expect(result).toEqual({ engine: 'available', result: { issues: [listed('issue of p1', [1]), listed('issue of p2', [2])] } });
     expect(JSON.stringify(result)).not.toContain('Synthetic plan');
   });
 
@@ -62,17 +64,17 @@ describe('PlanCheckSource', () => {
       list: async () => [{ id: 'p1' }, { id: 'p1-copy' }],
       get: async (_userId: string, id: string) => ({ id }),
     } as unknown as PlansService;
-    const rules = { issuesFor: async () => ({ issues: [issue('Same synthetic issue.')] }) } as unknown as RulesService;
+    const rules = { issuesFor: async () => report(issue('Same synthetic issue.')) } as unknown as RulesService;
     expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toEqual({
       engine: 'available',
-      result: { issues: [{ ...issue('Same synthetic issue.'), plans: [1, 2] }] },
+      result: { issues: [listed('Same synthetic issue.', [1, 2])] },
     });
   });
 
   it('numbers a plan once when its own report has the same issue twice', async () => {
     const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
-    const rules = { issuesFor: async () => ({ issues: [issue('Twice.'), issue('Twice.')] }) } as unknown as RulesService;
-    expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toEqual({ engine: 'available', result: { issues: [{ ...issue('Twice.'), plans: [1] }] } });
+    const rules = { issuesFor: async () => report(issue('Twice.'), issue('Twice.')) } as unknown as RulesService;
+    expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toEqual({ engine: 'available', result: { issues: [listed('Twice.', [1])] } });
   });
 
   it("labels plans by number, never by the student's name for them, and keeps the numbers across calls", async () => {
@@ -80,7 +82,7 @@ describe('PlanCheckSource', () => {
       list: async () => [{ id: 'p1', name: "Lan's plan" }, { id: 'p2', name: "What-if: Lan's plan" }],
       get: async (_userId: string, id: string) => ({ id, name: id === 'p1' ? "Lan's plan" : "What-if: Lan's plan", curriculum: { id: 'c1' }, terms: [] }),
     } as unknown as PlansService;
-    const rules = { issuesFor: async (plan: { id: string }) => ({ issues: plan.id === 'p2' ? [issue('Only in the copy.')] : [] }) } as unknown as RulesService;
+    const rules = { issuesFor: async (plan: { id: string }) => (plan.id === 'p2' ? report(issue('Only in the copy.')) : report()) } as unknown as RulesService;
     const evidence = new TurnEvidence();
     const deps = { planIssues: new PlanCheckSource(plans, rules), audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }) } as unknown as ToolDeps;
     const tool = advisorTools(deps, TEST_USER_ID, true, evidence, async () => true).find((t) => t.name === 'get_my_plan_issues')!;
@@ -88,7 +90,7 @@ describe('PlanCheckSource', () => {
     const second = JSON.stringify(await tool.handler({}));
     expect(first).not.toContain("Lan's plan");
     expect(second).toBe(first);
-    expect(renderFact(evidence.facts.get('plan:issue:1')!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
+    expect(renderFact(evidence.facts.get('plan:issue:1')!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 2: ZZ001 không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào. (QĐ 1175/QĐ-KHTN Điều 7)');
     expect(renderFact(evidence.facts.get('plan:issue:1')!, 'en')).toBe('Plan check (rule engine), plan 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
   });
 });
@@ -132,6 +134,17 @@ describe('real rule-engine output', () => {
     });
     expect(report.issues.length).toBeGreaterThan(0);
     expect(planFacts({ engine: 'available', result: report }).map((f) => f.id)).toEqual(report.issues.slice(0, 20).map((_, i) => `plan:issue:${i + 1}`));
+  });
+
+  it('reaches the advisor in Vietnamese, with the requirement named from the coverage', async () => {
+    const rules = zzCurriculum();
+    const report = checkPlan({ planId: 'p1', rules, transcript: [], terms: [], catalogCredits: new Map(), currentTerm: term(2025, 1) });
+    const group = report.coverage.groups[0]!;
+    const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
+    const source = new PlanCheckSource(plans, { issuesFor: async () => report } as unknown as RulesService);
+    const facts = planFacts(await source.issuesFor(TEST_USER_ID)).map((f) => renderFact(f.fact, 'vi'));
+    expect(facts.some((f) => f.includes(`Khi hoàn tất kế hoạch, ${group.name} vẫn còn thiếu`))).toBe(true);
+    for (const [i, fact] of facts.entries()) expect(fact).not.toContain(report.issues[i]!.message);
   });
 });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { auditFacts, courseFacts, planFacts, renderFact } from './engine-facts.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
@@ -28,7 +29,7 @@ describe('engine facts', () => {
   });
 
   it('caps the plan issues, and says how many more there are', () => {
-    const issues = Array.from({ length: 21 }, (_, i) => ({ message: `Synthetic issue ${i + 1}.`, citation: null }));
+    const issues = Array.from({ length: 21 }, (_, i) => ({ code: 'placed_twice', message: `Synthetic issue ${i + 1}.`, citation: null }));
     const facts = planFacts({ engine: 'available', result: { issues } });
     expect(facts.map((f) => f.id)).toEqual([...Array.from({ length: 20 }, (_, i) => `plan:issue:${i + 1}`), 'plan:more']);
     expect(renderFact(facts[20].fact, 'en')).toBe('Plan check (rule engine): …and 1 more: open the planner to see every plan issue.');
@@ -59,5 +60,51 @@ describe('engine facts', () => {
     expect(renderFact(course, 'vi')).toBe('Danh mục học phần: CSC10001 Nhập môn lập trình, 4 tín chỉ. Thuộc: APCS khóa 2024: Core (bắt buộc).');
     const row = auditFacts(SYNTHETIC_RECORD, null)[2].fact;
     expect(renderFact(row, 'vi')).toBe('Bảng điểm của bạn: MTH00003, 3 tín chỉ, học kỳ 1 năm học 2024–2025, có điểm, điểm 4,5.');
+  });
+
+  const PETITION = 'Được phép nếu có đơn được duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+  const VI: Record<PlanIssueCode, string> = {
+    prerequisite_not_met: 'ZZ101 cần học xong ZZ100, ZZ099 trước học kỳ 1 năm học 2025–2026.',
+    prerequisites_not_recorded: 'ZZ101: chưa ghi nhận môn tiên quyết, nên chưa kiểm tra.',
+    not_offered: 'ZZ101 không mở ở học kỳ 1; chỉ mở ở học kỳ 2, 3.',
+    offering_terms_not_recorded: 'ZZ101: chưa ghi nhận học kỳ mở môn, nên chưa kiểm tra.',
+    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, dưới mức tối thiểu 24 tín chỉ. ${PETITION}`,
+    load_above_maximum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, vượt mức tối đa 24 tín chỉ. ${PETITION}`,
+    caps_not_checked: 'Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ của học kỳ 1 năm học 2025–2026.',
+    load_not_checked: 'Có môn chưa rõ số tín chỉ, nên học kỳ 1 năm học 2025–2026 có ít nhất 26 tín chỉ; chưa kiểm tra giới hạn tín chỉ.',
+    placed_twice: 'ZZ101 được xếp ở nhiều học kỳ, kể cả học kỳ 1 năm học 2025–2026; mỗi môn chỉ xếp một lần.',
+    already_passed: 'ZZ101 đã đạt trước học kỳ 1 năm học 2025–2026: học lại là cải thiện điểm, và điểm lần học sau cùng là điểm chính thức kể cả khi thấp hơn.',
+    already_in_progress: 'ZZ101 đang học trước học kỳ 1 năm học 2025–2026 và kế hoạch coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.',
+    not_in_curriculum: 'ZZ101 không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.',
+    credits_not_recorded: 'ZZ101 không có trong danh mục học phần, nên chưa rõ số tín chỉ và không tính vào số tín chỉ của học kỳ 1 năm học 2025–2026.',
+    requirement_not_covered: 'Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu: 26/24 tín chỉ; chưa xếp ZZ100, ZZ099.',
+    past_term_no_attempt: 'ZZ101 xếp ở học kỳ 1 năm học 2025–2026, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.',
+  };
+  const issueOf = (code: PlanIssueCode) => ({
+    code,
+    message: `Engine message for ${code}.`,
+    citation: 'QĐ 1175/QĐ-KHTN Điều 7',
+    term: { year: 2025, number: 1 },
+    courseCode: 'ZZ101',
+    missingCourseCodes: ['ZZ100', 'ZZ099'],
+    offeredTermNumbers: [2, 3],
+    credits: 26,
+    limit: 24,
+    requirementName: 'Khối kiến thức cơ sở',
+    plans: [1],
+  });
+
+  it.each(PLAN_ISSUE_CODES)('renders the plan issue %s in Vietnamese from its fields, and in English as the engine wrote it', (code) => {
+    const [{ fact }] = planFacts({ engine: 'available', result: { issues: [issueOf(code)] } });
+    expect(renderFact(fact, 'vi')).toBe(`Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: ${VI[code]} (QĐ 1175/QĐ-KHTN Điều 7)`);
+    expect(renderFact(fact, 'en')).toBe(`Plan check (rule engine), plan 1: Engine message for ${code}. (QĐ 1175/QĐ-KHTN Điều 7)`);
+  });
+
+  it('names the cohort total when a coverage issue has no requirement name, and gives no fact for an unknown issue code', () => {
+    const total = { ...issueOf('requirement_not_covered'), requirementName: null, missingCourseCodes: [], credits: 120, limit: 138 };
+    expect(renderFact(planFacts({ engine: 'available', result: { issues: [total] } })[0].fact, 'vi')).toBe(
+      'Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
+    );
+    expect(planFacts({ engine: 'available', result: { issues: [{ ...issueOf('placed_twice'), code: 'synthetic_issue' }] } })).toEqual([]);
   });
 });
