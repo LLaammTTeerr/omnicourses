@@ -1,5 +1,11 @@
 # @omnicourse/backend
 
+## 0.10.3
+
+### Patch Changes
+
+- [#339](https://github.com/LLaammTTeerr/omnicourses/pull/339) [`a0031ef`](https://github.com/LLaammTTeerr/omnicourses/commit/a0031ef0e5b8bb715d2be264123fb9db18043bb0) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - In a Vietnamese answer, the advisor words every plan issue in Vietnamese from the issue's code and fields, in line with the planner, instead of the rule engine's English message.
+
 ## 0.10.2
 
 ### Patch Changes
