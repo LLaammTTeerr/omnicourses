@@ -1,5 +1,11 @@
 # @omnicourse/backend
 
+## 0.10.2
+
+### Patch Changes
+
+- [#335](https://github.com/LLaammTTeerr/omnicourses/pull/335) [`a19dafd`](https://github.com/LLaammTTeerr/omnicourses/commit/a19dafddab167a7b49843773dc7796cfddcf4c45) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - The advisor labels each plan issue with the plans that have it ("plan 1, 2", "kế hoạch 1, 2"), never their names, keeps the plan issues when the degree audit fails, and points to the Lộ trình page by its name.
+
 ## 0.10.1
 
 ### Patch Changes
