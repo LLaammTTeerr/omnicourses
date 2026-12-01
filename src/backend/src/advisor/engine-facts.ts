@@ -27,19 +27,23 @@ const AuditSchema = z.object({
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
 });
 
-const PlanIssuesSchema = z.object({ issues: z.array(z.object({ message: z.string(), citation: z.string().nullable().optional() })) });
+const PlanIssuesSchema = z.object({
+  issues: z.array(z.object({ message: z.string(), citation: z.string().nullable().optional(), plans: z.array(z.number().int().positive()).default([]) })),
+});
 
 const EngineAnswer = z.discriminatedUnion('engine', [z.object({ engine: z.literal('available'), result: z.unknown() }), z.object({ engine: z.literal('unavailable'), reason: z.enum(ENGINE_GAPS) })]);
+
+type EngineCheck = 'audit' | 'plan';
 
 export type EngineFact =
   | { kind: 'course'; course: z.infer<typeof CourseSchema> }
   | { kind: 'record'; program: string | null; cohort: number | null; courses: number }
   | { kind: 'record_course'; course: z.infer<typeof RecordSchema>['courses'][number] }
-  | { kind: 'engine_unavailable'; what: 'audit' | 'plan'; reason: EngineGap }
+  | { kind: 'engine_unavailable'; what: EngineCheck; reason: EngineGap }
   | { kind: 'graduation'; graduation: NonNullable<z.infer<typeof AuditSchema>['graduation']> }
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
-  | { kind: 'plan_issue'; message: string; citation: string | null }
+  | { kind: 'plan_issue'; message: string; citation: string | null; plans: number[] }
   | { kind: 'plan_issues_cut'; count: number };
 
 export interface IdentifiedFact {
@@ -86,7 +90,7 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
   const { issues } = report.data;
-  const shown: IdentifiedFact[] = issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', message: issue.message, citation: issue.citation ?? null } }));
+  const shown: IdentifiedFact[] = issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', message: issue.message, citation: issue.citation ?? null, plans: issue.plans } }));
   const cut = issues.length - shown.length;
   return cut > 0 ? [...shown, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: cut } }] : shown;
 }
@@ -105,7 +109,7 @@ const KIND: Record<string, Record<AdvisorLanguage, string>> = {
   compulsory: { vi: 'bắt buộc', en: 'compulsory' },
   elective: { vi: 'tự chọn', en: 'elective' },
 };
-const ENGINE_GAP_TEXT: Record<EngineGap, Record<AdvisorLanguage, string>> = {
+const ENGINE_GAP_TEXT: Record<Exclude<EngineGap, 'check_failed'>, Record<AdvisorLanguage, string>> = {
   onboarding_required: {
     vi: 'Bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn: bạn chưa chọn chương trình và khóa ở bước khai báo ban đầu.',
     en: 'The rule engine cannot check your record yet: choose your program and cohort in onboarding first.',
@@ -114,11 +118,19 @@ const ENGINE_GAP_TEXT: Record<EngineGap, Record<AdvisorLanguage, string>> = {
     vi: 'OmniCourse chưa có chương trình đào tạo cho chương trình và khóa của bạn, nên bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn. Phòng Đào tạo có thể xác nhận.',
     en: 'OmniCourse has no curriculum for your program and cohort, so the rule engine cannot check your record. The academic affairs office can confirm.',
   },
-  check_failed: {
-    vi: 'Bộ máy quy tắc chưa kiểm tra được lộ trình của bạn lúc này: hãy mở trang lập lộ trình để xem các vấn đề.',
-    en: 'The rule engine could not check your plans this time: open the planner to see their issues.',
+};
+const CHECK_FAILED_TEXT: Record<EngineCheck, Record<AdvisorLanguage, string>> = {
+  audit: {
+    vi: 'Bộ máy quy tắc chưa xét được hồ sơ của bạn lúc này: hãy mở trang Xét tốt nghiệp để xem kết quả kiểm tra.',
+    en: 'The rule engine could not run your degree audit this time: open the degree audit to see the check.',
+  },
+  plan: {
+    vi: 'Bộ máy quy tắc chưa kiểm tra được lộ trình của bạn lúc này: hãy mở trang Lộ trình để xem kết quả kiểm tra.',
+    en: 'The rule engine could not check your plans this time: open the planner to see the check.',
   },
 };
+const planLabel = (plans: number[], language: AdvisorLanguage) =>
+  !plans.length ? '' : language === 'vi' ? `, kế hoạch ${plans.join(', ')}` : `, ${plans.length === 1 ? 'plan' : 'plans'} ${plans.join(', ')}`;
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 
 export function plainText(text: string): string {
@@ -159,7 +171,7 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
         : `Your transcript: ${c.code}, ${c.credits} credits, ${termLabel(c.term, language)}, ${result}${g}.`;
     }
     case 'engine_unavailable':
-      return ENGINE_GAP_TEXT[fact.reason][language];
+      return fact.reason === 'check_failed' ? CHECK_FAILED_TEXT[fact.what][language] : ENGINE_GAP_TEXT[fact.reason][language];
     case 'graduation': {
       const g = fact.graduation;
       const unmet = g.unmet.map((c) => c.description);
@@ -189,10 +201,10 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): điểm trung bình tích lũy ${fact.gpa.accumulatedAverage.toFixed(2).replace('.', ',')} trên ${fact.gpa.gradedCredits} tín chỉ có điểm.`
           : `Degree audit (rule engine): accumulated average ${fact.gpa.accumulatedAverage.toFixed(2)} over ${fact.gpa.gradedCredits} graded credits.`;
     case 'plan_issue':
-      return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}: ${fact.message}${fact.citation ? ` (${fact.citation})` : ''}`;
+      return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}${planLabel(fact.plans, language)}: ${fact.message}${fact.citation ? ` (${fact.citation})` : ''}`;
     case 'plan_issues_cut':
       return vi
-        ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} vấn đề khác: mở trang lập lộ trình để xem tất cả.`
-        : `Plan check (rule engine): …and ${fact.count} more plan issues: open the planner to see them all.`;
+        ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} vấn đề khác: mở trang Lộ trình để xem tất cả.`
+        : `Plan check (rule engine): …and ${fact.count} more: open the planner to see every plan issue.`;
   }
 }

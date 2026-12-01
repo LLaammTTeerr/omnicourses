@@ -27,11 +27,12 @@ export interface ToolDeps {
 }
 
 const SEARCH_LIMIT = 5;
-const PLAN_CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
+const CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
 
 export function advisorTools(deps: ToolDeps, userId: string, consented: boolean, evidence: TurnEvidence, stillConsented: () => Promise<boolean>): ChatTool<any>[] {
-  const planCheck = () => deps.planIssues.issuesFor(userId).catch(() => PLAN_CHECK_FAILED);
+  const auditCheck = () => deps.audits.auditFor(userId).catch(() => CHECK_FAILED);
+  const planCheck = () => deps.planIssues.issuesFor(userId).catch(() => CHECK_FAILED);
   const tool = <A>(name: string, description: string, schema: z.ZodType<A>, handler: (args: A) => Promise<unknown>): ChatTool<A> => ({ name, description, schema, handler });
 
   const tools: ChatTool<any>[] = [
@@ -61,21 +62,21 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ...tools,
     tool(
       'get_my_audit',
-      "The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms) and the rule engine's degree audit and plan check. Takes no arguments: it always reads the signed-in student. Put the \"factIds\" you want shown in \"engineFacts\".",
+      "The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms) and the rule engine's degree audit and plan check (plans numbered as in get_my_plan_issues). Takes no arguments: it always reads the signed-in student. Put the \"factIds\" you want shown in \"engineFacts\".",
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
-        const [record, audit, issues] = await Promise.all([deps.records.recordFor(userId), deps.audits.auditFor(userId), planCheck()]);
+        const [record, audit, issues] = await Promise.all([deps.records.recordFor(userId), auditCheck(), planCheck()]);
         return { record, audit, issues, factIds: evidence.addFacts([...auditFacts(record, audit), ...planFacts(issues)]) };
       },
     ),
     tool(
       'get_my_plan_issues',
-      "The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements) and its degree audit. Takes no arguments. Put the \"factIds\" you want shown in \"engineFacts\".",
+      "The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements) and its degree audit. Takes no arguments. Each issue lists the plans that have it by number, oldest first: call them \"plan 1\", \"plan 2\" (in Vietnamese \"kế hoạch 1\", \"kế hoạch 2\"), never by any other name. Put the \"factIds\" you want shown in \"engineFacts\".",
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
-        const [audit, issues] = await Promise.all([deps.audits.auditFor(userId), planCheck()]);
+        const [audit, issues] = await Promise.all([auditCheck(), planCheck()]);
         return { audit, issues, factIds: evidence.addFacts([...auditFacts(null, audit), ...planFacts(issues)]) };
       },
     ),

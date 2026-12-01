@@ -6,8 +6,9 @@ import { degreeAudit } from '../rules/audit.js';
 import { checkPlan } from '../rules/plan-issues.js';
 import { graded, term, zzCurriculum } from '../rules/testing/fixtures.js';
 import type { AuditOutcome } from '../rules/types.js';
-import { PlanIssuesSource } from './advisor-sources.js';
-import { auditFacts, planFacts } from './engine-facts.js';
+import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
+import { advisorTools, type ToolDeps, TurnEvidence } from './advisor-tools.js';
+import { auditFacts, planFacts, renderFact } from './engine-facts.js';
 import { DegreeAuditSource, PlanCheckSource } from './main-sources.js';
 import { advisorFor, ask, FixedAuditSource, FixedPlanIssuesSource, reply, summary, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
@@ -52,17 +53,37 @@ describe('PlanCheckSource', () => {
     } as unknown as RulesService;
     const result = await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID);
     expect(checked).toEqual([`p1:${TEST_USER_ID}`, `p2:${TEST_USER_ID}`]);
-    expect(result).toEqual({ engine: 'available', result: { issues: [issue('issue of p1'), issue('issue of p2')] } });
+    expect(result).toEqual({ engine: 'available', result: { issues: [{ ...issue('issue of p1'), plans: [1] }, { ...issue('issue of p2'), plans: [2] }] } });
     expect(JSON.stringify(result)).not.toContain('Synthetic plan');
   });
 
-  it('gives an issue once when a plan and its What-if copy both have it', async () => {
+  it('gives an issue once, numbered with every plan that has it, when a plan and its What-if copy both have it', async () => {
     const plans = {
       list: async () => [{ id: 'p1' }, { id: 'p1-copy' }],
       get: async (_userId: string, id: string) => ({ id }),
     } as unknown as PlansService;
     const rules = { issuesFor: async () => ({ issues: [issue('Same synthetic issue.')] }) } as unknown as RulesService;
-    expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toEqual({ engine: 'available', result: { issues: [issue('Same synthetic issue.')] } });
+    expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toEqual({
+      engine: 'available',
+      result: { issues: [{ ...issue('Same synthetic issue.'), plans: [1, 2] }] },
+    });
+  });
+
+  it("labels plans by number, never by the student's name for them, and keeps the numbers across calls", async () => {
+    const plans = {
+      list: async () => [{ id: 'p1', name: "Lan's plan" }, { id: 'p2', name: "What-if: Lan's plan" }],
+      get: async (_userId: string, id: string) => ({ id, name: id === 'p1' ? "Lan's plan" : "What-if: Lan's plan", curriculum: { id: 'c1' }, terms: [] }),
+    } as unknown as PlansService;
+    const rules = { issuesFor: async (plan: { id: string }) => ({ issues: plan.id === 'p2' ? [issue('Only in the copy.')] : [] }) } as unknown as RulesService;
+    const evidence = new TurnEvidence();
+    const deps = { planIssues: new PlanCheckSource(plans, rules), audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }) } as unknown as ToolDeps;
+    const tool = advisorTools(deps, TEST_USER_ID, true, evidence, async () => true).find((t) => t.name === 'get_my_plan_issues')!;
+    const first = JSON.stringify(await tool.handler({}));
+    const second = JSON.stringify(await tool.handler({}));
+    expect(first).not.toContain("Lan's plan");
+    expect(second).toBe(first);
+    expect(renderFact(evidence.facts.get('plan:issue:1')!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
+    expect(renderFact(evidence.facts.get('plan:issue:1')!, 'en')).toBe('Plan check (rule engine), plan 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
   });
 });
 
@@ -123,7 +144,22 @@ describe('the rule results beside a record fact', () => {
     expect(await askWith('get_my_audit', ['record:CSC10001:2024-1'], new FailingPlanCheck())).toEqual([
       'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
       'Your transcript: CSC10001, 4 credits, term 1 of 2024–2025, graded, grade 8.5.',
-      'The rule engine could not check your plans this time: open the planner to see their issues.',
+      'The rule engine could not check your plans this time: open the planner to see the check.',
+    ]);
+  });
+
+  it('keeps the plan issues when the audit fails, and says the audit was not run', async () => {
+    class FailingAudit extends AuditSource {
+      auditFor(): Promise<never> {
+        return Promise.reject(new Error('synthetic audit failure'));
+      }
+    }
+    const llm = new FakeLlmService().replyChat({ tool: 'get_my_plan_issues', args: {} }, reply({ engineFacts: ['plan:issue:1'] }));
+    const { advisor } = advisorFor({ llm, audits: new FailingAudit(), planIssues: TWO_ISSUES });
+    expect(summary(await ask(advisor, 'en', [{ role: 'user', content: 'Does my plan break any rule?' }])).facts).toEqual([
+      'The rule engine could not run your degree audit this time: open the degree audit to see the check.',
+      'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
+      'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
     ]);
   });
 });
