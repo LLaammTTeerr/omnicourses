@@ -3,6 +3,7 @@ import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
 import { RulesService } from '../rules/rules.service.js';
+import type { PlanIssue } from '../rules/types.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 
@@ -60,7 +61,15 @@ export class PlanCheckSource extends PlanIssuesSource {
   async issuesFor(userId: string): Promise<EngineResult<unknown>> {
     const listed = await this.plans.list(userId);
     const reports = await Promise.all(listed.map(async ({ id }) => this.rules.issuesFor(await this.plans.get(userId, id), userId)));
-    const distinct = new Map(reports.flatMap((r) => r.issues).map((i) => [JSON.stringify([i.code, i.message, i.citation]), i]));
+    const distinct = new Map<string, PlanIssue & { plans: number[] }>();
+    reports.forEach((report, index) => {
+      for (const issue of report.issues) {
+        const key = JSON.stringify([issue.code, issue.message, issue.citation]);
+        const seen = distinct.get(key);
+        if (!seen) distinct.set(key, { ...issue, plans: [index + 1] });
+        else if (!seen.plans.includes(index + 1)) seen.plans.push(index + 1);
+      }
+    });
     return { engine: 'available', result: { issues: [...distinct.values()] } };
   }
 }
