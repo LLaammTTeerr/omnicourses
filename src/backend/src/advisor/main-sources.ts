@@ -66,8 +66,8 @@ export class PlanCheckSource extends PlanIssuesSource {
       for (const issue of report.issues) {
         const key = JSON.stringify([issue.code, issue.message, issue.citation]);
         const seen = distinct.get(key);
-        if (seen) seen.plans.push(index + 1);
-        else distinct.set(key, { ...issue, plans: [index + 1] });
+        if (!seen) distinct.set(key, { ...issue, plans: [index + 1] });
+        else if (!seen.plans.includes(index + 1)) seen.plans.push(index + 1);
       }
     });
     return { engine: 'available', result: { issues: [...distinct.values()] } };

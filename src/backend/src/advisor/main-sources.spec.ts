@@ -69,6 +69,12 @@ describe('PlanCheckSource', () => {
     });
   });
 
+  it('numbers a plan once when its own report has the same issue twice', async () => {
+    const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
+    const rules = { issuesFor: async () => ({ issues: [issue('Twice.'), issue('Twice.')] }) } as unknown as RulesService;
+    expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toEqual({ engine: 'available', result: { issues: [{ ...issue('Twice.'), plans: [1] }] } });
+  });
+
   it("labels plans by number, never by the student's name for them, and keeps the numbers across calls", async () => {
     const plans = {
       list: async () => [{ id: 'p1', name: "Lan's plan" }, { id: 'p2', name: "What-if: Lan's plan" }],
@@ -84,6 +90,26 @@ describe('PlanCheckSource', () => {
     expect(second).toBe(first);
     expect(renderFact(evidence.facts.get('plan:issue:1')!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
     expect(renderFact(evidence.facts.get('plan:issue:1')!, 'en')).toBe('Plan check (rule engine), plan 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
+  });
+});
+
+describe('plan labels in the answer', () => {
+  const ISSUE_IN_PLAN_2 = new FixedPlanIssuesSource({ engine: 'available', result: { issues: [{ ...issue('Only in the copy.'), plans: [2] }] } });
+  const askWith = async (explanation: string | null) => {
+    const llm = new FakeLlmService().replyChat({ tool: 'get_my_plan_issues', args: {} }, reply({ engineFacts: ['plan:issue:1'], explanation }));
+    const { advisor } = advisorFor({ llm, audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }), planIssues: ISSUE_IN_PLAN_2 });
+    return summary(await ask(advisor, 'en', [{ role: 'user', content: 'Does my plan break any rule?' }]));
+  };
+
+  it('shows the plan number in the fact the model picks', async () => {
+    expect((await askWith(null)).facts).toContain('Plan check (rule engine), plan 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
+  });
+
+  it('drops an explanation that names a plan by number, and keeps the fact that does', async () => {
+    const run = await askWith('The issue sits in plan 2.');
+    expect(run).toMatchObject({ outcome: 'partial', explanation: null });
+    expect(run.reasons).toContain('number');
+    expect(run.facts).toContain('Plan check (rule engine), plan 2: Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
   });
 });
 
