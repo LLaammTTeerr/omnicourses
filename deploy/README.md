@@ -22,13 +22,13 @@ GitHub Actions (deploy.yml)                         host
                                                               pg_dump  → /var/backups/omnicourse (14 kept)
                                                               db:migrate, db:seed
                                                               switch current → restart → /api/health (status=ok & database=up)
-                                                              unhealthy → switch back, fail the job
+                                                              unhealthy → switch back → restart → /api/health, fail the job
 ```
 
 - Each GitHub environment (`production`, `staging`) has its own SSH key. On the host, the key is pinned to its environment by `command="/usr/local/bin/omnicourse-deploy <env>",restrict`: it can't open a shell, and it only deploys commits already on that environment's branch.
 - The environments' secrets are `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_HOST`. The host address stays out of this public repository: it is also qhhoj.com's origin.
 - GitHub only lets `production` deploy from `main`, and `staging` from `staging`.
-- Health check requires HTTP 200 **and** `{"status":"ok","database":"up"}` from `/api/health`; if PostgreSQL is unreachable or degraded, the deploy automatically rolls back the `current` symlink and restarts the previous release.
+- Health check requires HTTP 200 **and** `{"status":"ok","database":"up"}` from `/api/health`; if PostgreSQL is unreachable or degraded, the deploy automatically rolls back the `current` symlink, restarts the previous release and probes it the same way. The job fails with exit 1 when the previous release is back and healthy, and with exit 4 and `ROLLBACK UNHEALTHY` in the log when it is not: the site is then down and needs a hand.
 - A rollback restores the previous code, not the database. Restore a backup by hand if a migration was the problem.
 
 ## The host
