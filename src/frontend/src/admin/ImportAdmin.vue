@@ -20,7 +20,7 @@ import {
   type ImportPreview,
   type ImportRowError,
 } from './api.js';
-import { headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
 import { readFailure, type Failure } from './errors.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
@@ -76,33 +76,34 @@ const targetKey = computed(() => (target.value ? `${target.value.type}:${target.
 const fileInput = ref<HTMLInputElement | null>(null);
 const draft = shallowRef<{ name: string; bytes: number; csv: string } | null>(null);
 const fileProblem = ref<string | null>(null);
-const reading = ref(false);
+const newestFile = newestOnly();
 
 const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KiB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
 
 async function choose(): Promise<void> {
+  const isNewestFile = newestFile.start();
   const file = fileInput.value?.files?.[0];
   dropPreview();
   draft.value = null;
   fileProblem.value = null;
   notice.value = false;
   if (!file) return;
-  reading.value = true;
-  try {
-    const read = await readCsvFile(file);
-    if (!read.ok) {
-      fileProblem.value = read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable;
-      return;
-    }
-    const over = overLimit(read.text);
-    if (over) {
-      fileProblem.value = over.limit === 'bytes' ? text.value.tooBig(size(over.bytes)) : text.value.tooMany(over.records);
-      return;
-    }
-    draft.value = { name: file.name, bytes: utf8Bytes(read.text), csv: read.text };
-  } finally {
-    reading.value = false;
+  const read = await readCsvFile(file);
+  if (!isNewestFile()) return;
+  if (!read.ok) {
+    fileProblem.value = read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable;
+    return;
   }
+  const over = overLimit(read.text);
+  if (over) {
+    fileProblem.value = over.limit === 'bytes' ? text.value.tooBig(size(over.bytes)) : text.value.tooMany(over.records);
+    return;
+  }
+  if (hasSampleRows(read.text)) {
+    fileProblem.value = text.value.sampleRows;
+    return;
+  }
+  draft.value = { name: file.name, bytes: utf8Bytes(read.text), csv: read.text };
 }
 
 const preview = shallowRef<{ target: Target; csv: string; result: ImportPreview } | null>(null);

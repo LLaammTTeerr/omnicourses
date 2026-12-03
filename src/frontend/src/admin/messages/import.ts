@@ -22,6 +22,7 @@ export interface ImportMessages {
   fileHint: string;
   fileChosen: (name: string, size: string) => string;
   notUtf8: string;
+  sampleRows: string;
   unreadable: string;
   tooBig: (size: string) => string;
   tooMany: (count: number) => string;
@@ -64,7 +65,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     noPrograms: 'Bạn chưa quản trị chương trình nào.',
     noCohort: 'Chương trình này chưa có khóa nào để nhập vào.',
     template: 'Tiêu đề của tệp',
-    templateHint: 'Dòng đầu của tệp phải đúng như sau. Mỗi dòng tiếp theo là một bản ghi.',
+    templateHint: 'Dòng đầu của tệp phải đúng như sau. Mỗi dòng tiếp theo là một bản ghi. Xóa các dòng ví dụ trước khi nhập.',
     copyHeader: 'Chép tiêu đề',
     headerCopied: 'Đã chép tiêu đề.',
     headerNotCopied: 'Chưa chép được. Tiêu đề đã được chọn: bấm Ctrl+C để chép.',
@@ -73,6 +74,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     fileHint: `Văn bản UTF-8, phân cách bằng dấu phẩy. Tối đa ${MAX_MIB} và ${maxRecords('vi')} bản ghi.`,
     fileChosen: (name, size) => `Đã đọc ${name} (${size}).`,
     notUtf8: 'Tệp này không phải văn bản UTF-8. Lưu lại tệp dưới dạng “CSV UTF-8” rồi chọn lại. Chưa gửi gì.',
+    sampleRows: 'Tệp vẫn còn các dòng ví dụ (ZZ101, ZZ102). Xóa chúng rồi chọn lại tệp.',
     unreadable: 'Chưa đọc được tệp này. Chọn lại tệp. Chưa gửi gì.',
     tooBig: (size) => `Tệp nặng ${size}, quá ${MAX_MIB}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
     tooMany: (count) => `Tệp có ${count} bản ghi, quá ${maxRecords('vi')}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
@@ -113,7 +115,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     noPrograms: 'You administer no program yet.',
     noCohort: 'This program has no cohort to import into yet.',
     template: 'Header of the file',
-    templateHint: 'The first line of the file must be exactly this. Each line after it is one record.',
+    templateHint: 'The first line of the file must be exactly this. Each line after it is one record. Delete the example rows before importing.',
     copyHeader: 'Copy the header',
     headerCopied: 'Copied the header.',
     headerNotCopied: 'Could not copy it. The header is selected: press Ctrl+C to copy it.',
@@ -122,6 +124,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     fileHint: `UTF-8 text, separated by commas. At most ${MAX_MIB} and ${maxRecords('en')} records.`,
     fileChosen: (name, size) => `Read ${name} (${size}).`,
     notUtf8: 'This file is not UTF-8 text. Save it again as “CSV UTF-8”, then choose it again. Nothing was sent.',
+    sampleRows: 'The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.',
     unreadable: 'Could not read this file. Choose it again. Nothing was sent.',
     tooBig: (size) => `The file is ${size}, over ${MAX_MIB}. Split it into smaller files. Nothing was sent.`,
     tooMany: (count) => `The file has ${count} records, over ${maxRecords('en')}. Split it into smaller files. Nothing was sent.`,

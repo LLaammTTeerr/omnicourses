@@ -2,4 +2,4 @@
 "@omnicourse/frontend": minor
 ---
 
-The CSV import sample file now shows example rows.
+CSV import templates now include example rows and prompt you to remove them before previewing an import.

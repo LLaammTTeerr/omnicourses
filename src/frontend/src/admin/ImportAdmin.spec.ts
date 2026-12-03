@@ -123,9 +123,9 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   });
 
   it.each([
-    { type: 'catalog_courses', endpoint: CATALOG, preview: catalogPreview() },
-    { type: 'group_links', endpoint: LINKS(CURRICULUM_2025_ID), preview: linkPreview() },
-  ] satisfies { type: ImportFileType; endpoint: string; preview: CatalogImportPreview | GroupLinkImportPreview }[])('opens the $type sample in the import preview without saving it', async ({ type, endpoint, preview }) => {
+    { type: 'catalog_courses', endpoint: CATALOG, preview: catalogPreview(), clean: CATALOG_CSV },
+    { type: 'group_links', endpoint: LINKS(CURRICULUM_2025_ID), preview: linkPreview(), clean: LINKS_CSV },
+  ] satisfies { type: ImportFileType; endpoint: string; preview: CatalogImportPreview | GroupLinkImportPreview; clean: string }[])('blocks leftover $type sample rows before allowing a clean file to preview', async ({ type, endpoint, preview, clean }) => {
     const { w, fetch } = await render(
       `/admin/import?type=${type}&program=${PROGRAM_ID}&cohort=${CURRICULUM_2025_ID}`,
       { [`POST ${endpoint}/preview`]: preview },
@@ -140,13 +140,58 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect.soft(sample.classes()).toContain('primary');
     expect.soft(sample.element.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
+    expect.soft(w.get('#import-header-hint').text()).toContain('Xóa các dòng ví dụ trước khi nhập.');
     await choose(w, csv, filename);
+    expect(get(w, 'import-file-problem').text()).toBe('Tệp vẫn còn các dòng ví dụ (ZZ101, ZZ102). Xóa chúng rồi chọn lại tệp.');
+    expect(disabled(w, 'import-preview')).toBe(true);
+    await previewFile(w);
+    expect(posts(fetch)).toEqual([]);
+
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.get('#import-header-hint').text()).toContain('Delete the example rows before importing.');
+    const [sampleHeader, , example] = csv.split('\r\n');
+    const [, cleanRow] = clean.split(/\r?\n/);
+    const quotedExample = example!.split(',').map((cell) => `"${cell} "`).join(',');
+    await choose(w, [sampleHeader, quotedExample, cleanRow].join('\n'), filename);
+    expect(get(w, 'import-file-problem').text()).toBe('The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.');
+    expect(disabled(w, 'import-preview')).toBe(true);
+    await previewFile(w);
+    expect(posts(fetch)).toEqual([]);
+
+    await choose(w, clean, filename);
     expect(has(w, 'import-file-problem')).toBe(false);
     expect(disabled(w, 'import-preview')).toBe(false);
     await previewFile(w);
 
-    expect(posts(fetch)).toEqual([[`${endpoint}/preview`, { csv }]]);
+    expect(posts(fetch)).toEqual([[`${endpoint}/preview`, { csv: clean }]]);
     expect(has(w, 'import-result')).toBe(true);
+  });
+
+  it('keeps the sample refusal when an earlier file finishes reading late', async () => {
+    const reads: FileReader[] = [];
+    vi.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementation(function (this: FileReader) {
+      reads.push(this);
+    });
+    const { w, fetch } = await render('/admin/import?type=catalog_courses');
+    const input = get(w, 'import-file');
+    const href = get(w, 'import-template').attributes('href')!;
+    const sampleCsv = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+    for (const csv of [CATALOG_CSV, sampleCsv]) {
+      Object.defineProperty(input.element, 'files', { value: [new File([csv], 'zz-thu.csv')], configurable: true });
+      await input.trigger('change');
+    }
+    const [earlier, latest] = reads;
+    for (const [reader, csv] of [[latest!, sampleCsv], [earlier!, CATALOG_CSV]] as const) {
+      Object.defineProperty(reader, 'result', { value: new TextEncoder().encode(csv).buffer });
+      reader.dispatchEvent(new Event('load'));
+      await flushPromises();
+    }
+
+    expect(has(w, 'import-file-problem')).toBe(true);
+    expect(disabled(w, 'import-preview')).toBe(true);
+    await previewFile(w);
+    expect(posts(fetch)).toEqual([]);
   });
 
   it("reads the file in the browser, sends it as JSON text to the preview, and shows each row's action, the changes and the curricula they reach", async () => {

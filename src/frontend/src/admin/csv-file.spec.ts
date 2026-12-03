@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IMPORT_MAX_BYTES, type ImportFileType } from './api.js';
-import { countDataRecords, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { countDataRecords, hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
 
 const MON_IN_WINDOWS_1258 = new Uint8Array([0x4d, 0xf4, 0x6e]);
 
@@ -23,6 +23,14 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
 
   it('measures the size in UTF-8 bytes, as the API does', () => {
     expect(utf8Bytes('Môn')).toBe(4);
+  });
+
+  it('compares complete CSV records even when a quoted field contains a sample line', () => {
+    const header = '"requirement_group_name","course_code"';
+    const example = 'Nhóm thử ZZ,ZZ102';
+    const otherGroup = `"Nhóm ""thử""\n${example}\nkhác",ZZ102`;
+    expect(hasSampleRows([header, otherGroup].join('\n'))).toBe(false);
+    expect(hasSampleRows([header, otherGroup, example].join('\n'))).toBe(true);
   });
 
   it('stops only a file over a limit of the API: 1 MiB of UTF-8, or 1,000 data records', () => {
