@@ -11,7 +11,8 @@ import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi } from '../testing/fetch.js';
-import { accessPrograms, adminPrograms, BASE_GROUP, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
+import { ADMIN_MESSAGES } from './messages.js';
+import { ACCESS_MANAGER, accessPrograms, adminPrograms, BASE_GROUP, CATALOG_MAINTAINER, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
 
 const LONG = 'Nhómyêucầuthửcótênrấtdàikhôngcóchỗngắtdòngnàocảđểthửbềrộngcủabảng';
 const LONG_NOTES = 'Sinh viên chọn tối thiểu 12 tín chỉ trong nhóm này, trong đó có ít nhất một học phần thực hành, theo ghi chú in dưới bảng của văn bản chính thức.';
@@ -134,6 +135,72 @@ describe('the administration screens at a phone width and on a desktop', () => {
     await open('/settings', { 'GET /admin/grants': NO_GRANTS, 'GET /auth/sessions': [], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false } });
     await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
     await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the administration section links', () => {
+  const MIN_TOUCH_HEIGHT = 44;
+  const PIXEL_TOLERANCE = 1;
+  const DESKTOP_WIDTH = 1280;
+  const allPaths = ['/admin/curriculum', '/admin/calendar', '/admin/catalog', '/admin/import', '/admin/access'];
+  const cases = [
+    { role: 'all sections', grants: EVERY_GRANT, paths: allPaths },
+    { role: 'catalog maintainer', grants: CATALOG_MAINTAINER, paths: ['/admin/catalog', '/admin/import'] },
+    { role: 'access manager', grants: ACCESS_MANAGER, paths: ['/admin/access'] },
+  ];
+  const sections = () => page.getByRole('navigation', { name: ADMIN_MESSAGES.vi.sections });
+
+  it.each(cases)('uses the full phone width with equal touch targets for $role', async ({ grants, paths }) => {
+    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+    await open(paths[0]!, { 'GET /admin/grants': grants, ...CALENDAR_ROUTES });
+    const nav = sections();
+    await expect.element(nav).toBeVisible();
+
+    const element = nav.element() as HTMLElement;
+    const frame = element.getBoundingClientRect();
+    const container = element.parentElement!.getBoundingClientRect();
+    const links = [...element.querySelectorAll('a')];
+    const boxes = links.map((link) => link.getBoundingClientRect());
+    const tabBar = document.querySelector('.tabbar')!.getBoundingClientRect();
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(paths);
+    expect(links[0]!.getAttribute('aria-current')).toBe('page');
+
+    expect.soft(Math.abs(frame.width - container.width)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect.soft(frame.bottom).toBeLessThanOrEqual(tabBar.top);
+    expect.soft(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    for (const box of boxes) {
+      expect.soft(box.height).toBeGreaterThanOrEqual(MIN_TOUCH_HEIGHT);
+      expect.soft(Math.abs(box.width - boxes[0]!.width)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+      expect.soft(box.left).toBeGreaterThanOrEqual(frame.left);
+      expect.soft(box.right).toBeLessThanOrEqual(frame.right);
+    }
+    if (links.length === 1) {
+      const { paddingLeft, paddingRight } = getComputedStyle(element);
+      const contentWidth = element.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
+      expect(Math.abs(boxes[0]!.width - contentWidth)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+      return;
+    }
+    const next = links[1]!;
+    next.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => next.getAttribute('aria-current')).toBe('page');
+    expect(links[0]!.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('keeps a compact row of section links on desktop', async () => {
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await open('/admin/curriculum', CALENDAR_ROUTES);
+    const nav = sections();
+    await expect.element(nav).toBeVisible();
+
+    const element = nav.element();
+    const frame = element.getBoundingClientRect();
+    const container = element.parentElement!.getBoundingClientRect();
+    expect(frame.width).toBeLessThan(container.width);
+    expect(frame.left).toBe(container.left);
+    const links = [...element.querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(allPaths);
+    expect(new Set(links.map((link) => link.getBoundingClientRect().top)).size).toBe(1);
   });
 });
 
