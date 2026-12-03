@@ -133,6 +133,9 @@ usePageTitle(() => m.value.title);
   :deep(.link-form .field) { flex: 1 1 100%; }
 }
 @media (max-width: 760px) {
+  .admin-tabs { --touch-target: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-self: stretch; }
+  .admin-tabs a { min-height: var(--touch-target); justify-content: center; text-align: center; }
+  .admin-tabs a:only-child { grid-column: 1 / -1; }
   :deep(.admin-cards thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   :deep(.admin-cards), :deep(.admin-cards tbody) { display: block; }
   :deep(.admin-cards tr) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
