@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { IMPORT_MAX_BYTES } from './api.js';
-import { countDataRecords, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { IMPORT_MAX_BYTES, type ImportFileType } from './api.js';
+import { countDataRecords, hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
 
 const MON_IN_WINDOWS_1258 = new Uint8Array([0x4d, 0xf4, 0x6e]);
 
@@ -25,6 +25,14 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     expect(utf8Bytes('Môn')).toBe(4);
   });
 
+  it('compares complete CSV records even when a quoted field contains a sample line', () => {
+    const header = '"requirement_group_name","course_code"';
+    const example = 'Nhóm thử ZZ,ZZ102';
+    const otherGroup = `"Nhóm ""thử""\n${example}\nkhác",ZZ102`;
+    expect(hasSampleRows([header, otherGroup].join('\n'))).toBe(false);
+    expect(hasSampleRows([header, otherGroup, example].join('\n'))).toBe(true);
+  });
+
   it('stops only a file over a limit of the API: 1 MiB of UTF-8, or 1,000 data records', () => {
     const header = 'requirement_group_name,course_code\n';
     expect(overLimit(header + 'Nhóm thử,ZZ101\n'.repeat(1000))).toBeNull();
@@ -35,11 +43,38 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     expect(overLimit(`${big}ô`)).toEqual({ limit: 'bytes', bytes: IMPORT_MAX_BYTES + 2 });
   });
 
-  it('builds a template that holds the exact header and nothing else', async () => {
-    expect(headerLine('group_links')).toBe('requirement_group_name,course_code');
-    const href = templateHref('catalog_courses');
+  it.each([
+    {
+      type: 'catalog_courses',
+      header: 'code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods',
+      rows: ['ZZ101,Học phần thử ZZ101,Test course ZZ101,4,30,,,', 'ZZ102,Học phần thử ZZ102,,3,,,,'],
+      filename: 'omnicourse-catalog-courses-template.csv',
+    },
+    {
+      type: 'group_links',
+      header: 'requirement_group_name,course_code',
+      rows: ['Nhóm thử ZZ,ZZ101', 'Nhóm thử ZZ,ZZ102'],
+      filename: 'omnicourse-group-links-template.csv',
+    },
+  ] satisfies { type: ImportFileType; header: string; rows: string[]; filename: string }[])('builds a UTF-8 sample for $type with the exact header and synthetic records', ({ type, header, rows, filename }) => {
+    expect(headerLine(type)).toBe(header);
+    expect(templateName(type)).toBe(filename);
+    const href = templateHref(type);
     expect(href.startsWith('data:text/csv;charset=utf-8,')).toBe(true);
-    expect(decodeURIComponent(href.slice(href.indexOf(',') + 1))).toBe('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods\r\n');
-    expect(templateName('group_links')).toBe('omnicourse-group-links-template.csv');
+    const csv = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+    expect(csv).toBe([header, ...rows, ''].join('\r\n'));
+    expect(countDataRecords(csv)).toBe(rows.length);
+    expect(overLimit(csv)).toBeNull();
+
+    const [head, ...records] = csv.trimEnd().split('\r\n').map((line) => line.split(','));
+    for (const record of records) {
+      expect(record).toHaveLength(head!.length);
+      const code = type === 'catalog_courses' ? record[0] : record[1];
+      expect(code).toMatch(/^ZZ/);
+      if (type === 'catalog_courses') {
+        expect(Number.isInteger(Number(record[3]))).toBe(true);
+        expect(Number(record[3])).toBeGreaterThanOrEqual(1);
+      }
+    }
   });
 });
