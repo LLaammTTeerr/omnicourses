@@ -7,6 +7,8 @@ import { SESSION_STORAGE_KEY } from '../auth/store.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { authResult } from '../auth/testing/fixtures.js';
+import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
+import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi } from '../testing/fetch.js';
 import { accessPrograms, adminPrograms, BASE_GROUP, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
@@ -19,6 +21,15 @@ const WIDE = curriculum([
 ]);
 const PROGRAMS = { programs: [adminPrograms().programs[1]] };
 const COHORT = `/admin/programs/${PROGRAM_ID}/cohorts/${CURRICULUM_ID}`;
+const CALENDAR_EVENTS = CALENDAR_EVENT_KINDS.map((kind, index) =>
+  event({ id: `zz-${kind}`, kind, startsOn: `2026-09-0${index + 1}`, title: `ZZ ${kind}` }),
+);
+const CALENDAR_ROUTES = {
+  'GET /academic-calendar': calendar(CALENDAR_EVENTS),
+  'GET /notifications/unread-count': { unread: 0 },
+};
+const PHONE_WIDTH = 360;
+const VIEWPORT_HEIGHT = 780;
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -437,5 +448,35 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => q('import-result')).toBeNull();
     expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/confirm'))).toEqual([]);
+  });
+});
+
+describe('keyboard focus above the phone tab bar', () => {
+  it.each([
+    ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
+    ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
+    ['/admin/import?type=group_links', '[data-test="import-cohort"]', 1],
+  ] as const)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
+    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'vi');
+    await open(path, CALENDAR_ROUTES);
+    await expect.poll(() => document.querySelectorAll(selector).length).toBe(count);
+    await document.fonts.ready;
+
+    const main = document.querySelector('main')!;
+    const last = [...main.querySelectorAll(selector)].at(-1)!;
+    const tabbar = document.querySelector('.tabbar')!;
+    const visited = new Set<Element>();
+    main.focus();
+    do {
+      await userEvent.tab();
+      const focused = document.activeElement!;
+      expect(main.contains(focused) && !visited.has(focused), 'Tab reaches the target in the main content').toBe(true);
+      visited.add(focused);
+      const box = focused.getBoundingClientRect();
+      const label = focused.getAttribute('aria-label') ?? focused.getAttribute('data-test') ?? focused.textContent?.trim();
+      expect.soft(box.bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
+      expect.soft(focused.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)), label).toBe(true);
+    } while (document.activeElement !== last);
   });
 });
