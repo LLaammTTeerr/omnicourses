@@ -253,6 +253,21 @@ describe('Curriculum administration API (e2e)', () => {
     expect([d.prerequisites, d.offeringTerms]).toEqual([null, null]);
   });
 
+  it('leaves nothing of an admin write that fails after its first statement', async () => {
+    const failInsert = 'zz_e2e_fail_offering_insert';
+    const terms = async () =>
+      ((await db.query('SELECT term_number FROM course_offering_terms WHERE curriculum_id = $1 AND course_code = $2 ORDER BY term_number', [apcs2024, D])) as { term_number: number }[]).map((r) => r.term_number);
+    await as(admin.token).put(offerings(D), { terms: [1, 2] }).expect(200);
+    await db.query(`ALTER TABLE course_offering_terms ADD CONSTRAINT ${failInsert} CHECK (course_code <> '${D}') NOT VALID`);
+    try {
+      await as(admin.token).put(offerings(D), { terms: [3] }).expect(500);
+    } finally {
+      await db.query(`ALTER TABLE course_offering_terms DROP CONSTRAINT ${failInsert}`);
+    }
+    expect(await terms()).toEqual([1, 2]);
+    await as(admin.token).delete(offerings(D)).expect(200);
+  });
+
   it('keeps an untouched curriculum at not recorded, and another cohort of the same program as the seed left it', async () => {
     for (const [program, year, prerequisites] of [[clcCode, 2025, null], ['APCS', 2025, []]] as const) {
       const { body } = await as(stranger.token).get(`/api/programs/${program}/curricula/${year}`).expect(200);
