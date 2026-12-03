@@ -4,10 +4,12 @@
 // (SLOW_MS, PAUSE_MS) so a person can watch. Synthetic b2- accounts only (test cases §1).
 // Writes nothing: no import is confirmed (only `…/imports/preview` is sent) and no calendar event is saved (every save is a
 // refused request, and the script checks the event list before and after). Tokens and passwords are never printed.
+// The exception is ONLY=calendar-real (#326, never in the default run): it saves 7 synthetic "ZZ #326" events on APCS,
+// one of each kind, runs the same checks on the real list, edit and delete dialogs, then edits one and deletes all 7.
 // Run: node docs/test/evidence/b2/a-adm-screens.mjs   (SHOTS_DIR=<folder> for the screenshots that are not kept)
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { BASE, EVIDENCE, PW_VERSION, check, chromium, failureCount, fmt, log, mark, newPage, pageToken, sent, settle, signIn, sleep } from './b-lib.mjs';
+import { BASE, EVIDENCE, PW_VERSION, api, check, chromium, failureCount, fmt, log, mark, newPage, pageToken, sent, settle, signIn, sleep } from './b-lib.mjs';
 
 const SLOW_MS = Number(process.env.SLOW_MS ?? 200);
 const PAUSE_MS = Number(process.env.PAUSE_MS ?? 1500);
@@ -403,6 +405,81 @@ async function calendarMock(page, lang) {
   await page.unroute(/\/api\/academic-calendar\?program=APCS$/);
 }
 
+const REAL_EVENTS = [
+  { academicYear: 2026, term: 2, kind: 'term_start', startsOn: '2027-02-15', title: 'ZZ #326 Bắt đầu học kỳ 2 năm học 2026–2027 cho sinh viên mọi khóa đang theo học chương trình', titleEn: 'ZZ #326 Term 2 of 2026–2027 starts for every cohort that is still enrolled' },
+  { academicYear: 2026, term: 2, kind: 'term_end', startsOn: '2027-06-20', title: 'ZZ #326 Kết thúc học kỳ 2' },
+  { academicYear: 2026, term: 2, kind: 'registration', startsOn: '2027-01-11', endsOn: '2027-01-22', title: 'ZZ #326 Đăng ký học phần học kỳ 2', titleEn: 'ZZ #326 Term 2 course registration', sourceUrl: 'https://example.com/thong-bao/dang-ky-hoc-phan/hoc-ky-2-nam-hoc-2026-2027/chi-tiet-cac-buoc-thuc-hien-va-luu-y-quan-trong', notes: 'ZZ ghi chú thử nghiệm, rất dài, để kiểm tra việc xuống dòng của màn hình: sinh viên đọc thông báo của trường trước khi đăng ký và không sao chép liên kết dài.' },
+  { academicYear: 2026, term: 2, kind: 'add_drop', startsOn: '2027-02-22', endsOn: '2027-03-05', title: 'ZZ #326 Điều chỉnh đăng ký học phần học kỳ 2', titleEn: 'ZZ #326 Term 2 add/drop' },
+  { academicYear: 2026, term: 2, kind: 'exam_period', startsOn: '2027-06-01', endsOn: '2027-06-19', title: 'ZZ #326 Thi cuối kỳ học kỳ 2' },
+  { academicYear: 2026, term: null, kind: 'holiday', startsOn: '2027-04-30', endsOn: '2027-05-01', title: 'ZZ #326 Nghỉ lễ 30/4 và 1/5' },
+  { academicYear: 2026, term: 3, kind: 'other', startsOn: '2027-07-05', title: 'ZZ#326Averyveryveryverylongtitlewithoutanyspacetocheckwrappingofthecolumn0123456789' },
+];
+const realIds = [];
+
+async function createRealEvents(page) {
+  const token = await pageToken(page);
+  for (const body of REAL_EVENTS) {
+    const res = await api('POST', `/admin/programs/${APCS}/calendar-events`, token, body);
+    check('calendar-real', `a synthetic ${body.kind} event is saved (201)`, res.status === 201, res.status);
+    if (res.json?.id) realIds.push(res.json.id);
+  }
+  log(`  synthetic event ids: ${realIds.join(', ')}`);
+}
+
+async function calendarReal(page, lang) {
+  const first = lang === 'vi';
+  if (!realIds.length) await createRealEvents(page);
+  const w = mark(page);
+  await open(page, '/admin/calendar');
+  await page.waitForSelector('[data-test=event-row]', { timeout: 20000 });
+  const kinds = await page.locator('[data-test=event-row]').evaluateAll((rows) => rows.map((r) => r.dataset.kind));
+  check('calendar-real', 'the list shows the 7 synthetic events, one of each kind', realIds.length === 7 && new Set(kinds).size === 7, `${kinds.length} rows: ${kinds.join(', ')}`);
+  await look(page, 'calendar-real-list', { tab: first, keep: true });
+  for (const [action, root] of [['edit', '[data-test=calendar-event-dialog]'], ['delete', '[data-test=confirm-dialog]']]) {
+    for (const id of [realIds[0], realIds[2]]) {
+      await page.click(`[data-event-id="${id}"] [data-test=event-${action}]`);
+      await page.waitForSelector(root);
+      await sleep(400);
+      await look(page, `calendar-real-${action}-${REAL_EVENTS[realIds.indexOf(id)].kind}`, { tab: first && id === realIds[2], keep: true, root, full: false });
+      await page.click(`${root} [data-test=${action === 'edit' ? 'dialog-cancel' : 'confirm-no'}]`);
+      await settle(page, 500);
+    }
+  }
+  const writes = writesOf(page, w);
+  check('calendar-real', 'opening and cancelling the dialogs sent no write', writes.length === 0, fmt(writes) || 'none');
+}
+
+async function calendarRealEditAndDelete(page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setLang(page, 'vi');
+  await open(page, '/admin/calendar');
+  const w = mark(page);
+  const editId = realIds[2];
+  await page.click(`[data-event-id="${editId}"] [data-test=event-edit]`);
+  await page.waitForSelector('[data-test=calendar-event-dialog] form');
+  await page.fill('[data-test=calendar-event-dialog] textarea', 'ZZ #326 ghi chú đã sửa');
+  await page.click('[data-test=dialog-save]');
+  await settle(page, 800);
+  const edited = writesOf(page, w).at(-1);
+  check('calendar-real', 'saving an edit of a real event is accepted (200)', edited?.status === 200, edited ? `${edited.method} ${edited.path} ${edited.status}` : 'no request');
+  check('calendar-real', 'the list shows the edited notes', (await page.locator(`[data-event-id="${editId}"] [data-test=event-notes]`).innerText()).includes('ghi chú đã sửa'));
+  for (const id of realIds) {
+    await page.click(`[data-event-id="${id}"] [data-test=event-delete]`);
+    await page.waitForSelector('[data-test=confirm-dialog]');
+    await page.click('[data-test=confirm-dialog] [data-test=confirm-yes]');
+    await page.waitForSelector(`[data-event-id="${id}"]`, { state: 'detached', timeout: 10000 }).catch(() => {});
+    await settle(page, 400);
+  }
+  const deletes = writesOf(page, w).filter((r) => r.method === 'DELETE');
+  check('calendar-real', 'each of the 7 synthetic events is deleted through the dialog (204)', deletes.length === 7 && deletes.every((r) => r.status === 204), fmt(deletes));
+  const left = await page.evaluate(async (ids) => {
+    const token = sessionStorage.getItem('omnicourse.session');
+    const res = await fetch('/api/academic-calendar?program=APCS', { headers: { Authorization: `Bearer ${token}` } });
+    return (await res.json()).events.filter((e) => ids.includes(e.id)).length;
+  }, realIds);
+  check('calendar-real', 'no synthetic event is left on staging', left === 0, `${left} left`);
+}
+
 async function noPermission(page, lang) {
   const first = lang === 'vi';
   for (const [route, id] of [['/admin/import', 'import'], ['/admin/calendar', 'calendar']]) {
@@ -413,7 +490,7 @@ async function noPermission(page, lang) {
 
 /* ---------- run ---------- */
 
-async function pass(browser, email, scenario) {
+async function pass(browser, email, scenario, after) {
   const page = await newPage(browser, { width: 1280, height: 800, lang: 'vi' });
   await signIn(page, email);
   log(`signed in as ${email}; session token read: ${(await pageToken(page)) ? 'yes (not printed)' : 'no'}`);
@@ -425,6 +502,7 @@ async function pass(browser, email, scenario) {
       await scenario(page, lang);
     }
   }
+  if (after) await after(page);
   check(email, 'no console error on any page', page.consoleErrors.length === 0, page.consoleErrors.slice(0, 3).join(' | ') || 'none');
   await page.context().close();
 }
@@ -440,8 +518,9 @@ const runs = [
   ['calendar', 'b2-a1@example.com', calendar],
   ['calendar-mock', 'b2-a1@example.com', calendarMock],
   ['a4', 'b2-a4@example.com', noPermission],
+  ['calendar-real', 'b2-a1@example.com', calendarReal, calendarRealEditAndDelete],
 ];
-for (const [name, email, scenario] of runs) if (!only || only.includes(name)) await pass(browser, email, scenario);
+for (const [name, email, scenario, after] of runs) if (only ? only.includes(name) : name !== 'calendar-real') await pass(browser, email, scenario, after);
 await browser.close();
 log(failureCount() ? `DONE with ${failureCount()} failed check(s)` : 'DONE, every check passed');
 process.exit(failureCount() ? 1 : 0);

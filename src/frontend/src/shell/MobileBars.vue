@@ -108,12 +108,12 @@ function backdrop(event: MouseEvent): void {
   }
   .tabbar {
     display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); position: fixed; left: 10px; right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+    bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px;
   }
   .tabbar a, .tabbar button {
-    display: grid; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
-    text-decoration: none; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink-3);
+    display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
+    text-decoration: none; text-align: center; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink-3);
   }
   .tabbar a.router-link-active, .tabbar button.router-link-active { background: var(--c); color: var(--on); }
 }

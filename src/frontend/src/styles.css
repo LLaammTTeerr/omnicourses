@@ -256,6 +256,11 @@ dialog.modal .acts { display: flex; justify-content: flex-end; gap: 10px; flex-w
 }
 .toast.show { opacity: 1; transform: translateX(-50%); }
 @media (max-width: 960px) {
+  html:has(.frame-app) {
+    --tabbar-offset: calc(10px + env(safe-area-inset-bottom, 0px));
+    --tabbar-reserve: calc(var(--tabbar-offset) + 88px);
+    scroll-padding-bottom: var(--tabbar-reserve);
+  }
   .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
 }
 

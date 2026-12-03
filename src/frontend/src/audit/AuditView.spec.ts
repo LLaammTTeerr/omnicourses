@@ -219,6 +219,27 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(w.get('[data-test="term-2024-1"]').find('[data-test="term-exempt-note"]').exists()).toBe(false);
   });
 
+  it('shows the passed note in both languages only when the term total is below its passing attempts', async () => {
+    const first = degreeAudit().terms[0]!;
+    const lower = { ...first, passedCredits: first.passedCredits - 1 };
+    const equal = { ...first, term: { year: 2024, number: 2 as const } };
+    const { w } = await render(degreeAudit({ terms: [lower, equal] }));
+    const lowerTerm = w.get('[data-test="term-2024-1"]');
+    expect(lowerTerm.get('[data-test="term-passed"]').text()).toBe('8');
+    expect(lowerTerm.get('[data-test="term-passed-note"]').text()).toBe(AUDIT_MESSAGES.vi.passedHint);
+    expect(w.get('[data-test="term-2024-2"]').find('[data-test="term-passed-note"]').exists()).toBe(false);
+    useLocale().set('en');
+    await flushPromises();
+    expect(lowerTerm.get('[data-test="term-passed-note"]').text()).toBe(AUDIT_MESSAGES.en.passedHint);
+  });
+
+  it('shows no passed note when a failed attempt is the only extra credit', async () => {
+    const first = degreeAudit().terms[0]!;
+    const failed = { ...first.attempts[2]!, code: 'ZZ202', name: 'Test course ZZ202', grade: 4, passed: false };
+    const { w } = await render(degreeAudit({ terms: [{ ...first, attempts: [...first.attempts, failed] }] }));
+    expect(w.get('[data-test="term-2024-1"]').find('[data-test="term-passed-note"]').exists()).toBe(false);
+  });
+
   it('lists the courses that count toward nothing, and the warnings', async () => {
     const { w } = await render();
     expect(w.get('[data-test="unmatched"]').text()).toContain('ZZ999 Môn ngoài chương trình thử · 3 TC · 9');

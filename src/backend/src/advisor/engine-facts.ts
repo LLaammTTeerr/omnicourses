@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CITATIONS, PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import type { AdvisorLanguage } from './advisor-prompt.js';
 import { ENGINE_GAPS, type EngineGap } from './advisor-sources.js';
 
@@ -27,9 +28,22 @@ const AuditSchema = z.object({
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
 });
 
-const PlanIssuesSchema = z.object({
-  issues: z.array(z.object({ message: z.string(), citation: z.string().nullable().optional(), plans: z.array(z.number().int().positive()).default([]) })),
+const PlanIssueSchema = z.object({
+  code: z.enum(PLAN_ISSUE_CODES),
+  message: z.string(),
+  citation: z.string().nullable().optional(),
+  term: term.nullable().default(null),
+  courseCode: z.string().nullable().default(null),
+  missingCourseCodes: z.array(z.string()).default([]),
+  offeredTermNumbers: z.array(z.number().int()).default([]),
+  credits: z.number().nullable().default(null),
+  limit: z.number().nullable().default(null),
+  requirementName: z.string().nullable().default(null),
+  plans: z.array(z.number().int().positive()).default([]),
 });
+type PlanIssueFact = z.infer<typeof PlanIssueSchema>;
+
+const PlanIssuesSchema = z.object({ issues: z.array(PlanIssueSchema) });
 
 const EngineAnswer = z.discriminatedUnion('engine', [z.object({ engine: z.literal('available'), result: z.unknown() }), z.object({ engine: z.literal('unavailable'), reason: z.enum(ENGINE_GAPS) })]);
 
@@ -43,7 +57,7 @@ export type EngineFact =
   | { kind: 'graduation'; graduation: NonNullable<z.infer<typeof AuditSchema>['graduation']> }
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
-  | { kind: 'plan_issue'; message: string; citation: string | null; plans: number[] }
+  | { kind: 'plan_issue'; issue: PlanIssueFact }
   | { kind: 'plan_issues_cut'; count: number };
 
 export interface IdentifiedFact {
@@ -90,7 +104,7 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
   const { issues } = report.data;
-  const shown: IdentifiedFact[] = issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', message: issue.message, citation: issue.citation ?? null, plans: issue.plans } }));
+  const shown: IdentifiedFact[] = issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', issue } }));
   const cut = issues.length - shown.length;
   return cut > 0 ? [...shown, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: cut } }] : shown;
 }
@@ -131,6 +145,28 @@ const CHECK_FAILED_TEXT: Record<EngineCheck, Record<AdvisorLanguage, string>> = 
 };
 const planLabel = (plans: number[], language: AdvisorLanguage) =>
   !plans.length ? '' : language === 'vi' ? `, kế hoạch ${plans.join(', ')}` : `, ${plans.length === 1 ? 'plan' : 'plans'} ${plans.join(', ')}`;
+const atTerm = (i: PlanIssueFact) => (i.term ? termLabel(i.term, 'vi') : 'học kỳ đó');
+const PETITION_VI = `Được phép nếu có đơn được duyệt (${CITATIONS.capPetition}).`;
+const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
+  prerequisite_not_met: (i) => `${i.courseCode} cần học xong ${i.missingCourseCodes.join(', ')} trước ${atTerm(i)}.`,
+  prerequisites_not_recorded: (i) => `${i.courseCode}: chưa ghi nhận môn tiên quyết, nên chưa kiểm tra.`,
+  not_offered: (i) => `${i.courseCode} không mở ở học kỳ ${i.term?.number ?? '?'}; chỉ mở ở học kỳ ${i.offeredTermNumbers.join(', ')}.`,
+  offering_terms_not_recorded: (i) => `${i.courseCode}: chưa ghi nhận học kỳ mở môn, nên chưa kiểm tra.`,
+  load_below_minimum: (i) => `${atTerm(i)} có ${i.credits} tín chỉ, dưới mức tối thiểu ${i.limit} tín chỉ. ${PETITION_VI}`,
+  load_above_maximum: (i) => `${atTerm(i)} có ${i.credits} tín chỉ, vượt mức tối đa ${i.limit} tín chỉ. ${PETITION_VI}`,
+  caps_not_checked: (i) => `Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ của ${atTerm(i)}.`,
+  load_not_checked: (i) => `Có môn chưa rõ số tín chỉ, nên ${atTerm(i)} có ít nhất ${i.credits ?? 0} tín chỉ; chưa kiểm tra giới hạn tín chỉ.`,
+  placed_twice: (i) => `${i.courseCode} được xếp ở nhiều học kỳ, kể cả ${atTerm(i)}; mỗi môn chỉ xếp một lần.`,
+  already_passed: (i) => `${i.courseCode} đã đạt trước ${atTerm(i)}: học lại là cải thiện điểm, và điểm lần học sau cùng là điểm chính thức kể cả khi thấp hơn.`,
+  already_in_progress: (i) => `${i.courseCode} đang học trước ${atTerm(i)} và kế hoạch coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.`,
+  not_in_curriculum: (i) => `${i.courseCode} không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.`,
+  credits_not_recorded: (i) => `${i.courseCode} không có trong danh mục học phần, nên chưa rõ số tín chỉ và không tính vào số tín chỉ của ${atTerm(i)}.`,
+  requirement_not_covered: (i) =>
+    `Khi hoàn tất kế hoạch, ${i.requirementName ?? 'tổng số tín chỉ của khóa'} vẫn còn thiếu` +
+    (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
+    (i.missingCourseCodes.length ? `; chưa xếp ${i.missingCourseCodes.join(', ')}.` : '.'),
+  past_term_no_attempt: (i) => `${i.courseCode} xếp ở ${atTerm(i)}, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
+};
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 
 export function plainText(text: string): string {
@@ -200,8 +236,11 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
         : vi
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): điểm trung bình tích lũy ${fact.gpa.accumulatedAverage.toFixed(2).replace('.', ',')} trên ${fact.gpa.gradedCredits} tín chỉ có điểm.`
           : `Degree audit (rule engine): accumulated average ${fact.gpa.accumulatedAverage.toFixed(2)} over ${fact.gpa.gradedCredits} graded credits.`;
-    case 'plan_issue':
-      return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}${planLabel(fact.plans, language)}: ${fact.message}${fact.citation ? ` (${fact.citation})` : ''}`;
+    case 'plan_issue': {
+      const i = fact.issue;
+      const text = vi ? PLAN_ISSUE_VI[i.code](i) : i.message;
+      return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}${planLabel(i.plans, language)}: ${text}${i.citation ? ` (${i.citation})` : ''}`;
+    }
     case 'plan_issues_cut':
       return vi
         ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} vấn đề khác: mở trang Lộ trình để xem tất cả.`

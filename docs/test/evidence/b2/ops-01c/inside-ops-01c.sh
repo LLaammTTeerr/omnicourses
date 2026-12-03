@@ -3,6 +3,7 @@
 # /src = the worktree (read-only, backend already built), /harness = this folder (read-only).
 set -uo pipefail
 say() { echo; echo "### $*"; }
+check() { if [[ "$2" == "$3" ]]; then echo "PASS: $1 ($2)"; else echo "FAIL: $1: got '$2', expected '$3'"; fi; }
 
 say "2.0 install the script under test unmodified, plus stubs"
 install -m 755 /src/deploy/server/omnicourse-deploy /usr/local/bin/omnicourse-deploy
@@ -56,8 +57,9 @@ before=$(readlink -f /opt/omnicourse/stag/current); echo "before: current -> $be
 start=$(date +%s)
 bash -x /usr/local/bin/omnicourse-deploy stag "$NEW" 2>/work/trace.txt; rc=$?
 echo "exit=$rc after $(( $(date +%s) - start ))s"
+check "exit code after a healthy rollback" "$rc" 1
 after=$(readlink -f /opt/omnicourse/stag/current); echo "after:  current -> $after"
-[[ "$after" == "$before" ]] && echo "current is back on PREV"
+check "current is back on PREV" "$after" "$before"
 ls -l /opt/omnicourse/stag/ | grep -E 'current'
 
 say "2.5 trace lines of step 4 (switch, restart, rollback)"
@@ -70,10 +72,17 @@ cat /var/log/omnicourse-root-stub.log
 say "2.6b what the NEW release answered during the probe loop (curl stderr in the trace)"
 grep -oE "curl: \([0-9]+\).*" /work/trace.txt | sort | uniq -c
 
-say "2.7 previous release answers after rollback (script exits right after restart, so wait for boot)"
-for i in $(seq 60); do curl -s -o /dev/null --max-time 2 http://127.0.0.1:3102/api/health && break; sleep 0.5; done
-echo "first answer after ~$(( i / 2 ))s"
-curl -i -sS --max-time 10 http://127.0.0.1:3102/api/health; echo
+say "2.7 previous release answers as soon as the script exits (the script probed it after the rollback)"
+check "previous release health right after exit" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3102/api/health)" 200
+grep -c "rolled back to $PREV" /work/trace.txt | sed 's/^/rolled-back log lines: /'
 echo "current -> $(readlink -f /opt/omnicourse/stag/current)"
+
+say "2.8 previous release unhealthy too: patch PREV's health query, deploy NEW again (expect exit 4)"
+sed -i "s/'SELECT 1'/'SELECT 1 FROM no_such_table'/" "/opt/omnicourse/stag/releases/$PREV/src/backend/dist/health/health.controller.js"
+/usr/local/bin/omnicourse-deploy stag "$NEW" >/work/second.txt 2>&1; rc=$?
+cat /work/second.txt
+check "exit code when the rollback is unhealthy" "$rc" 4
+check "loud rollback line" "$(grep -c "ROLLBACK UNHEALTHY: $PREV also fails /api/health" /work/second.txt)" 1
+check "no rolled-back-to line" "$(grep -c 'rolled back to' /work/second.txt)" 0
 kill "$(cat /run/omnicourse-stag.pid)" 2>/dev/null || true
 exit 0

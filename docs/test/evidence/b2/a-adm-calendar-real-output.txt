@@ -1,0 +1,208 @@
+2026-12-01T06:32:45.114Z Chrome 158.0.8127.88 (headed, slowMo 200 ms, playwright-core 1.64.1) against https://stag-omnicourses.lamter.cc
+2026-12-01T06:32:45.115Z Staging build: 8915b4e
+  UI sign-in b2-a1@example.com → 200
+2026-12-01T06:32:48.112Z signed in as b2-a1@example.com; session token read: yes (not printed)
+2026-12-01T06:32:48.112Z === b2-a1@example.com · 1280 px · vi ===
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"c4341575-4044-4f2d-a440-3da7d4940957","academicYear":2026,"term":2,"kind":"term_start","startsOn":"2027-02-15","endsOn":"2027-02-15","title":"ZZ #326 Bắt đầu học kỳ 2 năm học 2026–2027 cho sinh viên mọi khóa đang theo học chương trình","titleEn":"ZZ #326 Term 2 of 2026–2027 starts for every cohort that is still enrolled","sourceUrl":null,"notes":null,"updatedAt":"2026-12-01T06:32:49.989Z"}
+ok   calendar-real: a synthetic term_start event is saved (201) | observed: 201
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"2bd61100-61bc-4dea-82c9-542c670804f0","academicYear":2026,"term":2,"kind":"term_end","startsOn":"2027-06-20","endsOn":"2027-06-20","title":"ZZ #326 Kết thúc học kỳ 2","titleEn":null,"sourceUrl":null,"notes":null,"updatedAt":"2026-12-01T06:32:50.623Z"}
+ok   calendar-real: a synthetic term_end event is saved (201) | observed: 201
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201
+ok   calendar-real: a synthetic registration event is saved (201) | observed: 201
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"d5a9162f-7ed2-482c-b7aa-edd17b5dc085","academicYear":2026,"term":2,"kind":"add_drop","startsOn":"2027-02-22","endsOn":"2027-03-05","title":"ZZ #326 Điều chỉnh đăng ký học phần học kỳ 2","titleEn":"ZZ #326 Term 2 add/drop","sourceUrl":null,"notes":null,"updatedAt":"2026-12-01T06:32:50.943Z"}
+ok   calendar-real: a synthetic add_drop event is saved (201) | observed: 201
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"45a1dcec-47ca-476f-86af-ffa5934c7aa2","academicYear":2026,"term":2,"kind":"exam_period","startsOn":"2027-06-01","endsOn":"2027-06-19","title":"ZZ #326 Thi cuối kỳ học kỳ 2","titleEn":null,"sourceUrl":null,"notes":null,"updatedAt":"2026-12-01T06:32:51.100Z"}
+ok   calendar-real: a synthetic exam_period event is saved (201) | observed: 201
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"ef4c27de-4ef7-4fa2-964e-f4f29f2fe1c2","academicYear":2026,"term":null,"kind":"holiday","startsOn":"2027-04-30","endsOn":"2027-05-01","title":"ZZ #326 Nghỉ lễ 30/4 và 1/5","titleEn":null,"sourceUrl":null,"notes":null,"updatedAt":"2026-12-01T06:32:51.250Z"}
+ok   calendar-real: a synthetic holiday event is saved (201) | observed: 201
+  API POST /admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"780b799c-4919-49da-a39e-241a431efc2b","academicYear":2026,"term":3,"kind":"other","startsOn":"2027-07-05","endsOn":"2027-07-05","title":"ZZ#326Averyveryveryverylongtitlewithoutanyspacetocheckwrappingofthecolumn0123456789","titleEn":null,"sourceUrl":null,"notes":null,"updatedAt":"2026-12-01T06:32:51.399Z"}
+ok   calendar-real: a synthetic other event is saved (201) | observed: 201
+2026-12-01T06:32:51.463Z   synthetic event ids: c4341575-4044-4f2d-a440-3da7d4940957, 2bd61100-61bc-4dea-82c9-542c670804f0, 56da5726-2d42-4f38-b212-5a1e692423ae, d5a9162f-7ed2-482c-b7aa-edd17b5dc085, 45a1dcec-47ca-476f-86af-ffa5934c7aa2, ef4c27de-4ef7-4fa2-964e-f4f29f2fe1c2, 780b799c-4919-49da-a39e-241a431efc2b
+ok   calendar-real: the list shows the 7 synthetic events, one of each kind | observed: 7 rows: registration, term_start, add_drop, holiday, exam_period, term_end, other
+ok   calendar-real-list 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-list 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-list 1280px vi: no text clipped by its box | observed: none
+ok   calendar-real-list 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-real-list 1280px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:32:54.127Z   screenshot a-adm-scr-calendar-real-list-1280-vi.png
+ok   calendar-real-list 1280px vi: Tab reaches every control of main#main (20 controls) | observed: 20 of 20 reached
+FAIL calendar-real-list 1280px vi: Tab order follows the page (document order, never back up the page) | observed: order broken: moved up at: button [data-test=event-edit] Sửa mốc lịch ZZ #326 Đăng ký học phầ
+ok   calendar-real-list 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-real-list 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-real-list 1280px vi: every focused control shows a focus ring | observed: ok
+2026-12-01T06:33:09.154Z   calendar-real-list 1280px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  button [data-test=admin-program] Chương trình  →  button #add-event [data-test=add-event] Thêm mốc lịch  →  a [data-test=event-source] Thông báo của trường (mở ở tab mới)  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Đăng ký học phầ  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Đăng ký học phầ  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Bắt đầu học kỳ   →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Bắt đầu học kỳ   →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Điều chỉnh đăng  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Điều chỉnh đăng  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Nghỉ lễ 30/4 và  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Nghỉ lễ 30/4 và  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Thi cuối kỳ học  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Thi cuối kỳ học  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Kết thúc học kỳ  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Kết thúc học kỳ  →  button [data-test=event-edit] Sửa mốc lịch ZZ#326Averyveryveryvery  →  button [data-test=event-delete] Xóa mốc lịch ZZ#326Averyveryveryvery
+ok   calendar-real-edit-term_start 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-edit-term_start 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-term_start 1280px vi: no text clipped by its box | observed: none
+ok   calendar-real-edit-term_start 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-real-edit-term_start 1280px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:33:10.155Z   screenshot a-adm-scr-calendar-real-edit-term_start-1280-vi.png
+ok   calendar-real-edit-registration 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-edit-registration 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-registration 1280px vi: no text clipped by its box | observed: none
+ok   calendar-real-edit-registration 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-real-edit-registration 1280px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:33:13.404Z   screenshot a-adm-scr-calendar-real-edit-registration-1280-vi.png
+ok   calendar-real-edit-registration 1280px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-real-edit-registration 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-real-edit-registration 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-real-edit-registration 1280px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-real-edit-registration 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-real-edit-registration 1280px vi: every focused control shows a focus ring | observed: ok
+2026-12-01T06:33:21.499Z   calendar-real-edit-registration 1280px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title] ZZ #326 Đăng ký học phần học kỳ 2  →  input #calendar-titleEn [data-test=event-titleEn] ZZ #326 Term 2 course registration  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear] 2026  →  input #calendar-startsOn [data-test=event-startsOn] 2027-01-11 (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] 2027-01-22 (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl] https://example.com/thong-bao/dang-k  →  textarea #calendar-notes [data-test=event-notes-input] ZZ ghi chú thử nghiệm, rất dài, để k  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar-real-delete-term_start 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-delete-term_start 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-term_start 1280px vi: no text clipped by its box | observed: none
+ok   calendar-real-delete-term_start 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-real-delete-term_start 1280px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:33:23.211Z   screenshot a-adm-scr-calendar-real-delete-term_start-1280-vi.png
+ok   calendar-real-delete-registration 1280px vi: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-delete-registration 1280px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-registration 1280px vi: no text clipped by its box | observed: none
+ok   calendar-real-delete-registration 1280px vi: no two controls or texts overlap | observed: none
+ok   calendar-real-delete-registration 1280px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:33:26.425Z   screenshot a-adm-scr-calendar-real-delete-registration-1280-vi.png
+ok   calendar-real-delete-registration 1280px vi: Tab reaches every control of [data-test=confirm-dialog] (2 controls) | observed: 2 of 2 reached
+ok   calendar-real-delete-registration 1280px vi: Tab order follows the page (document order, never back up the page) | observed: 2 stops
+ok   calendar-real-delete-registration 1280px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-real-delete-registration 1280px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-real-delete-registration 1280px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-real-delete-registration 1280px vi: every focused control shows a focus ring | observed: ok
+2026-12-01T06:33:29.031Z   calendar-real-delete-registration 1280px vi tab order ([data-test=confirm-dialog]): button [data-test=confirm-no] Hủy  →  button [data-test=confirm-yes] Xóa
+ok   calendar-real: opening and cancelling the dialogs sent no write | observed: none
+2026-12-01T06:33:29.761Z === b2-a1@example.com · 1280 px · en ===
+ok   calendar-real: the list shows the 7 synthetic events, one of each kind | observed: 7 rows: registration, term_start, add_drop, holiday, exam_period, term_end, other
+ok   calendar-real-list 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-list 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-list 1280px en: no text clipped by its box | observed: none
+ok   calendar-real-list 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-real-list 1280px en: <html lang> is the page language | observed: en
+2026-12-01T06:33:34.053Z   screenshot a-adm-scr-calendar-real-list-1280-en.png
+ok   calendar-real-edit-term_start 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-edit-term_start 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-term_start 1280px en: no text clipped by its box | observed: none
+ok   calendar-real-edit-term_start 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-real-edit-term_start 1280px en: <html lang> is the page language | observed: en
+2026-12-01T06:33:36.602Z   screenshot a-adm-scr-calendar-real-edit-term_start-1280-en.png
+ok   calendar-real-edit-registration 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-edit-registration 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-registration 1280px en: no text clipped by its box | observed: none
+ok   calendar-real-edit-registration 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-real-edit-registration 1280px en: <html lang> is the page language | observed: en
+2026-12-01T06:33:39.833Z   screenshot a-adm-scr-calendar-real-edit-registration-1280-en.png
+ok   calendar-real-delete-term_start 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-delete-term_start 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-term_start 1280px en: no text clipped by its box | observed: none
+ok   calendar-real-delete-term_start 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-real-delete-term_start 1280px en: <html lang> is the page language | observed: en
+2026-12-01T06:33:43.040Z   screenshot a-adm-scr-calendar-real-delete-term_start-1280-en.png
+ok   calendar-real-delete-registration 1280px en: no sideways scroll (page 1270 px, window 1270 px) | observed: scrollWidth 1270, clientWidth 1270
+ok   calendar-real-delete-registration 1280px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-registration 1280px en: no text clipped by its box | observed: none
+ok   calendar-real-delete-registration 1280px en: no two controls or texts overlap | observed: none
+ok   calendar-real-delete-registration 1280px en: <html lang> is the page language | observed: en
+2026-12-01T06:33:46.240Z   screenshot a-adm-scr-calendar-real-delete-registration-1280-en.png
+ok   calendar-real: opening and cancelling the dialogs sent no write | observed: none
+2026-12-01T06:33:48.475Z === b2-a1@example.com · 360 px · vi ===
+ok   calendar-real: the list shows the 7 synthetic events, one of each kind | observed: 7 rows: registration, term_start, add_drop, holiday, exam_period, term_end, other
+ok   calendar-real-list 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-list 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-list 360px vi: no text clipped by its box | observed: none
+FAIL calendar-real-list 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK2 · 2026–2027  (25×16 px) | span Bắt đầu học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (6×16 px) | span Điều chỉnh đăng ký  ×  td [data-test=event-term] HK2 · 2026–2027  (31×16 px) | span Kết thúc học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (10×16 px)
+2026-12-01T06:33:53.470Z   note calendar-real-list 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-list 360px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:33:53.552Z   screenshot a-adm-scr-calendar-real-list-360-vi.png
+2026-12-01T06:34:02.762Z   screenshot a-adm-scr-calendar-real-list-360px-vi-focus-covered.png (focus on button [data-test=event-edit] Sửa mốc lịch ZZ #326 Thi cuối kỳ học, covered by span (position static))
+ok   calendar-real-list 360px vi: Tab reaches every control of main#main (20 controls) | observed: 20 of 20 reached
+ok   calendar-real-list 360px vi: Tab order follows the page (document order, never back up the page) | observed: 20 stops
+ok   calendar-real-list 360px vi: no control that is not tabbable by markup gets focus | observed: none
+FAIL calendar-real-list 360px vi: every focused control is on screen and not covered | observed: button [data-test=event-edit] Sửa mốc lịch ZZ #326 Thi cuối kỳ học (covered by span (position static)) | button [data-test=event-delete] Xóa mốc lịch ZZ #326 Thi cuối kỳ học (covered by span (position static))
+ok   calendar-real-list 360px vi: every focused control shows a focus ring | observed: ok
+2026-12-01T06:34:06.778Z   calendar-real-list 360px vi tab order (main#main): a [data-test=admin-tab-curriculum] Nhóm yêu cầu  →  a [data-test=admin-tab-calendar] Lịch năm học  →  a [data-test=admin-tab-import] Nhập CSV  →  button [data-test=admin-program] Chương trình  →  button #add-event [data-test=add-event] Thêm mốc lịch  →  a [data-test=event-source] Thông báo của trường (mở ở tab mới)  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Đăng ký học phầ  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Đăng ký học phầ  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Bắt đầu học kỳ   →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Bắt đầu học kỳ   →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Điều chỉnh đăng  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Điều chỉnh đăng  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Nghỉ lễ 30/4 và  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Nghỉ lễ 30/4 và  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Thi cuối kỳ học  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Thi cuối kỳ học  →  button [data-test=event-edit] Sửa mốc lịch ZZ #326 Kết thúc học kỳ  →  button [data-test=event-delete] Xóa mốc lịch ZZ #326 Kết thúc học kỳ  →  button [data-test=event-edit] Sửa mốc lịch ZZ#326Averyveryveryvery  →  button [data-test=event-delete] Xóa mốc lịch ZZ#326Averyveryveryvery
+ok   calendar-real-edit-term_start 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-edit-term_start 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-term_start 360px vi: no text clipped by its box | observed: none
+FAIL calendar-real-edit-term_start 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK2 · 2026–2027  (25×16 px) | span Bắt đầu học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (6×16 px) | span Điều chỉnh đăng ký  ×  td [data-test=event-term] HK2 · 2026–2027  (31×16 px) | span Kết thúc học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (10×16 px)
+2026-12-01T06:34:07.733Z   note calendar-real-edit-term_start 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-edit-term_start 360px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:34:07.762Z   screenshot a-adm-scr-calendar-real-edit-term_start-360-vi.png
+ok   calendar-real-edit-registration 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-edit-registration 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-registration 360px vi: no text clipped by its box | observed: none
+FAIL calendar-real-edit-registration 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK2 · 2026–2027  (25×16 px) | span Bắt đầu học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (6×16 px) | span Điều chỉnh đăng ký  ×  td [data-test=event-term] HK2 · 2026–2027  (31×16 px) | span Kết thúc học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (10×16 px)
+2026-12-01T06:34:10.971Z   note calendar-real-edit-registration 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-edit-registration 360px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:34:10.996Z   screenshot a-adm-scr-calendar-real-edit-registration-360-vi.png
+ok   calendar-real-edit-registration 360px vi: Tab reaches every control of [data-test=calendar-event-dialog] (11 controls) | observed: 11 of 11 reached
+ok   calendar-real-edit-registration 360px vi: Tab order follows the page (document order, never back up the page) | observed: 11 stops
+ok   calendar-real-edit-registration 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-real-edit-registration 360px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-real-edit-registration 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-real-edit-registration 360px vi: every focused control shows a focus ring | observed: ok
+2026-12-01T06:34:19.109Z   calendar-real-edit-registration 360px vi tab order ([data-test=calendar-event-dialog]): input #calendar-title [data-test=event-title] ZZ #326 Đăng ký học phần học kỳ 2  →  input #calendar-titleEn [data-test=event-titleEn] ZZ #326 Term 2 course registration  →  select #calendar-kind [data-test=event-kind-input] Chọn loại mốc lịch Bắt đầu học kỳ Kế  →  select #calendar-term [data-test=event-term-input] Cả năm học Học kỳ 1 Học kỳ 2 Học kỳ   →  input #calendar-academicYear [data-test=event-academicYear] 2026  →  input #calendar-startsOn [data-test=event-startsOn] 2027-01-11 (4 presses)  →  input #calendar-endsOn [data-test=event-endsOn] 2027-01-22 (4 presses)  →  input #calendar-sourceUrl [data-test=event-sourceUrl] https://example.com/thong-bao/dang-k  →  textarea #calendar-notes [data-test=event-notes-input] ZZ ghi chú thử nghiệm, rất dài, để k  →  button [data-test=dialog-cancel] Hủy  →  button [data-test=dialog-save] Lưu
+ok   calendar-real-delete-term_start 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-delete-term_start 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-term_start 360px vi: no text clipped by its box | observed: none
+FAIL calendar-real-delete-term_start 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK2 · 2026–2027  (25×16 px) | span Bắt đầu học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (6×16 px) | span Điều chỉnh đăng ký  ×  td [data-test=event-term] HK2 · 2026–2027  (31×16 px) | span Kết thúc học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (10×16 px)
+2026-12-01T06:34:20.787Z   note calendar-real-delete-term_start 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-delete-term_start 360px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:34:20.811Z   screenshot a-adm-scr-calendar-real-delete-term_start-360-vi.png
+ok   calendar-real-delete-registration 360px vi: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-delete-registration 360px vi: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-registration 360px vi: no text clipped by its box | observed: none
+FAIL calendar-real-delete-registration 360px vi: no two controls or texts overlap | observed: span Đăng ký học phần  ×  td [data-test=event-term] HK2 · 2026–2027  (25×16 px) | span Bắt đầu học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (6×16 px) | span Điều chỉnh đăng ký  ×  td [data-test=event-term] HK2 · 2026–2027  (31×16 px) | span Kết thúc học kỳ  ×  td [data-test=event-term] HK2 · 2026–2027  (10×16 px)
+2026-12-01T06:34:24.034Z   note calendar-real-delete-registration 360px vi: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-delete-registration 360px vi: <html lang> is the page language | observed: vi
+2026-12-01T06:34:24.065Z   screenshot a-adm-scr-calendar-real-delete-registration-360-vi.png
+ok   calendar-real-delete-registration 360px vi: Tab reaches every control of [data-test=confirm-dialog] (2 controls) | observed: 2 of 2 reached
+ok   calendar-real-delete-registration 360px vi: Tab order follows the page (document order, never back up the page) | observed: 2 stops
+ok   calendar-real-delete-registration 360px vi: no control that is not tabbable by markup gets focus | observed: none
+ok   calendar-real-delete-registration 360px vi: focus stays inside the dialog | observed: 0 stops outside
+ok   calendar-real-delete-registration 360px vi: every focused control is on screen and not covered | observed: ok
+ok   calendar-real-delete-registration 360px vi: every focused control shows a focus ring | observed: ok
+2026-12-01T06:34:26.674Z   calendar-real-delete-registration 360px vi tab order ([data-test=confirm-dialog]): button [data-test=confirm-no] Hủy  →  button [data-test=confirm-yes] Xóa
+ok   calendar-real: opening and cancelling the dialogs sent no write | observed: none
+2026-12-01T06:34:27.408Z === b2-a1@example.com · 360 px · en ===
+ok   calendar-real: the list shows the 7 synthetic events, one of each kind | observed: 7 rows: registration, term_start, add_drop, holiday, exam_period, term_end, other
+ok   calendar-real-list 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-list 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-list 360px en: no text clipped by its box | observed: none
+FAIL calendar-real-list 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 2 · 2026–2027  (35×16 px)
+2026-12-01T06:34:31.411Z   note calendar-real-list 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-list 360px en: <html lang> is the page language | observed: en
+2026-12-01T06:34:31.487Z   screenshot a-adm-scr-calendar-real-list-360-en.png
+ok   calendar-real-edit-term_start 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-edit-term_start 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-term_start 360px en: no text clipped by its box | observed: none
+FAIL calendar-real-edit-term_start 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 2 · 2026–2027  (35×16 px)
+2026-12-01T06:34:33.975Z   note calendar-real-edit-term_start 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-edit-term_start 360px en: <html lang> is the page language | observed: en
+2026-12-01T06:34:34.015Z   screenshot a-adm-scr-calendar-real-edit-term_start-360-en.png
+ok   calendar-real-edit-registration 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-edit-registration 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-edit-registration 360px en: no text clipped by its box | observed: none
+FAIL calendar-real-edit-registration 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 2 · 2026–2027  (35×16 px)
+2026-12-01T06:34:37.198Z   note calendar-real-edit-registration 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-edit-registration 360px en: <html lang> is the page language | observed: en
+2026-12-01T06:34:37.226Z   screenshot a-adm-scr-calendar-real-edit-registration-360-en.png
+ok   calendar-real-delete-term_start 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-delete-term_start 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-term_start 360px en: no text clipped by its box | observed: none
+FAIL calendar-real-delete-term_start 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 2 · 2026–2027  (35×16 px)
+2026-12-01T06:34:40.406Z   note calendar-real-delete-term_start 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-delete-term_start 360px en: <html lang> is the page language | observed: en
+2026-12-01T06:34:40.431Z   screenshot a-adm-scr-calendar-real-delete-term_start-360-en.png
+ok   calendar-real-delete-registration 360px en: no sideways scroll (page 350 px, window 350 px) | observed: scrollWidth 350, clientWidth 350
+ok   calendar-real-delete-registration 360px en: nothing drawn past the left or right edge | observed: none
+ok   calendar-real-delete-registration 360px en: no text clipped by its box | observed: none
+FAIL calendar-real-delete-registration 360px en: no two controls or texts overlap | observed: span Course registration  ×  td [data-test=event-term] Term 2 · 2026–2027  (35×16 px)
+2026-12-01T06:34:43.622Z   note calendar-real-delete-registration 360px en: shortened with an ellipsis by design: span APCS · Cử nhân ngành Khoa học máy tính -
+ok   calendar-real-delete-registration 360px en: <html lang> is the page language | observed: en
+2026-12-01T06:34:43.649Z   screenshot a-adm-scr-calendar-real-delete-registration-360-en.png
+ok   calendar-real: opening and cancelling the dialogs sent no write | observed: none
+ok   calendar-real: saving an edit of a real event is accepted (200) | observed: PATCH /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/56da5726-2d42-4f38-b212-5a1e692423ae 200
+ok   calendar-real: the list shows the edited notes
+ok   calendar-real: each of the 7 synthetic events is deleted through the dialog (204) | observed: DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/c4341575-4044-4f2d-a440-3da7d4940957 204; DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/2bd61100-61bc-4dea-82c9-542c670804f0 204; DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/56da5726-2d42-4f38-b212-5a1e692423ae 204; DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/d5a9162f-7ed2-482c-b7aa-edd17b5dc085 204; DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/45a1dcec-47ca-476f-86af-ffa5934c7aa2 204; DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/ef4c27de-4ef7-4fa2-964e-f4f29f2fe1c2 204; DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/780b799c-4919-49da-a39e-241a431efc2b 204
+ok   calendar-real: no synthetic event is left on staging | observed: 0 left
+ok   b2-a1@example.com: no console error on any page | observed: none
+2026-12-01T06:34:58.914Z DONE with 12 failed check(s)

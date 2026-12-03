@@ -1,5 +1,17 @@
 # @omnicourse/frontend
 
+## 0.10.4
+
+### Patch Changes
+
+- [#344](https://github.com/LLaammTTeerr/omnicourses/pull/344) [`aa7e371`](https://github.com/LLaammTTeerr/omnicourses/commit/aa7e371f38576ddab5cb778ceb345583a5878eeb) Thanks [@rakun68](https://github.com/rakun68)! - Keep calendar event labels from overlapping the term on narrow screens.
+
+- [#345](https://github.com/LLaammTTeerr/omnicourses/pull/345) [`3d7efd2`](https://github.com/LLaammTTeerr/omnicourses/commit/3d7efd2224fb546973de04f02016426f0493a1be) Thanks [@rakun68](https://github.com/rakun68)! - Keep keyboard focus visible above the tab bar on phones.
+
+## 0.10.3
+
+No changes in this release.
+
 ## 0.10.2
 
 No changes in this release.

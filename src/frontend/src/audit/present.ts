@@ -39,6 +39,11 @@ export function combinedNamesOf(audit: DegreeAudit, groupId: string): string[] {
 
 export const hasCreditsLeftOutOfLoad = (term: TermSummary): boolean => term.loadCredits < term.credits;
 
+export function hasPassedCreditsLeftOut(term: TermSummary): boolean {
+  const passingAttemptCredits = term.attempts.reduce((credits, attempt) => (attempt.passed ? credits + attempt.credits : credits), 0);
+  return passingAttemptCredits > term.passedCredits;
+}
+
 export const groupName = (audit: DegreeAudit, id: string | null): string | null => audit.groups.find((group) => group.id === id)?.name ?? null;
 
 export function conditionLabel(audit: DegreeAudit, condition: GraduationCondition, m: Messages): string {

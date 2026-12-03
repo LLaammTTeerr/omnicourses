@@ -56,8 +56,8 @@ watch(
 
 <template>
   <a class="skip" :href="skipTo">{{ m.skip }}</a>
-  <PublicHeader v-if="layout === 'public'" />
   <div :class="['frame', `frame-${layout}`, { 'side-mini': layout === 'app' && sidebar.mini }]">
+    <PublicHeader v-if="layout === 'public'" />
     <AppSidebar v-if="layout === 'app'" />
     <div class="column">
       <MobileBars v-if="layout === 'app'" part="top" />
@@ -68,8 +68,8 @@ watch(
         </RouterView>
       </main>
     </div>
+    <PublicFooter v-if="layout === 'public'" />
   </div>
-  <PublicFooter v-if="layout === 'public'" />
   <MobileBars v-if="layout === 'app'" part="tabs" />
   <ToastHost />
   <TooltipHost />
@@ -77,6 +77,10 @@ watch(
 
 <style>
 #main:focus { outline: none; }
+@media screen {
+  .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
+  .frame-public .column { flex: 1; }
+}
 .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
 .frame-app {
   display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
@@ -87,6 +91,6 @@ watch(
 @media (max-width: 960px) {
   .frame-app { display: block; }
   .frame-app .side { display: none; }
-  .frame-app #main { padding-top: 20px; padding-bottom: 110px; }
+  .frame-app #main { padding-top: 20px; padding-bottom: max(110px, var(--tabbar-reserve)); }
 }
 </style>

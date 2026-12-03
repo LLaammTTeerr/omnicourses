@@ -87,8 +87,15 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rc=0
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
-            "omnicourse@$HOST" "$SHA"
+            "omnicourse@$HOST" "$SHA" || rc=$?
+          case "$rc" in
+            0) ;;
+            1) echo "::error::The new release failed its health check; the previous release is back and healthy." ;;
+            4) echo "::error::Rollback also unhealthy: the new release failed its health check and so does the previous one. The site is down." ;;
+          esac
+          exit "$rc"
 
   tag:
     needs: [target, deploy]
