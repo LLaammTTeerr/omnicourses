@@ -56,6 +56,8 @@ describe('App shell', () => {
 
     const student = await render('/guides', true);
     expect(student.w.find('.pub-head').exists()).toBe(false);
+    expect(student.w.find('.pub-foot').exists()).toBe(false);
+    expect(student.w.find('.tabbar').exists()).toBe(true);
     expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Hướng dẫn', 'Cài đặt']);
     expect(student.w.get('.side .nav a[href="/guides"]').classes()).toContain('router-link-active');
     expect(student.w.get('.side .me').text()).toContain('Sinh viên thử');
@@ -112,6 +114,7 @@ describe('App shell', () => {
     const { w } = await render('/sign-in', false);
     expect(w.find('.pub-head').exists()).toBe(false);
     expect(w.find('.side').exists()).toBe(false);
+    expect(w.find('.pub-foot').exists()).toBe(false);
     expect(w.get('#main h1').text()).toBe('Chào mừng trở lại.');
   });
 

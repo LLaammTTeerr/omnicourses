@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GraduationCondition } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionAnchor, conditionFor, conditionLabel, withoutOwnCondition } from './present.js';
+import { conditionAnchor, conditionFor, conditionLabel, hasPassedCreditsLeftOut, withoutOwnCondition } from './present.js';
 import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from './testing/fixtures.js';
 
 const OPAQUE_ID = 'zz-opaque-id';
@@ -44,5 +44,22 @@ describe('graduation conditions read by kind and subject, never by id (#266)', (
     expect(conditionFor(audit, 'combined_minimum', GROUP_MATH)).toBeNull();
     expect(withoutOwnCondition(audit, audit.groups.find((g) => g.id === GROUP_C)!)).toBe(true);
     expect(withoutOwnCondition(audit, audit.groups.find((g) => g.id === GROUP_A)!)).toBe(false);
+  });
+});
+
+describe('hasPassedCreditsLeftOut', () => {
+  const term = degreeAudit().terms[0]!;
+  const graded = term.attempts[2]!;
+  const failed = { ...graded, code: 'ZZ202', name: 'Test course ZZ202', grade: 4, passed: false };
+  const inProgress = { ...graded, code: 'ZZ203', name: 'Test course ZZ203', result: 'in_progress' as const, grade: null, passed: false, inProgress: true };
+
+  it.each([
+    { label: 'a lower total', summary: { ...term, passedCredits: term.passedCredits - 1 }, expected: true },
+    { label: 'an equal total', summary: term, expected: false },
+    { label: 'a failed attempt', summary: { ...term, attempts: [...term.attempts, failed] }, expected: false },
+    { label: 'an in-progress attempt', summary: { ...term, attempts: [...term.attempts, inProgress] }, expected: false },
+    { label: 'no attempts', summary: { ...term, passedCredits: 0, attempts: [] }, expected: false },
+  ])('checks $label', ({ summary, expected }) => {
+    expect(hasPassedCreditsLeftOut(summary)).toBe(expected);
   });
 });

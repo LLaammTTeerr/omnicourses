@@ -79,11 +79,14 @@ describe('SharedPlanView print media in a real browser', () => {
 
     const mainEl = host.querySelector<HTMLElement>('#main')!;
     const pageEl = host.querySelector<HTMLElement>('.shared-plan-page')!;
+    const frame = host.querySelector<HTMLElement>('.frame-public')!;
     const pubHead = host.querySelector<HTMLElement>('header.pub-head')!;
     const pubFoot = host.querySelector<HTMLElement>('footer.pub-foot')!;
     const printBtn = host.querySelector<HTMLElement>('[data-test="print-pdf"]')!;
 
     expect(getComputedStyle(host).display).not.toBe('none');
+    expect(getComputedStyle(frame).minHeight).toBe('0px');
+    expect(frame.getBoundingClientRect().height).toBe(mainEl.getBoundingClientRect().height);
     expect(getComputedStyle(mainEl).display).not.toBe('none');
     expect(mainEl.getBoundingClientRect().height).toBeGreaterThan(100);
     expect(pageEl.getBoundingClientRect().height).toBeGreaterThan(100);
