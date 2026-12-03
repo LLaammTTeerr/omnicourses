@@ -314,11 +314,11 @@ function pickCohort(curriculumId: string): void {
         </template>
 
         <div v-if="type" class="field">
+          <a class="btn primary import-template" :href="templateHref(type)" :download="templateName(type)" data-test="import-template">{{ text.downloadTemplate }}</a>
           <label for="import-header">{{ text.template }}</label>
           <div class="import-header">
             <input id="import-header" ref="headerBox" class="input mono" readonly :value="header" aria-describedby="import-header-hint" data-test="import-header" />
             <button class="btn sm" type="button" data-test="import-copy-header" @click="copyHeader"><Icon name="copy" size="sm" />{{ text.copyHeader }}</button>
-            <a class="btn sm" :href="templateHref(type)" :download="templateName(type)" data-test="import-template">{{ text.downloadTemplate }}</a>
           </div>
           <p id="import-header-hint" class="hint">{{ text.templateHint }}</p>
         </div>
@@ -467,6 +467,7 @@ function pickCohort(curriculumId: string): void {
 .import-type-hint { display: block; max-width: 70ch; }
 .import-target { display: flex; flex-wrap: wrap; gap: 14px; }
 .import-target .field { min-width: 180px; }
+.import-template { justify-self: start; }
 .import-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .import-header .input { flex: 1 1 320px; min-width: 0; }
 .link-form.import-file .field { flex: 1 1 320px; }

@@ -8,7 +8,7 @@ import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useAdminAccess } from './access.js';
-import type { CatalogImportPreview, GroupLinkImportPreview } from './api.js';
+import type { CatalogImportPreview, GroupLinkImportPreview, ImportFileType } from './api.js';
 import type { UserGrants } from './grants.js';
 import { AFFECTED_2024, AFFECTED_2025, adminPrograms, CATALOG_MAINTAINER, CURRICULUM_2025_ID, CURRICULUM_ID, EVERY_GRANT, GROUP_BASE_ID, grants, OTHER_PROGRAM_ID, PROGRAM_ADMIN, PROGRAM_ID, programGrant } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -101,14 +101,11 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     vi.restoreAllMocks();
   });
 
-  it('offers only the file types the user may import, each with its exact header to copy or download', async () => {
+  it('offers only the file types the user may import, each with its exact header to copy', async () => {
     own = CATALOG_MAINTAINER;
     const { w } = await render();
     expect(w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual(['catalog_courses']);
     expect((get(w, 'import-header').element as HTMLInputElement).value).toBe('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods');
-    const template = get(w, 'import-template');
-    expect(template.attributes('download')).toBe('omnicourse-catalog-courses-template.csv');
-    expect(decodeURIComponent(template.attributes('href')!.split(',')[1]!)).toBe('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods\r\n');
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await press(w, 'import-copy-header');
@@ -120,6 +117,33 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     const links = await render();
     expect(links.w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual(['group_links']);
     expect((get(links.w, 'import-header').element as HTMLInputElement).value).toBe('requirement_group_name,course_code');
+    await press(links.w, 'import-copy-header');
+    expect(writeText).toHaveBeenLastCalledWith('requirement_group_name,course_code');
+  });
+
+  it.each([
+    { type: 'catalog_courses', endpoint: CATALOG, preview: catalogPreview() },
+    { type: 'group_links', endpoint: LINKS(CURRICULUM_2025_ID), preview: linkPreview() },
+  ] satisfies { type: ImportFileType; endpoint: string; preview: CatalogImportPreview | GroupLinkImportPreview }[])('opens the $type sample in the import preview without saving it', async ({ type, endpoint, preview }) => {
+    const { w, fetch } = await render(
+      `/admin/import?type=${type}&program=${PROGRAM_ID}&cohort=${CURRICULUM_2025_ID}`,
+      { [`POST ${endpoint}/preview`]: preview },
+    );
+    const sample = get(w, 'import-template');
+    const href = sample.attributes('href')!;
+    const csv = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+    const header = get(w, 'import-header').element as HTMLInputElement;
+    expect(csv.split('\r\n')[0]).toBe(header.value);
+    expect.soft(sample.classes()).toContain('primary');
+    expect.soft(sample.element.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await choose(w, csv, sample.attributes('download'));
+    expect(has(w, 'import-file-problem')).toBe(false);
+    expect(disabled(w, 'import-preview')).toBe(false);
+    await previewFile(w);
+
+    expect(posts(fetch)).toEqual([[`${endpoint}/preview`, { csv }]]);
+    expect(has(w, 'import-result')).toBe(true);
   });
 
   it("reads the file in the browser, sends it as JSON text to the preview, and shows each row's action, the changes and the curricula they reach", async () => {

@@ -58,6 +58,24 @@ export function overLimit(text: string): OverLimit | null {
 
 export const headerLine = (type: ImportFileType): string => IMPORT_HEADERS[type].join(',');
 
-export const templateHref = (type: ImportFileType): string => `data:text/csv;charset=utf-8,${encodeURIComponent(`${headerLine(type)}\r\n`)}`;
+const IMPORT_SAMPLE_ROWS: Record<ImportFileType, readonly (readonly string[])[]> = {
+  catalog_courses: [
+    ['ZZ101', 'Học phần thử ZZ101', 'Test course ZZ101', '4', '30', '', '', ''],
+    ['ZZ102', 'Học phần thử ZZ102', '', '3', '', '', '', ''],
+  ],
+  group_links: [
+    ['Nhóm thử ZZ', 'ZZ101'],
+    ['Nhóm thử ZZ', 'ZZ102'],
+  ],
+};
+
+function csvLine(cells: readonly string[]): string {
+  return cells.map((cell) => /[",\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell).join(',');
+}
+
+export function templateHref(type: ImportFileType): string {
+  const csv = [headerLine(type), ...IMPORT_SAMPLE_ROWS[type].map(csvLine), ''].join('\r\n');
+  return `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+}
 
 export const templateName = (type: ImportFileType): string => `omnicourse-${type.replace('_', '-')}-template.csv`;
