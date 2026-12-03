@@ -7,6 +7,8 @@ import { SESSION_STORAGE_KEY } from '../auth/store.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { authResult } from '../auth/testing/fixtures.js';
+import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
+import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi } from '../testing/fetch.js';
 import { accessPrograms, adminPrograms, BASE_GROUP, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
@@ -19,6 +21,15 @@ const WIDE = curriculum([
 ]);
 const PROGRAMS = { programs: [adminPrograms().programs[1]] };
 const COHORT = `/admin/programs/${PROGRAM_ID}/cohorts/${CURRICULUM_ID}`;
+const CALENDAR_EVENTS = CALENDAR_EVENT_KINDS.map((kind, index) =>
+  event({ id: `zz-${kind}`, kind, startsOn: `2026-09-0${index + 1}`, title: `ZZ ${kind}` }),
+);
+const CALENDAR_ROUTES = {
+  'GET /academic-calendar': calendar(CALENDAR_EVENTS),
+  'GET /notifications/unread-count': { unread: 0 },
+};
+const PHONE_WIDTH = 360;
+const VIEWPORT_HEIGHT = 780;
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -123,6 +134,35 @@ describe('the administration screens at a phone width and on a desktop', () => {
     await open('/settings', { 'GET /admin/grants': NO_GRANTS, 'GET /auth/sessions': [], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false } });
     await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
     await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the calendar event kind chips', () => {
+  const DESKTOP_WIDTH = 1280;
+  const SUBPIXEL_TOLERANCE = 0.5;
+
+  it.each([
+    [PHONE_WIDTH, 'vi'],
+    [PHONE_WIDTH, 'en'],
+    [DESKTOP_WIDTH, 'vi'],
+    [DESKTOP_WIDTH, 'en'],
+  ] as const)('stay inside their cells at %i px in %s', async (width, lang) => {
+    await page.viewport(width, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    await open('/admin/calendar', CALENDAR_ROUTES);
+    expect(document.documentElement.lang).toBe(lang);
+    const rows = () => document.querySelectorAll('[data-test="event-row"]');
+    await expect.poll(() => rows().length).toBe(CALENDAR_EVENTS.length);
+    await document.fonts.ready;
+    for (const row of rows()) {
+      const kind = row.querySelector<HTMLElement>('[data-test="event-kind"]')!;
+      const cell = kind.getBoundingClientRect();
+      const chip = kind.querySelector('.chip')!.getBoundingClientRect();
+      const term = row.querySelector('[data-test="event-term"]')!.getBoundingClientRect();
+      expect.soft(chip.left, kind.dataset.kind).toBeGreaterThanOrEqual(cell.left - SUBPIXEL_TOLERANCE);
+      expect.soft(chip.right, kind.dataset.kind).toBeLessThanOrEqual(cell.right + SUBPIXEL_TOLERANCE);
+      expect.soft(chip.right <= term.left || chip.left >= term.right || chip.bottom <= term.top || chip.top >= term.bottom, kind.dataset.kind).toBe(true);
+    }
   });
 });
 
