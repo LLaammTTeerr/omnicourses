@@ -285,6 +285,7 @@ watch(
 .admin-events .source { display: inline-block; margin-top: 4px; }
 .admin-events .dates { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 760px) {
+  .admin-events [data-test="event-kind"] .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .admin-events .dates { white-space: normal; }
 }
 </style>
