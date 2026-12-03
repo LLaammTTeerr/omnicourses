@@ -9,6 +9,7 @@ import { setup } from '../testing/signed-in.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useAdminAccess } from './access.js';
 import type { CatalogImportPreview, GroupLinkImportPreview, ImportFileType } from './api.js';
+import { templateName } from './csv-file.js';
 import type { UserGrants } from './grants.js';
 import { AFFECTED_2024, AFFECTED_2025, adminPrograms, CATALOG_MAINTAINER, CURRICULUM_2025_ID, CURRICULUM_ID, EVERY_GRANT, GROUP_BASE_ID, grants, OTHER_PROGRAM_ID, PROGRAM_ADMIN, PROGRAM_ID, programGrant } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -130,6 +131,8 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       { [`POST ${endpoint}/preview`]: preview },
     );
     const sample = get(w, 'import-template');
+    const filename = templateName(type);
+    expect(sample.attributes('download')).toBe(filename);
     const href = sample.attributes('href')!;
     const csv = decodeURIComponent(href.slice(href.indexOf(',') + 1));
     const header = get(w, 'import-header').element as HTMLInputElement;
@@ -137,7 +140,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect.soft(sample.classes()).toContain('primary');
     expect.soft(sample.element.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    await choose(w, csv, sample.attributes('download'));
+    await choose(w, csv, filename);
     expect(has(w, 'import-file-problem')).toBe(false);
     expect(disabled(w, 'import-preview')).toBe(false);
     await previewFile(w);
