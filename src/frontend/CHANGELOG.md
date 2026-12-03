@@ -1,5 +1,23 @@
 # @omnicourse/frontend
 
+## 0.11.0
+
+### Minor Changes
+
+- [#350](https://github.com/LLaammTTeerr/omnicourses/pull/350) [`ff94910`](https://github.com/LLaammTTeerr/omnicourses/commit/ff9491023a51d21451597c4a6b973670728d86b3) Thanks [@rakun68](https://github.com/rakun68)! - CSV import templates now include example rows and prompt you to remove them before previewing an import.
+
+### Patch Changes
+
+- [#351](https://github.com/LLaammTTeerr/omnicourses/pull/351) [`10ce043`](https://github.com/LLaammTTeerr/omnicourses/commit/10ce04303a7d620c0abac2faa86ec6e66197d0ee) Thanks [@rakun68](https://github.com/rakun68)! - On phones, navigation labels line up even when one wraps onto a second line.
+
+- [#348](https://github.com/LLaammTTeerr/omnicourses/pull/348) [`a11efa1`](https://github.com/LLaammTTeerr/omnicourses/commit/a11efa15b0ccb14878418fad722cc24b531b9f29) Thanks [@rakun68](https://github.com/rakun68)! - The degree audit now explains when a term has fewer counted passed credits than its passing attempts add up to.
+
+- [#352](https://github.com/LLaammTTeerr/omnicourses/pull/352) [`0085306`](https://github.com/LLaammTTeerr/omnicourses/commit/0085306639c7e0de941518cc1c14206171f26dd4) Thanks [@rakun68](https://github.com/rakun68)! - On phones, admin section links fill the available width and have larger touch targets.
+
+- [#347](https://github.com/LLaammTTeerr/omnicourses/pull/347) [`5324eb8`](https://github.com/LLaammTTeerr/omnicourses/commit/5324eb8760b68507f2be75c2971332288191bd40) Thanks [@rakun68](https://github.com/rakun68)! - A select menu inside a label no longer reopens after you pick an option.
+
+- [#349](https://github.com/LLaammTTeerr/omnicourses/pull/349) [`cb0c343`](https://github.com/LLaammTTeerr/omnicourses/commit/cb0c34336de8dd0bc9b485a64fe41d046dcaf695) Thanks [@rakun68](https://github.com/rakun68)! - The public footer stays at the bottom of the window while a page loads.
+
 ## 0.10.4
 
 ### Patch Changes
