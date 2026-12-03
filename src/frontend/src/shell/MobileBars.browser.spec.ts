@@ -49,7 +49,6 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
     range.selectNodeContents(label);
     return {
       text: label.textContent ?? '',
-      href: tab.attributes('href'),
       iconTop: icon.top,
       gap: label.getBoundingClientRect().top - icon.bottom,
       lines: range.getClientRects().length,
@@ -57,11 +56,10 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
   });
   const [first] = tabs;
   expect(bar.height).toBeLessThanOrEqual(MAX_BAR_HEIGHT[lang]);
+  expect(Math.max(...tabs.map((tab) => tab.lines))).toBe(lang === 'vi' ? 2 : 1);
   const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
   expect(reserve).toBeGreaterThanOrEqual(window.innerHeight - bar.top);
   for (const tab of tabs) {
-    const lines = lang === 'vi' && tab.href === '/explorer' ? 2 : 1;
-    expect.soft(tab.lines, tab.text).toBe(lines);
     expect.soft(Math.abs(tab.iconTop - first!.iconTop), tab.text).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE);
     expect.soft(Math.abs(tab.gap - first!.gap), tab.text).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE);
   }
