@@ -108,7 +108,7 @@ function backdrop(event: MouseEvent): void {
   }
   .tabbar {
     display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); position: fixed; left: 10px; right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+    bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px;
   }
   .tabbar a, .tabbar button {

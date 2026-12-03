@@ -87,6 +87,6 @@ watch(
 @media (max-width: 960px) {
   .frame-app { display: block; }
   .frame-app .side { display: none; }
-  .frame-app #main { padding-top: 20px; padding-bottom: 110px; }
+  .frame-app #main { padding-top: 20px; padding-bottom: max(110px, var(--tabbar-reserve)); }
 }
 </style>

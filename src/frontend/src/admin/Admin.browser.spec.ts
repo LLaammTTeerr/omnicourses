@@ -479,3 +479,33 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
     expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/confirm'))).toEqual([]);
   });
 });
+
+describe('keyboard focus above the phone tab bar', () => {
+  it.each([
+    ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
+    ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
+    ['/admin/import?type=group_links', '[data-test="import-cohort"]', 1],
+  ] as const)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
+    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'vi');
+    await open(path, CALENDAR_ROUTES);
+    await expect.poll(() => document.querySelectorAll(selector).length).toBe(count);
+    await document.fonts.ready;
+
+    const main = document.querySelector('main')!;
+    const last = [...main.querySelectorAll(selector)].at(-1)!;
+    const tabbar = document.querySelector('.tabbar')!;
+    const visited = new Set<Element>();
+    main.focus();
+    do {
+      await userEvent.tab();
+      const focused = document.activeElement!;
+      expect(main.contains(focused) && !visited.has(focused), 'Tab reaches the target in the main content').toBe(true);
+      visited.add(focused);
+      const box = focused.getBoundingClientRect();
+      const label = focused.getAttribute('aria-label') ?? focused.getAttribute('data-test') ?? focused.textContent?.trim();
+      expect.soft(box.bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
+      expect.soft(focused.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)), label).toBe(true);
+    } while (document.activeElement !== last);
+  });
+});
