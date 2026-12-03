@@ -173,6 +173,7 @@ onBeforeUnmount(() => {
       tabindex="-1"
       :style="{ top: `${place.top}px`, left: `${place.left}px`, minWidth: `${place.width}px` }"
       @pointerdown.prevent
+      @click.prevent
     >
       <li
         v-for="(option, i) in options"
