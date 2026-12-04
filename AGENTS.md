@@ -17,6 +17,7 @@ npm install                         # npm 11
 npm run db:up                       # PostgreSQL 18.6 via podman/docker compose
 npm run verify                      # lint, typecheck, unit tests and build: what CI runs without the database and browser jobs
 npm run test:e2e                    # needs the database (DATABASE_URL)
+npm run test:all                    # unit + Playwright system tests with coverage (report/assignments/PA5/README.md)
 npm run openapi -w src/backend      # after build; rewrites the committed openapi.json
 ```
 

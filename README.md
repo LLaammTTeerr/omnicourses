@@ -84,6 +84,14 @@ npm run verify                     # lint, typecheck, unit tests, build
 npm run test:e2e                   # needs the database
 ```
 
+### All tests with coverage (PA5)
+
+```bash
+npm run test:all                   # unit tests, Playwright system tests, all four coverage reports
+```
+
+It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend against a private database, `pa5_system`, which they create when it is missing (run `npm run db:up` first); they are not part of CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
+
 ## Rules for changing `main`
 
 Every change reaches `main` through a signed, reviewed pull request that passes CI. Production then deploys by itself. The full workflow (Discord tasks, branches, commit messages, signing, changesets, review, merge, deploy, releases and the AI policy) is in **[CONTRIBUTING.md](CONTRIBUTING.md)**.

@@ -339,6 +339,7 @@ Each ADR file states its own status; this table does not copy it. Number 0016 is
 | [0018 Notification inbox](adr/0018-notification-inbox.md) | `notifications`; the inbox and what creates a notification |
 | [0019 Storing the student ID and the class name](adr/0019-student-id-and-class-name.md) | `users`; the Settings profile form; the dashboard header |
 | [0020 Module boundaries, their owners and how they are enforced](adr/0020-module-boundaries-and-their-enforcement.md) | `scripts/layers.mjs` and `scripts/lint.mjs`; `common`, `config`, `users/account-state.ts`, `admin-access`, `curriculum/curriculum-rules.ts`; the frontend layers, each feature's `routes.ts`, `dashboard`; the contract checks of the frontend specs |
+| [0021 System tests and coverage of the running app](adr/0021-system-tests-and-coverage-of-the-running-app.md) | Playwright system tests in `src/frontend/system/`; the instrumented Vite build; the backend under `NODE_V8_COVERAGE`; `npm run test:all` |
 
 ### Revisions in this version
 

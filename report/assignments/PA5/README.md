@@ -1,0 +1,57 @@
+# Project Assignment 5 (PA5) -- Testing and presentation
+
+- **Course:** Elements of Software Engineering (HCMUS)
+- **Presentation:** 29/12/2026 13:00
+- **Submission:** 31/12/2026
+- **Tracking issue:** [#356](https://github.com/LLaammTTeerr/omnicourses/issues/356)
+
+## 1. Run every test and every coverage report
+
+One command, from the repository root:
+
+```bash
+npm install
+npm exec -w src/frontend -- playwright install chromium     # once per Playwright version
+npm run db:up                                                # PostgreSQL 18.6 on localhost:5432
+npm run test:all
+```
+
+`npm run test:all` runs, in order: the backend unit tests with coverage, the frontend unit tests with coverage, the backend build, the Playwright system tests, and the system coverage reports. It then prints statements, branches and functions for each report, and where it is:
+
+| Report | Where | How it is measured |
+| --- | --- | --- |
+| Unit, backend | `src/backend/coverage/index.html` | Vitest, V8 |
+| Unit, frontend | `src/frontend/coverage/index.html` | Vitest, V8 |
+| System, backend | `coverage/system/backend/index.html` | The real server under `NODE_V8_COVERAGE`, reported by c8 |
+| System, frontend | `coverage/system/frontend/index.html` | The Istanbul-instrumented Vite build, reported by nyc |
+| Playwright run | `src/frontend/test-artifacts/system/report/index.html` | Pass or fail per scenario, with a trace for each failure |
+
+The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. Accounts are synthetic `@example.com` addresses. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
+
+To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
+
+## 2. Figures of the first run (4 December 2026, 2 scenarios)
+
+Statements / branches / functions, in percent.
+
+| Report | Statements / branches / functions |
+| --- | --- |
+| Unit, backend | 82.16 / 81.34 / 77.27 |
+| Unit, frontend | 94.64 / 87.01 / 95.91 |
+| System, backend | 38.5 / 60.91 / 31.45 |
+| System, frontend | 66.82 / 42.03 / 56.39 |
+
+How to read them:
+
+- The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend figure counts every file under `src/backend/src`.
+- c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
+- The fixture waits for the network to go quiet before it reads the coverage, so the same scenarios give the same figures run after run (a branch or so may differ).
+- The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
+
+## 3. Add a scenario
+
+1. Copy `src/frontend/system/degree-audit.scenario.ts` to `src/frontend/system/<name>.scenario.ts`. Import `test` and `expect` from `./fixtures.ts`, never from `@playwright/test`: the fixture is what saves the frontend coverage.
+2. Reuse the steps in `system/journeys.ts` (`signUpAndOnboard` gives a fresh onboarded student). The page runs in English. Find elements by role and label, or by `data-test` with `page.getByTestId`.
+3. Use synthetic data only: made-up names, `@example.com` emails, made-up grades.
+4. Run `npm run test:all` and check that the screens you touched now show up in `coverage/system/frontend`.
+5. Add a row to [feature-map.md](feature-map.md).
