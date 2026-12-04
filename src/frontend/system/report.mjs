@@ -23,7 +23,7 @@ function reportFrontend() {
   console.log(`\nSystem coverage, frontend (Istanbul): ${FRONTEND_SYSTEM_COVERAGE_DIR}`);
   return run(
     'nyc/bin/nyc.js',
-    ['report', '--temp-dir', FRONTEND_RAW_COVERAGE_DIR, '--report-dir', FRONTEND_SYSTEM_COVERAGE_DIR, ...REPORTERS.map((r) => `--reporter=${r}`)],
+    ['report', '--extension', '.ts', '--extension', '.vue', '--temp-dir', FRONTEND_RAW_COVERAGE_DIR, '--report-dir', FRONTEND_SYSTEM_COVERAGE_DIR, ...REPORTERS.map((r) => `--reporter=${r}`)],
     FRONTEND_DIR,
   );
 }

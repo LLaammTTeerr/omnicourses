@@ -25,4 +25,7 @@ PA5 asks for system tests that drive the whole app (browser, API, database) and 
 
 - The system suite is not part of the required CI jobs: it needs the database and two servers and takes about a minute and a half. It runs locally with `npm run test:all` or `npm run test:system`.
 - The frontend system figure counts only the code that was loaded: a route whose chunk no scenario opens is missing from the denominator, so the percentage is higher than the share of the whole app. The backend figure counts every file under `src/`, loaded or not.
+- c8 counts a backend statement as a line, so the backend system statement figure does not compare one to one with Vitest's unit statement figure.
+- Playwright does not stop web servers gracefully on Windows, so the backend system report is empty there; the frontend report still works.
+- The fixture waits for the network to go quiet before it reads `window.__coverage__`, so a screen still loading data at the end of a test does not make the figures differ from run to run.
 - System coverage is written to `coverage/system/frontend` and `coverage/system/backend`; unit coverage stays in `src/backend/coverage` and `src/frontend/coverage`. All are git-ignored.

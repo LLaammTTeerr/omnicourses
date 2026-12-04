@@ -37,11 +37,16 @@ Statements / branches / functions, in percent.
 | Report | Statements / branches / functions |
 | --- | --- |
 | Unit, backend | 82.16 / 81.34 / 77.27 |
-| Unit, frontend | 94.65 / 87.01 / 95.94 |
+| Unit, frontend | 94.64 / 87.01 / 95.91 |
 | System, backend | 38.5 / 60.91 / 31.45 |
-| System, frontend | 61.17 / 38.15 / 51.65 |
+| System, frontend | 66.82 / 42.03 / 56.39 |
 
-The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend figure counts every file under `src/backend/src`.
+How to read them:
+
+- The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend figure counts every file under `src/backend/src`.
+- c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
+- The fixture waits for the network to go quiet before it reads the coverage, so the same scenarios give the same figures run after run (a branch or so may differ).
+- Backend system coverage needs a graceful stop, which Playwright does not do on Windows: there the backend system report comes out empty. Run the suite on Linux, macOS or WSL to get it.
 
 ## 3. Add a scenario
 

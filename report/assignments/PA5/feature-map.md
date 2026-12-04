@@ -35,4 +35,4 @@ use-case coverage = use cases with at least one passing scenario / use cases bui
 
 "Built" follows the feature table in [README.md](../../../README.md#what-is-built): F6, F7 and F8 are not built, so the denominator is 9 features. Count a scenario only if it passed in the run whose figures you report.
 
-Today: feature coverage = 2 / 9 = 22 %. Use-case coverage = 2 / 15 = 13 % (UC-01 and UC-03, out of the 18 use cases less UC-06, UC-07 and UC-08).
+Today: feature coverage = 2 / 9 = 22 %. Use-case coverage = 2 / 15 = 13 % (UC-01 and UC-03, out of the Vision's 18 use cases less UC-06, UC-07 and UC-08). The use-case specification also has UC-19 (grades and what each course still needs); it is deferred ([design-differences.md](../../../docs/analysis-and-design/design-differences.md)), so it is not counted until it is built.

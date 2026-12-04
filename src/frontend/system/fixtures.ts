@@ -26,7 +26,9 @@ export const test = base.extend<{ frontendCoverage: void }>({
       await page.exposeFunction(SAVE_COVERAGE_BINDING, saveCoverage);
       await page.addInitScript(() => addEventListener('beforeunload', () => window.saveSystemCoverage?.(window.__coverage__)));
       await use();
-      if (!page.isClosed()) saveCoverage(await page.evaluate(() => window.__coverage__ ?? null));
+      if (page.isClosed()) return;
+      await page.waitForLoadState('networkidle');
+      saveCoverage(await page.evaluate(() => window.__coverage__ ?? null));
     },
     { auto: true },
   ],
