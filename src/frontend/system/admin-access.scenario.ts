@@ -2,6 +2,8 @@ import { createAccessRecipient, findAccessAccount, makeAdmin, removeFixtureAccou
 import { expect, test } from './fixtures.ts';
 import { signUpAndOnboard } from './journeys.ts';
 
+test.describe.configure({ mode: 'default' });
+
 const ACCESS = '/admin/access';
 let managerId: string | undefined;
 
@@ -10,12 +12,19 @@ test.afterEach(async () => {
   managerId = undefined;
 });
 
-test('an access manager finds their own account and sees the bootstrap grant', async ({ page }) => {
-  managerId = await makeAdmin(page, 'access_manager');
-  await page.goto(ACCESS);
-  await findAccessAccount(page, managerId);
-  await expect(page.getByTestId('access-own')).toBeVisible();
-  await expect(page.getByTestId('access-global-access_manager')).toHaveAttribute('data-state', 'held');
+test('an access manager finds their own account after recovering an abandoned bootstrap grant', async ({ page }) => {
+  const abandonedPage = await page.context().newPage();
+  const abandoned = await makeAdmin(abandonedPage, 'access_manager');
+  await abandonedPage.close();
+  try {
+    managerId = await makeAdmin(page, 'access_manager');
+    await page.goto(ACCESS);
+    await findAccessAccount(page, managerId);
+    await expect(page.getByTestId('access-own')).toBeVisible();
+    await expect(page.getByTestId('access-global-access_manager')).toHaveAttribute('data-state', 'held');
+  } finally {
+    await removeFixtureAccount(abandoned);
+  }
 });
 
 test('an access manager grants a student administration of APCS', async ({ page }) => {

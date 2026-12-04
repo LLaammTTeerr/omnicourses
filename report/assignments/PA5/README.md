@@ -26,7 +26,7 @@ npm run test:all
 | System, frontend | `coverage/system/frontend/index.html` | The Istanbul-instrumented Vite build, reported by nyc |
 | Playwright run | `src/frontend/test-artifacts/system/report/index.html` | Pass or fail per scenario, with a trace for each failure |
 
-The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. The launcher seeds the synthetic guide fixtures and raises the request limit on its own backend so independent Chromium sessions can share a loopback address. Account fixtures use synthetic `@example.com` addresses. Access-management scenarios use the real bootstrap command, and the other admin scenarios receive their grants in the private database. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
+The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. The launcher seeds the synthetic guide fixtures and raises the request limit on its own backend so independent Chromium sessions can share a loopback address. Account fixtures use synthetic `@example.com` addresses. The test API listens on loopback. Access-management scenarios use the real bootstrap command and clear any bootstrap grants left by this suite’s synthetic manager accounts before creating a new one. The other admin scenarios receive their grants in the private database. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 
@@ -40,15 +40,15 @@ Figures are statements / branches / functions, in percent.
 | --- | --- | --- |
 | Unit, backend | 82.16 / 81.34 / 77.27 | 82.16 / 81.34 / 77.24 |
 | Unit, frontend | 94.64 / 87.01 / 95.91 | 94.64 / 87.03 / 95.91 |
-| System, backend | 38.50 / 60.91 / 31.45 | 50.08 / 72.47 / 63.11 |
-| System, frontend | 66.82 / 42.03 / 56.39 | 80.01 / 59.31 / 72.68 |
+| System, backend | 38.50 / 60.91 / 31.45 | 50.08 / 72.32 / 63.11 |
+| System, frontend | 66.82 / 42.03 / 56.39 | 80.03 / 59.31 / 72.76 |
 
 How to read them:
 
 - The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend report includes source files that the server did not load, using the existing exclusions in the report script.
 - c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
 - The backend denominator includes 4,512 lines in the curriculum and guide seed data and routines. Those execute before the measured server starts. Even if scenarios reached all other 16,431 counted lines, backend coverage would top out at about 78.46 %. The backend target stays open under the current measurement scope.
-- The fixture waits for the network to go quiet before it reads the coverage, so the same scenarios give the same figures run after run (a branch or so may differ).
+- The fixture waits for the network to go quiet before the final capture. Coverage can vary slightly with browser timing.
 - The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
 
 ## 3. Add a scenario

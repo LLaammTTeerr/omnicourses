@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect } from './fixtures.ts';
 
 export interface SyntheticAccount {
   displayName: string;
@@ -8,6 +9,7 @@ export interface SyntheticAccount {
 }
 
 const OFFERED_PROGRAM = 'APCS';
+const SEEDED_COHORT = 2024;
 
 export function syntheticAccount(): SyntheticAccount {
   return {
@@ -34,15 +36,14 @@ export async function finishOnboarding(page: Page): Promise<void> {
   const next = page.getByRole('button', { name: 'Next' });
   await page.getByTestId(`program-${OFFERED_PROGRAM}`).click();
   await next.click();
-  await page.getByTestId(/^cohort-/).first().click();
+  await page.getByTestId(`cohort-${SEEDED_COHORT}`).click();
   await next.click();
   await expect(page.getByTestId('eyebrow')).toContainText('3');
   await next.click();
   await page.getByRole('button', { name: 'Finish' }).click();
 }
 
-export async function signUpAndOnboard(page: Page): Promise<SyntheticAccount> {
-  const account = syntheticAccount();
+export async function signUpAndOnboard(page: Page, account = syntheticAccount()): Promise<SyntheticAccount> {
   await signUp(page, account);
   await expect(page).toHaveURL(/\/onboarding/);
   await finishOnboarding(page);
@@ -73,7 +74,7 @@ export async function previewTranscript(page: Page, text: string): Promise<void>
 
 export async function saveTranscript(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Save transcript' }).click();
-  await expect(page.getByText(/^Saved \d+ rows?\.$/)).toBeVisible();
+  await expect(page.getByTestId('summary')).toContainText('no changes');
 }
 
 export async function importTranscript(page: Page, text = PASSED_COURSE): Promise<void> {

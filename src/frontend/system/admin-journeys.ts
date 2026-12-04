@@ -6,6 +6,9 @@ import { expect } from './fixtures.ts';
 import { API_URL, assertPrivateDatabase, BACKEND_DIR, SYSTEM_DATABASE_URL } from './environment.mjs';
 import { signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
+const BOOTSTRAP_EMAIL_PREFIX = 'system-pa5-bootstrap-';
+const runFile = promisify(execFile);
+
 async function writeFixture(sql: string, values: string[]): Promise<void> {
   assertPrivateDatabase(SYSTEM_DATABASE_URL);
   const client = new pg.Client({ connectionString: SYSTEM_DATABASE_URL });
@@ -18,7 +21,9 @@ async function writeFixture(sql: string, values: string[]): Promise<void> {
 }
 
 export async function makeAdmin(page: Page, permission: 'program_admin' | 'catalog_maintainer' | 'access_manager'): Promise<string> {
-  await signUpAndOnboard(page);
+  const account = syntheticAccount();
+  if (permission === 'access_manager') account.email = account.email.replace(/^system-/, BOOTSTRAP_EMAIL_PREFIX);
+  await signUpAndOnboard(page, account);
   await page.goto('/settings');
   const userId = await page.getByLabel('User ID', { exact: true }).inputValue();
   expect(userId).toMatch(/^[\da-f-]{36}$/i);
@@ -27,8 +32,13 @@ export async function makeAdmin(page: Page, permission: 'program_admin' | 'catal
   } else if (permission === 'catalog_maintainer') {
     await writeFixture('INSERT INTO global_admin_grants (user_id, permission) VALUES ($1, $2)', [userId, permission]);
   } else {
-    assertPrivateDatabase(SYSTEM_DATABASE_URL);
-    await promisify(execFile)(process.execPath, ['dist/curriculum-admin/bootstrap-cli.js', '--user-id', userId], {
+    await writeFixture(
+      `DELETE FROM global_admin_grants USING users
+       WHERE global_admin_grants.user_id = users.id AND permission = 'access_manager' AND granted_by IS NULL
+         AND users.email LIKE $1`,
+      [`${BOOTSTRAP_EMAIL_PREFIX}%@example.com`],
+    );
+    await runFile(process.execPath, ['dist/curriculum-admin/bootstrap-cli.js', '--user-id', userId], {
       cwd: BACKEND_DIR,
       env: { ...process.env, DATABASE_URL: SYSTEM_DATABASE_URL },
     });

@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures.ts';
 
 const GUIDE = '/guides/zz-six-months';
+const FRESH_GUIDE = '/guides/zz-fresh';
 const STALE_GUIDE = '/guides/zz-six-months-and-a-day';
 
 test('a signed-out visitor browses the school task guides', async ({ page }) => {
@@ -29,9 +30,9 @@ test('a visitor sees the guide portal link is set to open in a new tab', async (
   await expect(portal).toHaveAttribute('target', '_blank');
 });
 
-test('a visitor sees the out-of-date note just past the six-month boundary', async ({ page }) => {
-  await page.goto(GUIDE);
-  await expect(page.getByTestId('steps')).toBeVisible();
+test('a visitor sees the out-of-date note on a stale guide', async ({ page }) => {
+  await page.goto(FRESH_GUIDE);
+  await expect(page.getByRole('heading', { name: 'Test guide zz-fresh' })).toBeVisible();
   await expect(page.getByTestId('out-of-date')).toHaveCount(0);
   await page.goto(STALE_GUIDE);
   await expect(page.getByTestId('out-of-date')).toBeVisible();

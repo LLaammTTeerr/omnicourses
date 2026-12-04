@@ -19,6 +19,7 @@ test('a student sees that a failed course has no passing credit yet', async ({ p
   const row = page.getByTestId('course-CS251').first();
   await expect(row).toContainText('Not passed');
   await expect(row).toContainText('3.2');
+  await expect(page.getByTestId('term-2024-1').getByTestId('term-passed')).toHaveText('0');
 });
 
 test('a student sees the official passing attempt after a retake', async ({ page }) => {

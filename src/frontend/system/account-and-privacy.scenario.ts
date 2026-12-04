@@ -29,7 +29,8 @@ test('a student downloads the account data as JSON', async ({ page }) => {
   await page.getByRole('button', { name: 'Export data' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.json$/);
-  expect(await readFile(await file.path(), 'utf8')).toContain(account.email);
+  const exported = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(exported).toHaveProperty('user.email', account.email);
 });
 
 test('a student revokes a second session from settings', async ({ page, browser }) => {
