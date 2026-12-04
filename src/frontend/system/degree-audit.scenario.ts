@@ -48,3 +48,12 @@ test('a student sees the accumulated GPA and classification in the audit', async
   await expect(page.getByTestId('gpa-accumulated-average')).toHaveText('8.7');
   await expect(page.getByTestId('gpa-classification')).toHaveText('Very good');
 });
+
+test('a student follows a requirement group from the dashboard to its audit details', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await importTranscript(page);
+  await page.goto('/dashboard');
+  await page.getByRole('link', { name: 'Core', exact: true }).click();
+  await expect(page).toHaveURL(/\/audit#group-/);
+  await expect(page.getByTestId('missing').first()).toBeVisible();
+});

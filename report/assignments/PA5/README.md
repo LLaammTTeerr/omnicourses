@@ -26,7 +26,7 @@ npm run test:all
 | System, frontend | `coverage/system/frontend/index.html` | The Istanbul-instrumented Vite build, reported by nyc |
 | Playwright run | `src/frontend/test-artifacts/system/report/index.html` | Pass or fail per scenario, with a trace for each failure |
 
-The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. Accounts are synthetic `@example.com` addresses. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
+The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. The launcher seeds the synthetic guide fixtures and raises the request limit on its own backend so independent Chromium sessions can share a loopback address. Account fixtures use synthetic `@example.com` addresses. Access-management scenarios use the real bootstrap command, and the other admin scenarios receive their grants in the private database. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 

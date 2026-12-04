@@ -18,16 +18,19 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `transcript-import.scenario.ts` › a student keeps unfinished rows by declining the leave warning | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student manually enters and saves a passing result | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student replaces saved rows with a revised grades table | UC-02 Import transcript | F2 |
+| `transcript-import.scenario.ts` › a student can review a pasted table with separate term, result and grade columns | UC-02 Import transcript | F2 |
 | `degree-audit.scenario.ts` › a student with no transcript opens the degree audit and sees what is still missing | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees passed credits from the saved transcript count toward their degree | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees unmet graduation conditions after passing one course | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student views past-term results and returns to current progress | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees the accumulated GPA and classification in the audit | UC-03 View degree audit | F3 |
+| `degree-audit.scenario.ts` › a student follows a requirement group from the dashboard to its audit details | UC-03 View degree audit | F3 |
 | `curriculum-explorer.scenario.ts` › a student sees the curriculum summary and course cards | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student searches by code and opens the matching course drawer | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student closes a course drawer and returns to the course list | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student filters the curriculum to one requirement group | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student sees CS470 unlock after saving a passing CS469 result | UC-04 Explore curriculum | F4 |
+| `curriculum-explorer.scenario.ts` › a student finds courses after clearing a no-match search and choosing a cohort | UC-04 Explore curriculum | F4 |
 | `planner.scenario.ts` › a student gets one default plan on their first visit | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student adds two courses and sees both after reopening the plan | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student moves a course into a later term | UC-05 Build and edit a plan | F5 |
@@ -36,6 +39,9 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `planner.scenario.ts` › a student locks a plan to avoid making accidental edits | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student previews a term move with the keyboard and cancels it | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student adds an elective placeholder and sees it after reopening the plan | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student drags a placed course to another term and drops it in the removal bin | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student cancels an active pointer drag without moving the course | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student can retry adding a course after a failed save rolls it back | UC-05 Build and edit a plan | F5 |
 | `plan-sharing.scenario.ts` › a student creates a share link with the owner name hidden by default | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student revokes a share link from the share dialog | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student opens the browser print dialog to save the plan as PDF | UC-09 Share or export a plan | F9 |
@@ -43,6 +49,7 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `plan-sharing.scenario.ts` › a student renames a plan and the new name survives a reload | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student changes their share link to show the owner name | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student creates a second plan and deletes it from the plan list | UC-09 Share or export a plan | F9 |
+| `plan-sharing.scenario.ts` › a student opts in to sharing transcript-derived checks without sharing grades | UC-09 Share or export a plan | F9 |
 | `school-guides.scenario.ts` › a signed-out visitor browses the school task guides | UC-10 Follow a school task guide | F11 |
 | `school-guides.scenario.ts` › a visitor sees no matches after searching for an unknown task | UC-10 Follow a school task guide | F11 |
 | `school-guides.scenario.ts` › a visitor opens a guide and reads its steps in order | UC-10 Follow a school task guide | F11 |
@@ -55,12 +62,15 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `admin-curriculum.scenario.ts` › a student without a grant cannot open the curriculum editor | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator can inspect offering terms and cancel the edit | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator opens and cancels changes to a cohort | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator is refused when adding an unknown course to a group | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator can inspect the recorded prerequisites of a course | UC-11 Maintain curriculum | F12 |
 | `notifications.scenario.ts` › a student sees one unread notification after saving a transcript | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student opens the inbox and reads why they received a notification | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student marks a notification read and the change persists | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student without any notifications sees the empty inbox | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student follows a transcript notification to the degree audit | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student marks every unread notification as read at once | UC-12 Receive notifications | F10 |
+| `notifications.scenario.ts` › a student can reload the inbox after a temporary connection failure | UC-12 Receive notifications | F10 |
 | `sign-in.scenario.ts` › a student signs in with valid credentials | UC-13 Sign in | F1 |
 | `sign-in.scenario.ts` › a student sees a refusal after entering the wrong password | UC-13 Sign in | F1 |
 | `sign-in.scenario.ts` › a visitor sees the same refusal for an unknown email | UC-13 Sign in | F1 |
@@ -87,11 +97,13 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `admin-catalog.scenario.ts` › a catalog maintainer reviews the impact of editing a shared course | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a student without a grant cannot open the course catalog editor | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer previews and confirms a CSV of new synthetic courses | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer sees which CSV record has invalid credits | UC-17 Maintain the course catalog | F12 |
 | `admin-access.scenario.ts` › an access manager finds their own account and sees the bootstrap grant | UC-18 Manage admin access | F12 |
 | `admin-access.scenario.ts` › an access manager grants a student administration of APCS | UC-18 Manage admin access | F12 |
 | `admin-access.scenario.ts` › an access manager revokes a previously granted catalog permission | UC-18 Manage admin access | F12 |
 | `admin-access.scenario.ts` › the only access manager cannot revoke their own access grant | UC-18 Manage admin access | F12 |
 | `admin-access.scenario.ts` › a student without a grant cannot manage administration access | UC-18 Manage admin access | F12 |
+| `admin-access.scenario.ts` › an access manager creates a program and opens its first cohort editor after granting access | UC-18 Manage admin access | F12 |
 
 ## Features (from the Vision)
 

@@ -50,3 +50,16 @@ test('a student sees CS470 unlock after saving a passing CS469 result', async ({
   await page.goto('/explorer');
   await expect(course.getByTestId('course-readiness')).toHaveText('Available');
 });
+
+test('a student finds courses after clearing a no-match search and choosing a cohort', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await page.goto('/explorer');
+  const search = page.getByLabel('Search courses');
+  await search.fill('PA5 no matching course');
+  await expect(page.getByText('No course matches.', { exact: true })).toBeVisible();
+  await page.getByLabel('Cohort', { exact: true }).click();
+  await page.getByRole('option', { name: 'Cohort 2025' }).click();
+  await search.clear();
+  await expect(page.getByTestId('summary')).toContainText('courses');
+  await expect(page.getByTestId('course-CS251').first()).toBeVisible();
+});

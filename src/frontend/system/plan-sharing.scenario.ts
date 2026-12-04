@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { addCourse, openPlan, sharePlan, signUpAndOnboard } from './journeys.ts';
+import { addCourse, importTranscript, openPlan, sharePlan, signUpAndOnboard } from './journeys.ts';
 
 test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
@@ -73,4 +73,18 @@ test('a student creates a second plan and deletes it from the plan list', async 
   await page.getByRole('alertdialog').getByRole('button', { name: /Delete/ }).click();
   await expect(card).toHaveCount(0);
   await expect(page.getByTestId('plan')).toContainText('Default plan');
+});
+
+test('a student opts in to sharing transcript-derived checks without sharing grades', async ({ page }) => {
+  await importTranscript(page);
+  await page.goto('/plans');
+  await addCourse(page, 'CS251');
+  const url = await sharePlan(page);
+  await page.getByTestId('share-show-transcript-checks').check();
+  await expect(page.getByTestId('transcript-checks-warning')).toBeVisible();
+  await page.getByTestId('save-share-options').click();
+  await expect(page.getByTestId('save-share-options')).toBeDisabled();
+  await page.goto(url);
+  await expect(page.getByTestId('shared-coverage')).toBeVisible();
+  await expect(page.getByTestId('placement-CS251')).not.toContainText('8.7');
 });

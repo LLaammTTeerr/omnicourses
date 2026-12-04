@@ -59,3 +59,27 @@ test('a student without a grant cannot manage administration access', async ({ p
   await expect(page.getByTestId('admin-no-permission')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find', exact: true })).toHaveCount(0);
 });
+
+test('an access manager creates a program and opens its first cohort editor after granting access', async ({ page }) => {
+  managerId = await makeAdmin(page, 'access_manager');
+  const code = `PA5-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  await page.goto(ACCESS);
+  await page.getByRole('button', { name: 'Add a program' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Program code').fill(code);
+  await dialog.getByLabel('Vietnamese name').fill('Synthetic PA5 program');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(`Created the program ${code}.`, { exact: false })).toBeVisible();
+  await findAccessAccount(page, managerId);
+  await page.getByTestId('access-program').click();
+  await page.getByRole('option', { name: new RegExp(`^${code}`) }).click();
+  await page.getByRole('button', { name: 'Grant program administrator' }).click();
+  await expect(page.getByTestId('access-program-grant')).toContainText(code);
+  await page.goto('/admin/curriculum');
+  await page.getByRole('button', { name: 'Add a cohort' }).click();
+  await dialog.getByLabel('Year of entry').fill('2026');
+  await dialog.getByLabel("Code of the cohort's curriculum").fill(`${code}-2026`);
+  await dialog.getByLabel('Vietnamese name').fill('Synthetic PA5 cohort');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('no-groups')).toBeVisible();
+});

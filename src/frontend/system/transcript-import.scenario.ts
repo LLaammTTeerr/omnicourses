@@ -72,3 +72,11 @@ test('a student replaces saved rows with a revised grades table', async ({ page 
   await expect(page.getByLabel(/^Code, row 1/)).toHaveValue('CS252');
   await expect(page.getByTestId('row-1')).toHaveCount(0);
 });
+
+test('a student can review a pasted table with separate term, result and grade columns', async ({ page }) => {
+  await previewTranscript(page, 'Year;Term;Code;Course;Credits;Result;Grade\n2024;Term 1;PA5TAB;Synthetic course;3;Graded;8,2\n2024;Term 2;PA5PASS;Synthetic pass;2;Pass;\n2024;Term 2;PA5EXEMPT;Synthetic exemption;1;Exempt;');
+  await expect(page.getByTestId('paste-preview-row')).toHaveCount(3);
+  await page.getByTestId('paste-append').click();
+  await saveTranscript(page);
+  await expect(page.getByTestId('row-2')).toContainText('Exempt');
+});

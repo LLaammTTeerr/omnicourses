@@ -91,3 +91,19 @@ test('a catalog maintainer previews and confirms a CSV of new synthetic courses'
   await page.getByTestId('confirm-yes').click();
   await expect(page.getByTestId('catalog-course')).toHaveCount(0);
 });
+
+test('a catalog maintainer sees which CSV record has invalid credits', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto('/admin/import?type=catalog_courses');
+  const header = await page.getByTestId('import-header').inputValue();
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'invalid-synthetic-courses.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`${header}\nPA5INVALID,Synthetic course,,minus one,30,0,0,0\n`),
+  });
+  await page.getByTestId('import-preview').click();
+  const error = page.getByTestId('import-error');
+  await expect(error).toContainText('Record 2');
+  await expect(error).toHaveAttribute('data-field', 'credits');
+  await expect(page.getByTestId('import-confirm')).toBeDisabled();
+});

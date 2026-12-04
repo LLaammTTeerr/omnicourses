@@ -57,3 +57,12 @@ test('a student marks every unread notification as read at once', async ({ page 
   await expect(page.getByTestId('subtitle')).toContainText('You have read every notification');
   await expect(page.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
 });
+
+test('a student can reload the inbox after a temporary connection failure', async ({ page }) => {
+  await triggerNotification(page);
+  await page.route(/\/api\/notifications\?limit=/, (route) => route.abort(), { times: 1 });
+  await page.goto('/notifications');
+  await expect(page.getByRole('alert')).toContainText('Could not load notifications.');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: 'Your transcript changed' })).toBeVisible();
+});

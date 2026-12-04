@@ -81,3 +81,46 @@ test('a student adds an elective placeholder and sees it after reopening the pla
   await page.reload();
   await expect(page.getByTestId('tile-slot')).toBeVisible();
 });
+
+test('a student drags a placed course to another term and drops it in the removal bin', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  await page.getByTestId('add-row').click();
+  const tile = page.getByTestId('tile-CS251');
+  const lastTerm = page.getByRole('list', { name: 'Terms' }).getByTestId(/^term-\d/).last();
+  await tile.hover();
+  await page.mouse.down();
+  await lastTerm.hover();
+  await expect(page.getByTestId('drop-bin')).toBeVisible();
+  await page.mouse.up();
+  await expect(lastTerm.getByTestId('tile-CS251')).toBeVisible();
+  await tile.hover();
+  await page.mouse.down();
+  await lastTerm.getByRole('heading').hover();
+  await page.getByTestId('drop-bin').hover();
+  await page.mouse.up();
+  await expect(tile).toHaveCount(0);
+});
+
+test('a student cancels an active pointer drag without moving the course', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  await page.getByTestId('add-row').click();
+  const tile = page.getByTestId('tile-CS251');
+  const originalTerm = await tile.getAttribute('aria-label');
+  await tile.hover();
+  await page.mouse.down();
+  await page.getByRole('list', { name: 'Terms' }).getByTestId(/^term-\d/).last().hover();
+  await expect(page.getByTestId('drop-bin')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.getByTestId('drop-bin')).toHaveCount(0);
+  await expect(tile).toHaveAttribute('aria-label', originalTerm!);
+});
+
+test('a student can retry adding a course after a failed save rolls it back', async ({ page }) => {
+  await page.route('**/api/plans/*/placements', (route) => route.abort(), { times: 1 });
+  await page.getByTestId('add-CS251').click();
+  await expect(page.getByTestId('save-error')).toBeVisible();
+  await expect(page.getByTestId('tile-CS251')).toHaveCount(0);
+  await addCourse(page, 'CS251');
+  await expect(page.getByTestId('save-error')).toHaveCount(0);
+});

@@ -82,3 +82,29 @@ test('a program administrator opens and cancels changes to a cohort', async ({ p
   await page.getByRole('button', { name: /Edit the details of the cohort/ }).click();
   await expect(dialog.getByLabel('Vietnamese name')).toHaveValue(initialName);
 });
+
+test('a program administrator is refused when adding an unknown course to a group', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  await page.getByTestId('group-row').first().getByTestId('group-open').click();
+  const panel = page.getByTestId('group-panel');
+  await panel.getByLabel('Course code').fill('PA5UNKNOWN');
+  await panel.getByRole('button', { name: 'Add course to group' }).click();
+  await expect(panel.getByRole('alert')).toContainText('the catalog has no course');
+});
+
+test('a program administrator can inspect the recorded prerequisites of a course', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  const firstGroup = page.getByTestId('group-row').first();
+  await firstGroup.getByTestId('group-open').click();
+  const course = page.getByTestId('group-panel').getByTestId('course-row').first();
+  await course.getByRole('button', { name: /Edit the prerequisites/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('radio', { name: 'No prerequisite', exact: true })).toBeChecked();
+  await dialog.getByRole('radio', { name: 'Has prerequisites' }).check();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText(/Enter at least one code/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(course.getByTestId('prerequisites')).toContainText('No prerequisite');
+});
