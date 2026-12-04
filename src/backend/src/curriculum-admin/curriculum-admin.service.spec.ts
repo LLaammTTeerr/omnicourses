@@ -6,6 +6,7 @@ import type { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY } from '../curriculum/requirement-group.entity.js';
 import { creditTotalMismatch, CurriculumAdminService, isPlanSlotRefusal } from './curriculum-admin.service.js';
+import type { CreateRequirementGroupDto, SetOfferingTermsDto, SetPrerequisitesDto, UpdateRequirementGroupDto } from './curriculum-admin.dto.js';
 
 const SLOT_KEY = 'plan_placements_requirement_group_id_fkey';
 const refused = (code: string, constraint = SLOT_KEY) =>
@@ -179,5 +180,231 @@ describe('creditTotalMismatch', () => {
   it('gives each mismatch the field and a rule of its own', () => {
     expect(creditTotalMismatch({ kind: 'compulsory', creditsTotal: null, creditsTotalMin: 16 })).toMatchObject({ field: 'creditsTotalMin', rule: 'minimumOnCompulsoryGroup', each: false, values: {} });
     expect(creditTotalMismatch({ kind: 'elective', creditsTotal: 40, creditsTotalMin: null })).toMatchObject({ field: 'creditsTotal', rule: 'fixedTotalOnElectiveGroup', each: false, values: {} });
+  });
+});
+
+const CALLER = '00000000-0000-4000-8000-0000000000aa';
+const PROGRAM = '00000000-0000-4000-8000-0000000000bb';
+const COHORT = '00000000-0000-4000-8000-0000000000cc';
+const GROUP = '00000000-0000-4000-8000-0000000000dd';
+const UPDATED_AT = new Date('2026-12-01T00:00:00Z');
+const compulsory = { id: GROUP, curriculumId: COHORT, name: 'Core', kind: 'compulsory', officialNotes: null, creditsTotal: 30, creditsTotalMin: null, updatedAt: UPDATED_AT };
+
+function adminService(options: { rows?: (sql: string, parameters?: unknown[]) => unknown[] | undefined; found?: unknown; db?: unknown } = {}) {
+  const query = vi.fn(async (sql: string, parameters?: unknown[]) => options.rows?.(sql, parameters) ?? []);
+  const repo = {
+    findOneBy: vi.fn(async () => (options.found === undefined ? compulsory : options.found)),
+    findOneByOrFail: vi.fn(async () => compulsory),
+    save: vi.fn(async (fields: object) => ({ ...fields, id: GROUP })),
+    update: vi.fn(async () => undefined),
+  };
+  const em = { query, getRepository: () => repo } as unknown as EntityManager;
+  const writes = { run: vi.fn((_c: string, _need: unknown, write: (em: EntityManager) => Promise<unknown>) => write(em)) } as unknown as AdminWriteService;
+  return { service: new CurriculumAdminService((options.db ?? {}) as DataSource, writes), query, repo };
+}
+
+const COURSES_IN_COHORT = (sql: string) => (sql.includes('SELECT DISTINCT l."course_code"') ? [{ course_code: 'ZZ101' }, { course_code: 'ZZ102' }, { course_code: 'ZZ103' }] : undefined);
+const writesOf = (query: { mock: { calls: unknown[][] } }) => query.mock.calls.map((call) => String(call[0])).filter((sql) => /^(INSERT|DELETE|UPDATE)/.test(sql));
+
+describe('CurriculumAdminService.editablePrograms', () => {
+  it('groups the cohorts under each program the caller administers, programs by code and cohorts by year', async () => {
+    const rows = [
+      { id: 'p2', code: 'ZB', name_vi: 'B', curriculum_id: 'c1', curriculum_code: 'ZB2025', cohort_year: 2025 },
+      { id: 'p1', code: 'ZA', name_vi: 'A', curriculum_id: 'c3', curriculum_code: 'ZA2025', cohort_year: 2025 },
+      { id: 'p1', code: 'ZA', name_vi: 'A', curriculum_id: 'c2', curriculum_code: 'ZA2024', cohort_year: 2024 },
+      { id: 'p3', code: 'ZC', name_vi: 'C', curriculum_id: null, curriculum_code: null, cohort_year: null },
+    ];
+    const query = vi.fn().mockResolvedValue(rows);
+    const { service } = adminService({ db: { query } });
+    await expect(service.editablePrograms(CALLER)).resolves.toEqual([
+      { id: 'p1', code: 'ZA', nameVi: 'A', curricula: [{ id: 'c2', code: 'ZA2024', cohortYear: 2024 }, { id: 'c3', code: 'ZA2025', cohortYear: 2025 }] },
+      { id: 'p2', code: 'ZB', nameVi: 'B', curricula: [{ id: 'c1', code: 'ZB2025', cohortYear: 2025 }] },
+      { id: 'p3', code: 'ZC', nameVi: 'C', curricula: [] },
+    ]);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('program_admin_grants'), [CALLER]);
+  });
+
+  it('is empty for a caller who administers no program', async () => {
+    const { service } = adminService({ db: { query: vi.fn().mockResolvedValue([]) } });
+    await expect(service.editablePrograms(CALLER)).resolves.toEqual([]);
+  });
+
+  it('shows the caller their own grants', async () => {
+    const { service } = adminService({ db: { manager: { query: vi.fn().mockResolvedValue([]) } } });
+    await expect(service.ownGrants(CALLER)).resolves.toEqual({ userId: CALLER, programs: [], permissions: [] });
+  });
+});
+
+describe('CurriculumAdminService.createGroup and updateGroup', () => {
+  const create = { name: 'Core', kind: 'compulsory', creditsTotal: 30, officialNotes: ' ' } as CreateRequirementGroupDto;
+
+  it('creates a group with a blank note as null and returns it', async () => {
+    const { service, repo } = adminService();
+    await expect(service.createGroup(CALLER, PROGRAM, COHORT, create)).resolves.toMatchObject({ id: GROUP, name: 'Core', kind: 'compulsory', creditsTotal: 30 });
+    expect(repo.save).toHaveBeenCalledWith({ curriculumId: COHORT, name: 'Core', officialNotes: null, kind: 'compulsory', creditsTotal: 30, creditsTotalMin: null });
+  });
+
+  it('answers 409 for a name the cohort already has, saving nothing', async () => {
+    const { service, repo } = adminService({ rows: (sql) => (sql.includes('"requirement_groups" WHERE "curriculum_id"') ? [{}] : undefined) });
+    await expect(service.createGroup(CALLER, PROGRAM, COHORT, create)).rejects.toMatchObject({ status: 409 });
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a total that does not fit the kind, saving nothing', async () => {
+    const { service, repo } = adminService();
+    await expect(service.createGroup(CALLER, PROGRAM, COHORT, { ...create, creditsTotalMin: 10 })).rejects.toMatchObject({ status: 400 });
+    await expect(service.createGroup(CALLER, PROGRAM, COHORT, { name: 'E', kind: 'elective', creditsTotal: 10 } as CreateRequirementGroupDto)).rejects.toMatchObject({ status: 400 });
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for a cohort that is not in the program', async () => {
+    const { service } = adminService({ found: null });
+    await expect(service.createGroup(CALLER, PROGRAM, COHORT, create)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('updates only the fields sent, and writes nothing when none is sent', async () => {
+    const { service, repo } = adminService();
+    await service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { creditsTotal: 36 } as UpdateRequirementGroupDto);
+    expect(repo.update).toHaveBeenCalledWith({ id: GROUP }, { creditsTotal: 36 });
+    repo.update.mockClear();
+    await service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, {} as UpdateRequirementGroupDto);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('checks the name is free only when the name changes', async () => {
+    const { service, query } = adminService();
+    await service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { name: 'Core' } as UpdateRequirementGroupDto);
+    expect(query).not.toHaveBeenCalled();
+    await service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { name: 'Renamed' } as UpdateRequirementGroupDto);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('"name" = $2'), [COHORT, 'Renamed']);
+  });
+
+  it('answers 409 for a rename onto a name the cohort already has, and 400 for a change of kind the stored total does not fit', async () => {
+    const taken = adminService({ rows: (sql) => (sql.includes('"name" = $2') ? [{}] : undefined) });
+    await expect(taken.service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { name: 'Other' } as UpdateRequirementGroupDto)).rejects.toMatchObject({ status: 409 });
+    const mismatch = adminService();
+    await expect(mismatch.service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { kind: 'elective' } as UpdateRequirementGroupDto)).rejects.toMatchObject({ status: 400 });
+    expect(mismatch.repo.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('CurriculumAdminService links', () => {
+  it('links a catalog course to a group, keeping an existing link', async () => {
+    const { service, query } = adminService({ rows: (sql) => (sql.startsWith('SELECT 1 FROM "courses"') ? [{}] : undefined) });
+    await service.linkCourse(CALLER, PROGRAM, COHORT, GROUP, 'zz101');
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('ON CONFLICT DO NOTHING'), [GROUP, 'ZZ101']);
+  });
+
+  it('answers 404 for a course the catalog lacks, and 400 for a malformed code, linking nothing', async () => {
+    const { service, query } = adminService();
+    await expect(service.linkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101')).rejects.toMatchObject({ status: 404 });
+    expect(() => service.linkCourse(CALLER, PROGRAM, COHORT, GROUP, 'no way')).toThrow(expect.objectContaining({ status: 400 }));
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  const link = (sql: string) => (sql.includes('"counts_toward_total"') ? [{ counts_toward_total: true, counts_toward_gpa: true }] : undefined);
+
+  it('unlinks a course the group links when the curriculum rules do not name it', async () => {
+    const { service, query } = adminService({ rows: link });
+    await service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'zz101');
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "requirement_group_courses"'), [GROUP, 'ZZ101']);
+  });
+
+  it('answers 404 for a course the group does not link', async () => {
+    const { service } = adminService();
+    await expect(service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('refuses to unlink a course that has its own counting rules, deleting nothing', async () => {
+    const { service, query } = adminService({ rows: (sql) => (sql.includes('"counts_toward_total"') ? [{ counts_toward_total: true, counts_toward_gpa: false }] : undefined) });
+    await expect(service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101')).rejects.toMatchObject({ status: 409 });
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('refuses to unlink the last link of a course the cohort rules still name, listing them', async () => {
+    const rows = (sql: string) => {
+      if (sql.includes('"counts_toward_total"')) return [{ counts_toward_total: true, counts_toward_gpa: true }];
+      if (sql.includes('FROM "course_prerequisite_lists"')) return [{}];
+      if (sql.includes('FROM "course_offering_terms"')) return [{}];
+      if (sql.includes('FROM "course_prerequisites"')) return [{ course_code: 'ZZ201' }];
+      return undefined;
+    };
+    const { service, query } = adminService({ rows });
+    const failure = await service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 409 });
+    expect(JSON.stringify((failure as { getResponse(): unknown }).getResponse())).toContain('ZZ201 requires ZZ101');
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('unlinks a course the cohort rules name when another group still links it', async () => {
+    const rows = (sql: string) => {
+      if (sql.includes('"counts_toward_total"')) return [{ counts_toward_total: true, counts_toward_gpa: true }];
+      if (sql.includes('l."requirement_group_id" <> $3')) return [{}];
+      return undefined;
+    };
+    const { service, query } = adminService({ rows });
+    await service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101');
+    expect(writesOf(query)).toEqual(['DELETE FROM "requirement_group_courses" WHERE "requirement_group_id" = $1 AND "course_code" = $2']);
+  });
+});
+
+describe('CurriculumAdminService prerequisites', () => {
+  const set = (prerequisites: string[]) => ({ prerequisites }) as SetPrerequisitesDto;
+
+  it('saves the prerequisites of a course of the cohort, sorted, replacing the old ones', async () => {
+    const { service, query } = adminService({ rows: COURSES_IN_COHORT });
+    await expect(service.setPrerequisites(CALLER, PROGRAM, COHORT, 'zz103', set(['zz102', 'ZZ101']))).resolves.toEqual({ courseCode: 'ZZ103', prerequisites: ['ZZ101', 'ZZ102'] });
+    expect(writesOf(query).map((sql) => sql.split('"')[1])).toEqual(['course_prerequisite_lists', 'course_prerequisites', 'course_prerequisites']);
+  });
+
+  it('saves an empty list as a recorded "no prerequisites" without inserting edges', async () => {
+    const { service, query } = adminService({ rows: COURSES_IN_COHORT });
+    await expect(service.setPrerequisites(CALLER, PROGRAM, COHORT, 'ZZ103', set([]))).resolves.toEqual({ courseCode: 'ZZ103', prerequisites: [] });
+    expect(writesOf(query).map((sql) => sql.split(' ')[0] + sql.split('"')[1])).toEqual(['INSERTcourse_prerequisite_lists', 'DELETEcourse_prerequisites']);
+  });
+
+  it('answers 400 for a prerequisite listed twice or outside the cohort, and 404 for a course outside it, writing nothing', async () => {
+    const { service, query } = adminService({ rows: COURSES_IN_COHORT });
+    expect(() => service.setPrerequisites(CALLER, PROGRAM, COHORT, 'ZZ103', set(['ZZ101', 'zz101']))).toThrow(expect.objectContaining({ status: 400 }));
+    await expect(service.setPrerequisites(CALLER, PROGRAM, COHORT, 'ZZ103', set(['ZZ999']))).rejects.toMatchObject({ status: 400 });
+    await expect(service.setPrerequisites(CALLER, PROGRAM, COHORT, 'ZZ999', set(['ZZ101']))).rejects.toMatchObject({ status: 404 });
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('refuses a prerequisite that closes a cycle with 400, naming the cycle, writing nothing', async () => {
+    const rows = (sql: string) => (sql.includes('FROM "course_prerequisites" WHERE "curriculum_id"') ? [{ course_code: 'ZZ101', prerequisite_code: 'ZZ103' }] : COURSES_IN_COHORT(sql));
+    const { service, query } = adminService({ rows });
+    const failure = await service.setPrerequisites(CALLER, PROGRAM, COHORT, 'ZZ103', set(['ZZ101'])).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 400 });
+    expect(JSON.stringify((failure as { getResponse(): unknown }).getResponse())).toContain('ZZ103 → ZZ101 → ZZ103');
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('clears the recorded prerequisites, leaving the course as "not recorded"', async () => {
+    const { service, query } = adminService();
+    await expect(service.clearPrerequisites(CALLER, PROGRAM, COHORT, 'zz103')).resolves.toEqual({ courseCode: 'ZZ103', prerequisites: null });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "course_prerequisite_lists"'), [COHORT, 'ZZ103']);
+  });
+});
+
+describe('CurriculumAdminService offering terms', () => {
+  const set = (terms: number[]) => ({ terms }) as SetOfferingTermsDto;
+
+  it('replaces the offering terms of a course of the cohort, sorted', async () => {
+    const { service, query } = adminService({ rows: COURSES_IN_COHORT });
+    await expect(service.setOfferingTerms(CALLER, PROGRAM, COHORT, 'zz101', set([3, 1, 2]))).resolves.toEqual({ courseCode: 'ZZ101', terms: [1, 2, 3] });
+    expect(query).toHaveBeenLastCalledWith(expect.stringContaining('unnest'), [COHORT, 'ZZ101', [1, 2, 3]]);
+  });
+
+  it('answers 404 for a course outside the cohort, writing nothing', async () => {
+    const { service, query } = adminService({ rows: COURSES_IN_COHORT });
+    await expect(service.setOfferingTerms(CALLER, PROGRAM, COHORT, 'ZZ999', set([1]))).rejects.toMatchObject({ status: 404 });
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('clears the offering terms, leaving the course as "not recorded"', async () => {
+    const { service, query } = adminService();
+    await expect(service.clearOfferingTerms(CALLER, PROGRAM, COHORT, 'zz101')).resolves.toEqual({ courseCode: 'ZZ101', terms: null });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM "course_offering_terms"'), [COHORT, 'ZZ101']);
   });
 });
