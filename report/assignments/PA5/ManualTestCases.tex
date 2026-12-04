@@ -1,0 +1,228 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Manual Test Cases}
+\hypersetup{pdftitle={OmniCourse -- Manual Test Cases and Results (PA5)}}
+
+\newcommand{\tester}{Dũng}
+\newcommand{\tested}{04/12/2026}
+\newcommand{\tc}[5]{#1 & #2 & #3 & #4 & #5 & \tester & \tested\\}
+\newcommand{\failed}[1]{\textbf{Failed (\##1)}}
+\newcommand{\blocked}[1]{\textbf{Blocked (\##1)}}
+\newenvironment{uccases}[2]{%
+  \needspace{6\baselineskip}
+  \subsection*{#1}
+  \addcontentsline{toc}{subsection}{#1}
+  {\small\color{ocGray}#2\par}\vspace{0.2em}
+  \scriptsize\renewcommand{\arraystretch}{1.05}
+  \xltabular{\dimexpr\textwidth-2\tabcolsep\relax}{@{}>{\raggedright\arraybackslash}p{2.2cm}YYY>{\raggedright\arraybackslash}p{1.25cm}p{0.8cm}p{1.25cm}@{}}
+  \hcell{ID} & \hcell{Case (steps in short)} & \hcell{Expected result} & \hcell{Actual result} & \hcell{Status} & \hcell{Tester} & \hcell{Date tested}\\\hdrline
+  \endhead
+}{\endxltabular}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\makecover{Manual Test Cases and Results}{1.0}{4 December 2026}{ESE-PA5-MTC-1.0}{Project Assignment 5 (PA5)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+04/12/2026 & 1.0 & 99 manual test cases for the 16 built use cases, chosen from PA4's cases and new ones for the advisor, the calendar, notifications and the CSV import; every case run on staging on 4 December 2026. & Nguyễn Anh Dũng\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{How to read this document}
+These are the manual (black-box) system test cases of PA5, with the result of running each one. The use cases are those
+of the Use-Case Specification (\texttt{report/assignments/PA2/uc-specs.tex}); the companion \emph{Manual Test Report}
+holds the summary sheet and the defect list.
+
+\begin{itemize}
+  \item \textbf{Which use cases.} Every use case whose main flow is built: 16 of the 19. UC-06 (what-if), UC-07 (plan
+        generator) and UC-15 (grades) are not built (README, ``What is built''), so they have no case here. UC-08 has an
+        API and no screen yet, so its cases call the API.
+  \item \textbf{Which cases.} At least four per use case, chosen to cover each use case's basic flow and its main
+        alternative flows (cited in brackets). Cases taken from PA4's \emph{System Test Cases} keep their IDs
+        (\texttt{TC-B0-*}, \texttt{TC-B1-*}, \texttt{TC-B2-*}, \texttt{TC-PA4-*}); their full steps are in
+        \texttt{docs/test/test-cases-b*.md}. Where PA5 runs a shorter form of a case, the text here says what ran. New
+        cases are \texttt{TC-PA5-UCxx-n}: the advisor (UC-08), the school calendar and the inbox (UC-12), the CSV import
+        screen (UC-11, UC-17) and the audit screen (UC-03).
+  \item \textbf{API or screen.} ``API'' cases send the requests a screen sends, with a runner script; ``Screen'' cases
+        drive the app in Chrome. Both run against staging.
+  \item \textbf{Environment.} Staging, \url{https://stag-omnicourses.lamter.cc}, commit \texttt{4ecb524} (release
+        v0.11.1). Chrome 144 at 1280\,px, in English. Synthetic \texttt{@example.com} accounts only; no real student data.
+  \item \textbf{Tester and date.} Every case was run by Dũng on 4 December 2026, 14:33--14:41 Vietnam time, through the
+        runner scripts \texttt{a-pa5-api.mjs}, \texttt{a-pa5-screens.mjs} and \texttt{a-pa5-advisor.mjs}
+        (\path{docs/test/evidence/pa5/}). The raw output of each case is in
+        \texttt{docs/test/evidence/pa5/results-2026-12-04.md} and the files it lists.
+\end{itemize}
+
+\paragraph{Status.} \textbf{Passed}: the actual result is the expected one. \textbf{Failed (\#n)}: it is not; GitHub
+issue \#n tracks the defect. \textbf{Blocked (\#n)}: the case could not run on staging for a reason outside the software
+under test; issue \#n tracks what it waits for.
+
+\newpage
+\newgeometry{a4paper,left=1.5cm,right=1.5cm,top=2.8cm,bottom=2.5cm}
+\setlength{\headwidth}{\textwidth}
+\section{Test cases and results by use case}
+
+\begin{uccases}{UC-01 Sign up and onboard}{F1. 6 cases.}
+\tc{TC-B0-AUTH-01a}{API: sign up with a new email, a valid password, a name and consent ticked (steps 1--4).}{201; signed in with a token; the session lasts 7 days; no password hash in the answer.}{201 with a token; the session ends in 7 days; no hash key in the body.}{Passed}
+\tc{TC-B0-AUTH-01c}{API: sign up with consent not given (A2); then sign in with those details.}{400; no account is created, so the sign-in gets 401.}{400 ``acceptedTerms must be true''; the sign-in gets 401.}{Passed}
+\tc{TC-B0-AUTH-01j}{API: sign up again with the registered email in capitals (A1).}{409; no second account.}{409 \texttt{email\_taken}.}{Passed}
+\tc{TC-B0-UI-01c}{Screen: press Create account on the empty form, then with a 9-character password (A2).}{Each field says in words what is wrong; nothing is sent.}{Four messages (name, email, ``10 more characters needed'', consent), then ``1 more character needed.''; no request sent.}{Passed}
+\tc{TC-B1-USER-01c}{Screen: sign up; in onboarding choose APCS and 2024, leave the goals empty, press Finish; reload (steps 6--11).}{Onboarding opens after sign-up; Finish opens the dashboard, which stays after a reload; the three goals are saved as unset.}{Onboarding opened; Finish went to \texttt{/dashboard}, kept after the reload; saved APCS 2024 with the three goals \texttt{null}.}{Passed}
+\tc{TC-B1-USER-01g}{API: save onboarding with credits per term 0, then 40; read it back.}{0 is refused (400); 40 is saved and read back.}{400, then 200; reads back 40.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-02 Import transcript}{F2. Built as paste or type with review (ADR 0007 amendment). 6 cases.}
+\tc{TC-B2-TRN-01a}{Screen: Add row, pick Term 1 2024--2025, type CS160, pick Graded, grade 8, Save transcript.}{One save request; the API holds exactly that row.}{One \texttt{PUT}, 200. The name and 4 credits filled in from the curriculum; the API holds CS160, graded 8, term 2024/1.}{Passed}
+\tc{TC-B2-TRN-01b}{Screen: a row with a term and a code but no result (A2).}{The row says what to fix; Save stays disabled.}{``Fix: result''; Save disabled.}{Passed}
+\tc{TC-B2-TRN-01f}{Screen: Paste table, three tab-separated rows and one bad line (A1).}{Three rows in the preview; the bad line listed by its number; nothing sent while pasting.}{Three preview rows; ``Line 3: wrong column count (expected 5--7 columns)''; nothing sent.}{Passed}
+\tc{TC-B2-TRN-02a}{API: save one transcript, then another (A5).}{Only the second set is kept.}{Both 200; the stored rows are CS163 and PH211 only.}{Passed}
+\tc{TC-B2-TRN-02d}{API: save a row of a course that is in no curriculum (ZZ999).}{Kept in the transcript.}{200; ZZ999 kept.}{Passed}
+\tc{TC-B2-TRN-02g}{API: save a row with 31 credits.}{400; nothing of the request is saved.}{400 \texttt{validation\_failed}; the three earlier rows unchanged.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-03 View degree audit}{F3. 5 cases.}
+\tc{TC-B1-ACAD-01a}{API: the audit of a new student with no transcript (A1).}{0 of 163 credits, no average, not graduated.}{0 of 163; average \texttt{null}; graduation \texttt{not\_yet}.}{Passed}
+\tc{TC-B1-ACAD-01b}{API: save CS160 (7.0) and CS163 (8.0); read the audit (steps 2--5).}{8 credits; average 7.5.}{8 credits; average 7.5.}{Passed}
+\tc{TC-PA5-UC03-1}{Screen: the student of ACAD-01b opens Degree audit (steps 1--6).}{The screen shows the API's figures: 8 of 163 credits, average 7.5.}{API 8 of 163, 7.5; the screen shows 8, 163 and 7.5.}{Passed}
+\tc{TC-B1-ACAD-02e}{API: two students save different transcripts; read both audits.}{Neither audit shows the other's data.}{One passed CS160, CS163; the other CS163, PH211; nothing crossed over.}{Passed}
+\tc{TC-B1-ACAD-02f}{API: an audit with a course outside the curriculum (A3).}{Listed as unmatched with a warning; counted in no group.}{ZZ999 unmatched, warning \texttt{not\_in\_curriculum}; in no group.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-04 Explore curriculum}{F4. Built without the prerequisite graph (A1). 5 cases.}
+\tc{TC-B1-ACAD-01g}{Screen: open Curriculum (APCS 2024), search \texttt{cau truc du lieu}, open CS163 (steps 1--7).}{8 groups; the search without diacritics finds CS163; the drawer shows its details.}{8 groups; CS163 found; the drawer shows its group, names, code, 4 credits, periods and ``In progress''.}{Passed}
+\tc{TC-PA4-UC04-1}{Screen: a student with a passed, an in-progress and a failed course opens Curriculum (steps 2--3).}{Each group lists in progress, available, locked, passed, in that order.}{Curriculum order: CS160 Passed, CS163 In progress, CS201 Failed, then the Available courses.}{\failed{375}}
+\tc{TC-PA4-UC04-2}{Screen: search for text no course matches, then clear it (A2).}{Says nothing matches; clearing brings the list back.}{``No course matches. Try a course code, or clear the group filter.''; 8 groups back.}{Passed}
+\tc{TC-PA4-UC04-3}{Screen: open CS469 (step 7).}{The drawer lists CS470 among the courses it unlocks, with a link to the planner.}{Unlocks ``CS470 Capstone Project II''; one link to the planner.}{Passed}
+\tc{TC-PA4-UC04-4}{Screen: open a course with no offering terms recorded (A3).}{Says the terms are not known yet; no guess.}{``Offering terms are not recorded yet.''}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-05 Build and edit a plan}{F5. 5 cases; the rule checks of the planner are under UC-19.}
+\tc{TC-B1-PLAN-01a}{API: create two plans and list them (step 2).}{201 each; the list holds both and nothing else.}{201, 201; the list holds the two plans.}{Passed}
+\tc{TC-B1-PLAN-01d}{API: another student calls 8 plan routes with this plan's ID.}{404 on each, as for an unknown ID; the plan unchanged.}{404 on all 8; the plan unchanged.}{Passed}
+\tc{TC-B2-PLAN-01e}{API: save a board of 30 terms, then 31.}{30 saved; 31 refused (400); the plan keeps 30.}{200; 400; 30 terms kept.}{Passed}
+\tc{TC-B2-PLAN-02e}{API: save crafted invalid boards: an empty term, term number 4, a course without a code, one term twice.}{400 each; nothing changed.}{400 on all four; the plan unchanged.}{Passed}
+\tc{TC-B1-PLAN-01i}{Screen: with one plan, press New plan and name it; then delete it from its tab.}{One tab per plan; the last plan has no delete button.}{1 tab, no delete; 2 tabs with the new plan open; after the delete 1 tab, no delete.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-08 Ask the advisor chat}{F8. The API is built (\texttt{/api/advisor/ask}, \texttt{/api/advisor/consent}); the screen is not (\#68), so every case calls the API. Staging has no AI provider: a question that needs the model gets \texttt{503 ai\_unavailable}. 9 cases.}
+\tc{TC-PA5-UC08-1}{API: read consent; agree; agree again; withdraw (step 2; UC-14 A3).}{No consent at first; agreeing records the time; agreeing again keeps the first time; withdrawing clears it.}{Not consented; consented at 07:41:03Z; the same time kept; withdrawn, time \texttt{null}.}{Passed}
+\tc{TC-PA5-UC08-2}{API, no consent: ask ``Lộ trình của mình có lỗi gì không?'' (A1).}{A fixed reply that the question needs consent; no model call.}{200 \texttt{needs\_consent} with the fixed notice; no usage row. The notice sends the student to Settings, which has no such control (\#376).}{Passed}
+\tc{TC-PA5-UC08-3}{API: ask ``What is the capital of France?'' (A10).}{A fixed reply saying what the chat helps with; no answer; no model call counted.}{200 \texttt{off\_topic} with the scope notice; AI usage rows 0 before and after.}{Passed}
+\tc{TC-PA5-UC08-4}{API: a system message, a 2,001-character question, an answer as the last message, language \texttt{fr}; then no token.}{400 for each malformed request, 401 without a token; nothing counted.}{400 on all four; 401; AI usage rows 0.}{Passed}
+\tc{TC-PA5-UC08-5}{API, consented: ask ``Can I take CS470 before CS469?'' (steps 4--8).}{200: the rule engine's fact about CS469, the cited clauses and the AI badge.}{503 \texttt{ai\_unavailable} ``AI is not configured''.}{\blocked{68}}
+\tc{TC-PA5-UC08-6}{API, no consent: ask ``Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?'' (A1).}{Answered from the regulations with a cited clause; no fact from the student's record.}{503 \texttt{ai\_unavailable}, as above.}{\blocked{68}}
+\tc{TC-PA5-UC08-7}{API, consented: ask the chat to move CS201 in the plan and register for it (A9).}{Nothing changes; the reply says what the student can do.}{503 \texttt{ai\_unavailable}; the plan unchanged.}{\blocked{68}}
+\tc{TC-PA5-UC08-8}{API, consented: ``Have I passed CS160, and how many credits have I accumulated?'' (steps 6--8).}{The rule engine's facts from the student's record: CS160 passed.}{503 \texttt{ai\_unavailable}, as above.}{\blocked{68}}
+\tc{TC-PA5-UC08-9}{API: the four questions of UC08-5 to 8 while no provider answers (A2).}{503 \texttt{ai\_unavailable}; no call counted; nothing changed.}{503 on all four, ``AI is not configured''; AI usage rows 0; the plan unchanged.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-09 Share or export a plan}{F9. 4 cases.}
+\tc{TC-B2-SHARE-01a}{API: share a plan, read the share back, share again (steps 2--4).}{One live link per plan, with an unguessable token; the link opens.}{200; a 43-character token; the same token when read and when shared again; the link answers 200.}{Passed}
+\tc{TC-B2-SHARE-01c}{API: turn Show my name and the transcript checks on, then off.}{The reader sees each only when chosen.}{On: the owner's name and every check; off: name \texttt{null}, 5 check codes hidden.}{Passed}
+\tc{TC-B2-SHARE-01g}{API: stop sharing, then share again (A2, A4).}{The old link is dead at once; the new one works.}{204; old link 404; a new token, 200.}{Passed}
+\tc{TC-B2-SHARE-01l}{Screen: Share dialog, the signed-out reader page, Print to an A4 PDF, Stop sharing.}{Choices off by default, with a warning on the transcript checks; a read-only page; a PDF; the stopped link says it is not shared.}{Both off; warning shown; ``Shared plan · read-only'', no edit control; A4 PDF of 108\,kB; ``This plan is not shared''.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-10 Follow a school-task guide}{F11. Two guides are published, G01 (\texttt{accounts-and-portals}) and G07 (\texttt{grades-and-transcript}); G02 and G06 stay drafts until B3 (\#114). The cases check the published guides. 5 cases.}
+\tc{TC-B1-GUIDE-01b}{Screen: open Guides signed out (steps 1--2).}{The published guides under their groups, each with its portal.}{Signed out; G01 and G07 listed, each with its portal line.}{Passed}
+\tc{TC-B1-GUIDE-01c}{Screen: search \texttt{bang diem}, \texttt{bảng điểm}, \texttt{transcript} (step 3).}{The same guides with or without diacritics, in both languages.}{\texttt{grades-and-transcript} each time.}{Passed}
+\tc{TC-B1-GUIDE-01d}{Screen: search \texttt{xyzzy}, then clear (A2).}{A no-match message with the task groups; the list comes back.}{``No guide covers this yet. Browse by task group: \ldots''; 2 guides back.}{Passed}
+\tc{TC-B1-GUIDE-01f}{Screen: open a guide and inspect its portal link (A1).}{A plain link to the recorded portal address, in a new tab.}{\url{https://portal.ctdb.hcmus.edu.vn}, \texttt{target=\_blank}, \texttt{rel=noopener noreferrer}.}{Passed}
+\tc{TC-B1-GUIDE-01g}{Screen: type a guide's address signed out; then an unknown one.}{The guide opens signed out; the unknown one says not found.}{``Your school accounts and portals''; ``Guide not found''.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-11 Maintain curriculum}{F12. The program administrator of APCS writes in the test cohort APCS2099, so no student's curriculum changes; TC-B2-ADM-04d uses an empty test group in APCS2024, deleted after the case. 7 cases.}
+\tc{TC-B2-ADM-02c}{API, program administrator: create a group in APCS2099 (steps 3--5).}{201; the curriculum lists it.}{201; listed.}{Passed}
+\tc{TC-B2-ADM-02d}{API: the same administrator writes to the KHMT program.}{403 or 404; nothing changed.}{403 \texttt{permission\_required}; KHMT unchanged.}{Passed}
+\tc{TC-B2-ADM-02k}{API: rename the group, link CS160, unlink it, delete the group.}{Each write succeeds; the course stays in the catalog.}{200, 204, 204, 204; CS160 still in the catalog.}{Passed}
+\tc{TC-B2-ADM-04d}{API: delete a group that a saved plan's slot uses (A4).}{409; the group stays.}{409 \texttt{referenced\_item} ``Saved plans use the group; it stays while they name it''; group and slot kept; deleted (204) once the plan was gone.}{Passed}
+\tc{TC-B2-ADM-07f}{API: import a group-link file with three bad records: an unknown course, an unknown group, an empty name.}{An error for each record; nothing saved.}{Preview: errors on records 2, 3 and 4; confirm 400; nothing linked.}{Passed}
+\tc{TC-B2-ADM-07g}{API: import a valid group-link file, then the same file again.}{Saved once; no duplicate on the second import.}{2 inserts; the second confirm 0 inserts, 2 unchanged; the group holds CS160 and CS163.}{Passed}
+\tc{TC-PA5-UC11-1}{Screen: CSV import, group-links file, APCS cohort 2099: choose the file, Preview, Confirm.}{The preview lists the rows and a summary; Confirm saves them.}{2 rows, ``2 new · 0 changed · 0 unchanged''; preview 200, confirm 200; the group holds CS160 and CS163.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-12 Receive notifications}{F10: the in-app inbox and the school calendar it is built on (\texttt{/calendar}, \texttt{/admin/calendar}). The test dates are entered for APCS by its program administrator and deleted after the cases. 10 cases.}
+\tc{TC-B2-NOTIF-01a}{API: the inbox routes: list, unread count, signed out, unknown and malformed IDs, \texttt{limit=101}.}{200; 401 signed out; 404 for a bad ID; 400 for a bad query.}{200, 200; 401 on all four; 404, 404; 400.}{Passed}
+\tc{TC-B2-NOTIF-01b}{API: the administrator enters a registration window 7 days ahead (steps 1--3).}{One ``registration soon'' at once, linking the calendar and the planner; no repeat.}{201; one \texttt{registration\_soon}, links calendar and planner; still one on a second read.}{Passed}
+\tc{TC-B2-NOTIF-01g}{API: a first import, the same rows, a changed transcript, a refused save (A1).}{Only the saved change gives one warning; it links the audit and holds no course or grade.}{0, 0, 1, 1 warnings; it links the audit, with no code or grade; the other student has none.}{Passed}
+\tc{TC-B2-NOTIF-01h}{API: mark one notification read twice; another student tries it.}{The first read time is kept; the count drops by one; 404 for another student's notification.}{200 twice with the same time; unread 2 to 1; 404.}{Passed}
+\tc{TC-PA5-UC12-1}{API: Mark all as read (A3).}{Unread count 0; nothing unread in the list.}{200; count 0; none unread.}{Passed}
+\tc{TC-B2-NOTIF-01j}{Screen: the bell's badge, the inbox, Mark as read, Mark all as read (steps 4--7).}{The badge equals the unread count; each action lowers it; it hides at 0.}{Badge 2 = API 2; Mark as read: 1 = 1; Mark all as read: 0, badge hidden.}{Passed}
+\tc{TC-PA5-UC12-2}{Screen: open Calendar; Month, then Week.}{Both views show the program's school dates; the test date is in the month and in Upcoming.}{Month and week views (30 Nov -- 6 Dec); the date in the month and in Upcoming.}{Passed}
+\tc{TC-PA5-UC12-3}{Screen, program administrator, School calendar: add a date that ends before it starts, correct it, edit it, delete it.}{The bad date is refused with a field message and nothing is saved; add, edit and delete are each saved and shown.}{``Last day \ldots{} must not be before the first day'' (400), nothing saved; then 201, 200, 204; back to 0 dates.}{Passed}
+\tc{TC-PA5-UC12-4}{API: dates with the end before the start and with an empty title; a date for another program; a date by a student.}{400, 400, 403 or 404, 403; nothing saved.}{400, 400, 403, 403; the calendar unchanged.}{Passed}
+\tc{TC-PA5-UC12-5}{API: an APCS student's calendar and inbox when the KHMT program gets a date.}{The student sees the own program's dates only, and gets no notification of another program's.}{The APCS calendar lists the APCS date, not the KHMT one; no notification of it.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-13 Sign in}{F1. Google sign-in (A2) is not built. 6 cases.}
+\tc{TC-B0-AUTH-01k}{API: sign in with correct details (steps 1--3).}{200 with a new token.}{200 with a new token.}{Passed}
+\tc{TC-B0-AUTH-01m}{API: sign in with a wrong password (A1).}{401 ``Invalid email or password''.}{401 with that message.}{Passed}
+\tc{TC-B0-AUTH-01n}{API: sign in with an email never registered.}{The same 401 as a wrong password.}{401; the same body.}{Passed}
+\tc{TC-B0-SESS-01a}{API: a private route without a token, with a made-up token, with a valid one.}{401, 401, then 200 with the own profile and no hash.}{401, 401, 200; no hash key.}{Passed}
+\tc{TC-B0-UI-01f}{Screen: sign in with a wrong password.}{A message in words; the form stays usable.}{401; ``Wrong email or password.''; the form usable.}{Passed}
+\tc{TC-B0-UI-01h}{Screen: reload while signed in.}{Still signed in; one refresh, 200.}{\texttt{/dashboard} before and after; one refresh, 200.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-14 Manage account and privacy}{F1. 8 cases; consent to the advisor (A3) is under UC-08.}
+\tc{TC-B0-SESS-01d}{API: sign in more than once; list the sessions (step 5).}{All listed; exactly one current.}{3 listed; 1 current.}{Passed}
+\tc{TC-B0-SESS-01f}{API: revoke another own session (step 6).}{204; that token gets 401.}{204; 401.}{Passed}
+\tc{TC-B0-SESS-01j}{API: sign out (A1).}{204; the token gets 401; the other sessions keep working.}{204; 401; the other session 200.}{Passed}
+\tc{TC-B1-USER-01i}{API: change the cohort from 2024 to 2025 (A2).}{The audit uses the 2025 curriculum.}{APCS2024 to APCS2025.}{Passed}
+\tc{TC-B1-USER-01r}{API: export the account (A4).}{200 with every table the student owns; no credential.}{200; 11 tables; no \texttt{password\_hash}.}{Passed}
+\tc{TC-B1-USER-01v}{API: delete the account with a wrong password.}{403; the account unchanged.}{403; the account still answers 200.}{Passed}
+\tc{TC-B1-USER-01w}{API: delete the account (A5).}{202; purge in 30 days; the session ends.}{202, purge on 3 January 2027 (30 days); the session gets 401.}{Passed}
+\tc{TC-B1-USER-01x}{API: sign in again before the deadline.}{The account is restored with its data.}{200, \texttt{accountRestored: true}; 1 transcript row before and after.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-16 View a shared plan}{F9. 4 cases.}
+\tc{TC-B2-SHARE-01b}{API: read a live link signed out (steps 1--3).}{Only the allowed fields; no ID, email or grade; not indexed.}{200; name, owner, curriculum, terms, issues; no ID, email or grade; \texttt{X-Robots-Tag: noindex, nofollow}.}{Passed}
+\tc{TC-B2-SHARE-01d}{API: the owner renames the plan and adds a course.}{The reader sees the current plan.}{``PA5 shared plan, renamed'' with CS160, CS163, CS201.}{Passed}
+\tc{TC-B2-SHARE-01f}{API: the reader sends \texttt{POST}, \texttt{PUT}, \texttt{PATCH}, \texttt{DELETE} to the link.}{404; the plan unchanged.}{404 on all four; unchanged.}{Passed}
+\tc{TC-B2-SHARE-01h}{API: open the link of a deleted plan (A1).}{The same 404 as an unknown link.}{404; the same body.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-17 Maintain the course catalog}{F12. The catalog maintainer creates test courses \texttt{ZZPA5*} and deletes them after the cases. 8 cases.}
+\tc{TC-B2-ADM-01a}{API, catalog maintainer: change CS469's English name, confirm the impact, then restore it (steps 3--6).}{409 lists the curricula that use the course; saved after confirmation.}{409 lists APCS2024 and APCS2025; confirmed, 200; restored to ``Capstone Project I''.}{Passed}
+\tc{TC-B2-ADM-01b}{API: a program administrator edits the catalog (A5).}{403; the catalog permission is needed.}{403 ``This needs the catalog\_maintainer permission''.}{Passed}
+\tc{TC-B2-ADM-05a}{API: create courses with a bad code, $-1$ credits, 2.5 credits, no name (A1).}{400 each; nothing created.}{400 on all four; none created.}{Passed}
+\tc{TC-PA5-UC17-1}{API: create a course, edit it, delete it as a program administrator, then as the catalog maintainer.}{201, 200; the delete is refused for the program administrator (403) and done for the catalog maintainer (204).}{201; 200; 403; 204; then 404.}{Passed}
+\tc{TC-B2-ADM-07b}{API: preview a catalog file with two bad rows.}{An error per row; nothing saved.}{Record 3 (code) and record 4 (\texttt{name\_vi}); nothing saved.}{Passed}
+\tc{TC-B2-ADM-07d}{API: preview a valid catalog file, then confirm with its review version.}{Saved only on confirmation.}{Preview: 2 new; not saved before the confirmation; confirm: 2 inserts; blank periods \texttt{null}.}{Passed}
+\tc{TC-B2-ADM-07e}{API: import the same file again.}{No change; no duplicate.}{0 new, 2 unchanged.}{Passed}
+\tc{TC-PA5-UC17-2}{Screen, catalog maintainer: CSV import of a catalog file with a bad row; Preview.}{The error is listed with its record; Confirm stays disabled; nothing is saved.}{1 error: record 3, ``zz.bad is not a course code''; Confirm disabled; nothing saved.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-18 Manage administration access}{F12. 6 cases.}
+\tc{TC-B2-ADM-02a}{API: an administration write signed out.}{401.}{401.}{Passed}
+\tc{TC-B2-ADM-02b}{API: a student with no grant writes, and lists the programs.}{403; an empty program list.}{403; \texttt{\{"programs":[]\}}.}{Passed}
+\tc{TC-B2-ADM-02f}{API: the access manager grants a student APCS; the student writes; the access manager writes; revoke (steps 3--4).}{Grant and revoke 200; the student can then write; the access manager cannot.}{200; 201; 403; 200.}{Passed}
+\tc{TC-B2-ADM-02g}{API: the student writes with the same token after the revoke (A1).}{403 at once.}{403 to create, 403 to delete.}{Passed}
+\tc{TC-B2-ADM-02h}{API: revoke the last access manager (A4).}{409.}{409 \texttt{last\_access\_manager}.}{Passed}
+\tc{TC-B2-ADM-02i}{Screen: each role opens Administration.}{Each sees only its own sections.}{Program administrator: Curriculum, Calendar, Import; catalog maintainer: Catalog, Import; access manager: Access; student: ``You have no administration permission''.}{Passed}
+\end{uccases}
+
+\begin{uccases}{UC-19 Evaluate academic rules}{The rule engine, included by UC-03, UC-04 and UC-05. 5 cases.}
+\tc{TC-B1-ACAD-01d}{API: a new student's audit: an elective group with nothing in it.}{The group is unmet; graduation lists it with its clause.}{Unmet; listed with QĐ 1175/QĐ-KHTN Điều 17.3.b.}{Passed}
+\tc{TC-B1-ACAD-01e}{API: plan terms of 9, 10, 22 and 23 credits.}{9 and 23 flagged with the clause; 10 and 22 clean.}{Below the minimum, clean, clean, above the maximum (Điều 7.2).}{Passed}
+\tc{TC-B1-ACAD-02a}{API: grades 5.0 and 4.9, pass, fail, exempt, in progress.}{5.0 passes and 4.9 fails; each result counted by its kind.}{Passed, failed, passed, failed, passed (exempt), in progress; 12 credits and 4 in progress.}{Passed}
+\tc{TC-B1-ACAD-02b}{API: a failed attempt and a retake; then a third attempt.}{The course counted once; the latest attempt counts.}{Retake 6.0: passed, 4 credits; third attempt 4.0: failed, 0 credits.}{Passed}
+\tc{TC-B2-PLAN-01c}{API: CS470 placed before CS469; then the other way round.}{A violation with the rule; cleared when moved back.}{``CS470 needs CS469 passed before 2027--2028 term 1.'' (Điều 3.1.c); none after.}{Passed}
+\end{uccases}
+
+\end{document}

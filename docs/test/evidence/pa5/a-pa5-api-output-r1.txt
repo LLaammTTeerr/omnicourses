@@ -1,0 +1,348 @@
+
+=== uc01 (2026-12-04T07:33:48.283Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:33:49.409Z","user":{"id":"b093ab0e-ed55-4633-8ec2-d5255a5801b0","email":"pa5-r1-u01@example.com","displayName":"PA5 Student U01","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:33:49.410Z"},"accountRestored":false}
+PASS TC-B0-AUTH-01a: 201; token returned; session ends in 7 days; no hash key in the body
+  POST /api/auth/sign-up (no token) → 400 {"statusCode":400,"code":"validation_failed","message":["acceptedTerms must be true"]}
+  POST /api/auth/sign-in (no token) → 401 {"statusCode":401,"code":"invalid_credentials","message":"Invalid email or password"}
+PASS TC-B0-AUTH-01c: sign-up 400 (acceptedTerms must be true); sign-in afterwards 401: no account
+  POST /api/auth/sign-up (no token) → 409 {"statusCode":409,"code":"email_taken","message":"An account with this email already exists"}
+PASS TC-B0-AUTH-01j: 409 email_taken for the same email in capitals
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:34:17.317Z","user":{"id":"b093ab0e-ed55-4633-8ec2-d5255a5801b0","email":"pa5-r1-u01@example.com","displayName":"PA5 Student U01","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:33:49.410Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 400 {"statusCode":400,"code":"validation_failed","message":["creditsPerTerm must be a whole number of 1 or more"]}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":40,"internshipTerm":null,"finished":true}
+  GET /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":40,"internshipTerm":null,"finished":true}
+PASS TC-B1-USER-01g: 0 → 400; 40 → 200; read back 40
+
+=== uc13 (2026-12-04T07:34:17.119Z)
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:34:24.358Z","user":{"id":"b093ab0e-ed55-4633-8ec2-d5255a5801b0","email":"pa5-r1-u01@example.com","displayName":"PA5 Student U01","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:33:49.410Z"},"accountRestored":false}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:34:31.335Z","user":{"id":"b093ab0e-ed55-4633-8ec2-d5255a5801b0","email":"pa5-r1-u01@example.com","displayName":"PA5 Student U01","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:33:49.410Z"},"accountRestored":false}
+PASS TC-B0-AUTH-01k: 200; a new token, different from the previous session's
+  POST /api/auth/sign-in (no token) → 401 {"statusCode":401,"code":"invalid_credentials","message":"Invalid email or password"}
+PASS TC-B0-AUTH-01m: 401 "Invalid email or password"
+  POST /api/auth/sign-in (no token) → 401 {"statusCode":401,"code":"invalid_credentials","message":"Invalid email or password"}
+PASS TC-B0-AUTH-01n: 401; body identical to the wrong-password body
+  GET /api/users/me (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  GET /api/users/me → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  GET /api/users/me → 200 {"id":"b093ab0e-ed55-4633-8ec2-d5255a5801b0","email":"pa5-r1-u01@example.com","displayName":"PA5 Student U01","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:33:49.410Z"}
+PASS TC-B0-SESS-01a: no token 401; made-up token 401; valid token 200 with the own profile, no hash key
+
+=== uc14 (2026-12-04T07:34:45.168Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:34:52.389Z","user":{"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:34:59.357Z","user":{"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"},"accountRestored":false}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:35:06.348Z","user":{"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"},"accountRestored":false}
+  GET /api/auth/sessions → 200 [{"id":"fdc8d18e-ceaa-4b89-b9cc-02057117df90","userAgent":"node","createdAt":"2026-12-04T07:35:06.348Z","expiresAt":"2026-12-11T07:35:06.348Z","current":false},{"id":"754c1d11-1e93-4181-a0c2-1281ba7948b1","userAgent":"node","createdAt":"2026-12-04T07:34:59.357Z","expiresAt":"2026-12-11T07:34:59.357Z","current":true},{"id":"fb0d4ec9-6af9-4781-93d0-c513be05b4c8","userAgent":"node","createdAt":"2026-12-04T07:34:52.389Z","expiresAt":"2026-12-11T07:34:52.389Z","current":false}]
+PASS TC-B0-SESS-01d: 200; 3 sessions listed; 1 marked current
+  GET /api/auth/sessions → 200
+  DELETE /api/auth/sessions/fdc8d18e-ceaa-4b89-b9cc-02057117df90 → 204
+  GET /api/users/me → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+PASS TC-B0-SESS-01f: revoke 204; the revoked token then gets 401
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:35:13.345Z","user":{"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"},"accountRestored":false}
+  POST /api/auth/sign-out → 204
+  GET /api/users/me → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  GET /api/users/me → 200 {"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"}
+PASS TC-B0-SESS-01j: sign-out 204; that token 401; the other session still 200
+  GET /api/users/me/audit → 200
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2025,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  GET /api/users/me/audit → 200
+PASS TC-B1-USER-01i: onboarding 200; audit curriculum APCS2024 → APCS2025
+  PUT /api/users/me/transcript → 200 {"rows":[{"courseCode":"CS160","courseName":"Học phần CS160","credits":4,"result":"graded","grade":8,"term":{"year":2025,"number":1}}]}
+  GET /api/users/me/export → 200
+PASS TC-B1-USER-01r: 200; 11 tables (advisor_consents, ai_usage, global_admin_grants, notifications, onboarding_answers, plan_placements, plan_shares, plans, program_admin_grants, sessions, transcript_rows); no password_hash
+  DELETE /api/users/me → 403 {"statusCode":403,"code":"wrong_password","message":"Wrong password"}
+  GET /api/users/me → 200 {"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"}
+PASS TC-B1-USER-01v: delete with a wrong password 403; account still answers 200
+  GET /api/users/me/transcript → 200
+  DELETE /api/users/me → 202 {"purgeAfter":"2027-01-03T07:35:20.355Z"}
+  GET /api/users/me → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:35:27.334Z","user":{"id":"633593d4-afe0-481d-9519-6c25f2c0bbbf","email":"pa5-r1-u14@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:34:52.390Z"},"accountRestored":true}
+  GET /api/users/me/transcript → 200
+PASS TC-B1-USER-01w: delete 202, purge in 30 days ({"purgeAfter":"2027-01-03T07:35:20.355Z"}); the session gets 401
+PASS TC-B1-USER-01x: sign-in 200, accountRestored true; transcript rows 1 before, 1 after
+
+=== uc02 (2026-12-04T07:35:26.810Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:35:34.396Z","user":{"id":"59cc788d-ba9a-4e2b-baf3-948966e01654","email":"pa5-r1-s02@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:35:34.397Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  PUT /api/users/me/transcript → 200
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/transcript → 200
+PASS TC-B2-TRN-02a: saves 200, 200; stored rows CS163,PH211
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/transcript → 200
+PASS TC-B2-TRN-02d: save 200; ZZ999 kept in the transcript
+  PUT /api/users/me/transcript → 400 {"statusCode":400,"code":"validation_failed","message":["rows.3.credits must not be greater than 30"]}
+  GET /api/users/me/transcript → 200
+PASS TC-B2-TRN-02g: 400 validation_failed; still 3 rows stored
+
+=== uc03 (2026-12-04T07:35:34.912Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:35:41.368Z","user":{"id":"17c8638c-d648-4bec-ba44-a78b1b712143","email":"pa5-r1-s03@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:35:41.369Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  GET /api/users/me/audit → 200
+PASS TC-B1-ACAD-01a: 0 of 163 credits; average null; graduation not_yet
+PASS TC-B1-ACAD-01d: group "Kiến thức Computer Science (A): tự chọn" met=false; graduation lists it as unmet: "Requirement group "Kiến thức Computer Science (A): tự chọn"" (QĐ 1175/QĐ-KHTN Điều 17.3.b)
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/audit → 200
+PASS TC-B1-ACAD-01b: 8 credits; average 7.5
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:35:48.345Z","user":{"id":"59cc788d-ba9a-4e2b-baf3-948966e01654","email":"pa5-r1-s02@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:35:34.397Z"},"accountRestored":false}
+  GET /api/users/me/audit → 200
+PASS TC-B1-ACAD-02e: S03 passed: CS160,CS163; S02 passed: CS163,PH211; neither shows the other's rows
+PASS TC-B1-ACAD-02f: unmatched: ZZ999; warnings: [{"code":"not_in_curriculum","courseCode":"ZZ999","message":"No requirement group of the curriculum lists this course, and no course equivalence is recorded, so it counts toward nothing.","transcriptCredits":null,"curriculumCredits":null}]; counted in a group: false
+
+=== uc19 (2026-12-04T07:35:47.916Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:35:55.387Z","user":{"id":"d1412f73-d275-4c04-82d0-afbb93f5225d","email":"pa5-r1-s19@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:35:55.387Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/plans → 201
+  POST /api/plans/c34a8e5a-6f97-4af1-a381-5a52050fb972/issues → 200
+PASS TC-B1-ACAD-01e: loads 2027/1: 9; 2027/2: 10; 2028/1: 22; 2028/2: 23; 9 → load_below_minimum (QĐ 1175/QĐ-KHTN Điều 7.2); 10 → clean; 22 → clean; 23 → load_above_maximum (QĐ 1175/QĐ-KHTN Điều 7.2)
+  POST /api/plans/c34a8e5a-6f97-4af1-a381-5a52050fb972/issues → 200
+  POST /api/plans/c34a8e5a-6f97-4af1-a381-5a52050fb972/issues → 200
+PASS TC-B2-PLAN-01c: CS470 before CS469: violation "CS470 needs CS469 passed before 2027–2028 term 1." (QĐ 1175/QĐ-KHTN Điều 3.1.c); after moving back: 0 prerequisite issues
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/audit → 200
+PASS TC-B1-ACAD-02a: statuses {"CS201":"passed","CS202":"failed","CS250":"passed","CS300":"failed","CS323":"passed","CS333":"in_progress"}; accumulated 12, in progress 4
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/audit → 200
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/audit → 200
+PASS TC-B1-ACAD-02b: fail then retake: {"status":"passed","grade":6,"acc":4}; third attempt 4.0: {"status":"failed","grade":4,"acc":0}
+  DELETE /api/plans/c34a8e5a-6f97-4af1-a381-5a52050fb972 → 204
+
+=== uc05 (2026-12-04T07:35:57.023Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:36:02.392Z","user":{"id":"7cf299f5-2bdd-4155-80fa-c914e8f43090","email":"pa5-r1-s05@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:36:02.393Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:36:09.376Z","user":{"id":"fe4517c8-9895-49d7-bf23-1ff166de7f7b","email":"pa5-r1-s05b@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:36:09.376Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/plans → 201
+  POST /api/plans → 201
+  GET /api/plans → 200
+PASS TC-B1-PLAN-01a: 201, 201; the list holds 2 plans: PA5 plan one, PA5 plan two
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/placements → 200
+  GET /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645 → 404
+  PATCH /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645 → 404
+  DELETE /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645 → 404
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/placements → 404
+  GET /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/issues → 404
+  POST /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/issues → 404
+  POST /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/duplicate → 404
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/share → 404
+  GET /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645 → 200
+PASS TC-B1-PLAN-01d: another student's calls: 404, 404, 404, 404, 404, 404, 404, 404; plan unchanged (name "PA5 plan one", CS160)
+  PUT /api/plans/8ab92645-bd75-4292-930b-f607d91212af/placements → 200
+  PUT /api/plans/8ab92645-bd75-4292-930b-f607d91212af/placements → 400 {"statusCode":400,"code":"validation_failed","message":["terms must contain no more than 30 elements"]}
+  GET /api/plans/8ab92645-bd75-4292-930b-f607d91212af → 200
+PASS TC-B2-PLAN-01e: 30 terms → 200; 31 terms → 400; the plan keeps 30 terms
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/placements → 400
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/placements → 400
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/placements → 400
+  PUT /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645/placements → 400
+  GET /api/plans/ff707207-ab61-4a4d-a5cb-c87df858d645 → 200
+PASS TC-B2-PLAN-02e: empty term 400; term number 4 400; course without a code 400; same term twice 400; plan unchanged (1 term, CS160)
+
+=== share (2026-12-04T07:36:11.930Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:36:16.285Z","user":{"id":"be8ca96c-83e9-4e40-9619-13304b31648e","email":"pa5-r1-s09@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:36:16.285Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/plans → 201
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/placements → 200
+  PUT /api/users/me/transcript → 200
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 200
+  GET /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 200
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 200
+  GET /api/shared-plans/{share-1} (no token) → 200
+PASS TC-B2-SHARE-01a: share 200; token of 43 characters; read back the same; a second share keeps the one link; the link answers 200
+PASS TC-B2-SHARE-01b: signed out 200; keys name, ownerName, curriculum, updatedAt, terms, issues, issueCodesNotShown; no id, email, grade or user id; X-Robots-Tag "noindex, nofollow"
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 200
+  GET /api/shared-plans/{share-1} (no token) → 200
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 200
+  GET /api/shared-plans/{share-1} (no token) → 200
+PASS TC-B2-SHARE-01c: on: ownerName "Test Student", codes not shown []; off: ownerName null, codes not shown ["prerequisite_not_met","already_passed","already_in_progress","requirement_not_covered","past_term_no_attempt"]
+  PATCH /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797 → 200
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/placements → 200
+  GET /api/shared-plans/{share-1} (no token) → 200
+PASS TC-B2-SHARE-01d: reader sees "PA5 shared plan, renamed" with CS160,CS163,CS201
+  POST /api/shared-plans/{share-1} (no token) → 404
+  PUT /api/shared-plans/{share-1} (no token) → 404
+  PATCH /api/shared-plans/{share-1} (no token) → 404
+  DELETE /api/shared-plans/{share-1} (no token) → 404
+  GET /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797 → 200
+PASS TC-B2-SHARE-01f: POST, PUT, PATCH, DELETE → 404, 404, 404, 404; plan unchanged
+  DELETE /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 204
+  GET /api/shared-plans/{share-1} (no token) → 404
+  PUT /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797/share → 200
+  GET /api/shared-plans/{share-2} (no token) → 200
+PASS TC-B2-SHARE-01g: stop 204; old link 404; shared again with a new token; new link 200
+  GET /api/shared-plans/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (no token) → 404
+  DELETE /api/plans/0c98a730-c6e2-41f0-8a5d-ac1000154797 → 204
+  GET /api/shared-plans/{share-2} (no token) → 404
+PASS TC-B2-SHARE-01h: after the plan is deleted: 404; body identical to an unknown link's
+
+=== uc12 (2026-12-04T07:36:19.589Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:36:23.294Z","user":{"id":"f28d48f1-73cf-43f0-b0ea-9a9d4294ca6d","email":"pa5-r1-n1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:36:23.295Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:36:30.391Z","user":{"id":"382d55ec-9ba3-4086-8462-b28440f62c5b","email":"pa5-r1-n2@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:36:30.391Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:36:37.372Z","user":{"id":"32addfef-209b-4eba-b728-dfacb9856ead","email":"b2-a1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:47.737Z"},"accountRestored":false}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:36:44.349Z","user":{"id":"46054d9c-2960-42c7-a80c-53a520e0cb65","email":"b2-a2@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:49.137Z"},"accountRestored":false}
+  GET /api/notifications → 200
+  GET /api/notifications/unread-count → 200 {"unread":0}
+  GET /api/notifications (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  GET /api/notifications/unread-count (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  POST /api/notifications/read-all (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  POST /api/notifications/00000000-0000-4000-8000-000000000000/read (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  POST /api/notifications/00000000-0000-4000-8000-000000000000/read → 404 {"statusCode":404,"code":"not_found","message":"No notification with this ID"}
+  POST /api/notifications/not-an-id/read → 404 {"statusCode":404,"code":"not_found","message":"No notification with this ID"}
+  GET /api/notifications?limit=101 → 400 {"statusCode":400,"code":"validation_failed","message":["limit must not be greater than 100"]}
+PASS TC-B2-NOTIF-01a: list 200, count 200 ({"unread":0}); signed out 401, 401, 401, 401; unknown id 404; malformed id 404; limit=101 400
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"00bdd609-fcde-4828-a1d9-78e8c93b3ef1","academicYear":2026,"term":null,"kind":"registration","startsOn":"2026-12-11","endsOn":"2026-12-17","title":"Ngày thử PA5 r1","titleEn":"PA5 test date r1","sourceUrl":null,"notes":null,"updatedAt":"2026-12-04T07:36:45.811Z"}
+  GET /api/notifications → 200
+  GET /api/notifications → 200
+PASS TC-B2-NOTIF-01b: date 201; N1 has 1 notification of it: registration_soon, links ["calendar","planner"], readAt null; read again: 1
+  GET /api/academic-calendar → 200
+  POST /api/admin/programs/74ce84b9-c698-43ea-8470-1988a50656a8/calendar-events → 201 {"id":"7810d9de-7f80-4915-bd39-c2cf29c28e33","academicYear":2026,"term":null,"kind":"registration","startsOn":"2026-12-11","endsOn":"2026-12-17","title":"Ngày thử PA5 KHMT r1","titleEn":"PA5 KHMT test date r1","sourceUrl":null,"notes":null,"updatedAt":"2026-12-04T07:36:46.331Z"}
+  GET /api/academic-calendar → 200
+  GET /api/notifications → 200
+PASS TC-PA5-UC12-5: N1's calendar is APCS's and lists the new date; KHMT date 201, not in N1's calendar, 0 notifications of it
+  GET /api/academic-calendar → 200
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 400 {"statusCode":400,"code":"validation_failed","message":"endsOn: 2026-12-14 is before startsOn 2026-12-24","fieldErrors":[{"field":"endsOn","rule":"endsBeforeStart","each":false,"values":{"value":"2026-12-14","against":"2026-12-24"},"message":"endsOn: 2026-12-14 is before startsOn 2026-12-24"}]}
+  POST /api/admin/programs/74ce84b9-c698-43ea-8470-1988a50656a8/calendar-events → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 400 {"statusCode":400,"code":"validation_failed","message":["title should not be empty"],"fieldErrors":[{"field":"title","rule":"isNotEmpty","each":false,"values":{},"message":"title should not be empty"}]}
+  GET /api/academic-calendar → 200
+PASS TC-PA5-UC12-4: end before start 400; another program 403; a student 403; empty title 400; calendar still 1 dates
+  PUT /api/users/me/transcript → 200
+  GET /api/notifications?kind=transcript_changed → 200
+  PUT /api/users/me/transcript → 200
+  GET /api/notifications?kind=transcript_changed → 200
+  PUT /api/users/me/transcript → 200
+  GET /api/notifications?kind=transcript_changed → 200
+  PUT /api/users/me/transcript → 400
+  GET /api/notifications?kind=transcript_changed → 200
+  GET /api/notifications?kind=transcript_changed → 200
+  GET /api/notifications?kind=transcript_changed → 200
+PASS TC-B2-NOTIF-01g: first import 200 → 0; same rows 200 → 0; changed 200 → 1; refused save 400 → 1; links ["audit"], no course or grade in it; N2 has 0
+  GET /api/notifications/unread-count → 200
+  GET /api/notifications → 200
+  POST /api/notifications/ab5aeec3-a569-42cf-9fa6-8827776afdd7/read → 200
+  POST /api/notifications/ab5aeec3-a569-42cf-9fa6-8827776afdd7/read → 200
+  GET /api/notifications/unread-count → 200
+  POST /api/notifications/57de6e58-ed33-424e-9acc-6369c6d1ab9b/read → 404 {"statusCode":404,"code":"not_found","message":"No notification with this ID"}
+  GET /api/notifications?kind=transcript_changed → 200
+PASS TC-B2-NOTIF-01h: mark read 200 (readAt set), again 200 with the same readAt; unread 2 → 1; N2 on N1's notification 404; N1's still unread
+  POST /api/notifications/read-all → 200
+  GET /api/notifications/unread-count → 200
+  GET /api/notifications?unread=true → 200
+PASS TC-PA5-UC12-1: read-all 200; unread count 0; 0 unread in the list
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/00bdd609-fcde-4828-a1d9-78e8c93b3ef1 → 204
+  DELETE /api/admin/programs/74ce84b9-c698-43ea-8470-1988a50656a8/calendar-events/7810d9de-7f80-4915-bd39-c2cf29c28e33 → 204
+clean-up: test dates deleted 204, 204
+
+=== uc11 (2026-12-04T07:36:49.683Z)
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:36:51.230Z","user":{"id":"32addfef-209b-4eba-b728-dfacb9856ead","email":"b2-a1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:47.737Z"},"accountRestored":false}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 201 {"id":"22a382e4-dbe2-487c-89d5-7d358be1c691","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","name":"PA5 group r1","kind":"elective","officialNotes":null,"creditsTotal":null,"creditsTotalMin":null,"updatedAt":"2026-12-04T07:36:51.419Z"}
+  GET /api/programs/APCS/curricula/2099 → 200
+PASS TC-B2-ADM-02c: create a group in APCS2099 201; the cohort lists it: true
+  GET /api/programs/CNTT-TCTA-KHMT/curricula/2025 → 200
+  POST /api/admin/programs/74ce84b9-c698-43ea-8470-1988a50656a8/cohorts/f7622c13-3e5b-4d6c-95b0-17308c767846/requirement-groups → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+  GET /api/programs/CNTT-TCTA-KHMT/curricula/2025 → 200
+PASS TC-B2-ADM-02d: write to KHMT 403 permission_required; KHMT curriculum unchanged
+  PATCH /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/22a382e4-dbe2-487c-89d5-7d358be1c691 → 200 {"id":"22a382e4-dbe2-487c-89d5-7d358be1c691","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","name":"PA5 group r1 renamed","kind":"elective","officialNotes":null,"creditsTotal":null,"creditsTotalMin":null,"updatedAt":"2026-12-04T07:36:52.562Z"}
+  PUT /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/22a382e4-dbe2-487c-89d5-7d358be1c691/courses/CS160 → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/22a382e4-dbe2-487c-89d5-7d358be1c691/courses/CS160 → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/22a382e4-dbe2-487c-89d5-7d358be1c691 → 204
+  GET /api/courses/CS160 → 200
+PASS TC-B2-ADM-02k: rename 200; link CS160 204; unlink 204; delete group 204; CS160 stays in the catalog (200)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:36:58.399Z","user":{"id":"9eb6bc41-e1b0-431c-8297-c8633027abc3","email":"pa5-r1-s11@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:36:58.400Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/4a941965-834b-4d5a-a9c3-91a0607c3cbc/requirement-groups → 201 {"id":"09e500ce-b507-4114-acc9-ba730b102937","curriculumId":"4a941965-834b-4d5a-a9c3-91a0607c3cbc","name":"PA5 used group r1","kind":"elective","officialNotes":null,"creditsTotal":null,"creditsTotalMin":null,"updatedAt":"2026-12-04T07:36:58.783Z"}
+  POST /api/plans → 201 {"id":"f628f070-7a49-4ef7-a5e6-a040e3a7b7ed","name":"PA5 slot plan","curriculum":{"id":"4a941965-834b-4d5a-a9c3-91a0607c3cbc","code":"APCS2024","programCode":"APCS","cohortYear":2024},"createdAt":"2026-12-04T07:36:58.919Z","updatedAt":"2026-12-04T07:36:58.919Z","terms":[{"term":{"year":2027,"number":1},"placements":[{"kind":"slot","courseCode":null,"requirementGroupId":"09e500ce-b507-4114-acc9-ba730b102937","credits":4}]}]}
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/4a941965-834b-4d5a-a9c3-91a0607c3cbc/requirement-groups/09e500ce-b507-4114-acc9-ba730b102937 → 409 {"statusCode":409,"code":"referenced_item","message":"Saved plans use the group; it stays while they name it","references":["1 saved plans use it"]}
+  GET /api/programs/APCS/curricula/2024 → 200
+  GET /api/plans/f628f070-7a49-4ef7-a5e6-a040e3a7b7ed → 200
+  DELETE /api/plans/f628f070-7a49-4ef7-a5e6-a040e3a7b7ed → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/4a941965-834b-4d5a-a9c3-91a0607c3cbc/requirement-groups/09e500ce-b507-4114-acc9-ba730b102937 → 204
+PASS TC-B2-ADM-04d: plan with a slot of the group 201; delete the group 409 referenced_item "Saved plans use the group; it stays while they name it" ["1 saved plans use it"]; group stays: true; plan keeps the slot: true; after the plan is deleted the group deletes 204
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 201
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/preview → 200 {"fileType":"group_links","programId":"d3f524f8-e51b-42dd-91ac-013b15d5e033","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","rows":[],"errors":[{"record":2,"field":"course_code","message":"No catalog course has the code ZZNOPE99; a catalog maintainer adds it first"},{"record":3,"field":"requirement_group_name","message":"no requirement group of this cohort has this name; a file does not create groups"},{"record":4,"field":"requirement_group_name","message":"a value is required"}],"summary":{"inserts":0,"updates":0,"noOps":0},"reviewVersion":null}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/confirm → 400 {"statusCode":400,"code":"validation_failed","message":"The file has errors; correct it and preview it again","errors":[{"record":2,"field":"course_code","message":"No catalog course has the code ZZNOPE99; a catalog maintainer adds it first"},{"record":3,"field":"requirement_group_name","message":"no requirement group of this cohort has this name; a file does not create groups"},{"record":4,"field":"requirement_group_name","message":"a value is required"}]}
+  GET /api/programs/APCS/curricula/2099 → 200
+PASS TC-B2-ADM-07f: preview 200 with 3 errors (record 2: No catalog course has the code ZZNOPE99; a catalog maintainer adds it first; record 3: no requirement group of this cohort has this name; a file does not create groups; record 4: a value is required); confirm 400; nothing saved
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/preview → 200 {"fileType":"group_links","programId":"d3f524f8-e51b-42dd-91ac-013b15d5e033","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","rows":[{"record":2,"action":"insert","requirementGroupName":"PA5 import group r1","requirementGroupId":"b7abf6cf-cea5-45c3-89b6-a176a1493533","courseCode":"CS160"},{"record":3,"action":"insert","requirementGroupName":"PA5 import group r1","requirementGroupId":"b7abf6cf-cea5-45c3-89b6-a176a1493533","courseCode":"CS163"}],"errors":[],"summary":{"inserts":2,"updates":0,"noOps":0},"reviewVersion":"GxzgwhLROphE7yBCogOUX1Koh4CafE5pQnlQL-qkZUU"}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/confirm → 200 {"fileType":"group_links","summary":{"inserts":2,"updates":0,"noOps":0}}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/preview → 200 {"fileType":"group_links","programId":"d3f524f8-e51b-42dd-91ac-013b15d5e033","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","rows":[{"record":2,"action":"no_op","requirementGroupName":"PA5 import group r1","requirementGroupId":"b7abf6cf-cea5-45c3-89b6-a176a1493533","courseCode":"CS160"},{"record":3,"action":"no_op","requirementGroupName":"PA5 import group r1","requirementGroupId":"b7abf6cf-cea5-45c3-89b6-a176a1493533","courseCode":"CS163"}],"errors":[],"summary":{"inserts":0,"updates":0,"noOps":2},"reviewVersion":"SgCYnJnAGM1FaP5fEOtNggouCSIEKNKmw5sZRhW6Kbk"}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/confirm → 200 {"fileType":"group_links","summary":{"inserts":0,"updates":0,"noOps":2}}
+  GET /api/programs/APCS/curricula/2099 → 200
+PASS TC-B2-ADM-07g: first: preview 200 {"inserts":2,"updates":0,"noOps":0}, confirm 200 {"inserts":2,"updates":0,"noOps":0}; same file again: confirm 200 {"inserts":0,"updates":0,"noOps":2}; group holds CS160,CS163
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/b7abf6cf-cea5-45c3-89b6-a176a1493533/courses/CS160 → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/b7abf6cf-cea5-45c3-89b6-a176a1493533/courses/CS163 → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/b7abf6cf-cea5-45c3-89b6-a176a1493533 → 204
+clean-up: import group deleted 204
+
+=== uc17 (2026-12-04T07:37:00.722Z)
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:37:05.241Z","user":{"id":"32addfef-209b-4eba-b728-dfacb9856ead","email":"b2-a1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:47.737Z"},"accountRestored":false}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:37:12.349Z","user":{"id":"b41c5d8d-83f7-42b2-ab4b-a83810bd520e","email":"b2-a3@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:50.536Z"},"accountRestored":false}
+  PATCH /api/admin/catalog/courses/CS160 → 403 {"statusCode":403,"code":"permission_required","permission":"catalog_maintainer","message":"This needs the catalog_maintainer permission"}
+PASS TC-B2-ADM-01b: program administrator edits the catalog: 403 permission_required "This needs the catalog_maintainer permission"
+  POST /api/admin/catalog/courses → 400
+  POST /api/admin/catalog/courses → 400
+  POST /api/admin/catalog/courses → 400
+  POST /api/admin/catalog/courses → 400
+  GET /api/courses/ZZPA5X1 → 404
+  GET /api/courses/ZZPA5X2 → 404
+  GET /api/courses/ZZPA5X3 → 404
+PASS TC-B2-ADM-05a: code zz.bad 400; credits -1 400; credits 2.5 400; no name 400; none created (404, 404, 404)
+  POST /api/admin/catalog/courses → 201 {"code":"ZZPA5R1A","nameVi":"Học phần thử PA5","nameEn":null,"credits":3,"theoryPeriods":0,"labPeriods":0,"exercisePeriods":0,"projectPeriods":0}
+  PATCH /api/admin/catalog/courses/ZZPA5R1A → 200 {"code":"ZZPA5R1A","nameVi":"Học phần thử PA5, đã sửa","nameEn":null,"credits":3,"theoryPeriods":0,"labPeriods":0,"exercisePeriods":0,"projectPeriods":0}
+  GET /api/courses/ZZPA5R1A → 200
+  DELETE /api/admin/catalog/courses/ZZPA5R1A → 403 {"statusCode":403,"code":"permission_required","permission":"catalog_maintainer","message":"This needs the catalog_maintainer permission"}
+  DELETE /api/admin/catalog/courses/ZZPA5R1A → 204
+  GET /api/courses/ZZPA5R1A → 404
+PASS TC-PA5-UC17-1: create 201; edit 200, reads "Học phần thử PA5, đã sửa"; delete by the program administrator 403; by the catalog maintainer 204; then 404
+  GET /api/courses/CS469 → 200
+  PATCH /api/admin/catalog/courses/CS469 → 409 {"statusCode":409,"code":"impact_confirmation_required","message":"CS469 is shared: the change reaches every curriculum listed; confirm with confirmImpact","affectedCurricula":[{"curriculumId":"4a941965-834b-4d5a-a9c3-91a0607c3cbc","curriculumCode":"APCS2024","programCode":"APCS","cohortYear":2024},{"curriculumId":"872ae05e-3e7d-405a-ac3c-58ef4748e475","curriculumCode":"APCS2025","programCode":"APCS","cohortYear":2025}],"reviewVersion":"n-ckzobb2iEMIUNQOyI-EyX7JO5flm4MsiZfc57Z_HU"}
+  PATCH /api/admin/catalog/courses/CS469 → 200 {"code":"CS469","nameVi":"Đồ án tốt nghiệp thực tế I","nameEn":"Capstone Project I (PA5)","credits":5,"theoryPeriods":40,"labPeriods":0,"exercisePeriods":0,"projectPeriods":60}
+  GET /api/courses/CS469 → 200
+  PATCH /api/admin/catalog/courses/CS469 → 409
+  PATCH /api/admin/catalog/courses/CS469 → 200 {"code":"CS469","nameVi":"Đồ án tốt nghiệp thực tế I","nameEn":"Capstone Project I","credits":5,"theoryPeriods":40,"labPeriods":0,"exercisePeriods":0,"projectPeriods":60}
+  GET /api/courses/CS469 → 200
+PASS TC-B2-ADM-01a: edit CS469 → 409, impact lists APCS2024, APCS2025; confirmed → 200, saved "Capstone Project I (PA5)"; restored → 200 "Capstone Project I"
+  POST /api/admin/catalog/imports/preview → 200 {"fileType":"catalog_courses","rows":[{"record":2,"action":"insert","code":"ZZPA5R1B","nameVi":"Học phần thử PA5 B","nameEn":null,"credits":3,"theoryPeriods":null,"labPeriods":null,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]}],"errors":[{"record":3,"field":"code","message":"\"zz.bad\" is not a course code (letters A-Z and digits, 2 to 20)"},{"record":4,"field":"name_vi","message":"should not be empty"}],"summary":{"inserts":1,"updates":0,"noOps":0},"affectedCurricula":[],"reviewVersion":null}
+  GET /api/courses/ZZPA5R1B → 404
+PASS TC-B2-ADM-07b: preview 200; errors record 3 code: "zz.bad" is not a course code (letters A-Z and digits, 2 to 20); record 4 name_vi: should not be empty; nothing saved (ZZPA5R1B → 404)
+  POST /api/admin/catalog/imports/preview → 200 {"fileType":"catalog_courses","rows":[{"record":2,"action":"insert","code":"ZZPA5R1B","nameVi":"Học phần thử PA5 B","nameEn":"PA5 test course B","credits":3,"theoryPeriods":30,"labPeriods":15,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]},{"record":3,"action":"insert","code":"ZZPA5R1C","nameVi":"Học phần thử PA5 C","nameEn":null,"credits":4,"theoryPeriods":null,"labPeriods":null,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]}],"errors":[],"summary":{"inserts":2,"updates":0,"noOps":0},…
+  GET /api/courses/ZZPA5R1B → 404
+  POST /api/admin/catalog/imports/confirm → 200 {"fileType":"catalog_courses","summary":{"inserts":2,"updates":0,"noOps":0}}
+  GET /api/courses/ZZPA5R1B → 200
+PASS TC-B2-ADM-07d: preview 200 {"inserts":2,"updates":0,"noOps":0}; not saved before confirming (404); confirm 200 {"inserts":2,"updates":0,"noOps":0}; ZZPA5R1B reads 3 credits, theory 30, exercise null
+  POST /api/admin/catalog/imports/preview → 200 {"fileType":"catalog_courses","rows":[{"record":2,"action":"no_op","code":"ZZPA5R1B","nameVi":"Học phần thử PA5 B","nameEn":"PA5 test course B","credits":3,"theoryPeriods":30,"labPeriods":15,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]},{"record":3,"action":"no_op","code":"ZZPA5R1C","nameVi":"Học phần thử PA5 C","nameEn":null,"credits":4,"theoryPeriods":null,"labPeriods":null,"exercisePeriods":null,"projectPeriods":null,"changedFields":[],"current":null,"affectedCurricula":[]}],"errors":[],"summary":{"inserts":0,"updates":0,"noOps":2},"a…
+  POST /api/admin/catalog/imports/confirm → 200 {"fileType":"catalog_courses","summary":{"inserts":0,"updates":0,"noOps":2}}
+PASS TC-B2-ADM-07e: same file again: preview {"inserts":0,"updates":0,"noOps":2}; confirm 200 {"inserts":0,"updates":0,"noOps":2}
+  DELETE /api/admin/catalog/courses/ZZPA5R1B → 204
+clean-up: delete ZZPA5R1B 204
+  DELETE /api/admin/catalog/courses/ZZPA5R1C → 204
+clean-up: delete ZZPA5R1C 204
+
+=== uc18 (2026-12-04T07:37:15.811Z)
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+PASS TC-B2-ADM-02a: signed out 401
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:37:19.282Z","user":{"id":"494dd628-a1aa-454d-8cff-a18d231c9224","email":"pa5-r1-s18@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:37:19.282Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  GET /api/users/me → 200
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+  GET /api/admin/programs → 200 {"programs":[]}
+PASS TC-B2-ADM-02b: write 403; program list {"programs":[]}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:37:26.492Z","user":{"id":"925cb9c8-86de-4427-a8c8-72cf442dd074","email":"b2-a4@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:51.896Z"},"accountRestored":false}
+  PUT /api/admin/access/users/494dd628-a1aa-454d-8cff-a18d231c9224/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033 → 200 {"userId":"494dd628-a1aa-454d-8cff-a18d231c9224","programs":[{"programId":"d3f524f8-e51b-42dd-91ac-013b15d5e033","programCode":"APCS","grantedAt":"2026-12-04T07:37:26.698Z","grantedBy":"925cb9c8-86de-4427-a8c8-72cf442dd074"}],"permissions":[]}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 201 {"id":"d8607a41-f1de-40b3-859e-b5b62215d9ae","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","name":"PA5 granted r1","kind":"elective","officialNotes":null,"creditsTotal":null,"creditsTotalMin":null,"updatedAt":"2026-12-04T07:37:26.839Z"}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+  DELETE /api/admin/access/users/494dd628-a1aa-454d-8cff-a18d231c9224/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033 → 200 {"userId":"494dd628-a1aa-454d-8cff-a18d231c9224","programs":[],"permissions":[]}
+PASS TC-B2-ADM-02f: grant 200; the student then writes 201; the access manager itself writes 403; revoke 200
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/d8607a41-f1de-40b3-859e-b5b62215d9ae → 403 {"statusCode":403,"code":"permission_required","permission":"program_admin","message":"This needs the program_admin permission"}
+PASS TC-B2-ADM-02g: same token after the revoke: create 403, delete 403
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:37:33.350Z","user":{"id":"32addfef-209b-4eba-b728-dfacb9856ead","email":"b2-a1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:47.737Z"},"accountRestored":false}
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/d8607a41-f1de-40b3-859e-b5b62215d9ae → 204
+clean-up: delete the granted group 204
+  DELETE /api/admin/access/users/925cb9c8-86de-4427-a8c8-72cf442dd074/global/access_manager → 409 {"statusCode":409,"code":"last_access_manager","message":"This is the last active access manager; grant the role to someone else first"}
+  GET /api/admin/access/users/925cb9c8-86de-4427-a8c8-72cf442dd074/grants → 200
+PASS TC-B2-ADM-02h: revoke the last access manager 409 last_access_manager; A4 still reads grants (200)
+
+64 passed, 0 failed of 64

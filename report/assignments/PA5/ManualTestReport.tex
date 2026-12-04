@@ -1,0 +1,155 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Manual Test Report}
+\hypersetup{pdftitle={OmniCourse -- Manual Test Report (PA5)}}
+
+\graphicspath{{assignments/PA5/shots/}{shots/}{./}}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\makecover{Manual Test Report}{1.0}{4 December 2026}{ESE-PA5-MTR-1.0}{Project Assignment 5 (PA5)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.4cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+04/12/2026 & 1.0 & Summary sheet, environment, defect list and screenshots of the PA5 manual test run on staging (\#359). & Nguyễn Anh Dũng\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{Summary sheet}
+The 99 manual test cases of the companion document \emph{Manual Test Cases and Results} were run on staging on
+4 December 2026. One failed and four could not run; the failure and one more defect found on the way are filed as
+GitHub issues (section~\ref{sec:defects}).
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\hcell{Measure} & \hcell{Count}\\\hdrline
+Use cases tested & 16 of 19\\
+Test cases & 99\\
+Passed & 94\\
+Failed & 1\\
+Blocked & 4\\
+Defects filed & 2 (\#375, \#376)\\
+\end{tabular}
+\end{center}
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{4.6cm}*{4}{>{\raggedleft\arraybackslash}p{1.3cm}}Y@{}}
+\hcell{Use case} & \hcell{Cases} & \hcell{Passed} & \hcell{Failed} & \hcell{Blocked} & \hcell{Defects}\\\hdrline
+\endhead
+UC-01 Sign up and onboard & 6 & 6 & 0 & 0 & --\\
+UC-02 Import transcript & 6 & 6 & 0 & 0 & --\\
+UC-03 View degree audit & 5 & 5 & 0 & 0 & --\\
+UC-04 Explore curriculum & 5 & 4 & 1 & 0 & \#375\\
+UC-05 Build and edit a plan & 5 & 5 & 0 & 0 & --\\
+UC-08 Ask the advisor chat & 9 & 5 & 0 & 4 & \#376; blocked by \#68\\
+UC-09 Share or export a plan & 4 & 4 & 0 & 0 & --\\
+UC-10 Follow a school-task guide & 5 & 5 & 0 & 0 & --\\
+UC-11 Maintain curriculum & 7 & 7 & 0 & 0 & --\\
+UC-12 Receive notifications & 10 & 10 & 0 & 0 & --\\
+UC-13 Sign in & 6 & 6 & 0 & 0 & --\\
+UC-14 Manage account and privacy & 8 & 8 & 0 & 0 & --\\
+UC-16 View a shared plan & 4 & 4 & 0 & 0 & --\\
+UC-17 Maintain the course catalog & 8 & 8 & 0 & 0 & --\\
+UC-18 Manage administration access & 6 & 6 & 0 & 0 & --\\
+UC-19 Evaluate academic rules & 5 & 5 & 0 & 0 & --\\\hline
+\textbf{Total} & \textbf{99} & \textbf{94} & \textbf{1} & \textbf{4} & \textbf{2}\\
+\end{xltabular}}
+
+\paragraph{Not tested.} UC-06 (what-if), UC-07 (plan generator) and UC-15 (grades) have no built main flow (README,
+``What is built''), so they have no case. Inside the tested use cases, the alternative flows that are not built either
+are named in the case document: Google sign-in (UC-13 A2) and the prerequisite graph (UC-04 A1).
+
+\paragraph{Pass rate.} 94 of the 95 cases that ran passed (98.9\,\%); 94 of all 99 (94.9\,\%).
+
+\section{Test environment}
+\begin{itemize}
+  \item \textbf{Build under test:} staging, \url{https://stag-omnicourses.lamter.cc}, commit \texttt{4ecb524}, release
+        \textbf{v0.11.1}, deployed on 4 December 2026 at 04:31:58Z. Staging did not move during the run.
+  \item \textbf{When and who:} 4 December 2026, 07:33--07:41Z (14:33--14:41 Vietnam time), by Dũng.
+  \item \textbf{Client:} Chrome 144 (headless, driven by playwright-core 1.64.1), 1280\,$\times$\,800\,px, English;
+        Node 24.19.0 for the API runner.
+  \item \textbf{Accounts:} synthetic \texttt{pa5-r1-*@example.com} students created by the run, and the four B2
+        administrator accounts (program administrator of APCS, program administrator of KHMT, catalog maintainer,
+        access manager). No real student data, name or student ID.
+  \item \textbf{Data written on staging:} curriculum writes go to the test cohort APCS2099; test courses
+        (\texttt{ZZPA5*}), groups and calendar dates are deleted by the case that made them. CS469's English name was
+        changed and restored by TC-B2-ADM-01a.
+  \item \textbf{Evidence:} \texttt{docs/test/evidence/pa5/results-2026-12-04.md}: the runner scripts, their output and
+        one JSON line per case (ID, status, actual result, time), and how the scripts were developed before the
+        recorded run.
+\end{itemize}
+
+\section{Defect list}\label{sec:defects}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.1cm}p{2.3cm}Yp{1.6cm}p{1.6cm}@{}}
+\hcell{Issue} & \hcell{Found by} & \hcell{Defect} & \hcell{Severity} & \hcell{Status}\\\hdrline
+\endhead
+\#375 & TC-PA4-UC04-1 (Failed) & The curriculum explorer lists a group's courses in curriculum order, not in the order
+UC-04 step 3 asks for (in progress, available, locked, passed). Seen: CS160 Passed, CS163 In progress, CS201 Failed,
+then the available courses (figure~\ref{fig:uc04}). & Minor: every course and its state are shown; only the order is
+wrong. & Open\\
+\#376 & TC-PA5-UC08-2 (Passed) & The advisor's \texttt{needs\_consent} reply tells the student to give consent in
+Settings, but Settings has no advisor consent control; consent can be given only through the API today. The case passed
+because the reply itself is the expected one. & Minor until the advisor screen ships; then it blocks UC-08 A1. & Open\\
+\end{xltabular}}
+
+\paragraph{Blocked, not a defect.} TC-PA5-UC08-5 to 8 need the language model. Staging has no AI provider key yet
+(issue \#68, ``Set up the AI assistant''), so each answered \texttt{503 ai\_unavailable} ``AI is not configured''.
+TC-PA5-UC08-9 checks that this answer is the documented A2 flow: no call counted, nothing changed. No AI credit was
+spent. The four cases are to be run again once \#68 gives staging a key.
+
+\section{Screenshots}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc04-1-first-group-r1.png}
+\caption{TC-PA4-UC04-1 (Failed, \#375): the first group lists CS160 Passed before CS163 In progress.}\label{fig:uc04}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc12-2-calendar-r1.png}
+\caption{TC-PA5-UC12-2: the school calendar, month view, with the test date.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc12-3-admin-calendar-r1.png}
+\caption{TC-PA5-UC12-3: the program administrator's school calendar, with the test date after the edit and before the delete.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{notif-01j-inbox-r1.png}
+\caption{TC-B2-NOTIF-01j: the inbox, with the unread badge on the bell.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc11-1-import-confirmed-r1.png}
+\caption{TC-PA5-UC11-1: the CSV import of group links, after Confirm.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{share-01l-reader-r1.png}
+\caption{TC-B2-SHARE-01l: a shared plan, read signed out.}
+\end{figure}
+
+\end{document}

@@ -1,0 +1,41 @@
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:41:02.345Z","user":{"id":"2b6817cd-34c7-4a88-96cf-770458737935","email":"pa5-r2-adv1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:41:02.345Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  PUT /api/users/me/transcript → 200
+  GET /api/advisor/consent → 200 {"consented":false,"consentedAt":null}
+  PUT /api/advisor/consent → 200 {"consented":true,"consentedAt":"2026-12-04T07:41:03.033Z"}
+  PUT /api/advisor/consent → 200 {"consented":true,"consentedAt":"2026-12-04T07:41:03.033Z"}
+  DELETE /api/advisor/consent → 200 {"consented":false,"consentedAt":null}
+  GET /api/advisor/consent → 200 {"consented":false,"consentedAt":null}
+PASS TC-PA5-UC08-1: before {"consented":false,"consentedAt":null}; agree → consented at 2026-12-04T07:41:03.033Z; agree again keeps the first time; withdraw → {"consented":false,"consentedAt":null}
+  GET /api/users/me/export → 200
+  POST /api/advisor/ask → 200 {"outcome":"needs_consent","badge":"Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức","reasons":[],"segments":[{"kind":"notice","text":"Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Bạn có thể đồng ý trong Cài đặt; khi chưa đồng ý, mình chỉ trả lời về quy chế.","citation":null}]}
+  POST /api/advisor/ask → 200 {"outcome":"off_topic","badge":"AI explanation, not an official decision; your audit is the source","reasons":[],"segments":[{"kind":"notice","text":"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.","citation":null}]}
+  GET /api/users/me/export → 200
+PASS TC-PA5-UC08-2: 200, outcome needs_consent: "Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Bạn có thể đồng ý trong Cài đặt; khi chưa đồng ý, mình chỉ trả lời về quy chế."
+PASS TC-PA5-UC08-3: 200, outcome off_topic: "I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."; AI usage rows 0 → 0 (no model call counted for either question)
+  POST /api/advisor/ask → 400 {"statusCode":400,"code":"validation_failed","message":["messages.0.role must be one of the following values: user, assistant"]}
+  POST /api/advisor/ask → 400
+  POST /api/advisor/ask → 400 {"statusCode":400,"code":"validation_failed","message":"The last message must be the student’s question"}
+  POST /api/advisor/ask → 400 {"statusCode":400,"code":"validation_failed","message":["language must be one of the following values: vi, en"]}
+  POST /api/advisor/ask (no token) → 401 {"statusCode":401,"code":"unauthorized","message":"Unauthorized"}
+  GET /api/users/me/export → 200
+PASS TC-PA5-UC08-4: role system 400; 2,001 characters 400; assistant last 400; language fr 400; no token 401; AI usage rows unchanged (0)
+  POST /api/advisor/ask → 503 {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+  GET /api/users/me/export → 200
+BLOC TC-PA5-UC08-6: 503 ai_unavailable "AI is not configured": no model reached; blocked until staging has an AI provider
+  PUT /api/advisor/consent → 200
+  POST /api/advisor/ask → 503 {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+  GET /api/users/me/export → 200
+BLOC TC-PA5-UC08-5: 503 ai_unavailable "AI is not configured": no model reached; blocked until staging has an AI provider
+  POST /api/advisor/ask → 503 {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+BLOC TC-PA5-UC08-8: 503 ai_unavailable "AI is not configured": no model reached; blocked until staging has an AI provider
+  POST /api/plans → 201
+  GET /api/plans/d6b4c076-d7e4-459b-a17b-b2af3ceaf0a0 → 200
+  POST /api/advisor/ask → 503 {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+  GET /api/plans/d6b4c076-d7e4-459b-a17b-b2af3ceaf0a0 → 200
+BLOC TC-PA5-UC08-7: 503 ai_unavailable "AI is not configured": no model reached; blocked until staging has an AI provider
+  GET /api/users/me/export → 200
+PASS TC-PA5-UC08-9: the four questions that need the model each answered 503, 503, 503, 503 ai_unavailable "AI is not configured"; AI usage rows still 0 (a call that fails before the model is not counted); plan unchanged
+  GET /api/users/me/export → 200
+
+5 passed, 0 failed, 4 blocked of 9; AI usage rows at the end 0

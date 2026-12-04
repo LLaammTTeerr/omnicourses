@@ -1,0 +1,386 @@
+[
+  {
+    "id": "TC-B0-AUTH-01a",
+    "status": "Passed",
+    "actual": "201; token returned; session ends in 7 days; no hash key in the body",
+    "at": "2026-12-04T07:33:48.674Z"
+  },
+  {
+    "id": "TC-B0-AUTH-01c",
+    "status": "Passed",
+    "actual": "sign-up 400 (acceptedTerms must be true); sign-in afterwards 401: no account",
+    "at": "2026-12-04T07:34:02.669Z"
+  },
+  {
+    "id": "TC-B0-AUTH-01j",
+    "status": "Passed",
+    "actual": "409 email_taken for the same email in capitals",
+    "at": "2026-12-04T07:34:09.616Z"
+  },
+  {
+    "id": "TC-B1-USER-01g",
+    "status": "Passed",
+    "actual": "0 → 400; 40 → 200; read back 40",
+    "at": "2026-12-04T07:34:17.118Z"
+  },
+  {
+    "id": "TC-B0-AUTH-01k",
+    "status": "Passed",
+    "actual": "200; a new token, different from the previous session's",
+    "at": "2026-12-04T07:34:30.658Z"
+  },
+  {
+    "id": "TC-B0-AUTH-01m",
+    "status": "Passed",
+    "actual": "401 \"Invalid email or password\"",
+    "at": "2026-12-04T07:34:37.626Z"
+  },
+  {
+    "id": "TC-B0-AUTH-01n",
+    "status": "Passed",
+    "actual": "401; body identical to the wrong-password body",
+    "at": "2026-12-04T07:34:44.625Z"
+  },
+  {
+    "id": "TC-B0-SESS-01a",
+    "status": "Passed",
+    "actual": "no token 401; made-up token 401; valid token 200 with the own profile, no hash key",
+    "at": "2026-12-04T07:34:45.167Z"
+  },
+  {
+    "id": "TC-B0-SESS-01d",
+    "status": "Passed",
+    "actual": "200; 3 sessions listed; 1 marked current",
+    "at": "2026-12-04T07:35:05.860Z"
+  },
+  {
+    "id": "TC-B0-SESS-01f",
+    "status": "Passed",
+    "actual": "revoke 204; the revoked token then gets 401",
+    "at": "2026-12-04T07:35:06.354Z"
+  },
+  {
+    "id": "TC-B0-SESS-01j",
+    "status": "Passed",
+    "actual": "sign-out 204; that token 401; the other session still 200",
+    "at": "2026-12-04T07:35:13.140Z"
+  },
+  {
+    "id": "TC-B1-USER-01i",
+    "status": "Passed",
+    "actual": "onboarding 200; audit curriculum APCS2024 → APCS2025",
+    "at": "2026-12-04T07:35:13.742Z"
+  },
+  {
+    "id": "TC-B1-USER-01r",
+    "status": "Passed",
+    "actual": "200; 11 tables (advisor_consents, ai_usage, global_admin_grants, notifications, onboarding_answers, plan_placements, plan_shares, plans, program_admin_grants, sessions, transcript_rows); no password_hash",
+    "at": "2026-12-04T07:35:14.049Z"
+  },
+  {
+    "id": "TC-B1-USER-01v",
+    "status": "Passed",
+    "actual": "delete with a wrong password 403; account still answers 200",
+    "at": "2026-12-04T07:35:14.536Z"
+  },
+  {
+    "id": "TC-B1-USER-01w",
+    "status": "Passed",
+    "actual": "delete 202, purge in 30 days ({\"purgeAfter\":\"2027-01-03T07:35:20.355Z\"}); the session gets 401",
+    "at": "2026-12-04T07:35:26.809Z"
+  },
+  {
+    "id": "TC-B1-USER-01x",
+    "status": "Passed",
+    "actual": "sign-in 200, accountRestored true; transcript rows 1 before, 1 after",
+    "at": "2026-12-04T07:35:26.809Z"
+  },
+  {
+    "id": "TC-B2-TRN-02a",
+    "status": "Passed",
+    "actual": "saves 200, 200; stored rows CS163,PH211",
+    "at": "2026-12-04T07:35:34.315Z"
+  },
+  {
+    "id": "TC-B2-TRN-02d",
+    "status": "Passed",
+    "actual": "save 200; ZZ999 kept in the transcript",
+    "at": "2026-12-04T07:35:34.656Z"
+  },
+  {
+    "id": "TC-B2-TRN-02g",
+    "status": "Passed",
+    "actual": "400 validation_failed; still 3 rows stored",
+    "at": "2026-12-04T07:35:34.912Z"
+  },
+  {
+    "id": "TC-B1-ACAD-01a",
+    "status": "Passed",
+    "actual": "0 of 163 credits; average null; graduation not_yet",
+    "at": "2026-12-04T07:35:41.111Z"
+  },
+  {
+    "id": "TC-B1-ACAD-01d",
+    "status": "Passed",
+    "actual": "group \"Kiến thức Computer Science (A): tự chọn\" met=false; graduation lists it as unmet: \"Requirement group \"Kiến thức Computer Science (A): tự chọn\"\" (QĐ 1175/QĐ-KHTN Điều 17.3.b)",
+    "at": "2026-12-04T07:35:41.111Z"
+  },
+  {
+    "id": "TC-B1-ACAD-01b",
+    "status": "Passed",
+    "actual": "8 credits; average 7.5",
+    "at": "2026-12-04T07:35:41.504Z"
+  },
+  {
+    "id": "TC-B1-ACAD-02e",
+    "status": "Passed",
+    "actual": "S03 passed: CS160,CS163; S02 passed: CS163,PH211; neither shows the other's rows",
+    "at": "2026-12-04T07:35:47.915Z"
+  },
+  {
+    "id": "TC-B1-ACAD-02f",
+    "status": "Passed",
+    "actual": "unmatched: ZZ999; warnings: [{\"code\":\"not_in_curriculum\",\"courseCode\":\"ZZ999\",\"message\":\"No requirement group of the curriculum lists this course, and no course equivalence is recorded, so it counts toward nothing.\",\"transcriptCredits\":null,\"curriculumCredits\":null}]; counted in a group: false",
+    "at": "2026-12-04T07:35:47.916Z"
+  },
+  {
+    "id": "TC-B1-ACAD-01e",
+    "status": "Passed",
+    "actual": "loads 2027/1: 9; 2027/2: 10; 2028/1: 22; 2028/2: 23; 9 → load_below_minimum (QĐ 1175/QĐ-KHTN Điều 7.2); 10 → clean; 22 → clean; 23 → load_above_maximum (QĐ 1175/QĐ-KHTN Điều 7.2)",
+    "at": "2026-12-04T07:35:55.178Z"
+  },
+  {
+    "id": "TC-B2-PLAN-01c",
+    "status": "Passed",
+    "actual": "CS470 before CS469: violation \"CS470 needs CS469 passed before 2027–2028 term 1.\" (QĐ 1175/QĐ-KHTN Điều 3.1.c); after moving back: 0 prerequisite issues",
+    "at": "2026-12-04T07:35:55.613Z"
+  },
+  {
+    "id": "TC-B1-ACAD-02a",
+    "status": "Passed",
+    "actual": "statuses {\"CS201\":\"passed\",\"CS202\":\"failed\",\"CS250\":\"passed\",\"CS300\":\"failed\",\"CS323\":\"passed\",\"CS333\":\"in_progress\"}; accumulated 12, in progress 4",
+    "at": "2026-12-04T07:35:56.043Z"
+  },
+  {
+    "id": "TC-B1-ACAD-02b",
+    "status": "Passed",
+    "actual": "fail then retake: {\"status\":\"passed\",\"grade\":6,\"acc\":4}; third attempt 4.0: {\"status\":\"failed\",\"grade\":4,\"acc\":0}",
+    "at": "2026-12-04T07:35:56.900Z"
+  },
+  {
+    "id": "TC-B1-PLAN-01a",
+    "status": "Passed",
+    "actual": "201, 201; the list holds 2 plans: PA5 plan one, PA5 plan two",
+    "at": "2026-12-04T07:36:09.262Z"
+  },
+  {
+    "id": "TC-B1-PLAN-01d",
+    "status": "Passed",
+    "actual": "another student's calls: 404, 404, 404, 404, 404, 404, 404, 404; plan unchanged (name \"PA5 plan one\", CS160)",
+    "at": "2026-12-04T07:36:10.733Z"
+  },
+  {
+    "id": "TC-B2-PLAN-01e",
+    "status": "Passed",
+    "actual": "30 terms → 200; 31 terms → 400; the plan keeps 30 terms",
+    "at": "2026-12-04T07:36:11.287Z"
+  },
+  {
+    "id": "TC-B2-PLAN-02e",
+    "status": "Passed",
+    "actual": "empty term 400; term number 4 400; course without a code 400; same term twice 400; plan unchanged (1 term, CS160)",
+    "at": "2026-12-04T07:36:11.929Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01a",
+    "status": "Passed",
+    "actual": "share 200; token of 43 characters; read back the same; a second share keeps the one link; the link answers 200",
+    "at": "2026-12-04T07:36:16.733Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01b",
+    "status": "Passed",
+    "actual": "signed out 200; keys name, ownerName, curriculum, updatedAt, terms, issues, issueCodesNotShown; no id, email, grade or user id; X-Robots-Tag \"noindex, nofollow\"",
+    "at": "2026-12-04T07:36:16.733Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01c",
+    "status": "Passed",
+    "actual": "on: ownerName \"Test Student\", codes not shown []; off: ownerName null, codes not shown [\"prerequisite_not_met\",\"already_passed\",\"already_in_progress\",\"requirement_not_covered\",\"past_term_no_attempt\"]",
+    "at": "2026-12-04T07:36:17.340Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01d",
+    "status": "Passed",
+    "actual": "reader sees \"PA5 shared plan, renamed\" with CS160,CS163,CS201",
+    "at": "2026-12-04T07:36:17.798Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01f",
+    "status": "Passed",
+    "actual": "POST, PUT, PATCH, DELETE → 404, 404, 404, 404; plan unchanged",
+    "at": "2026-12-04T07:36:18.535Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01g",
+    "status": "Passed",
+    "actual": "stop 204; old link 404; shared again with a new token; new link 200",
+    "at": "2026-12-04T07:36:19.198Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01h",
+    "status": "Passed",
+    "actual": "after the plan is deleted: 404; body identical to an unknown link's",
+    "at": "2026-12-04T07:36:19.589Z"
+  },
+  {
+    "id": "TC-B2-NOTIF-01a",
+    "status": "Passed",
+    "actual": "list 200, count 200 ({\"unread\":0}); signed out 401, 401, 401, 401; unknown id 404; malformed id 404; limit=101 400",
+    "at": "2026-12-04T07:36:44.918Z"
+  },
+  {
+    "id": "TC-B2-NOTIF-01b",
+    "status": "Passed",
+    "actual": "date 201; N1 has 1 notification of it: registration_soon, links [\"calendar\",\"planner\"], readAt null; read again: 1",
+    "at": "2026-12-04T07:36:45.315Z"
+  },
+  {
+    "id": "TC-PA5-UC12-5",
+    "status": "Passed",
+    "actual": "N1's calendar is APCS's and lists the new date; KHMT date 201, not in N1's calendar, 0 notifications of it",
+    "at": "2026-12-04T07:36:45.845Z"
+  },
+  {
+    "id": "TC-PA5-UC12-4",
+    "status": "Passed",
+    "actual": "end before start 400; another program 403; a student 403; empty title 400; calendar still 1 dates",
+    "at": "2026-12-04T07:36:46.647Z"
+  },
+  {
+    "id": "TC-B2-NOTIF-01g",
+    "status": "Passed",
+    "actual": "first import 200 → 0; same rows 200 → 0; changed 200 → 1; refused save 400 → 1; links [\"audit\"], no course or grade in it; N2 has 0",
+    "at": "2026-12-04T07:36:48.031Z"
+  },
+  {
+    "id": "TC-B2-NOTIF-01h",
+    "status": "Passed",
+    "actual": "mark read 200 (readAt set), again 200 with the same readAt; unread 2 → 1; N2 on N1's notification 404; N1's still unread",
+    "at": "2026-12-04T07:36:49.013Z"
+  },
+  {
+    "id": "TC-PA5-UC12-1",
+    "status": "Passed",
+    "actual": "read-all 200; unread count 0; 0 unread in the list",
+    "at": "2026-12-04T07:36:49.412Z"
+  },
+  {
+    "id": "TC-B2-ADM-02c",
+    "status": "Passed",
+    "actual": "create a group in APCS2099 201; the cohort lists it: true",
+    "at": "2026-12-04T07:36:50.814Z"
+  },
+  {
+    "id": "TC-B2-ADM-02d",
+    "status": "Passed",
+    "actual": "write to KHMT 403 permission_required; KHMT curriculum unchanged",
+    "at": "2026-12-04T07:36:51.665Z"
+  },
+  {
+    "id": "TC-B2-ADM-02k",
+    "status": "Passed",
+    "actual": "rename 200; link CS160 204; unlink 204; delete group 204; CS160 stays in the catalog (200)",
+    "at": "2026-12-04T07:36:52.339Z"
+  },
+  {
+    "id": "TC-B2-ADM-04d",
+    "status": "Passed",
+    "actual": "plan with a slot of the group 201; delete the group 409 referenced_item \"Saved plans use the group; it stays while they name it\" [\"1 saved plans use it\"]; group stays: true; plan keeps the slot: true; after the plan is deleted the group deletes 204",
+    "at": "2026-12-04T07:36:58.970Z"
+  },
+  {
+    "id": "TC-B2-ADM-07f",
+    "status": "Passed",
+    "actual": "preview 200 with 3 errors (record 2: No catalog course has the code ZZNOPE99; a catalog maintainer adds it first; record 3: no requirement group of this cohort has this name; a file does not create groups; record 4: a value is required); confirm 400; nothing saved",
+    "at": "2026-12-04T07:36:59.544Z"
+  },
+  {
+    "id": "TC-B2-ADM-07g",
+    "status": "Passed",
+    "actual": "first: preview 200 {\"inserts\":2,\"updates\":0,\"noOps\":0}, confirm 200 {\"inserts\":2,\"updates\":0,\"noOps\":0}; same file again: confirm 200 {\"inserts\":0,\"updates\":0,\"noOps\":2}; group holds CS160,CS163",
+    "at": "2026-12-04T07:37:00.310Z"
+  },
+  {
+    "id": "TC-B2-ADM-01b",
+    "status": "Passed",
+    "actual": "program administrator edits the catalog: 403 permission_required \"This needs the catalog_maintainer permission\"",
+    "at": "2026-12-04T07:37:11.777Z"
+  },
+  {
+    "id": "TC-B2-ADM-05a",
+    "status": "Passed",
+    "actual": "code zz.bad 400; credits -1 400; credits 2.5 400; no name 400; none created (404, 404, 404)",
+    "at": "2026-12-04T07:37:12.640Z"
+  },
+  {
+    "id": "TC-PA5-UC17-1",
+    "status": "Passed",
+    "actual": "create 201; edit 200, reads \"Học phần thử PA5, đã sửa\"; delete by the program administrator 403; by the catalog maintainer 204; then 404",
+    "at": "2026-12-04T07:37:13.448Z"
+  },
+  {
+    "id": "TC-B2-ADM-01a",
+    "status": "Passed",
+    "actual": "edit CS469 → 409, impact lists APCS2024, APCS2025; confirmed → 200, saved \"Capstone Project I (PA5)\"; restored → 200 \"Capstone Project I\"",
+    "at": "2026-12-04T07:37:14.450Z"
+  },
+  {
+    "id": "TC-B2-ADM-07b",
+    "status": "Passed",
+    "actual": "preview 200; errors record 3 code: \"zz.bad\" is not a course code (letters A-Z and digits, 2 to 20); record 4 name_vi: should not be empty; nothing saved (ZZPA5R1B → 404)",
+    "at": "2026-12-04T07:37:14.712Z"
+  },
+  {
+    "id": "TC-B2-ADM-07d",
+    "status": "Passed",
+    "actual": "preview 200 {\"inserts\":2,\"updates\":0,\"noOps\":0}; not saved before confirming (404); confirm 200 {\"inserts\":2,\"updates\":0,\"noOps\":0}; ZZPA5R1B reads 3 credits, theory 30, exercise null",
+    "at": "2026-12-04T07:37:15.274Z"
+  },
+  {
+    "id": "TC-B2-ADM-07e",
+    "status": "Passed",
+    "actual": "same file again: preview {\"inserts\":0,\"updates\":0,\"noOps\":2}; confirm 200 {\"inserts\":0,\"updates\":0,\"noOps\":2}",
+    "at": "2026-12-04T07:37:15.540Z"
+  },
+  {
+    "id": "TC-B2-ADM-02a",
+    "status": "Passed",
+    "actual": "signed out 401",
+    "at": "2026-12-04T07:37:15.942Z"
+  },
+  {
+    "id": "TC-B2-ADM-02b",
+    "status": "Passed",
+    "actual": "write 403; program list {\"programs\":[]}",
+    "at": "2026-12-04T07:37:19.042Z"
+  },
+  {
+    "id": "TC-B2-ADM-02f",
+    "status": "Passed",
+    "actual": "grant 200; the student then writes 201; the access manager itself writes 403; revoke 200",
+    "at": "2026-12-04T07:37:26.440Z"
+  },
+  {
+    "id": "TC-B2-ADM-02g",
+    "status": "Passed",
+    "actual": "same token after the revoke: create 403, delete 403",
+    "at": "2026-12-04T07:37:26.706Z"
+  },
+  {
+    "id": "TC-B2-ADM-02h",
+    "status": "Passed",
+    "actual": "revoke the last access manager 409 last_access_manager; A4 still reads grants (200)",
+    "at": "2026-12-04T07:37:33.152Z"
+  }
+]
