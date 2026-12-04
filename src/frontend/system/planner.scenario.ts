@@ -1,0 +1,83 @@
+import { expect, test } from './fixtures.ts';
+import { addCourse, openPlan, signUpAndOnboard } from './journeys.ts';
+
+test.beforeEach(async ({ page }) => {
+  await signUpAndOnboard(page);
+  await openPlan(page);
+});
+
+test('a student gets one default plan on their first visit', async ({ page }) => {
+  const editor = page.url();
+  await page.goto('/plans');
+  await expect(page).toHaveURL(editor);
+  await page.getByTestId('back-to-list').click();
+  await expect(page.getByTestId('plan')).toHaveCount(1);
+  await expect(page.getByTestId('plan')).toContainText('Default plan');
+});
+
+test('a student adds two courses and sees both after reopening the plan', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  await addCourse(page, 'CS252');
+  await expect(page.getByTestId('save-error')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('tile-CS251')).toBeVisible();
+  await expect(page.getByTestId('tile-CS252')).toBeVisible();
+});
+
+test('a student moves a course into a later term', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  const rows = page.getByRole('list', { name: 'Terms' }).getByTestId(/^term-\d/);
+  const tile = page.getByTestId('tile-CS251');
+  const origin = await rows.filter({ has: tile }).getAttribute('data-test');
+  expect(origin).toBeTruthy();
+  await page.getByTestId('add-row').click();
+  await tile.focus();
+  await tile.getByRole('button', { name: /Move.*term after/i }).click();
+  await expect(page.getByTestId(origin!).getByTestId('tile-CS251')).toHaveCount(0);
+  await expect(rows.last().getByTestId('tile-CS251')).toBeVisible();
+});
+
+test('a student restores a removed course with undo', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  const tile = page.getByTestId('tile-CS251');
+  await tile.press('Delete');
+  await expect(tile).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(tile).toBeVisible();
+});
+
+test('a student sees the missing capstone prerequisite on their plan', async ({ page }) => {
+  await addCourse(page, 'CS470');
+  await expect(page.getByTestId('issue-violation').filter({ hasText: 'Prerequisite missing' })).toContainText('CS469');
+});
+
+test('a student locks a plan to avoid making accidental edits', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  await page.getByTestId('lock').click();
+  await expect(page.getByTestId('locked-note')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.getByTestId('lock').click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+});
+
+test('a student previews a term move with the keyboard and cancels it', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  await page.getByTestId('add-row').click();
+  const tile = page.getByTestId('tile-CS251');
+  const termBefore = await tile.getAttribute('aria-label');
+  const preview = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/issues/drops'));
+  await tile.press('Space');
+  await tile.press('ArrowDown');
+  expect((await preview).ok()).toBe(true);
+  await tile.press('Escape');
+  await expect(page.getByTestId('announcer')).toContainText(/cancel/i);
+  await expect(tile).toHaveAttribute('aria-label', termBefore!);
+});
+
+test('a student adds an elective placeholder and sees it after reopening the plan', async ({ page }) => {
+  const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
+  await page.getByTestId('add-slot').first().click();
+  expect((await saving).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByTestId('tile-slot')).toBeVisible();
+});

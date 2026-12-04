@@ -17,11 +17,15 @@ export function syntheticAccount(): SyntheticAccount {
   };
 }
 
-export async function signUp(page: Page, account: SyntheticAccount): Promise<void> {
+export async function fillSignUp(page: Page, account: SyntheticAccount): Promise<void> {
   await page.goto('/sign-up');
   await page.getByLabel('Display name').fill(account.displayName);
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password').fill(account.password);
+}
+
+export async function signUp(page: Page, account: SyntheticAccount): Promise<void> {
+  await fillSignUp(page, account);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
 }
@@ -30,7 +34,7 @@ export async function finishOnboarding(page: Page): Promise<void> {
   const next = page.getByRole('button', { name: 'Next' });
   await page.getByTestId(`program-${OFFERED_PROGRAM}`).click();
   await next.click();
-  await page.locator('[data-test^="cohort-"]').first().click();
+  await page.getByTestId(/^cohort-/).first().click();
   await next.click();
   await expect(page.getByTestId('eyebrow')).toContainText('3');
   await next.click();
@@ -44,4 +48,56 @@ export async function signUpAndOnboard(page: Page): Promise<SyntheticAccount> {
   await finishOnboarding(page);
   await expect(page).toHaveURL(/\/dashboard$/);
   return account;
+}
+
+export async function signIn(page: Page, account: SyntheticAccount, path = '/sign-in'): Promise<void> {
+  await page.goto(path);
+  await page.getByLabel('Email').fill(account.email);
+  await page.getByLabel('Password').fill(account.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByText('Signed out.', { exact: true })).toBeVisible();
+}
+
+export const PASSED_COURSE = '2024-1\tCS251\tSynthetic programming course\t4\t8.7';
+
+export async function previewTranscript(page: Page, text: string): Promise<void> {
+  await page.goto('/transcript');
+  await page.getByRole('button', { name: 'Paste grades table' }).click();
+  await page.getByLabel('Grades table text').fill(text);
+}
+
+export async function saveTranscript(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Save transcript' }).click();
+  await expect(page.getByText(/^Saved \d+ rows?\.$/)).toBeVisible();
+}
+
+export async function importTranscript(page: Page, text = PASSED_COURSE): Promise<void> {
+  await previewTranscript(page, text);
+  await page.getByTestId('paste-append').click();
+  await saveTranscript(page);
+}
+
+export async function openPlan(page: Page): Promise<void> {
+  await page.goto('/plans');
+  await expect(page.getByRole('heading', { name: 'Default plan', exact: true })).toBeVisible();
+}
+
+export async function addCourse(page: Page, code: string): Promise<void> {
+  const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
+  await page.getByTestId(`add-${code}`).click();
+  expect((await saving).ok()).toBe(true);
+  await expect(page.getByTestId(`tile-${code}`)).toBeVisible();
+}
+
+export async function sharePlan(page: Page): Promise<string> {
+  await page.getByTestId('share-plan').click();
+  await page.getByTestId('create-share-link').click();
+  const url = page.getByTestId('share-url');
+  await expect(url).toHaveValue(/\/shared\//);
+  return url.inputValue();
 }

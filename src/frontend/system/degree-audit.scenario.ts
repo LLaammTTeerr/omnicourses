@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { signUpAndOnboard } from './journeys.ts';
+import { importTranscript, signUpAndOnboard } from './journeys.ts';
 
 test('a student with no transcript opens the degree audit and sees what is still missing', async ({ page }) => {
   await signUpAndOnboard(page);
@@ -12,4 +12,39 @@ test('a student with no transcript opens the degree audit and sees what is still
   await expect(page.getByTestId('graduation-status')).toHaveText(/not ready to graduate yet/i);
   await expect(page.getByTestId('credits-toward-total')).toBeVisible();
   await expect(page.getByTestId('conditions-unmet')).toBeVisible();
+});
+
+test('a student sees passed credits from the saved transcript count toward their degree', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await importTranscript(page);
+  await page.goto('/audit');
+  await expect(page.getByTestId('credits-toward-total')).toHaveText(/^4 \/ /);
+  await expect(page.getByTestId('no-transcript')).toHaveCount(0);
+});
+
+test('a student sees unmet graduation conditions after passing one course', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await importTranscript(page);
+  await page.goto('/audit');
+  await expect(page.getByTestId('conditions-unmet').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByTestId('graduation-status')).toContainText(/not ready to graduate yet/i);
+});
+
+test('a student views past-term results and returns to current progress', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await importTranscript(page);
+  await page.goto('/dashboard');
+  await page.getByTestId('term-label').click();
+  await page.getByRole('option', { name: /T1 24/ }).first().click();
+  await expect(page.getByTestId('term-gpa')).toContainText('8.7');
+  await page.getByTestId('back-to-now').click();
+  await expect(page.getByTestId('back-to-now')).toHaveCount(0);
+});
+
+test('a student sees the accumulated GPA and classification in the audit', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await importTranscript(page);
+  await page.goto('/audit');
+  await expect(page.getByTestId('gpa-accumulated-average')).toHaveText('8.7');
+  await expect(page.getByTestId('gpa-classification')).toHaveText('Very good');
 });

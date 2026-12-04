@@ -1,0 +1,74 @@
+import { expect, test } from './fixtures.ts';
+import { importTranscript, PASSED_COURSE, previewTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
+
+test.beforeEach(async ({ page }) => {
+  await signUpAndOnboard(page);
+});
+
+test('a student reviews a pasted grades table and saves it', async ({ page }) => {
+  await importTranscript(page);
+  await page.reload();
+  await expect(page.getByLabel(/^Code, row 1/)).toHaveValue('CS251');
+});
+
+test('a student cancels a preview without adding rows', async ({ page }) => {
+  await previewTranscript(page, PASSED_COURSE);
+  await expect(page.getByTestId('paste-preview-row')).toContainText('CS251');
+  await page.getByTestId('paste-cancel').click();
+  await expect(page.getByText('No courses yet. Add the first row to start.')).toBeVisible();
+});
+
+test('a student sees an invalid grade and cannot load the pasted row', async ({ page }) => {
+  await previewTranscript(page, PASSED_COURSE.replace('8.7', '11'));
+  await expect(page.getByTestId('paste-error')).toContainText('invalid grade');
+  await expect(page.getByTestId('paste-append')).toBeDisabled();
+});
+
+test('a student corrects a saved grade and sees the new grade after reloading', async ({ page }) => {
+  await importTranscript(page);
+  const grade = page.getByLabel(/^Grade \(out of 10\), row 1/);
+  await grade.fill('9.1');
+  await expect(page.getByTestId('diff-summary')).toContainText('1 changed');
+  await saveTranscript(page);
+  await page.reload();
+  await expect(grade).toHaveValue('9.1');
+});
+
+test('a student keeps unfinished rows by declining the leave warning', async ({ page }) => {
+  await page.goto('/transcript');
+  await page.getByRole('button', { name: 'Add row' }).click();
+  const warning = page.waitForEvent('dialog').then(async (dialog) => {
+    await dialog.dismiss();
+    return dialog.message();
+  });
+  await page.getByRole('link', { name: 'Degree audit' }).first().click();
+  expect(await warning).toContain('unsaved changes');
+  await expect(page).toHaveURL(/\/transcript$/);
+  await expect(page.getByTestId('row-0')).toBeVisible();
+});
+
+test('a student manually enters and saves a passing result', async ({ page }) => {
+  await page.goto('/transcript');
+  await page.getByRole('button', { name: 'Add row' }).click();
+  await page.getByLabel(/^Code, row 1/).fill('PA5MANUAL');
+  await page.getByLabel(/^Course, row 1/).fill('Synthetic manual entry');
+  await page.getByLabel(/^Credits, row 1/).fill('3');
+  await page.getByLabel(/^Term, row 1/).click();
+  await page.getByRole('option', { name: /2024/ }).first().click();
+  await page.getByLabel(/^Result, row 1/).click();
+  await page.getByRole('option', { name: 'Pass', exact: true }).click();
+  await saveTranscript(page);
+  await page.reload();
+  await expect(page.getByLabel(/^Course, row 1/)).toHaveValue('Synthetic manual entry');
+});
+
+test('a student replaces saved rows with a revised grades table', async ({ page }) => {
+  await importTranscript(page);
+  await previewTranscript(page, '2024-2 | CS252 | Synthetic replacement course | 4 | 8.2');
+  await page.getByTestId('paste-replace').click();
+  await expect(page.getByTestId('diff-summary')).toHaveText('+1 added / ~0 changed / -1 removed');
+  await saveTranscript(page);
+  await page.reload();
+  await expect(page.getByLabel(/^Code, row 1/)).toHaveValue('CS252');
+  await expect(page.getByTestId('row-1')).toHaveCount(0);
+});

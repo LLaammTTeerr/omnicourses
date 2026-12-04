@@ -1,0 +1,55 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import type { Page } from '@playwright/test';
+import pg from 'pg';
+import { expect } from './fixtures.ts';
+import { API_URL, assertPrivateDatabase, BACKEND_DIR, SYSTEM_DATABASE_URL } from './environment.mjs';
+import { signUpAndOnboard, syntheticAccount } from './journeys.ts';
+
+async function writeFixture(sql: string, values: string[]): Promise<void> {
+  assertPrivateDatabase(SYSTEM_DATABASE_URL);
+  const client = new pg.Client({ connectionString: SYSTEM_DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query(sql, values);
+  } finally {
+    await client.end();
+  }
+}
+
+export async function makeAdmin(page: Page, permission: 'program_admin' | 'catalog_maintainer' | 'access_manager'): Promise<string> {
+  await signUpAndOnboard(page);
+  await page.goto('/settings');
+  const userId = await page.getByLabel('User ID', { exact: true }).inputValue();
+  expect(userId).toMatch(/^[\da-f-]{36}$/i);
+  if (permission === 'program_admin') {
+    await writeFixture('INSERT INTO program_admin_grants (user_id, program_id) SELECT $1, id FROM programs WHERE code = $2', [userId, 'APCS']);
+  } else if (permission === 'catalog_maintainer') {
+    await writeFixture('INSERT INTO global_admin_grants (user_id, permission) VALUES ($1, $2)', [userId, permission]);
+  } else {
+    assertPrivateDatabase(SYSTEM_DATABASE_URL);
+    await promisify(execFile)(process.execPath, ['dist/curriculum-admin/bootstrap-cli.js', '--user-id', userId], {
+      cwd: BACKEND_DIR,
+      env: { ...process.env, DATABASE_URL: SYSTEM_DATABASE_URL },
+    });
+  }
+  return userId;
+}
+
+export async function removeFixtureAccount(userId: string): Promise<void> {
+  await writeFixture("DELETE FROM users WHERE id = $1 AND email LIKE 'system-%@example.com'", [userId]);
+}
+
+export async function createAccessRecipient(page: Page): Promise<string> {
+  const response = await page.request.post(`${API_URL}/auth/sign-up`, {
+    data: { ...syntheticAccount(), acceptedTerms: true },
+  });
+  expect(response.status()).toBe(201);
+  return (await response.json()).user.id;
+}
+
+export async function findAccessAccount(page: Page, userId: string): Promise<void> {
+  await page.getByLabel('User ID', { exact: true }).fill(userId);
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
+  await expect(page.getByTestId('access-shown-id')).toHaveText(userId);
+}
