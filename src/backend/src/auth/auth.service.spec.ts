@@ -287,11 +287,11 @@ describe('AuthService', () => {
       await expect(service.authenticate('token')).resolves.toBeNull();
     });
 
-    it('refuses to refresh a session created 31 days ago', async () => {
-      await expect(service.refresh(pastCap(), 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'session_expired', message: 'Session expired' }));
+    it('refuses to refresh a session created 31 days ago as unauthorized', async () => {
+      await expect(service.refresh(pastCap(), 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' }));
       expect(sessions.update).not.toHaveBeenCalled();
       const refused = await service.refresh(pastCap(), 'Bearer token').catch((error: UnauthorizedException) => error.getResponse());
-      expect(refused).toEqual({ statusCode: 401, code: 'session_expired', message: 'Session expired' });
+      expect(refused).toEqual({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' });
     });
 
     it('caps the listed expiry at creation plus 30 days', async () => {
@@ -338,7 +338,7 @@ describe('AuthService', () => {
 
       sessions.update.mockClear();
       currentNow = new Date(createdAt.getTime() + THIRTY_DAYS_MS);
-      await expect(service.refresh(session, 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'session_expired', message: 'Session expired' }));
+      await expect(service.refresh(session, 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' }));
       expect(sessions.update).not.toHaveBeenCalled();
     });
   });

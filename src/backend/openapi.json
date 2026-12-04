@@ -3204,7 +3204,7 @@
             }
           },
           "401": {
-            "description": "`unauthorized`: missing, expired or revoked token. `session_expired`: the session reached its longest lifetime; sign in again",
+            "description": "`unauthorized`: missing, expired or revoked token",
             "content": {
               "application/json": {
                 "schema": {
