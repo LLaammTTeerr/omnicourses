@@ -14,7 +14,7 @@ export default defineConfig({
   build: { sourcemap: SYSTEM_COVERAGE },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.spec.ts', '../../docs/analysis-and-design/ui-prototypes/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'system/**/*.spec.ts', '../../docs/analysis-and-design/ui-prototypes/*.spec.ts'],
     exclude: [...configDefaults.exclude, 'src/**/*.browser.spec.ts'],
     coverage: {
       provider: 'v8',

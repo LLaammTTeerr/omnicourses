@@ -36,6 +36,14 @@ export function maintenanceUrl(url) {
   return maintenance.toString();
 }
 
+const CONNECTION_REFUSED = 'ECONNREFUSED';
+
+export const isConnectionRefused = (error) => error?.code === CONNECTION_REFUSED;
+
+export function unreachableDatabaseHint(url) {
+  return `System tests cannot reach PostgreSQL at ${new URL(url).host}. Start it with npm run db:up, or point SYSTEM_DATABASE_URL at a running server.`;
+}
+
 export function assertPrivateDatabase(url) {
   const name = databaseName(url);
   if (SHARED_DATABASE_NAMES.includes(name)) {
