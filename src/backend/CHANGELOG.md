@@ -1,5 +1,11 @@
 # @omnicourse/backend
 
+## 0.11.2
+
+### Patch Changes
+
+- [#380](https://github.com/LLaammTTeerr/omnicourses/pull/380) [`aebce6b`](https://github.com/LLaammTTeerr/omnicourses/commit/aebce6b6b20620a570e9a26287c7c2f9b9988115) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The advisor's reply to a student who has not consented no longer sends them to Settings, which has no consent control.
+
 ## 0.11.1
 
 ### Patch Changes
