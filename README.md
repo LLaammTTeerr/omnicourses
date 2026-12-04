@@ -26,7 +26,7 @@ This table is the one place that says what is built. It describes `main` as of 2
 | F5 Semester roadmap planner | `plans`, `plans/:id`, `plans/:id/issues`, `plans/:id/issues/drops`, `plans/:id/placements`, `plans/:id/duplicate` | Plan list, plan editor with the rule engine's checks | Fix suggestions |
 | F6 AI plan generator | none | none | All of F6 |
 | F7 What-if simulator | none (a plan can be copied with `plans/:id/duplicate`) | none | All of F7 |
-| F8 AI academic advisor chat | none (the AI gateway in `src/backend/src/ai/` has no route; [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77) is open) | none | All of F8 |
+| F8 AI academic advisor chat | `advisor/ask`, `advisor/consent` (`GET`, `PUT`, `DELETE`) | none | The chat screen and the AI key on staging and production ([#68](https://github.com/LLaammTTeerr/omnicourses/issues/68)) |
 | F9 Plan export and sharing | `plans/:id/share`, `shared-plans/:token` (public) | Share dialog in the planner, public `/shared/:token` page, browser Print/PDF layout | none |
 | F10 Notifications: school dates | `academic-calendar`, `admin/programs/:programId/calendar-events` | Calendar page, `/admin/calendar` administration screen | none |
 | F10 Notifications: inbox | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` | Inbox page, bell with the unread count | Popover, filters |
