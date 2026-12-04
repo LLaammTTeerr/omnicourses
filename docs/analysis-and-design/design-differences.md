@@ -218,7 +218,7 @@ The school dates, their calendar page (`/calendar`) and their administration scr
 | Withdraw AI consent (A3). | Not built: no AI feature is built, and the only consent stored is `users.consent_at` from sign-up. |
 | The export holds notifications; deletion stops every shared link (A4, A5). | The export holds the student's notifications: the `notifications` table has a `user_id` key to `users`, and the export holds every table that has one. A deletion request deletes every shared plan's link in the transaction that revokes the sessions, and a restored account gets none back (UC-09 A7). A `plan_shares` row is exported without its token. |
 | The settings prototype (`ui-prototypes/settings.html`) edits the profile and changes the password. | Settings edits the student ID and the class name (`PATCH /api/users/me`, [ADR 0019](adr/0019-student-id-and-class-name.md), 2026-11-28). No API route changes the display name or the password yet, so Settings changes neither. (2026-11-26) |
-| 30 days of grace. | The default of `ACCOUNT_DELETION_GRACE_DAYS`; the deadline promised is stored in `users.purge_after`. |
+| 30 days of grace. | The backend constant `ACCOUNT_DELETION_GRACE_DAYS`; the deadline promised is stored in `users.purge_after`. |
 
 ## UC-15 View grades and what each course still needs
 

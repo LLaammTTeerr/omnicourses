@@ -3,7 +3,6 @@ import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service.js';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
 import { Clock } from '../config/clock.js';
-import { accountDeletionGraceDays } from '../config/env.js';
 import { DAY_MS } from '../config/time.js';
 import { SharingService } from '../sharing/sharing.service.js';
 import { User } from '../users/user.entity.js';
@@ -11,6 +10,7 @@ import { UsersService } from '../users/users.service.js';
 import { wrongPassword } from './account-errors.js';
 import { findUserColumns, findUserTables, selectList } from './account-export.js';
 import { AccountExportDto, DeletionScheduledDto } from './account.dto.js';
+import { ACCOUNT_DELETION_GRACE_DAYS } from './deletion-grace.js';
 
 @Injectable()
 export class AccountService {
@@ -37,7 +37,7 @@ export class AccountService {
   async requestDeletion(user: User, password: string): Promise<DeletionScheduledDto> {
     if (!(await this.auth.verifyPassword(user, password))) throw wrongPassword();
     const requestedAt = this.clock.now();
-    const purgeAfter = new Date(requestedAt.getTime() + accountDeletionGraceDays() * DAY_MS);
+    const purgeAfter = new Date(requestedAt.getTime() + ACCOUNT_DELETION_GRACE_DAYS * DAY_MS);
     await this.db.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock($1)', [SINGLE_KEY_LOCKS.accessManager]);
       await this.users.markDeletionRequestedWithin(manager, user.id, requestedAt, purgeAfter);

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { accountDeletionGraceDays, aiConfig, apiDocs, corsOrigin, loadEnvFiles, port, sessionTtlDays, trustProxy } from './env.js';
+import { aiConfig, apiDocs, corsOrigin, loadEnvFiles, port, sessionTtlDays, trustProxy } from './env.js';
 
 describe('loadEnvFiles', () => {
   const cwd = process.cwd();
@@ -38,10 +38,8 @@ describe('settings', () => {
   it('reads positive whole numbers from the environment', () => {
     vi.stubEnv('AI_TIMEOUT_MS', '5000');
     vi.stubEnv('AI_DAILY_CALLS_PER_USER', '3');
-    vi.stubEnv('ACCOUNT_DELETION_GRACE_DAYS', '7');
     vi.stubEnv('PORT', '4000');
     expect(aiConfig()).toMatchObject({ timeoutMs: 5000, dailyCallsPerUser: 3 });
-    expect(accountDeletionGraceDays()).toBe(7);
     expect(port()).toBe(4000);
   });
 
@@ -66,10 +64,8 @@ describe('settings', () => {
   it.each(['', ' ', 'abc', '0', '-1', '1.5'])('falls back to the defaults when a number is %j', (value) => {
     vi.stubEnv('AI_TIMEOUT_MS', value);
     vi.stubEnv('AI_DAILY_CALLS_PER_USER', value);
-    vi.stubEnv('ACCOUNT_DELETION_GRACE_DAYS', value);
     vi.stubEnv('PORT', value);
     expect(aiConfig()).toMatchObject({ timeoutMs: 30_000, dailyCallsPerUser: 20 });
-    expect(accountDeletionGraceDays()).toBe(30);
     expect(port()).toBe(3000);
   });
 
