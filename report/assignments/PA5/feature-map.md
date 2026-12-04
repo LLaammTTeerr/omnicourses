@@ -1,6 +1,6 @@
 # Scenario-to-feature map
 
-Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) is mapped to the use cases it walks through and the Vision features (F1 to F12) it exercises. Add one row per scenario.
+Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use case and Vision feature it verifies. Shared journeys prepare the account and study data. Add one row per scenario.
 
 ## Scenarios
 
@@ -138,6 +138,11 @@ use-case coverage = use cases with at least one passing scenario / use cases bui
 
 "Built" follows the feature table in [README.md](../../../README.md#what-is-built): F6, F7 and F8 are not built, so the denominator is 9 features. Count a scenario only if it passed in the run whose figures you report.
 
-The scenario inventory covers 9 built features and 15 use cases. Passing coverage figures will be recorded after verification.
+The verified Linux run on 4 December 2026 passed all 105 scenarios.
+
+- Feature coverage = 9 / 9 = 100 %.
+- Use-case coverage = 15 / 15 = 100 %.
+
+See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026).
 
 UC-15 covers the grade results shipped in the audit and dashboard. UC-19 evaluates academic rules across the features that call the deterministic engine. It is a shared use case and has no separate scenario quota. See the [use-case index](../../../docs/requirements/use-cases/README.md).
