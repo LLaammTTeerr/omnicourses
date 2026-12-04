@@ -1,0 +1,88 @@
+\documentclass{article}
+\usepackage{../shared/omnicourse}
+\input{../shared/meta.tex}
+
+\renewcommand{\docshortname}{Weekly Report -- Week 9}
+\hypersetup{pdftitle={OmniCourse -- Weekly Report Week 9}}
+
+\begin{document}
+
+\weeklycover{Weekly Report \textbullet{} Week 9}{30 November -- 6 December 2026 \textbullet{} Sprint 5, Construction (in progress)}
+             {Phan Bình Nguyên Lâm (Project Lead)}{ESE-PA5-WR-09}
+
+\pagestyle{fancy}
+\ocompact
+
+{\footnotesize\sffamily\color{ocGray}\bfseries SPRINT 5 \textbullet{} CONSTRUCTION \textbullet{} WEEK 1 OF 2 (FINAL
+PREPARATION, IN PROGRESS)}\par\vspace{4pt}
+
+\noindent\hspace*{\tabcolsep}\begin{tabularx}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}XXXX@{}}
+  \kpi{69}{tasks worked on} & \kpi{68}{tasks finished} & \kpi{44}{pull requests merged} & \kpi{7}{releases (v0.9.0--v0.11.0)}
+\end{tabularx}
+\par\vspace{0.45cm}
+
+\section{Team}
+The five members of the group, as registered in PA0. Week 9 closed the Week 8 decisions on curriculum validation and the
+rule engine, merged the F8 AI Academic Advisor Chat, closed the B2 test report, and fixed the phone layout of the admin
+screens.
+
+\par\vspace{5pt}
+{\color{ocRule}\rule{\textwidth}{0.4pt}}\par\vspace{4pt}
+\OmniCourseTeamShort
+
+\section{Achievements since last week}
+Work of 29 November (after the Week 8 cutoff, 09:30 UTC) to 4 December 2026, the day this report was written; the week
+ends on 6 December. Finished tasks are the 44 merged pull requests (7 are bot release PRs) plus 24 closed issues; worked
+on adds 1 open pull request (\#354). Every merged pull request was approved by a reviewer other than its author.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.5cm}p{2.0cm}p{1.3cm}@{}}
+\hcell{No.} & \hcell{Task} & \hcell{Due date} & \hcell{Responsibility} & \hcell{Complete}\\\hdrline
+\endhead
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Phan Bình Nguyên Lâm}\\
+1 & Closed the Week 8 validation items: field and rule named in each validation error, one decorator for whole-number period fields, one definition of "matches" checks, field errors in service answers (\#290--\#293); admin editor review nits (\#295); reviewed by Thắng and Dũng & 30/11/2026 & Lâm & 100\%\\
+2 & Applied the rule decisions R1--R3: exempt courses left out of the term load, a term's passed credits counted through the curriculum, an unrecorded past-term plan course not counted (\#311--\#313; issues \#308--\#310); reviewed by Thắng and Dũng & 30/11/2026 & Lâm & 100\%\\
+3 & Hardened tests: obviously fake student ids in fixtures, admin bootstrap output, screen error codes and term months tied to the backend, file cycles, error text in logs and migration pins (\#317--\#319, \#323); reviewed by Dũng and Thắng & 30/11/2026 & Lâm & 100\%\\
+4 & Used the reviewer's Vietnamese wording for five admin form errors (\#315); reviewed by Dũng & 30/11/2026 & Lâm & 100\%\\
+5 & Prepared the PA4 submission package (\#307); reviewed by Hoà & 30/11/2026 & Lâm & 100\%\\
+6 & Released v0.9.0, v0.10.0--v0.10.4 and v0.11.0 (version packages \#314, \#328, \#332, \#336, \#341, \#346, \#353); every release PR approved by Lâm; PA5 issues \#355, \#356, \#361 opened and owned; test(dashboard) fix waits for the audit before checking the GPA chip (\#354, open) & 3/12/2026 & Lâm & 90\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\
+7 & No pull request or issue recorded this week & 6/12/2026 & Triết & 0\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\
+8 & Merged F8 AI Academic Advisor Chat with a topic gate and an answer guard around the model (\#77, carried from Week 8); reviewed by Dũng & 30/11/2026 & Thắng & 100\%\\
+9 & Advisor plan issues: numbered and kept when the audit fails (\#335), worded in Vietnamese from their fields (\#339, issue \#320); reviewed by Lâm & 1/12/2026 & Thắng & 100\%\\
+10 & Deploy probe of the previous release after a rollback (\#340, issue \#267); admin calendar checked on real data (\#337, issue \#326); reviewed by Lâm & 1/12/2026 & Thắng & 100\%\\
+11 & Proved that a program grant survives the purge of its granter and that a failed admin write rolls back fully (\#342, \#343; issues \#144, \#134); reviewed by Lâm & 3/12/2026 & Thắng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\
+12 & Planner fixes: only named terms counted in the taken strip (\#329, issue \#101), a save answered with its check in one round trip (\#330); closed the open accessibility items of the B1 run (\#331, issue \#119); reviewed by Lâm & 30/11/2026 & Dũng & 100\%\\
+13 & Test records: retest of \#117 and the coverage of src changes after the B2 tag (\#327; issues \#324, \#325), second reader of DEP-01e and GUIDE-01o (\#321), evidence wording (\#322), decisions on \#114, \#115 and the card separators (\#333), retests on 6b1f11a that close the B2 report (\#334); reviewed by Lâm & 30/11/2026 & Dũng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\
+14 & Phone layout fixes for the admin calendar kind chip, section links, section tabs and the focus clear of the tab bar (\#344, \#345, \#351, \#352; issues \#270, \#272, \#273); reviewed by Lâm & 3/12/2026 & Hoà & 100\%\\
+15 & Select menu stays closed after a pick inside a label (\#347, issue \#150); Passed credits hint shown as a visible note (\#348, issue \#316); public footer stays at the bottom while loading (\#349); CSV sample file with example rows (\#350); reviewed by Lâm & 3/12/2026 & Hoà & 100\%\\
+\end{xltabular}}
+
+\section{Issues and impacts}
+\begin{ocnote}{Issues of the week}
+\begin{itemize}
+    \item \textbf{Open items.} \#354 (dashboard test timing) is open; \#248 (planner edit takes about 300 ms) and \#119 (A11Y-01e, f) were not re-verified in this report.
+    \item \textbf{No recorded work for Triết.} No pull request, review or issue by Triết appears in this week's sources; the curriculum validation contract carried over from Week 8 was merged by Lâm (\#290--\#295).
+    \item \textbf{Week 9 is in progress.} Numbers are as of 4 December 2026 and will grow until 6 December.
+\end{itemize}
+\end{ocnote}
+
+\section{Next week's goals}
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
+\hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
+\endhead
+1 & PA5 testing, tracking and presentation umbrella (\#355) & 13/12/2026 & Lâm\\
+2 & Playwright system tests, instrumented builds and one test command (\#356) & 13/12/2026 & Lâm\\
+3 & System and UI scenarios, five per use case (\#357) & 13/12/2026 & Hoà\\
+4 & Unit-test agents for the main components, with coverage (\#358) & 13/12/2026 & Thắng\\
+5 & Run the manual test cases and write the test report (\#359) & 13/12/2026 & Dũng\\
+6 & Weekly reports and task tracking for the last weeks (\#360) & 13/12/2026 & Claude for Lâm\\
+7 & Automated testing report and presentation slides (\#361); presentation 29/12/2026 13:00, submission 31/12/2026 & 29/12/2026 & Lâm\\
+\end{xltabular}}
+
+\end{document}
