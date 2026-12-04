@@ -32,6 +32,10 @@ describe('AdvisorService', () => {
     expect(llm.chatCalls).toHaveLength(0);
   });
 
+  it('asks for consent without sending the student to Settings, which has no consent control', () => {
+    for (const text of Object.values(FIXED_REPLIES.needsConsent)) expect(text).not.toMatch(/Settings|Cài đặt/);
+  });
+
   it('gives the model the retrieved clauses as quoted reference data, and shows the passages it picks word for word', async () => {
     const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: EXPLAIN }));
     const { advisor } = advisorFor({ llm });
