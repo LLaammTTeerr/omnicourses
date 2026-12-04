@@ -1,5 +1,5 @@
 import type { DataSource, Repository } from 'typeorm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OnboardingAnswers } from './onboarding-answers.entity.js';
 import { OnboardingDto } from './onboarding.dto.js';
 import { OnboardingService, toColumns, toOnboarding } from './onboarding.service.js';
@@ -54,5 +54,73 @@ describe('OnboardingService.cohortOf', () => {
     expect(await service(asRow(answers, null)).cohortOf('u')).toBeNull();
     expect(await service(asRow({ ...answers, program: null, cohort: null }, new Date())).cohortOf('u')).toBeNull();
     expect(await service(null).cohortOf('u')).toBeNull();
+  });
+});
+
+describe('OnboardingService.offers', () => {
+  const service = new OnboardingService({} as DataSource, {} as Repository<OnboardingAnswers>);
+
+  it('offers the APCS 2024 cohort and refuses an unknown program or a cohort that is not offered', () => {
+    expect(service.offers('APCS', 2024)).toBe(true);
+    expect(service.offers('ZZPROG', 2024)).toBe(false);
+    expect(service.offers('APCS', 1900)).toBe(false);
+  });
+});
+
+describe('OnboardingService.userIdsByProgram', () => {
+  const service = (rows: { user_id: string; program_code: string }[]) => {
+    const query = vi.fn().mockResolvedValue(rows);
+    return { query, service: new OnboardingService({ query } as unknown as DataSource, {} as Repository<OnboardingAnswers>) };
+  };
+
+  it('returns an empty map without a query when no program is asked for', async () => {
+    const { query, service: s } = service([]);
+    expect((await s.userIdsByProgram([])).size).toBe(0);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('groups student ids by program', async () => {
+    const { query, service: s } = service([
+      { user_id: 'u1', program_code: 'ZZA' },
+      { user_id: 'u2', program_code: 'ZZB' },
+      { user_id: 'u3', program_code: 'ZZA' },
+    ]);
+    const byProgram = await s.userIdsByProgram(['ZZA', 'ZZB']);
+    expect(Object.fromEntries(byProgram)).toEqual({ ZZA: ['u1', 'u3'], ZZB: ['u2'] });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('ORDER BY'), [['ZZA', 'ZZB']]);
+  });
+
+  it('asks for one student only when a student id is given', async () => {
+    const { query, service: s } = service([{ user_id: 'u1', program_code: 'ZZA' }]);
+    expect(Object.fromEntries(await s.userIdsByProgram(['ZZA'], 'u1'))).toEqual({ ZZA: ['u1'] });
+    expect(query).toHaveBeenCalledWith(expect.not.stringContaining('ORDER BY'), [['ZZA'], 'u1']);
+  });
+});
+
+describe('OnboardingService.save', () => {
+  const dto: OnboardingDto = {
+    program: 'APCS',
+    cohort: 2024,
+    targetGraduationTerm: { year: 2027, number: 2 },
+    creditsPerTerm: 18,
+    internshipTerm: 'none',
+    finished: true,
+  };
+
+  it('writes every column in one upsert, then reads the answers back', async () => {
+    const query = vi.fn().mockResolvedValue(undefined);
+    const findOneBy = vi.fn().mockResolvedValue(asRow(dto, new Date()));
+    const service = new OnboardingService({ query } as unknown as DataSource, { findOneBy } as unknown as Repository<OnboardingAnswers>);
+    await expect(service.save('u1', dto)).resolves.toEqual(dto);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query.mock.calls[0]?.[1]).toEqual(['u1', 'APCS', 2024, 2027, 2, 18, null, null, true, true]);
+    expect(findOneBy).toHaveBeenCalledWith({ userId: 'u1' });
+  });
+
+  it('does not read anything back when the write fails', async () => {
+    const findOneBy = vi.fn();
+    const service = new OnboardingService({ query: vi.fn().mockRejectedValue(new Error('db down')) } as unknown as DataSource, { findOneBy } as unknown as Repository<OnboardingAnswers>);
+    await expect(service.save('u1', dto)).rejects.toThrow('db down');
+    expect(findOneBy).not.toHaveBeenCalled();
   });
 });
