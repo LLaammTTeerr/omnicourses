@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import {
   assertPrivateDatabase,
@@ -10,14 +11,16 @@ import {
   BACKEND_RAW_COVERAGE_DIR,
   databaseName,
   FRONTEND_URL,
+  LOOPBACK_HOST,
   maintenanceUrl,
   quoteIdentifier,
   SYSTEM_DATABASE_URL,
 } from './environment.mjs';
 
 const MAIN = path.join(BACKEND_DIR, 'dist/main.js');
-const PREPARE_STEPS = ['dist/database/migrate.js', 'dist/database/seed.js'];
+const PREPARE_STEPS = [['dist/database/migrate.js'], ['dist/database/seed.js', '--guide-fixtures']];
 const COVERAGE_PRELOAD = path.join(import.meta.dirname, 'backend-coverage-preload.mjs');
+const RATE_LIMITS_PRELOAD = path.join(import.meta.dirname, 'backend-rate-limits.mjs');
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'];
 
 async function ensureDatabase(url) {
@@ -43,13 +46,15 @@ const env = {
   ...inherited,
   DATABASE_URL: SYSTEM_DATABASE_URL,
   PORT: String(BACKEND_PORT),
+  LISTEN_HOST: LOOPBACK_HOST,
+  NODE_ENV: 'test',
   CORS_ORIGIN: FRONTEND_URL,
   AI_API_KEY: '',
   OPENROUTER_API_KEY: '',
 };
 
 for (const step of PREPARE_STEPS) {
-  const result = spawnSync(process.execPath, [step], { cwd: BACKEND_DIR, env, stdio: 'inherit' });
+  const result = spawnSync(process.execPath, step, { cwd: BACKEND_DIR, env, stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
@@ -57,7 +62,7 @@ rmSync(BACKEND_RAW_COVERAGE_DIR, { recursive: true, force: true });
 rmSync(BACKEND_COVERAGE_PORT_FILE, { force: true });
 mkdirSync(BACKEND_RAW_COVERAGE_DIR, { recursive: true });
 
-const server = spawn(process.execPath, ['--import', COVERAGE_PRELOAD, MAIN], {
+const server = spawn(process.execPath, ['--import', pathToFileURL(COVERAGE_PRELOAD).href, '--import', pathToFileURL(RATE_LIMITS_PRELOAD).href, MAIN], {
   cwd: BACKEND_DIR,
   env: { ...env, NODE_V8_COVERAGE: BACKEND_RAW_COVERAGE_DIR },
   stdio: 'inherit',
