@@ -74,7 +74,7 @@ sequenceDiagram
     Svc->>AuthSvc: verifyPassword(user, password)
     AuthSvc->>AuthSvc: argon2 verify(user.passwordHash, password)
     alt the password is right
-        Svc->>Svc: purgeAfter = now + accountDeletionGraceDays() days (30 unless configured)
+        Svc->>Svc: purgeAfter = now + ACCOUNT_DELETION_GRACE_DAYS (30) days
         Svc->>DB: BEGIN
         Svc->>Users: markDeletionRequestedWithin(tx, user.id, now, purgeAfter)
         Users->>DB: UPDATE users SET deletion_requested_at = now, purge_after = purgeAfter
@@ -141,7 +141,7 @@ sequenceDiagram
     end
 ```
 
-- **The deadline is stored, not recomputed:** `purge_after` is what the student was told; changing `ACCOUNT_DELETION_GRACE_DAYS` later does not move it.
+- **The deadline is stored, not recomputed:** `purge_after` is what the student was told; changing `ACCOUNT_DELETION_GRACE_DAYS` in a later release does not move it.
 - **Sign-in racing the purge:** `cancelDeletion` and the purge's `DELETE` each carry the `purge_after` condition in one statement, so exactly one wins. When the deadline has passed, sign-in answers the same 401 as an unknown email ([UC-01 A6](UC-01-sign-up-and-onboard.md#a5-sign-in)).
 - **A purge that fails for one account** (a row that blocks the delete) is logged and retried the next hour; the other accounts are still purged, because each account is its own `DELETE`.
 - **Two API instances** may run the purge at once: each `DELETE` is idempotent.

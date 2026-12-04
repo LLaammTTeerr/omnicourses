@@ -51,8 +51,6 @@ export function apiDocs(): boolean {
 
 export const sessionTtlDays = (): number => positiveInt(process.env.SESSION_TTL_DAYS, 7);
 
-export const accountDeletionGraceDays = (): number => positiveInt(process.env.ACCOUNT_DELETION_GRACE_DAYS, 30);
-
 export const AI_BASE_URLS = {
   openrouter: 'https://openrouter.ai/api/v1',
   anthropic: 'https://api.anthropic.com/v1/',

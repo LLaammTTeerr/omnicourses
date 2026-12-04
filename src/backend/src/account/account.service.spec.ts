@@ -51,7 +51,6 @@ describe('AccountService', () => {
   });
 
   it('schedules deletion after the grace period and signs out everywhere, in one transaction', async () => {
-    vi.stubEnv('ACCOUNT_DELETION_GRACE_DAYS', '30');
     const { purgeAfter } = await service.requestDeletion(user, 'correct horse battery');
     expect(auth.verifyPassword).toHaveBeenCalledWith(user, 'correct horse battery');
     const [manager, userId, requestedAt, storedPurgeAfter] = users.markDeletionRequestedWithin.mock.calls[0]!;
@@ -62,6 +61,12 @@ describe('AccountService', () => {
     expect(db.transaction).toHaveBeenCalledOnce();
     expect(manager).toBe(tx);
     expect(auth.revokeAllWithin).toHaveBeenCalledWith(tx, 'u1');
+  });
+
+  it('keeps the 30-day grace of ADR 0004 whatever the environment says', async () => {
+    vi.stubEnv('ACCOUNT_DELETION_GRACE_DAYS', '7');
+    const { purgeAfter } = await service.requestDeletion(user, 'correct horse battery');
+    expect(purgeAfter).toEqual(new Date(NOW.getTime() + 30 * DAY_MS));
   });
 
   it("stops every shared plan's link in the transaction that schedules the deletion", async () => {

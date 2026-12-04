@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL } from '../api.js';
 import contract from '../../../backend/openapi.json';
+import { ACCOUNT_DELETION_GRACE_DAYS } from '../../../backend/src/account/deletion-grace.js';
 import { user } from '../auth/testing/fixtures.js';
 import { contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
 import { signedInPinia } from '../testing/signed-in.js';
-import { CLASS_NAME_MAX_LENGTH, exportAccount, revokeSession, saveFile, STUDENT_ID_PATTERN, updateProfile, type AccountExport, type DeleteAccountBody, type DeletionScheduled, type ProfileBody } from './api.js';
+import { CLASS_NAME_MAX_LENGTH, DELETION_GRACE_DAYS, exportAccount, revokeSession, saveFile, STUDENT_ID_PATTERN, updateProfile, type AccountExport, type DeleteAccountBody, type DeletionScheduled, type ProfileBody } from './api.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const NULLABLE: Record<string, string[]> = {
@@ -20,6 +21,10 @@ describe('account types against the contract', () => {
   ])('has the fields of %s', (schema, shape) => {
     expect(contractShape(schema)).toEqual(shape);
     expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
+  });
+
+  it('promises the grace period the server applies', () => {
+    expect(DELETION_GRACE_DAYS).toBe(ACCOUNT_DELETION_GRACE_DAYS);
   });
 
   it('checks the student ID and the class name as the API does', () => {
