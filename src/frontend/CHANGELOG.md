@@ -1,5 +1,13 @@
 # @omnicourse/frontend
 
+## 0.11.1
+
+### Patch Changes
+
+- [#364](https://github.com/LLaammTTeerr/omnicourses/pull/364) [`b3a35f9`](https://github.com/LLaammTTeerr/omnicourses/commit/b3a35f9f553c80d3442666141ae6ec3979f50dfc) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Revoking a session that has already ended now says it is revoked and refreshes the list, instead of showing an error.
+
+- [#363](https://github.com/LLaammTTeerr/omnicourses/pull/363) [`046e9b8`](https://github.com/LLaammTTeerr/omnicourses/commit/046e9b81c719620db13d5d7238d2296eb5928520) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The transcript rows lock while a save is in flight so no edit is lost, and reloading or closing the tab with unsaved rows now asks first.
+
 ## 0.11.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # @omnicourse/backend
 
+## 0.11.1
+
+### Patch Changes
+
+- [#366](https://github.com/LLaammTTeerr/omnicourses/pull/366) [`beb6198`](https://github.com/LLaammTTeerr/omnicourses/commit/beb61982bc0437a320333d919baf48fdc1324947) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The access-admin program list and user grants reads no longer wait behind, or hold, the admin write lock.
+
+- [#371](https://github.com/LLaammTTeerr/omnicourses/pull/371) [`85df008`](https://github.com/LLaammTTeerr/omnicourses/commit/85df008ee16a57b24ab8a2400b1bc15ffa9cfa42) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The API contract no longer lists the 401 `session_expired` code for `POST /api/auth/refresh`: no client could ever receive it. A session past its 30-day maximum lifetime gets 401 `unauthorized`, as before.
+
+- [#370](https://github.com/LLaammTTeerr/omnicourses/pull/370) [`63d8b56`](https://github.com/LLaammTTeerr/omnicourses/commit/63d8b561f45df9b87b2acc3229a4f56e151e519a) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Keep the account deletion grace at the 30 days the settings screen and privacy notice promise: it is now fixed in the code, and the ACCOUNT_DELETION_GRACE_DAYS setting is gone.
+
+- [#367](https://github.com/LLaammTTeerr/omnicourses/pull/367) [`80005f7`](https://github.com/LLaammTTeerr/omnicourses/commit/80005f73d41c4cefa5e2062ddaac3e0aa3e20ea0) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The import body gate now logs why it failed instead of dropping the cause.
+
 ## 0.11.0
 
 No changes in this release.
