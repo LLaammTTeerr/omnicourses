@@ -36,6 +36,14 @@ describe('openapi.json', () => {
     expect(without).toEqual([]);
   });
 
+  it('promises refresh only the 401 `unauthorized` that the guard sends', async () => {
+    const committed = JSON.parse(readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8')) as Awaited<ReturnType<typeof buildOpenApiDocument>>;
+    const refreshRefusal = (document: typeof committed) => document.paths['/api/auth/refresh']?.post?.responses?.['401'] as { description?: string };
+    for (const document of [await buildOpenApiDocument(), committed]) {
+      expect(refreshRefusal(document).description).toBe('`unauthorized`: missing, expired or revoked token');
+    }
+  });
+
   it('documents only 200 and 401 for the two administration reads every signed-in user may call (#160)', async () => {
     const document = await buildOpenApiDocument();
     const answers = (path: string) => Object.keys(document.paths[path]?.get?.responses ?? {}).sort();

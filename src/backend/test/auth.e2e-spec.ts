@@ -239,4 +239,14 @@ describe('Removing sessions that can no longer sign anyone in (e2e)', () => {
     expect(await rowsLeft()).toBe(1);
     await http().get('/api/users/me').set('Authorization', bearer(live)).expect(200);
   });
+
+  it('refuses to refresh a session past its 30-day maximum lifetime with 401 unauthorized', async () => {
+    const body = { email: `student-${randomUUID()}@example.com`, password, displayName: 'Test Student', acceptedTerms: true };
+    const overAge = (await http().post('/api/auth/sign-up').send(body).expect(201)).body.token as string;
+    await db.query(`UPDATE sessions SET created_at = now() - interval '31 days' WHERE token_hash = encode(sha256($1::bytea), 'hex')`, [overAge]);
+
+    const refused = await http().post('/api/auth/refresh').set('Authorization', bearer(overAge)).expect(401);
+
+    expect(refused.body).toEqual({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' });
+  });
 });

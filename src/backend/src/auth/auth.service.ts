@@ -11,7 +11,7 @@ import { isWaitingForDeletion } from '../users/account-state.js';
 import { UserDto } from '../users/user.dto.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
-import { emailTaken, invalidCredentials, sessionExpired, sessionNotFound } from './auth-errors.js';
+import { emailTaken, invalidCredentials, sessionNotFound, signInRequired } from './auth-errors.js';
 import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 import { SignInLimiter } from './sign-in-limiter.js';
@@ -112,7 +112,7 @@ export class AuthService {
     const now = this.clock.now();
     const maxExpiresAt = session.createdAt ? session.createdAt.getTime() + maxSessionLifetimeMs() : Infinity;
     const expiresAt = new Date(Math.min(sessionExpiry(now).getTime(), maxExpiresAt));
-    if (expiresAt.getTime() <= now.getTime()) throw sessionExpired();
+    if (expiresAt.getTime() <= now.getTime()) throw signInRequired();
     const token = newToken();
     const presentedPrevious = session.previousTokenHash === hashToken(bearerToken(authorization) ?? '');
     const rotation = presentedPrevious ? {} : { previousTokenHash: session.tokenHash, rotatedAt: now };

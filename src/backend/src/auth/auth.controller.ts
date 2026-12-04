@@ -50,7 +50,7 @@ export class AuthController {
   @AcceptsPreviousToken()
   @Post('refresh')
   @HttpCode(200)
-  @Authenticated('`unauthorized`: missing, expired or revoked token. `session_expired`: the session reached its longest lifetime; sign in again')
+  @Authenticated()
   @ApiOkResponse({
     type: AuthResultDto,
     description:
