@@ -1,0 +1,56 @@
+[
+  {
+    "id": "TC-PA5-UC08-1",
+    "status": "Passed",
+    "actual": "before {\"consented\":false,\"consentedAt\":null}; agree → consented at 2026-12-04T07:41:03.033Z; agree again keeps the first time; withdraw → {\"consented\":false,\"consentedAt\":null}",
+    "at": "2026-12-04T07:41:04.222Z"
+  },
+  {
+    "id": "TC-PA5-UC08-2",
+    "status": "Passed",
+    "actual": "200, outcome needs_consent: \"Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Bạn có thể đồng ý trong Cài đặt; khi chưa đồng ý, mình chỉ trả lời về quy chế.\"",
+    "at": "2026-12-04T07:41:04.974Z"
+  },
+  {
+    "id": "TC-PA5-UC08-3",
+    "status": "Passed",
+    "actual": "200, outcome off_topic: \"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.\"; AI usage rows 0 → 0 (no model call counted for either question)",
+    "at": "2026-12-04T07:41:04.975Z"
+  },
+  {
+    "id": "TC-PA5-UC08-4",
+    "status": "Passed",
+    "actual": "role system 400; 2,001 characters 400; assistant last 400; language fr 400; no token 401; AI usage rows unchanged (0)",
+    "at": "2026-12-04T07:41:05.750Z"
+  },
+  {
+    "id": "TC-PA5-UC08-6",
+    "status": "Blocked",
+    "actual": "503 ai_unavailable \"AI is not configured\": no model reached; blocked until staging has an AI provider",
+    "at": "2026-12-04T07:41:06.094Z"
+  },
+  {
+    "id": "TC-PA5-UC08-5",
+    "status": "Blocked",
+    "actual": "503 ai_unavailable \"AI is not configured\": no model reached; blocked until staging has an AI provider",
+    "at": "2026-12-04T07:41:06.499Z"
+  },
+  {
+    "id": "TC-PA5-UC08-8",
+    "status": "Blocked",
+    "actual": "503 ai_unavailable \"AI is not configured\": no model reached; blocked until staging has an AI provider",
+    "at": "2026-12-04T07:41:06.640Z"
+  },
+  {
+    "id": "TC-PA5-UC08-7",
+    "status": "Blocked",
+    "actual": "503 ai_unavailable \"AI is not configured\": no model reached; blocked until staging has an AI provider",
+    "at": "2026-12-04T07:41:07.280Z"
+  },
+  {
+    "id": "TC-PA5-UC08-9",
+    "status": "Passed",
+    "actual": "the four questions that need the model each answered 503, 503, 503, 503 ai_unavailable \"AI is not configured\"; AI usage rows still 0 (a call that fails before the model is not counted); plan unchanged",
+    "at": "2026-12-04T07:41:07.436Z"
+  }
+]

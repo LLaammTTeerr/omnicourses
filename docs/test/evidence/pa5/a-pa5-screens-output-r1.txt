@@ -1,0 +1,113 @@
+2026-12-04T07:37:37.117Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+
+=== signUpErrors (2026-12-04T07:37:37.118Z)
+PASS TC-B0-UI-01c: empty form: 4 messages (Enter a display name. | Enter a valid email address. | 10 more characters needed. | You need to agree to the processing of your data to create an account.); 9-character password: "1 more character needed."; requests sent: none
+
+=== onboarding (2026-12-04T07:37:40.242Z)
+  GET /api/users/me/onboarding → 200
+PASS TC-B1-USER-01c: sign-up 201, onboarding at /onboarding?redirect=/dashboard; Finish → /dashboard; after reload /dashboard; saved {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+
+=== signIn (2026-12-04T07:37:46.105Z)
+PASS TC-B0-UI-01f: 401; message "Wrong email or password."; form still usable: true
+  UI sign-in pa5-r1-ui-onb@example.com → 200
+PASS TC-B0-UI-01h: before /dashboard, after reload /dashboard; refresh requests: POST /api/auth/refresh 200
+
+=== transcript (2026-12-04T07:37:51.686Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:37:56.867Z","user":{"id":"5263c80d-c683-4552-aac3-0b9ed9adba9c","email":"pa5-r1-ui-trn@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:37:56.868Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  UI sign-in pa5-r1-ui-trn@example.com → 200
+PASS TC-B2-TRN-01b: row with a term and a code but no result: "Fix: result"; Save disabled: true
+  GET /api/users/me/transcript → 200
+PASS TC-B2-TRN-01a: requests: PUT /api/users/me/transcript 200; API holds 1 row: CS160 4 cr graded 8 2024/1
+PASS TC-B2-TRN-01f: preview rows 3; errors: Line 3: wrong column count (expected 5–7 columns)
+— this line is wrong; nothing sent while pasting
+
+=== audit (2026-12-04T07:38:09.768Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:38:10.755Z","user":{"id":"71c47979-3a83-43d7-8ec1-8021273edecb","email":"pa5-r1-ui-aud@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:38:10.755Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  PUT /api/users/me/transcript → 200
+  GET /api/users/me/audit → 200
+  UI sign-in pa5-r1-ui-aud@example.com → 200
+PASS TC-PA5-UC03-1: API: 8 of 163 credits, average 7.5; screen shows 8, 163 and 7.5: true, true, true
+
+=== explorer (2026-12-04T07:38:20.647Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:38:24.885Z","user":{"id":"4bb4e957-1fd2-4c52-b8bc-0a26ef93403d","email":"pa5-r1-ui-exp@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:38:24.885Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  PUT /api/users/me/transcript → 200
+  UI sign-in pa5-r1-ui-exp@example.com → 200
+PASS TC-B1-ACAD-01g: 8 groups; search "cau truc du lieu" shows course-CS163; drawer: "</> Kiến thức Computer Science (A): bắt buộc Data Structures Cấu trúc dữ liệu Course code CS163 Credits 4 cr Periods Lecture 40 · Lab 30 Transcript In progress "
+PASS TC-PA4-UC04-2: no-match message "No course matches. Try a course code, or clear the group filter."; cleared: 8 groups back
+PASS TC-PA4-UC04-3: unlocks: "CS470 Capstone Project II"; link to the planner: 1
+PASS TC-PA4-UC04-4: drawer says "Offering terms are not recorded yet."
+FAIL TC-PA4-UC04-1: first group in screen order: CS160:Passed, CS163:In progress, CS201:Failed, CS202:Available, CS250:Available, CS300:Available, CS323:Available, CS333:Available, CS486:Available, ECE341:Available
+
+=== planner (2026-12-04T07:38:37.041Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:38:39.175Z","user":{"id":"cccada81-c215-4c12-96aa-612cd9ee0ebd","email":"pa5-r1-ui-pln@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:38:39.176Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  UI sign-in pa5-r1-ui-pln@example.com → 200
+PASS TC-B1-PLAN-01i: one plan: 1 tab, 0 delete buttons; after New plan: 2 tabs, "PA5 second" open; after delete: 1 tab, 0 delete buttons
+
+=== share (2026-12-04T07:38:50.702Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:38:52.862Z","user":{"id":"15d1ad47-c279-4f10-a059-4021f02c486a","email":"pa5-r1-ui-shr@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:38:52.863Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/plans → 201
+  UI sign-in pa5-r1-ui-shr@example.com → 200
+PASS TC-B2-SHARE-01l: choices off by default: true; warning "Anyone with the link can infer your course history
+
+With this turned on, a reade…"; link https://stag-omnicourses.lamter.cc/shared/{token}; reader banner "Shared plan · read-only
+Last changed 4 Dec 2026, 14:38", 0 edit controls; A4 PDF 108419 bytes; after Stop sharing: "∅
+This plan is not shared
+
+The link may have been stopped, mistyped, or its plan may no longer exist. Ask the person who sent it for a current link.
+
+Back to home"
+
+=== guides (2026-12-04T07:39:06.902Z)
+PASS TC-B1-GUIDE-01b: signed out; 2 guides listed (accounts-and-portals, grades-and-transcript); 2 portal lines
+PASS TC-B1-GUIDE-01c: "bang diem" → grades-and-transcript; "bảng điểm" → grades-and-transcript; "transcript" → grades-and-transcript
+PASS TC-B1-GUIDE-01d: "xyzzy" → 0 guides, "No guide covers this yet. Browse by task group: Accounts and portals Records and certificates"; cleared → 2
+PASS TC-B1-GUIDE-01f: guide accounts-and-portals (5 steps): portal link {"href":"https://portal.ctdb.hcmus.edu.vn","target":"_blank","rel":"noopener noreferrer"}
+PASS TC-B1-GUIDE-01g: typed address opens "Your school accounts and portals" signed out; /guides/no-such-guide shows "Guide not found This guide does not exist or has been withdrawn. See all guides"
+
+=== notifications (2026-12-04T07:39:13.681Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:39:14.989Z","user":{"id":"fff4005d-05f6-4033-a162-ff430f5535c8","email":"pa5-r1-ui-ntf@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:39:14.990Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:39:21.721Z","user":{"id":"32addfef-209b-4eba-b728-dfacb9856ead","email":"b2-a1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:47.737Z"},"accountRestored":false}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events → 201 {"id":"9d8054c2-648f-42b1-9fcf-e35e1d2e2a37","academicYear":2026,"term":null,"kind":"registration","startsOn":"2026-12-11","endsOn":"2026-12-17","title":"Ngày thử PA5 màn hình r1","titleEn":"PA5 screen test date r1","sourceUrl":null,"notes":null,"updatedAt":"2026-12-04T07:39:21.910Z"}
+  PUT /api/users/me/transcript → 200
+  PUT /api/users/me/transcript → 200
+  UI sign-in pa5-r1-ui-ntf@example.com → 200
+  GET /api/notifications/unread-count → 200
+  GET /api/notifications/unread-count → 200
+  GET /api/notifications/unread-count → 200
+PASS TC-B2-NOTIF-01j: badge "2" = API 2; 2 cards, 2 unread; Mark as read sent POST /api/notifications/87d06810-f056-419d-8c36-27fb55550f66/read 200, badge "1" = API 1; Mark all as read → API 0, badge hidden: true
+PASS TC-PA5-UC12-2: month view 1, week view 1 ("30 Nov – 6 Dec"); the test date in the month true, in Upcoming true
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/9d8054c2-648f-42b1-9fcf-e35e1d2e2a37 → 204
+
+=== adminCalendar (2026-12-04T07:39:34.083Z)
+  UI sign-in b2-a1@example.com → 200
+PASS TC-PA5-UC12-3: end before start: "Last day (2027-01-12) must not be before the first day (2027-01-13)" (sent POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400; still 0 rows); add POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 201 (0 → 1 rows); edit PATCH /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/ca4d1863-f2a8-4a92-93f4-ed1ea7a12ad6 200, shown; delete DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/ca4d1863-f2a8-4a92-93f4-ed1ea7a12ad6 204 (0 rows)
+
+=== adminImport (2026-12-04T07:39:40.490Z)
+  UI sign-in b2-a3@example.com → 200
+  GET /api/courses/ZZPA5R1S → 404
+PASS TC-PA5-UC17-2: preview of a file with one bad row: 1 error (Record 3 code "zz.bad" is not a course code (letters A-Z and digits, 2 to 20)); Confirm disabled: true; ZZPA5R1S not saved (404)
+  UI sign-in b2-a1@example.com → 200
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-11T07:39:56.733Z","user":{"id":"32addfef-209b-4eba-b728-dfacb9856ead","email":"b2-a1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-11-21T09:18:47.737Z"},"accountRestored":false}
+  POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups → 201 {"id":"a98022f6-11e4-4e4c-932b-4d7a33035109","curriculumId":"c11cd85d-6ab8-4902-8146-eba313b46b05","name":"PA5 screen import r1","kind":"elective","officialNotes":null,"creditsTotal":null,"creditsTotalMin":null,"updatedAt":"2026-12-04T07:39:56.928Z"}
+  GET /api/programs/APCS/curricula/2099 → 200
+PASS TC-PA5-UC11-1: preview: 2 rows, "2 new · 0 changed · 0 unchanged"; requests POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/preview 200; POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/confirm 200; the group now holds CS160,CS163
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/a98022f6-11e4-4e4c-932b-4d7a33035109/courses/CS160 → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/a98022f6-11e4-4e4c-932b-4d7a33035109/courses/CS163 → 204
+  DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/requirement-groups/a98022f6-11e4-4e4c-932b-4d7a33035109 → 204
+
+=== adminRoles (2026-12-04T07:39:59.760Z)
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2026-12-11T07:40:03.695Z","user":{"id":"b6205b9b-f179-4992-b31f-8f98391728fa","email":"pa5-r1-ui-adm@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-04T07:40:03.696Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  UI sign-in b2-a1@example.com → 200
+  UI sign-in b2-a3@example.com → 200
+  UI sign-in b2-a4@example.com → 200
+  UI sign-in pa5-r1-ui-adm@example.com → 200
+PASS TC-B2-ADM-02i: {"A1 program admin":"curriculum,calendar,import","A3 catalog maintainer":"catalog,import","A4 access manager":"access","student":"no tabs; \"You have no administration permission\""}
+
+25 passed, 1 not passed of 26

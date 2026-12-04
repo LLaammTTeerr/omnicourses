@@ -1,0 +1,158 @@
+[
+  {
+    "id": "TC-B0-UI-01c",
+    "status": "Passed",
+    "actual": "empty form: 4 messages (Enter a display name. | Enter a valid email address. | 10 more characters needed. | You need to agree to the processing of your data to create an account.); 9-character password: \"1 more character needed.\"; requests sent: none",
+    "at": "2026-12-04T07:37:40.225Z"
+  },
+  {
+    "id": "TC-B1-USER-01c",
+    "status": "Passed",
+    "actual": "sign-up 201, onboarding at /onboarding?redirect=/dashboard; Finish → /dashboard; after reload /dashboard; saved {\"program\":\"APCS\",\"cohort\":2024,\"targetGraduationTerm\":null,\"creditsPerTerm\":null,\"internshipTerm\":null,\"finished\":true}",
+    "at": "2026-12-04T07:37:46.089Z"
+  },
+  {
+    "id": "TC-B0-UI-01f",
+    "status": "Passed",
+    "actual": "401; message \"Wrong email or password.\"; form still usable: true",
+    "at": "2026-12-04T07:37:48.760Z"
+  },
+  {
+    "id": "TC-B0-UI-01h",
+    "status": "Passed",
+    "actual": "before /dashboard, after reload /dashboard; refresh requests: POST /api/auth/refresh 200",
+    "at": "2026-12-04T07:37:51.673Z"
+  },
+  {
+    "id": "TC-B2-TRN-01b",
+    "status": "Passed",
+    "actual": "row with a term and a code but no result: \"Fix: result\"; Save disabled: true",
+    "at": "2026-12-04T07:38:07.830Z"
+  },
+  {
+    "id": "TC-B2-TRN-01a",
+    "status": "Passed",
+    "actual": "requests: PUT /api/users/me/transcript 200; API holds 1 row: CS160 4 cr graded 8 2024/1",
+    "at": "2026-12-04T07:38:08.968Z"
+  },
+  {
+    "id": "TC-B2-TRN-01f",
+    "status": "Passed",
+    "actual": "preview rows 3; errors: Line 3: wrong column count (expected 5–7 columns)\n— this line is wrong; nothing sent while pasting",
+    "at": "2026-12-04T07:38:09.732Z"
+  },
+  {
+    "id": "TC-PA5-UC03-1",
+    "status": "Passed",
+    "actual": "API: 8 of 163 credits, average 7.5; screen shows 8, 163 and 7.5: true, true, true",
+    "at": "2026-12-04T07:38:20.634Z"
+  },
+  {
+    "id": "TC-B1-ACAD-01g",
+    "status": "Passed",
+    "actual": "8 groups; search \"cau truc du lieu\" shows course-CS163; drawer: \"</> Kiến thức Computer Science (A): bắt buộc Data Structures Cấu trúc dữ liệu Course code CS163 Credits 4 cr Periods Lecture 40 · Lab 30 Transcript In progress \"",
+    "at": "2026-12-04T07:38:35.601Z"
+  },
+  {
+    "id": "TC-PA4-UC04-2",
+    "status": "Passed",
+    "actual": "no-match message \"No course matches. Try a course code, or clear the group filter.\"; cleared: 8 groups back",
+    "at": "2026-12-04T07:38:36.475Z"
+  },
+  {
+    "id": "TC-PA4-UC04-3",
+    "status": "Passed",
+    "actual": "unlocks: \"CS470 Capstone Project II\"; link to the planner: 1",
+    "at": "2026-12-04T07:38:36.926Z"
+  },
+  {
+    "id": "TC-PA4-UC04-4",
+    "status": "Passed",
+    "actual": "drawer says \"Offering terms are not recorded yet.\"",
+    "at": "2026-12-04T07:38:36.927Z"
+  },
+  {
+    "id": "TC-PA4-UC04-1",
+    "status": "Failed",
+    "actual": "first group in screen order: CS160:Passed, CS163:In progress, CS201:Failed, CS202:Available, CS250:Available, CS300:Available, CS323:Available, CS333:Available, CS486:Available, ECE341:Available",
+    "at": "2026-12-04T07:38:37.028Z"
+  },
+  {
+    "id": "TC-B1-PLAN-01i",
+    "status": "Passed",
+    "actual": "one plan: 1 tab, 0 delete buttons; after New plan: 2 tabs, \"PA5 second\" open; after delete: 1 tab, 0 delete buttons",
+    "at": "2026-12-04T07:38:50.688Z"
+  },
+  {
+    "id": "TC-B2-SHARE-01l",
+    "status": "Passed",
+    "actual": "choices off by default: true; warning \"Anyone with the link can infer your course history\n\nWith this turned on, a reade…\"; link https://stag-omnicourses.lamter.cc/shared/{token}; reader banner \"Shared plan · read-only\nLast changed 4 Dec 2026, 14:38\", 0 edit controls; A4 PDF 108419 bytes; after Stop sharing: \"∅\nThis plan is not shared\n\nThe link may have been stopped, mistyped, or its plan may no longer exist. Ask the person who sent it for a current link.\n\nBack to home\"",
+    "at": "2026-12-04T07:39:06.866Z"
+  },
+  {
+    "id": "TC-B1-GUIDE-01b",
+    "status": "Passed",
+    "actual": "signed out; 2 guides listed (accounts-and-portals, grades-and-transcript); 2 portal lines",
+    "at": "2026-12-04T07:39:08.942Z"
+  },
+  {
+    "id": "TC-B1-GUIDE-01c",
+    "status": "Passed",
+    "actual": "\"bang diem\" → grades-and-transcript; \"bảng điểm\" → grades-and-transcript; \"transcript\" → grades-and-transcript",
+    "at": "2026-12-04T07:39:10.182Z"
+  },
+  {
+    "id": "TC-B1-GUIDE-01d",
+    "status": "Passed",
+    "actual": "\"xyzzy\" → 0 guides, \"No guide covers this yet. Browse by task group: Accounts and portals Records and certificates\"; cleared → 2",
+    "at": "2026-12-04T07:39:11.015Z"
+  },
+  {
+    "id": "TC-B1-GUIDE-01f",
+    "status": "Passed",
+    "actual": "guide accounts-and-portals (5 steps): portal link {\"href\":\"https://portal.ctdb.hcmus.edu.vn\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer\"}",
+    "at": "2026-12-04T07:39:12.463Z"
+  },
+  {
+    "id": "TC-B1-GUIDE-01g",
+    "status": "Passed",
+    "actual": "typed address opens \"Your school accounts and portals\" signed out; /guides/no-such-guide shows \"Guide not found This guide does not exist or has been withdrawn. See all guides\"",
+    "at": "2026-12-04T07:39:13.668Z"
+  },
+  {
+    "id": "TC-B2-NOTIF-01j",
+    "status": "Passed",
+    "actual": "badge \"2\" = API 2; 2 cards, 2 unread; Mark as read sent POST /api/notifications/87d06810-f056-419d-8c36-27fb55550f66/read 200, badge \"1\" = API 1; Mark all as read → API 0, badge hidden: true",
+    "at": "2026-12-04T07:39:31.651Z"
+  },
+  {
+    "id": "TC-PA5-UC12-2",
+    "status": "Passed",
+    "actual": "month view 1, week view 1 (\"30 Nov – 6 Dec\"); the test date in the month true, in Upcoming true",
+    "at": "2026-12-04T07:39:33.932Z"
+  },
+  {
+    "id": "TC-PA5-UC12-3",
+    "status": "Passed",
+    "actual": "end before start: \"Last day (2027-01-12) must not be before the first day (2027-01-13)\" (sent POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 400; still 0 rows); add POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events 201 (0 → 1 rows); edit PATCH /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/ca4d1863-f2a8-4a92-93f4-ed1ea7a12ad6 200, shown; delete DELETE /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/calendar-events/ca4d1863-f2a8-4a92-93f4-ed1ea7a12ad6 204 (0 rows)",
+    "at": "2026-12-04T07:39:40.478Z"
+  },
+  {
+    "id": "TC-PA5-UC17-2",
+    "status": "Passed",
+    "actual": "preview of a file with one bad row: 1 error (Record 3 code \"zz.bad\" is not a course code (letters A-Z and digits, 2 to 20)); Confirm disabled: true; ZZPA5R1S not saved (404)",
+    "at": "2026-12-04T07:39:46.021Z"
+  },
+  {
+    "id": "TC-PA5-UC11-1",
+    "status": "Passed",
+    "actual": "preview: 2 rows, \"2 new · 0 changed · 0 unchanged\"; requests POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/preview 200; POST /api/admin/programs/d3f524f8-e51b-42dd-91ac-013b15d5e033/cohorts/c11cd85d-6ab8-4902-8146-eba313b46b05/imports/confirm 200; the group now holds CS160,CS163",
+    "at": "2026-12-04T07:39:59.229Z"
+  },
+  {
+    "id": "TC-B2-ADM-02i",
+    "status": "Passed",
+    "actual": "{\"A1 program admin\":\"curriculum,calendar,import\",\"A3 catalog maintainer\":\"catalog,import\",\"A4 access manager\":\"access\",\"student\":\"no tabs; \\\"You have no administration permission\\\"\"}",
+    "at": "2026-12-04T07:40:34.196Z"
+  }
+]
