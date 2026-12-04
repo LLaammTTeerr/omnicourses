@@ -1,12 +1,26 @@
 import vue from '@vitejs/plugin-vue';
+import istanbul from 'vite-plugin-istanbul';
 import { configDefaults, defineConfig } from 'vitest/config';
 
+const SYSTEM_COVERAGE = process.env.SYSTEM_COVERAGE === 'true';
+const NOT_APP_CODE = ['src/**/*.spec.ts', 'src/**/testing/**', 'src/env.d.ts'];
+
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    ...(SYSTEM_COVERAGE ? [istanbul({ include: 'src/**', exclude: NOT_APP_CODE, extension: ['.ts', '.vue'], requireEnv: false, forceBuildInstrument: true })] : []),
+  ],
   server: { port: 5173 },
+  build: { sourcemap: SYSTEM_COVERAGE },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.spec.ts', '../../docs/analysis-and-design/ui-prototypes/*.spec.ts'],
     exclude: [...configDefaults.exclude, 'src/**/*.browser.spec.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,vue}'],
+      exclude: NOT_APP_CODE,
+      reporter: ['text-summary', 'html', 'json-summary'],
+    },
   },
 });

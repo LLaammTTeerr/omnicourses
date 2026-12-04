@@ -1,0 +1,50 @@
+import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import {
+  BACKEND_DIR,
+  BACKEND_RAW_COVERAGE_DIR,
+  BACKEND_SYSTEM_COVERAGE_DIR,
+  FRONTEND_DIR,
+  FRONTEND_RAW_COVERAGE_DIR,
+  FRONTEND_SYSTEM_COVERAGE_DIR,
+} from './environment.mjs';
+
+const REPORTERS = ['text-summary', 'html', 'json-summary'];
+const BACKEND_EXCLUDES = ['src/**/*.spec.ts', 'src/**/testing/**', 'src/database/migrations/**', 'src/main.ts', 'src/**/*.live-spec.ts'];
+const resolveBin = createRequire(import.meta.url).resolve;
+
+function run(bin, args, cwd) {
+  return spawnSync(process.execPath, [resolveBin(bin), ...args], { cwd, stdio: 'inherit' }).status ?? 1;
+}
+
+function reportFrontend() {
+  rmSync(FRONTEND_SYSTEM_COVERAGE_DIR, { recursive: true, force: true });
+  console.log(`\nSystem coverage, frontend (Istanbul): ${FRONTEND_SYSTEM_COVERAGE_DIR}`);
+  return run(
+    'nyc/bin/nyc.js',
+    ['report', '--temp-dir', FRONTEND_RAW_COVERAGE_DIR, '--report-dir', FRONTEND_SYSTEM_COVERAGE_DIR, ...REPORTERS.map((r) => `--reporter=${r}`)],
+    FRONTEND_DIR,
+  );
+}
+
+function reportBackend() {
+  rmSync(BACKEND_SYSTEM_COVERAGE_DIR, { recursive: true, force: true });
+  console.log(`\nSystem coverage, backend (V8 through c8): ${BACKEND_SYSTEM_COVERAGE_DIR}`);
+  return run(
+    'c8/bin/c8.js',
+    [
+      'report',
+      '--temp-directory', BACKEND_RAW_COVERAGE_DIR,
+      '--reports-dir', BACKEND_SYSTEM_COVERAGE_DIR,
+      '--all', '--src', 'src',
+      '--include', 'src/**/*.ts',
+      ...BACKEND_EXCLUDES.flatMap((pattern) => ['--exclude', pattern]),
+      '--exclude-after-remap',
+      ...REPORTERS.flatMap((r) => ['--reporter', r]),
+    ],
+    BACKEND_DIR,
+  );
+}
+
+process.exit(Math.max(reportFrontend(), reportBackend()));

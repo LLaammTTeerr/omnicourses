@@ -7,6 +7,7 @@ export default mergeConfig(
     test: {
       include: ['src/**/*.spec.ts'],
       coverage: {
+        reporter: ['text', 'html', 'clover', 'json', 'json-summary'],
         include: [
           'src/**/*.ts',
         ],

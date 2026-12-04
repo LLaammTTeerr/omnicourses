@@ -1,0 +1,43 @@
+import { defineConfig, devices } from '@playwright/test';
+import path from 'node:path';
+import { API_URL, FRONTEND_BUILD_DIR, FRONTEND_PORT, FRONTEND_URL, SYSTEM_ARTIFACTS_DIR } from './system/environment.mjs';
+
+const BOOT_TIMEOUT_MS = 180_000;
+const SHUTDOWN_TIMEOUT_MS = 15_000;
+const WORKERS = 2;
+
+export default defineConfig({
+  testDir: './system',
+  testMatch: '**/*.scenario.ts',
+  outputDir: path.join(SYSTEM_ARTIFACTS_DIR, 'results'),
+  globalSetup: './system/global-setup.ts',
+  workers: WORKERS,
+  forbidOnly: !!process.env.CI,
+  reporter: [['list'], ['html', { outputFolder: path.join(SYSTEM_ARTIFACTS_DIR, 'report'), open: 'never' }]],
+  use: {
+    baseURL: FRONTEND_URL,
+    testIdAttribute: 'data-test',
+    trace: 'retain-on-failure',
+    storageState: { cookies: [], origins: [{ origin: FRONTEND_URL, localStorage: [{ name: 'omnicourse.lang', value: 'en' }] }] },
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    {
+      name: 'backend',
+      command: 'node system/backend-server.mjs',
+      url: `${API_URL}/health`,
+      reuseExistingServer: false,
+      timeout: BOOT_TIMEOUT_MS,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: SHUTDOWN_TIMEOUT_MS },
+      stdout: 'pipe',
+    },
+    {
+      name: 'frontend',
+      command: `vite build --outDir ${FRONTEND_BUILD_DIR} --emptyOutDir && vite preview --outDir ${FRONTEND_BUILD_DIR} --port ${FRONTEND_PORT} --strictPort`,
+      url: FRONTEND_URL,
+      env: { SYSTEM_COVERAGE: 'true', VITE_API_URL: API_URL },
+      reuseExistingServer: false,
+      timeout: BOOT_TIMEOUT_MS,
+    },
+  ],
+});
