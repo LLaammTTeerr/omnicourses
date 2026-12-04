@@ -1,4 +1,4 @@
-import { getMetadataArgsStorage, Repository } from 'typeorm';
+import { EntityManager, getMetadataArgsStorage, Repository } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { User } from './user.entity.js';
 import { UsersService } from './users.service.js';
@@ -28,6 +28,7 @@ describe('UsersService', () => {
     update: ReturnType<typeof vi.fn>;
     find: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    findOneByOrFail?: ReturnType<typeof vi.fn>;
   };
   let service: UsersService;
 
@@ -101,5 +102,65 @@ describe('UsersService', () => {
     const created = repo.create.mock.results[0]!.value;
     expect(repo.save).toHaveBeenCalledExactlyOnceWith(created);
     expect(result).toBe(saved);
+  });
+
+  describe('updateProfile', () => {
+    it('updates only the fields that were sent, trimmed, and returns the saved user', async () => {
+      const saved = { id: 'u1', className: '24CTT1' } as User;
+      repo.findOneByOrFail = vi.fn(async () => saved);
+      await expect(service.updateProfile('u1', { className: '  24CTT1  ' })).resolves.toBe(saved);
+      expect(repo.update).toHaveBeenCalledExactlyOnceWith('u1', { className: '24CTT1' });
+    });
+
+    it('stores null for a blank student id or class name', async () => {
+      repo.findOneByOrFail = vi.fn(async () => ({}) as User);
+      await service.updateProfile('u1', { studentId: '   ', className: '' });
+      expect(repo.update).toHaveBeenCalledExactlyOnceWith('u1', { studentId: null, className: null });
+    });
+
+    it('writes nothing when no profile field was sent', async () => {
+      const saved = { id: 'u1' } as User;
+      repo.findOneByOrFail = vi.fn(async () => saved);
+      await expect(service.updateProfile('u1', {})).resolves.toBe(saved);
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+  });
+
+  it('marks a deletion request inside the given transaction', async () => {
+    const manager = { update: vi.fn(async () => undefined) };
+    const at = new Date('2026-12-01T00:00:00Z');
+    const purgeAfter = new Date('2026-12-31T00:00:00Z');
+    await service.markDeletionRequestedWithin(manager as unknown as EntityManager, 'u1', at, purgeAfter);
+    expect(manager.update).toHaveBeenCalledExactlyOnceWith(User, 'u1', { deletionRequestedAt: at, purgeAfter });
+  });
+
+  describe('cancelDeletion', () => {
+    const now = new Date('2026-12-04T00:00:00Z');
+
+    it('is true when a pending deletion was cancelled', async () => {
+      await expect(service.cancelDeletion('u1', now)).resolves.toBe(true);
+      expect(repo.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1' }), { deletionRequestedAt: null, purgeAfter: null });
+    });
+
+    it('is false when no account matched, and when the driver reports no count', async () => {
+      repo.update.mockResolvedValueOnce({ affected: 0 });
+      await expect(service.cancelDeletion('u1', now)).resolves.toBe(false);
+      repo.update.mockResolvedValueOnce({});
+      await expect(service.cancelDeletion('u1', now)).resolves.toBe(false);
+    });
+  });
+
+  it('lists the ids of accounts due for purge', async () => {
+    repo.find.mockResolvedValueOnce([{ id: 'u1' }, { id: 'u2' }]);
+    await expect(service.findDueForPurge(new Date())).resolves.toEqual(['u1', 'u2']);
+  });
+
+  it('purges an account only when it is due, and says whether it did', async () => {
+    const now = new Date();
+    await expect(service.purgeIfDue('u1', now)).resolves.toBe(true);
+    repo.delete.mockResolvedValueOnce({ affected: 0 });
+    await expect(service.purgeIfDue('u1', now)).resolves.toBe(false);
+    repo.delete.mockResolvedValueOnce({});
+    await expect(service.purgeIfDue('u1', now)).resolves.toBe(false);
   });
 });

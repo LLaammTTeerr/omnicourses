@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { QueryFailedError, Repository } from 'typeorm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
+import { HOUR_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthService } from '../auth/auth.service.js';
@@ -76,5 +77,24 @@ describe('AccountPurgeService', () => {
     await new AccountPurgeService(new UsersService(users), auth, new Clock()).runHourlyJobs();
     expect(lines).toEqual(['Dead session removal failed: QueryFailedError, SQLSTATE 22P02']);
     expect(users.find).toHaveBeenCalledOnce();
+  });
+
+  it('runs the jobs at start and then every hour, and stops when the module is destroyed', async () => {
+    vi.useFakeTimers();
+    try {
+      const auth = { deleteDeadSessions: vi.fn().mockResolvedValue(0) } as unknown as AuthService;
+      const users = { find: vi.fn().mockResolvedValue([]) } as unknown as Repository<User>;
+      const service = new AccountPurgeService(new UsersService(users), auth, new Clock());
+      service.onApplicationBootstrap();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(auth.deleteDeadSessions).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(HOUR_MS);
+      expect(auth.deleteDeadSessions).toHaveBeenCalledTimes(2);
+      service.onModuleDestroy();
+      await vi.advanceTimersByTimeAsync(HOUR_MS * 2);
+      expect(auth.deleteDeadSessions).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
