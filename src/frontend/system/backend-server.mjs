@@ -11,10 +11,12 @@ import {
   BACKEND_RAW_COVERAGE_DIR,
   databaseName,
   FRONTEND_URL,
+  isConnectionRefused,
   LOOPBACK_HOST,
   maintenanceUrl,
   quoteIdentifier,
   SYSTEM_DATABASE_URL,
+  unreachableDatabaseHint,
 } from './environment.mjs';
 
 const MAIN = path.join(BACKEND_DIR, 'dist/main.js');
@@ -22,11 +24,22 @@ const PREPARE_STEPS = [['dist/database/migrate.js'], ['dist/database/seed.js', '
 const COVERAGE_PRELOAD = path.join(import.meta.dirname, 'backend-coverage-preload.mjs');
 const RATE_LIMITS_PRELOAD = path.join(import.meta.dirname, 'backend-rate-limits.mjs');
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'];
+const DATABASE_UNREACHABLE_EXIT_CODE = 1;
+
+async function connectOrExplain(client, url) {
+  try {
+    await client.connect();
+  } catch (error) {
+    if (!isConnectionRefused(error)) throw error;
+    console.error(unreachableDatabaseHint(url));
+    process.exit(DATABASE_UNREACHABLE_EXIT_CODE);
+  }
+}
 
 async function ensureDatabase(url) {
   const name = databaseName(url);
   const client = new pg.Client({ connectionString: maintenanceUrl(url) });
-  await client.connect();
+  await connectOrExplain(client, url);
   try {
     const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
     if (rowCount > 0) return;
