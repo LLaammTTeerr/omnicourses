@@ -88,3 +88,18 @@ test('a student opts in to sharing transcript-derived checks without sharing gra
   await expect(page.getByTestId('shared-coverage')).toBeVisible();
   await expect(page.getByTestId('placement-CS251')).not.toContainText('8.7');
 });
+
+test('a student can select and copy a share URL when the browser refuses clipboard access', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Synthetic clipboard refusal', 'NotAllowedError'); };
+    document.execCommand = () => false;
+  });
+  await page.reload();
+  const url = await sharePlan(page);
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.getByTestId('copy-fallback-notice')).toContainText('Link selected');
+  await expect(page.getByTestId('share-url')).toBeFocused();
+  expect(await page.getByTestId('share-url').evaluate((input: HTMLInputElement) =>
+    input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0),
+  )).toBe(url);
+});

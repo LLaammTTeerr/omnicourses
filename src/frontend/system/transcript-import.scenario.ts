@@ -80,3 +80,19 @@ test('a student can review a pasted table with separate term, result and grade c
   await saveTranscript(page);
   await expect(page.getByTestId('row-2')).toContainText('Exempt');
 });
+
+test('a student chooses a transcript result with the keyboard and can back out of another selection', async ({ page }) => {
+  await page.goto('/transcript');
+  await page.getByRole('button', { name: 'Add row' }).click();
+  const result = page.getByRole('combobox', { name: /^Result, row 1/ });
+  await result.press('Home');
+  await result.press('p');
+  await result.press('Enter');
+  await expect(result).toContainText('Pass');
+  await result.press('ArrowDown');
+  await result.press('End');
+  await result.press('ArrowUp');
+  await result.press('Escape');
+  await expect(result).toContainText('Pass');
+  await expect(result).toHaveAttribute('aria-expanded', 'false');
+});

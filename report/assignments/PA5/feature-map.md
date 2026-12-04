@@ -19,6 +19,7 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `transcript-import.scenario.ts` › a student manually enters and saves a passing result | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student replaces saved rows with a revised grades table | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student can review a pasted table with separate term, result and grade columns | UC-02 Import transcript | F2 |
+| `transcript-import.scenario.ts` › a student chooses a transcript result with the keyboard and can back out of another selection | UC-02 Import transcript | F2 |
 | `degree-audit.scenario.ts` › a student with no transcript opens the degree audit and sees what is still missing | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees passed credits from the saved transcript count toward their degree | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees unmet graduation conditions after passing one course | UC-03 View degree audit | F3 |
@@ -42,6 +43,8 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `planner.scenario.ts` › a student drags a placed course to another term and drops it in the removal bin | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student cancels an active pointer drag without moving the course | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student can retry adding a course after a failed save rolls it back | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student collapses the issue panel and jumps from a prerequisite issue to its course | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student creates a plan from the editor tabs and switches back to their original plan | UC-05 Build and edit a plan | F5 |
 | `plan-sharing.scenario.ts` › a student creates a share link with the owner name hidden by default | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student revokes a share link from the share dialog | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student opens the browser print dialog to save the plan as PDF | UC-09 Share or export a plan | F9 |
@@ -50,6 +53,7 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `plan-sharing.scenario.ts` › a student changes their share link to show the owner name | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student creates a second plan and deletes it from the plan list | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student opts in to sharing transcript-derived checks without sharing grades | UC-09 Share or export a plan | F9 |
+| `plan-sharing.scenario.ts` › a student can select and copy a share URL when the browser refuses clipboard access | UC-09 Share or export a plan | F9 |
 | `school-guides.scenario.ts` › a signed-out visitor browses the school task guides | UC-10 Follow a school task guide | F11 |
 | `school-guides.scenario.ts` › a visitor sees no matches after searching for an unknown task | UC-10 Follow a school task guide | F11 |
 | `school-guides.scenario.ts` › a visitor opens a guide and reads its steps in order | UC-10 Follow a school task guide | F11 |
@@ -64,6 +68,7 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `admin-curriculum.scenario.ts` › a program administrator opens and cancels changes to a cohort | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator is refused when adding an unknown course to a group | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator can inspect the recorded prerequisites of a course | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator previews a CSV course link and removes it after confirming | UC-11 Maintain curriculum | F12 |
 | `notifications.scenario.ts` › a student sees one unread notification after saving a transcript | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student opens the inbox and reads why they received a notification | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student marks a notification read and the change persists | UC-12 Receive notifications | F10 |
@@ -86,6 +91,7 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `grades.scenario.ts` › a student sees the official passing attempt after a retake | UC-15 View grades and what each course still needs | F3 |
 | `grades.scenario.ts` › a student without grades sees no calculated GPA or term results | UC-15 View grades and what each course still needs | F3 |
 | `grades.scenario.ts` › a student sees a grade outside the curriculum listed separately | UC-15 View grades and what each course still needs | F3 |
+| `grades.scenario.ts` › a student expands a dashboard requirement group to see a failed course result | UC-15 View grades and what each course still needs | F3 |
 | `shared-plan.scenario.ts` › a signed-out visitor opens a valid shared plan | UC-16 View a shared plan | F9 |
 | `shared-plan.scenario.ts` › a visitor sees the unavailable page for a revoked link | UC-16 View a shared plan | F9 |
 | `shared-plan.scenario.ts` › a visitor can read a shared plan without any planner edit controls | UC-16 View a shared plan | F9 |
@@ -98,6 +104,7 @@ Each system scenario (a Playwright test in `src/frontend/system/*.scenario.ts`) 
 | `admin-catalog.scenario.ts` › a student without a grant cannot open the course catalog editor | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer previews and confirms a CSV of new synthetic courses | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer sees which CSV record has invalid credits | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer corrects multiple fields after validation refuses a new course | UC-17 Maintain the course catalog | F12 |
 | `admin-access.scenario.ts` › an access manager finds their own account and sees the bootstrap grant | UC-18 Manage admin access | F12 |
 | `admin-access.scenario.ts` › an access manager grants a student administration of APCS | UC-18 Manage admin access | F12 |
 | `admin-access.scenario.ts` › an access manager revokes a previously granted catalog permission | UC-18 Manage admin access | F12 |

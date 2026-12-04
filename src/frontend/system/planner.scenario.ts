@@ -124,3 +124,33 @@ test('a student can retry adding a course after a failed save rolls it back', as
   await addCourse(page, 'CS251');
   await expect(page.getByTestId('save-error')).toHaveCount(0);
 });
+
+test('a student collapses the issue panel and jumps from a prerequisite issue to its course', async ({ page }) => {
+  await addCourse(page, 'CS470');
+  const toggle = page.getByTestId('issues-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  const issue = page.getByTestId('issue-violation').filter({ hasText: 'Prerequisite missing' });
+  await issue.getByTestId('go-to').click();
+  await expect(page.getByTestId('tile-CS470')).toBeFocused();
+  await page.getByTestId('unknowns').getByText(/^Not recorded yet \(/).first().click();
+  await expect(page.getByTestId('unknowns')).toHaveAttribute('open', '');
+});
+
+test('a student creates a plan from the editor tabs and switches back to their original plan', async ({ page }) => {
+  const tabs = page.getByTestId('plan-tabs');
+  await tabs.getByTestId('new-plan').click();
+  await page.getByLabel('Plan name').fill('Synthetic tab plan');
+  await page.getByRole('dialog').getByRole('button', { name: /Create/ }).click();
+  await expect(page.getByRole('heading', { name: 'Synthetic tab plan' })).toBeVisible();
+  await tabs.getByRole('link', { name: 'Default plan', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Default plan' })).toBeVisible();
+  await tabs.getByRole('link', { name: 'Synthetic tab plan', exact: true }).click();
+  await tabs.getByTestId('delete-plan').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: /Delete/ }).click();
+  await expect(page.getByRole('heading', { name: 'Default plan' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Synthetic tab plan', exact: true })).toHaveCount(0);
+});

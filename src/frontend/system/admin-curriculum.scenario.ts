@@ -108,3 +108,34 @@ test('a program administrator can inspect the recorded prerequisites of a course
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(course.getByTestId('prerequisites')).toContainText('No prerequisite');
 });
+
+test('a program administrator previews a CSV course link and removes it after confirming', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  const group = `PA5 CSV group ${randomUUID()}`;
+  await page.getByRole('button', { name: 'Add group' }).click();
+  await page.getByLabel('Group name').fill(group);
+  await page.getByRole('radio', { name: 'Elective' }).check();
+  await page.getByTestId('dialog-save').click();
+  await page.getByRole('button', { name: `Open the group ${group}` }).click();
+  await page.getByRole('link', { name: 'Import group courses from a CSV file' }).click();
+  const header = await page.getByTestId('import-header').inputValue();
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'synthetic-group-links.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`${header}\n"${group}",CS251\n`),
+  });
+  await page.getByTestId('import-preview').click();
+  await expect(page.getByTestId('import-row')).toContainText('CS251');
+  await page.getByTestId('import-confirm').click();
+  await expect(page.getByText('Saved the file: 1 new, 0 changed.')).toBeVisible();
+  await page.goto(CURRICULUM);
+  await page.getByRole('button', { name: `Open the group ${group}` }).click();
+  const panel = page.getByTestId('group-panel');
+  await panel.getByRole('button', { name: 'Remove CS251 from the group' }).click();
+  await page.getByTestId('confirm-yes').click();
+  await expect(panel.getByTestId('no-courses')).toBeVisible();
+  await page.getByRole('button', { name: `Delete the group ${group}` }).click();
+  await page.getByTestId('confirm-yes').click();
+  await expect(page.getByRole('rowheader', { name: group, exact: true })).toHaveCount(0);
+});

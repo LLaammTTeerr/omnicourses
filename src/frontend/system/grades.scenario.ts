@@ -42,3 +42,13 @@ test('a student sees a grade outside the curriculum listed separately', async ({
   await expect(page.getByTestId('unmatched')).toContainText('PA5OUTSIDE');
   await expect(page.getByTestId('unmatched')).toContainText('7.9');
 });
+
+test('a student expands a dashboard requirement group to see a failed course result', async ({ page }) => {
+  await importTranscript(page, '2024-1\tCS251\tSynthetic programming course\t4\t3.2\n2024-2\tCS252\tSynthetic computing course\t4\t8.7');
+  await page.goto('/dashboard');
+  const group = page.getByTestId('group').filter({ hasText: 'CS251' });
+  await group.locator('summary').click();
+  await expect(group.getByText('Failed', { exact: true })).toBeVisible();
+  await expect(group.getByText('3.2', { exact: false }).first()).toBeVisible();
+  await expect(group.getByText('Passed', { exact: true })).toBeVisible();
+});

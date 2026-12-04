@@ -107,3 +107,25 @@ test('a catalog maintainer sees which CSV record has invalid credits', async ({ 
   await expect(error).toHaveAttribute('data-field', 'credits');
   await expect(page.getByTestId('import-confirm')).toBeDisabled();
 });
+
+test('a catalog maintainer corrects multiple fields after validation refuses a new course', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto(CATALOG);
+  await page.getByRole('button', { name: 'Add course', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Course code').fill(`PA5${randomUUID().slice(0, 8).toUpperCase()}`);
+  await dialog.getByLabel('Credits', { exact: true }).fill('0');
+  await dialog.getByLabel('Theory periods (LT)').fill('1.5');
+  await dialog.getByLabel('English name').fill('A'.repeat(256));
+  await page.getByTestId('dialog-save').click();
+  await expect(dialog.getByLabel('Vietnamese name')).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('English name')).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('Credits', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('Theory periods (LT)')).toHaveAttribute('aria-invalid', 'true');
+  await dialog.getByLabel('Vietnamese name').fill('Synthetic corrected name');
+  await dialog.getByLabel('English name').fill('Synthetic corrected name');
+  await dialog.getByLabel('Credits', { exact: true }).fill('3');
+  await dialog.getByLabel('Theory periods (LT)').fill('30');
+  await page.getByTestId('dialog-save').click();
+  await expect(page.getByTestId('catalog-name')).toHaveText('Synthetic corrected name');
+});
