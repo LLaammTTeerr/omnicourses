@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
@@ -135,6 +135,13 @@ async function save(): Promise<void> {
 
 onBeforeRouteLeave(() => !dirty.value || !auth.signedIn || window.confirm(m.value.leave));
 
+function warnBeforeUnload(event: BeforeUnloadEvent): void {
+  if (dirty.value && auth.signedIn) event.preventDefault();
+}
+
+onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload));
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload));
+
 usePageTitle(() => m.value.title);
 </script>
 
@@ -192,7 +199,7 @@ usePageTitle(() => m.value.title);
       <section class="card flush review-card" aria-labelledby="review-title">
         <div class="card-head"><h2 id="review-title">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
         <p v-if="rows.length === 0" class="empty t2">{{ m.empty }}</p>
-        <div v-else class="table-wrap">
+        <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
           <table class="table review" data-test="rows">
             <thead>
               <tr>
@@ -295,7 +302,7 @@ usePageTitle(() => m.value.title);
               </template>
             </tbody>
           </table>
-        </div>
+        </fieldset>
       </section>
       <p class="small t3">{{ m.engineNote }}</p>
 
@@ -312,6 +319,7 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .transcript-page .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rows-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .status-strip { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
 .status-strip .est { display: flex; gap: 12px; align-items: center; flex: 0 1 auto; min-width: 0; }
 .status-strip .cap { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: var(--ok); flex: none; }

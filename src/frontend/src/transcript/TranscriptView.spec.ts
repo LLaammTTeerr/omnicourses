@@ -225,6 +225,43 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(router.currentRoute.value.name).toBe('settings');
   });
 
+  it('keeps every row control disabled while a save is in flight, so no edit is lost to the saved copy', async () => {
+    let answer!: (response: Response) => void;
+    const { w } = await render({
+      'PUT /users/me/transcript': (init: RequestInit) => new Promise<Response>((resolve) => (answer = () => resolve(Response.json(sentBody(init))))),
+    });
+    const rowControls = () => w.findAll('[data-test="rows"] input, [data-test="rows"] button');
+    await row(w, 0).get('input.code-input').setValue('zz101');
+    expect(rowControls().length).toBeGreaterThan(0);
+    expect(rowControls().some((control) => control.element.matches(':disabled'))).toBe(false);
+
+    await saveButton(w).trigger('click');
+    await flushPromises();
+    expect(rowControls().every((control) => control.element.matches(':disabled'))).toBe(true);
+
+    answer(new Response());
+    await flushPromises();
+    expect(rowControls().some((control) => control.element.matches(':disabled'))).toBe(false);
+  });
+
+  it('warns on reload or tab close only while the draft has unsaved changes', async () => {
+    const { w } = await render();
+    const clean = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+
+    await w.get('#add-row').trigger('click');
+    const dirty = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+
+    wrapper?.unmount();
+    wrapper = undefined;
+    const gone = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(gone);
+    expect(gone.defaultPrevented).toBe(false);
+  });
+
   it('lets a student whose session ended leave without asking', async () => {
     const confirm = vi.spyOn(window, 'confirm');
     const { w } = await render();
