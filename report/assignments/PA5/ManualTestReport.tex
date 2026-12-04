@@ -41,7 +41,8 @@ GitHub issues (section~\ref{sec:defects}).
 \begin{center}
 \begin{tabular}{@{}lr@{}}
 \hcell{Measure} & \hcell{Count}\\\hdrline
-Use cases tested & 16 of 19\\
+Built use cases tested & 15 of 15\\
+Not-built use case tested through its API & 1 (UC-08)\\
 Test cases & 99\\
 Passed & 94\\
 Failed & 1\\
@@ -59,7 +60,7 @@ UC-02 Import transcript & 6 & 6 & 0 & 0 & --\\
 UC-03 View degree audit & 5 & 5 & 0 & 0 & --\\
 UC-04 Explore curriculum & 5 & 4 & 1 & 0 & \#375\\
 UC-05 Build and edit a plan & 5 & 5 & 0 & 0 & --\\
-UC-08 Ask the advisor chat & 9 & 5 & 0 & 4 & \#376; blocked by \#68\\
+UC-08 Ask the advisor chat (API only) & 9 & 5 & 0 & 4 & \#376; blocked by \#68\\
 UC-09 Share or export a plan & 4 & 4 & 0 & 0 & --\\
 UC-10 Follow a school-task guide & 5 & 5 & 0 & 0 & --\\
 UC-11 Maintain curriculum & 7 & 7 & 0 & 0 & --\\
@@ -73,8 +74,11 @@ UC-19 Evaluate academic rules & 5 & 5 & 0 & 0 & --\\\hline
 \textbf{Total} & \textbf{99} & \textbf{94} & \textbf{1} & \textbf{4} & \textbf{2}\\
 \end{xltabular}}
 
-\paragraph{Not tested.} UC-06 (what-if), UC-07 (plan generator) and UC-15 (grades) have no built main flow (README,
-``What is built''), so they have no case. Inside the tested use cases, the alternative flows that are not built either
+\paragraph{Which use cases count as built.} The use-case index (\path{docs/requirements/use-cases/README.md}) lists
+19 use cases and marks 15 of them built: UC-01 to UC-05, UC-09 to UC-14 and UC-16 to UC-19. All 15 were tested. UC-08
+(the advisor) has an API and no screen (\#68), so it is not counted as built; its 9 cases call the API and are counted
+among the 99. UC-06 (what-if), UC-07 (plan generator) and UC-15 (grades, formally deferred) are not built and have no
+case. Inside the tested use cases, the alternative flows that are not built either
 are named in the case document: Google sign-in (UC-13 A2) and the prerequisite graph (UC-04 A1).
 
 \paragraph{Pass rate.} 94 of the 95 cases that ran passed (98.9\,\%); 94 of all 99 (94.9\,\%).

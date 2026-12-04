@@ -61,7 +61,7 @@ How to read them:
 
 ## 4. Manual test cases (#359)
 
-- [ManualTestCases.tex](ManualTestCases.tex): 99 manual system test cases for the 16 use cases with a built main flow. Each case lists its Actual result, Status, Tester and Date tested.
-- [ManualTestReport.tex](ManualTestReport.tex): the summary sheet (16 use cases, 99 cases, 94 passed, 1 failed, 4 blocked, defects #375 and #376), the environment, the defect list and screenshots ([shots/](shots/)).
+- [ManualTestCases.tex](ManualTestCases.tex): 99 manual system test cases for the 15 built use cases of the [use-case index](../../../docs/requirements/use-cases/README.md), plus the advisor API (UC-08, no screen yet). Each case lists its Actual result, Status, Tester and Date tested.
+- [ManualTestReport.tex](ManualTestReport.tex): the summary sheet (15 of 15 built use cases plus UC-08's API, 99 cases, 94 passed, 1 failed, 4 blocked, defects #375 and #376), the environment, the defect list and screenshots ([shots/](shots/)).
 - Run on staging (v0.11.1, `4ecb524`) on 4 December 2026 with synthetic `@example.com` accounts. The runner scripts, their output and the run's notes are in [docs/test/evidence/pa5/](../../../docs/test/evidence/pa5/results-2026-12-04.md).
 - The four blocked advisor cases (TC-PA5-UC08-5 to 8) need an AI key on staging (#68). Run `RUN=r3 node docs/test/evidence/pa5/a-pa5-advisor.mjs` again once it is set. Those four questions spend AI credit.
