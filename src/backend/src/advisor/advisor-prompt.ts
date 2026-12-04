@@ -13,8 +13,8 @@ export const FIXED_REPLIES: Record<
     en: 'I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.',
   },
   needsConsent: {
-    vi: 'Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Bạn có thể đồng ý trong Cài đặt; khi chưa đồng ý, mình chỉ trả lời về quy chế.',
-    en: 'To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, grades, terms) to the AI provider. You can give it in Settings; until then I answer questions about the regulations only.',
+    vi: 'Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế.',
+    en: 'To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, grades, terms) to the AI provider. Until you give it, I answer questions about the regulations only.',
   },
   ungrounded: {
     vi: 'Mình không kiểm chứng được câu trả lời này bằng quy chế hoặc dữ liệu của bạn, nên không đưa ra. Bạn xem các điều khoản liên quan bên dưới, hoặc hỏi Phòng Đào tạo.',
