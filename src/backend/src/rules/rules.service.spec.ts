@@ -72,6 +72,27 @@ const plan = (programCode: string, cohortYear: number): PlanDto => ({
   terms: [{ term: { year: 2026, number: 1 }, placements: [{ kind: 'course', courseCode: 'ZZB1', requirementGroupId: null, credits: null }, { kind: 'course', courseCode: 'ZZX9', requirementGroupId: null, credits: null }] }],
 });
 
+describe('RulesService.standingFor', () => {
+  it('stands the transcript against the curriculum of the asked program and cohort', async () => {
+    const { rules, reads, transcriptReads } = service(ANSWERS);
+    const standing = await rules.standingFor('user-1', 'ZZPROG', 2024);
+    expect(standing?.courses.length).toBeGreaterThan(0);
+    expect(reads).toEqual(['ZZPROG/2024', 'rules:ZZPROG-2024']);
+    expect(transcriptReads).toEqual(['user-1']);
+  });
+
+  it('is null, and reads no transcript, when no curriculum has this program and cohort', async () => {
+    const { rules, transcriptReads } = service(ANSWERS);
+    await expect(rules.standingFor('user-1', 'ZZPROG', 1900)).resolves.toBeNull();
+    expect(transcriptReads).toEqual([]);
+  });
+
+  it('is null when the curriculum has no rules', async () => {
+    const { rules } = service(ANSWERS, { 'ZZPROG-2024': null as never });
+    await expect(rules.standingFor('user-1', 'ZZPROG', 2024)).resolves.toBeNull();
+  });
+});
+
 describe('RulesService.issuesFor', () => {
   it("checks the plan against the plan's own curriculum, not the onboarding one, with the student's transcript", async () => {
     const { rules, reads } = service({ programCode: 'OTHER', cohortYear: 2030 });
