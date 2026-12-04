@@ -109,4 +109,20 @@ describe('useOnboarding', () => {
     expect(calls).toBe(2);
     expect(store.finished).toBe(true);
   });
+
+  it('refuses to save while nobody is signed in, without calling the API', async () => {
+    const fetch = mockApi({});
+    const store = useOnboarding();
+    await expect(store.save(onboarding())).rejects.toThrow('Not signed in');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reads the answers again when a fresh load is asked for', async () => {
+    const fetch = mockApi({ 'GET /users/me/onboarding': NOT_STARTED });
+    signIn();
+    const store = useOnboarding();
+    await store.load();
+    await store.load({ fresh: true });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
 });

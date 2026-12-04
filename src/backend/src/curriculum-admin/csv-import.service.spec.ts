@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CatalogColumn, CsvRow } from './csv-file.js';
 import { impactVersion } from './catalog-admin.service.js';
-import { catalogReviewVersion, checkCatalogRow, linksReviewVersion } from './csv-import.service.js';
+import { CsvImportService, catalogReviewVersion, checkCatalogRow, linksReviewVersion } from './csv-import.service.js';
+import { Logger } from '@nestjs/common';
+import { CATALOG_COURSES_HEADER } from './csv-file.js';
+import type { CatalogAdminService } from './catalog-admin.service.js';
+import type { CurriculumAdminService } from './curriculum-admin.service.js';
+import type { ImportConfirmRequestDto, ImportPreviewRequestDto } from './csv-import.dto.js';
+import { fakeWrites } from './testing/fake-admin-write.js';
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { wholeNumberOrText } from './catalog-admin.dto.js';
 
@@ -91,5 +97,184 @@ describe('review versions: the values from before the refactor, so a file previe
       { groupName: 'Nhóm thử', groupId: group, code: 'ZZ102', action: 'no_op' as const },
     ];
     expect(linksReviewVersion('f12-structural-1', '00000000-0000-4000-8000-0000000000p1', '00000000-0000-4000-8000-0000000000c1', rows)).toBe('Tsc6Rxo6GM2zCBpKywA9L3_1m84HNCgk4c1w730wGCQ');
+  });
+});
+
+const CALLER = '00000000-0000-4000-8000-0000000000aa';
+const PROGRAM = '00000000-0000-4000-8000-0000000000bb';
+const COHORT = '00000000-0000-4000-8000-0000000000cc';
+const GROUP = '00000000-0000-4000-8000-0000000000dd';
+const COURSES_HEADER = CATALOG_COURSES_HEADER.join(',');
+const LINKS_HEADER = 'requirement_group_name,course_code';
+const SAVED = { code: 'ZZ102', nameVi: 'Học phần cũ', nameEn: null, credits: 3, theoryPeriods: 0, labPeriods: 0, exercisePeriods: 0, projectPeriods: 0 };
+
+function importService(options: { saved?: object[]; affected?: object[]; groups?: object[]; links?: object[]; inCatalog?: boolean; cohortFound?: boolean } = {}) {
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes('FROM "requirement_groups" WHERE')) return options.groups ?? [{ id: GROUP, name: 'Core' }];
+    if (sql.includes('FROM "requirement_group_courses" l')) return options.links ?? [];
+    if (sql.includes('FROM "courses"')) return options.inCatalog === false ? [] : [{}];
+    return [];
+  });
+  const repo = {
+    findBy: vi.fn(async () => options.saved ?? []),
+    findOneBy: vi.fn(async () => (options.cohortFound === false ? null : { id: COHORT })),
+  };
+  const writes = fakeWrites({ query, getRepository: () => repo });
+  const catalog = {
+    insertCourse: vi.fn(async () => undefined),
+    saveChange: vi.fn(async () => undefined),
+    reviewChange: vi.fn(async () => ({ affected: options.affected ?? [], reviewVersion: 'impact-1' })),
+  };
+  const curricula = { insertLink: vi.fn(async () => undefined) };
+  const service = new CsvImportService(writes.service, catalog as unknown as CatalogAdminService, curricula as unknown as CurriculumAdminService);
+  return { service, catalog, curricula, writes };
+}
+
+const preview = (csv: string) => ({ csv }) as ImportPreviewRequestDto;
+const confirm = (csv: string, reviewVersion: string) => ({ csv, reviewVersion }) as ImportConfirmRequestDto;
+const NEW_AND_CHANGED = `${COURSES_HEADER}\nZZ101,Học phần mới,,4,,,,\nZZ102,Học phần đổi,,3,0,0,0,0\n`;
+
+describe('CsvImportService catalog import', () => {
+  it('previews a new course as an insert and a changed one as an update with its old values', async () => {
+    const { service, writes } = importService({ saved: [SAVED] });
+    const result = await service.previewCatalog(CALLER, preview(NEW_AND_CHANGED));
+    expect(result.errors).toEqual([]);
+    expect(result.summary).toEqual({ inserts: 1, updates: 1, noOps: 0 });
+    expect(result.rows.map((row) => [row.record, row.action, row.code])).toEqual([[2, 'insert', 'ZZ101'], [3, 'update', 'ZZ102']]);
+    expect(result.rows[1]).toMatchObject({ changedFields: ['nameVi'], current: expect.objectContaining({ nameVi: 'Học phần cũ' }) });
+    expect(result.reviewVersion).toEqual(expect.any(String));
+    expect(writes.read).toHaveBeenCalledWith(CALLER, { permission: 'catalog_maintainer' }, expect.any(Function));
+    expect(writes.run).not.toHaveBeenCalled();
+  });
+
+  it('previews a row that equals the saved course as a no-op', async () => {
+    const { service } = importService({ saved: [SAVED] });
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ102,Học phần cũ,,3,0,0,0,0\n`));
+    expect(result.rows[0]).toMatchObject({ action: 'no_op', changedFields: [], current: null });
+    expect(result.summary).toEqual({ inserts: 0, updates: 0, noOps: 1 });
+  });
+
+  it('keeps a blank period cell as unknown (null), which differs from a saved 0', async () => {
+    const { service } = importService({ saved: [SAVED] });
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ102,Học phần cũ,,3,,,,\n`));
+    expect(result.rows[0]).toMatchObject({ action: 'update', changedFields: ['theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] });
+  });
+
+  it('lists the curricula an update reaches once, sorted by program and cohort', async () => {
+    const reached = [
+      { curriculumId: 'c2', curriculumCode: 'B2025', programCode: 'B', cohortYear: 2025 },
+      { curriculumId: 'c1', curriculumCode: 'A2024', programCode: 'A', cohortYear: 2024 },
+    ];
+    const { service } = importService({ saved: [SAVED], affected: reached });
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ102,Học phần đổi,,3,0,0,0,0\n`));
+    expect(result.affectedCurricula.map((c) => c.curriculumId)).toEqual(['c1', 'c2']);
+  });
+
+  it('lists a row error with no review version, and names a course twice in a file as an error', async () => {
+    const { service } = importService();
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ101,Một,,4,,,,\nZZ101,Hai,,4,,,,\nBAD CODE,Ba,,x,,,,\n`));
+    expect(result.reviewVersion).toBeNull();
+    expect(result.errors.map((e) => [e.record, e.field])).toEqual(expect.arrayContaining([[3, 'code'], [4, 'code'], [4, 'credits']]));
+    expect(result.errors.map((e) => e.record)).toEqual([...result.errors.map((e) => e.record)].sort((a, b) => a - b));
+  });
+
+  it('refuses a file with another header', async () => {
+    const { service } = importService();
+    await expect(service.previewCatalog(CALLER, preview('wrong,header\nx,y\n'))).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('confirms by saving every insert and update in one write, and returns the summary', async () => {
+    const { service, catalog, writes } = importService({ saved: [SAVED] });
+    const { reviewVersion } = await service.previewCatalog(CALLER, preview(NEW_AND_CHANGED));
+    await expect(service.confirmCatalog(CALLER, confirm(NEW_AND_CHANGED, reviewVersion!))).resolves.toEqual({ fileType: 'catalog_courses', summary: { inserts: 1, updates: 1, noOps: 0 } });
+    expect(catalog.insertCourse).toHaveBeenCalledWith(expect.anything(), 'ZZ101', expect.objectContaining({ nameVi: 'Học phần mới' }));
+    expect(catalog.saveChange).toHaveBeenCalledWith(expect.anything(), 'ZZ102', expect.objectContaining({ changed: ['nameVi'] }));
+    expect(writes.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves nothing for a no-op row', async () => {
+    const { service, catalog } = importService({ saved: [SAVED] });
+    const csv = `${COURSES_HEADER}\nZZ102,Học phần cũ,,3,0,0,0,0\n`;
+    const { reviewVersion } = await service.previewCatalog(CALLER, preview(csv));
+    await service.confirmCatalog(CALLER, confirm(csv, reviewVersion!));
+    expect(catalog.insertCourse).not.toHaveBeenCalled();
+    expect(catalog.saveChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses to confirm a stale review version with 409, saving nothing', async () => {
+    const { service, catalog } = importService();
+    await expect(service.confirmCatalog(CALLER, confirm(NEW_AND_CHANGED, 'stale'))).rejects.toMatchObject({ status: 409 });
+    expect(catalog.insertCourse).not.toHaveBeenCalled();
+  });
+
+  it('refuses to confirm a file with errors with 400, saving nothing', async () => {
+    const { service, catalog } = importService();
+    await expect(service.confirmCatalog(CALLER, confirm(`${COURSES_HEADER}\nBAD CODE,x,,1,,,,\n`, 'any'))).rejects.toMatchObject({ status: 400 });
+    expect(catalog.insertCourse).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 without the cause when something unexpected fails, and logs only the kind', async () => {
+    const { service, writes } = importService();
+    const errorLog = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    writes.read.mockRejectedValueOnce(new Error('secret detail ZZSECRET'));
+    await expect(service.previewCatalog(CALLER, preview(NEW_AND_CHANGED))).rejects.toMatchObject({ status: 500 });
+    expect(errorLog.mock.calls.flat().join(' ')).not.toContain('ZZSECRET');
+    errorLog.mockRestore();
+  });
+});
+
+describe('CsvImportService group link import', () => {
+  const links = (...rows: string[]) => `${LINKS_HEADER}\n${rows.join('\n')}\n`;
+
+  it('previews a new link as an insert and an existing one as a no-op, with the group id', async () => {
+    const { service, writes } = importService({ links: [{ requirement_group_id: GROUP, course_code: 'ZZ102' }] });
+    const result = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Core,zz101', 'Core,ZZ102')));
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([
+      { record: 2, action: 'insert', requirementGroupName: 'Core', requirementGroupId: GROUP, courseCode: 'ZZ101' },
+      { record: 3, action: 'no_op', requirementGroupName: 'Core', requirementGroupId: GROUP, courseCode: 'ZZ102' },
+    ]);
+    expect(result.summary).toEqual({ inserts: 1, updates: 0, noOps: 1 });
+    expect(result).toMatchObject({ fileType: 'group_links', programId: PROGRAM, curriculumId: COHORT });
+    expect(writes.read).toHaveBeenCalledWith(CALLER, { program: PROGRAM }, expect.any(Function));
+  });
+
+  it('answers 404 for a cohort that is not in the program', async () => {
+    const { service } = importService({ cohortFound: false });
+    await expect(service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Core,ZZ101')))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('lists an unknown group, a course not in the catalog and a blank or malformed cell as row errors', async () => {
+    const { service } = importService({ inCatalog: false });
+    const result = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Nope,ZZ101', 'Core,ZZ102', ',ZZ103', 'Core,bad code')));
+    expect(result.reviewVersion).toBeNull();
+    expect(result.errors.map((e) => [e.record, e.field])).toEqual([[2, 'requirement_group_name'], [2, 'course_code'], [3, 'course_code'], [4, 'requirement_group_name'], [5, 'course_code']]);
+  });
+
+  it('names a link twice in a file as an error on the second record', async () => {
+    const { service } = importService();
+    const result = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Core,ZZ101', 'Core,zz101')));
+    expect(result.errors).toEqual([{ record: 3, field: 'course_code', message: expect.stringContaining('record 2') }]);
+  });
+
+  it('confirms by inserting only the new links', async () => {
+    const { service, curricula } = importService({ links: [{ requirement_group_id: GROUP, course_code: 'ZZ102' }] });
+    const csv = links('Core,ZZ101', 'Core,ZZ102');
+    const { reviewVersion } = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(csv));
+    await expect(service.confirmLinks(CALLER, PROGRAM, COHORT, confirm(csv, reviewVersion!))).resolves.toEqual({ fileType: 'group_links', summary: { inserts: 1, updates: 0, noOps: 1 } });
+    expect(curricula.insertLink).toHaveBeenCalledTimes(1);
+    expect(curricula.insertLink).toHaveBeenCalledWith(expect.anything(), GROUP, 'ZZ101');
+  });
+
+  it('refuses to confirm when the cohort changed since the preview, saving nothing', async () => {
+    const { service, curricula } = importService();
+    await expect(service.confirmLinks(CALLER, PROGRAM, COHORT, confirm(links('Core,ZZ101'), 'stale'))).rejects.toMatchObject({ status: 409 });
+    expect(curricula.insertLink).not.toHaveBeenCalled();
+  });
+
+  it('refuses to confirm a file whose group is unknown with 409, because a file does not create groups and the reference may have changed', async () => {
+    const { service, curricula } = importService();
+    await expect(service.confirmLinks(CALLER, PROGRAM, COHORT, confirm(links('Nope,ZZ101'), 'any'))).rejects.toMatchObject({ status: 409 });
+    expect(curricula.insertLink).not.toHaveBeenCalled();
   });
 });
