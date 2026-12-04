@@ -12,7 +12,7 @@ One command, from the repository root:
 ```bash
 npm install
 npm exec -w src/frontend -- playwright install chromium     # once per Playwright version
-docker exec <postgres container> psql -U omnicourse -d postgres -c 'CREATE DATABASE pa5_system'   # once
+npm run db:up                                                # PostgreSQL 18.6 on localhost:5432
 npm run test:all
 ```
 
@@ -26,7 +26,7 @@ npm run test:all
 | System, frontend | `coverage/system/frontend/index.html` | The Istanbul-instrumented Vite build, reported by nyc |
 | Playwright run | `src/frontend/test-artifacts/system/report/index.html` | Pass or fail per scenario, with a trace for each failure |
 
-The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. Accounts are synthetic `@example.com` addresses. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
+The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. Accounts are synthetic `@example.com` addresses. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 
@@ -46,7 +46,7 @@ How to read them:
 - The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend figure counts every file under `src/backend/src`.
 - c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
 - The fixture waits for the network to go quiet before it reads the coverage, so the same scenarios give the same figures run after run (a branch or so may differ).
-- Backend system coverage needs a graceful stop, which Playwright does not do on Windows: there the backend system report comes out empty. Run the suite on Linux, macOS or WSL to get it.
+- The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
 
 ## 3. Add a scenario
 

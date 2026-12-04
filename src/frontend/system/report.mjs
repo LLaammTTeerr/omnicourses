@@ -9,9 +9,11 @@ import {
   FRONTEND_RAW_COVERAGE_DIR,
   FRONTEND_SYSTEM_COVERAGE_DIR,
 } from './environment.mjs';
+import { hasV8Dumps, recordSkip } from '../../../scripts/coverage-summary.mjs';
 
 const REPORTERS = ['text-summary', 'html', 'json-summary'];
 const BACKEND_EXCLUDES = ['src/**/*.spec.ts', 'src/**/testing/**', 'src/database/migrations/**', 'src/main.ts', 'src/**/*.live-spec.ts'];
+const NO_BACKEND_DUMPS = `no backend coverage dumps in ${BACKEND_RAW_COVERAGE_DIR}: the system tests did not reach the backend's coverage endpoint before the servers stopped (see report/assignments/PA5/README.md)`;
 const resolveBin = createRequire(import.meta.url).resolve;
 
 function run(bin, args, cwd) {
@@ -30,6 +32,11 @@ function reportFrontend() {
 
 function reportBackend() {
   rmSync(BACKEND_SYSTEM_COVERAGE_DIR, { recursive: true, force: true });
+  if (!hasV8Dumps(BACKEND_RAW_COVERAGE_DIR)) {
+    recordSkip(BACKEND_SYSTEM_COVERAGE_DIR, NO_BACKEND_DUMPS);
+    console.error(`\nSystem coverage, backend: skipped, ${NO_BACKEND_DUMPS}`);
+    return 1;
+  }
   console.log(`\nSystem coverage, backend (V8 through c8): ${BACKEND_SYSTEM_COVERAGE_DIR}`);
   return run(
     'c8/bin/c8.js',

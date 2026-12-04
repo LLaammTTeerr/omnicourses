@@ -5,12 +5,14 @@ import { API_URL, FRONTEND_BUILD_DIR, FRONTEND_PORT, FRONTEND_URL, SYSTEM_ARTIFA
 const BOOT_TIMEOUT_MS = 180_000;
 const SHUTDOWN_TIMEOUT_MS = 15_000;
 const WORKERS = 2;
+const BUILD_DIR_ARGUMENT = JSON.stringify(FRONTEND_BUILD_DIR);
 
 export default defineConfig({
   testDir: './system',
   testMatch: '**/*.scenario.ts',
   outputDir: path.join(SYSTEM_ARTIFACTS_DIR, 'results'),
   globalSetup: './system/global-setup.ts',
+  globalTeardown: './system/global-teardown.ts',
   workers: WORKERS,
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { outputFolder: path.join(SYSTEM_ARTIFACTS_DIR, 'report'), open: 'never' }]],
@@ -33,7 +35,7 @@ export default defineConfig({
     },
     {
       name: 'frontend',
-      command: `vite build --outDir ${FRONTEND_BUILD_DIR} --emptyOutDir && vite preview --outDir ${FRONTEND_BUILD_DIR} --port ${FRONTEND_PORT} --strictPort`,
+      command: `vite build --outDir ${BUILD_DIR_ARGUMENT} --emptyOutDir && vite preview --outDir ${BUILD_DIR_ARGUMENT} --port ${FRONTEND_PORT} --strictPort`,
       url: FRONTEND_URL,
       env: { SYSTEM_COVERAGE: 'true', VITE_API_URL: API_URL },
       reuseExistingServer: false,

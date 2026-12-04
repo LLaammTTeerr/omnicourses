@@ -1,15 +1,42 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { assertPrivateDatabase, BACKEND_DIR, BACKEND_PORT, BACKEND_RAW_COVERAGE_DIR, FRONTEND_URL, SYSTEM_DATABASE_URL } from './environment.mjs';
+import pg from 'pg';
+import {
+  assertPrivateDatabase,
+  BACKEND_COVERAGE_PORT_FILE,
+  BACKEND_DIR,
+  BACKEND_PORT,
+  BACKEND_RAW_COVERAGE_DIR,
+  databaseName,
+  FRONTEND_URL,
+  maintenanceUrl,
+  quoteIdentifier,
+  SYSTEM_DATABASE_URL,
+} from './environment.mjs';
 
 const MAIN = path.join(BACKEND_DIR, 'dist/main.js');
 const PREPARE_STEPS = ['dist/database/migrate.js', 'dist/database/seed.js'];
-const FLUSH_ON_SIGNAL = path.join(import.meta.dirname, 'flush-coverage-on-signal.mjs');
+const COVERAGE_PRELOAD = path.join(import.meta.dirname, 'backend-coverage-preload.mjs');
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'];
+
+async function ensureDatabase(url) {
+  const name = databaseName(url);
+  const client = new pg.Client({ connectionString: maintenanceUrl(url) });
+  await client.connect();
+  try {
+    const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
+    if (rowCount > 0) return;
+    await client.query(`CREATE DATABASE ${quoteIdentifier(name)}`);
+    console.log(`Created the system test database ${name}.`);
+  } finally {
+    await client.end();
+  }
+}
 
 if (!existsSync(MAIN)) throw new Error('Build the backend first: npm run build -w src/backend');
 assertPrivateDatabase(SYSTEM_DATABASE_URL);
+await ensureDatabase(SYSTEM_DATABASE_URL);
 
 const { NODE_V8_COVERAGE: _unused, ...inherited } = process.env;
 const env = {
@@ -27,9 +54,10 @@ for (const step of PREPARE_STEPS) {
 }
 
 rmSync(BACKEND_RAW_COVERAGE_DIR, { recursive: true, force: true });
+rmSync(BACKEND_COVERAGE_PORT_FILE, { force: true });
 mkdirSync(BACKEND_RAW_COVERAGE_DIR, { recursive: true });
 
-const server = spawn(process.execPath, ['--import', FLUSH_ON_SIGNAL, MAIN], {
+const server = spawn(process.execPath, ['--import', COVERAGE_PRELOAD, MAIN], {
   cwd: BACKEND_DIR,
   env: { ...env, NODE_V8_COVERAGE: BACKEND_RAW_COVERAGE_DIR },
   stdio: 'inherit',

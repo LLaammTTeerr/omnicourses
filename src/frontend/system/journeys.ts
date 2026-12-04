@@ -22,7 +22,7 @@ export async function signUp(page: Page, account: SyntheticAccount): Promise<voi
   await page.getByLabel('Display name').fill(account.displayName);
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password').fill(account.password);
-  await page.locator('#sign-up-consent').check();
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 
