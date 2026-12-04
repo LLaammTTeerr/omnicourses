@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CurriculumService } from '../curriculum/curriculum.service.js';
 import type { OnboardingService } from '../onboarding/onboarding.service.js';
 import type { BoardTerm, Placement } from '../rules/types.js';
+import { toTerm } from '../terms/term.js';
 import type { PlanPlacement } from './plan-placement.entity.js';
 import type { Plan } from './plan.entity.js';
 import { PlansService } from './plans.service.js';
@@ -204,5 +205,55 @@ describe('PlansService', () => {
     const atCapDuplicate = service({ planCount: 50 });
     await expect(atCapDuplicate.svc.duplicate('u1', 'p1')).rejects.toThrow(new BadRequestException({ statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' }));
     expect(atCapDuplicate.tx.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlansService board previews', () => {
+  const TARGET_1 = toTerm(2030, 1);
+  const TARGET_2 = toTerm(2030, 2);
+
+  it('shows the plan with the board sent in place of the saved one, and writes nothing', async () => {
+    const { svc, tx, plans } = service();
+    const terms = board(course('ZZ001'));
+    const preview = await svc.withBoard('u1', 'p1', terms);
+    expect(preview.terms).toBe(terms);
+    expect(preview.id).toBe('p1');
+    expect(tx.insert).not.toHaveBeenCalled();
+    expect(plans.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a preview board with a course placed twice or an unknown course', async () => {
+    const { svc } = service();
+    await expect(svc.withBoard('u1', 'p1', board(course('ZZ001'), course('ZZ001')))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.withBoard('u1', 'p1', board(course('ZZ404')))).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('answers 404 for a preview of a plan that is missing', async () => {
+    const { svc } = service({ plan: null });
+    await expect(svc.withBoard('u1', 'p1', board())).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('builds one board per target with the placement dropped on it', async () => {
+    const { svc } = service();
+    const { plan, boards } = await svc.dropBoards('u1', 'p1', board(course('ZZ001')), course('ZZ002'), [TARGET_1, TARGET_2]);
+    expect(plan.id).toBe('p1');
+    expect(boards).toEqual([
+      [{ term: TARGET_1, placements: [course('ZZ001'), course('ZZ002')] }],
+      [
+        { term: TARGET_1, placements: [course('ZZ001')] },
+        { term: TARGET_2, placements: [course('ZZ002')] },
+      ],
+    ]);
+  });
+
+  it('refuses a target term listed twice before it reads the plan', async () => {
+    const { svc, plans } = service();
+    await expect(svc.dropBoards('u1', 'p1', board(), course('ZZ002'), [TARGET_1, TARGET_1])).rejects.toBeInstanceOf(BadRequestException);
+    expect(plans.findOne).not.toHaveBeenCalled();
+  });
+
+  it('refuses a drop that would place a course twice', async () => {
+    const { svc } = service();
+    await expect(svc.dropBoards('u1', 'p1', board(course('ZZ001')), course('ZZ001'), [TARGET_1])).rejects.toBeInstanceOf(BadRequestException);
   });
 });
