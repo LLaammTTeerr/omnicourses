@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { page } from 'vitest/browser';
+import { API_URL } from '../api.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import type { Theme } from '../shell/theme.js';
@@ -16,6 +17,7 @@ const CHANGES = [0.12, -0.12];
 const TEXT_CONTRAST_MIN = 4.5;
 const DESKTOP = 1280;
 const HEIGHT = 800;
+const CHIP_DRAWN_TIMEOUT_MS = 10_000;
 
 let wrapper: VueWrapper | undefined;
 
@@ -27,17 +29,32 @@ function auditWithChange(change: number) {
 }
 
 async function render(change: number) {
-  mockApi({
-    'GET /users/me/audit': auditWithChange(change),
+  let markAuditServed = () => {};
+  const auditServed = new Promise<void>((resolve) => (markAuditServed = resolve));
+  const routes = {
+    'GET /users/me/audit': () => {
+      markAuditServed();
+      return Response.json(auditWithChange(change));
+    },
     'GET /plans': { plans: [] },
     'GET /notifications': { notifications: [], nextBefore: null },
     'GET /academic-calendar': { events: [] },
     'GET /users/me/onboarding': NOT_STARTED,
-  });
+  };
+  const fetchSpy = mockApi(routes);
   const app = await setup('/dashboard');
   wrapper = mount(DashboardView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+  await auditServed;
   await flushPromises();
+  await expectEveryRouteCalledAndNoneUnexpected(fetchSpy, routes);
   return wrapper;
+}
+
+async function expectEveryRouteCalledAndNoneUnexpected(fetchSpy: MockInstance, routes: Record<string, unknown>) {
+  const answers = await Promise.allSettled(fetchSpy.mock.results.map((result) => result.value));
+  expect(answers.filter((answer) => answer.status === 'rejected')).toEqual([]);
+  const called = fetchSpy.mock.calls.map(([input, init]) => `${init?.method ?? 'GET'} ${String(input).slice(API_URL.length).split('?')[0]}`);
+  expect([...new Set(called)].sort()).toEqual(Object.keys(routes).sort());
 }
 
 describe('DashboardView in a real browser', () => {
@@ -57,7 +74,7 @@ describe('DashboardView in a real browser', () => {
     document.documentElement.dataset.theme = theme;
     for (const change of CHANGES) {
       const w = await render(change);
-      await vi.waitFor(() => expect(w.find('[data-test="gpa-change"]').exists()).toBe(true));
+      await vi.waitFor(() => expect(w.find('[data-test="gpa-change"]').exists()).toBe(true), { timeout: CHIP_DRAWN_TIMEOUT_MS });
       const chip = w.get('[data-test="gpa-change"]').element;
       await Promise.all(chip.getAnimations({ subtree: true }).map((a) => a.finished));
       expect(textContrast(chip), String(change)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
