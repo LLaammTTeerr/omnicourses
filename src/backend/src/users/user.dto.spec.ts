@@ -17,7 +17,7 @@ describe('UpdateProfileDto', () => {
     expect((await check({ studentId: ' 99999001 ', className: ' 24CTT0 ' })).value).toEqual({ studentId: '99999001', className: '24CTT0' });
   });
 
-  it.each(['9999900', '999990010', '9999900a', '２４１２００００', '٢٤١٢٠٠٠٠', '99 999001', '+9999001', '99999001\n0'])('refuses the student ID %j', async (studentId) => {
+  it.each(['9999900', '999990010', '9999900a', '９９９９９００１', '٩٩٩٩٩٠٠١', '99 999001', '+9999001', '99999001\n0'])('refuses the student ID %j', async (studentId) => {
     expect(await refusedFields({ studentId })).toEqual(['studentId']);
   });
 
