@@ -4,9 +4,10 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
-import { REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
+import { hashToken, REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
+import { backendPid, waitUntilAnySessionBlockedBy } from './support/locks.js';
 import { PASSWORD as password } from './support/users.js';
 
 const email = `student-${randomUUID()}@example.com`;
@@ -203,6 +204,45 @@ describe('Refreshing with the token of a refresh whose answer was lost (e2e)', (
     await http().delete('/api/users/me').set('Authorization', bearer(lost)).send({ password }).expect(202);
     await refresh(previous).expect(401);
     await refresh(lost).expect(401);
+  });
+});
+
+describe('Two refreshes with the same token at once (e2e)', () => {
+  const BOTH_REFRESHES = 2;
+  let app: INestApplication;
+  let db: DataSource;
+  const http = () => request(app.getHttpServer());
+  const bearer = (token: string) => `Bearer ${token}`;
+  const refresh = (token: string) => http().post('/api/auth/refresh').set('Authorization', bearer(token));
+
+  beforeAll(async () => {
+    app = await bootApp();
+    db = app.get(DataSource);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('answers one with a working token and refuses the other with 401, when both read the session before either writes', async () => {
+    const body = { email: `student-${randomUUID()}@example.com`, password, displayName: 'Test Student', acceptedTerms: true };
+    const token = (await http().post('/api/auth/sign-up').send(body).expect(201)).body.token as string;
+    const holder = db.createQueryRunner();
+    await holder.startTransaction();
+    let answers: request.Response[];
+    try {
+      await holder.query('SELECT 1 FROM sessions WHERE token_hash = $1 FOR UPDATE', [hashToken(token)]);
+      const both = Promise.all([refresh(token), refresh(token)]);
+      await waitUntilAnySessionBlockedBy(db, await backendPid(holder), BOTH_REFRESHES);
+      await holder.commitTransaction();
+      answers = await both;
+    } finally {
+      await holder.release();
+    }
+
+    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 401]);
+    const winner = answers.find((answer) => answer.status === 200)!.body.token as string;
+    await http().get('/api/users/me').set('Authorization', bearer(winner)).expect(200);
   });
 });
 

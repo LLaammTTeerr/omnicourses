@@ -314,7 +314,7 @@ describe('AuthService', () => {
         expiresAt: new Date(currentNow.getTime() + 1000),
       });
       sessions.findOne.mockImplementation(async ({ where }: { where: { tokenHash: string } }) => (where.tokenHash === session.tokenHash ? session : null));
-      sessions.update.mockImplementation(async (_id: string, changes: Partial<Session>) => Object.assign(session, changes));
+      sessions.update.mockImplementation(async (_criteria: Partial<Session>, changes: Partial<Session>) => (Object.assign(session, changes), { affected: 1 }));
 
       const result = await service.refresh(session, 'Bearer token');
       await expect(service.authenticate('token')).resolves.toBeNull();
@@ -332,7 +332,7 @@ describe('AuthService', () => {
       const capped = await service.refresh(session, 'Bearer token');
       expect(capped.expiresAt.getTime()).toBe(createdAt.getTime() + THIRTY_DAYS_MS);
       expect(sessions.update).toHaveBeenCalledWith(
-        session.id,
+        expect.objectContaining({ id: session.id }),
         expect.objectContaining({ expiresAt: new Date(createdAt.getTime() + THIRTY_DAYS_MS) }),
       );
 
@@ -341,20 +341,33 @@ describe('AuthService', () => {
       await expect(service.refresh(session, 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' }));
       expect(sessions.update).not.toHaveBeenCalled();
     });
+
+    it('rotates the session only while it still holds the token hash it was read with and is not revoked', async () => {
+      const session = makeSession({ createdAt: new Date(currentNow.getTime() - DAY_MS) });
+      await service.refresh(session, 'Bearer token');
+      expect(sessions.update).toHaveBeenCalledWith({ id: session.id, tokenHash: hashToken('token'), revokedAt: IsNull() }, expect.any(Object));
+    });
+
+    it('refuses as unauthorized when another refresh or a sign-out changed the session after it was read', async () => {
+      const session = makeSession({ createdAt: new Date(currentNow.getTime() - DAY_MS) });
+      sessions.update.mockResolvedValue({ affected: 0 });
+      await expect(service.refresh(session, 'Bearer token')).rejects.toThrow(new UnauthorizedException({ statusCode: 401, code: 'unauthorized', message: 'Unauthorized' }));
+    });
   });
 
   describe('refresh grace', () => {
     it('keeps the replaced token as the previous one and starts the grace at the rotation', async () => {
       const session = makeSession({ createdAt: new Date(currentNow.getTime() - DAY_MS) });
       await service.refresh(session, 'Bearer token');
-      expect(sessions.update).toHaveBeenCalledWith(session.id, expect.objectContaining({ previousTokenHash: hashToken('token'), rotatedAt: currentNow }));
+      expect(sessions.update).toHaveBeenCalledWith(expect.objectContaining({ id: session.id }), expect.objectContaining({ previousTokenHash: hashToken('token'), rotatedAt: currentNow }));
     });
 
     it('replaces the lost successor without moving the previous token or the start of the grace', async () => {
       const rotatedAt = new Date(currentNow.getTime() - 1000);
       const session = makeSession({ createdAt: new Date(currentNow.getTime() - DAY_MS), tokenHash: hashToken('lost'), previousTokenHash: hashToken('token'), rotatedAt });
       const result = await service.refresh(session, 'Bearer token');
-      const changes = sessions.update.mock.calls[0][1] as Partial<Session>;
+      const [criteria, changes] = sessions.update.mock.calls[0] as [Partial<Session>, Partial<Session>];
+      expect(criteria.tokenHash).toBe(hashToken('lost'));
       expect(changes.tokenHash).toBe(hashToken(result.token));
       expect(changes).not.toHaveProperty('previousTokenHash');
       expect(changes).not.toHaveProperty('rotatedAt');
