@@ -7,7 +7,7 @@ import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { hashToken, REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
-import { backendPid, waitUntilAnySessionBlockedBy } from './support/locks.js';
+import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
 import { PASSWORD as password } from './support/users.js';
 
 const email = `student-${randomUUID()}@example.com`;
@@ -207,13 +207,38 @@ describe('Refreshing with the token of a refresh whose answer was lost (e2e)', (
   });
 });
 
-describe('Two refreshes with the same token at once (e2e)', () => {
-  const BOTH_REFRESHES = 2;
+describe('Refreshing while another request changes the same session (e2e)', () => {
+  const UNAUTHORIZED = { statusCode: 401, code: 'unauthorized', message: 'Unauthorized' };
   let app: INestApplication;
   let db: DataSource;
   const http = () => request(app.getHttpServer());
   const bearer = (token: string) => `Bearer ${token}`;
   const refresh = (token: string) => http().post('/api/auth/refresh').set('Authorization', bearer(token));
+  const signOut = (token: string) => http().post('/api/auth/sign-out').set('Authorization', bearer(token));
+
+  async function signUp(): Promise<string> {
+    const body = { email: `student-${randomUUID()}@example.com`, password, displayName: 'Test Student', acceptedTerms: true };
+    return (await http().post('/api/auth/sign-up').send(body).expect(201)).body.token as string;
+  }
+
+  async function sendQueuedBehindLockedSession(token: string, requests: (() => request.Test)[]): Promise<request.Response[]> {
+    const holder = db.createQueryRunner();
+    await holder.startTransaction();
+    try {
+      await holder.query('SELECT 1 FROM sessions WHERE token_hash = $1 FOR UPDATE', [hashToken(token)]);
+      const pid = await backendPid(holder);
+      const answers: Promise<request.Response>[] = [];
+      for (const [index, send] of requests.entries()) {
+        answers.push(Promise.resolve(send()));
+        await waitUntilConnectionsQueuedBehind(db, pid, index + 1);
+      }
+      await holder.commitTransaction();
+      return await Promise.all(answers);
+    } finally {
+      if (holder.isTransactionActive) await holder.rollbackTransaction();
+      await holder.release();
+    }
+  }
 
   beforeAll(async () => {
     app = await bootApp();
@@ -224,25 +249,25 @@ describe('Two refreshes with the same token at once (e2e)', () => {
     await app?.close();
   });
 
-  it('answers one with a working token and refuses the other with 401, when both read the session before either writes', async () => {
-    const body = { email: `student-${randomUUID()}@example.com`, password, displayName: 'Test Student', acceptedTerms: true };
-    const token = (await http().post('/api/auth/sign-up').send(body).expect(201)).body.token as string;
-    const holder = db.createQueryRunner();
-    await holder.startTransaction();
-    let answers: request.Response[];
-    try {
-      await holder.query('SELECT 1 FROM sessions WHERE token_hash = $1 FOR UPDATE', [hashToken(token)]);
-      const both = Promise.all([refresh(token), refresh(token)]);
-      await waitUntilAnySessionBlockedBy(db, await backendPid(holder), BOTH_REFRESHES);
-      await holder.commitTransaction();
-      answers = await both;
-    } finally {
-      await holder.release();
-    }
+  it('answers the first of two refreshes with the same token with a working token and refuses the second as unauthorized', async () => {
+    const token = await signUp();
 
-    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 401]);
-    const winner = answers.find((answer) => answer.status === 200)!.body.token as string;
-    await http().get('/api/users/me').set('Authorization', bearer(winner)).expect(200);
+    const [first, second] = await sendQueuedBehindLockedSession(token, [() => refresh(token), () => refresh(token)]);
+
+    expect(first!.status).toBe(200);
+    expect(second!.status).toBe(401);
+    expect(second!.body).toEqual(UNAUTHORIZED);
+    await http().get('/api/users/me').set('Authorization', bearer(first!.body.token)).expect(200);
+  });
+
+  it('refuses as unauthorized a refresh that read the session before a sign-out revoked it', async () => {
+    const token = await signUp();
+
+    const [signedOut, refreshed] = await sendQueuedBehindLockedSession(token, [() => signOut(token), () => refresh(token)]);
+
+    expect(signedOut!.status).toBe(204);
+    expect(refreshed!.status).toBe(401);
+    expect(refreshed!.body).toEqual(UNAUTHORIZED);
   });
 });
 

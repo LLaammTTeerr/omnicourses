@@ -3,7 +3,7 @@ import { expect, vi } from 'vitest';
 
 export const STILL_WAITING = 'still waiting';
 const BLOCKED_WAIT_MS = 5_000;
-const SESSIONS_QUEUED_BEHIND = `
+const CONNECTIONS_QUEUED_BEHIND = `
   WITH RECURSIVE queued(pid) AS (
     SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))
     UNION
@@ -16,9 +16,9 @@ export async function backendPid(runner: QueryRunner): Promise<number> {
   return pid;
 }
 
-export async function waitUntilAnySessionBlockedBy(db: DataSource, pid: number, atLeast = 1): Promise<void> {
+export async function waitUntilConnectionsQueuedBehind(db: DataSource, pid: number, atLeast = 1): Promise<void> {
   await vi.waitFor(async () => {
-    const [{ waiting }] = await db.query(SESSIONS_QUEUED_BEHIND, [pid]);
+    const [{ waiting }] = await db.query(CONNECTIONS_QUEUED_BEHIND, [pid]);
     expect(waiting).toBeGreaterThanOrEqual(atLeast);
   }, { timeout: BLOCKED_WAIT_MS });
 }
