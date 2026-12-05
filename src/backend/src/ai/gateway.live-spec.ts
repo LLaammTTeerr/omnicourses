@@ -4,7 +4,7 @@ import { Clock } from '../config/clock.js';
 import { aiConfig, loadEnvFiles } from '../config/env.js';
 import { type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
 import type { ChatEvent } from './llm.service.js';
-import { OpenAiCompatibleModelClient } from './openai-compatible-model.client.js';
+import { modelClientFor } from './ai.module.js';
 
 loadEnvFiles();
 
@@ -28,11 +28,11 @@ describe.skipIf(!configured)('AI gateway against the configured provider (live)'
   let llm: GatewayLlmService;
 
   beforeAll(() => {
-    llm = new GatewayLlmService(new OpenAiCompatibleModelClient(config.apiKey ?? '', config), noGuard, config, new Clock());
+    llm = new GatewayLlmService(modelClientFor(config), noGuard, config, new Clock());
   });
 
   it('structured() returns a reply that passes the schema', async () => {
-    const schema = z.object({ creditsPerTerm: z.number().int().nullable(), internshipTerm: z.string().nullable() });
+    const schema = z.object({ creditsPerTerm: z.number().int().min(1).nullable(), internshipTerm: z.string().nullable() });
     const reply = await llm.structured({
       context,
       instructions: 'Extract the planning goal. Use null for anything not stated.',
