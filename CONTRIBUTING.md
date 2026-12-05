@@ -80,6 +80,7 @@ If you already pushed unsigned commits: `git rebase --exec 'git commit --amend -
 - **Admin override:** the Project Lead (repo admin) has final authority and may merge a PR without an approval (merge box → *Merge without waiting for requirements to be met*, or `gh pr merge --admin`). CI and signed commits still apply, and it is still a PR. Use it for urgent fixes or tie-breaks, and say why in the PR.
 - Reviewers: Frontend Lead for `src/frontend`, Backend Lead for `src/backend`, Project Lead for the data model and the rule engine.
 - A feature PR that adds or removes a route or a screen also updates the feature table in [README.md](README.md#what-is-built).
+- A workflow names each GitHub Action by its full commit SHA, with the release tag as a comment, because a tag can be moved to other code: `uses: actions/checkout@<40-character SHA> # v7.0.1`. To bump one, find the commit of the new release (`gh api repos/actions/checkout/commits/v7.0.2 --jq .sha`) and update the SHA and the comment together. `repo-config.spec.ts` fails on an action named by tag.
 
 Two GitHub rulesets on `main` enforce these rules. `protect-main` (pull request, CI, signed commits, no force-push or deletion) has no bypass for anyone. `require-approval` (one approval) can be bypassed only by the repository admin (LamTer, Project Lead), and only when merging a pull request. The admin still never pushes to `main` directly and never merges with red CI. Builds B0–B3 are tagged.
 
