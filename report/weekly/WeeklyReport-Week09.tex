@@ -1,0 +1,78 @@
+\documentclass{article}
+\usepackage{../shared/omnicourse}
+\input{../shared/meta.tex}
+
+\renewcommand{\docshortname}{Weekly Report -- Week 9}
+\hypersetup{pdftitle={OmniCourse -- Weekly Report Week 9}}
+
+\begin{document}
+
+\weeklycover{Weekly Report \textbullet{} Week 9}{30 November -- 6 December 2026 \textbullet{} Sprint 5, Construction}
+             {Phan Bình Nguyên Lâm (Project Lead)}{ESE-PA5-WR-09}
+
+\pagestyle{fancy}
+\ocompact
+
+{\footnotesize\sffamily\color{ocGray}\bfseries SPRINT 5 \textbullet{} CONSTRUCTION \textbullet{} WEEK 1 OF 2 (PA5
+TESTING)}\par\vspace{4pt}
+
+\noindent\hspace*{\tabcolsep}\begin{tabularx}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}XXXX@{}}
+  \kpi{92}{tasks worked on} & \kpi{90}{tasks finished} & \kpi{243}{unit/browser spec files} & \kpi{94.18\%}{backend unit statements}
+\end{tabularx}
+\par\vspace{0.45cm}
+
+\section{Team}
+The five members of the group, as registered in PA0. Week 9 closed the B2 defects, merged the F8 advisor harness and
+built the PA5 test evidence: Playwright system tests, unit-test coverage per component group and the manual test run.
+
+\par\vspace{5pt}
+{\color{ocRule}\rule{\textwidth}{0.4pt}}\par\vspace{4pt}
+\OmniCourseTeamShort
+
+\section{Achievements since last week}
+Work from the Week 8 cutoff (29 November 09:30 UTC) to 5 December 16:15 UTC. Finished tasks are the 67 merged pull
+requests (8 are bot release PRs) plus 23 closed issues; worked on adds 2 open pull requests (\#382, \#390).
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.5cm}p{2.0cm}p{1.3cm}@{}}
+\hcell{No.} & \hcell{Task} & \hcell{Due date} & \hcell{Responsibility} & \hcell{Complete}\\\hdrline
+\endhead
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Phan Bình Nguyên Lâm}\\
+1 & Decided and merged \#290--\#293 and \#295 (field and rule of each validation error); rule engine leaves exempt courses out of the term load and counts passed credits through the curriculum (\#311--\#313, closes \#308--\#310); repo and admin tests (\#317--\#319, \#323) & 30/11/2026 & Lâm & 100\%\\
+2 & Merged the F8 advisor harness: topic gate and answer guard around the model (\#77); prepared the PA4 submission package (\#307) & 30/11/2026 & Lâm & 100\%\\
+3 & Playwright system tests with coverage of the running app and \texttt{npm run test:all} (\#362, closes \#356); fixes to transcript, settings, admin, account and auth (\#363--\#371); fixed the flaky GPA chip browser test (\#354, closes \#338) & 04/12/2026 & Lâm & 100\%\\
+4 & Released v0.9.0 to v0.11.1 (8 release PRs); Version Packages \#382 waits for approval & 04/12/2026 & Lâm & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\
+5 & No commit, pull request or issue in the window. TODO (Project Lead): status of the Week 8 carried-over validation contract & 06/12/2026 & Triết & TODO\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\
+6 & Advisor plan issues numbered and worded in Vietnamese (\#335, \#339, closes \#320); admin calendar checked on real data (\#337, closes \#326); deploy probes the previous release after a rollback (\#340, closes \#267); curriculum-admin grant and rollback tests (\#342, \#343, closes \#144, \#134) & 03/12/2026 & Thắng & 100\%\\
+7 & PA5 unit-test agents for four component groups (\#384--\#387, closes \#358): backend unit statements 82.16\% $\to$ 94.18\% & 04/12/2026 & Thắng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\
+8 & B2 retests on \texttt{6b1f11a}, B2 report closed: 117 passed, 2 failed (PERF-01d, e), 1 blocked, 2 not applicable (\#321, \#322, \#327, \#333, \#334); planner taken strip, save and check in one round trip, B1 accessibility fixes (\#329--\#331, closes \#101, \#119) & 30/11/2026 & Dũng & 100\%\\
+9 & Ran the 99 PA5 manual test cases on staging v0.11.1: \textbf{94 passed, 1 failed (\#375), 4 blocked} (no AI key on staging, \#68); wrote the test report (\#377, \#379, \#381, closes \#359) & 04/12/2026 & Dũng & 100\%\\
+10 & Advisor consent reply no longer points to missing settings (\#380, closes \#376); \texttt{db:up} hint for system tests (\#383, closes \#369); session refresh races a sign-out, item 4 of \#28 (\#388, \#389) & 05/12/2026 & Dũng & 100\%\\
+11 & AI gateway talks to Anthropic through its official SDK (\#390, CI green, awaiting review) & 06/12/2026 & Dũng & TODO\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\
+12 & Phone layout and admin fixes: calendar chip, focus behind the tab bar, select menu, Passed hint, footer, tab labels, CSV sample rows, section links (\#344, \#345, \#347--\#352, closes \#150, \#270, \#272, \#273, \#316) & 03/12/2026 & Hoà & 100\%\\
+13 & Playwright system tests for all 15 built PA5 use cases: 105 passing scenarios (\#374, refs \#357) & 04/12/2026 & Hoà & 100\%\\
+\end{xltabular}}
+
+\section{Issues and impacts}
+\begin{ocnote}{Issues of the week}
+\begin{itemize}
+    \item \textbf{Open items.} \#248 was reopened after the retest on \texttt{6b1f11a} (PERF-01d, e at 401.6 and 361.5 ms; medians fell to 204--237 ms); \#375 (explorer course order, UC-04) and \#373 (adding a course to a plan throws) are open; UC-08 cases 5--8 stay blocked until staging has an AI key (\#68).
+    \item \textbf{Release.} On 4 December three commits (\#385--\#387) failed the browser tests in CI and still deployed, since Deploy follows Release, not CI; \#354 fixed the flaky test the same day.
+    \item TODO (Project Lead): other issues and impacts not visible in GitHub data.
+\end{itemize}
+\end{ocnote}
+
+\section{Next week's goals}
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
+\hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
+\endhead
+1 & TODO (Project Lead): goals, due dates and owners for Week 10 & TODO & TODO\\
+\end{xltabular}}
+
+\end{document}
