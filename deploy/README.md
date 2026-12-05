@@ -50,6 +50,27 @@ First-time steps after `setup.sh`:
 1. `deploy/server/add-deploy-key.sh <prod|stag> '<public key>'` for each environment's key.
 2. With both DNS names proxied to the host: `certbot certonly --nginx -d <host>` for each, then re-run `setup.sh` to turn on HTTPS.
 
+## AI key
+
+The advisor (F8) and the goal box (F6) need a model provider key ([ADR 0003](../docs/analysis-and-design/adr/0003-language-model-scope.md)). Without one, those two routes answer `503 ai_unavailable` and everything else works. The key lives only in the environment's file on the host. It never goes into the repository, a GitHub secret or Discord.
+
+As root, add four lines to `/etc/omnicourse/<env>.env` (`stag.env` first, then `prod.env` once staging passes). For Anthropic:
+
+```bash
+AI_BASE_URL=https://api.anthropic.com/v1/
+AI_API_KEY=<the key>
+AI_MODEL_STRUCTURED=claude-haiku-5-5
+AI_MODEL_CHAT=claude-sonnet-5-5
+```
+
+For OpenRouter, leave `AI_BASE_URL` out and use OpenRouter's model ids. Any other `AI_BASE_URL` stops the backend from booting. Then run `omnicourse-root restart <env>`.
+
+- The file stays `root:omnicourse`, mode `640`. Edit it in place so the owner and mode stay as they are.
+- Deploys, the staging reset and re-running `setup.sh` all keep the file as it is. `setup.sh` writes an env file only when it is missing.
+- Before the first live call, the Project Lead sets a monthly spend limit on the key and confirms that the provider does not train on prompts (Anthropic: in the Console; OpenRouter: Settings → Privacy). For Anthropic, use a workspace-scoped key.
+- To check it: ask the advisor one question on the site. That counts as one of the student's daily calls. If it answers `ai_unavailable`, `journalctl -u omnicourse@<env>` shows `Model provider error:` with the HTTP status, `timeout` or `connection`, and never the prompt or the provider's message.
+- To take the key away: empty `AI_API_KEY` and restart.
+
 ## Backups and restore rehearsal
 
 OmniCourse maintains two separate local backup pools per environment (`chmod 640`, owned by `root:omnicourse` inside `root:omnicourse 750` directories so `omnicourse` can read dumps without planting symlinks), plus an optional off-host replication hook:
