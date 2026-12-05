@@ -116,7 +116,9 @@ export class AuthService {
     const token = newToken();
     const presentedPrevious = session.previousTokenHash === hashToken(bearerToken(authorization) ?? '');
     const rotation = presentedPrevious ? {} : { previousTokenHash: session.tokenHash, rotatedAt: now };
-    await this.sessions.update(session.id, { tokenHash: hashToken(token), expiresAt, ...rotation });
+    const unchangedSinceRead = { id: session.id, tokenHash: session.tokenHash, revokedAt: IsNull() };
+    const result = await this.sessions.update(unchangedSinceRead, { tokenHash: hashToken(token), expiresAt, ...rotation });
+    if (!result.affected) throw signInRequired();
     return { token, expiresAt, user: UserDto.from(session.user), accountRestored: false };
   }
 
