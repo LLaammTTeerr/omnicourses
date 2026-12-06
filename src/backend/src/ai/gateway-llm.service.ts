@@ -123,7 +123,7 @@ async function* converse(conversation: Conversation, meter: Meter): AsyncGenerat
     }
     conversation.toolCalls += end.toolCalls.length;
     if (conversation.toolCalls > conversation.maxToolCalls) throw new AiUnavailableError(AI_REASONS.toolLimit);
-    conversation.messages.push({ role: 'assistant', content: end.content, toolCalls: end.toolCalls });
+    conversation.messages.push({ role: 'assistant', content: end.content, toolCalls: end.toolCalls, providerTurn: end.providerTurn });
     yield* runToolCalls(conversation, end.toolCalls);
   }
 }

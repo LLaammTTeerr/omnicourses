@@ -11,7 +11,7 @@ export interface ModelToolCall {
 
 export type ModelMessage =
   | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string; toolCalls?: ModelToolCall[] }
+  | { role: 'assistant'; content: string; toolCalls?: ModelToolCall[]; providerTurn?: unknown }
   | { role: 'tool'; toolCallId: string; content: string };
 
 export interface ModelTool {
@@ -22,7 +22,7 @@ export interface ModelTool {
 
 export type ModelStreamEvent =
   | { type: 'text'; delta: string }
-  | { type: 'end'; content: string; toolCalls: ModelToolCall[]; usage: ModelUsage };
+  | { type: 'end'; content: string; toolCalls: ModelToolCall[]; usage: ModelUsage; providerTurn?: unknown };
 
 export interface CompleteRequest {
   model: string;
