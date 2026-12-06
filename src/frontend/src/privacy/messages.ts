@@ -62,9 +62,9 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     aiTitle: 'AI',
     ai: [
       'Trợ lý học vụ xin bạn đồng ý trước khi dùng hồ sơ của bạn. Trợ lý gửi câu bạn hỏi, và từ hồ sơ của bạn chỉ gửi chương trình, khóa, mã môn, điểm và học kỳ. Không bao giờ gửi tên, email hay mã số sinh viên. Khi bạn chưa đồng ý, trợ lý chỉ trả lời về quy chế. Bạn ngừng chia sẻ ngay trên trang trợ lý bất cứ lúc nào.',
-      'Cuộc trò chuyện với trợ lý chỉ nằm trong trang đang mở: máy chủ không lưu, và rời hay tải lại trang sẽ bắt đầu cuộc trò chuyện mới. Máy chủ chỉ lưu thời điểm bạn đồng ý, cho tới khi bạn ngừng chia sẻ.',
+      'Cuộc trò chuyện với trợ lý chỉ nằm trong trang đang mở: máy chủ không lưu. Chuyển sang trang khác của OmniCourse rồi quay lại vẫn giữ cuộc trò chuyện; tải lại trang, đăng xuất hoặc bấm Cuộc trò chuyện mới sẽ xóa nó. Máy chủ chỉ lưu thời điểm bạn đồng ý, cho tới khi bạn ngừng chia sẻ.',
       'Khi bạn có thể tả mục tiêu lộ trình bằng lời của mình, chỉ câu bạn gõ và danh sách môn của chương trình học được gửi đi.',
-      'AI được gọi qua OpenRouter. Tài khoản OpenRouter của OmniCourse được cài để không dùng nhà cung cấp nào lấy câu hỏi để huấn luyện mô hình.',
+      'AI được gọi qua Anthropic. OmniCourse đã xác nhận với Anthropic rằng câu hỏi không được dùng để huấn luyện mô hình.',
     ],
   },
   en: {
@@ -97,9 +97,9 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     aiTitle: 'AI',
     ai: [
       'The advisor chat asks for your consent before it uses your record. It sends your questions and, from your record, only your program, cohort, course codes, grades and terms. Never your name, email or student ID. Without your consent it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
-      'An advisor chat conversation lives only in the open page: the server does not store it, and leaving or reloading the page starts a new one. The server keeps only when you consented, until you stop sharing.',
+      'An advisor chat conversation lives only in the open page: the server does not store it. Moving to another page of OmniCourse and back keeps the conversation; reloading the page, signing out or New conversation clears it. The server keeps only when you consented, until you stop sharing.',
       'When you can describe a planning goal in your own words, only that sentence and your curriculum’s course list will be sent.',
-      'AI is reached through OpenRouter. OmniCourse’s OpenRouter account is set not to use any provider that trains its models on prompts.',
+      'AI is reached through Anthropic. OmniCourse has confirmed with Anthropic that prompts are not used to train its models.',
     ],
   },
 };
