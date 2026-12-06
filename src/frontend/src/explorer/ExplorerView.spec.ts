@@ -330,14 +330,17 @@ describe('ExplorerView (F4)', () => {
     expect(w.find('dialog[open]').exists()).toBe(false);
   });
 
-  it('gives focus back to the course tile when the drawer closes, even where a click does not focus the tile (#401)', async () => {
+  it.each([
+    ['the Close button', (drawer: ReturnType<VueWrapper['get']>) => drawer.get('button[aria-label="Đóng"]').trigger('click')],
+    ['Esc', (drawer: ReturnType<VueWrapper['get']>) => drawer.element.dispatchEvent(new Event('cancel', { cancelable: true }))],
+  ])('gives focus back to the course tile when the drawer closes with %s, even where a click does not focus the tile (#401)', async (_, close) => {
     const { w } = await render();
     const tile = w.get('[data-test="course-ZZ414"]');
     (document.activeElement as HTMLElement | null)?.blur();
     await tile.trigger('click');
     await flushPromises();
 
-    await w.get('dialog[open] button[aria-label="Đóng"]').trigger('click');
+    await close(w.get('dialog[open]'));
     await flushPromises();
 
     expect(document.activeElement).toBe(tile.element);
