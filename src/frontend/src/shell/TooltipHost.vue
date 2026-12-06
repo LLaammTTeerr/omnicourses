@@ -32,9 +32,11 @@ async function reveal(): Promise<void> {
     return;
   }
   shown.value = true;
-  if (!owner.hasAttribute('aria-describedby')) owner.setAttribute('aria-describedby', ID);
+  const shownFor = owner;
+  if (!shownFor.hasAttribute('aria-describedby')) shownFor.setAttribute('aria-describedby', ID);
   await nextTick();
-  const r = owner.getBoundingClientRect();
+  if (owner !== shownFor) return;
+  const r = shownFor.getBoundingClientRect();
   const tip = el.value?.getBoundingClientRect();
   const w = tip?.width ?? 0;
   const h = tip?.height ?? 0;

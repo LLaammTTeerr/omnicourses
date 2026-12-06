@@ -16,12 +16,15 @@ test('a student gets one default plan on their first visit', async ({ page }) =>
 });
 
 test('a student adds two courses and sees both after reopening the plan', async ({ page }) => {
+  const pageErrors: Error[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error));
   await addCourse(page, 'CS251');
   await addCourse(page, 'CS252');
   await expect(page.getByTestId('save-error')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('tile-CS251')).toBeVisible();
   await expect(page.getByTestId('tile-CS252')).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test('a student moves a course into a later term', async ({ page }) => {
