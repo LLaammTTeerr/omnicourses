@@ -27,7 +27,7 @@ const m = useMessages(ADVISOR_MESSAGES);
     </div>
     <p class="t2">{{ m.consentTerms }}</p>
     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-    <div class="head-actions">
+    <div class="head-actions choices">
       <button class="btn primary" type="button" :disabled="busy" data-test="agree" @click="$emit('agree')">{{ m.agree }}</button>
       <button class="btn" type="button" :disabled="busy" data-test="not-now" @click="$emit('later')">{{ m.notNow }}</button>
     </div>
@@ -40,5 +40,9 @@ h2 { font-size: 22px; }
 .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .never h3 { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
+@media (max-width: 620px) {
+  .choices { display: grid; }
+  .choices .btn { min-height: 48px; white-space: normal; }
+}
 ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
 </style>

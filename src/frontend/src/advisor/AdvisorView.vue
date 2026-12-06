@@ -151,16 +151,24 @@ const failureText = computed(() => {
     </p>
     <ConsentCard v-else-if="choosing" :busy="choice.busy.value" :error="choice.error.value" @agree="save(grantConsent)" @later="declined = true" />
     <template v-else-if="consent.status.value === 'loaded'">
-      <div class="mode" data-test="mode">
-        <span :class="['chip', consented ? 'ok' : 'warn']"><Icon :name="consented ? 'shield' : 'info'" size="sm" />{{ consented ? m.usingRecord : m.generalMode }}</span>
-        <button class="link" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">
-          {{ consented ? m.stopSharing : m.shareRecord }}
-        </button>
-        <span v-if="choice.error.value" class="field-error" role="alert">{{ choice.error.value }}</span>
+      <section v-if="!consented" class="callout warn" aria-labelledby="advisor-general-title" data-test="general-mode">
+        <Icon name="info" />
+        <div>
+          <h2 id="advisor-general-title" class="callout-title">{{ m.generalMode }}</h2>
+          <p>{{ m.generalModeText }}</p>
+          <button class="btn sm" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
+        </div>
+      </section>
+      <div v-if="consented || turns.length" class="mode" data-test="mode">
+        <template v-if="consented">
+          <span class="chip ok"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
+          <button class="link" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
+        </template>
         <button v-if="turns.length" class="btn sm new" type="button" data-test="new-conversation" @click="newConversation">
           <Icon name="plus" size="sm" />{{ m.newConversation }}
         </button>
       </div>
+      <p v-if="choice.error.value" class="field-error" role="alert">{{ choice.error.value }}</p>
 
       <section v-if="!turns.length" class="empty" aria-labelledby="advisor-empty-title">
         <h2 id="advisor-empty-title">{{ m.emptyTitle }}</h2>
@@ -235,6 +243,8 @@ const failureText = computed(() => {
 .advisor { max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
 .mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mode .new { margin-left: auto; }
+.callout-title { font-size: 15px; }
+.callout .btn { margin-top: 10px; }
 
 .empty { display: grid; gap: 10px; padding: 8px 0 4px; }
 .empty h2 { font-size: 22px; }
@@ -267,9 +277,13 @@ const failureText = computed(() => {
 }
 .composer .callout p { margin-top: 2px; }
 .manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
-.entry { display: flex; gap: 10px; align-items: flex-end; }
-textarea { field-sizing: content; min-height: 48px; max-height: 40vh; resize: none; line-height: 1.5; }
+.entry { --entry-height: 48px; display: flex; gap: 10px; align-items: flex-end; }
+.entry .btn { min-height: var(--entry-height); }
+textarea { display: block; field-sizing: content; min-height: var(--entry-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
+@media (max-width: 620px) {
+  .callout .btn { width: 100%; min-height: 48px; white-space: normal; }
+}
 @media (pointer: coarse) {
   .hint .keys { display: none; }
 }

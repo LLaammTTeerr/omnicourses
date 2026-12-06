@@ -63,13 +63,14 @@ describe('AdvisorView (UC-08)', () => {
       expect(calls(fetch, 'PUT /advisor/consent')).toHaveLength(1);
       expect(w.find('[data-test="consent"]').exists()).toBe(false);
       expect(w.get('[data-test="mode"]').text()).toContain(vi_.usingRecord);
+      expect(w.find('[data-test="general-mode"]').exists()).toBe(false);
       expect(w.find('[data-test="question"]').exists()).toBe(true);
     });
 
     it('opens general mode on Not now without recording anything, and offers to share later', async () => {
       const { w, fetch } = await render({}, NOT_CONSENTED);
       await w.get('[data-test="not-now"]').trigger('click');
-      expect(w.get('[data-test="mode"]').text()).toContain(vi_.generalMode);
+      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalModeText);
       expect(w.get('[data-test="toggle-sharing"]').text()).toBe(vi_.shareRecord);
       expect(fetch.mock.calls).toHaveLength(1);
     });
@@ -86,7 +87,7 @@ describe('AdvisorView (UC-08)', () => {
       await w.get('[data-test="toggle-sharing"]').trigger('click');
       await flushPromises();
       expect(calls(fetch, 'DELETE /advisor/consent')).toHaveLength(1);
-      expect(w.get('[data-test="mode"]').text()).toContain(vi_.generalMode);
+      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalModeText);
       expect(w.find('[data-test="consent"]').exists()).toBe(false);
     });
 

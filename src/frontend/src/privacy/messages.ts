@@ -1,7 +1,7 @@
 import { DELETION_GRACE_DAYS } from '../account/api.js';
 import type { Lang } from '../locale.js';
 
-export const PRIVACY_UPDATED_ON = '2026-11-26';
+export const PRIVACY_UPDATED_ON = '2026-12-07';
 
 const DEPLOY_COPIES_KEPT = 14;
 
@@ -61,8 +61,8 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     ],
     aiTitle: 'AI',
     ai: [
-      'Hiện chưa có tính năng AI nào được bật. Không dữ liệu nào của bạn được gửi cho mô hình AI.',
-      'Khi có trợ lý AI hỏi đáp, trợ lý sẽ xin bạn đồng ý trước lần dùng đầu tiên. Trợ lý gửi câu bạn hỏi, và từ hồ sơ của bạn chỉ gửi chương trình, khóa, mã môn, điểm và học kỳ. Không bao giờ gửi tên, email hay mã số sinh viên.',
+      'Trợ lý học vụ xin bạn đồng ý trước khi dùng hồ sơ của bạn. Trợ lý gửi câu bạn hỏi, và từ hồ sơ của bạn chỉ gửi chương trình, khóa, mã môn, điểm và học kỳ. Không bao giờ gửi tên, email hay mã số sinh viên. Khi bạn chưa đồng ý, trợ lý chỉ trả lời về quy chế. Bạn ngừng chia sẻ ngay trên trang trợ lý bất cứ lúc nào.',
+      'Cuộc trò chuyện với trợ lý chỉ nằm trong trang đang mở: máy chủ không lưu, và rời hay tải lại trang sẽ bắt đầu cuộc trò chuyện mới. Máy chủ chỉ lưu thời điểm bạn đồng ý, cho tới khi bạn ngừng chia sẻ.',
       'Khi bạn có thể tả mục tiêu lộ trình bằng lời của mình, chỉ câu bạn gõ và danh sách môn của chương trình học được gửi đi.',
       'AI được gọi qua OpenRouter. Tài khoản OpenRouter của OmniCourse được cài để không dùng nhà cung cấp nào lấy câu hỏi để huấn luyện mô hình.',
     ],
@@ -96,8 +96,8 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     ],
     aiTitle: 'AI',
     ai: [
-      'No AI feature is switched on yet. None of your data is sent to an AI model.',
-      'When the AI advisor chat arrives, it will ask for your consent before its first use. It will send your questions and, from your record, only your program, cohort, course codes, grades and terms. Never your name, email or student ID.',
+      'The advisor chat asks for your consent before it uses your record. It sends your questions and, from your record, only your program, cohort, course codes, grades and terms. Never your name, email or student ID. Without your consent it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
+      'An advisor chat conversation lives only in the open page: the server does not store it, and leaving or reloading the page starts a new one. The server keeps only when you consented, until you stop sharing.',
       'When you can describe a planning goal in your own words, only that sentence and your curriculum’s course list will be sent.',
       'AI is reached through OpenRouter. OmniCourse’s OpenRouter account is set not to use any provider that trains its models on prompts.',
     ],

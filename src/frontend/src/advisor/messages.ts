@@ -18,6 +18,7 @@ interface AdvisorMessages {
   usingRecord: string;
   stopSharing: string;
   generalMode: string;
+  generalModeText: string;
   shareRecord: string;
   newConversation: string;
   emptyTitle: string;
@@ -72,6 +73,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     usingRecord: 'Đang dùng hồ sơ ẩn danh của bạn',
     stopSharing: 'Ngừng chia sẻ hồ sơ',
     generalMode: 'Chế độ chung: chỉ trả lời về quy chế',
+    generalModeText: 'Trợ lý không xem hồ sơ của bạn, nên không kiểm tra được điểm, tín chỉ hay lộ trình của riêng bạn. Đồng ý chia sẻ hồ sơ để hỏi về những việc đó.',
     shareRecord: 'Đồng ý chia sẻ hồ sơ',
     newConversation: 'Cuộc trò chuyện mới',
     emptyTitle: 'Hỏi về việc học của bạn',
@@ -122,6 +124,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     usingRecord: 'Answers use your pseudonymous record',
     stopSharing: 'Stop sharing my record',
     generalMode: 'General mode: answers about the regulations only',
+    generalModeText: 'Advisor chat does not see your record, so it cannot check anything about your own grades, credits or plan. Share your record to ask about them.',
     shareRecord: 'Share my record',
     newConversation: 'New conversation',
     emptyTitle: 'Ask about your studies',
