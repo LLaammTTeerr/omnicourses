@@ -43,7 +43,7 @@ requests (8 are bot release PRs) plus 23 closed issues; worked on adds 2 open pu
 3 & Playwright system tests with coverage of the running app and \texttt{npm run test:all} (\#362, closes \#356); fixes to transcript, settings, admin, account and auth (\#363--\#371); fixed the flaky GPA chip browser test (\#354, closes \#338) & 04/12/2026 & Lâm & 100\%\\
 4 & Released v0.9.0 to v0.11.1 (8 release PRs); Version Packages \#382 waits for approval & 04/12/2026 & Lâm & 100\%\\
 \multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\
-5 & No commit, pull request or issue in the window. TODO (Project Lead): status of the Week 8 carried-over validation contract & 06/12/2026 & Triết & TODO\\
+5 & Curriculum group credit-total and \texttt{trainingType} write validation contract (carried from Week 8): no commit, pull request or issue in the window, and no status reported & 06/12/2026 & Triết & 30\%\\
 \multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\
 6 & Advisor plan issues numbered and worded in Vietnamese (\#335, \#339, closes \#320); admin calendar checked on real data (\#337, closes \#326); deploy probes the previous release after a rollback (\#340, closes \#267); curriculum-admin grant and rollback tests (\#342, \#343, closes \#144, \#134) & 03/12/2026 & Thắng & 100\%\\
 7 & PA5 unit-test agents for four component groups (\#384--\#387, closes \#358): backend unit statements 82.16\% $\to$ 94.18\% & 04/12/2026 & Thắng & 100\%\\
@@ -51,7 +51,7 @@ requests (8 are bot release PRs) plus 23 closed issues; worked on adds 2 open pu
 8 & B2 retests on \texttt{6b1f11a}, B2 report closed: 117 passed, 2 failed (PERF-01d, e), 1 blocked, 2 not applicable (\#321, \#322, \#327, \#333, \#334); planner taken strip, save and check in one round trip, B1 accessibility fixes (\#329--\#331, closes \#101, \#119) & 30/11/2026 & Dũng & 100\%\\
 9 & Ran the 99 PA5 manual test cases on staging v0.11.1: \textbf{94 passed, 1 failed (\#375), 4 blocked} (no AI key on staging, \#68); wrote the test report (\#377, \#379, \#381, closes \#359) & 04/12/2026 & Dũng & 100\%\\
 10 & Advisor consent reply no longer points to missing settings (\#380, closes \#376); \texttt{db:up} hint for system tests (\#383, closes \#369); session refresh races a sign-out, item 4 of \#28 (\#388, \#389) & 05/12/2026 & Dũng & 100\%\\
-11 & AI gateway talks to Anthropic through its official SDK (\#390, CI green, awaiting review) & 06/12/2026 & Dũng & TODO\\
+11 & AI gateway talks to Anthropic through its official SDK (\#390, CI green; the Project Lead's review and live test remain) & 06/12/2026 & Dũng & 90\%\\
 \multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\
 12 & Phone layout and admin fixes: calendar chip, focus behind the tab bar, select menu, Passed hint, footer, tab labels, CSV sample rows, section links (\#344, \#345, \#347--\#352, closes \#150, \#270, \#272, \#273, \#316) & 03/12/2026 & Hoà & 100\%\\
 13 & Playwright system tests for all 15 built PA5 use cases: 105 passing scenarios (\#374, refs \#357) & 04/12/2026 & Hoà & 100\%\\
@@ -62,7 +62,9 @@ requests (8 are bot release PRs) plus 23 closed issues; worked on adds 2 open pu
 \begin{itemize}
     \item \textbf{Open items.} \#248 was reopened after the retest on \texttt{6b1f11a} (PERF-01d, e at 401.6 and 361.5 ms; medians fell to 204--237 ms); \#375 (explorer course order, UC-04) and \#373 (adding a course to a plan throws) are open; UC-08 cases 5--8 stay blocked until staging has an AI key (\#68).
     \item \textbf{Release.} On 4 December three commits (\#385--\#387) failed the browser tests in CI and still deployed, since Deploy follows Release, not CI; \#354 fixed the flaky test the same day.
-    \item TODO (Project Lead): other issues and impacts not visible in GitHub data.
+    \item \textbf{Blocked work.} \#390 waits for the Project Lead's review and live test; pinning GitHub Actions by commit SHA (item 15 of \#28) waits for a push token with \texttt{workflow} scope. Guides G02 and G06 were not portal-checked (Week 8 goal 3): G02 needs the registration window in late December and G06 an account that owes tuition, so both move to B3 (\#114).
+    \item \textbf{PA5 figures.} The manual test report and \texttt{feature-map.md} count built use cases differently (\#378), which holds the figures of the testing report (\#361).
+    \item \textbf{Team.} Triết recorded no activity in the window; the validation contract carried from Week 8 stays at 30\%.
 \end{itemize}
 \end{ocnote}
 
@@ -72,7 +74,11 @@ requests (8 are bot release PRs) plus 23 closed issues; worked on adds 2 open pu
 \begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
 \hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
 \endhead
-1 & TODO (Project Lead): goals, due dates and owners for Week 10 & TODO & TODO\\
+1 & Security fixes from \#28: per-account sign-in lock, 10 failed attempts in 15 minutes lock the account for 15 minutes (item 2); one owner column per user table (item 7); Actions pinned by SHA (item 15) & 13/12/2026 & Dũng, Lâm\\
+2 & Merge \#390 after the live test; set up the staging AI key (\#68) and rerun UC-08 cases 5--8 & 13/12/2026 & Lâm, Dũng\\
+3 & One use-case numbering in the PA5 documents (\#378); fix the explorer course order (\#375) and the plan add error (\#373) & 13/12/2026 & Dũng, Hoà\\
+4 & PA5 automated testing report and presentation slides (\#361); Week 10 report (\#360) & 13/12/2026 & Lâm, Dũng\\
+5 & Close the validation contract carried from Week 8 & 13/12/2026 & Triết\\
 \end{xltabular}}
 
 \end{document}
