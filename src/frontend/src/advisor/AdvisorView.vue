@@ -95,7 +95,9 @@ async function send(): Promise<void> {
     turns.value = turns.value.filter((t) => t !== turn);
     draft.value = question;
     announcement.value = '';
-    if (reportFailure('Asking the advisor chat', e)) failure.value = askFailure(e);
+    if (!reportFailure('Asking the advisor chat', e)) return;
+    failure.value = askFailure(e);
+    void nextTick(() => document.getElementById('advisor-failure')?.scrollIntoView?.({ block: 'center' }));
   } finally {
     if (running === controller) running = null;
   }
@@ -197,21 +199,21 @@ const failureText = computed(() => {
       </ol>
       <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
 
-      <form class="composer" @submit.prevent="send">
-        <div v-if="failure" :class="['callout', failure === 'failed' ? 'bad' : 'warn']" role="alert" data-test="failure" :data-failure="failure">
-          <Icon :name="failure === 'daily_limit' ? 'clock' : 'alert'" />
-          <div>
-            <b>{{ failureText.title }}</b>
-            <p>{{ failureText.text }}</p>
-            <p class="manual">
-              <button v-if="failure === 'failed'" class="btn sm" type="submit" data-test="ask-again">{{ m.askAgain }}</button>
-              <template v-else>
-                <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
-                <RouterLink class="link" :to="{ name: 'explorer' }" data-test="manual-explorer">{{ m.openExplorer }}</RouterLink>
-              </template>
-            </p>
-          </div>
+      <div v-if="failure" id="advisor-failure" :class="['callout', failure === 'failed' ? 'bad' : 'warn']" role="alert" data-test="failure" :data-failure="failure">
+        <Icon :name="failure === 'daily_limit' ? 'clock' : 'alert'" />
+        <div>
+          <b>{{ failureText.title }}</b>
+          <p>{{ failureText.text }}</p>
+          <p class="manual">
+            <button v-if="failure === 'failed'" class="btn sm" type="button" data-test="ask-again" @click="send">{{ m.askAgain }}</button>
+            <template v-else>
+              <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
+              <RouterLink class="link" :to="{ name: 'explorer' }" data-test="manual-explorer">{{ m.openExplorer }}</RouterLink>
+            </template>
+          </p>
         </div>
+      </div>
+      <form class="composer" @submit.prevent="send">
         <div class="entry">
           <label class="sr-only" for="advisor-question">{{ m.questionLabel }}</label>
           <textarea
@@ -227,8 +229,8 @@ const failureText = computed(() => {
             data-test="question"
             @keydown.enter="onEnter"
           />
-          <button v-if="pending" class="btn" type="button" data-test="stop" @click="stop">{{ m.stop }}</button>
-          <button v-else class="btn primary" type="submit" :disabled="!draft.trim()" data-test="send">{{ m.send }}</button>
+          <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="stop"><Icon name="stop" /></button>
+          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="!draft.trim()" data-test="send"><Icon name="send" /></button>
         </div>
         <p id="advisor-caution" class="hint">
           {{ m.caution }} <span class="keys">{{ m.keys }}</span>
@@ -272,13 +274,13 @@ const failureText = computed(() => {
 .stopped { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .composer {
-  position: sticky; bottom: var(--tabbar-reserve, 0px); z-index: 2; display: grid; gap: 8px;
-  padding: 12px 0 14px; background: var(--bg); border-top: 1px solid var(--edge);
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;
+  padding: 12px 0 calc(14px + var(--tabbar-reserve, 0px)); background: var(--bg); border-top: 1px solid var(--edge);
 }
-.composer .callout p { margin-top: 2px; }
+.callout p { margin-top: 2px; }
 .manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
 .entry { --entry-height: 48px; display: flex; gap: 10px; align-items: flex-end; }
-.entry .btn { min-height: var(--entry-height); }
+.entry .btn { min-height: var(--entry-height); width: var(--entry-height); }
 textarea { display: block; field-sizing: content; min-height: var(--entry-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
 @media (max-width: 620px) {

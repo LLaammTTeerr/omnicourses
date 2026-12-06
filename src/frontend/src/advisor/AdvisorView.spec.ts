@@ -161,6 +161,7 @@ describe('AdvisorView (UC-08)', () => {
       await w.get('[data-test="example"]').trigger('click');
       expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe(vi_.examples[0]);
       expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(0);
+      expect(w.get('[data-test="send"]').attributes('aria-label')).toBe(vi_.send);
     });
 
     it('sends on Enter but not on Shift+Enter or while an input method is composing', async () => {
