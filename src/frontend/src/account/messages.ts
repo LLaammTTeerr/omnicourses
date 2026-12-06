@@ -146,7 +146,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     keep: 'Giữ lại',
     wrongPassword: 'Mật khẩu không đúng.',
     rateLimited: 'Quá nhiều lần thử. Đợi một phút rồi thử lại.',
-    accountLocked: `Nhập sai mật khẩu quá nhiều lần nên tài khoản tạm khóa ${ACCOUNT_LOCK_MINUTES} phút. Đợi rồi thử lại.`,
+    accountLocked: `Nhập sai mật khẩu quá nhiều lần nên tài khoản bị tạm khóa tối đa ${ACCOUNT_LOCK_MINUTES} phút. Đợi rồi thử lại.`,
     unreachable: 'Chưa kết nối được OmniCourse. Thử lại sau ít phút.',
     noAnswer:
       'OmniCourse chưa trả lời, có thể việc xóa đã xong. Nếu thử lại mà bị đăng xuất thì tài khoản đã được hẹn xóa, và đăng nhập lại sẽ hủy việc xóa.',
@@ -222,7 +222,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     keep: 'Keep my account',
     wrongPassword: 'Wrong password.',
     rateLimited: 'Too many attempts. Wait a minute, then try again.',
-    accountLocked: `Too many wrong passwords, so this account is locked for ${ACCOUNT_LOCK_MINUTES} minutes. Wait, then try again.`,
+    accountLocked: `Too many wrong passwords, so this account is locked for up to ${ACCOUNT_LOCK_MINUTES} minutes. Wait, then try again.`,
     unreachable: 'Could not reach OmniCourse. Try again in a moment.',
     noAnswer: 'OmniCourse did not answer, so the deletion may have gone through. If trying again signs you out, it did, and signing in again cancels it.',
     deleted: (date) => `Your account will be deleted for good after ${date}. Sign in before then to cancel.`,

@@ -73,11 +73,11 @@ export class AuthService {
     if (!user || !valid) {
       throw invalidCredentials();
     }
+    await this.accountLockout.clear(attemptKey);
     const accountRestored = isWaitingForDeletion(user);
     if (accountRestored && !(await this.users.cancelDeletion(user.id, now))) {
       throw invalidCredentials();
     }
-    await this.accountLockout.clear(attemptKey);
     return { ...(await this.issue(user, userAgent, now)), accountRestored };
   }
 
