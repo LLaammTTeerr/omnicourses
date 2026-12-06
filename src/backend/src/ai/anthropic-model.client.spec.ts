@@ -87,8 +87,8 @@ describe('AnthropicModelClient', () => {
       expect(modelClientFor({ ...anthropic, apiKey: null })).toBeNull();
     });
 
-    it('sends the key to Anthropic only, with the AI_TIMEOUT_MS timeout, whatever ANTHROPIC_BASE_URL or ANTHROPIC_AUTH_TOKEN say', () => {
-      expect(anthropicSdkOptions('key', 1234)).toEqual({ apiKey: 'key', authToken: null, baseURL: ANTHROPIC_API_ORIGIN, timeout: 1234, maxRetries: 1 });
+    it('sends the key to Anthropic only, with the AI_TIMEOUT_MS timeout, and lets the SDK log or trace nothing, whatever ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_LOG or ANTHROPIC_OPEN_TELEMETRY say', () => {
+      expect(anthropicSdkOptions('key', 1234)).toEqual({ apiKey: 'key', authToken: null, baseURL: ANTHROPIC_API_ORIGIN, timeout: 1234, maxRetries: 1, logLevel: 'off', openTelemetry: false });
     });
   });
 
@@ -143,11 +143,35 @@ describe('AnthropicModelClient', () => {
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const sdk = fakeSdk();
       sdk.messages.create.mockResolvedValue(reply([text('I cannot help with the prompt')], { stop_reason: 'refusal', stop_details: { type: 'refusal', category: 'cyber', explanation: 'the prompt' } }));
-      const { llm } = gatewayWith(clientWith(sdk));
-      await expect(llm.structured({ context, instructions: 'x', input: 'y', schema: z.object({}) })).rejects.toEqual(new AiUnavailableError(AI_REASONS.unusableReply));
+      const { llm, guard } = gatewayWith(clientWith(sdk));
+      const declined = await llm.structured({ context, instructions: 'x', input: 'y', schema: z.object({}) }).catch((caught: unknown) => caught);
+      expect((declined as AiUnavailableError).getResponse()).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.unusableReply });
       expect(sdk.messages.create).toHaveBeenCalledTimes(1);
+      expect(guard.release).not.toHaveBeenCalled();
+      expect(guard.finish).toHaveBeenCalledWith('usage-row', expect.objectContaining({ inputTokens: 15, outputTokens: 5, succeeded: false }));
       expect(warn).toHaveBeenCalledWith('Model declined: category=cyber');
       expect(JSON.stringify(warn.mock.calls)).not.toContain('prompt');
+    });
+  });
+
+  describe('schemas Anthropic cannot keep', () => {
+    it('refuses a free-form record field before sending it, since Anthropic would allow only {} there, and gives the call back', async () => {
+      const sdk = fakeSdk();
+      const { llm, guard } = gatewayWith(clientWith(sdk));
+      const schema = z.object({ creditsByTerm: z.record(z.string(), z.number()) });
+
+      await expect(llm.structured({ context, instructions: 'x', input: 'y', schema })).rejects.toBeInstanceOf(AiUnavailableError);
+
+      expect(sdk.messages.create).not.toHaveBeenCalled();
+      expect(guard.release).toHaveBeenCalledWith('usage-row');
+    });
+
+    it('still sends a field whose name is additionalProperties', async () => {
+      const sdk = fakeSdk();
+      sdk.messages.create.mockResolvedValueOnce(reply([text('{"additionalProperties":"none"}')]));
+      const { llm } = gatewayWith(clientWith(sdk));
+
+      await expect(llm.structured({ context, instructions: 'x', input: 'y', schema: z.object({ additionalProperties: z.string() }) })).resolves.toEqual({ additionalProperties: 'none' });
     });
   });
 

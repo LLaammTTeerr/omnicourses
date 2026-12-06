@@ -1,5 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
+import type { ModelUsage } from './model-client.js';
 
 export const AI_REASONS = {
   unavailable: 'AI is unavailable',
@@ -16,13 +17,15 @@ export const AI_REASONS = {
 
 export class AiUnavailableError extends ServiceUnavailableException {
   readonly billed: boolean;
+  readonly usage?: ModelUsage;
 
   constructor(
     readonly reason: string = AI_REASONS.unavailable,
-    options: { billed?: boolean } = {},
+    options: { billed?: boolean; usage?: ModelUsage } = {},
   ) {
     super({ statusCode: 503, code: 'ai_unavailable', message: reason });
     this.billed = options.billed ?? true;
+    this.usage = options.usage;
   }
 }
 

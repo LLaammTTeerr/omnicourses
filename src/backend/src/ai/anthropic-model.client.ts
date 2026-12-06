@@ -15,7 +15,7 @@ const logger = new Logger('AnthropicModelClient');
 type MessagesApi = Pick<Anthropic, 'messages'>;
 
 export function anthropicSdkOptions(apiKey: string, timeoutMs: number): ConstructorParameters<typeof Anthropic>[0] {
-  return { apiKey, authToken: null, baseURL: ANTHROPIC_API_ORIGIN, timeout: timeoutMs, maxRetries: SDK_RETRIES_PER_REQUEST };
+  return { apiKey, authToken: null, baseURL: ANTHROPIC_API_ORIGIN, timeout: timeoutMs, maxRetries: SDK_RETRIES_PER_REQUEST, logLevel: 'off', openTelemetry: false };
 }
 
 const isProviderTurn = (value: unknown): value is Anthropic.ContentBlockParam[] => Array.isArray(value);
@@ -73,7 +73,22 @@ export function toStreamParams(request: StreamRequest, maxOutputTokens: number):
   };
 }
 
+class OpenRecordSchemaError extends Error {}
+
+function allowsExtraKeys(node: Record<string, unknown>): boolean {
+  const extra = node.additionalProperties;
+  return node.type === 'object' && (extra === true || (typeof extra === 'object' && extra !== null));
+}
+
+function refuseOpenRecords(schema: unknown): void {
+  if (typeof schema !== 'object' || schema === null) return;
+  const node = schema as Record<string, unknown>;
+  if (allowsExtraKeys(node)) throw new OpenRecordSchemaError();
+  Object.values(node).forEach(refuseOpenRecords);
+}
+
 export function toCompleteParams(request: CompleteRequest, maxOutputTokens: number): Anthropic.MessageCreateParamsNonStreaming {
+  refuseOpenRecords(request.jsonSchema.schema);
   const { system, messages } = toSdkMessages(request.messages);
   return {
     model: request.model,
@@ -103,7 +118,7 @@ const toolCallsOf = (message: Anthropic.Message): ModelToolCall[] =>
 function refuseDeclined(message: Anthropic.Message): void {
   if (message.stop_reason !== 'refusal') return;
   logger.warn(`Model declined: category=${message.stop_details?.category ?? '-'}`);
-  throw new AiUnavailableError(AI_REASONS.unusableReply);
+  throw new AiUnavailableError(AI_REASONS.unusableReply, { usage: toUsage(message.usage) });
 }
 
 function logEmptyReply(message: Anthropic.Message): void {
