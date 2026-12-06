@@ -12,7 +12,7 @@ import {
 import { hasV8Dumps, recordSkip } from '../../../scripts/coverage-summary.mjs';
 
 const REPORTERS = ['text-summary', 'html', 'json-summary'];
-const BACKEND_EXCLUDES = ['src/**/*.spec.ts', 'src/**/testing/**', 'src/database/migrations/**', 'src/main.ts', 'src/**/*.live-spec.ts'];
+const BACKEND_EXCLUDES = ['src/**/*.spec.ts', 'src/**/testing/**', 'src/database/migrations/**', 'src/**/seed*.ts', 'src/**/seeds/**', 'src/guides/content/**', 'src/main.ts', 'src/**/*.live-spec.ts'];
 const NO_BACKEND_DUMPS = `no backend coverage dumps in ${BACKEND_RAW_COVERAGE_DIR}: the system tests did not reach the backend's coverage endpoint before the servers stopped (see report/assignments/PA5/README.md)`;
 const resolveBin = createRequire(import.meta.url).resolve;
 
