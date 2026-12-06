@@ -1,6 +1,6 @@
 import { GROUP_IDS } from '../groups.js';
 import type { Lang } from '../locale.js';
-import { DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './api.js';
+import { ACCOUNT_LOCK_MINUTES, DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './api.js';
 import type { Strength } from './password-strength.js';
 
 interface AuthMessages {
@@ -9,6 +9,7 @@ interface AuthMessages {
   noPortalPassword: string;
   emailInvalid: string;
   rateLimited: string;
+  accountLocked: string;
   unreachable: string;
   signInTitle: string;
   signInLead: string;
@@ -55,6 +56,7 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     noPortalPassword: 'OmniCourse không bao giờ hỏi mật khẩu cổng thông tin của trường.',
     emailInvalid: 'Email chưa đúng định dạng.',
     rateLimited: 'Quá nhiều lần thử từ mạng này. Đợi một phút rồi thử lại.',
+    accountLocked: `Nhập sai mật khẩu quá nhiều lần nên tài khoản tạm khóa ${ACCOUNT_LOCK_MINUTES} phút. Đợi rồi thử lại.`,
     unreachable: 'Chưa kết nối được OmniCourse. Kiểm tra mạng rồi thử lại sau ít phút.',
     signInTitle: 'Chào mừng trở lại.',
     signInLead: 'Đăng nhập để xem bảng điểm và cài đặt của bạn.',
@@ -99,6 +101,7 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     noPortalPassword: "OmniCourse never asks for your school portal password.",
     emailInvalid: 'Enter a valid email address.',
     rateLimited: 'Too many attempts from this network. Wait a minute, then try again.',
+    accountLocked: `Too many wrong passwords, so this account is locked for ${ACCOUNT_LOCK_MINUTES} minutes. Wait, then try again.`,
     unreachable: 'Could not reach OmniCourse. Check your connection and try again in a moment.',
     signInTitle: 'Welcome back.',
     signInLead: 'Sign in to see your transcript and settings.',

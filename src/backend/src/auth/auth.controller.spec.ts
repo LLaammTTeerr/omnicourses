@@ -39,18 +39,11 @@ describe('AuthController', () => {
     expect(auth.signUp).toHaveBeenCalledWith(dto, undefined);
   });
 
-  it('signs in with the body, the user agent and the client address', async () => {
+  it('signs in with the body and the user agent alone, since the account lock ignores the address', async () => {
     const { auth, controller } = setup();
     const dto = { email: 'a@example.com' } as SignInDto;
-    await expect(controller.signIn({ ip: '203.0.113.7' } as Request, dto, USER_AGENT)).resolves.toBe(result);
-    expect(auth.signIn).toHaveBeenCalledWith(dto, USER_AGENT, '203.0.113.7');
-  });
-
-  it('signs in when the request carries no address', async () => {
-    const { auth, controller } = setup();
-    const dto = {} as SignInDto;
-    await controller.signIn({} as Request, dto);
-    expect(auth.signIn).toHaveBeenCalledWith(dto, undefined, undefined);
+    await expect(controller.signIn(dto, USER_AGENT)).resolves.toBe(result);
+    expect(auth.signIn).toHaveBeenCalledWith(dto, USER_AGENT);
   });
 
   it('refreshes with the session and the bearer header it came with', async () => {

@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, Header, HttpCode } from '@nestjs/common';
 import { ApiAcceptedResponse, ApiForbiddenResponse, ApiOkResponse, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { PASSWORD_REFUSALS } from '../auth/auth-errors.js';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ApiErrorDto } from '../common/api-errors.js';
 import { PASSWORD_LIMIT } from '../auth/rate-limits.js';
+import { ApiErrorDto } from '../common/api-errors.js';
 import { User } from '../users/user.entity.js';
 import { AccountExportDto, DeleteAccountDto, DeletionScheduledDto } from './account.dto.js';
 import { AccountService } from './account.service.js';
@@ -26,7 +27,7 @@ export class AccountController {
   @Throttle(PASSWORD_LIMIT)
   @ApiAcceptedResponse({ type: DeletionScheduledDto, description: 'Signed out everywhere; purged after the grace period unless the user signs in again.' })
   @ApiForbiddenResponse({ type: ApiErrorDto, description: '`wrong_password`: wrong password' })
-  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: '`too_many_requests`: rate limit exceeded' })
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: PASSWORD_REFUSALS })
   delete(@CurrentUser() user: User, @Body() dto: DeleteAccountDto): Promise<DeletionScheduledDto> {
     return this.account.requestDeletion(user, dto.password);
   }

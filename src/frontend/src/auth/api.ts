@@ -1,4 +1,4 @@
-import { request } from '../api.js';
+import { HttpError, request } from '../api.js';
 
 export interface User {
   id: string;
@@ -40,6 +40,11 @@ export interface Session {
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 128;
 export const DISPLAY_NAME_MAX_LENGTH = 100;
+export const ACCOUNT_LOCK_MINUTES = 15;
+
+const ACCOUNT_LOCKED_CODE = 'too_many_sign_in_attempts';
+
+export const isAccountLocked = (error: unknown): boolean => error instanceof HttpError && error.code === ACCOUNT_LOCKED_CODE;
 
 export const signUp = (body: SignUpBody) => request<AuthResult>('POST', '/auth/sign-up', { body });
 export const signIn = (body: SignInBody) => request<AuthResult>('POST', '/auth/sign-in', { body });

@@ -14,7 +14,7 @@ import { UsersService } from '../users/users.service.js';
 import { emailTaken, invalidCredentials, sessionNotFound, signInRequired } from './auth-errors.js';
 import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
-import { SignInLimiter } from './sign-in-limiter.js';
+import { AccountLockout } from './account-lockout.js';
 
 const SESSION_TOKEN_BYTES = 32;
 export const MAX_SESSION_LIFETIME_DAYS = 30;
@@ -31,8 +31,7 @@ const hashPassword = (password: string): Promise<string> => hash(password, ARGON
 
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
-export const signInAttemptKey = (clientIp: string | undefined, email: string): string =>
-  hashToken(`${clientIp?.trim() || 'unknown'}\u0000${email.trim().toLowerCase()}`);
+export const accountAttemptKey = (email: string): string => hashToken(email.trim().toLowerCase());
 
 @Injectable()
 export class AuthService {
@@ -40,7 +39,7 @@ export class AuthService {
 
   constructor(
     @InjectRepository(Session) private readonly sessions: Repository<Session>,
-    private readonly signInLimiter: SignInLimiter,
+    private readonly accountLockout: AccountLockout,
     private readonly users: UsersService,
     private readonly clock: Clock,
   ) {}
@@ -62,10 +61,10 @@ export class AuthService {
     return { ...(await this.issue(user, userAgent, now)), accountRestored: false };
   }
 
-  async signIn(dto: SignInDto, userAgent?: string, clientIp?: string): Promise<AuthResultDto> {
+  async signIn(dto: SignInDto, userAgent?: string): Promise<AuthResultDto> {
     const now = this.clock.now();
-    const attemptKey = signInAttemptKey(clientIp, dto.email);
-    await this.signInLimiter.reserve(attemptKey, now);
+    const attemptKey = accountAttemptKey(dto.email);
+    await this.accountLockout.reserve(attemptKey, now);
 
     const user = await this.users.findByEmailForAuth(dto.email);
     const valid = user?.passwordHash
@@ -78,13 +77,17 @@ export class AuthService {
     if (accountRestored && !(await this.users.cancelDeletion(user.id, now))) {
       throw invalidCredentials();
     }
-    await this.signInLimiter.clear(attemptKey);
+    await this.accountLockout.clear(attemptKey);
     return { ...(await this.issue(user, userAgent, now)), accountRestored };
   }
 
   async verifyPassword(user: User, password: string): Promise<boolean> {
+    const attemptKey = accountAttemptKey(user.email);
+    await this.accountLockout.reserve(attemptKey, this.clock.now());
     const passwordHash = user.passwordHash ?? (await this.users.findPasswordHash(user.id));
-    return passwordHash ? verify(passwordHash, password) : false;
+    const valid = passwordHash ? await verify(passwordHash, password) : false;
+    if (valid) await this.accountLockout.clear(attemptKey);
+    return valid;
   }
 
   async revokeAllWithin(manager: EntityManager, userId: string): Promise<void> {

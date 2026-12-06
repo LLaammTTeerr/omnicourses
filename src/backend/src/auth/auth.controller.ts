@@ -15,6 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import { ApiErrorDto, validationFailed } from '../common/api-errors.js';
 import { SECOND_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
+import { PASSWORD_REFUSALS } from './auth-errors.js';
 import { AcceptsPreviousToken, Authenticated, CurrentSession, CurrentUser, Public } from './auth.decorators.js';
 import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { AuthService, REFRESH_GRACE_MS } from './auth.service.js';
@@ -42,9 +43,9 @@ export class AuthController {
   @HttpCode(200)
   @ApiOkResponse({ type: AuthResultDto, description: 'Signing in during the deletion grace period cancels the deletion (`accountRestored: true`).' })
   @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`invalid_credentials`: invalid email or password' })
-  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: '`too_many_requests`: rate limit exceeded. `too_many_sign_in_attempts`: too many wrong passwords for this email from this address' })
-  signIn(@Req() req: Request, @Body() dto: SignInDto, @Headers('user-agent') userAgent?: string): Promise<AuthResultDto> {
-    return this.auth.signIn(dto, userAgent, req.ip);
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: PASSWORD_REFUSALS })
+  signIn(@Body() dto: SignInDto, @Headers('user-agent') userAgent?: string): Promise<AuthResultDto> {
+    return this.auth.signIn(dto, userAgent);
   }
 
   @AcceptsPreviousToken()
