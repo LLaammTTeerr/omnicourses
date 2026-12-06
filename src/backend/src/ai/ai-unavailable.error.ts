@@ -1,5 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ModelUsage } from './model-client.js';
 
 export const AI_REASONS = {
@@ -16,15 +16,20 @@ export const AI_REASONS = {
   toolLimit: 'The model called too many tools',
 } as const;
 
+export const AI_REASON_CODES = {
+  dailyLimit: 'daily_limit',
+} as const;
+export type AiReasonCode = (typeof AI_REASON_CODES)[keyof typeof AI_REASON_CODES];
+
 export class AiUnavailableError extends ServiceUnavailableException {
   readonly billed: boolean;
   readonly usage?: ModelUsage;
 
   constructor(
     readonly reason: string = AI_REASONS.unavailable,
-    options: { billed?: boolean; usage?: ModelUsage } = {},
+    options: { billed?: boolean; usage?: ModelUsage; reasonCode?: AiReasonCode } = {},
   ) {
-    super({ statusCode: 503, code: 'ai_unavailable', message: reason });
+    super({ statusCode: 503, code: 'ai_unavailable', message: reason, ...(options.reasonCode && { reason: options.reasonCode }) });
     this.billed = options.billed ?? true;
     this.usage = options.usage;
   }
@@ -39,4 +44,10 @@ export class AiUnavailableDto {
 
   @ApiProperty({ example: AI_REASONS.unavailable })
   message!: string;
+
+  @ApiPropertyOptional({
+    enum: Object.values(AI_REASON_CODES),
+    description: 'A stable code for a failure the screen treats on its own, whatever the wording of `message`. `daily_limit`: the student used their daily AI calls.',
+  })
+  reason?: AiReasonCode;
 }

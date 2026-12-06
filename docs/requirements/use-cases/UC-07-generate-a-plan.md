@@ -44,7 +44,7 @@ A student states what they want from a plan, either in the planning-goal form or
 
 **A2. AI unavailable.** At step 4 the gateway answers that AI is unavailable: no provider configured, the provider unreachable or timed out, the reply still not matching the form after one retry (gateway, PR #12), or the monthly budget spent. The system says the goal box is unavailable right now, leaves the form as it was, and the flow continues at A1. Planning itself never depends on the model (Robustness NFR).
 
-**A3. Daily AI limit reached.** At step 4 the student has used their daily number of AI calls. The gateway gives the same "AI unavailable" answer with this reason, and the system says the goal box works again within 24 hours, as older calls leave the rolling window. The flow continues at A1.
+**A3. Daily AI limit reached.** At step 4 the student has used their daily number of AI calls. The gateway gives the same "AI unavailable" answer with `reason: "daily_limit"`, and the system says the goal box works again within 24 hours, as older calls leave the rolling window. The flow continues at A1.
 
 **A4. Field outside what the program allows.** At step 5 or 6 a field asks for something the rules forbid, such as credits per term above the program's credit cap. The form keeps the value the student asked for. At step 7 the planner keeps every term inside the credit cap, and at step 8 the system says which part of the planning goal it could not meet and why, citing the rule. The model never changes a value to fit a rule.
 

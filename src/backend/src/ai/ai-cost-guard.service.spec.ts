@@ -3,7 +3,7 @@ import { MoreThan } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
 import { AiCostGuard } from './ai-cost-guard.service.js';
-import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
+import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { AiUsage } from './ai-usage.entity.js';
 
 const context = { userId: 'u1', feature: 'advisor' };
@@ -44,8 +44,16 @@ describe('AiCostGuard', () => {
     it('refuses at the configured cap without inserting', async () => {
       guard = new AiCostGuard(usage as never, { dailyCallsPerUser: 3 }, clock);
       em.count.mockResolvedValue(3);
-      await expect(guard.reserve(context, 'chat-model')).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit));
+      await expect(guard.reserve(context, 'chat-model')).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
       expect(em.insert).not.toHaveBeenCalled();
+    });
+
+    it('marks the refusal with the stable code daily_limit, whatever its message says', async () => {
+      guard = new AiCostGuard(usage as never, { dailyCallsPerUser: 3 }, clock);
+      em.count.mockResolvedValue(3);
+      const refusal = (await guard.reserve(context, 'chat-model').catch((e: unknown) => e)) as AiUnavailableError;
+      expect(refusal.getResponse()).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.dailyLimit, reason: 'daily_limit' });
+      expect(new AiUnavailableError(AI_REASONS.busy).getResponse()).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.busy });
     });
   });
 
