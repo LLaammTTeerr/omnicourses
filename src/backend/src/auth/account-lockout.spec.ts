@@ -273,10 +273,13 @@ describe('AccountLockout', () => {
       ['no password', 'postgres://zz_role@127.0.0.1:5432/zz_db'],
       ['the password only in the query', 'postgres://zz_role@127.0.0.1:5432/zz_db?password=zz-database-password-a'],
       ['a socket address', 'socket://zz_role@/var/run/postgresql?db=zz_db'],
+      ['an empty password', 'postgres://zz_role:@127.0.0.1:5432/zz_db'],
+      ['an address that cannot be parsed', 'zz not an address'],
     ])('stops the boot in production when DATABASE_URL has %s, since the key would be public', (_, url) => {
       vi.stubEnv('NODE_ENV', 'production');
       vi.stubEnv('DATABASE_URL', url);
-      expect(() => newService()).toThrow(/DATABASE_URL must hold a password in production/);
+      expect(() => newService()).toThrow(/^DATABASE_URL must be a valid address with the password in it, in production/);
+      expect(() => newService()).not.toThrow(url);
     });
 
     it.each(['postgres://zz_role@127.0.0.1:5432/zz_db', 'socket://zz_role@/var/run/postgresql?db=zz_db'])(

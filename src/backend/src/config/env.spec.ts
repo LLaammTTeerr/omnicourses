@@ -85,6 +85,16 @@ describe('settings', () => {
     warn.mockRestore();
   });
 
+  it.each(['-0', '0.0', '0x0', '1e3', '0x10', '+5'])('takes only plain digits, so %j is a bad value that warns and keeps the default', (value) => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.stubEnv('AI_DAILY_CALLS_PER_USER', value);
+    vi.stubEnv('AI_TIMEOUT_MS', value);
+    expect(aiConfig()).toMatchObject({ dailyCallsPerUser: 20, timeoutMs: 30_000 });
+    const warnings = warn.mock.calls.map(([message]) => String(message));
+    for (const name of ['AI_DAILY_CALLS_PER_USER', 'AI_TIMEOUT_MS']) expect(warnings.some((message) => message.includes(name))).toBe(true);
+    warn.mockRestore();
+  });
+
   it('reads AI_DAILY_CALLS_PER_USER=0 as no AI calls, and 0 elsewhere as a bad value', () => {
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     vi.stubEnv('AI_DAILY_CALLS_PER_USER', '0');

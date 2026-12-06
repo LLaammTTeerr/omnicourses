@@ -9,13 +9,14 @@ export function loadEnvFiles(): void {
 }
 
 const SMALLEST_POSITIVE = 1;
+const PLAIN_DIGITS = /^\d+$/;
 export const NO_AI_CALLS = 0;
 
 function wholeNumber(name: string, fallback: number, smallest = SMALLEST_POSITIVE): number {
   const raw = process.env[name]?.trim();
   if (!raw) return fallback;
-  const parsed = Number(raw);
-  if (Number.isInteger(parsed) && parsed >= smallest) return parsed;
+  const parsed = PLAIN_DIGITS.test(raw) ? Number(raw) : NaN;
+  if (Number.isSafeInteger(parsed) && parsed >= smallest) return parsed;
   envLogger.warn(`Ignoring ${name}: expected a whole number of at least ${smallest}; using the default ${fallback}`);
   return fallback;
 }
@@ -52,7 +53,7 @@ export function databasePassword(): string {
   const url = databaseUrl();
   const password = url && URL.canParse(url) ? decodeURIComponent(new URL(url).password) : '';
   if (!password && nodeEnv() === 'production') {
-    throw new Error('DATABASE_URL must hold a password in production, in the address itself: it keys the sign-in attempt hashes (ADR 0002)');
+    throw new Error('DATABASE_URL must be a valid address with the password in it, in production: the password keys the sign-in attempt hashes (ADR 0002)');
   }
   return password;
 }
