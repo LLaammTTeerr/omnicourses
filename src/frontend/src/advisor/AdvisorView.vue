@@ -144,9 +144,6 @@ const failureText = computed(() => {
         <h1>{{ m.title }}</h1>
         <p>{{ m.lead }}</p>
       </div>
-      <div v-if="turns.length" class="head-actions">
-        <button class="btn sm" type="button" data-test="new-conversation" @click="newConversation"><Icon name="plus" size="sm" />{{ m.newConversation }}</button>
-      </div>
     </header>
 
     <p v-if="consent.status.value === 'failed'" class="callout bad" role="alert" data-test="consent-failed">
@@ -160,6 +157,9 @@ const failureText = computed(() => {
           {{ consented ? m.stopSharing : m.shareRecord }}
         </button>
         <span v-if="choice.error.value" class="field-error" role="alert">{{ choice.error.value }}</span>
+        <button v-if="turns.length" class="btn sm new" type="button" data-test="new-conversation" @click="newConversation">
+          <Icon name="plus" size="sm" />{{ m.newConversation }}
+        </button>
       </div>
 
       <section v-if="!turns.length" class="empty" aria-labelledby="advisor-empty-title">
@@ -234,6 +234,7 @@ const failureText = computed(() => {
 <style scoped>
 .advisor { max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
 .mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mode .new { margin-left: auto; }
 
 .empty { display: grid; gap: 10px; padding: 8px 0 4px; }
 .empty h2 { font-size: 22px; }

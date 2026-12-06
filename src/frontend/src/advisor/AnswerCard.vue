@@ -35,7 +35,7 @@ const leftOutUnsaid = computed(() => props.answer.outcome === 'partial' && !prop
         <li v-for="(s, j) in run.segments" :key="j">{{ s.text }}</li>
       </ul>
       <template v-else-if="run.kind === 'passage'">
-        <figure v-for="(s, j) in run.segments" :key="j" class="passage">
+        <figure v-for="(s, j) in run.segments" :key="j" class="quote">
           <blockquote lang="vi">{{ s.text }}</blockquote>
           <figcaption v-if="s.citation"><cite lang="vi" data-test="citation">{{ m.citation(s.citation) }}</cite></figcaption>
         </figure>
@@ -61,8 +61,8 @@ const leftOutUnsaid = computed(() => props.answer.outcome === 'partial' && !prop
 .engine { padding-left: 14px; border-left: 3px solid var(--info); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 550; }
 
-.passage { --c: var(--pol); margin: 0; position: relative; padding: 2px 0 2px 34px; }
-.passage::before {
+.quote { --c: var(--pol); margin: 0; position: relative; padding: 2px 0 2px 34px; }
+.quote::before {
   content: '§'; position: absolute; left: 0; top: -6px;
   font-size: 30px; font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--c) 78%, var(--ink));
 }
