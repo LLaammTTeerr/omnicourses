@@ -35,7 +35,7 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
     await app?.close();
   });
 
-  it('every user_id key to users cascades, and every other key cascades or sets null (AGENTS.md rule)', async () => {
+  it('every user_id key to users cascades, and every other key sets null (AGENTS.md rule)', async () => {
     expect(await wrongDeleteRuleToUsers(db)).toEqual([]);
   });
 
