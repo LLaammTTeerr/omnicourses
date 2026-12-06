@@ -1,5 +1,17 @@
 # @omnicourse/frontend
 
+## 0.11.2
+
+### Patch Changes
+
+- [#398](https://github.com/LLaammTTeerr/omnicourses/pull/398) [`70f02b8`](https://github.com/LLaammTTeerr/omnicourses/commit/70f02b8ef224558b95ff5997ce0b986da34478f5) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The account-lock message now says the account is locked for up to 15 minutes, since less time may be left. A right password now resets the wrong-password count even when restoring an account waiting for deletion fails.
+
+- [#392](https://github.com/LLaammTTeerr/omnicourses/pull/392) [`4594614`](https://github.com/LLaammTTeerr/omnicourses/commit/4594614e51d1ae6461357e0e267cd1c16d26ee2e) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Ten wrong passwords for one account within 15 minutes, from any network, now lock the account for 15 minutes. The count covers both signing in and confirming an account deletion, and a right password resets it. The sign-in page and the delete dialog say how long the lock lasts.
+
+- [#407](https://github.com/LLaammTTeerr/omnicourses/pull/407) [`05a6916`](https://github.com/LLaammTTeerr/omnicourses/commit/05a69161067873df27ee5d88a2eaee4d82135009) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Closing a course in the curriculum explorer now puts the keyboard focus back on its tile in Safari, as it already did in other browsers.
+
+- [#405](https://github.com/LLaammTTeerr/omnicourses/pull/405) [`b151f34`](https://github.com/LLaammTTeerr/omnicourses/commit/b151f34ba0bc41e1546f83c4cd27846e0eb326f1) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Leaving a page while a screen is still loading now opens the page the student asked for in Firefox and Safari, instead of reloading the old one. The reload after a deploy still works.
+
 ## 0.11.1
 
 ### Patch Changes
