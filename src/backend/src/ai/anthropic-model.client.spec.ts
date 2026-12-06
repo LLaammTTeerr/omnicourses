@@ -207,6 +207,19 @@ describe('AnthropicModelClient', () => {
       await expect(ask()).rejects.toBeInstanceOf(AiUnavailableError);
       expect(guard.release).not.toHaveBeenCalled();
     });
+
+    it("gives the student's daily call back when the schema cannot be sent, since the call never reaches the model", async () => {
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const sdk = fakeSdk();
+      const { llm, guard } = gatewayWith(clientWith(sdk));
+
+      await expect(
+        llm.structured({ context, instructions: 'x', input: 'y', schema: z.object({ notes: z.record(z.string(), z.string()), extra: z.unknown() }) }),
+      ).rejects.toBeInstanceOf(AiUnavailableError);
+
+      expect(sdk.messages.create).not.toHaveBeenCalled();
+      expect(guard.release).toHaveBeenCalledWith('usage-row');
+    });
   });
 
   describe('chat', () => {
@@ -272,22 +285,24 @@ describe('AnthropicModelClient', () => {
       expect(sent.messages).toEqual([{ role: 'user', content: 'hi' }]);
     });
 
-    it('on the last step closes the tools and tells the model, after the tool results, to answer in text', () => {
-      const params = toStreamParams(
-        {
-          model: 'm',
-          messages: [
-            { role: 'user', content: 'caps?' },
-            { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'lookup', arguments: '{}' }] },
-            { role: 'tool', toolCallId: 'c1', content: '{"max":25}' },
-          ],
-          tools: [{ name: 'lookup', description: 'd', parameters: { type: 'object', properties: {} } }],
-          toolChoice: 'none',
-        },
-        MAX_OUTPUT_TOKENS,
-      );
-      expect(params.tool_choice).toEqual({ type: 'none' });
-      expect(params.messages.at(-1)).toEqual({ role: 'system', content: TOOLS_CLOSED_NOTE });
+    it('on the last step closes the tools and adds a note, after the tool results in the same user turn, that keeps the format the instructions require', async () => {
+      const sdk = fakeSdk();
+      sdk.messages.stream
+        .mockReturnValueOnce(fakeStream(reply([toolUse('call-1', { termKind: 'main' })], { stop_reason: 'tool_use' })))
+        .mockReturnValueOnce(fakeStream(reply([text('{"answer":"25"}')])));
+      const { llm } = gatewayWith(clientWith(sdk));
+
+      await drain(llm.chat({ context, instructions: 'Reply with exactly one JSON object.', messages: [{ role: 'user', content: 'caps?' }], tools: [lookupTool([])], maxSteps: 2 }));
+
+      const lastStep = sdk.messages.stream.mock.calls[1]![0] as Anthropic.MessageStreamParams;
+      expect(lastStep.tool_choice).toEqual({ type: 'none' });
+      expect(lastStep.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+      expect(lastStep.messages.at(-1)!.content).toEqual([
+        { type: 'tool_result', tool_use_id: 'call-1', content: '{"max":25}' },
+        { type: 'text', text: TOOLS_CLOSED_NOTE },
+      ]);
+      expect(TOOLS_CLOSED_NOTE).toContain('in the format your instructions require');
+      expect(TOOLS_CLOSED_NOTE).not.toMatch(/\bin text\b/);
     });
 
     it('adds no note when tools stay open or no tool has answered yet', () => {

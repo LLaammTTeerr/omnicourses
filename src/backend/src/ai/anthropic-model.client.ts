@@ -9,8 +9,7 @@ export const ANTHROPIC_API_ORIGIN = 'https://api.anthropic.com';
 const SDK_RETRIES_PER_REQUEST = 1;
 const CLIENT_CLOSED_REQUEST = 499;
 const SPEND_CAP_REACHED = 'enforced_spend_limit_reached';
-export const TOOLS_CLOSED_NOTE =
-  'You cannot call tools any more in this reply. Answer the user now, in text, from the tool results above. Say what is still missing, if anything.';
+export const TOOLS_CLOSED_NOTE = 'Tools are closed for this reply. Give your final answer now, in the format your instructions require, from the tool results above.';
 const logger = new Logger('AnthropicModelClient');
 
 type MessagesApi = Pick<Anthropic, 'messages'>;
@@ -52,19 +51,24 @@ export function toSdkMessages(messages: ModelMessage[]): { system?: string; mess
 const toSdkTools = (tools: ModelTool[]): Anthropic.Tool[] =>
   tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters as Anthropic.Tool.InputSchema }));
 
-const endsWithToolResults = (messages: Anthropic.MessageParam[]): boolean => {
+function toolResultTurn(messages: Anthropic.MessageParam[]): Anthropic.ContentBlockParam[] | null {
   const last = messages.at(-1);
-  return last?.role === 'user' && Array.isArray(last.content) && last.content.some((block) => block.type === 'tool_result');
-};
+  return last?.role === 'user' && Array.isArray(last.content) && last.content.some((block) => block.type === 'tool_result') ? last.content : null;
+}
+
+function closingTools(messages: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
+  const results = toolResultTurn(messages);
+  if (!results) return messages;
+  return [...messages.slice(0, -1), { role: 'user', content: [...results, { type: 'text', text: TOOLS_CLOSED_NOTE }] }];
+}
 
 export function toStreamParams(request: StreamRequest, maxOutputTokens: number): Anthropic.MessageStreamParams {
   const { system, messages } = toSdkMessages(request.messages);
-  const toolsClosed = request.toolChoice === 'none' && endsWithToolResults(messages);
   return {
     model: request.model,
     max_tokens: maxOutputTokens,
     ...(system === undefined ? {} : { system }),
-    messages: toolsClosed ? [...messages, { role: 'system', content: TOOLS_CLOSED_NOTE }] : messages,
+    messages: request.toolChoice === 'none' ? closingTools(messages) : messages,
     ...(request.tools.length ? { tools: toSdkTools(request.tools), ...(request.toolChoice ? { tool_choice: { type: request.toolChoice } } : {}) } : {}),
   };
 }
@@ -136,6 +140,15 @@ export function toAiUnavailable(error: unknown, signal?: AbortSignal): AiUnavail
   return new AiUnavailableError(AI_REASONS.providerFailed);
 }
 
+function builtBeforeTheModel<T>(build: () => T): T {
+  try {
+    return build();
+  } catch (error) {
+    logger.warn(`Request could not be built: ${failureKind(error)}`);
+    throw new AiUnavailableError(AI_REASONS.unavailable, { billed: false });
+  }
+}
+
 export class AnthropicModelClient extends ModelClient {
   constructor(
     private readonly sdk: MessagesApi,
@@ -145,8 +158,9 @@ export class AnthropicModelClient extends ModelClient {
   }
 
   async complete(request: CompleteRequest): Promise<{ content: string; usage: ModelUsage }> {
+    const params = builtBeforeTheModel(() => toCompleteParams(request, this.maxOutputTokens));
     try {
-      const message = await this.sdk.messages.create(toCompleteParams(request, this.maxOutputTokens), { signal: request.signal });
+      const message = await this.sdk.messages.create(params, { signal: request.signal });
       refuseDeclined(message);
       return { content: textOf(message), usage: toUsage(message.usage) };
     } catch (error) {
@@ -155,8 +169,9 @@ export class AnthropicModelClient extends ModelClient {
   }
 
   async *stream(request: StreamRequest): AsyncIterable<ModelStreamEvent> {
+    const params = builtBeforeTheModel(() => toStreamParams(request, this.maxOutputTokens));
     try {
-      const stream = this.sdk.messages.stream(toStreamParams(request, this.maxOutputTokens), { signal: request.signal });
+      const stream = this.sdk.messages.stream(params, { signal: request.signal });
       let finished = false;
       try {
         for await (const event of stream) {

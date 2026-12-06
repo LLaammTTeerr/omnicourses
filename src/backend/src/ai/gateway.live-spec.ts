@@ -57,7 +57,7 @@ describe.skipIf(!configured)('AI gateway against the configured provider (live)'
     expect(events.at(-1)).toMatchObject({ type: 'done', text: expect.stringContaining('25') });
   });
 
-  it('chat() answers in text when it runs out of steps', async () => {
+  it('chat() gives a final answer when it runs out of steps', async () => {
     const calls: string[] = [];
     const events: ChatEvent[] = [];
     for await (const event of llm.chat({
