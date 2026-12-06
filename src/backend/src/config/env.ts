@@ -8,12 +8,19 @@ export function loadEnvFiles(): void {
   for (const file of ENV_FILES) if (existsSync(file)) process.loadEnvFile(file);
 }
 
-function positiveInt(value: string | undefined, fallback: number): number {
-  const parsed = Number(value?.trim() || NaN);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+const SMALLEST_POSITIVE = 1;
+export const NO_AI_CALLS = 0;
+
+function wholeNumber(name: string, fallback: number, smallest = SMALLEST_POSITIVE): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  if (Number.isInteger(parsed) && parsed >= smallest) return parsed;
+  envLogger.warn(`Ignoring ${name}: expected a whole number of at least ${smallest}; using the default ${fallback}`);
+  return fallback;
 }
 
-export const port = (): number => positiveInt(process.env.PORT, 3000);
+export const port = (): number => wholeNumber('PORT', 3000);
 
 export function trustProxy(): string | undefined {
   const raw = process.env.TRUST_PROXY?.trim();
@@ -49,7 +56,7 @@ export function apiDocs(): boolean {
   return nodeEnv() !== 'production';
 }
 
-export const sessionTtlDays = (): number => positiveInt(process.env.SESSION_TTL_DAYS, 7);
+export const sessionTtlDays = (): number => wholeNumber('SESSION_TTL_DAYS', 7);
 
 export const AI_BASE_URLS = {
   openrouter: 'https://openrouter.ai/api/v1',
@@ -76,9 +83,9 @@ export function aiConfig() {
     apiKey: env.AI_API_KEY || env.OPENROUTER_API_KEY || null,
     structuredModel: env.AI_MODEL_STRUCTURED || null,
     chatModel: env.AI_MODEL_CHAT || null,
-    timeoutMs: positiveInt(env.AI_TIMEOUT_MS, 30_000),
-    maxOutputTokens: positiveInt(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS),
-    dailyCallsPerUser: positiveInt(env.AI_DAILY_CALLS_PER_USER, 20),
+    timeoutMs: wholeNumber('AI_TIMEOUT_MS', 30_000),
+    maxOutputTokens: wholeNumber('AI_MAX_OUTPUT_TOKENS', DEFAULT_MAX_OUTPUT_TOKENS),
+    dailyCallsPerUser: wholeNumber('AI_DAILY_CALLS_PER_USER', 20, NO_AI_CALLS),
   };
 }
 

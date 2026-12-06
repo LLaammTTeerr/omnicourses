@@ -3,6 +3,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
+import { AI_REASONS } from '../src/ai/ai-unavailable.error.js';
 import { LlmService } from '../src/ai/llm.service.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
@@ -139,5 +140,42 @@ describe('Advisor without a configured provider (e2e)', () => {
     expect(res.body).toMatchObject({ code: 'ai_unavailable' });
     const refused = await request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send(body('Kể chuyện cười đi')).expect(200);
     expect(refused.body).toMatchObject({ outcome: 'off_topic', segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.vi }], badge: ADVISOR_BADGE.vi });
+  });
+});
+
+describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () => {
+  let app: INestApplication;
+  const config: AiConfig = {
+    provider: 'openrouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: 'zz-e2e-key-never-sent',
+    structuredModel: 'zz-e2e/structured',
+    chatModel: 'zz-e2e/chat',
+    timeoutMs: 1000,
+    maxOutputTokens: 1000,
+    dailyCallsPerUser: 0,
+  };
+
+  beforeAll(async () => {
+    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config));
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('answers 503 ai_unavailable before any usage row, while consent and the off-topic refusal still work', async () => {
+    const { token, userId } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    const http = () => request(app.getHttpServer());
+    const body = (content: string) => ({ language: 'vi', messages: [{ role: 'user', content }] });
+
+    expect((await http().put('/api/advisor/consent').set(auth).expect(200)).body.consented).toBe(true);
+    const off = await http().post('/api/advisor/ask').set(auth).send(body('Học lại môn bắt buộc thế nào?')).expect(503);
+    expect(off.body).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.switchedOff });
+    const refused = await http().post('/api/advisor/ask').set(auth).send(body('Kể chuyện cười đi')).expect(200);
+    expect(refused.body).toMatchObject({ outcome: 'off_topic', segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.vi }] });
+    const [{ count }] = await app.get(DataSource).query('SELECT count(*)::int AS count FROM ai_usage WHERE user_id = $1', [userId]);
+    expect(count).toBe(0);
   });
 });

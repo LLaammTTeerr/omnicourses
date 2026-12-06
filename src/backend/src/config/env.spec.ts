@@ -61,12 +61,43 @@ describe('settings', () => {
     expect(aiConfig().apiKey).toBe('new-name');
   });
 
-  it.each(['', ' ', 'abc', '0', '-1', '1.5'])('falls back to the defaults when a number is %j', (value) => {
+  it.each(['', ' '])('falls back to the defaults without a warning when a number is left empty (%j)', (value) => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     vi.stubEnv('AI_TIMEOUT_MS', value);
     vi.stubEnv('AI_DAILY_CALLS_PER_USER', value);
     vi.stubEnv('PORT', value);
     expect(aiConfig()).toMatchObject({ timeoutMs: 30_000, dailyCallsPerUser: 20 });
     expect(port()).toBe(3000);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each(['abc7', '-17', '1.57'])('falls back to the defaults when a number is %j, and warns with the setting name but never the value', (value) => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.stubEnv('AI_TIMEOUT_MS', value);
+    vi.stubEnv('AI_DAILY_CALLS_PER_USER', value);
+    vi.stubEnv('PORT', value);
+    expect(aiConfig()).toMatchObject({ timeoutMs: 30_000, dailyCallsPerUser: 20 });
+    expect(port()).toBe(3000);
+    const warnings = warn.mock.calls.map(([message]) => String(message));
+    for (const name of ['AI_TIMEOUT_MS', 'AI_DAILY_CALLS_PER_USER', 'PORT']) expect(warnings.some((message) => message.includes(name))).toBe(true);
+    for (const message of warnings) expect(message).not.toContain(value);
+    warn.mockRestore();
+  });
+
+  it('reads AI_DAILY_CALLS_PER_USER=0 as no AI calls, and 0 elsewhere as a bad value', () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.stubEnv('AI_DAILY_CALLS_PER_USER', '0');
+    vi.stubEnv('AI_TIMEOUT_MS', '0');
+    vi.stubEnv('PORT', '0');
+    vi.stubEnv('SESSION_TTL_DAYS', '0');
+    expect(aiConfig()).toMatchObject({ dailyCallsPerUser: 0, timeoutMs: 30_000 });
+    expect(port()).toBe(3000);
+    expect(sessionTtlDays()).toBe(7);
+    const warnings = warn.mock.calls.map(([message]) => String(message));
+    expect(warnings.some((message) => message.includes('AI_DAILY_CALLS_PER_USER'))).toBe(false);
+    for (const name of ['AI_TIMEOUT_MS', 'PORT', 'SESSION_TTL_DAYS']) expect(warnings.some((message) => message.includes(name))).toBe(true);
+    warn.mockRestore();
   });
 
   it.each([

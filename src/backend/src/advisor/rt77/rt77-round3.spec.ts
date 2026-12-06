@@ -113,7 +113,7 @@ describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
       finish: async () => void guard.finishes++,
       release: async () => void guard.releases++,
     };
-    const gateway = new GatewayLlmService(new Looping(), costGuard, { structuredModel: 'm', chatModel: 'm' }, new Clock());
+    const gateway = new GatewayLlmService(new Looping(), costGuard, { structuredModel: 'm', chatModel: 'm', dailyCallsPerUser: 20 }, new Clock());
     return { gateway, seen, guard };
   }
 

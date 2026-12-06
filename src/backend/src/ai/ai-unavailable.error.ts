@@ -5,6 +5,7 @@ import type { ModelUsage } from './model-client.js';
 export const AI_REASONS = {
   unavailable: 'AI is unavailable',
   notConfigured: 'AI is not configured',
+  switchedOff: 'AI is switched off on this server',
   creditUsedUp: 'AI credit is used up',
   busy: 'The AI provider is busy, try again shortly',
   timedOut: 'The AI provider timed out',
