@@ -280,7 +280,7 @@ const failureText = computed(() => {
 .callout p { margin-top: 2px; }
 .manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
 .entry { display: flex; gap: 10px; align-items: flex-end; }
-.entry .btn { min-height: var(--tap-height); width: var(--tap-height); }
+.entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
 textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
 @media (max-width: 960px) {
