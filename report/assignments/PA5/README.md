@@ -51,7 +51,13 @@ How to read them:
 
 - The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend report includes source files that the server did not load, using the existing exclusions in the report script.
 - c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
-- The backend denominator includes 4,512 lines in the curriculum and guide seed data and routines. Those execute before the measured server starts. Even if scenarios reached all other 16,431 counted lines, backend coverage would top out at about 78.46 %. The backend target stays open under the current measurement scope.
+- The backend report leaves out the seed code (`SEED_CODE` in `src/frontend/system/report.mjs`): the seed routines (`database/seed.ts`, `database/seed-options.ts`, `common/seeder.ts`, `curriculum/seed-curricula.ts`, `guides/seed-guides.ts`), the curriculum seed data (`curriculum/seeds/**`) and the guide content (`guides/content/**`). This code ships: every deploy runs `node dist/database/seed.js` (`deploy/server/omnicourse-deploy`). The system tests cannot measure it, because the launcher runs the seeder as a separate child process without `NODE_V8_COVERAGE`, before the measured server starts (`src/frontend/system/backend-server.mjs`). Its tests are the unit tests (`curriculum-seeds.spec.ts`, `clc-2025-courses.spec.ts`, `seed-options.spec.ts`, `seed-guides.spec.ts`, `content.spec.ts`), whose report still counts it, and the backend e2e tests that seed a real database (`curriculum-seed.e2e-spec.ts`, `guide-seed.e2e-spec.ts`). The figures in the table above still include it. One Chromium run of 106 scenarios on 7 December 2026, reported both ways:
+
+  | Report | Seed code counted | Seed code left out |
+  | --- | --- | --- |
+  | System, backend | 49.90 / 72.30 / 62.05 (21,208 lines) | 63.50 / 73.64 / 63.85 (16,665 lines) |
+
+  The 80 % backend target stays open.
 - The fixture waits for the network to go quiet before the final capture. Coverage can vary slightly with browser timing.
 - The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
 
