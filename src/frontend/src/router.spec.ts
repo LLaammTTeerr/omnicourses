@@ -13,6 +13,7 @@ describe('router guard (issue #13)', () => {
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
+    window.dispatchEvent(new Event('pointerdown'));
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -85,8 +86,6 @@ describe('router guard (issue #13)', () => {
   });
 
   describe('a chunk that fails because the student is leaving the page (#402)', () => {
-    beforeEach(() => window.dispatchEvent(new Event('pointerdown')));
-
     const staleChunk = () => new TypeError('Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/Dashboard-123.js');
 
     function routeLoading(router: ReturnType<typeof createAppRouter>, path: string) {
