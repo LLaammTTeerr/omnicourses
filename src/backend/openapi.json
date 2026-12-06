@@ -3064,7 +3064,7 @@
             }
           },
           "503": {
-            "description": "No provider, provider down, or the daily AI limit is reached",
+            "description": "No provider, provider down, AI switched off (`AI_DAILY_CALLS_PER_USER=0`), or the daily AI limit is reached",
             "content": {
               "application/json": {
                 "schema": {
