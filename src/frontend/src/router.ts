@@ -74,7 +74,25 @@ export function isChunkLoadError(error: unknown): boolean {
   return error instanceof Error && CHUNK_ERROR_PATTERN.test(error.message);
 }
 
+const STILL_ON_PAGE_EVENTS = ['pointerdown', 'keydown', 'pageshow'] as const;
+
+let leavingPage = false;
+
+const markLeavingPage = (): void => {
+  leavingPage = true;
+};
+
+const markStillOnPage = (): void => {
+  leavingPage = false;
+};
+
+function watchForLeavingPage(): void {
+  window.addEventListener('beforeunload', markLeavingPage);
+  for (const type of STILL_ON_PAGE_EVENTS) window.addEventListener(type, markStillOnPage, { capture: true, passive: true });
+}
+
 export function reloadOnStaleChunk(targetPath: string, reload: (url: string) => void = (url) => window.location.assign(url)): boolean {
+  if (leavingPage) return false;
   try {
     if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === targetPath) {
       sessionStorage.removeItem(CHUNK_RELOAD_KEY);
@@ -93,6 +111,7 @@ export function createAppRouter(
   onChunkReload?: (url: string) => void,
 ): Router {
   const router = createRouter({ history, routes, scrollBehavior });
+  watchForLeavingPage();
   router.beforeEach(async (to) => {
     const auth = getActivePinia() ? useAuth() : null;
     await auth?.start();
