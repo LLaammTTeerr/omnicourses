@@ -10,7 +10,7 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 
 const HOST_SET_SETTINGS = ['NODE_ENV'];
 const FRONTEND_SETTING_PREFIX = 'VITE_';
-const ENV_READ = /(?:\benv\.|\bwholeNumber\(')([A-Z][A-Z0-9_]*)/g;
+const ENV_READ = /(?:\benv\.|\bwholeNumber\(\s*['"`])([A-Z][A-Z0-9_]*)/g;
 const ENV_EXAMPLE_NAME = /^#?\s*([A-Z][A-Z0-9_]*)=/gm;
 const VITE_READ = /import\.meta\.env\.(VITE_[A-Z0-9_]+)/g;
 const PACKAGE_FILES = ['package.json', 'src/backend/package.json', 'src/frontend/package.json'];

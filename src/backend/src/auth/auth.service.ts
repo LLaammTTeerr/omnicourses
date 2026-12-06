@@ -43,6 +43,7 @@ export const accountAttemptKey = (email: string, secret = attemptKeySecret()): s
 export class AuthService {
   private readonly dummyHash = hashPassword('omnicourse-timing-equalizer');
   private readonly attemptSecret = attemptKeySecret();
+  private readonly sessionLifetimeDays = Math.min(sessionTtlDays(), MAX_SESSION_LIFETIME_DAYS);
 
   constructor(
     @InjectRepository(Session) private readonly sessions: Repository<Session>,
@@ -121,7 +122,7 @@ export class AuthService {
   async refresh(session: Session, authorization: string | string[] | undefined): Promise<AuthResultDto> {
     const now = this.clock.now();
     const maxExpiresAt = session.createdAt ? session.createdAt.getTime() + maxSessionLifetimeMs() : Infinity;
-    const expiresAt = new Date(Math.min(sessionExpiry(now).getTime(), maxExpiresAt));
+    const expiresAt = new Date(Math.min(sessionExpiry(now, this.sessionLifetimeDays).getTime(), maxExpiresAt));
     if (expiresAt.getTime() <= now.getTime()) throw signInRequired();
     const token = newToken();
     const presentedPrevious = session.previousTokenHash === hashToken(bearerToken(authorization) ?? '');
@@ -179,7 +180,7 @@ export class AuthService {
   private async issue(user: User, userAgent?: string, now = this.clock.now()): Promise<Omit<AuthResultDto, 'accountRestored'>> {
     await this.sessions.delete({ userId: user.id, expiresAt: LessThanOrEqual(now) });
     const token = newToken();
-    const expiresAt = sessionExpiry(now);
+    const expiresAt = sessionExpiry(now, this.sessionLifetimeDays);
     await this.sessions.save(
       this.sessions.create({
         userId: user.id,
@@ -206,8 +207,7 @@ function maxSessionLifetimeMs(): number {
   return MAX_SESSION_LIFETIME_DAYS * DAY_MS;
 }
 
-function sessionExpiry(issuedAt: Date): Date {
-  const lifetimeDays = Math.min(sessionTtlDays(), MAX_SESSION_LIFETIME_DAYS);
+function sessionExpiry(issuedAt: Date, lifetimeDays: number): Date {
   return new Date(issuedAt.getTime() + lifetimeDays * DAY_MS);
 }
 
