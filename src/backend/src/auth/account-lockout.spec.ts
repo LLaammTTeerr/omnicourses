@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { hash } from '@node-rs/argon2';
 import { FindOperator } from 'typeorm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
 import { MINUTE_MS, SECOND_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
@@ -248,6 +249,44 @@ describe('AccountLockout', () => {
     expect(accountAttemptKey(' Student@Example.com ')).toBe(accountAttemptKey(EMAIL));
     expect(accountAttemptKey(EMAIL)).toHaveLength(64);
     expect(accountAttemptKey(EMAIL)).not.toContain('@');
+  });
+
+  describe('a key that a stolen backup cannot match to an email (#28, ADR 0002)', () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+    it('is not the plain SHA-256 of the email, which anyone with a list of emails could compute', () => {
+      vi.stubEnv('DATABASE_URL', 'postgres://zz_role:zz-database-password-a@127.0.0.1:5432/zz_db');
+      expect(accountAttemptKey(EMAIL)).not.toBe(sha256(EMAIL));
+    });
+
+    it('depends on the database password, which pg_dump never writes, and on nothing else in the address', () => {
+      vi.stubEnv('DATABASE_URL', 'postgres://zz_role:zz-database-password-a@127.0.0.1:5432/zz_db');
+      const withA = accountAttemptKey(EMAIL);
+      vi.stubEnv('DATABASE_URL', 'postgres://zz_other:zz-database-password-a@10.0.0.9:5433/zz_other');
+      expect(accountAttemptKey(EMAIL)).toBe(withA);
+      vi.stubEnv('DATABASE_URL', 'postgres://zz_role:zz-database-password-b@127.0.0.1:5432/zz_db');
+      expect(accountAttemptKey(EMAIL)).not.toBe(withA);
+    });
+
+    it.each([
+      ['no password', 'postgres://zz_role@127.0.0.1:5432/zz_db'],
+      ['the password only in the query', 'postgres://zz_role@127.0.0.1:5432/zz_db?password=zz-database-password-a'],
+      ['a socket address', 'socket://zz_role@/var/run/postgresql?db=zz_db'],
+    ])('stops the boot in production when DATABASE_URL has %s, since the key would be public', (_, url) => {
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('DATABASE_URL', url);
+      expect(() => newService()).toThrow(/DATABASE_URL must hold a password in production/);
+    });
+
+    it.each(['postgres://zz_role@127.0.0.1:5432/zz_db', 'socket://zz_role@/var/run/postgresql?db=zz_db'])(
+      'boots without a password outside production, where the data is synthetic (%s)',
+      (url) => {
+        vi.stubEnv('NODE_ENV', 'test');
+        vi.stubEnv('DATABASE_URL', url);
+        expect(() => newService()).not.toThrow();
+      },
+    );
   });
 
   it('keeps 30 minutes of attempts and purges older ones of other accounts in small SKIP LOCKED batches', async () => {

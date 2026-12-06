@@ -48,6 +48,15 @@ export function corsOrigin(): string | string[] {
 
 export const databaseUrl = (): string | undefined => process.env.DATABASE_URL;
 
+export function databasePassword(): string {
+  const url = databaseUrl();
+  const password = url && URL.canParse(url) ? decodeURIComponent(new URL(url).password) : '';
+  if (!password && nodeEnv() === 'production') {
+    throw new Error('DATABASE_URL must hold a password in production, in the address itself: it keys the sign-in attempt hashes (ADR 0002)');
+  }
+  return password;
+}
+
 export const nodeEnv = (): string | undefined => process.env.NODE_ENV;
 
 export function apiDocs(): boolean {
