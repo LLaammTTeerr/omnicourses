@@ -21,7 +21,7 @@ export async function wrongDeleteRuleToUsers(db: Queryable): Promise<string[]> {
             SELECT 1 FROM pg_attribute a
             WHERE a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey) AND a.attname = 'user_id')
           THEN c.confdeltype <> 'c'
-          ELSE c.confdeltype NOT IN ('c', 'n') END
+          ELSE c.confdeltype <> 'n' END
     ORDER BY 1`);
   return rows.map((r) => r.name);
 }

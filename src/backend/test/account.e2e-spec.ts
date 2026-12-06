@@ -44,7 +44,7 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
     expect(await ownedButNotExported(db)).toEqual([]);
   });
 
-  it('the schema rules catch a grandchild table, a key not named user_id, a composite key, a self-reference and a wrong ON DELETE, and accept SET NULL on reviewed_by', async () => {
+  it('the schema rules catch a grandchild table, a key not named user_id, a composite key, a self-reference, a wrong ON DELETE and CASCADE on viewer_id, and accept SET NULL on reviewed_by', async () => {
     const qr = db.createQueryRunner();
     await qr.startTransaction();
     try {
@@ -59,10 +59,13 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
       await qr.query(`CREATE TABLE zz_audits (actor_id uuid REFERENCES users(id))`);
       await qr.query(`CREATE TABLE zz_half (user_id uuid REFERENCES users(id) ON DELETE SET NULL)`);
       await qr.query(`CREATE TABLE zz_signoffs (signed_by uuid NOT NULL REFERENCES users(id) ON DELETE SET NULL)`);
+      await qr.query(`CREATE TABLE zz_shares (user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, viewer_id uuid REFERENCES users(id) ON DELETE CASCADE)`);
       expect(await wrongDeleteRuleToUsers(qr)).toEqual([
         'zz_audits.zz_audits_actor_id_fkey',
         'zz_half.zz_half_user_id_fkey',
+        'zz_owned_by.zz_owned_by_owner_id_fkey',
         'zz_pairs.zz_pairs_user_id_email_fkey',
+        'zz_shares.zz_shares_viewer_id_fkey',
       ]);
       expect(await purgeBlockers(qr)).toEqual([
         'users.users_zz_invited_by_fkey',
@@ -128,7 +131,7 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
     const other = { id: await storedUser(app) };
     await db.query(`CREATE TABLE zz_shares (
       user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      viewer_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      viewer_id uuid REFERENCES users(id) ON DELETE SET NULL,
       note text NOT NULL)`);
     try {
       await db.query(`INSERT INTO zz_shares VALUES ($1, $2, 'mine'), ($2, $1, 'theirs')`, [userId, other.id]);
