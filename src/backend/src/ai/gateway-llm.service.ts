@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { failureKind } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
-import { AI_CONFIG, type AiConfig } from '../config/env.js';
+import { AI_CONFIG, type AiConfig, NO_AI_CALLS } from '../config/env.js';
 import { AiCostGuard } from './ai-cost-guard.service.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { type AiCallContext, type ChatEvent, type ChatMessage, type ChatRequest, type ChatTool, LlmService, type StructuredRequest } from './llm.service.js';
@@ -164,7 +164,7 @@ export class GatewayLlmService extends LlmService {
   constructor(
     @Inject(ModelClient) private readonly client: ModelClient | null,
     @Inject(AiCostGuard) private readonly guard: CostGuard,
-    @Inject(AI_CONFIG) private readonly config: Pick<AiConfig, 'structuredModel' | 'chatModel'>,
+    @Inject(AI_CONFIG) private readonly config: Pick<AiConfig, 'structuredModel' | 'chatModel' | 'dailyCallsPerUser'>,
     private readonly clock: Clock,
   ) {
     super();
@@ -219,6 +219,7 @@ export class GatewayLlmService extends LlmService {
   }
 
   private preflight(model: string | null): { client: ModelClient; model: string } {
+    if (this.config.dailyCallsPerUser === NO_AI_CALLS) throw new AiUnavailableError(AI_REASONS.switchedOff);
     if (!this.client || !model) throw new AiUnavailableError(AI_REASONS.notConfigured);
     return { client: this.client, model };
   }

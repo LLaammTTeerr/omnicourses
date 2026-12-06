@@ -45,7 +45,7 @@ describe('GatewayLlmService', () => {
   let guard: { [K in keyof CostGuard]: Mock<CostGuard[K]> };
   let llm: GatewayLlmService;
 
-  const config = { structuredModel: 'small-model', chatModel: 'chat-model' };
+  const config = { structuredModel: 'small-model', chatModel: 'chat-model', dailyCallsPerUser: 20 };
 
   beforeEach(() => {
     model = new ScriptedModel();
@@ -97,6 +97,13 @@ describe('GatewayLlmService', () => {
       await expect(llm.structured(request)).rejects.toThrow(new AiUnavailableError(AI_REASONS.notConfigured));
       expect(guard.reserve).not.toHaveBeenCalled();
       expect(guard.finish).not.toHaveBeenCalled();
+    });
+
+    it('answers ai_unavailable without reserving or calling the model when AI_DAILY_CALLS_PER_USER is 0', async () => {
+      llm = new GatewayLlmService(model, guard, { ...config, dailyCallsPerUser: 0 }, new Clock());
+      await expect(llm.structured(request)).rejects.toThrow(new AiUnavailableError(AI_REASONS.switchedOff));
+      expect(model.completeCalls).toHaveLength(0);
+      expect(guard.reserve).not.toHaveBeenCalled();
     });
 
     it('turns a database error while reserving into ai_unavailable without calling the model', async () => {
@@ -284,6 +291,13 @@ describe('GatewayLlmService', () => {
       }).rejects.toThrow(new AiUnavailableError('The model returned an unusable reply'));
       expect(seen.some((e) => e.type === 'done')).toBe(false);
       expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ succeeded: false }));
+    });
+
+    it('does not reserve a call or reach the model when AI_DAILY_CALLS_PER_USER is 0', async () => {
+      llm = new GatewayLlmService(model, guard, { ...config, dailyCallsPerUser: 0 }, new Clock());
+      await expect(collect(llm.chat(request))).rejects.toThrow(new AiUnavailableError(AI_REASONS.switchedOff));
+      expect(model.completeCalls).toHaveLength(0);
+      expect(guard.reserve).not.toHaveBeenCalled();
     });
 
     it('does not reserve a call or reach the model without a provider key', async () => {

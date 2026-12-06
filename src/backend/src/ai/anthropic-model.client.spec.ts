@@ -54,7 +54,7 @@ function clientWith(sdk: ReturnType<typeof fakeSdk>) {
 
 function gatewayWith(client: AnthropicModelClient) {
   const guard = { reserve: vi.fn(async () => 'usage-row'), finish: vi.fn(async () => undefined), release: vi.fn(async () => undefined) } satisfies CostGuard;
-  const llm = new GatewayLlmService(client, guard, { structuredModel: 'claude-structured', chatModel: 'claude-chat' }, new Clock());
+  const llm = new GatewayLlmService(client, guard, { structuredModel: 'claude-structured', chatModel: 'claude-chat', dailyCallsPerUser: 20 }, new Clock());
   return { llm, guard };
 }
 

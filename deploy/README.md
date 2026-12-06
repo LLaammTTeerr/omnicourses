@@ -83,6 +83,7 @@ On production, make no model call as a test: the health check is the check there
 
 If the advisor answers `ai_unavailable`, the 503's `message` says why:
 - no key or model;
+- AI is switched off (`AI_DAILY_CALLS_PER_USER=0`);
 - the daily limit is reached;
 - the reply was unusable;
 - the provider failed.
@@ -91,6 +92,8 @@ For a provider failure, `journalctl -u omnicourse@<env>` shows a `Model provider
 
 - Deploys, the staging reset and re-running `setup.sh` keep the file as it is. `setup.sh` writes an env file only when it is missing.
 - To take the key away: empty both `AI_API_KEY` and `OPENROUTER_API_KEY` (the backend falls back to the second), then restart and run the health check. If a key leaked, also revoke it at the provider and make a new one.
+- To switch AI off but keep the key: set `AI_DAILY_CALLS_PER_USER=0` and restart. Every AI request then answers 503 `ai_unavailable` before reaching the provider, and nothing is counted.
+- A number setting with an invalid value does not stop the backend: it uses the default, and `journalctl -u omnicourse@<env>` shows an `Ignoring <SETTING>` warning with the setting's name, never its value.
 
 ## Backups and restore rehearsal
 
