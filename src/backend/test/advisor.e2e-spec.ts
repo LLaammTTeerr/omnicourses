@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
 import { AI_REASONS } from '../src/ai/ai-unavailable.error.js';
 import { LlmService } from '../src/ai/llm.service.js';
+import { ModelClient } from '../src/ai/model-client.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
@@ -177,5 +178,46 @@ describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () =
     expect(refused.body).toMatchObject({ outcome: 'off_topic', segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.vi }] });
     const [{ count }] = await app.get(DataSource).query('SELECT count(*)::int AS count FROM ai_usage WHERE user_id = $1', [userId]);
     expect(count).toBe(0);
+  });
+});
+
+class UnparseableModel extends ModelClient {
+  async complete() {
+    return { content: '{}', usage: { inputTokens: 1, outputTokens: 1 } };
+  }
+
+  async *stream() {
+    yield { type: 'end' as const, content: 'not json', toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 } };
+  }
+}
+
+describe('Advisor after the daily AI limit (e2e)', () => {
+  let app: INestApplication;
+  const config: AiConfig = {
+    provider: 'openrouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: 'zz-e2e-key-never-sent',
+    structuredModel: 'zz-e2e/structured',
+    chatModel: 'zz-e2e/chat',
+    timeoutMs: 1000,
+    maxOutputTokens: 1000,
+    dailyCallsPerUser: 1,
+  };
+
+  beforeAll(async () => {
+    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(new UnparseableModel()));
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('answers 503 ai_unavailable with the stable reason daily_limit to a capped student', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    const ask = () => request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send({ language: 'vi', messages: [{ role: 'user', content: 'Học lại môn bắt buộc thế nào?' }] });
+    await ask().expect(200);
+    const capped = await ask().expect(503);
+    expect(capped.body).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.dailyLimit, reason: 'daily_limit' });
   });
 });

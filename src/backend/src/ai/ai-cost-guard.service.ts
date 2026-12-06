@@ -6,7 +6,7 @@ import { failureKind } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { AI_CONFIG, type AiConfig } from '../config/env.js';
 import { DAY_MS } from '../config/time.js';
-import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
+import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { AiUsage } from './ai-usage.entity.js';
 import type { AiCallContext } from './llm.service.js';
 
@@ -28,7 +28,7 @@ export class AiCostGuard {
       await em.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [NAMESPACED_LOCKS.aiQuota, context.userId]);
       const now = this.clock.now();
       const used = await em.count(AiUsage, { where: { userId: context.userId, createdAt: MoreThan(new Date(now.getTime() - DAY_MS)) } });
-      if (used >= cap) throw new AiUnavailableError(AI_REASONS.dailyLimit);
+      if (used >= cap) throw new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit });
       const { identifiers } = await em.insert(AiUsage, { userId: context.userId, feature: context.feature, model, createdAt: now });
       return identifiers[0].id as string;
     });

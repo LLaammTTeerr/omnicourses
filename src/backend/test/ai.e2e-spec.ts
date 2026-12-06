@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
+import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
 import { AiUsage } from '../src/ai/ai-usage.entity.js';
 import { LlmService } from '../src/ai/llm.service.js';
 import { ModelClient, type ModelStreamEvent } from '../src/ai/model-client.js';
@@ -63,7 +63,7 @@ describe('AI gateway against PostgreSQL (e2e)', () => {
     const userId = await storedUser(app);
     await structured(userId);
     for await (const _event of llm.chat({ context: { userId, feature: 'e2e' }, instructions: '', messages: [] })) break;
-    await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit));
+    await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
     const rows = await usage.find({ where: { userId }, order: { createdAt: 'ASC' } });
     expect(rows).toEqual([
       expect.objectContaining({ feature: 'e2e', model: 'any-model', inputTokens: 1, outputTokens: 1, succeeded: true }),
@@ -79,7 +79,7 @@ describe('AI gateway against PostgreSQL (e2e)', () => {
       [userId],
     );
     await structured(userId);
-    await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit));
+    await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
   });
 
   it('lets exactly the cap through when calls arrive in parallel', async () => {
@@ -87,7 +87,7 @@ describe('AI gateway against PostgreSQL (e2e)', () => {
     const results = await Promise.allSettled(Array.from({ length: 5 }, () => structured(userId)));
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
     for (const r of results.filter((r) => r.status === 'rejected')) {
-      expect((r as PromiseRejectedResult).reason).toEqual(new AiUnavailableError(AI_REASONS.dailyLimit));
+      expect((r as PromiseRejectedResult).reason).toEqual(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
     }
     expect(await usage.countBy({ userId })).toBe(2);
   });

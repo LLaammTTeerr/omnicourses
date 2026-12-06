@@ -5829,6 +5829,13 @@
           "message": {
             "type": "string",
             "example": "AI is unavailable"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "daily_limit"
+            ],
+            "description": "A stable code for a failure the screen treats on its own, whatever the wording of `message`. `daily_limit`: the student used their daily AI calls."
           }
         },
         "required": [
