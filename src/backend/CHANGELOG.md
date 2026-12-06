@@ -1,5 +1,25 @@
 # @omnicourse/backend
 
+## 0.11.2
+
+### Patch Changes
+
+- [#398](https://github.com/LLaammTTeerr/omnicourses/pull/398) [`70f02b8`](https://github.com/LLaammTTeerr/omnicourses/commit/70f02b8ef224558b95ff5997ce0b986da34478f5) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The account-lock message now says the account is locked for up to 15 minutes, since less time may be left. A right password now resets the wrong-password count even when restoring an account waiting for deletion fails.
+
+- [#392](https://github.com/LLaammTTeerr/omnicourses/pull/392) [`4594614`](https://github.com/LLaammTTeerr/omnicourses/commit/4594614e51d1ae6461357e0e267cd1c16d26ee2e) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Ten wrong passwords for one account within 15 minutes, from any network, now lock the account for 15 minutes. The count covers both signing in and confirming an account deletion, and a right password resets it. The sign-in page and the delete dialog say how long the lock lasts.
+
+- [#380](https://github.com/LLaammTTeerr/omnicourses/pull/380) [`aebce6b`](https://github.com/LLaammTTeerr/omnicourses/commit/aebce6b6b20620a570e9a26287c7c2f9b9988115) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The advisor's reply to a student who has not consented no longer sends them to Settings, which has no consent control.
+
+- [#399](https://github.com/LLaammTTeerr/omnicourses/pull/399) [`8a5ba2a`](https://github.com/LLaammTTeerr/omnicourses/commit/8a5ba2a61695781a604212b8db2e233169cafb43) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Anthropic client follow-ups: a declined reply records its tokens, a structured schema with a free-form record is refused before it is sent (the call is given back), and the SDK logs and traces nothing of its own.
+
+- [#390](https://github.com/LLaammTTeerr/omnicourses/pull/390) [`00fd564`](https://github.com/LLaammTTeerr/omnicourses/commit/00fd56449cdff7a3274f17b2849901f70d320b12) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - With `AI_BASE_URL=https://api.anthropic.com/v1/` the backend now talks to Anthropic through its official SDK instead of the OpenAI-compatible endpoint. Structured answers with whole-number fields no longer fail, a call that runs out of tool steps gets a text answer, and a request Anthropic refuses before the model runs no longer counts toward the student's daily limit.
+
+- [#388](https://github.com/LLaammTTeerr/omnicourses/pull/388) [`c2c0a11`](https://github.com/LLaammTTeerr/omnicourses/commit/c2c0a11a643aff2c8939cdfabbf3183ad2efbc33) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Two token refreshes sent at the same moment no longer both succeed: one gets the new token and the other is refused, so no answer carries a token that is already dead. A refresh that races a sign-out is refused too.
+
+- [#410](https://github.com/LLaammTTeerr/omnicourses/pull/410) [`b84a996`](https://github.com/LLaammTTeerr/omnicourses/commit/b84a99695565de23a94688d7936bf5376b5569d6) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - A number setting with an invalid value still uses its default, and now logs a warning that names the setting (never its value). `AI_DAILY_CALLS_PER_USER=0` switches AI off: every AI request answers 503 `ai_unavailable` before reaching the provider, and nothing is counted.
+
+- [#411](https://github.com/LLaammTTeerr/omnicourses/pull/411) [`cb2c57b`](https://github.com/LLaammTTeerr/omnicourses/commit/cb2c57bb408f372ce4a3b2d871c57870aa0d0727) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Sign-in attempts are now keyed on an HMAC of the email instead of its plain SHA-256, so the attempt rows in a database backup cannot be matched to emails. No new setting is needed.
+
 ## 0.11.1
 
 ### Patch Changes
