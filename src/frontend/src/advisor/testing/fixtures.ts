@@ -1,4 +1,4 @@
-import type { AdvisorAnswer, AdvisorOutcome, AdvisorSegment } from '../api.js';
+import type { AdvisorAnswer, AdvisorConsent, AdvisorOutcome, AdvisorSegment } from '../api.js';
 
 export const BADGE_EN = 'AI explanation, not an official decision; your audit is the source';
 
@@ -20,5 +20,5 @@ export const CHECKED_ANSWER = answerOf([
   { kind: 'explanation', text: 'The cap follows the training type of the program.', citation: null },
 ]);
 
-export const CONSENTED = { consented: true, consentedAt: '2026-12-07T08:00:00.000Z' };
-export const NOT_CONSENTED = { consented: false, consentedAt: null };
+export const CONSENTED: AdvisorConsent = { consented: true, consentedAt: '2026-12-07T08:00:00.000Z' };
+export const NOT_CONSENTED: AdvisorConsent = { consented: false, consentedAt: null };
