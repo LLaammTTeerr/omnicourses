@@ -97,7 +97,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     aiTitle: 'AI',
     ai: [
       'The advisor chat asks for your consent before it uses your record. It sends your questions and, from your record, only your program, cohort, course codes, grades and terms. Never your name, email or student ID. Without your consent it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
-      'An advisor chat conversation lives only in the open page: the server does not store it. Moving to another page of OmniCourse and back keeps the conversation; reloading the page, signing out or New conversation clears it. The server keeps only when you consented, until you stop sharing.',
+      'An advisor chat conversation lives only in the open page: the server does not store it. Moving to another page of OmniCourse and back keeps the conversation; reloading the page, signing out or pressing New conversation clears it. The server keeps only when you consented, until you stop sharing.',
       'When you can describe a planning goal in your own words, only that sentence and your curriculum’s course list will be sent.',
       'AI is reached through Anthropic. OmniCourse has confirmed with Anthropic that prompts are not used to train its models.',
     ],

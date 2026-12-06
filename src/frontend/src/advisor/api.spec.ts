@@ -74,6 +74,12 @@ describe('conversation', () => {
     ]);
   });
 
+  it('leaves a segment of an unknown kind out of the history', () => {
+    const unknown = { kind: 'raw_model_text', text: 'unchecked', citation: null } as unknown as AdvisorSegment;
+    const [, assistant] = conversation([{ question: 'q', answer: answerOf([unknown, { kind: 'notice', text: 'kept', citation: null }]) }], 'next');
+    expect(assistant.content).toBe('kept');
+  });
+
   it('cuts an earlier answer to the longest one the server takes', () => {
     const [, assistant] = conversation([turn('q', 'x'.repeat(ADVISOR_LIMITS.answerLength + 10))], 'next');
     expect(assistant.content).toHaveLength(ADVISOR_LIMITS.answerLength);

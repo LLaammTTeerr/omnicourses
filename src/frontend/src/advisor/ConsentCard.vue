@@ -42,7 +42,7 @@ h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .never h3 { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
 @media (max-width: 960px) {
   .choices { display: grid; grid-template-columns: 1fr 1fr; }
-  .choices .btn { min-height: 48px; white-space: normal; }
+  .choices .btn { min-height: var(--tap-height); white-space: normal; }
 }
 @media (max-width: 620px) {
   .choices { grid-template-columns: 1fr; }

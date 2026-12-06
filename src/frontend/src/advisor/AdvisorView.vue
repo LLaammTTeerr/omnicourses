@@ -242,7 +242,7 @@ const failureText = computed(() => {
 </template>
 
 <style scoped>
-.advisor { max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
+.advisor { --tap-height: 48px; max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
 .mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mode .new { margin-left: auto; }
 .callout-title { font-size: 15px; }
@@ -279,12 +279,12 @@ const failureText = computed(() => {
 }
 .callout p { margin-top: 2px; }
 .manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
-.entry { --entry-height: 48px; display: flex; gap: 10px; align-items: flex-end; }
-.entry .btn { min-height: var(--entry-height); width: var(--entry-height); }
-textarea { display: block; field-sizing: content; min-height: var(--entry-height); max-height: 40vh; resize: none; line-height: 1.5; }
+.entry { display: flex; gap: 10px; align-items: flex-end; }
+.entry .btn { min-height: var(--tap-height); width: var(--tap-height); }
+textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
 @media (max-width: 960px) {
-  .callout .btn { min-height: 48px; white-space: normal; }
+  .callout .btn { min-height: var(--tap-height); white-space: normal; }
 }
 @media (max-width: 620px) {
   .callout .btn { width: 100%; }

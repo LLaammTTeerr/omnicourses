@@ -2,15 +2,17 @@
 import { computed } from 'vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { SEGMENT_KINDS, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
+import { knownSegments, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
 const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean }>();
 defineEmits<{ share: [] }>();
 const m = useMessages(ADVISOR_MESSAGES);
 
+const shown = computed(() => knownSegments(props.answer));
+
 const runs = computed(() =>
-  props.answer.segments.filter((segment) => SEGMENT_KINDS.includes(segment.kind)).reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
+  shown.value.reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
     const last = all.at(-1);
     if (last?.kind === segment.kind) last.segments.push(segment);
     else all.push({ kind: segment.kind, segments: [segment] });
@@ -24,7 +26,9 @@ const label = computed<Partial<Record<SegmentKind, string>>>(() => ({
   explanation: m.value.explanationLabel,
 }));
 
-const leftOutUnsaid = computed(() => props.answer.outcome === 'partial' && !props.answer.segments.some((s) => s.kind === 'notice'));
+const leftOutUnsaid = computed(
+  () => shown.value.length < props.answer.segments.length || (props.answer.outcome === 'partial' && !shown.value.some((s) => s.kind === 'notice')),
+);
 </script>
 
 <template>

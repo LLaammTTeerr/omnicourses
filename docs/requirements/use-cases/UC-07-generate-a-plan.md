@@ -69,7 +69,7 @@ A student states what they want from a plan, either in the planning-goal form or
 ## 7. Special requirements
 
 - **Academic rules** (AGENTS.md hard rule 1): every placement and every reason shown come from the planner and the rule engine. The model fills form fields only, and the student sees its output before it has any effect.
-- **Privacy** (AGENTS.md hard rule 3, ADR 0003): only the sentence and the curriculum's course codes and names go to the model. The student's name, email, student ID and transcript do not, and prompt and reply content is never logged. The provider does not train on prompts (OpenRouter account setting).
+- **Privacy** (AGENTS.md hard rule 3, ADR 0003): only the sentence and the curriculum's course codes and names go to the model. The student's name, email, student ID and transcript do not, and prompt and reply content is never logged. The provider does not train on prompts (Anthropic, confirmed in the Console, ADR 0016).
 - **Performance** (Vision §6): a plan returns within 30 seconds, with visible progress.
 - **Robustness:** with the model down, the student can still plan from the form (A1, A2).
 - **Usability:** the fields the goal box changed are marked in words as well as by colour, so a misread sentence is easy to spot.

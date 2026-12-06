@@ -71,7 +71,9 @@ export function askFailure(error: unknown): AskFailure {
   return error.details.includes(DAILY_LIMIT_REASON) ? 'daily_limit' : 'unavailable';
 }
 
-export const answerText = (answer: AdvisorAnswer): string => answer.segments.map((s) => s.text).join('\n\n');
+export const knownSegments = (answer: AdvisorAnswer): AdvisorSegment[] => answer.segments.filter((s) => SEGMENT_KINDS.includes(s.kind));
+
+export const answerText = (answer: AdvisorAnswer): string => knownSegments(answer).map((s) => s.text).join('\n\n');
 
 export interface AnsweredTurn {
   question: string;

@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -129,12 +129,26 @@ describe('AdvisorView (UC-08)', () => {
       expect(answer.text()).toContain('<img src=x onerror=alert(1)>');
     });
 
-    it('leaves out a segment of a kind the screen does not know', async () => {
+    it('leaves a segment of a kind the screen does not know off the screen, the announcement and the history, and says so', async () => {
       const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
-      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown, { kind: 'engine', text: 'fact', citation: null }])) });
+      const { w, fetch } = await render({ 'POST /advisor/ask': answering(answerOf([unknown, { kind: 'engine', text: 'fact', citation: null }])) });
       await askQuestion(w, 'q');
       expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
       expect(w.get('[data-test="answer"]').text()).toContain('fact');
+      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
+      expect(w.get('[data-test="announcement"]').text()).not.toContain('unchecked words');
+      await askQuestion(w, 'next');
+      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1][1]) as AskBody;
+      expect(messages[1]).toEqual({ role: 'assistant', content: 'fact' });
+    });
+
+    it('says the answer was left out when no segment is of a known kind', async () => {
+      const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown])) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
+      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
     });
 
     it('shows the badge with a refusal too, and says when part of the answer was left out', async () => {
@@ -249,10 +263,12 @@ describe('AdvisorView (UC-08)', () => {
     const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
     await askQuestion(w, 'private');
     await w.get('[data-test="question"]').setValue('draft');
+    const errors = vi.spyOn(console, 'error');
     const auth = useAuth();
     auth.clear();
     await flushPromises();
     expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
     auth.token = 'zz-token';
     auth.user = user();
     await flushPromises();
