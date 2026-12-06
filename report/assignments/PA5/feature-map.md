@@ -54,11 +54,11 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `plan-sharing.scenario.ts` › a student creates a second plan and deletes it from the plan list | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student opts in to sharing transcript-derived checks without sharing grades | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student can select and copy a share URL when the browser refuses clipboard access | UC-09 Share or export a plan | F9 |
-| `school-guides.scenario.ts` › a signed-out visitor browses the school task guides | UC-10 Follow a school task guide | F11 |
-| `school-guides.scenario.ts` › a visitor sees no matches after searching for an unknown task | UC-10 Follow a school task guide | F11 |
-| `school-guides.scenario.ts` › a visitor opens a guide and reads its steps in order | UC-10 Follow a school task guide | F11 |
-| `school-guides.scenario.ts` › a visitor sees the guide portal link is set to open in a new tab | UC-10 Follow a school task guide | F11 |
-| `school-guides.scenario.ts` › a visitor sees the out-of-date note on a stale guide | UC-10 Follow a school task guide | F11 |
+| `school-guides.scenario.ts` › a signed-out visitor browses the school task guides | UC-10 Follow a school-task guide | F11 |
+| `school-guides.scenario.ts` › a visitor sees no matches after searching for an unknown task | UC-10 Follow a school-task guide | F11 |
+| `school-guides.scenario.ts` › a visitor opens a guide and reads its steps in order | UC-10 Follow a school-task guide | F11 |
+| `school-guides.scenario.ts` › a visitor sees the guide portal link is set to open in a new tab | UC-10 Follow a school-task guide | F11 |
+| `school-guides.scenario.ts` › a visitor sees the out-of-date note on a stale guide | UC-10 Follow a school-task guide | F11 |
 | `admin-curriculum.scenario.ts` › a program administrator opens their curriculum and sees requirement groups | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator adds and renames a synthetic requirement group | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator sees validation for an unnamed group | UC-11 Maintain curriculum | F12 |
@@ -105,12 +105,12 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `admin-catalog.scenario.ts` › a catalog maintainer previews and confirms a CSV of new synthetic courses | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer sees which CSV record has invalid credits | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer corrects multiple fields after validation refuses a new course | UC-17 Maintain the course catalog | F12 |
-| `admin-access.scenario.ts` › an access manager finds their own account after recovering an abandoned bootstrap grant | UC-18 Manage admin access | F12 |
-| `admin-access.scenario.ts` › an access manager grants a student administration of APCS | UC-18 Manage admin access | F12 |
-| `admin-access.scenario.ts` › an access manager revokes a previously granted catalog permission | UC-18 Manage admin access | F12 |
-| `admin-access.scenario.ts` › the only access manager cannot revoke their own access grant | UC-18 Manage admin access | F12 |
-| `admin-access.scenario.ts` › a student without a grant cannot manage administration access | UC-18 Manage admin access | F12 |
-| `admin-access.scenario.ts` › an access manager creates a program and opens its first cohort editor after granting access | UC-18 Manage admin access | F12 |
+| `admin-access.scenario.ts` › an access manager finds their own account after recovering an abandoned bootstrap grant | UC-18 Manage administration access | F12 |
+| `admin-access.scenario.ts` › an access manager grants a student administration of APCS | UC-18 Manage administration access | F12 |
+| `admin-access.scenario.ts` › an access manager revokes a previously granted catalog permission | UC-18 Manage administration access | F12 |
+| `admin-access.scenario.ts` › the only access manager cannot revoke their own access grant | UC-18 Manage administration access | F12 |
+| `admin-access.scenario.ts` › a student without a grant cannot manage administration access | UC-18 Manage administration access | F12 |
+| `admin-access.scenario.ts` › an access manager creates a program and opens its first cohort editor after granting access | UC-18 Manage administration access | F12 |
 
 ## Features (from the Vision)
 
