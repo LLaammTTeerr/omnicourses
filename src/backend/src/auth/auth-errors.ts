@@ -21,4 +21,4 @@ const LOCK_MINUTES = ACCOUNT_LOCKOUT.lockMs / MINUTE_MS;
 
 export const PASSWORD_REFUSALS = `\`too_many_requests\`: rate limit exceeded. \`too_many_sign_in_attempts\`: ${ACCOUNT_LOCKOUT.failedAttempts} wrong passwords within ${ACCOUNT_LOCKOUT.windowMs / MINUTE_MS} minutes, from any address, lock the account for ${LOCK_MINUTES} minutes`;
 
-export const tooManySignInAttempts = () => tooManyRequests(AUTH_ERROR_CODES.tooManySignInAttempts, `Too many wrong passwords for this account; it is locked for ${LOCK_MINUTES} minutes`);
+export const tooManySignInAttempts = () => tooManyRequests(AUTH_ERROR_CODES.tooManySignInAttempts, `Too many wrong passwords for this account; it is locked for up to ${LOCK_MINUTES} minutes`);

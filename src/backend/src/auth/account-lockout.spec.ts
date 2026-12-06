@@ -13,7 +13,7 @@ import { ACCOUNT_LOCKOUT } from './rate-limits.js';
 const PASSWORD = 'correct horse battery';
 const WRONG = 'wrong password!';
 const EMAIL = 'student@example.com';
-const LOCKED_MESSAGE = 'Too many wrong passwords for this account; it is locked for 15 minutes';
+const LOCKED_MESSAGE = 'Too many wrong passwords for this account; it is locked for up to 15 minutes';
 
 type Row = { attemptKey: string; attemptedAt: Date };
 
@@ -204,6 +204,27 @@ describe('AccountLockout', () => {
     await expect(signIn(PASSWORD, EMAIL, secondInstance)).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
     users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ email: 'other@example.com', passwordHash }));
     await expect(signIn(PASSWORD, 'other@example.com')).resolves.toMatchObject({ accountRestored: false });
+  });
+
+  it('locks no other account, however many accounts are locked', async () => {
+    const lockedAccounts = 1_000;
+    for (let n = 0; n < lockedAccounts; n++) {
+      const attemptKey = accountAttemptKey(`guess-${n}@example.com`);
+      for (let i = 0; i < ACCOUNT_LOCKOUT.failedAttempts; i++) attempts.rows.push({ attemptKey, attemptedAt: currentNow });
+    }
+    await expect(signIn(PASSWORD, 'guess-0@example.com')).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+
+    await expect(signIn(PASSWORD)).resolves.toMatchObject({ accountRestored: false });
+  });
+
+  it('clears the count on a right password even when restoring the account then fails, since the password was not a guess', async () => {
+    await failSignIns(ACCOUNT_LOCKOUT.failedAttempts - 1);
+    users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash, deletionRequestedAt: currentNow, purgeAfter: new Date(currentNow.getTime() + MINUTE_MS) }));
+    users.cancelDeletion.mockResolvedValueOnce(false);
+
+    await expect(signIn(PASSWORD)).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(attempts.rows.filter((row) => row.attemptKey === accountAttemptKey(EMAIL))).toEqual([]);
   });
 
   it('counts wrong passwords given to confirm an account deletion against the same lock as sign-in', async () => {

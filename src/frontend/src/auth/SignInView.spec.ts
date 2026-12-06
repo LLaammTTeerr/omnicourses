@@ -76,11 +76,11 @@ describe('SignInView (F1, issue #13)', () => {
     expect(router.currentRoute.value.name).toBe('sign-in');
   });
 
-  it('says the account is locked for 15 minutes when wrong passwords locked it (429 too_many_sign_in_attempts)', async () => {
+  it('says the account is locked for up to 15 minutes when wrong passwords locked it (429 too_many_sign_in_attempts)', async () => {
     mockApi({ 'POST /auth/sign-in': status(429, { statusCode: 429, code: 'too_many_sign_in_attempts', message: 'locked' }) });
     const { w } = await render();
     await fill(w, 'zz-student@example.com', 'zz-password-1');
-    expect(w.get('[role="alert"]').text()).toBe('Nhập sai mật khẩu quá nhiều lần nên tài khoản tạm khóa 15 phút. Đợi rồi thử lại.');
+    expect(w.get('[role="alert"]').text()).toBe('Nhập sai mật khẩu quá nhiều lần nên tài khoản bị tạm khóa tối đa 15 phút. Đợi rồi thử lại.');
     expect(useAuth().signedIn).toBe(false);
   });
 
