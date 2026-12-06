@@ -210,6 +210,7 @@ export class GatewayLlmService extends LlmService {
       return yield* run(meter);
     } catch (error) {
       const failure = this.unavailable(error);
+      if (failure.usage) bill(meter, failure.usage);
       usageId = await this.releaseIfUnbilled(usageId, failure, meter.billedTurns);
       throw failure;
     } finally {
