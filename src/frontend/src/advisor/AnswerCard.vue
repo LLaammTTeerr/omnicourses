@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import type { AdvisorAnswer, AdvisorSegment, SegmentKind } from './api.js';
+import { SEGMENT_KINDS, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
 const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean }>();
@@ -10,7 +10,7 @@ defineEmits<{ share: [] }>();
 const m = useMessages(ADVISOR_MESSAGES);
 
 const runs = computed(() =>
-  props.answer.segments.reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
+  props.answer.segments.filter((segment) => SEGMENT_KINDS.includes(segment.kind)).reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
     const last = all.at(-1);
     if (last?.kind === segment.kind) last.segments.push(segment);
     else all.push({ kind: segment.kind, segments: [segment] });

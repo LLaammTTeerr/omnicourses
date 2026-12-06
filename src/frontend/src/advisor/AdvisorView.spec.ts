@@ -7,7 +7,7 @@ import { useLocale } from '../locale.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import AdvisorView from './AdvisorView.vue';
-import { DAILY_LIMIT_REASON, type AdvisorAnswer, type AskBody } from './api.js';
+import { DAILY_LIMIT_REASON, type AdvisorAnswer, type AdvisorSegment, type AskBody } from './api.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 import { answerOf, BADGE_EN, CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
 
@@ -129,6 +129,14 @@ describe('AdvisorView (UC-08)', () => {
       expect(answer.text()).toContain('<img src=x onerror=alert(1)>');
     });
 
+    it('leaves out a segment of a kind the screen does not know', async () => {
+      const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown, { kind: 'engine', text: 'fact', citation: null }])) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
+      expect(w.get('[data-test="answer"]').text()).toContain('fact');
+    });
+
     it('shows the badge with a refusal too, and says when part of the answer was left out', async () => {
       const { w } = await render({ 'POST /advisor/ask': answering(answerOf([{ kind: 'engine', text: 'fact', citation: null }], 'partial')) });
       await askQuestion(w, 'q');
@@ -183,6 +191,7 @@ describe('AdvisorView (UC-08)', () => {
       const { w } = await render({ 'POST /advisor/ask': hung });
       await askQuestion(w, 'q');
       expect(w.get('[data-test="checking"]').text()).toContain(vi_.checking);
+      expect(w.find('[data-test="answer"]').exists()).toBe(false);
       expect(w.find('[data-test="send"]').exists()).toBe(false);
       await w.get('[data-test="stop"]').trigger('click');
       await flushPromises();
@@ -234,6 +243,21 @@ describe('AdvisorView (UC-08)', () => {
     expect(calls(fetch, 'PUT /advisor/consent')).toHaveLength(1);
     expect(w.get('[data-test="mode"]').text()).toContain(vi_.usingRecord);
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Lộ trình của mình có lỗi gì không?');
+  });
+
+  it('clears the conversation and the draft on sign-out, without asking the server while signed out', async () => {
+    const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+    await askQuestion(w, 'private');
+    await w.get('[data-test="question"]').setValue('draft');
+    const auth = useAuth();
+    auth.clear();
+    await flushPromises();
+    expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(1);
+    auth.token = 'zz-token';
+    auth.user = user();
+    await flushPromises();
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
   });
 
   it('starts a new conversation on request, and when another student signs in', async () => {

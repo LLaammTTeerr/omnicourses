@@ -40,9 +40,12 @@ h2 { font-size: 22px; }
 .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .never h3 { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
-@media (max-width: 620px) {
-  .choices { display: grid; }
+@media (max-width: 960px) {
+  .choices { display: grid; grid-template-columns: 1fr 1fr; }
   .choices .btn { min-height: 48px; white-space: normal; }
+}
+@media (max-width: 620px) {
+  .choices { grid-template-columns: 1fr; }
 }
 ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); }
 </style>

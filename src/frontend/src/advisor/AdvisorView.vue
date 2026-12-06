@@ -37,7 +37,7 @@ const locale = useLocale();
 const m = useMessages(ADVISOR_MESSAGES);
 usePageTitle(() => m.value.title);
 
-const consent = useAsyncLoad('the advisor consent', fetchConsent, () => auth.user?.id);
+const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), () => auth.user?.id);
 const choice = useAttempt(() => m.value.consentSaveFailed);
 const declined = ref(false);
 const consented = computed(() => consent.data.value?.consented === true);
@@ -283,8 +283,11 @@ const failureText = computed(() => {
 .entry .btn { min-height: var(--entry-height); width: var(--entry-height); }
 textarea { display: block; field-sizing: content; min-height: var(--entry-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
+@media (max-width: 960px) {
+  .callout .btn { min-height: 48px; white-space: normal; }
+}
 @media (max-width: 620px) {
-  .callout .btn { width: 100%; min-height: 48px; white-space: normal; }
+  .callout .btn { width: 100%; }
 }
 @media (pointer: coarse) {
   .hint .keys { display: none; }
