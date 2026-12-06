@@ -1,6 +1,6 @@
 # Scenario-to-feature map
 
-Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use case and Vision feature it verifies. Shared journeys prepare the account and study data. Add one row per scenario.
+Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use case and Vision feature it verifies. Shared journeys prepare the account and study data. Add one row per scenario. A scenario whose result the rule engine computes also names UC-19.
 
 ## Scenarios
 
@@ -21,22 +21,22 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `transcript-import.scenario.ts` › a student can review a pasted table with separate term, result and grade columns | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student chooses a transcript result with the keyboard and can back out of another selection | UC-02 Import transcript | F2 |
 | `degree-audit.scenario.ts` › a student with no transcript opens the degree audit and sees what is still missing | UC-03 View degree audit | F3 |
-| `degree-audit.scenario.ts` › a student sees passed credits from the saved transcript count toward their degree | UC-03 View degree audit | F3 |
-| `degree-audit.scenario.ts` › a student sees unmet graduation conditions after passing one course | UC-03 View degree audit | F3 |
+| `degree-audit.scenario.ts` › a student sees passed credits from the saved transcript count toward their degree | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
+| `degree-audit.scenario.ts` › a student sees unmet graduation conditions after passing one course | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
 | `degree-audit.scenario.ts` › a student views past-term results and returns to current progress | UC-03 View degree audit | F3 |
-| `degree-audit.scenario.ts` › a student sees the accumulated GPA and classification in the audit | UC-03 View degree audit | F3 |
+| `degree-audit.scenario.ts` › a student sees the accumulated GPA and classification in the audit | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
 | `degree-audit.scenario.ts` › a student follows a requirement group from the dashboard to its audit details | UC-03 View degree audit | F3 |
 | `curriculum-explorer.scenario.ts` › a student sees the curriculum summary and course cards | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student searches by code and opens the matching course drawer | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student closes a course drawer and returns to the course list | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student filters the curriculum to one requirement group | UC-04 Explore curriculum | F4 |
-| `curriculum-explorer.scenario.ts` › a student sees CS470 unlock after saving a passing CS469 result | UC-04 Explore curriculum | F4 |
+| `curriculum-explorer.scenario.ts` › a student sees CS470 unlock after saving a passing CS469 result | UC-04 Explore curriculum, UC-19 Evaluate academic rules | F4 |
 | `curriculum-explorer.scenario.ts` › a student finds courses after clearing a no-match search and choosing a cohort | UC-04 Explore curriculum | F4 |
 | `planner.scenario.ts` › a student gets one default plan on their first visit | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student adds two courses and sees both after reopening the plan | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student moves a course into a later term | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student restores a removed course with undo | UC-05 Build and edit a plan | F5 |
-| `planner.scenario.ts` › a student sees the missing capstone prerequisite on their plan | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student sees the missing capstone prerequisite on their plan | UC-05 Build and edit a plan, UC-19 Evaluate academic rules | F5 |
 | `planner.scenario.ts` › a student locks a plan to avoid making accidental edits | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student previews a term move with the keyboard and cancels it | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student adds an elective placeholder and sees it after reopening the plan | UC-05 Build and edit a plan | F5 |
@@ -86,12 +86,12 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `account-and-privacy.scenario.ts` › a student revokes a second session from settings | UC-14 Manage account and privacy | F1 |
 | `account-and-privacy.scenario.ts` › a student requests deletion and loses access during the grace period | UC-14 Manage account and privacy | F1 |
 | `account-and-privacy.scenario.ts` › a student signs in during the grace period to cancel deletion | UC-14 Manage account and privacy | F1 |
-| `grades.scenario.ts` › a student sees the final grade and passing status for a completed course | UC-15 View grades and what each course still needs | F3 |
-| `grades.scenario.ts` › a student sees that a failed course has no passing credit yet | UC-15 View grades and what each course still needs | F3 |
-| `grades.scenario.ts` › a student sees the official passing attempt after a retake | UC-15 View grades and what each course still needs | F3 |
-| `grades.scenario.ts` › a student without grades sees no calculated GPA or term results | UC-15 View grades and what each course still needs | F3 |
-| `grades.scenario.ts` › a student sees a grade outside the curriculum listed separately | UC-15 View grades and what each course still needs | F3 |
-| `grades.scenario.ts` › a student expands a dashboard requirement group to see a failed course result | UC-15 View grades and what each course still needs | F3 |
+| `grades.scenario.ts` › a student sees the final grade and passing status for a completed course | UC-03 View degree audit | F3 |
+| `grades.scenario.ts` › a student sees that a failed course has no passing credit yet | UC-03 View degree audit | F3 |
+| `grades.scenario.ts` › a student sees the official passing attempt after a retake | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
+| `grades.scenario.ts` › a student without grades sees no calculated GPA or term results | UC-03 View degree audit | F3 |
+| `grades.scenario.ts` › a student sees a grade outside the curriculum listed separately | UC-03 View degree audit | F3 |
+| `grades.scenario.ts` › a student expands a dashboard requirement group to see a failed course result | UC-03 View degree audit | F3 |
 | `shared-plan.scenario.ts` › a signed-out visitor opens a valid shared plan | UC-16 View a shared plan | F9 |
 | `shared-plan.scenario.ts` › a visitor sees the unavailable page for a revoked link | UC-16 View a shared plan | F9 |
 | `shared-plan.scenario.ts` › a visitor can read a shared plan without any planner edit controls | UC-16 View a shared plan | F9 |
@@ -118,9 +118,9 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | --- | --- | --- | --- |
 | F1 | Account and onboarding | UC-01, UC-13, UC-14 | yes |
 | F2 | Transcript import | UC-02 | yes |
-| F3 | Degree audit dashboard | UC-03, UC-15 | yes |
-| F4 | Curriculum explorer | UC-04 | yes |
-| F5 | Semester roadmap planner | UC-05 | yes |
+| F3 | Degree audit dashboard | UC-03, UC-19 | yes |
+| F4 | Curriculum explorer | UC-04, UC-19 | yes |
+| F5 | Semester roadmap planner | UC-05, UC-19 | yes |
 | F6 | AI plan generator | UC-07 | no (not built) |
 | F7 | What-if simulator | UC-06 | no (not built) |
 | F8 | AI academic advisor chat | UC-08 | no (not built) |
@@ -136,7 +136,7 @@ feature coverage  = features with at least one passing scenario / features built
 use-case coverage = use cases with at least one passing scenario / use cases built
 ```
 
-"Built" follows the feature table in [README.md](../../../README.md#what-is-built): F6, F7 and F8 are not built, so the denominator is 9 features. Count a scenario only if it passed in the run whose figures you report.
+"Built" follows the feature table in [README.md](../../../README.md#what-is-built): F6, F7 and F8 are not built, so the denominator is 9 features. "Built" use cases are the 15 the [use-case index](../../../docs/requirements/use-cases/README.md) counts: UC-01 to UC-05, UC-09 to UC-14 and UC-16 to UC-19. UC-06, UC-07, UC-08 and UC-15 are not counted. Count a scenario only if it passed in the run whose figures you report.
 
 The verified Linux run on 4 December 2026 passed all 105 scenarios.
 
@@ -145,4 +145,4 @@ The verified Linux run on 4 December 2026 passed all 105 scenarios.
 
 See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026).
 
-UC-15 covers the grade results shipped in the audit and dashboard. UC-19 evaluates academic rules across the features that call the deterministic engine. It is a shared use case and has no separate scenario quota. See the [use-case index](../../../docs/requirements/use-cases/README.md).
+The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its six scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake), and each also counts for its own screen's use case.
