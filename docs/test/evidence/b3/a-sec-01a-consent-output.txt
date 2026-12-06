@@ -1,0 +1,9 @@
+SEC-01a consent run at 2026-12-06T20:54:02.539Z
+V2 PUT → 200 {"consented":true,"consentedAt":"2026-12-06T20:54:24.524Z"}
+V1 DELETE → 200 {"consented":false,"consentedAt":null}
+V2 GET after V1 DELETE → 200 {"consented":true,"consentedAt":"2026-12-06T20:54:24.524Z"}
+V1 PUT → 200 {"consented":true,"consentedAt":"2026-12-06T20:54:25.036Z"}
+V2 DELETE → 200 {"consented":false,"consentedAt":null}
+V1 GET after V2 DELETE → 200 {"consented":true,"consentedAt":"2026-12-06T20:54:25.036Z"}
+V1 DELETE (clean-up) → 200 {"consented":false,"consentedAt":null}
+V2 stayed consented after V1's DELETE: true; V1 stayed consented after V2's DELETE: true

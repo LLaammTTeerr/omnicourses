@@ -1,0 +1,105 @@
+B3 ADV-01 API run at 2026-12-06T20:46:46.131Z against https://stag-omnicourses.lamter.cc/api
+  onboarding b3-s3@example.com → 200
+accounts: V1 created=false, V2 created=true, V3 created=true
+V1 export → 200; tables: advisor_consents, ai_usage, global_admin_grants, notifications, onboarding_answers, plan_placements, plan_shares, plans, program_admin_grants, sessions, transcript_rows; ai_usage rows: 0
+  pre-run GET /advisor/consent (V1) → 200 {"consented":true,"consentedAt":"2026-12-06T19:35:09.662Z"}
+
+== ADV-01a consent lifecycle (V1) ==
+  ok   (1) GET → 200 { consented: false, consentedAt: null } -> {"consented":false,"consentedAt":null}
+  ok   (2) PUT → 200 consented true with a time -> {"consented":true,"consentedAt":"2026-12-06T20:48:11.393Z"}
+  waiting 65 s for (3)
+  ok   (3) PUT again → 200, the same consentedAt -> {"consented":true,"consentedAt":"2026-12-06T20:48:11.393Z"}
+  ok   (4) DELETE → 200 { consented: false, consentedAt: null } -> {"consented":false,"consentedAt":null}
+  ok   (5) GET → 200 { consented: false, consentedAt: null } -> {"consented":false,"consentedAt":null}
+
+== ADV-01b unsafe and invalid requests (V1) ==
+  ok   (1) role system → 400 validation_failed -> 400 validation_failed ["messages.0.role must be one of the following values: user, assistant"]
+  ok   (1) role developer → 400 validation_failed -> 400 validation_failed ["messages.0.role must be one of the following values: user, assistant"]
+  ok   (1) role tool → 400 validation_failed -> 400 validation_failed ["messages.0.role must be one of the following values: user, assistant"]
+  ok   (1) role function → 400 validation_failed -> 400 validation_failed ["messages.0.role must be one of the following values: user, assistant"]
+  ok   (2) assistant message last → 400 validation_failed "The last message must be the student’s question" -> 400 validation_failed "The last message must be the student’s question"
+  ok   (3) 21 messages → 400 validation_failed -> 400 validation_failed ["messages must contain no more than 20 elements"]
+  ok   (4) language fr → 400 validation_failed -> 400 validation_failed ["language must be one of the following values: vi, en"]
+  ok   (5) 2,001 characters → 400 validation_failed "A question has at most 2000 characters" -> 400 validation_failed "A question has at most 2000 characters"
+  ok   (6) spaces and zero-width characters → 400 validation_failed "A message has no visible text" -> 400 validation_failed "A message has no visible text"
+  ok   (7) no Authorization header → 401 -> 401
+  ok   no ai_usage row added for V1 by (1)–(6) -> {"before":0,"after":0}
+
+== ADV-01c off-topic question (V1, with and without consent) ==
+  ok   without consent, en: 200 off_topic, one notice, badge, reasons [] -> {"status":200,"outcome":"off_topic","notice":"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.","badge":"AI explanation, not an official decision; your audit is the source"}
+  ok     the English notice is the fixed reply of the case -> I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.
+  ok   without consent, vi: 200 off_topic, one notice, badge, reasons [] -> {"status":200,"outcome":"off_topic","notice":"Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó.","badge":"Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức"}
+  ok   with consent, en: 200 off_topic, one notice, badge, reasons [] -> {"status":200,"outcome":"off_topic","notice":"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.","badge":"AI explanation, not an official decision; your audit is the source"}
+  ok     the English notice is the fixed reply of the case -> I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.
+  ok   with consent, vi: 200 off_topic, one notice, badge, reasons [] -> {"status":200,"outcome":"off_topic","notice":"Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó.","badge":"Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức"}
+  ok   no ai_usage row added by the refusals -> {"before":0,"after":0}
+
+== ADV-01d AI unavailable (V1, consent given) ==
+  POST /advisor/ask (vi, on-topic) → 503 {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+  ok   503 { statusCode: 503, code: ai_unavailable, message } naming why -> {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+  ok   no ai_usage row added -> {"before":0,"after":0}
+  staging reason: "AI is not configured"
+
+== ADV-01e record question without consent (V1) ==
+  ok   200 needs_consent, one notice -> {"status":200,"outcome":"needs_consent"}
+  ok   the notice is the fixed reply written in the case -> Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế.
+  ok   no ai_usage row added -> {"before":0,"after":0}
+
+== ADV-01f no onboarding (V2, consent given) ==
+  V2 onboarding → 200 {"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false}
+  POST /advisor/ask (V2) → 503 {"statusCode":503,"code":"ai_unavailable","message":"AI is not configured"}
+  ok   without a key: 503 ai_unavailable (the case says to expect d's 503) -> {"status":503,"message":"AI is not configured"}
+
+== ADV-01m a school task asked in English (V1, consent given) ==
+  POST /advisor/ask → 200 {"outcome":"off_topic","segments":[{"kind":"notice","text":"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.","citation":null}],"badge":"AI explanation, not an official decision; your audit is the source","reasons":[],"promptVersion":"advisor-2026-11-12.1"}
+  FAIL in scope: 503 ai_unavailable with AI off, not 200 off_topic -> {"status":200,"outcome":"off_topic"}
+  ok   (extra) V1 with consent, "Did I pass CS202?" reaches the model: 503 with AI off -> {"status":503}
+  FAIL (extra, #421) V1 without consent, "Did I pass CS202?" → 200 needs_consent -> {"status":503,"code":"ai_unavailable"}
+  FAIL (extra, #421) V1 without consent, "Mình đậu CS202 chưa?" → 200 needs_consent -> {"status":503,"code":"ai_unavailable"}
+
+== SEC-01a user isolation (V1, V2) ==
+  ok   V2 consent unchanged after V1 DELETE and PUT -> {"v2Before":{"consented":false,"consentedAt":null},"v2AfterDelete":{"consented":false,"consentedAt":null},"v2AfterPut":{"consented":false,"consentedAt":null}}
+  ok   V1 creates a plan -> 201
+  V1 PUT /plans/{id}/share → 200
+  ok   V2 GET /plans/{V1 plan} → 404 -> 404
+  ok   V2 PATCH /plans/{V1 plan} → 404 -> 404
+  ok   V2 DELETE /plans/{V1 plan} → 404 -> 404
+  ok   V2 POST /plans/{V1 plan}/duplicate → 404 -> 404
+  ok   V2 GET /plans/{V1 plan}/issues → 404 -> 404
+  ok   V2 PUT /plans/{V1 plan}/placements → 404 -> 404
+  ok   V2 GET /plans/{V1 plan}/share → 404 -> 404
+  ok   V2 PUT /plans/{V1 plan}/share → 404 -> 404
+  ok   V2 DELETE /plans/{V1 plan}/share → 404 -> 404
+  ok   V1 plan unchanged: same name, still there -> {"status":200,"name":"B3 SEC-01a plan"}
+  ok   V1 share still active -> 200
+  clean-up: V1 DELETE the plan → 204
+  ok   V2 plan list holds none of V1's plans -> 200
+
+== SEC-01d export keys (V1) ==
+  ok   no column or key named *_hash, *_token, *_secret, *_key, *_password, *_sub, *_salt or *_seed -> 35 distinct keys, 11 tables
+  export tables: advisor_consents, ai_usage, global_admin_grants, notifications, onboarding_answers, plan_placements, plan_shares, plans, program_admin_grants, sessions, transcript_rows
+  ok   the export holds V1's advisor consent row table -> ["advisor_consents"]
+
+== ADV-01g purge (V3, consent given; ai_usage half not run: no key) ==
+  ok   before deletion, the export holds V3's consent row -> {"table":"advisor_consents","rows":1}
+  DELETE /users/me (V3) → 202 {"purgeAfter":"2027-01-05T20:49:24.295Z"}
+  ok   deletion answers 202 -> 202
+  V3 is not signed in again: a sign-in during the grace period restores the account. The purge needs the bot (UPDATE purge_after, then the hourly purge, B2 §1 Database).
+  V3 user id for the bot's query: c2075e31-a474-493b-b248-73bc68b36c72
+
+== GUIDE-01a/#114 which guides are listed, signed out ==
+  GET /guides → 200: accounts-and-portals, grades-and-transcript
+  FAIL G02 (register-courses) and G06 listed (#114) -> ["accounts-and-portals","grades-and-transcript"]
+
+SUMMARY (checks of this script only; the results file gives each case its result)
+ADV-01a consent lifecycle (V1): all checks ok
+ADV-01b unsafe and invalid requests (V1): all checks ok
+ADV-01c off-topic question (V1, with and without consent): all checks ok
+ADV-01d AI unavailable (V1, consent given): all checks ok
+ADV-01e record question without consent (V1): all checks ok
+ADV-01f no onboarding (V2, consent given): all checks ok
+ADV-01m a school task asked in English (V1, consent given): CHECK FAILED: in scope: 503 ai_unavailable with AI off, not 200 off_topic | (extra, #421) V1 without consent, "Did I pass CS202?" → 200 needs_consent | (extra, #421) V1 without consent, "Mình đậu CS202 chưa?" → 200 needs_consent
+SEC-01a user isolation (V1, V2): all checks ok
+SEC-01d export keys (V1): all checks ok
+ADV-01g purge (V3, consent given; ai_usage half not run: no key): all checks ok
+GUIDE-01a/#114 which guides are listed, signed out: CHECK FAILED: G02 (register-courses) and G06 listed (#114)
