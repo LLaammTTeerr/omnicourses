@@ -52,24 +52,45 @@ First-time steps after `setup.sh`:
 
 ## AI key
 
-The advisor (F8) and the goal box (F6) need a model provider key ([ADR 0003](../docs/analysis-and-design/adr/0003-language-model-scope.md)). Without one, those two routes answer `503 ai_unavailable` and everything else works. The key lives only in the environment's file on the host. It never goes into the repository, a GitHub secret or Discord.
+Only the advisor (F8, `POST /api/advisor/ask`) needs a model provider key ([ADR 0003](../docs/analysis-and-design/adr/0003-language-model-scope.md)); F6's goal box is not built. Without a key, that route answers `503 ai_unavailable` and everything else works. The key lives only in the environment's file on the host. It never goes into the repository, a GitHub secret, Discord, a command line or a terminal's output.
 
-As root, add four lines to `/etc/omnicourse/<env>.env` (`stag.env` first, then `prod.env` once staging passes). For Anthropic:
+Before the first live call, the Project Lead sets a monthly spend limit on the key and confirms that the provider does not train on prompts (Anthropic: in the Console; OpenRouter: Settings → Privacy). For Anthropic, use a workspace-scoped key.
 
-```bash
-AI_BASE_URL=https://api.anthropic.com/v1/
-AI_API_KEY=<the key>
-AI_MODEL_STRUCTURED=claude-haiku-5-5
-AI_MODEL_CHAT=claude-sonnet-5-5
-```
+Do staging (`stag`, port 3102) first, then production (`prod`, port 3101) once staging passes. As root:
 
-For OpenRouter, leave `AI_BASE_URL` out and use OpenRouter's model ids. Any other `AI_BASE_URL` stops the backend from booting. Then run `omnicourse-root restart <env>`.
+1. Back up the file, keeping owner and mode: `cp -p /etc/omnicourse/<env>.env /etc/omnicourse/<env>.env.bak`.
+2. Open `/etc/omnicourse/<env>.env` in an editor run as root, and paste the lines below. Never add them with `echo … >>` or any other command line, which keeps the key in the shell history. Values are bare: no quotes, spaces or comments, because the deploy script also sources the file with bash. For Anthropic:
 
-- The file stays `root:omnicourse`, mode `640`. Edit it in place so the owner and mode stay as they are.
-- Deploys, the staging reset and re-running `setup.sh` all keep the file as it is. `setup.sh` writes an env file only when it is missing.
-- Before the first live call, the Project Lead sets a monthly spend limit on the key and confirms that the provider does not train on prompts (Anthropic: in the Console; OpenRouter: Settings → Privacy). For Anthropic, use a workspace-scoped key.
-- To check it: ask the advisor one question on the site. That counts as one of the student's daily calls. If it answers `ai_unavailable`, `journalctl -u omnicourse@<env>` shows `Model provider error:` with the HTTP status, `timeout` or `connection`, and never the prompt or the provider's message.
-- To take the key away: empty `AI_API_KEY` and restart.
+   ```bash
+   AI_BASE_URL=https://api.anthropic.com/v1/
+   AI_API_KEY=<the key>
+   AI_MODEL_STRUCTURED=claude-haiku-5-5
+   AI_MODEL_CHAT=claude-sonnet-5-5
+   ```
+
+   For OpenRouter, leave `AI_BASE_URL` out and use OpenRouter's model ids. `AI_MODEL_STRUCTURED` is for F6 and unused until it is built. Any other `AI_BASE_URL`, even one missing its trailing slash, stops the backend from booting.
+3. Check the names without showing the values: `cut -d= -f1 /etc/omnicourse/<env>.env`. Never `cat` the file: it also holds the database password. It stays `root:omnicourse`, mode `640` (`stat -c '%U:%G %a' /etc/omnicourse/<env>.env`).
+4. `omnicourse-root restart <env>`, then `systemctl is-active omnicourse@<env>` and `curl -fsS http://127.0.0.1:<port>/api/health` (`"status":"ok"` and `"database":"up"`).
+5. If the service is not active or the health check fails, roll back: `cp -p /etc/omnicourse/<env>.env.bak /etc/omnicourse/<env>.env`, restart and check again. `journalctl -u omnicourse@<env>` says why it stopped.
+6. Once it is healthy, delete the backup (`rm /etc/omnicourse/<env>.env.bak`): it holds the key and the database password.
+
+To check the key, on **staging only**:
+- Sign in with a test account in staging's `/api/docs`.
+- Call `PUT /api/advisor/consent`, then `POST /api/advisor/ask` with `{"language":"en","messages":[{"role":"user","content":"How many credits do I need to graduate?"}]}`.
+- That spends one model call and one of the test account's daily calls.
+
+On production, make no model call as a test: the health check is the check there.
+
+If the advisor answers `ai_unavailable`, the 503's `message` says why:
+- no key or model;
+- the daily limit is reached;
+- the reply was unusable;
+- the provider failed.
+
+For a provider failure, `journalctl -u omnicourse@<env>` shows a `Model provider error:` line with the HTTP status, code and type (or `timeout`, `connection`). It never shows the prompt or the provider's message.
+
+- Deploys, the staging reset and re-running `setup.sh` keep the file as it is. `setup.sh` writes an env file only when it is missing.
+- To take the key away: empty both `AI_API_KEY` and `OPENROUTER_API_KEY` (the backend falls back to the second), then restart and run the health check. If a key leaked, also revoke it at the provider and make a new one.
 
 ## Backups and restore rehearsal
 
