@@ -330,6 +330,19 @@ describe('ExplorerView (F4)', () => {
     expect(w.find('dialog[open]').exists()).toBe(false);
   });
 
+  it('gives focus back to the course tile when the drawer closes, even where a click does not focus the tile (#401)', async () => {
+    const { w } = await render();
+    const tile = w.get('[data-test="course-ZZ414"]');
+    (document.activeElement as HTMLElement | null)?.blur();
+    await tile.trigger('click');
+    await flushPromises();
+
+    await w.get('dialog[open] button[aria-label="Đóng"]').trigger('click');
+    await flushPromises();
+
+    expect(document.activeElement).toBe(tile.element);
+  });
+
   it('switches to another cohort of the program', async () => {
     const { w, fetch } = await render({ 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025, nameVi: 'CTĐT thử khóa 2025' } });
     await chooseOption(w.findAll('.head-actions [role="combobox"]')[1]!, 'Khóa 2025');

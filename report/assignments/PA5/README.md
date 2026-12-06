@@ -32,11 +32,7 @@ To run only the system tests and their reports: `npm run build -w src/backend &&
 
 Every scenario runs in three browser projects: `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), for the Vision's compatibility requirement ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)). On a Windows laptop, the 315 runs take about 18 minutes. For a quick pass in one browser: `npm run test:system -w src/frontend -- --project=chromium`.
 
-Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix:
-
-| Scenario | Browser | Issue |
-| --- | --- | --- |
-| `curriculum-explorer.scenario.ts` › a student closes a course drawer and returns to the course list | WebKit | [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401): closing the drawer leaves focus nowhere |
+Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix. None is marked today. The first one, [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401), was in WebKit: closing the course drawer left focus nowhere. It was fixed in the app, and its mark was removed in the same change.
 
 ## 2. Verified figures (4 December 2026, Chromium only)
 
