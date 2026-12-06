@@ -41,6 +41,11 @@ export function corsOrigin(): string | string[] {
 
 export const databaseUrl = (): string | undefined => process.env.DATABASE_URL;
 
+export function databasePassword(): string {
+  const url = databaseUrl();
+  return url ? decodeURIComponent(new URL(url).password) : '';
+}
+
 export const nodeEnv = (): string | undefined => process.env.NODE_ENV;
 
 export function apiDocs(): boolean {

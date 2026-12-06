@@ -1,11 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Algorithm, hash, verify } from '@node-rs/argon2';
 import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Not, Repository } from 'typeorm';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
-import { sessionTtlDays } from '../config/env.js';
+import { databasePassword, sessionTtlDays } from '../config/env.js';
 import { DAY_MS, SECOND_MS } from '../config/time.js';
 import { isWaitingForDeletion } from '../users/account-state.js';
 import { UserDto } from '../users/user.dto.js';
@@ -31,7 +31,12 @@ const hashPassword = (password: string): Promise<string> => hash(password, ARGON
 
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
-export const accountAttemptKey = (email: string): string => hashToken(email.trim().toLowerCase());
+const ATTEMPT_KEY_LABEL = 'omnicourse sign-in attempt key v1';
+const ATTEMPT_KEY_BYTES = 32;
+const NO_SALT = '';
+const attemptKeySecret = (): Buffer => Buffer.from(hkdfSync('sha256', databasePassword(), NO_SALT, ATTEMPT_KEY_LABEL, ATTEMPT_KEY_BYTES));
+
+export const accountAttemptKey = (email: string): string => createHmac('sha256', attemptKeySecret()).update(email.trim().toLowerCase()).digest('hex');
 
 @Injectable()
 export class AuthService {
