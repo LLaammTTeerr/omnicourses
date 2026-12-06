@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { failureKind } from '../api.js';
+import { isAccountLocked } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -46,6 +47,7 @@ async function confirm(): Promise<void> {
     const kind = failureKind(e);
     if (kind === 'unauthorized') return;
     if (kind === 'forbidden') error.value = m.value.wrongPassword;
+    else if (isAccountLocked(e)) error.value = m.value.accountLocked;
     else if (kind === 'rate_limited') error.value = m.value.rateLimited;
     else {
       console.error('Deleting the account failed:', e);

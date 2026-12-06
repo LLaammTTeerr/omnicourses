@@ -5,6 +5,7 @@ import { failureKind } from '../api.js';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
+import { isAccountLocked } from './api.js';
 import AuthFrame from './AuthFrame.vue';
 import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
 import { afterSignIn } from './redirect.js';
@@ -37,6 +38,7 @@ async function submit(): Promise<void> {
   } catch (e) {
     const kind = failureKind(e);
     if (kind === 'unauthorized') failure.value = m.value.wrongCredentials;
+    else if (isAccountLocked(e)) failure.value = m.value.accountLocked;
     else if (kind === 'rate_limited') failure.value = m.value.rateLimited;
     else if (kind === 'invalid') failure.value = m.value.checkFields;
     else {

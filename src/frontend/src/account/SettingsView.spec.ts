@@ -298,6 +298,16 @@ describe('SettingsView', () => {
     expect(router.currentRoute.value.name).toBe('settings');
   });
 
+  it('says the account is locked for 15 minutes when wrong passwords locked it (429 too_many_sign_in_attempts)', async () => {
+    const { w } = await render({ 'DELETE /users/me': status(429, { statusCode: 429, code: 'too_many_sign_in_attempts', message: 'locked' }) });
+    const dialog = await openDeletion(w);
+    await dialog.get('#delete-password').setValue('zz-password-1');
+    await dialog.get('form').trigger('submit');
+    await flushPromises();
+    expect(dialog.get('[role="alert"]').text()).toBe('Nhập sai mật khẩu quá nhiều lần nên tài khoản tạm khóa 15 phút. Đợi rồi thử lại.');
+    expect(useAuth().signedIn).toBe(true);
+  });
+
   it('keeps the dialog open while the deletion is out, and says a wrong password there', async () => {
     let answer!: (response: Response) => void;
     const { w } = await render({ 'DELETE /users/me': () => new Promise<Response>((resolve) => (answer = resolve)) });

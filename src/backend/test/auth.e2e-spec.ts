@@ -5,10 +5,12 @@ import { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { hashToken, REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
+import { ACCOUNT_LOCKOUT } from '../src/auth/rate-limits.js';
 import { Clock } from '../src/config/clock.js';
+import { SECOND_MS } from '../src/config/time.js';
 import { bootApp } from './support/app.js';
 import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
-import { PASSWORD as password } from './support/users.js';
+import { PASSWORD as password, signedInUser } from './support/users.js';
 
 const email = `student-${randomUUID()}@example.com`;
 
@@ -93,22 +95,23 @@ describe('Auth against PostgreSQL (e2e)', () => {
       for (let i = 0; i < 6; i++) {
         await request(firstApp.getHttpServer())
           .post('/api/auth/sign-in')
-          .set('X-Forwarded-For', '203.0.113.77')
+          .set('X-Forwarded-For', `203.0.113.${i + 1}`)
           .send({ email: targetEmail, password: 'wrong password!' })
           .expect(401);
       }
       for (let i = 0; i < 4; i++) {
         await request(secondApp.getHttpServer())
           .post('/api/auth/sign-in')
-          .set('X-Forwarded-For', '203.0.113.77')
+          .set('X-Forwarded-For', `203.0.113.${i + 11}`)
           .send({ email: targetEmail, password: 'wrong password!' })
           .expect(401);
       }
-      await request(secondApp.getHttpServer())
+      const locked = await request(secondApp.getHttpServer())
         .post('/api/auth/sign-in')
-        .set('X-Forwarded-For', '203.0.113.77')
+        .set('X-Forwarded-For', '203.0.113.99')
         .send({ email: targetEmail, password })
         .expect(429);
+      expect(locked.body.code).toBe('too_many_sign_in_attempts');
 
       await request(secondApp.getHttpServer())
         .post('/api/auth/sign-in')
@@ -119,6 +122,52 @@ describe('Auth against PostgreSQL (e2e)', () => {
       await firstApp.close();
       await secondApp.close();
     }
+  });
+});
+
+describe('Account lock after wrong passwords (e2e)', () => {
+  let app: INestApplication;
+  const clock = { at: new Date(), now: () => clock.at };
+  const later = (ms: number) => void (clock.at = new Date(clock.at.getTime() + ms));
+  const from = (address: string) => ({ 'X-Forwarded-For': address });
+  const signIn = (email: string, attempt: string, address: string) =>
+    request(app.getHttpServer()).post('/api/auth/sign-in').set(from(address)).send({ email, password: attempt });
+  const deleteAccount = (token: string, attempt: string, address: string) =>
+    request(app.getHttpServer()).delete('/api/users/me').set(from(address)).set('Authorization', `Bearer ${token}`).send({ password: attempt });
+
+  beforeAll(async () => {
+    vi.stubEnv('TRUST_PROXY', 'loopback');
+    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue(clock));
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    vi.unstubAllEnvs();
+  });
+
+  beforeEach(() => {
+    clock.at = new Date();
+  });
+
+  it('locks an account for 15 minutes after 10 wrong passwords from 10 addresses', async () => {
+    const { email } = await signedInUser(app);
+    for (let i = 0; i < ACCOUNT_LOCKOUT.failedAttempts; i++) await signIn(email, 'wrong password!', `203.0.113.${i + 1}`).expect(401);
+
+    const locked = await signIn(email, password, '198.51.100.50').expect(429);
+    expect(locked.body.code).toBe('too_many_sign_in_attempts');
+    later(ACCOUNT_LOCKOUT.lockMs - SECOND_MS);
+    await signIn(email, password, '198.51.100.51').expect(429);
+    later(SECOND_MS);
+    await signIn(email, password, '198.51.100.52').expect(200);
+  });
+
+  it('counts wrong passwords to delete the account and locks sign-in with them', async () => {
+    const { email, token } = await signedInUser(app);
+    for (let i = 0; i < ACCOUNT_LOCKOUT.failedAttempts; i++) await deleteAccount(token, 'wrong password!', `203.0.114.${i + 1}`).expect(403);
+
+    const locked = await deleteAccount(token, password, '198.51.100.60').expect(429);
+    expect(locked.body.code).toBe('too_many_sign_in_attempts');
+    await signIn(email, password, '198.51.100.61').expect(429);
   });
 });
 

@@ -47,7 +47,7 @@ describe('AuthService', () => {
     find: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
-  let signInLimiter: { reserve: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
+  let accountLockout: { reserve: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
   let users: {
     findByEmail: ReturnType<typeof vi.fn>;
     findByEmailForAuth: ReturnType<typeof vi.fn>;
@@ -70,7 +70,7 @@ describe('AuthService', () => {
       find: vi.fn(async () => []),
       delete: vi.fn(async () => ({ affected: 0 })),
     };
-    signInLimiter = { reserve: vi.fn(async () => undefined), clear: vi.fn(async () => undefined) };
+    accountLockout = { reserve: vi.fn(async () => undefined), clear: vi.fn(async () => undefined) };
     users = {
       findByEmail: vi.fn(async () => null),
       findByEmailForAuth: vi.fn(async () => null),
@@ -80,7 +80,7 @@ describe('AuthService', () => {
     };
     service = new AuthService(
       sessions as never,
-      signInLimiter as unknown as never,
+      accountLockout as unknown as never,
       users as unknown as UsersService,
       clock,
     );
@@ -156,7 +156,7 @@ describe('AuthService', () => {
       const issuedAt = new Date('2026-11-26T03:00:00Z');
       const { expiresAt } = await new AuthService(
         sessions as never,
-        signInLimiter as unknown as never,
+        accountLockout as unknown as never,
         users as unknown as UsersService,
         { now: () => new Date(issuedAt) } as Clock,
       ).signUp({

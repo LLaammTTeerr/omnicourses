@@ -3396,7 +3396,7 @@
             }
           },
           "429": {
-            "description": "`too_many_requests`: rate limit exceeded. `too_many_sign_in_attempts`: too many wrong passwords for this email from this address",
+            "description": "`too_many_requests`: rate limit exceeded. `too_many_sign_in_attempts`: 10 wrong passwords within 15 minutes, from any address, lock the account for 15 minutes",
             "content": {
               "application/json": {
                 "schema": {
@@ -4987,7 +4987,7 @@
             }
           },
           "429": {
-            "description": "`too_many_requests`: rate limit exceeded",
+            "description": "`too_many_requests`: rate limit exceeded. `too_many_sign_in_attempts`: 10 wrong passwords within 15 minutes, from any address, lock the account for 15 minutes",
             "content": {
               "application/json": {
                 "schema": {
