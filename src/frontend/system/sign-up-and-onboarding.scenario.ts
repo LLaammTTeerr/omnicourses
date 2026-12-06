@@ -42,3 +42,14 @@ test('a student leaves onboarding and resumes before opening the dashboard', asy
   await finishOnboarding(page);
   await expect(page).toHaveURL('/dashboard');
 });
+
+test('a new student who leaves while the dashboard is still loading opens the page they asked for (#402)', async ({ page }) => {
+  await signUp(page, syntheticAccount());
+  await expect(page).toHaveURL(/\/onboarding\?redirect=/);
+
+  await finishOnboarding(page);
+  await page.goto('/settings');
+
+  await expect(page).toHaveURL('/settings');
+  await expect(page.getByLabel('User ID', { exact: true })).toBeVisible();
+});

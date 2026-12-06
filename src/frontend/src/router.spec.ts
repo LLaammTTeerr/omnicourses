@@ -83,6 +83,77 @@ describe('router guard (issue #13)', () => {
     expect(reloadOnStaleChunk('/guides?lang=en', (url) => reloads.push(url))).toBe(true);
     expect(reloads.at(-1)).toBe('/guides?lang=en');
   });
+
+  describe('a chunk that fails because the student is leaving the page (#402)', () => {
+    beforeEach(() => window.dispatchEvent(new Event('pointerdown')));
+
+    const staleChunk = () => new TypeError('Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/Dashboard-123.js');
+
+    function routeLoading(router: ReturnType<typeof createAppRouter>, path: string) {
+      let fail: (error: Error) => void = () => {};
+      const requested = new Promise<void>((loadStarted) =>
+        router.addRoute({
+          path,
+          component: () =>
+            new Promise((_, reject) => {
+              fail = reject;
+              loadStarted();
+            }),
+        }),
+      );
+      return { requested, fail: (error: Error) => fail(error) };
+    }
+
+    it('does not reload, so the page the student asked for opens instead of the old one', async () => {
+      const reloads: string[] = [];
+      const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+      const loading = routeLoading(router, '/leaving-test');
+
+      const navigation = router.push('/leaving-test');
+      await loading.requested;
+      window.dispatchEvent(new Event('beforeunload'));
+      loading.fail(staleChunk());
+
+      await expect(navigation).rejects.toThrow(/Failed to fetch dynamically imported module/);
+      expect(reloads).toEqual([]);
+      expect(reloadOnStaleChunk('/onboarding?redirect=/dashboard', (url) => reloads.push(url))).toBe(false);
+      expect(reloads).toEqual([]);
+      expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
+    });
+
+    it('does not reload when the screen starts loading only after the page began unloading', async () => {
+      const reloads: string[] = [];
+      const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+      const loading = routeLoading(router, '/late-test');
+
+      window.dispatchEvent(new Event('beforeunload'));
+      const navigation = router.push('/late-test');
+      await loading.requested;
+      loading.fail(staleChunk());
+
+      await expect(navigation).rejects.toThrow(/Failed to fetch dynamically imported module/);
+      expect(reloads).toEqual([]);
+    });
+
+    it.each([
+      ['presses a pointer', () => new Event('pointerdown')],
+      ['presses a key', () => new Event('keydown')],
+      ['comes back from the back-forward cache', () => new Event('pageshow')],
+    ])('reloads on a stale chunk again once the student %s, since the page was not left after all', async (_, stillHere) => {
+      const reloads: string[] = [];
+      const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+      const loading = routeLoading(router, '/stayed-test');
+
+      window.dispatchEvent(new Event('beforeunload'));
+      window.dispatchEvent(stillHere());
+      const navigation = router.push('/stayed-test');
+      await loading.requested;
+      loading.fail(staleChunk());
+
+      await expect(navigation).rejects.toThrow(/Failed to fetch dynamically imported module/);
+      expect(reloads).toEqual(['/stayed-test']);
+    });
+  });
 });
 
 describe('onboarding comes first (UC-01 A5, A8)', () => {
