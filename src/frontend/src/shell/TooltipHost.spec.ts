@@ -1,5 +1,6 @@
+import { setImmediate } from 'node:timers/promises';
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import TooltipHost from './TooltipHost.vue';
 
 let wrapper: VueWrapper | undefined;
@@ -52,6 +53,33 @@ describe('TooltipHost', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await wrapper!.vm.$nextTick();
     expect(tip()?.hidden).toBe(true);
+  });
+
+  it.each([
+    {
+      dismissal: 'the focused control goes away',
+      dismiss: () => button.dispatchEvent(new FocusEvent('focusout', { bubbles: true })),
+    },
+    {
+      dismissal: 'a pointer press dismisses the tooltip',
+      dismiss: () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })),
+    },
+  ])('stays hidden when $dismissal before placement', async ({ dismiss }) => {
+    const rejections: unknown[] = [];
+    const recordRejection = (reason: unknown) => rejections.push(reason);
+    process.on('unhandledRejection', recordRejection);
+    onTestFinished(() => { process.off('unhandledRejection', recordRejection); });
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    button.focus();
+    expect(button.getAttribute('aria-describedby')).toBe(tip()!.id);
+    dismiss();
+    await setImmediate();
+
+    expect(rejections).toEqual([]);
+    expect(tip()?.hidden).toBe(true);
+    expect(button.getAttribute('title')).toBe('Hoàn tác (Ctrl+Z)');
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('stays out of the way while something is dragged', async () => {
