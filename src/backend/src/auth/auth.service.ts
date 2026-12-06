@@ -36,11 +36,13 @@ const ATTEMPT_KEY_BYTES = 32;
 const NO_SALT = '';
 const attemptKeySecret = (): Buffer => Buffer.from(hkdfSync('sha256', databasePassword(), NO_SALT, ATTEMPT_KEY_LABEL, ATTEMPT_KEY_BYTES));
 
-export const accountAttemptKey = (email: string): string => createHmac('sha256', attemptKeySecret()).update(email.trim().toLowerCase()).digest('hex');
+export const accountAttemptKey = (email: string, secret = attemptKeySecret()): string =>
+  createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex');
 
 @Injectable()
 export class AuthService {
   private readonly dummyHash = hashPassword('omnicourse-timing-equalizer');
+  private readonly attemptSecret = attemptKeySecret();
 
   constructor(
     @InjectRepository(Session) private readonly sessions: Repository<Session>,
@@ -68,7 +70,7 @@ export class AuthService {
 
   async signIn(dto: SignInDto, userAgent?: string): Promise<AuthResultDto> {
     const now = this.clock.now();
-    const attemptKey = accountAttemptKey(dto.email);
+    const attemptKey = accountAttemptKey(dto.email, this.attemptSecret);
     await this.accountLockout.reserve(attemptKey, now);
 
     const user = await this.users.findByEmailForAuth(dto.email);
@@ -87,7 +89,7 @@ export class AuthService {
   }
 
   async verifyPassword(user: User, password: string): Promise<boolean> {
-    const attemptKey = accountAttemptKey(user.email);
+    const attemptKey = accountAttemptKey(user.email, this.attemptSecret);
     await this.accountLockout.reserve(attemptKey, this.clock.now());
     const passwordHash = user.passwordHash ?? (await this.users.findPasswordHash(user.id));
     const valid = passwordHash ? await verify(passwordHash, password) : false;

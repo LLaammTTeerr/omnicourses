@@ -268,6 +268,25 @@ describe('AccountLockout', () => {
       vi.stubEnv('DATABASE_URL', 'postgres://zz_role:zz-database-password-b@127.0.0.1:5432/zz_db');
       expect(accountAttemptKey(EMAIL)).not.toBe(withA);
     });
+
+    it.each([
+      ['no password', 'postgres://zz_role@127.0.0.1:5432/zz_db'],
+      ['the password only in the query', 'postgres://zz_role@127.0.0.1:5432/zz_db?password=zz-database-password-a'],
+      ['a socket address', 'socket://zz_role@/var/run/postgresql?db=zz_db'],
+    ])('stops the boot in production when DATABASE_URL has %s, since the key would be public', (_, url) => {
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('DATABASE_URL', url);
+      expect(() => newService()).toThrow(/DATABASE_URL must hold a password in production/);
+    });
+
+    it.each(['postgres://zz_role@127.0.0.1:5432/zz_db', 'socket://zz_role@/var/run/postgresql?db=zz_db'])(
+      'boots without a password outside production, where the data is synthetic (%s)',
+      (url) => {
+        vi.stubEnv('NODE_ENV', 'test');
+        vi.stubEnv('DATABASE_URL', url);
+        expect(() => newService()).not.toThrow();
+      },
+    );
   });
 
   it('keeps 30 minutes of attempts and purges older ones of other accounts in small SKIP LOCKED batches', async () => {
