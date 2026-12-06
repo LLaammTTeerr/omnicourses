@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { atPath, fillSignUp, finishOnboarding, signOut, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
+import { fillSignUp, finishOnboarding, signOut, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 test('a new student signs up, answers the onboarding questions and lands on the dashboard', async ({ page }) => {
   await signUp(page, syntheticAccount());
@@ -9,7 +9,7 @@ test('a new student signs up, answers the onboarding questions and lands on the 
 
   await finishOnboarding(page);
 
-  await expect(page).toHaveURL(atPath('/dashboard'));
+  await expect(page).toHaveURL('/dashboard');
   await expect(page.getByText('Saved. You can change these answers in Settings.')).toBeVisible();
 });
 
@@ -17,13 +17,13 @@ test('a visitor is asked to consent before creating an account', async ({ page }
   await fillSignUp(page, syntheticAccount());
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText(/You need to agree to the processing/)).toBeVisible();
-  await expect(page).toHaveURL(atPath('/sign-up'));
+  await expect(page).toHaveURL('/sign-up');
 });
 
 test('a visitor is asked to lengthen a short password', async ({ page }) => {
   await signUp(page, { ...syntheticAccount(), password: 'Short' });
   await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page).toHaveURL(atPath('/sign-up'));
+  await expect(page).toHaveURL('/sign-up');
 });
 
 test('a visitor is directed to sign in when their email is already registered', async ({ page }) => {
@@ -36,9 +36,9 @@ test('a visitor is directed to sign in when their email is already registered', 
 test('a student leaves onboarding and resumes before opening the dashboard', async ({ page }) => {
   await signUp(page, syntheticAccount());
   await page.getByRole('link', { name: 'Later' }).click();
-  await expect(page).toHaveURL(atPath('/'));
+  await expect(page).toHaveURL('/');
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Which program are you in?' })).toBeVisible();
   await finishOnboarding(page);
-  await expect(page).toHaveURL(atPath('/dashboard'));
+  await expect(page).toHaveURL('/dashboard');
 });

@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures.ts';
-import { atPath, signIn, signOut, signUpAndOnboard, syntheticAccount } from './journeys.ts';
+import { signIn, signOut, signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 test('a student signs in with valid credentials', async ({ page }) => {
   const account = await signUpAndOnboard(page);
   await signOut(page);
   await signIn(page, account);
-  await expect(page).toHaveURL(atPath('/dashboard'));
+  await expect(page).toHaveURL('/dashboard');
 });
 
 test('a student sees a refusal after entering the wrong password', async ({ page }) => {

@@ -1,5 +1,4 @@
 import { expect, test } from './fixtures.ts';
-import { atPath } from './journeys.ts';
 
 const GUIDE = '/guides/zz-six-months';
 const FRESH_GUIDE = '/guides/zz-fresh';
@@ -7,7 +6,7 @@ const STALE_GUIDE = '/guides/zz-six-months-and-a-day';
 
 test('a signed-out visitor browses the school task guides', async ({ page }) => {
   await page.goto('/guides');
-  await expect(page).toHaveURL(atPath('/guides'));
+  await expect(page).toHaveURL('/guides');
   await expect(page.getByRole('link', { name: 'Test guide zz-six-months', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Test guide zz-draft', exact: true })).toHaveCount(0);
 });
