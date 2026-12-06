@@ -1,5 +1,5 @@
 import type { ClauseHit, ClauseIndex } from './retrieval/clause-index.js';
-import { words } from './retrieval/text.js';
+import { tokens } from './retrieval/text.js';
 
 export const RELEVANCE_THRESHOLD = 10.4;
 
@@ -13,6 +13,8 @@ const RECORD_WORDS = new Set([
   'graduate', 'graduation', 'graduating', 'plan', 'plans', 'roadmap', 'transcript', 'record', 'audit', 'retake', 'prerequisite', 'prerequisites',
   'requirement', 'requirements', 'program', 'programme', 'major', 'cohort', 'thesis', 'internship', 'schedule',
 ]);
+const PASS_FAIL_WORDS = new Set(['pass', 'passed', 'fail', 'failed', 'rot', 'truot']);
+const PASSED_VI = 'đậu';
 export const COURSE_CODE = /(?<![A-Za-z0-9])(?:[A-Za-z]{2,4}\d{3,5}|[A-Z]{2,4}\s\d{3,5})(?![A-Za-z0-9])/;
 
 export type GateDecision =
@@ -30,8 +32,10 @@ export interface GateResult {
 }
 
 export function hasRecordIntent(question: string): boolean {
-  const ws = words(question);
-  return ws.some((w) => SELF.has(w)) && (ws.some((w) => RECORD_WORDS.has(w)) || RECORD_PHRASES.test(ws.join(' ')));
+  const toks = tokens(question);
+  const ws = toks.map((t) => t.folded);
+  const passOrFailCourse = COURSE_CODE.test(question) && toks.some((t) => PASS_FAIL_WORDS.has(t.folded) || t.raw === PASSED_VI);
+  return ws.some((w) => SELF.has(w)) && (passOrFailCourse || ws.some((w) => RECORD_WORDS.has(w)) || RECORD_PHRASES.test(ws.join(' ')));
 }
 
 export function gate(index: ClauseIndex, userTurns: string[], consented: boolean): GateResult {
@@ -52,6 +56,6 @@ export function gate(index: ClauseIndex, userTurns: string[], consented: boolean
   const courseIntent = COURSE_CODE.test(last);
   let decision: GateDecision = 'answer';
   if (!regulationMatch && !recordIntent && !courseIntent) decision = 'off_topic';
-  else if (!regulationMatch && !courseIntent && recordIntent && !consented) decision = 'needs_consent';
+  else if (!regulationMatch && recordIntent && !consented) decision = 'needs_consent';
   return { decision, regulationMatch, recordIntent, courseIntent, relevance, hits: regulationMatch ? search.hits : search.hits.slice(0, 3) };
 }

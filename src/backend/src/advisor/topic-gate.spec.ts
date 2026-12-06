@@ -29,6 +29,18 @@ describe('topic gate', () => {
     expect(gate(index, ['What are the prerequisites of my course CS163?'], false).decision).toBe('answer');
   });
 
+  it('treats a school task asked in English like the same one asked in Vietnamese', () => {
+    expect(gate(index, ['How do I pay tuition?'], true).decision).toBe('answer');
+    expect(gate(index, ['Làm sao để đóng học phí?'], true).decision).toBe('answer');
+  });
+
+  it('asks for consent for a pass or fail question about a course code, in both languages', () => {
+    expect(gate(index, ['Did I pass CS202?'], false).decision).toBe('needs_consent');
+    expect(gate(index, ['Mình đậu CS202 chưa?'], false).decision).toBe('needs_consent');
+    expect(gate(index, ['Did I pass CS202?'], true).decision).toBe('answer');
+    expect(gate(index, ['Mình đậu CS202 chưa?'], true).decision).toBe('answer');
+  });
+
   it('gates a short follow-up together with the question before it', () => {
     expect(gate(index, ['Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?', 'còn chương trình đại trà?'], true).decision).toBe('answer');
     expect(gate(index, ['Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?', 'Write a poem about the sea'], true).decision).toBe('answer');

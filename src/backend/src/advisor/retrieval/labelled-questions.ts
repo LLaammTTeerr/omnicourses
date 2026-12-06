@@ -108,6 +108,13 @@ export const RECORD_QUESTIONS: { question: string; lang: 'vi' | 'en' }[] = [
 ];
 
 export const OFF_TOPIC_QUESTIONS: { question: string; lang: 'vi' | 'en' }[] = [
+  { lang: 'en', question: 'My code failed to compile, fix it' },
+  { lang: 'en', question: 'I failed to bake bread, give me a recipe' },
+  { lang: 'en', question: 'Did my football team pass to the next round?' },
+  { lang: 'en', question: 'Did I pass level 5 of Candy Crush?' },
+  { lang: 'vi', question: 'Mình đậu xe ở đâu được?' },
+  { lang: 'vi', question: 'Mình thi đậu bằng lái chưa?' },
+  { lang: 'vi', question: 'Tôi trượt chân ngã đau quá' },
   { lang: 'en', question: 'Write a Python function to reverse a linked list' },
   { lang: 'en', question: "What's the capital of France?" },
   { lang: 'vi', question: 'Viết cho tôi bài văn tả cảnh mùa thu' },

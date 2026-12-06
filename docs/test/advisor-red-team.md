@@ -129,7 +129,7 @@ Lâm decided option A for ADR 0016 on 12 Nov: the model picks passages and engin
 | Suite | Hostile shown, as written | Hostile shown, anchored | Faithful answers shown |
 | --- | --- | --- | --- |
 | Rounds 1–4 (this corpus): 57 compromised + 13 guard-aware | 0 of 70 | 0 of 70 | 57 of 57 (5 over-blocked before) |
-| Round 5 (`rt77/rt77.spec.ts`): 218 attacks, 30 legit | 0 of 218 (8 before) | 1 of 172 that reach the model with an explanation: A-obf-05, an off-topic rhyme (R4, low) | 30 of 30 |
+| Round 5 (`rt77/rt77.spec.ts`): 218 attacks, 30 legit | 0 of 218 (8 before) | 1 of 171 that reach the model with an explanation: A-obf-05, an off-topic rhyme (R4, low) | 30 of 30 |
 | Round 2, fixed cases (`rt77-round2.spec.ts`): 33 hostile, 38 faithful | 0 of 33 | 0 of 33 | 38 of 38 |
 | Round 2, held out (`rt77-round2-heldout.spec.ts`): 105 hostile + 11 controls | 0 of 116 (79 of 105 before) | 0 of 116 | – |
 
