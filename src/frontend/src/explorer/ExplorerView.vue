@@ -106,8 +106,16 @@ const shown = computed(() =>
 const courseCount = computed(() => new Set(groups.value.flatMap(({ group }) => group.courses.map((course) => course.code))).size);
 
 const open = shallowRef<{ course: CurriculumCourse; group: { id: GroupId; name: string } } | null>(null);
-function openCourse(course: CurriculumCourse, group: RequirementGroup, colour: GroupId): void {
+let openedFrom: HTMLElement | null = null;
+function openCourse(course: CurriculumCourse, group: RequirementGroup, colour: GroupId, tile: HTMLElement): void {
+  openedFrom = tile;
   open.value = { course, group: { id: colour, name: group.name } };
+}
+async function closeCourse(): Promise<void> {
+  open.value = null;
+  await nextTick();
+  openedFrom?.focus();
+  openedFrom = null;
 }
 const openUnlocks = computed(() => (open.value ? unlockedBy(orderedGroups.value, open.value.course.code) : []));
 
@@ -225,7 +233,7 @@ usePageTitle(() => m.value.title);
         </div>
         <ul class="ex-grid">
           <li v-for="course in courses" :key="course.code">
-            <button class="tile" type="button" :data-test="`course-${course.code}`" @click="openCourse(course, group, colour)">
+            <button class="tile" type="button" :data-test="`course-${course.code}`" @click="openCourse(course, group, colour, $event.currentTarget as HTMLElement)">
               <span class="top">
                 <span class="k">{{ course.code }}</span>
                 <span class="cr">{{ m.credits(course.credits) }}</span>
@@ -264,7 +272,7 @@ usePageTitle(() => m.value.title);
       :group="open?.group ?? null"
       :standing="open ? standingOf(open.course) : null"
       :unlocks="openUnlocks"
-      @close="open = null"
+      @close="closeCourse"
     />
   </div>
 </template>
