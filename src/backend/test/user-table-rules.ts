@@ -16,8 +16,7 @@ export async function wrongDeleteRuleToUsers(db: Queryable): Promise<string[]> {
   const rows: { name: string }[] = await db.query(`
     SELECT ${name('c.conrelid')} || '.' || c.conname AS name FROM pg_constraint c
     WHERE c.contype = 'f' AND c.conparentid = 0 AND c.confrelid = 'users'::regclass
-      AND c.conrelid <> 'users'::regclass
-      AND CASE WHEN EXISTS (
+      AND CASE WHEN c.conrelid <> 'users'::regclass AND EXISTS (
             SELECT 1 FROM pg_attribute a
             WHERE a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey) AND a.attname = 'user_id')
           THEN c.confdeltype <> 'c'

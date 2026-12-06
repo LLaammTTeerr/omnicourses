@@ -61,6 +61,7 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
       await qr.query(`CREATE TABLE zz_signoffs (signed_by uuid NOT NULL REFERENCES users(id) ON DELETE SET NULL)`);
       await qr.query(`CREATE TABLE zz_shares (user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, viewer_id uuid REFERENCES users(id) ON DELETE CASCADE)`);
       expect(await wrongDeleteRuleToUsers(qr)).toEqual([
+        'users.users_zz_invited_by_fkey',
         'zz_audits.zz_audits_actor_id_fkey',
         'zz_half.zz_half_user_id_fkey',
         'zz_owned_by.zz_owned_by_owner_id_fkey',
@@ -75,6 +76,21 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
         'zz_signoffs.zz_signoffs_signed_by_fkey',
       ]);
       expect(await ownedButNotExported(qr)).toEqual(['zz_owned_by', 'zz_plan_items']);
+    } finally {
+      await qr.rollbackTransaction();
+      await qr.release();
+    }
+  });
+
+  it('a key from users to itself must set null, even one named user_id, so a purge never deletes another account', async () => {
+    const qr = db.createQueryRunner();
+    await qr.startTransaction();
+    try {
+      await qr.query(`ALTER TABLE users ADD COLUMN zz_sponsor_id uuid REFERENCES users(id) ON DELETE CASCADE`);
+      await qr.query(`ALTER TABLE users ADD COLUMN user_id uuid REFERENCES users(id) ON DELETE CASCADE`);
+      await qr.query(`ALTER TABLE users ADD COLUMN zz_invited_by uuid REFERENCES users(id)`);
+      await qr.query(`ALTER TABLE users ADD COLUMN zz_referrer_id uuid REFERENCES users(id) ON DELETE SET NULL`);
+      expect(await wrongDeleteRuleToUsers(qr)).toEqual(['users.users_user_id_fkey', 'users.users_zz_invited_by_fkey', 'users.users_zz_sponsor_id_fkey']);
     } finally {
       await qr.rollbackTransaction();
       await qr.release();
