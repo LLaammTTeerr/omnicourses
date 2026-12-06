@@ -18,7 +18,8 @@ test('a student searches by code and opens the matching course drawer', async ({
   await expect(page.getByTestId('no-prerequisites')).toContainText('No prerequisite');
 });
 
-test('a student closes a course drawer and returns to the course list', async ({ page }) => {
+test('a student closes a course drawer and returns to the course list', async ({ page, browserName }) => {
+  test.fail(browserName === 'webkit', 'Known failure #401: WebKit does not focus a clicked tile, so closing the drawer leaves focus nowhere');
   await signUpAndOnboard(page);
   await page.goto('/explorer');
   const course = page.getByTestId('course-CS251').first();

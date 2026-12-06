@@ -11,7 +11,7 @@ One command, from the repository root:
 
 ```bash
 npm install
-npm exec -w src/frontend -- playwright install chromium     # once per Playwright version
+npm exec -w src/frontend -- playwright install chromium firefox webkit   # once per Playwright version
 npm run db:up                                                # PostgreSQL 18.6 on localhost:5432
 npm run test:all
 ```
@@ -26,9 +26,17 @@ npm run test:all
 | System, frontend | `coverage/system/frontend/index.html` | The Istanbul-instrumented Vite build, reported by nyc |
 | Playwright run | `src/frontend/test-artifacts/system/report/index.html` | Pass or fail per scenario, with a trace for each failure |
 
-The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. The launcher seeds the synthetic guide fixtures and raises the request limit on its own backend so independent Chromium sessions can share a loopback address. Account fixtures use synthetic `@example.com` addresses. The test API listens on loopback. Access-management scenarios use the real bootstrap command and clear any bootstrap grants left by this suite’s synthetic manager accounts before creating a new one. The other admin scenarios receive their grants in the private database. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
+The system tests boot their own backend (port 3310) and frontend (port 4310) against the private database `pa5_system`, which the backend launcher creates when it is missing. Set `SYSTEM_DATABASE_URL` to use another one; the suite refuses the shared `omnicourse` database. The launcher seeds the synthetic guide fixtures and raises the request limit on its own backend so independent browser sessions can share a loopback address. Account fixtures use synthetic `@example.com` addresses. The test API listens on loopback. Access-management scenarios use the real bootstrap command and clear any bootstrap grants left by this suite’s synthetic manager accounts before creating a new one. The other admin scenarios receive their grants in the private database. Why it is built this way: [ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md).
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
+
+Every scenario runs in three browser projects: `chromium` (Desktop Chrome, which also covers Edge's engine), `firefox` (Desktop Firefox) and `webkit` (Desktop Safari), for the Vision's compatibility requirement ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)). On a Windows laptop, the 315 runs take about 18 minutes. For a quick pass in one browser: `npm run test:system -w src/frontend -- --project=chromium`.
+
+Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix:
+
+| Scenario | Browser | Issue |
+| --- | --- | --- |
+| `curriculum-explorer.scenario.ts` › a student closes a course drawer and returns to the course list | WebKit | [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401): closing the drawer leaves focus nowhere |
 
 ## 2. Verified figures (4 December 2026)
 
