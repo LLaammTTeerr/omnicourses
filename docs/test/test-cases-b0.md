@@ -56,7 +56,7 @@ Run as **API** now; as **Screen** too once #13 is merged. The expected status co
 | AUTH-01l | Sign in with `B0-01@EXAMPLE.COM` and the test password. | **200.** Email case does not matter. |
 | AUTH-01m | Sign in with `b0-01@example.com` and a wrong password. | **401**, "Invalid email or password". |
 | AUTH-01n | Sign in with `nobody-b0@example.com`, which was never registered. | **401** with exactly the same message and body as AUTH-01m, so it does not reveal that the email is unknown. |
-| AUTH-01o | Wait a minute. Send 11 sign-ins within one minute (a wrong password is fine). Wait a minute and sign in correctly. | Requests 1–10: **401**. Request 11: **429**, too many requests. After the minute: **200**. |
+| AUTH-01o | Wait a minute. Send 11 sign-ins to one account within one minute, with a wrong password. Wait a minute and sign in correctly. Wait 15 minutes after the tenth wrong password and sign in correctly again. | Requests 1–10: **401**. Request 11: **429** `too_many_requests` (10 a minute from one address). After the minute: **429** `too_many_sign_in_attempts`, because 10 wrong passwords lock the account for 15 minutes ([ADR 0002](../analysis-and-design/adr/0002-authentication-and-sessions.md), note of 2026-12-06). After the 15 minutes: **200**. |
 | AUTH-01p | Wait a minute. Send 11 sign-ups within one minute (new emails). | Requests 1–10 answered normally. Request 11: **429**. |
 
 Already automated: `auth.e2e-spec.ts` covers a, c, d, j, k and m; `auth.service.spec.ts` covers n (same error and timing); `rate-limits.e2e-spec.ts` covers the 429 of o. Manual runs still check them on each build, and the automated tests do not cover the screen.
@@ -129,7 +129,7 @@ No staging server exists yet: no host is chosen (issue #24), and `deploy.yml` on
 | DEP-01b | Open the staging `<API>/api/health`. | `"status":"ok"`, `"database":"up"`. |
 | DEP-01c | With DevTools **Console** open, load the site and sign in. | No CORS errors and no other red errors. |
 | DEP-01d | Run AUTH-01a and AUTH-01k on staging, and UI-01b once #13 is deployed, with a new `example.com` email. | Sign-up and sign-in work end to end on staging. |
-| DEP-01e | Tester X runs AUTH-01o on staging. Within the same minute, tester Y, on another network, signs in. | Y is signed in. If Y gets **429**, the rate limit counts the host's proxy instead of each person (ADR 0002, "trust proxy"): file a defect. |
+| DEP-01e | Tester X runs AUTH-01o on staging. Within the same minute, tester Y, on another network, signs in to Y's own account. | Y is signed in. If Y gets **429**, the rate limit counts the host's proxy instead of each person (ADR 0002, "trust proxy"): file a defect. |
 | DEP-01f | On GitHub, open **Tags** and note the commit of `B0`. Open **Actions → Deploy** and note the commit of the run that created the tag. Note the commit this report tested. | The tag and its deploy run have the same commit. The tested commit is that one too, or a later one whose app code is the same: when only documents merged after the tag, `git diff --stat <tag commit> <tested commit>` lists only files under `docs/` and `.changeset/`. Record that output. Any other file in it fails the case. |
 
 ## 7. Not in B0

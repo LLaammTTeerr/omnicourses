@@ -142,6 +142,26 @@ describe('AccountLockout', () => {
     expect(users.findByEmailForAuth).not.toHaveBeenCalled();
   });
 
+  it('locks an unknown email exactly like a real account, so the lock reveals nothing about which accounts exist', async () => {
+    const unknown = 'nobody@example.com';
+    users.findByEmailForAuth.mockResolvedValue(null);
+    const errorBody = (outcome: unknown) => (outcome as HttpException).getResponse();
+
+    for (let i = 0; i < ACCOUNT_LOCKOUT.failedAttempts; i++) {
+      expect(errorBody(await signIn(PASSWORD, unknown).catch((caught: unknown) => caught))).toEqual({
+        statusCode: 401,
+        code: 'invalid_credentials',
+        message: 'Invalid email or password',
+      });
+    }
+
+    expect(errorBody(await signIn(PASSWORD, unknown).catch((caught: unknown) => caught))).toEqual({
+      statusCode: 429,
+      code: 'too_many_sign_in_attempts',
+      message: LOCKED_MESSAGE,
+    });
+  });
+
   it('keeps the account locked for 15 minutes after the 10th failure', async () => {
     await failSignIns(ACCOUNT_LOCKOUT.failedAttempts, MINUTE_MS);
     later(-MINUTE_MS);
