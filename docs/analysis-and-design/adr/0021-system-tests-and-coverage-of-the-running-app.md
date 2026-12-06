@@ -23,9 +23,16 @@ PA5 asks for system tests that drive the whole app (browser, API, database) and 
 
 ## Consequences
 
-- The system suite is not part of the required CI jobs: it needs the database and two servers and takes about a minute and a half. It runs locally with `npm run test:all` or `npm run test:system`.
+- The system suite is not part of the required CI jobs: it needs the database and two servers and takes minutes (about 18 for the three browsers on a Windows laptop, see the note of 2026-12-06). It runs locally with `npm run test:all` or `npm run test:system`.
 - The frontend system figure counts only the code that was loaded: a route whose chunk no scenario opens is missing from the denominator, so the percentage is higher than the share of the whole app. The backend figure counts every file under `src/`, loaded or not.
 - c8 counts a backend statement as a line, so the backend system statement figure does not compare one to one with Vitest's unit statement figure.
 - If the backend wrote no coverage dumps, the report step skips the backend report, says why, and fails; `npm run test:all` prints the reason in place of a figure, never 0 %.
 - The fixture waits for the network to go quiet before it reads `window.__coverage__`, so a screen still loading data at the end of a test does not make the figures differ from run to run.
 - System coverage is written to `coverage/system/frontend` and `coverage/system/backend`; unit coverage stays in `src/backend/coverage` and `src/frontend/coverage`. All are git-ignored.
+
+## Notes
+
+- 2026-12-06 (#400): **three browsers.** The Vision's compatibility requirement names Chrome, Edge, Firefox and Safari, so `playwright.config.ts` runs every scenario in `chromium`, `firefox` and `webkit` (Playwright's Desktop Chrome, Firefox and Safari devices). Branded Edge is left out: it is Chromium, and `channel: 'msedge'` would need Edge installed on every machine. Phone viewports are a follow-up.
+  - The first Firefox and WebKit run failed 134 of 210 scenarios. Almost all of them came from one test helper: `signUpAndOnboard` waited for `/\/dashboard$/`, which `/onboarding?redirect=/dashboard` also matches, so the test moved on before the dashboard loaded. Chromium was fast enough to hide this. URL waits now use `atPath(path)`, which matches the whole URL. That is stricter, not looser. The app behaviour it exposed is #402.
+  - A scenario that fails in one browser for an app defect is marked `test.fail(browserName === '…', 'Known failure #N: …')`, with an issue. Its assertions stay as they are, and Playwright fails the run once it starts passing. Today: #401 (WebKit, focus after closing the course drawer).
+  - Frontend system coverage is the union of the three browsers' `window.__coverage__`. The run takes about three times as long (about 18 minutes for 315 runs on a Windows laptop); `--project=chromium` gives the single-browser run.
