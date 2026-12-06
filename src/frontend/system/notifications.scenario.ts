@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { atPath, importTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
+import { importTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
 
 test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
@@ -40,7 +40,7 @@ test('a student follows a transcript notification to the degree audit', async ({
   await triggerNotification(page);
   await page.goto('/notifications');
   await page.getByRole('link', { name: 'Open the degree audit' }).click();
-  await expect(page).toHaveURL(atPath('/audit'));
+  await expect(page).toHaveURL('/audit');
   await expect(page.getByTestId('unread-badge')).toHaveCount(0);
 });
 

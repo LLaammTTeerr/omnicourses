@@ -30,7 +30,7 @@ The system tests boot their own backend (port 3310) and frontend (port 4310) aga
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 
-Every scenario runs in three browser projects: `chromium` (Desktop Chrome, which also covers Edge's engine), `firefox` (Desktop Firefox) and `webkit` (Desktop Safari), for the Vision's compatibility requirement ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)). On a Windows laptop, the 315 runs take about 18 minutes. For a quick pass in one browser: `npm run test:system -w src/frontend -- --project=chromium`.
+Every scenario runs in three browser projects: `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), for the Vision's compatibility requirement ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)). On a Windows laptop, the 315 runs take about 18 minutes. For a quick pass in one browser: `npm run test:system -w src/frontend -- --project=chromium`.
 
 Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix:
 
@@ -38,9 +38,9 @@ Known failures are marked in the scenario with `test.fail(browserName === '…',
 | --- | --- | --- |
 | `curriculum-explorer.scenario.ts` › a student closes a course drawer and returns to the course list | WebKit | [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401): closing the drawer leaves focus nowhere |
 
-## 2. Verified figures (4 December 2026)
+## 2. Verified figures (4 December 2026, Chromium only)
 
-On a clean Linux checkout and a fresh system database, `npm run test:all` passed all 105 Playwright scenarios. Each of the 15 use cases has at least five passing scenarios. See the [scenario-to-feature map](feature-map.md).
+On a clean Linux checkout and a fresh system database, `npm run test:all` passed all 105 Playwright scenarios in Chromium, the only browser project at the time. The coverage figures below are from that run; later `test:all` figures are the union of three browsers. Each of the 15 use cases has at least five passing scenarios. See the [scenario-to-feature map](feature-map.md).
 
 Figures are statements / branches / functions, in percent.
 

@@ -138,7 +138,7 @@ use-case coverage = use cases with at least one passing scenario / use cases bui
 
 "Built" follows the feature table in [README.md](../../../README.md#what-is-built): F6, F7 and F8 are not built, so the denominator is 9 features. "Built" use cases are the 15 the [use-case index](../../../docs/requirements/use-cases/README.md) counts: UC-01 to UC-05, UC-09 to UC-14 and UC-16 to UC-19. UC-06, UC-07, UC-08 and UC-15 are not counted. Count a scenario only if it passed in the run whose figures you report.
 
-The verified Linux run on 4 December 2026 passed all 105 scenarios.
+The verified Linux run on 4 December 2026 passed all 105 scenarios in Chromium, the only browser project at the time.
 
 - Feature coverage = 9 / 9 = 100 %.
 - Use-case coverage = 15 / 15 = 100 %.

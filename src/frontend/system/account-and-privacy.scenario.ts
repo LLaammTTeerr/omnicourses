@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { atPath, signIn, signUpAndOnboard } from './journeys.ts';
+import { signIn, signUpAndOnboard } from './journeys.ts';
 
 async function requestDeletion(page: Page, password: string): Promise<void> {
   await page.getByRole('button', { name: 'Delete account', exact: true }).click();
@@ -39,7 +39,7 @@ test('a student revokes a second session from settings', async ({ page, browser 
   try {
     const otherPage = await other.newPage();
     await signIn(otherPage, account);
-    await expect(otherPage).toHaveURL(atPath('/dashboard'));
+    await expect(otherPage).toHaveURL('/dashboard');
     await page.goto('/settings');
     await page.getByRole('button', { name: /Revoke the session on/ }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke', exact: true }).click();
@@ -65,5 +65,5 @@ test('a student signs in during the grace period to cancel deletion', async ({ p
   await requestDeletion(page, account.password);
   await signIn(page, account);
   await expect(page.getByText(/Your account deletion is cancelled/)).toBeVisible();
-  await expect(page).toHaveURL(atPath('/dashboard'));
+  await expect(page).toHaveURL('/dashboard');
 });

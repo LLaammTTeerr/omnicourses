@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { FRONTEND_URL } from './environment.mjs';
 import { expect } from './fixtures.ts';
 
 export interface SyntheticAccount {
@@ -10,10 +9,7 @@ export interface SyntheticAccount {
 }
 
 const OFFERED_PROGRAM = 'APCS';
-const REGEXP_SPECIAL = /[.*+?^${}()|[\]\\]/g;
 const SEEDED_COHORT = 2024;
-
-export const atPath = (path: string): RegExp => new RegExp(`^${`${FRONTEND_URL}${path}`.replace(REGEXP_SPECIAL, '\\$&')}$`);
 
 export function syntheticAccount(): SyntheticAccount {
   return {
@@ -51,7 +47,7 @@ export async function signUpAndOnboard(page: Page, account = syntheticAccount())
   await signUp(page, account);
   await expect(page).toHaveURL(/\/onboarding/);
   await finishOnboarding(page);
-  await expect(page).toHaveURL(atPath('/dashboard'));
+  await expect(page).toHaveURL('/dashboard');
   return account;
 }
 
