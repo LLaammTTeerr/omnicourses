@@ -216,3 +216,7 @@ Not changed, as they behaved as designed: an extra or duplicate JSON key, fences
 - A prompt change bumps `PROMPT_VERSION`, and the red-team replies must be re-recorded and re-judged before the suite passes.
 - The screen (Hoà) shows a progress state, then the segments in order with the badge, passages as plain text with their citation, and, for `replaced`, the fallback. It keeps the conversation in the browser only (the history it sends back is the segments' text; a forged one is R3).
 - Before a live smoke test: set the Anthropic key, models and `AI_BASE_URL`; confirm the no-training terms and the monthly limit in the Console; run `npm run test:live -w src/backend`. For option A it must also measure how often the model returns a valid JSON answer (R14).
+
+## Notes
+
+- 2026-12-07 (Project Lead decision; written up by an agent): **`streamChat` is removed.** `ai/sse.ts` and `sse.spec.ts` are deleted, because no feature shows raw model text: F8 answers JSON under option A and reads only the final message of `chat()`. The sentence "`streamChat` stays in `ai/` for a later feature" under Retired no longer holds. A feature that needs streaming restores it from git history and needs a new decision. `chat()` and its tool loop are unchanged.
