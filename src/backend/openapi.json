@@ -4033,13 +4033,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/PlanGeneratorUnavailableDto"
                 }
               }
             }
           },
           "501": {
-            "description": "`plan_generator_not_built`: until the planner ships (ADR 0006), a goal that passes validation, the target range included, gets this answer; the 409s and `unknown_course` come with the planner.",
+            "description": "`plan_generator_not_built`: until the planner ships (ADR 0006), a goal that passes validation, the target range included, gets this answer; the 409s and `unknown_course` come with the planner, once it reads the student’s curriculum and the catalog.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7560,7 +7560,7 @@
             "example": [
               "CSC10001"
             ],
-            "description": "Catalog course codes, each once, at most 300. A code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements.",
+            "description": "Catalog course codes, each once, at most 300. Once the planner ships, a code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements.",
             "type": "array",
             "items": {
               "type": "string"
@@ -7571,7 +7571,7 @@
             "example": [
               "CSC10001"
             ],
-            "description": "Catalog course codes, each once, at most 300. A code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements. No code may also be on coursesToTake: that is refused with 400 `validation_failed` (rule `notInCoursesToTake`).",
+            "description": "Catalog course codes, each once, at most 300. Once the planner ships, a code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements. No code may also be on coursesToTake: that is refused with 400 `validation_failed` (rule `notInCoursesToTake`).",
             "type": "array",
             "items": {
               "type": "string"
@@ -7623,15 +7623,12 @@
             "description": "The slot's credits. Null for a course, whose credits are the catalog's."
           },
           "reason": {
-            "type": "string",
-            "enum": [
-              "in_progress",
-              "compulsory",
-              "chosen_elective",
-              "group_elective",
-              "group_slot"
-            ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum). Leave this field out when saving the board."
+            "description": "Why the course or slot is here: a code with its parameters, which the screen words (ADR 0006). Leave this field out when saving the board.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementReasonDto"
+              }
+            ]
           }
         },
         "required": [
@@ -8725,12 +8722,12 @@
         "type": "object",
         "properties": {
           "reason": {
-            "type": "string",
-            "enum": [
-              "internship_rule_not_decided",
-              "not_in_curriculum"
-            ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+            "description": "Why it is left out: a code with its parameters, which the screen words (ADR 0006).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeftOutReasonDto"
+              }
+            ]
           },
           "courseCode": {
             "type": [
@@ -8753,6 +8750,52 @@
           "reason",
           "courseCode",
           "requirementGroupId"
+        ]
+      },
+      "LeftOutReasonDto": {
+        "type": "object",
+        "properties": {
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CSC10002",
+            "description": "A course the reason names, as the prerequisite passed the term before; null when it names none."
+          },
+          "term": {
+            "description": "A term the reason names; null when it names none.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirementGroupId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A requirement group the reason names, as the group a `group_elective` covers; null when it names none."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "internship_rule_not_decided",
+              "not_in_curriculum"
+            ],
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+          }
+        },
+        "required": [
+          "courseCode",
+          "term",
+          "requirementGroupId",
+          "code"
         ]
       },
       "NotSharedDto": {
@@ -9090,6 +9133,55 @@
           "permission"
         ]
       },
+      "PlacementReasonDto": {
+        "type": "object",
+        "properties": {
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CSC10002",
+            "description": "A course the reason names, as the prerequisite passed the term before; null when it names none."
+          },
+          "term": {
+            "description": "A term the reason names; null when it names none.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirementGroupId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A requirement group the reason names, as the group a `group_elective` covers; null when it names none."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "compulsory",
+              "chosen_elective",
+              "group_elective",
+              "group_slot"
+            ],
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+          }
+        },
+        "required": [
+          "courseCode",
+          "term",
+          "requirementGroupId",
+          "code"
+        ]
+      },
       "PlanBoardDto": {
         "type": "object",
         "properties": {
@@ -9326,6 +9418,31 @@
           "createdAt",
           "updatedAt",
           "terms"
+        ]
+      },
+      "PlanGeneratorUnavailableDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "onboarding_required",
+              "curriculum_not_found",
+              "program_not_supported"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
         ]
       },
       "PlanGroupCoverageDto": {

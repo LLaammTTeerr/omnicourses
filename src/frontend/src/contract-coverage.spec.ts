@@ -20,7 +20,10 @@ const NOT_READ_BY_THE_SCREENS = [
   'GeneratedPlanIssuesDto',
   'GeneratedPlanTermDto',
   'LeftOutDto',
+  'LeftOutReasonDto',
   'NotificationNotFoundDto',
+  'PlacementReasonDto',
+  'PlanGeneratorUnavailableDto',
 ];
 
 const checkedSchemas = new Set(

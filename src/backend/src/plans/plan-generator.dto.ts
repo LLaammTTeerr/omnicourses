@@ -18,7 +18,7 @@ export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
 const REASON_DESCRIPTION =
   'Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum).';
 
-const COURSE_LIST_DESCRIPTION = `Catalog course codes, each once, at most ${MAX_BOARD_PLACEMENTS}. A code the catalog does not have is refused with 400 \`unknown_course\`, as for PUT /plans/{id}/placements.`;
+const COURSE_LIST_DESCRIPTION = `Catalog course codes, each once, at most ${MAX_BOARD_PLACEMENTS}. Once the planner ships, a code the catalog does not have is refused with 400 \`unknown_course\`, as for PUT /plans/{id}/placements.`;
 
 const NOT_IN_COURSES_TO_TAKE = 'notInCoursesToTake';
 
@@ -67,9 +67,30 @@ export class GeneratePlanDto {
   coursesToAvoid!: string[];
 }
 
+class ReasonParametersDto {
+  @ApiProperty({ type: String, nullable: true, example: 'CSC10002', description: 'A course the reason names, as the prerequisite passed the term before; null when it names none.' })
+  courseCode!: string | null;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'A term the reason names; null when it names none.' })
+  term!: TermDto | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'A requirement group the reason names, as the group a `group_elective` covers; null when it names none.' })
+  requirementGroupId!: string | null;
+}
+
+class PlacementReasonDto extends ReasonParametersDto {
+  @ApiProperty({ enum: PLACEMENT_REASON_CODES, description: REASON_DESCRIPTION })
+  code!: PlacementReasonCode;
+}
+
+class LeftOutReasonDto extends ReasonParametersDto {
+  @ApiProperty({ enum: LEFT_OUT_REASON_CODES, description: REASON_DESCRIPTION })
+  code!: LeftOutReasonCode;
+}
+
 export class GeneratedPlacementDto extends PlanPlacementDto {
-  @ApiProperty({ enum: PLACEMENT_REASON_CODES, description: `${REASON_DESCRIPTION} Leave this field out when saving the board.` })
-  reason!: PlacementReasonCode;
+  @ApiProperty({ type: PlacementReasonDto, description: 'Why the course or slot is here: a code with its parameters, which the screen words (ADR 0006). Leave this field out when saving the board.' })
+  reason!: PlacementReasonDto;
 }
 
 class GeneratedPlanTermDto {
@@ -81,8 +102,8 @@ class GeneratedPlanTermDto {
 }
 
 class LeftOutDto {
-  @ApiProperty({ enum: LEFT_OUT_REASON_CODES, description: REASON_DESCRIPTION })
-  reason!: LeftOutReasonCode;
+  @ApiProperty({ type: LeftOutReasonDto, description: 'Why it is left out: a code with its parameters, which the screen words (ADR 0006).' })
+  reason!: LeftOutReasonDto;
 
   @ApiProperty({ type: String, nullable: true, example: null, description: 'The course left out; null when the reason concerns no single course.' })
   courseCode!: string | null;

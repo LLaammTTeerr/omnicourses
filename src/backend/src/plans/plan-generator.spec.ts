@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateStrict } from '../common/api-requests.js';
 import { Clock } from '../config/clock.js';
@@ -34,6 +36,11 @@ describe('POST /plans/generate contract', () => {
     ['a field the goal does not have', { extra: true }, 'extra:whitelistValidation'],
   ])('refuses %s', async (_, change, failure) => {
     expect(await failedRules({ ...goal, ...change })).toContain(failure);
+  });
+
+  it.each(['PlacementReasonDto', 'LeftOutReasonDto'])('publishes %s as a code with nullable parameters, so a parameter can be added later without breaking a screen', (schema) => {
+    const { components } = JSON.parse(readFileSync(join(__dirname, '..', '..', 'openapi.json'), 'utf8')) as { components: { schemas: Record<string, { type: string; required: string[] }> } };
+    expect(components.schemas[schema]).toMatchObject({ type: 'object', required: expect.arrayContaining(['code', 'courseCode', 'term', 'requirementGroupId']) });
   });
 
   it.each<[string, TermDto]>([
