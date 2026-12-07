@@ -1,0 +1,15 @@
+staging commit 2eac1d20, account auth01o-202612071528@example.com, started 2026-12-07T15:28:13Z
+sign-up 15:28:14.138 201 
+wrong-1 15:29:14.983 401 "code":"invalid_credentials"
+wrong-2 15:29:15.576 401 "code":"invalid_credentials"
+wrong-3 15:29:16.306 401 "code":"invalid_credentials"
+wrong-4 15:29:16.885 401 "code":"invalid_credentials"
+wrong-5 15:29:17.577 401 "code":"invalid_credentials"
+wrong-6 15:29:18.125 401 "code":"invalid_credentials"
+wrong-7 15:29:18.685 401 "code":"invalid_credentials"
+wrong-8 15:29:19.247 401 "code":"invalid_credentials"
+wrong-9 15:29:19.861 401 "code":"invalid_credentials"
+wrong-10 15:29:20.671 401 "code":"invalid_credentials"
+wrong-11 15:29:21.204 429 "code":"too_many_requests"
+right-after-1-min 15:30:21.793 429 "code":"too_many_sign_in_attempts"
+right-after-15-min 15:44:26.710 200 
