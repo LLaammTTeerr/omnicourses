@@ -109,6 +109,16 @@ describe('POST /api/plans/generate (e2e)', () => {
     expect(plan.estimatedGraduationTerm).not.toBeNull();
   });
 
+  it.each([2024, 2025])('overrides the avoid list once when a course off it needs an avoided prerequisite, for a new APCS %s student', async (cohort) => {
+    const auth = await student(onboarded(cohort));
+    const plan = (await http().post('/api/plans/generate').set(auth).send({ ...goal, coursesToTake: [], coursesToAvoid: ['CS468', 'CS469'] }).expect(200)).body;
+    const graduation = plan.terms
+      .flatMap((t: { placements: { courseCode: string | null; reason: { code: string } }[] }) => t.placements)
+      .filter((p: { courseCode: string | null }) => ['CS468', 'CS469', 'CS470'].includes(p.courseCode!))
+      .map((p: { courseCode: string; reason: { code: string } }) => `${p.courseCode}:${p.reason.code}`);
+    expect(graduation).toEqual(['CS468:avoided_but_needed']);
+  });
+
   describe.each([
     ['APCS 2024, with a transcript and courses in progress', 2024, TRANSCRIPT_2024],
     ['APCS 2025, with no transcript', 2025, []],

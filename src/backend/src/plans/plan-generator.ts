@@ -175,17 +175,21 @@ function candidatesFor(ctx: Context, items: readonly PlannedItem[], gap: Shortfa
     g.courses.filter((c) => c.countsTowardTotal && ctx.counted.get(c.code)?.group.id === g.id && !taken.has(c.code) && !settled(ctx, c.code) && !ctx.excluded.has(c.code)).map((c) => c.code),
   );
   const avoided = (code: string) => Number(goal.coursesToAvoid.includes(code));
+  const missing = (code: string) => (rules.prerequisites.get(code) ?? []).filter((p) => !settled(ctx, p) && !taken.has(p));
+  const pullsAvoided = (code: string) => Math.max(avoided(code), ...missing(code).map(avoided));
   const outsideGap = (code: string) => Number(!gap.groupIds.includes(countedGroupId(ctx, code)));
-  const waiting = (code: string) => Number(!(rules.prerequisites.get(code) ?? []).every((p) => settled(ctx, p) || taken.has(p)));
-  const ranked = [...open].sort((a, b) => avoided(a) - avoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b));
+  const waiting = (code: string) => Number(missing(code).length > 0);
+  const ranked = [...open].sort((a, b) => pullsAvoided(a) - pullsAvoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b));
   const courses = ranked.map((code) => courseItem(ctx, code, reasonOf(avoided(code) ? 'avoided_but_needed' : 'group_elective', { requirementGroupId: countedGroupId(ctx, code) })));
   return [...courses, ...slotFor(ctx, gap)];
 }
 
 function slotFor(ctx: Context, gap: Shortfall): PlannedItem[] {
   const groupId = gap.groupIds.find((id) => ctx.input.rules.groups.some((g) => g.id === id && g.kind === 'elective'));
-  return groupId && gap.credits > 0 ? [slotItem(groupId, Math.min(gap.credits, MAX_SLOT_CREDITS))] : [];
+  return groupId && gap.credits > 0 ? [slotItem(groupId, Math.min(gap.credits, largestSlot(ctx.input.rules)))] : [];
 }
+
+const largestSlot = ({ trainingType }: CurriculumRules): number => (trainingType === null ? MAX_SLOT_CREDITS : Math.min(MAX_SLOT_CREDITS, creditCaps(trainingType, 'main').max));
 
 function withPrerequisites(ctx: Context, items: readonly PlannedItem[]): PlannedItem[] {
   const byCourse = new Map(items.flatMap((i) => (i.placement.courseCode === null ? [] : [[i.placement.courseCode, i] as const])));

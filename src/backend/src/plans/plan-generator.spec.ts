@@ -58,6 +58,12 @@ describe('selectCourses', () => {
     expect(generatePlan(input({ coursesToAvoid: ['ZZC1', 'ZZC2', 'ZZC3'] })).estimatedGraduationTerm).not.toBeNull();
   });
 
+  it('ranks a course that needs an avoided prerequisite as avoided, so the avoid list is overridden once', () => {
+    const planner = input({ coursesToAvoid: ['ZZT1', 'ZZT2'] }, { prerequisites: new Map([['ZZT3', ['ZZT2']]]) });
+    const tn = selected(planner).filter((s) => s.startsWith('ZZT'));
+    expect(tn).toEqual(['ZZT1:avoided_but_needed']);
+  });
+
   it('marks a course to avoid that the engine still needs, naming the group it counts in', () => {
     const avoidedAll = input({ coursesToAvoid: ['ZZAT1', 'ZZAT2', 'ZZAT3'] });
     expect(selectCourses(avoidedAll).items.filter((i) => avoidedAll.goal.coursesToAvoid.includes(i.placement.courseCode!)).map((i) => i.reason)).toEqual([
@@ -89,9 +95,10 @@ describe('selectCourses', () => {
     expect(selectCourses(input({}, { groups, totalCreditsMin: 53 })).items.find((i) => i.placement.kind === 'slot')?.placement).toEqual({ kind: 'slot', courseCode: null, requirementGroupId: 'tn', credits: 5 });
   });
 
-  it('holds more than one slot for a group short by more than one slot can hold', () => {
+  it("holds more than one slot for a group short by more than one slot can hold, none above the engine's credit cap", () => {
     const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 70, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
-    expect(selectCourses(input({}, { groups })).items.filter((i) => i.placement.kind === 'slot').map((i) => i.credits)).toEqual([30, 20]);
+    expect(selectCourses(input({}, { groups })).items.filter((i) => i.placement.kind === 'slot').map((i) => i.credits)).toEqual([22, 22, 6]);
+    expect(generatePlan(input({}, { groups })).leftOut).toEqual([]);
   });
 });
 
