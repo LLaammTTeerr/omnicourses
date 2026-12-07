@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ApiErrorDto } from '../common/api-errors.js';
+import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
+import { StrictBody } from '../common/api-requests.js';
 import { RulesService } from '../rules/rules.service.js';
 import { User } from '../users/user.entity.js';
-import { PlanGeneratorNotBuiltResponse, PlanNotFoundResponse } from './plan-errors.js';
+import { PlanGeneratorResponses, PlanNotFoundResponse } from './plan-errors.js';
 import { GeneratedPlanDto, GeneratePlanDto } from './plan-generator.dto.js';
 import { PlanGeneratorService } from './plan-generator.service.js';
 import { PlanId } from './plan-id.js';
@@ -41,14 +42,19 @@ export class PlansController {
 
   @Post('generate')
   @HttpCode(200)
+  @ApiBody({ type: GeneratePlanDto })
   @ApiOkResponse({
     type: GeneratedPlanDto,
     description:
-      "A plan built for the planning goal sent, against the student's own curriculum and transcript (ADR 0006). The planner chooses where each course goes; the rule engine decides whether it may go there. Nothing is saved: send the terms to POST /plans to keep the plan.",
+      "A plan built for the planning goal sent, against the student's own curriculum and transcript (ADR 0006). The planner chooses where each course goes; the rule engine decides whether it may go there. Nothing is saved: to keep the plan, POST /plans with a name, programCode, cohortYear and the terms, `reason` taken off each placement.",
   })
-  @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: the planning goal is invalid.' })
-  @PlanGeneratorNotBuiltResponse()
-  generate(@CurrentUser() user: User, @Body() dto: GeneratePlanDto): Promise<GeneratedPlanDto> {
+  @ApiBadRequestResponse({
+    type: ValidationFailedDto,
+    description:
+      '`validation_failed`: the planning goal is invalid, a target outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.',
+  })
+  @PlanGeneratorResponses()
+  generate(@CurrentUser() user: User, @StrictBody() dto: GeneratePlanDto): Promise<GeneratedPlanDto> {
     return this.generator.generate(user.id, dto);
   }
 

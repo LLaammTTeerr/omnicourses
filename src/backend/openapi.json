@@ -3999,7 +3999,7 @@
         },
         "responses": {
           "200": {
-            "description": "A plan built for the planning goal sent, against the student's own curriculum and transcript (ADR 0006). The planner chooses where each course goes; the rule engine decides whether it may go there. Nothing is saved: send the terms to POST /plans to keep the plan.",
+            "description": "A plan built for the planning goal sent, against the student's own curriculum and transcript (ADR 0006). The planner chooses where each course goes; the rule engine decides whether it may go there. Nothing is saved: to keep the plan, POST /plans with a name, programCode, cohortYear and the terms, `reason` taken off each placement.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4009,11 +4009,11 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: the planning goal is invalid.",
+            "description": "`validation_failed`: the planning goal is invalid, a target outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
+                  "$ref": "#/components/schemas/ValidationFailedDto"
                 }
               }
             }
@@ -4028,8 +4028,18 @@
               }
             }
           },
+          "409": {
+            "description": "`onboarding_required`: onboarding is not finished, so there is no program and cohort; send the student to onboarding. `curriculum_not_found`: no curriculum for the student's program and cohort. `program_not_supported`: the planner covers APCS only. As GET /users/me/audit answers the first two.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "501": {
-            "description": "`plan_generator_not_built`: the endpoint answers this until the planner ships (ADR 0006).",
+            "description": "`plan_generator_not_built`: until the planner ships (ADR 0006), a goal that passes validation, the target range included, gets this answer; the 409s and `unknown_course` come with the planner.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7525,7 +7535,7 @@
         "type": "object",
         "properties": {
           "targetGraduationTerm": {
-            "description": "Target graduation term; null: as early as the rules allow. A target the plan cannot meet still gives a plan, and its issues say why.",
+            "description": "Target graduation term, from the current term up to 8 academic years ahead, as onboarding takes it; null: as early as the rules allow. A term outside that range is refused with 400 `validation_failed` (rule `inGoalTermWindow`), even one onboarding kept once it had passed. A target the plan cannot meet still gives a plan.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TermDto"
@@ -7550,7 +7560,7 @@
             "example": [
               "CSC10001"
             ],
-            "description": "Catalog course codes, each once, at most 300.",
+            "description": "Catalog course codes, each once, at most 300. A code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements.",
             "type": "array",
             "items": {
               "type": "string"
@@ -7561,7 +7571,7 @@
             "example": [
               "CSC10001"
             ],
-            "description": "Catalog course codes, each once, at most 300.",
+            "description": "Catalog course codes, each once, at most 300. A code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements. No code may also be on coursesToTake: that is refused with 400 `validation_failed` (rule `notInCoursesToTake`).",
             "type": "array",
             "items": {
               "type": "string"
@@ -7621,7 +7631,7 @@
               "group_elective",
               "group_slot"
             ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `specialization_not_modelled` (specializations are not in the curriculum data), `summer_terms_not_planned` (main terms missed the target and summer terms are not planned yet), `program_not_supported` (the planner covers APCS only). Leave this field out when saving the board."
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum). Leave this field out when saving the board."
           }
         },
         "required": [
@@ -7635,20 +7645,20 @@
           "programCode": {
             "type": "string",
             "example": "APCS",
-            "description": "The student's program; send it back with cohortYear and the terms to POST /plans to save the plan."
+            "description": "The student's program. To save the plan, POST /plans with a name, programCode, cohortYear and the terms with `reason` taken off each placement."
           },
           "cohortYear": {
-            "type": "number",
+            "type": "integer",
             "example": 2024
           },
           "terms": {
-            "description": "From the current term to graduation, oldest first. Nothing is saved.",
+            "description": "Oldest first: the current term with only its courses in progress, then the plan from the next term to graduation (ADR 0006). Nothing is saved.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GeneratedPlanTermDto"
             }
           },
-          "issues": {
+          "check": {
             "description": "The rule engine's check of the whole plan, as GET /plans/{id}/issues reports a saved one.",
             "allOf": [
               {
@@ -7668,7 +7678,7 @@
           "programCode",
           "cohortYear",
           "terms",
-          "issues",
+          "check",
           "leftOut"
         ]
       },
@@ -8718,11 +8728,9 @@
             "type": "string",
             "enum": [
               "internship_rule_not_decided",
-              "specialization_not_modelled",
-              "summer_terms_not_planned",
-              "program_not_supported"
+              "not_in_curriculum"
             ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `specialization_not_modelled` (specializations are not in the curriculum data), `summer_terms_not_planned` (main terms missed the target and summer terms are not planned yet), `program_not_supported` (the planner covers APCS only)."
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
           },
           "courseCode": {
             "type": [

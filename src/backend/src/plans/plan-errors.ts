@@ -1,5 +1,5 @@
 import { applyDecorators, HttpStatus, NotImplementedException } from '@nestjs/common';
-import { ApiNotFoundResponse, ApiResponse } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiNotFoundResponse, ApiResponse } from '@nestjs/swagger';
 import { ApiErrorDto, badRequest, codedError, notFound } from '../common/api-errors.js';
 import { NO_CURRICULUM_MESSAGE } from '../curriculum/curriculum-errors.js';
 
@@ -10,7 +10,10 @@ export const PLAN_ERROR_CODES = {
   unknownCourse: 'unknown_course',
   requirementGroupNotInCurriculum: 'requirement_group_not_in_curriculum',
   planGeneratorNotBuilt: 'plan_generator_not_built',
+  programNotSupported: 'program_not_supported',
 } as const;
+
+export const PLANNED_PROGRAMS = ['APCS'];
 
 export const planNotFound = () => notFound('No plan with this id');
 
@@ -32,5 +35,15 @@ export const PlanNotFoundResponse = () =>
 export const planGeneratorNotBuilt = () =>
   codedError(NotImplementedException, HttpStatus.NOT_IMPLEMENTED, PLAN_ERROR_CODES.planGeneratorNotBuilt, 'The plan generator is not built yet: only its contract is published');
 
-export const PlanGeneratorNotBuiltResponse = () =>
-  applyDecorators(ApiResponse({ status: HttpStatus.NOT_IMPLEMENTED, type: ApiErrorDto, description: '`plan_generator_not_built`: the endpoint answers this until the planner ships (ADR 0006).' }));
+export const PlanGeneratorResponses = () =>
+  applyDecorators(
+    ApiConflictResponse({
+      type: ApiErrorDto,
+      description: `\`onboarding_required\`: onboarding is not finished, so there is no program and cohort; send the student to onboarding. \`curriculum_not_found\`: no curriculum for the student's program and cohort. \`${PLAN_ERROR_CODES.programNotSupported}\`: the planner covers ${PLANNED_PROGRAMS.join(', ')} only. As GET /users/me/audit answers the first two.`,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_IMPLEMENTED,
+      type: ApiErrorDto,
+      description: '`plan_generator_not_built`: until the planner ships (ADR 0006), a goal that passes validation, the target range included, gets this answer; the 409s and `unknown_course` come with the planner.',
+    }),
+  );

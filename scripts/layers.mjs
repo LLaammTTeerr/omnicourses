@@ -71,6 +71,7 @@ export const backendEdges = [
   'onboarding -> users',
   'plans -> auth',
   'plans -> common',
+  'plans -> config',
   'plans -> curriculum',
   'plans -> onboarding',
   'plans -> rules',
