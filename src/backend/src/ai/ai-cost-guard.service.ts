@@ -5,14 +5,15 @@ import { NAMESPACED_LOCKS } from '../common/advisory-locks.js';
 import { failureKind } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { AI_CONFIG, type AiConfig } from '../config/env.js';
-import { DAY_MS, HOUR_MS } from '../config/time.js';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../config/time.js';
 import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { AiUsage } from './ai-usage.entity.js';
 import type { AiCallContext } from './llm.service.js';
 
 type AiUsageResult = Pick<AiUsage, 'inputTokens' | 'outputTokens' | 'latencyMs' | 'succeeded'>;
 
-const UNFINISHED_CALL_COUNTS_FOR_MS = HOUR_MS;
+export const MAX_AI_CALL_MS = 10 * MINUTE_MS;
+export const UNFINISHED_CALL_COUNTS_FOR_MS = HOUR_MS;
 
 @Injectable()
 export class AiCostGuard {
