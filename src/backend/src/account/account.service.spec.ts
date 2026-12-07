@@ -87,6 +87,13 @@ describe('AccountService', () => {
     expect(tx.query.mock.invocationCallOrder[0]).toBeLessThan(users.markDeletionRequestedWithin.mock.invocationCallOrder[0]!);
   });
 
+  it('locks the account row FOR UPDATE before marking deletion, so a sign-in holding FOR KEY SHARE finishes first', async () => {
+    await service.requestDeletion(user, 'correct horse battery');
+    const lock = tx.query.mock.calls.findIndex(([sql]) => sql === 'SELECT 1 FROM "users" WHERE "id" = $1 FOR UPDATE');
+    expect(tx.query.mock.calls[lock]![1]).toEqual(['u1']);
+    expect(tx.query.mock.invocationCallOrder[lock]).toBeLessThan(users.markDeletionRequestedWithin.mock.invocationCallOrder[0]!);
+  });
+
   it('refuses with 403 (not 401, which would sign the client out) on a wrong password', async () => {
     auth.verifyPassword.mockResolvedValue(false);
     await expect(service.requestDeletion(user, 'wrong')).rejects.toThrow(new ForbiddenException({ statusCode: 403, code: 'wrong_password', message: 'Wrong password' }));
