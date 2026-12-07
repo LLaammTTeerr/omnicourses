@@ -1,8 +1,8 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
-import { StrictBody, uuidParam } from '../common/api-requests.js';
+import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
 import { User } from '../users/user.entity.js';
 import { AcademicCalendarDto, AcademicCalendarEventDto, AcademicCalendarQueryDto, CreateCalendarEventDto, UpdateCalendarEventDto } from './academic-calendar.dto.js';
@@ -28,7 +28,7 @@ export class AcademicCalendarController {
   @AdminErrors()
   @ApiBody({ type: CreateCalendarEventDto })
   @ApiCreatedResponse({ type: AcademicCalendarEventDto })
-  create(@CurrentUser() user: User, @Param('programId', uuidParam('programId')) programId: string, @StrictBody() dto: CreateCalendarEventDto): Promise<AcademicCalendarEventDto> {
+  create(@CurrentUser() user: User, @UuidParam('programId') programId: string, @StrictBody() dto: CreateCalendarEventDto): Promise<AcademicCalendarEventDto> {
     return this.calendar.create(user.id, programId, dto);
   }
 
@@ -38,8 +38,8 @@ export class AcademicCalendarController {
   @ApiOkResponse({ type: AcademicCalendarEventDto })
   update(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('eventId', uuidParam('eventId')) eventId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('eventId') eventId: string,
     @StrictBody() dto: UpdateCalendarEventDto,
   ): Promise<AcademicCalendarEventDto> {
     return this.calendar.update(user.id, programId, eventId, dto);
@@ -49,7 +49,7 @@ export class AcademicCalendarController {
   @AdminErrors()
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Deleted.' })
-  remove(@CurrentUser() user: User, @Param('programId', uuidParam('programId')) programId: string, @Param('eventId', uuidParam('eventId')) eventId: string): Promise<void> {
+  remove(@CurrentUser() user: User, @UuidParam('programId') programId: string, @UuidParam('eventId') eventId: string): Promise<void> {
     return this.calendar.remove(user.id, programId, eventId);
   }
 }

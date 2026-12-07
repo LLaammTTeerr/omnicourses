@@ -108,8 +108,7 @@ export class AuthService {
     const session =
       (await this.sessions.findOne({ where: { tokenHash }, relations: { user: true } })) ??
       (acceptsPrevious ? await this.findWithinRefreshGrace(tokenHash, now) : null);
-    if (!session || session.revokedAt || session.expiresAt.getTime() <= now.getTime()) return null;
-    if (session.createdAt && session.createdAt.getTime() + maxSessionLifetimeMs() <= now.getTime()) return null;
+    if (!session || session.revokedAt || cappedExpiry(session).getTime() <= now.getTime()) return null;
     if (isWaitingForDeletion(session.user)) return null;
     return { user: session.user, session };
   }
@@ -121,8 +120,7 @@ export class AuthService {
 
   async refresh(session: Session, authorization: string | string[] | undefined): Promise<AuthResultDto> {
     const now = this.clock.now();
-    const maxExpiresAt = session.createdAt ? session.createdAt.getTime() + maxSessionLifetimeMs() : Infinity;
-    const expiresAt = new Date(Math.min(sessionExpiry(now, this.sessionLifetimeDays).getTime(), maxExpiresAt));
+    const expiresAt = new Date(Math.min(sessionExpiry(now, this.sessionLifetimeDays).getTime(), lifetimeEndMs(session)));
     if (expiresAt.getTime() <= now.getTime()) throw signInRequired();
     const token = newToken();
     const presentedPrevious = session.previousTokenHash === hashToken(bearerToken(authorization) ?? '');
@@ -139,18 +137,17 @@ export class AuthService {
 
   async listSessions(userId: string, currentId: string): Promise<SessionDto[]> {
     const now = this.clock.now();
-    const maxLifetimeMs = maxSessionLifetimeMs();
     const live = await this.sessions.find({
       where: { userId, revokedAt: IsNull(), expiresAt: MoreThan(now) },
       order: { createdAt: 'DESC' },
     });
     return live
-      .filter((session) => !session.createdAt || session.createdAt.getTime() + maxLifetimeMs > now.getTime())
+      .filter((session) => lifetimeEndMs(session) > now.getTime())
       .map((session) => ({
         id: session.id,
         userAgent: session.userAgent,
         createdAt: session.createdAt,
-        expiresAt: cappedExpiry(session, maxLifetimeMs),
+        expiresAt: cappedExpiry(session),
         current: session.id === currentId,
       }));
   }
@@ -211,9 +208,12 @@ function sessionExpiry(issuedAt: Date, lifetimeDays: number): Date {
   return new Date(issuedAt.getTime() + lifetimeDays * DAY_MS);
 }
 
-function cappedExpiry(session: Session, maxLifetimeMs: number): Date {
-  if (!session.createdAt) return session.expiresAt;
-  return new Date(Math.min(session.expiresAt.getTime(), session.createdAt.getTime() + maxLifetimeMs));
+function lifetimeEndMs(session: Session): number {
+  return session.createdAt ? session.createdAt.getTime() + maxSessionLifetimeMs() : Infinity;
+}
+
+function cappedExpiry(session: Session): Date {
+  return new Date(Math.min(session.expiresAt.getTime(), lifetimeEndMs(session)));
 }
 
 function newToken(): string {

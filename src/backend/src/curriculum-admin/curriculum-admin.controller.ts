@@ -2,7 +2,7 @@ import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nes
 import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
-import { StrictBody, uuidParam } from '../common/api-requests.js';
+import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { PrerequisiteCycleDto, ReferencedItemDto } from './admin-errors.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
@@ -49,8 +49,8 @@ export class CurriculumAdminController {
   @AdminErrors()
   createGroup(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @StrictBody() dto: CreateRequirementGroupDto,
   ): Promise<RequirementGroupAdminDto> {
     return this.admin.createGroup(user.id, programId, curriculumId, dto);
@@ -63,9 +63,9 @@ export class CurriculumAdminController {
   @AdminErrors()
   updateGroup(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
-    @Param('groupId', uuidParam('groupId')) groupId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
+    @UuidParam('groupId') groupId: string,
     @StrictBody() dto: UpdateRequirementGroupDto,
   ): Promise<RequirementGroupAdminDto> {
     return this.admin.updateGroup(user.id, programId, curriculumId, groupId, dto);
@@ -78,9 +78,9 @@ export class CurriculumAdminController {
   @AdminErrors()
   deleteGroup(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
-    @Param('groupId', uuidParam('groupId')) groupId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
+    @UuidParam('groupId') groupId: string,
   ): Promise<void> {
     return this.admin.deleteGroup(user.id, programId, curriculumId, groupId);
   }
@@ -91,9 +91,9 @@ export class CurriculumAdminController {
   @AdminErrors()
   linkCourse(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
-    @Param('groupId', uuidParam('groupId')) groupId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
+    @UuidParam('groupId') groupId: string,
     @Param('courseCode') courseCode: string,
   ): Promise<void> {
     return this.admin.linkCourse(user.id, programId, curriculumId, groupId, courseCode);
@@ -106,9 +106,9 @@ export class CurriculumAdminController {
   @AdminErrors()
   unlinkCourse(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
-    @Param('groupId', uuidParam('groupId')) groupId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
+    @UuidParam('groupId') groupId: string,
     @Param('courseCode') courseCode: string,
   ): Promise<void> {
     return this.admin.unlinkCourse(user.id, programId, curriculumId, groupId, courseCode);
@@ -121,8 +121,8 @@ export class CurriculumAdminController {
   @AdminErrors()
   setPrerequisites(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
     @StrictBody() dto: SetPrerequisitesDto,
   ): Promise<PrerequisitesDto> {
@@ -134,8 +134,8 @@ export class CurriculumAdminController {
   @AdminErrors()
   clearPrerequisites(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
   ): Promise<PrerequisitesDto> {
     return this.admin.clearPrerequisites(user.id, programId, curriculumId, courseCode);
@@ -147,8 +147,8 @@ export class CurriculumAdminController {
   @AdminErrors()
   setOfferingTerms(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
     @StrictBody() dto: SetOfferingTermsDto,
   ): Promise<OfferingTermsDto> {
@@ -160,8 +160,8 @@ export class CurriculumAdminController {
   @AdminErrors()
   clearOfferingTerms(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
   ): Promise<OfferingTermsDto> {
     return this.admin.clearOfferingTerms(user.id, programId, curriculumId, courseCode);
