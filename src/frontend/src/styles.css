@@ -32,7 +32,6 @@
   --thesis: #41495b;
 
   --r: 14px;
-  --r-sm: 10px;
   --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --display: var(--font);
   --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
@@ -40,10 +39,8 @@
   --acc: #2f5bd8;
   --acc-ink: #ffffff;
   --acc-bg: var(--acc);
-  --accent: var(--acc);
   --acc-shadow: 0 2px 8px color-mix(in oklab, var(--acc) 32%, transparent);
   --sb: color-mix(in oklab, var(--ink-3) 42%, transparent);
-  --sb-hover: color-mix(in oklab, var(--ink-3) 70%, transparent);
   color-scheme: light;
 }
 

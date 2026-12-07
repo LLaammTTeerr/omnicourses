@@ -24,8 +24,6 @@ interface AuditMessages {
   graduation: string;
   graduationDone: string;
   graduationNotYet: string;
-  graduationDoneText: (notChecked: number) => string;
-  graduationNotYetText: (unmet: number) => string;
   met: string;
   notMet: string;
   notCheckedTitle: string;
@@ -34,11 +32,9 @@ interface AuditMessages {
   unmetTitle: string;
   creditsTitle: string;
   creditsOf: (passed: number, total: number | null) => string;
-  totalNotRecorded: string;
   inProgress: (n: number) => string;
   remaining: (n: number) => string;
   accumulated: (n: number) => string;
-  accumulatedHint: string;
   creditsShort: (n: number) => string;
   gpaTitle: string;
   average: string;
@@ -48,9 +44,6 @@ interface AuditMessages {
   classifications: Record<Classification, string>;
   noGrade: string;
   groupsTitle: string;
-  legendPassed: string;
-  legendOverflow: string;
-  legendInProgress: string;
   kinds: Record<RequirementGroupKind, string>;
   groupCredits: (passed: number, required: number) => string;
   noMinimum: string;
@@ -66,10 +59,6 @@ interface AuditMessages {
   combinedTitle: string;
   combinedCredits: (credits: number, min: number) => string;
   combinedOf: (names: string) => string;
-  attentionTitle: string;
-  attentionNone: string;
-  attentionMore: (n: number) => string;
-  seeAudit: string;
   courseTable: (group: string) => string;
   code: string;
   course: string;
@@ -101,15 +90,8 @@ interface AuditMessages {
   combinedCondition: (name: string, min: number) => string;
   conditions: Record<string, string>;
   citation: string;
-  nextTitle: string;
-  openAudit: string;
-  openAuditText: string;
-  openExplorer: string;
-  openExplorerText: string;
   openTranscript: string;
-  openTranscriptText: string;
   openPlanner: string;
-  openPlannerText: string;
   engineNote: string;
 }
 
@@ -134,8 +116,6 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     graduation: 'Điều kiện tốt nghiệp',
     graduationDone: 'Đạt mọi điều kiện kiểm tra được',
     graduationNotYet: 'Chưa đủ điều kiện tốt nghiệp',
-    graduationDoneText: (n) => `Còn ${n} điều kiện OmniCourse không kiểm tra được, phòng đào tạo sẽ xét.`,
-    graduationNotYetText: (n) => `Còn ${n} điều kiện chưa đạt.`,
     met: 'Đã đạt',
     notMet: 'Chưa đạt',
     notCheckedTitle: 'Trường sẽ xét',
@@ -144,11 +124,9 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     unmetTitle: 'Chưa đạt',
     creditsTitle: 'Tín chỉ',
     creditsOf: (passed, total) => (total === null ? `${passed} TC` : `${passed} / ${total} TC`),
-    totalNotRecorded: 'Chưa ghi nhận tổng số tín chỉ của khóa.',
     inProgress: (n) => `${n} TC đang học`,
     remaining: (n) => `còn ${n} TC`,
     accumulated: (n) => `${n} TC tích lũy`,
-    accumulatedHint: 'Tích lũy gồm cả các học phần bắt buộc ngoài tổng tín chỉ của khóa (Điều 11.4).',
     creditsShort: (n) => `${n} TC`,
     gpaTitle: 'Điểm trung bình',
     average: 'ĐTB (Điều 15.1.a)',
@@ -158,9 +136,6 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     classifications: { excellent: 'Xuất sắc', very_good: 'Giỏi', good: 'Khá', fairly_good: 'Trung bình khá', average: 'Trung bình', weak: 'Yếu', poor: 'Kém' },
     noGrade: 'Chưa có',
     groupsTitle: 'Nhóm yêu cầu',
-    legendPassed: 'Đã đạt',
-    legendOverflow: 'Chuyển từ nhóm khác',
-    legendInProgress: 'Đang học',
     kinds: { compulsory: 'Bắt buộc', elective: 'Tự chọn' },
     groupCredits: (passed, required) => `${passed} / ${required} TC`,
     noMinimum: 'Không có tối thiểu riêng',
@@ -176,10 +151,6 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     combinedTitle: 'Tối thiểu chung của nhiều nhóm',
     combinedCredits: (credits, min) => `${credits} / ${min} TC`,
     combinedOf: (names) => `Gồm: ${names}`,
-    attentionTitle: 'Điều kiện chưa đạt',
-    attentionNone: 'Không còn điều kiện nào chưa đạt.',
-    attentionMore: (n) => `và ${n} điều kiện khác`,
-    seeAudit: 'Xem chi tiết',
     courseTable: (group) => `Học phần của nhóm ${group}`,
     code: 'Mã',
     course: 'Học phần',
@@ -227,15 +198,8 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       study_time_limit: 'Hoàn thành trong thời gian học tối đa',
     },
     citation: 'Căn cứ',
-    nextTitle: 'Tiếp theo',
-    openAudit: 'Xét tốt nghiệp chi tiết',
-    openAuditText: 'Từng nhóm, từng học phần, từng học kỳ.',
-    openExplorer: 'Chương trình đào tạo',
-    openExplorerText: 'Xem các nhóm và học phần của khóa bạn.',
     openTranscript: 'Bảng điểm',
-    openTranscriptText: 'Nhập hoặc sửa bảng điểm để xét lại.',
     openPlanner: 'Lộ trình',
-    openPlannerText: 'Xếp các học phần còn lại vào từng học kỳ.',
     engineNote: 'Mọi con số do rule engine tính từ bảng điểm bạn đã lưu, theo QĐ 1175/QĐ-KHTN. Không có con số nào do AI quyết định.',
   },
   en: {
@@ -258,8 +222,6 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     graduation: 'Graduation',
     graduationDone: 'Every condition OmniCourse can check is met',
     graduationNotYet: 'Not ready to graduate yet',
-    graduationDoneText: (n) => (n === 1 ? '1 condition OmniCourse cannot check remains' : `${n} conditions OmniCourse cannot check remain`) + ' for the training office.',
-    graduationNotYetText: (n) => `${n} condition${n === 1 ? '' : 's'} not met yet.`,
     met: 'Met',
     notMet: 'Not met',
     notCheckedTitle: 'For the school to check',
@@ -268,11 +230,9 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     unmetTitle: 'Not met',
     creditsTitle: 'Credits',
     creditsOf: (passed, total) => (total === null ? credits(passed) : `${passed} / ${credits(total)}`),
-    totalNotRecorded: 'The cohort total is not recorded.',
     inProgress: (n) => `${n} in progress`,
     remaining: (n) => `${n} to go`,
     accumulated: (n) => `${n} accumulated`,
-    accumulatedHint: 'Accumulated credits include required courses outside the cohort total (Điều 11.4).',
     creditsShort: (n) => `${n} cr`,
     gpaTitle: 'Averages',
     average: 'Average (Điều 15.1.a)',
@@ -282,9 +242,6 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     classifications: { excellent: 'Excellent', very_good: 'Very good', good: 'Good', fairly_good: 'Fairly good', average: 'Average', weak: 'Weak', poor: 'Poor' },
     noGrade: 'None yet',
     groupsTitle: 'Requirement groups',
-    legendPassed: 'Passed',
-    legendOverflow: 'From another group',
-    legendInProgress: 'In progress',
     kinds: { compulsory: 'Compulsory', elective: 'Elective' },
     groupCredits: (passed, required) => `${passed} / ${credits(required)}`,
     noMinimum: 'No minimum of its own',
@@ -300,10 +257,6 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     combinedTitle: 'Minimums across groups',
     combinedCredits: (passed, min) => `${passed} / ${credits(min)}`,
     combinedOf: (names) => `Adds up: ${names}`,
-    attentionTitle: 'Conditions not met',
-    attentionNone: 'No condition is left unmet.',
-    attentionMore: (n) => `and ${n} more`,
-    seeAudit: 'See details',
     courseTable: (group) => `Courses of ${group}`,
     code: 'Code',
     course: 'Course',
@@ -351,15 +304,8 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       study_time_limit: 'Finishing within the maximum study time',
     },
     citation: 'Basis',
-    nextTitle: 'Next',
-    openAudit: 'Full degree audit',
-    openAuditText: 'Every group, course and term.',
-    openExplorer: 'Curriculum',
-    openExplorerText: 'The groups and courses of your cohort.',
     openTranscript: 'Transcript',
-    openTranscriptText: 'Enter or correct your transcript to check again.',
     openPlanner: 'Roadmap',
-    openPlannerText: 'Place the courses you still need in each term.',
     engineNote: 'Every figure is worked out by the rule engine from the transcript you saved, under QĐ 1175/QĐ-KHTN. No figure is decided by AI.',
   },
 };
