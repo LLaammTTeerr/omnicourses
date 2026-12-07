@@ -1,12 +1,11 @@
 # Student handbook passages
 
-The student handbook (Sổ tay sinh viên) as passages the F8 advisor retrieves and cites next to the regulation clauses in `../regulations` ([ADR 0016](../../../../../docs/analysis-and-design/adr/0016-advisor-harness.md)). This folder holds data and its extractor only.
+The student handbook (Sổ tay sinh viên) as passages the F8 advisor retrieves and cites next to the regulation clauses in `../regulations` ([ADR 0016](../../../../../docs/analysis-and-design/adr/0016-advisor-harness.md)). This folder holds data and the checks on it only.
 
 | File | Written by | What it is |
 | --- | --- | --- |
-| `sources/<id>.source.json` | a person | Title, issuer, the PDF's and the text layer's sha256, the sections with their PDF pages, hand overrides, excluded pages and notes. |
-| `<id>.json` | `handbook:extract` | The source file plus `passages` and the redaction counts. |
-| `<id>.md` | `handbook:extract` | The same, readable. Never edit it by hand. |
+| `sources/<id>.source.json` | a person | Title, issuer, the PDF's and the text layer's sha256, the sections with their PDF pages, hand overrides, excluded pages and notes. The server finds the handbooks by these files. |
+| `<id>.json` | a person (first extracted by `handbook:extract`, now retired) | The source file plus `passages` and the redaction counts. The maintained source: the server loads it as it is. |
 
 Neither the PDF nor its text layer is committed: the repository is public and the handbook prints staff names, phone numbers and e-mail addresses.
 
@@ -19,15 +18,11 @@ Neither the PDF nor its text layer is committed: the repository is public and th
 
 ## Redaction
 
-Every line passes `redactionRule` before it becomes text. A line with an e-mail address, a phone number or extension, an academic title before a name, Ông/Bà before a name, or a common surname followed by two or three capitalised words is dropped. In prose sections a contact block (from "Thông tin chung", "Ban Chủ nhiệm", "Liên hệ"…) is dropped line by line until the first line that is not a role, a label, a name, an address or a web address; only public web addresses survive, for referrals. The JSON keeps the counts per rule, never the lines. `handbook.spec.ts` re-runs the rules on every committed line, so a leak fails CI.
+At extraction every line passed `redactionRule` (`handbook-redaction.ts`) before it became text. A line with an e-mail address, a phone number or extension, an academic title before a name, Ông/Bà before a name, or a common surname followed by two or three capitalised words was dropped. In prose sections a contact block (from "Thông tin chung", "Ban Chủ nhiệm", "Liên hệ"…) was dropped line by line until the first line that was not a role, a label, a name, an address or a web address; only public web addresses survived, for referrals. The JSON keeps the counts per rule, never the lines. `handbook-document.spec.ts` re-runs `redactionRule` on every committed line, so a leak, also one typed by hand, fails CI.
 
-## Regenerating
+## The JSON is the maintained source (7 December 2026)
 
-```bash
-pdftotext <handbook>.pdf /tmp/<id>.txt      # in an empty folder outside the repository
-npm run build -w src/backend
-npm run handbook:extract -w src/backend -- <id> /tmp/<id>.txt
-HANDBOOK_TEXT_DIR=/tmp npm test -w src/backend -- handbook   # also proves the JSON is reproducible
-```
+Project Lead decision of 7 December 2026: the offline extractor (`handbook.ts`, `extract-handbook.ts`, `npm run handbook:extract`) is retired. `<id>.json` is now edited by hand, and the readable `<id>.md` it generated is gone with it. The checks on the committed JSON stay: ids, labels, sections, pages, excluded ranges, web addresses and the redaction rules.
 
-The extractor refuses a text layer whose sha256 is not the one in the source file. Read the generated Markdown against the PDF, and search it for names, before committing.
+- What was lost: the check that the JSON is exactly what the extractor writes from the text layer (`HANDBOOK_TEXT_DIR`), and the extractor's own tests. Nothing proves any more that the JSON matches the PDF's text.
+- The extractor is in git history at `370a0d8d0f1c0c18ee85e9956f888958d6b2c01e`, the last commit that had it: `src/backend/src/advisor/handbook/handbook.ts`, `extract-handbook.ts` and `handbook.spec.ts`, with this README's regeneration steps. A new handbook year, or re-extracting this one, needs that tool restored first.

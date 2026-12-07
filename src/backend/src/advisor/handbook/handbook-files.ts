@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { HandbookDocument, HandbookSource } from './handbook.js';
+import type { HandbookDocument, HandbookSource } from './handbook-document.js';
 
 export const HANDBOOK_DIR = join(__dirname, '..', '..', '..', 'src', 'advisor', 'handbook');
 export const HANDBOOK_SOURCES_DIR = join(HANDBOOK_DIR, 'sources');
@@ -21,5 +21,3 @@ export function readHandbookSource(id: string, sourcesDir = HANDBOOK_SOURCES_DIR
 export function loadHandbooks(dir = HANDBOOK_DIR): HandbookDocument[] {
   return handbookIds(join(dir, 'sources')).map((id) => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8')) as HandbookDocument);
 }
-
-export const handbookJson = (document: HandbookDocument): string => `${JSON.stringify(document, null, 2)}\n`;
