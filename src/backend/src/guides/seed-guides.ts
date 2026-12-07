@@ -61,8 +61,8 @@ interface LoadedText {
 
 type PublishedGuideFile = Extract<LoadableGuideFile, { status: 'published' }>;
 
-export async function seedGuides(dataSource: DataSource, files: GuideFile[]): Promise<GuideSeedReport> {
-  const parsed = parseGuideSet(files);
+export async function seedGuides(dataSource: DataSource, files: GuideFile[], today = vietnamDate(new Date())): Promise<GuideSeedReport> {
+  const parsed = parseGuideSet(files, today);
   if ('problems' in parsed) throw new GuideSeedError(parsed.problems);
 
   return dataSource.transaction(async (em) => {

@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { vietnamDate } from '../../config/time.js';
 import { validateGuideSet } from '../validate-guide.js';
 import { GUIDE_FILES } from './index.js';
 
@@ -8,7 +9,7 @@ const CONTENT = readdirSync(DIR).filter((name) => /^[a-z0-9-]+\.(vi|en)\.ts$/.te
 
 describe('guide content files', () => {
   it('pass every check the seed runs, the G01 portal board included', () => {
-    expect(validateGuideSet(GUIDE_FILES)).toEqual([]);
+    expect(validateGuideSet(GUIDE_FILES, vietnamDate(new Date()))).toEqual([]);
   });
 
   it('are all listed in index.ts, each named after its id and language', () => {

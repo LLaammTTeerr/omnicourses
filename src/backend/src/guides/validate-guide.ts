@@ -14,9 +14,9 @@ const APP_PATH = /^\/(?![/\\])[^\s\\]*$/;
 const isSafeUrl = (url: string) => HTTPS_URL.test(url) || APP_PATH.test(url);
 const oneOf = (values: readonly string[]) => `${values.slice(0, -1).join(', ')} or ${values.at(-1)}`;
 
-export function validateGuideFile(file: GuideFile): string[] {
+export function validateGuideFile(file: GuideFile, today: string): string[] {
   const problems = [...identityProblems(file), ...linkProblems(file)];
-  if (file.status === 'published') problems.push(...publishedProblems(file), ...proseProblems(file));
+  if (file.status === 'published') problems.push(...publishedProblems(file, today), ...proseProblems(file));
   return problems.map((problem) => `${textKey(file)}: ${problem}`);
 }
 
@@ -43,7 +43,7 @@ function linkProblems(file: GuideFile): string[] {
 
 const missing = ([field, value]: [string, string]): string[] => (value.trim() ? [] : [`${field} is required`]);
 
-function publishedProblems(file: GuideFile): string[] {
+function publishedProblems(file: GuideFile, today: string): string[] {
   const shown: [string, string][] = [
     ['title', file.title],
     ['summary', file.summary],
@@ -55,7 +55,7 @@ function publishedProblems(file: GuideFile): string[] {
   ];
   return [
     ...missing(['changeNote', file.changeNote]),
-    ...lastCheckedProblems(file.lastChecked),
+    ...lastCheckedProblems(file.lastChecked, today),
     ...shown.flatMap(missing),
     ...(!file.keywords.length || file.keywords.some((k) => !k.trim()) ? ['keywords needs at least one word, and no empty ones'] : []),
     ...(file.steps.length ? [] : ['steps needs at least one step']),
@@ -63,9 +63,14 @@ function publishedProblems(file: GuideFile): string[] {
   ];
 }
 
-function lastCheckedProblems(lastChecked: GuideFile['lastChecked']): string[] {
+function lastCheckedProblems(lastChecked: GuideFile['lastChecked'], today: string): string[] {
   if (!lastChecked) return ['lastChecked is required: the date and the name of whoever followed the guide on the portal'];
-  return [...(isCalendarDate(lastChecked.on) ? [] : ['lastChecked.on must be a date written YYYY-MM-DD']), ...missing(['lastChecked.by', lastChecked.by])];
+  return [...lastCheckedDateProblems(lastChecked.on, today), ...missing(['lastChecked.by', lastChecked.by])];
+}
+
+function lastCheckedDateProblems(on: string, today: string): string[] {
+  if (!isCalendarDate(on)) return ['lastChecked.on must be a date written YYYY-MM-DD'];
+  return on > today ? [`lastChecked.on is after today (${today}): write the day someone followed the guide on the portal`] : [];
 }
 
 function listedTexts(file: GuideFile): [string, string][] {
@@ -103,8 +108,8 @@ function proseProblems(file: GuideFile): string[] {
   ]);
 }
 
-export function validateGuideSet(files: GuideFile[]): string[] {
-  const problems = files.flatMap(validateGuideFile);
+export function validateGuideSet(files: GuideFile[], today: string): string[] {
+  const problems = files.flatMap((file) => validateGuideFile(file, today));
   const byKey = new Map<string, GuideFile>();
   for (const file of files) {
     const key = textKey(file);
@@ -122,8 +127,8 @@ export function validateGuideSet(files: GuideFile[]): string[] {
   return [...problems, ...portalsMissingFromBoard(files)];
 }
 
-export function parseGuideSet(files: GuideFile[]): { files: LoadableGuideFile[] } | { problems: string[] } {
-  const problems = validateGuideSet(files);
+export function parseGuideSet(files: GuideFile[], today: string): { files: LoadableGuideFile[] } | { problems: string[] } {
+  const problems = validateGuideSet(files, today);
   return problems.length ? { problems } : { files: files as LoadableGuideFile[] };
 }
 
