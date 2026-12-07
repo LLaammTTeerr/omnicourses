@@ -4,7 +4,9 @@ import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { RulesService } from '../rules/rules.service.js';
 import { User } from '../users/user.entity.js';
-import { PlanNotFoundResponse } from './plan-errors.js';
+import { PlanGeneratorNotBuiltResponse, PlanNotFoundResponse } from './plan-errors.js';
+import { GeneratedPlanDto, GeneratePlanDto } from './plan-generator.dto.js';
+import { PlanGeneratorService } from './plan-generator.service.js';
 import { PlanId } from './plan-id.js';
 import { PlanDropReportsDto, PlanIssuesDto } from './plan-issues.dto.js';
 import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, PlanDropPreviewDto, PlanDto, PlanListDto, RenamePlanDto, SavedPlanDto } from './plans.dto.js';
@@ -17,6 +19,7 @@ export class PlansController {
   constructor(
     private readonly plans: PlansService,
     private readonly rules: RulesService,
+    private readonly generator: PlanGeneratorService,
   ) {}
 
   @Get()
@@ -34,6 +37,19 @@ export class PlansController {
   })
   create(@CurrentUser() user: User, @Body() dto: CreatePlanDto): Promise<PlanDto> {
     return this.plans.create(user.id, dto);
+  }
+
+  @Post('generate')
+  @HttpCode(200)
+  @ApiOkResponse({
+    type: GeneratedPlanDto,
+    description:
+      "A plan built for the planning goal sent, against the student's own curriculum and transcript (ADR 0006). The planner chooses where each course goes; the rule engine decides whether it may go there. Nothing is saved: send the terms to POST /plans to keep the plan.",
+  })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: the planning goal is invalid.' })
+  @PlanGeneratorNotBuiltResponse()
+  generate(@CurrentUser() user: User, @Body() dto: GeneratePlanDto): Promise<GeneratedPlanDto> {
+    return this.generator.generate(user.id, dto);
   }
 
   @Get(':id')

@@ -54,7 +54,7 @@ const ONLY_FOR = (kind: PlacementKind) =>
   });
 const sentFor = (kind: PlacementKind, field: keyof PlanPlacementDto) => (p: PlanPlacementDto) => p.kind === kind || (p[field] !== null && p[field] !== undefined);
 
-class PlanPlacementDto implements Placement {
+export class PlanPlacementDto implements Placement {
   @ApiProperty({ enum: PLACEMENT_KINDS, description: 'course: a course of the catalog. slot: credits held for a requirement group, no course chosen yet.' })
   @IsIn(PLACEMENT_KINDS)
   kind!: PlacementKind;

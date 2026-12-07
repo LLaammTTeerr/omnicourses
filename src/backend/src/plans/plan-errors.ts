@@ -1,6 +1,6 @@
-import { applyDecorators } from '@nestjs/common';
-import { ApiNotFoundResponse } from '@nestjs/swagger';
-import { ApiErrorDto, badRequest, notFound } from '../common/api-errors.js';
+import { applyDecorators, HttpStatus, NotImplementedException } from '@nestjs/common';
+import { ApiNotFoundResponse, ApiResponse } from '@nestjs/swagger';
+import { ApiErrorDto, badRequest, codedError, notFound } from '../common/api-errors.js';
 import { NO_CURRICULUM_MESSAGE } from '../curriculum/curriculum-errors.js';
 
 export const PLAN_ERROR_CODES = {
@@ -9,6 +9,7 @@ export const PLAN_ERROR_CODES = {
   curriculumNotFound: 'curriculum_not_found',
   unknownCourse: 'unknown_course',
   requirementGroupNotInCurriculum: 'requirement_group_not_in_curriculum',
+  planGeneratorNotBuilt: 'plan_generator_not_built',
 } as const;
 
 export const planNotFound = () => notFound('No plan with this id');
@@ -27,3 +28,9 @@ export const requirementGroupsNotInCurriculum = (groupIds: string[]) =>
 
 export const PlanNotFoundResponse = () =>
   applyDecorators(ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).' }));
+
+export const planGeneratorNotBuilt = () =>
+  codedError(NotImplementedException, HttpStatus.NOT_IMPLEMENTED, PLAN_ERROR_CODES.planGeneratorNotBuilt, 'The plan generator is not built yet: only its contract is published');
+
+export const PlanGeneratorNotBuiltResponse = () =>
+  applyDecorators(ApiResponse({ status: HttpStatus.NOT_IMPLEMENTED, type: ApiErrorDto, description: '`plan_generator_not_built`: the endpoint answers this until the planner ships (ADR 0006).' }));
