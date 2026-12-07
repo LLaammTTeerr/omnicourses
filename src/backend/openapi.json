@@ -4009,7 +4009,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: the planning goal is invalid, a target outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.",
+            "description": "`validation_failed`: the planning goal is invalid, a target or internship term outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4034,16 +4034,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlanGeneratorUnavailableDto"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "`plan_generator_not_built`: until the planner ships (ADR 0006), a goal that passes validation, the target range included, gets this answer; the 409s and `unknown_course` come with the planner, once it reads the student’s curriculum and the catalog.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -7555,12 +7545,33 @@
             "example": 18,
             "description": "Credits per term the student wants; null: the rule engine's credit cap. The planner never places more than the cap (ADR 0012)."
           },
+          "internshipTerm": {
+            "description": "Internship term, in the same range as targetGraduationTerm (rule `inGoalTermWindow`); \"none\" when none is planned; null or left out when not set. The internship's rule is not decided, so a term here is reported in leftOut as `internship_rule_not_decided`, and nothing is reserved.",
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TermDto"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "none"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "coursesToTake": {
             "maxItems": 300,
             "example": [
               "CSC10001"
             ],
-            "description": "Catalog course codes, each once, at most 300. Once the planner ships, a code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements.",
+            "description": "Catalog course codes, each once, at most 300. A code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements.",
             "type": "array",
             "items": {
               "type": "string"
@@ -7571,7 +7582,7 @@
             "example": [
               "CSC10001"
             ],
-            "description": "Catalog course codes, each once, at most 300. Once the planner ships, a code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements. No code may also be on coursesToTake: that is refused with 400 `validation_failed` (rule `notInCoursesToTake`).",
+            "description": "Catalog course codes, each once, at most 300. A code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements. No code may also be on coursesToTake: that is refused with 400 `validation_failed` (rule `notInCoursesToTake`).",
             "type": "array",
             "items": {
               "type": "string"
@@ -7669,6 +7680,24 @@
             "items": {
               "$ref": "#/components/schemas/LeftOutDto"
             }
+          },
+          "estimatedGraduationTerm": {
+            "description": "The last term of the plan when, with the plan completed, every requirement group, combined minimum and the cohort total are covered (UC-07 step 8); null when the check still reports `requirement_not_covered`.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalNotMet": {
+            "description": "The parts of the goal the plan does not meet. [] when it meets them all.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalNotMetDto"
+            }
           }
         },
         "required": [
@@ -7676,7 +7705,9 @@
           "cohortYear",
           "terms",
           "check",
-          "leftOut"
+          "leftOut",
+          "estimatedGraduationTerm",
+          "goalNotMet"
         ]
       },
       "GeneratedPlanIssuesDto": {
@@ -7771,6 +7802,60 @@
           "permission",
           "grantedAt",
           "grantedBy"
+        ]
+      },
+      "GoalNotMetDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "credits_per_term_above_cap",
+              "target_not_reachable"
+            ],
+            "description": "The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `target_not_reachable`: the plan does not graduate by the target `term`; `courseCodes` are the courses placed after it (UC-07 A5)."
+          },
+          "term": {
+            "description": "The term the code names: the first term whose cap is below the goal, or the target.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 22,
+            "description": "The rule engine's cap for `credits_per_term_above_cap`; null otherwise."
+          },
+          "citation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "QĐ 1175/QĐ-KHTN Điều 7.2",
+            "description": "The rule the engine cites for `credits_per_term_above_cap`; null otherwise."
+          },
+          "courseCodes": {
+            "description": "For `target_not_reachable`, the courses placed after the target, oldest term first; [] otherwise.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "term",
+          "limit",
+          "citation",
+          "courseCodes"
         ]
       },
       "GpaSummaryDto": {
@@ -8786,9 +8871,11 @@
             "type": "string",
             "enum": [
               "internship_rule_not_decided",
-              "not_in_curriculum"
+              "not_in_curriculum",
+              "already_passed",
+              "no_term_found"
             ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake that the transcript shows passed), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load)."
           }
         },
         "required": [
@@ -9170,9 +9257,10 @@
               "compulsory",
               "chosen_elective",
               "group_elective",
-              "group_slot"
+              "group_slot",
+              "prerequisite"
             ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake that the transcript shows passed), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load)."
           }
         },
         "required": [

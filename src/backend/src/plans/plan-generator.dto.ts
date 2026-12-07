@@ -1,24 +1,27 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { ApiProperty, getSchemaPath, OmitType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
+import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { TermDto } from '../terms/term.dto.js';
 import { MAX_BOARD_PLACEMENTS } from './plan-board.js';
 import { PlanIssuesDto } from './plan-issues.dto.js';
 import { PlanPlacementDto } from './plans.dto.js';
 
-export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'chosen_elective', 'group_elective', 'group_slot'] as const;
-export const LEFT_OUT_REASON_CODES = ['internship_rule_not_decided', 'not_in_curriculum'] as const;
+export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'chosen_elective', 'group_elective', 'group_slot', 'prerequisite'] as const;
+export const LEFT_OUT_REASON_CODES = ['internship_rule_not_decided', 'not_in_curriculum', 'already_passed', 'no_term_found'] as const;
+export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'target_not_reachable'] as const;
 export type PlacementReasonCode = (typeof PLACEMENT_REASON_CODES)[number];
 export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
+export type GoalNotMetCode = (typeof GOAL_NOT_MET_CODES)[number];
 
 const REASON_DESCRIPTION =
-  'Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum).';
+  'Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake that the transcript shows passed), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load).';
 
-const COURSE_LIST_DESCRIPTION = `Catalog course codes, each once, at most ${MAX_BOARD_PLACEMENTS}. Once the planner ships, a code the catalog does not have is refused with 400 \`unknown_course\`, as for PUT /plans/{id}/placements.`;
+const COURSE_LIST_DESCRIPTION = `Catalog course codes, each once, at most ${MAX_BOARD_PLACEMENTS}. A code the catalog does not have is refused with 400 \`unknown_course\`, as for PUT /plans/{id}/placements.`;
 
 const NOT_IN_COURSES_TO_TAKE = 'notInCoursesToTake';
 
@@ -50,6 +53,19 @@ export class GeneratePlanDto {
   @Max(MAX_INTEGER)
   creditsPerTerm!: number | null;
 
+  @ApiProperty({
+    oneOf: [{ $ref: getSchemaPath(TermDto) }, { type: 'string', enum: [NO_INTERNSHIP] }],
+    nullable: true,
+    required: false,
+    description: `Internship term, in the same range as targetGraduationTerm (rule \`inGoalTermWindow\`); "${NO_INTERNSHIP}" when none is planned; null or left out when not set. The internship's rule is not decided, so a term here is reported in leftOut as \`internship_rule_not_decided\`, and nothing is reserved.`,
+  })
+  @IsOptional()
+  @ValidateIf((dto: GeneratePlanDto) => dto.internshipTerm !== NO_INTERNSHIP)
+  @IsObject({ message: `internshipTerm must be a term, "${NO_INTERNSHIP}" or null` })
+  @ValidateNested()
+  @Type(() => TermDto)
+  internshipTerm?: TermDto | typeof NO_INTERNSHIP | null;
+
   @CourseCodes('coursesToTake')
   coursesToTake!: string[];
 
@@ -78,12 +94,12 @@ class ReasonParametersDto {
   requirementGroupId!: string | null;
 }
 
-class PlacementReasonDto extends ReasonParametersDto {
+export class PlacementReasonDto extends ReasonParametersDto {
   @ApiProperty({ enum: PLACEMENT_REASON_CODES, description: REASON_DESCRIPTION })
   code!: PlacementReasonCode;
 }
 
-class LeftOutReasonDto extends ReasonParametersDto {
+export class LeftOutReasonDto extends ReasonParametersDto {
   @ApiProperty({ enum: LEFT_OUT_REASON_CODES, description: REASON_DESCRIPTION })
   code!: LeftOutReasonCode;
 }
@@ -93,7 +109,7 @@ export class GeneratedPlacementDto extends PlanPlacementDto {
   reason!: PlacementReasonDto;
 }
 
-class GeneratedPlanTermDto {
+export class GeneratedPlanTermDto {
   @ApiProperty({ type: TermDto })
   term!: TermDto;
 
@@ -101,7 +117,7 @@ class GeneratedPlanTermDto {
   placements!: GeneratedPlacementDto[];
 }
 
-class LeftOutDto {
+export class LeftOutDto {
   @ApiProperty({ type: LeftOutReasonDto, description: 'Why it is left out: a code with its parameters, which the screen words (ADR 0006).' })
   reason!: LeftOutReasonDto;
 
@@ -110,6 +126,27 @@ class LeftOutDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'The requirement group left unfilled; null when the reason concerns no single group.' })
   requirementGroupId!: string | null;
+}
+
+export class GoalNotMetDto {
+  @ApiProperty({
+    enum: GOAL_NOT_MET_CODES,
+    description:
+      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `target_not_reachable`: the plan does not graduate by the target `term`; `courseCodes` are the courses placed after it (UC-07 A5).',
+  })
+  code!: GoalNotMetCode;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The term the code names: the first term whose cap is below the goal, or the target.' })
+  term!: TermDto | null;
+
+  @ApiProperty({ type: 'integer', nullable: true, example: 22, description: "The rule engine's cap for `credits_per_term_above_cap`; null otherwise." })
+  limit!: number | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'QĐ 1175/QĐ-KHTN Điều 7.2', description: "The rule the engine cites for `credits_per_term_above_cap`; null otherwise." })
+  citation!: string | null;
+
+  @ApiProperty({ type: [String], description: 'For `target_not_reachable`, the courses placed after the target, oldest term first; [] otherwise.' })
+  courseCodes!: string[];
 }
 
 class GeneratedPlanIssuesDto extends OmitType(PlanIssuesDto, ['planId'] as const) {}
@@ -129,4 +166,10 @@ export class GeneratedPlanDto {
 
   @ApiProperty({ type: [LeftOutDto], description: 'What the planner did not plan, each with its reason. [] when nothing is left out.' })
   leftOut!: LeftOutDto[];
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The last term of the plan when, with the plan completed, every requirement group, combined minimum and the cohort total are covered (UC-07 step 8); null when the check still reports `requirement_not_covered`.' })
+  estimatedGraduationTerm!: TermDto | null;
+
+  @ApiProperty({ type: [GoalNotMetDto], description: 'The parts of the goal the plan does not meet. [] when it meets them all.' })
+  goalNotMet!: GoalNotMetDto[];
 }

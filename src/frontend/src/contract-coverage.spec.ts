@@ -19,6 +19,7 @@ const NOT_READ_BY_THE_SCREENS = [
   'GeneratedPlanDto',
   'GeneratedPlanIssuesDto',
   'GeneratedPlanTermDto',
+  'GoalNotMetDto',
   'LeftOutDto',
   'LeftOutReasonDto',
   'NotificationNotFoundDto',

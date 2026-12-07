@@ -29,7 +29,7 @@ import { PLAN_NAME_MAX_LENGTH } from './plan.entity.js';
 import { MAX_BOARD_PLACEMENTS, MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import { PlanIssuesDto } from './plan-issues.dto.js';
 
-const MAX_SLOT_CREDITS = 30;
+export const MAX_SLOT_CREDITS = 30;
 
 const PlanName = () =>
   applyDecorators(

@@ -1,8 +1,8 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ApiErrorDto, conflict } from '../common/api-errors.js';
-import { RulesService } from '../rules/rules.service.js';
+import { ApiErrorDto } from '../common/api-errors.js';
+import { RulesService, rulesUnavailable } from '../rules/rules.service.js';
 import { toTerm } from '../terms/term.js';
 import { User } from '../users/user.entity.js';
 import { AuditQueryDto, AuditUnavailableDto, DegreeAuditDto } from './audit.dto.js';
@@ -27,12 +27,7 @@ export class AuditController {
   async get(@CurrentUser() user: User, @Query() query: AuditQueryDto): Promise<DegreeAuditDto> {
     const asOf = query.asOfYear === undefined || query.asOfNumber === undefined ? null : toTerm(query.asOfYear, query.asOfNumber);
     const outcome = await this.rules.auditFor(user.id, asOf);
-    if (outcome.status === 'onboarding_required') {
-      throw conflict(outcome.status, 'Finish onboarding to choose a program and cohort first');
-    }
-    if (outcome.status === 'curriculum_not_found') {
-      throw conflict(outcome.status, `No curriculum for ${outcome.programCode} cohort ${outcome.cohortYear}`);
-    }
+    if (outcome.status !== 'ok') throw rulesUnavailable(outcome);
     return outcome.audit;
   }
 }
