@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { vietnamDate } from '../../config/time.js';
 import { GUIDE_FILES } from '../content/index.js';
 import { isOutOfDate } from '../out-of-date.js';
 import { validateGuideSet } from '../validate-guide.js';
@@ -8,11 +9,12 @@ const checkedOn = (today: string, id: string) => guideFixtures(today).find((f) =
 
 describe('guideFixtures (TC-B1-GUIDE-01)', () => {
   it('are valid content files', () => {
-    expect(validateGuideSet(guideFixtures('2026-11-13'))).toEqual([]);
+    expect(validateGuideSet(guideFixtures('2026-11-13'), '2026-11-13')).toEqual([]);
   });
 
   it('load next to the content files, as db:seed --guide-fixtures does', () => {
-    expect(validateGuideSet([...GUIDE_FILES, ...guideFixtures('2026-11-13')])).toEqual([]);
+    const today = vietnamDate(new Date());
+    expect(validateGuideSet([...GUIDE_FILES, ...guideFixtures(today)], today)).toEqual([]);
   });
 
   it('date the six-month pair as GUIDE-01j does for a run on 13 November 2026', () => {
