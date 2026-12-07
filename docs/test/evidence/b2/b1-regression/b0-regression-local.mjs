@@ -6,6 +6,9 @@
 // - DB-01b expects {"status":"ok","database":"up"}: health no longer reports the PostgreSQL version (#28);
 // - DB-01e leaves out the public guide routes (GUIDE-01n, ADR 0010) and reports them on their own.
 // B1 regression on B2 (27 Nov 2026): the container tool is CONTAINER_CLI (default podman; this run used docker).
+// B0 cases 0.5 (7 Dec 2026): AUTH-01o runs on its own account O1 (b0-13), expects the account lock of #392 a minute
+// later and the unlock 15 minutes after the tenth wrong password (checked at the end of the run, so S1 stays usable);
+// "wait a minute" is 65 s, since the address stays blocked for a minute from the request that went over the limit.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -16,6 +19,9 @@ const NAME = 'Test Student';
 const UA = 'B1 run, B0 regression (Node 22 fetch)';
 const out = process.argv[2] ?? 'results.json';
 const results = [];
+const ADDRESS_LIMIT_WAIT_MS = 65_000;
+const ACCOUNT_LOCK_MS = 15 * 60_000;
+const UNLOCK_MARGIN_MS = 5_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -24,9 +30,9 @@ const windows = { 'sign-up': { start: 0, count: 0 }, 'sign-in': { start: 0, coun
 async function budget(route) {
   const w = windows[route];
   if (!w) return;
-  if (w.start && Date.now() - w.start > 63_000) Object.assign(w, { start: 0, count: 0 });
+  if (w.start && Date.now() - w.start > ADDRESS_LIMIT_WAIT_MS) Object.assign(w, { start: 0, count: 0 });
   if (w.count >= 10) {
-    const wait = w.start + 63_000 - Date.now();
+    const wait = w.start + ADDRESS_LIMIT_WAIT_MS - Date.now();
     log(`  (waiting ${Math.ceil(wait / 1000)} s for the ${route} limit)`);
     await sleep(wait);
     Object.assign(w, { start: 0, count: 0 });
@@ -35,8 +41,8 @@ async function budget(route) {
   w.count++;
 }
 async function waitMinute(route) {
-  log(`  (waiting 63 s: "wait a minute"${route ? ` before ${route}` : ''})`);
-  await sleep(63_000);
+  log(`  (waiting ${ADDRESS_LIMIT_WAIT_MS / 1000} s: "wait a minute"${route ? ` before ${route}` : ''})`);
+  await sleep(ADDRESS_LIMIT_WAIT_MS);
   for (const w of Object.values(windows)) Object.assign(w, { start: 0, count: 0 });
 }
 
@@ -160,14 +166,23 @@ check('401', n.status === 401, st(n));
 check('body identical to AUTH-01m', n.text === m.text, n.text);
 
 begin('AUTH-01o');
+const O1 = 'b0-13@example.com';
+log('  setup: sign up O1 b0-13@example.com, so the lock never reaches S1');
+const o0 = await signUp(O1);
+if (o0.status !== 201) log('  O1 sign-up failed', st(o0));
 await waitMinute('the 11 sign-ins');
 const oStatus = [];
-for (let x = 0; x < 11; x++) oStatus.push((await call('POST', '/auth/sign-in', { body: { email: 'b0-01@example.com', password: 'wrong password 123' } })).status);
+let tenthWrongAt = 0;
+for (let x = 0; x < 11; x++) {
+  oStatus.push((await call('POST', '/auth/sign-in', { body: { email: O1, password: 'wrong password 123' } })).status);
+  if (x === 9) tenthWrongAt = Date.now();
+}
 check('requests 1-10: 401', oStatus.slice(0, 10).every((s) => s === 401), oStatus.slice(0, 10).join(','));
 check('request 11: 429', oStatus[10] === 429, String(oStatus[10]));
 await waitMinute('the correct sign-in');
-const o2 = await signIn('b0-01@example.com');
-check('after the minute: 200', o2.status === 200, st(o2));
+const o2 = await signIn(O1);
+check('after the wait: 429 too_many_sign_in_attempts (account locked, #392)', o2.status === 429 && o2.json?.code === 'too_many_sign_in_attempts', `${o2.status} ${o2.json?.code ?? ''}`);
+const authO = current;
 
 begin('AUTH-01p');
 await waitMinute('the 11 sign-ups');
@@ -306,6 +321,16 @@ check(`every other documented route answers 401 (${answers.length} routes)`, ans
 check('the two public guide routes are GET and answer 200, or 404 for an unknown guide (GUIDE-01n)', guideAnswers.join(' | ') === 'GET /api/guides 200 | GET /api/guides/{id} 404', guideAnswers.join(' | '));
 const guideWrites = Object.entries(dj.json?.paths ?? {}).filter(([p]) => p.includes('/guides')).flatMap(([p, ops]) => Object.keys(ops).filter((m) => m !== 'get').map((m) => `${m.toUpperCase()} ${p}`));
 check('the document has no write route for guides', guideWrites.length === 0, guideWrites.join(', ') || 'none');
+
+current = authO;
+log('AUTH-01o, the unlock');
+const untilUnlock = tenthWrongAt + ACCOUNT_LOCK_MS + UNLOCK_MARGIN_MS - Date.now();
+if (untilUnlock > 0) {
+  log(`  (waiting ${Math.ceil(untilUnlock / 1000)} s: 15 minutes after the tenth wrong password)`);
+  await sleep(untilUnlock);
+}
+const o3 = await signIn(O1);
+check('15 minutes after the tenth wrong password: 200', o3.status === 200, st(o3));
 
 for (const r of results) r.result = r.checks.every((x) => x.ok) ? 'passed' : 'failed';
 writeFileSync(out, JSON.stringify(results, null, 2));
