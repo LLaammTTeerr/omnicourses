@@ -49,6 +49,18 @@ describe('validateGuideFile', () => {
     expect(validateGuideFile(published({ lastChecked: { on: TODAY, by: 'Test team' } }), TODAY)).toEqual([]);
   });
 
+  it('refuses the day after today, the first future date', () => {
+    expect(validateGuideFile(published({ lastChecked: { on: '2026-12-08', by: 'Test team' } }), TODAY)).toEqual([
+      `zz-sample.en: lastChecked.on is after today (${TODAY}): write the day someone followed the guide on the portal`,
+    ]);
+  });
+
+  it('gives the seed only problems, no files, for a guide checked in the future', () => {
+    expect(parseGuideSet([published({ lastChecked: { on: '2026-12-08', by: 'Test team' } })], TODAY)).toEqual({
+      problems: [`zz-sample.en: lastChecked.on is after today (${TODAY}): write the day someone followed the guide on the portal`],
+    });
+  });
+
   it('accepts a complete published file', () => {
     expect(validateGuideFile(published(), TODAY)).toEqual([]);
   });

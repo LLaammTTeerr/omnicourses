@@ -443,6 +443,37 @@ describe('GatewayLlmService', () => {
       expect(await outcome).toEqual(new AiUnavailableError(AI_REASONS.streamEndedEarly));
     });
 
+    it('starts the deadline once the call is reserved, so a slow reservation does not time the call out', async () => {
+      guard.reserve.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve('row-1'), MAX_AI_CALL_MS + 1)));
+      model.complete = async (request: Parameters<ModelClient['complete']>[0]) => {
+        if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
+        return { content: '{}', usage };
+      };
+      const outcome = llm.structured({ context, instructions: '', input: '', schema: z.object({}) });
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS + 1);
+      await expect(outcome).resolves.toEqual({});
+    });
+
+    it('keeps a refusal the provider did not bill, even when it lands at the deadline', async () => {
+      const unbilled = new AiUnavailableError(AI_REASONS.busy, { billed: false });
+      model.complete = (request: Parameters<ModelClient['complete']>[0]) =>
+        new Promise((_, reject) => request.signal?.addEventListener('abort', () => reject(unbilled), { once: true }));
+      const outcome = llm.structured({ context, instructions: '', input: '', schema: z.object({}) }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS);
+      expect(await outcome).toBe(unbilled);
+      expect(guard.release).toHaveBeenCalledExactlyOnceWith('row-1');
+    });
+
+    it('keeps the usage a failure reports at the deadline, and still answers a timeout', async () => {
+      model.complete = (request: Parameters<ModelClient['complete']>[0]) =>
+        new Promise((_, reject) => request.signal?.addEventListener('abort', () => reject(new AiUnavailableError(AI_REASONS.providerFailed, { usage })), { once: true }));
+      const outcome = llm.structured({ context, instructions: '', input: '', schema: z.object({}) }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS);
+      expect(await outcome).toMatchObject({ reason: AI_REASONS.timedOut, billed: true, usage });
+      expect(guard.release).not.toHaveBeenCalled();
+      expect(guard.finish).toHaveBeenCalledExactlyOnceWith('row-1', expect.objectContaining({ inputTokens: 10, outputTokens: 5, succeeded: false }));
+    });
+
     it('leaves no timer behind once a call finishes', async () => {
       model.turns = [{ text: 'Up to 25.' }];
       await collect(llm.chat(chat));

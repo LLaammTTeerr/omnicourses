@@ -48,7 +48,7 @@ function bill(meter: Meter, more: ModelUsage): void {
   meter.usage.outputTokens += more.outputTokens;
 }
 
-function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+function unlessAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const stop = () => reject(new AiUnavailableError(AI_REASONS.streamEndedEarly));
     if (signal.aborted) return stop();
@@ -158,7 +158,7 @@ async function* runToolCalls(conversation: Conversation, calls: ModelToolCall[])
   for (const call of calls) {
     const parsed = parseToolCall(conversation.tools, call);
     yield { type: 'tool_call', name: call.name, args: parsed.args };
-    const result = await untilAborted(runOnce(conversation.results, parsed), conversation.signal);
+    const result = await unlessAborted(runOnce(conversation.results, parsed), conversation.signal);
     conversation.toolChars += result.content.length;
     if (conversation.toolChars > MAX_TOOL_RESULT_CHARS) throw new AiUnavailableError(AI_REASONS.toolLimit);
     yield { type: 'tool_result', name: call.name, ok: result.ok };
@@ -219,14 +219,14 @@ export class GatewayLlmService extends LlmService {
     const meter: Meter = { usage: { inputTokens: 0, outputTokens: 0 }, billedTurns: 0, succeeded: false };
     const started = this.clock.now().getTime();
     const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(), MAX_AI_CALL_MS);
-    const signal = callerSignal ? AbortSignal.any([callerSignal, deadline.signal]) : deadline.signal;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let usageId: string | undefined;
     try {
       usageId = await this.guard.reserve(context, model);
-      return yield* run(meter, signal);
+      timer = setTimeout(() => deadline.abort(), MAX_AI_CALL_MS);
+      return yield* run(meter, callerSignal ? AbortSignal.any([callerSignal, deadline.signal]) : deadline.signal);
     } catch (error) {
-      const failure = deadline.signal.aborted ? new AiUnavailableError(AI_REASONS.timedOut) : this.unavailable(error);
+      const failure = this.unavailable(error, deadline.signal);
       if (failure.usage) bill(meter, failure.usage);
       usageId = await this.releaseIfUnbilled(usageId, failure, meter.billedTurns);
       throw failure;
@@ -242,8 +242,12 @@ export class GatewayLlmService extends LlmService {
     return { client: this.client, model };
   }
 
-  private unavailable(error: unknown): AiUnavailableError {
-    if (error instanceof AiUnavailableError) return error;
+  private unavailable(error: unknown, deadline: AbortSignal): AiUnavailableError {
+    const failure = error instanceof AiUnavailableError ? error : this.unexpected(error);
+    return deadline.aborted && failure.billed ? new AiUnavailableError(AI_REASONS.timedOut, { usage: failure.usage }) : failure;
+  }
+
+  private unexpected(error: unknown): AiUnavailableError {
     this.logger.warn(`Unexpected AI gateway error: ${failureKind(error)}`);
     return new AiUnavailableError();
   }
