@@ -1,4 +1,4 @@
-import { compareTerms, currentTerm, LAST_TERM_NUMBER, Term } from '../terms/term.js';
+import { compareTerms, currentTerm, LAST_TERM_NUMBER, Term, termLabel } from '../terms/term.js';
 
 export const OFFERED_COHORTS: Readonly<Record<string, readonly number[]>> = { APCS: [2024, 2025] };
 
@@ -18,4 +18,9 @@ export function goalTermWindow(vietnamDay: string): { first: Term; last: Term } 
 export function isInGoalTermWindow(term: Term, vietnamDay: string): boolean {
   const { first, last } = goalTermWindow(vietnamDay);
   return compareTerms(term, first) >= 0 && compareTerms(term, last) <= 0;
+}
+
+export function goalTermProblem(field: string, vietnamDay: string): string {
+  const { first, last } = goalTermWindow(vietnamDay);
+  return `${field} must be from ${termLabel(first)} (the current term) to ${termLabel(last)}`;
 }

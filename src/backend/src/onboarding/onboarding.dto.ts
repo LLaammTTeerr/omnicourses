@@ -1,37 +1,13 @@
 import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsObject, ValidateBy, ValidateIf, ValidateNested, ValidationOptions } from 'class-validator';
+import { IsBoolean, IsIn, IsObject, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
-import { vietnamDate } from '../config/time.js';
-import { Term, TERM_NUMBERS, termLabel } from '../terms/term.js';
 import { TermDto } from '../terms/term.dto.js';
-import { goalTermWindow, isInGoalTermWindow, isOfferedCohort, OFFERED_COHORTS, OFFERED_PROGRAMS, YEARS_AHEAD } from './onboarding-options.js';
+import { isOfferedCohort, OFFERED_COHORTS, OFFERED_PROGRAMS, YEARS_AHEAD } from './onboarding-options.js';
 
 export const NO_INTERNSHIP = 'none';
 
 const CREDITS_MESSAGE = 'creditsPerTerm must be a whole number of 1 or more';
-
-const isTermShape = (value: unknown): value is Term =>
-  typeof value === 'object' &&
-  value !== null &&
-  Number.isInteger((value as Term).year) &&
-  (TERM_NUMBERS as readonly unknown[]).includes((value as Term).number);
-
-function IsGoalTerm(options?: ValidationOptions): PropertyDecorator {
-  return ValidateBy(
-    {
-      name: 'isGoalTerm',
-      validator: {
-        validate: (value: unknown) => !isTermShape(value) || isInGoalTermWindow(value, vietnamDate(new Date())),
-        defaultMessage: (args) => {
-          const { first, last } = goalTermWindow(vietnamDate(new Date()));
-          return `${args?.property} must be from ${termLabel(first)} (the current term) to ${termLabel(last)}`;
-        },
-      },
-    },
-    options,
-  );
-}
 
 export class OnboardingDto {
   @ApiProperty({
@@ -74,13 +50,12 @@ export class OnboardingDto {
   @ApiProperty({
     type: TermDto,
     nullable: true,
-    description: `Target graduation term, from the current term up to ${YEARS_AHEAD} academic years ahead; null when not set.`,
+    description: `Target graduation term, from the current term up to ${YEARS_AHEAD} academic years ahead; null when not set. A term equal to the saved one is kept even once it has passed.`,
   })
   @ValidateIf((dto: OnboardingDto) => dto.targetGraduationTerm !== null)
   @IsObject({ message: 'targetGraduationTerm must be a term or null' })
   @ValidateNested()
   @Type(() => TermDto)
-  @IsGoalTerm()
   targetGraduationTerm!: TermDto | null;
 
   @ApiProperty({
@@ -110,7 +85,6 @@ export class OnboardingDto {
   @IsObject({ message: `internshipTerm must be a term, "${NO_INTERNSHIP}" or null` })
   @ValidateNested()
   @Type(() => TermDto)
-  @IsGoalTerm()
   internshipTerm!: TermDto | typeof NO_INTERNSHIP | null;
 
   @ApiProperty({

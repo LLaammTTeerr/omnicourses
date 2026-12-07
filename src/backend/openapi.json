@@ -8676,7 +8676,7 @@
             "description": "Cohort: the year the student entered the program. Offered: APCS 2024, 2025. Set together with program, and null together with it."
           },
           "targetGraduationTerm": {
-            "description": "Target graduation term, from the current term up to 8 academic years ahead; null when not set.",
+            "description": "Target graduation term, from the current term up to 8 academic years ahead; null when not set. A term equal to the saved one is kept even once it has passed.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TermDto"

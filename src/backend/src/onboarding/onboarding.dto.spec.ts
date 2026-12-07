@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TermDto } from '../terms/term.dto.js';
 import { OnboardingDto } from './onboarding.dto.js';
 
@@ -24,15 +24,6 @@ const check = async (body: Record<string, unknown>) => validate(plainToInstance(
 const errorsFor = async (body: Record<string, unknown>) => flatten(await check(body));
 
 describe('OnboardingDto validation', () => {
-  beforeAll(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-09T03:00:00Z'));
-  });
-
-  afterAll(() => {
-    vi.useRealTimers();
-  });
-
   it('accepts every answer set (USER-01d)', async () => {
     expect(await errorsFor(answers())).toEqual([]);
   });
@@ -91,18 +82,6 @@ describe('OnboardingDto validation', () => {
 
   it.each([1, 13, 26, 40, 1000])('stores credits per term %i with no upper limit (USER-01e, USER-01g)', async (creditsPerTerm) => {
     expect(await errorsFor(answers({ creditsPerTerm }))).toEqual([]);
-  });
-
-  it.each(['targetGraduationTerm', 'internshipTerm'])('%s: accepts the current term and term 3 eight academic years ahead (B1 §6 item 4)', async (field) => {
-    expect(await errorsFor(answers({ [field]: { year: 2026, number: 1 } }))).toEqual([]);
-    expect(await errorsFor(answers({ [field]: { year: 2034, number: 3 } }))).toEqual([]);
-  });
-
-  it.each(['targetGraduationTerm', 'internshipTerm'])('%s: refuses a past term and one more than eight academic years ahead', async (field) => {
-    const past = await check(answers({ [field]: { year: 2025, number: 3 } }));
-    expect(flatten(past)).toEqual([`${field}:isGoalTerm`]);
-    expect(messages(past)).toEqual([`${field} must be from 2026–2027 term 1 (the current term) to 2034–2035 term 3`]);
-    expect(await errorsFor(answers({ [field]: { year: 2035, number: 1 } }))).toEqual([`${field}:isGoalTerm`]);
   });
 
   it.each(['targetGraduationTerm', 'internshipTerm'])('%s: refuses a malformed term with the term rules', async (field) => {

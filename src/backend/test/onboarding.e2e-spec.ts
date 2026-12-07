@@ -155,6 +155,17 @@ describe('Onboarding against PostgreSQL (e2e)', () => {
     expect((await http().get('/api/users/me/onboarding').set(auth).expect(200)).body).toEqual(FULL);
   });
 
+  it('saves other answers once the saved goal terms have passed, keeping those terms as they are', async () => {
+    const { auth, userId } = await student();
+    await http().put('/api/users/me/onboarding').set(auth).send(FULL).expect(200);
+    await db.query(
+      `UPDATE onboarding_answers SET target_graduation_term_year = $2, target_graduation_term_number = $3, internship_term_year = $2, internship_term_number = $3 WHERE user_id = $1`,
+      [userId, past.year, past.number],
+    );
+    const body = { ...FULL, targetGraduationTerm: past, internshipTerm: past, creditsPerTerm: 20 };
+    expect((await http().put('/api/users/me/onboarding').set(auth).send(body).expect(200)).body).toEqual(body);
+  });
+
   it('refuses a body with an answer left out instead of clearing it', async () => {
     const { auth } = await student();
     await http().put('/api/users/me/onboarding').set(auth).send(FULL).expect(200);
