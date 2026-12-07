@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { failureKind } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { AI_CONFIG, type AiConfig, NO_AI_CALLS } from '../config/env.js';
-import { AiCostGuard } from './ai-cost-guard.service.js';
+import { AiCostGuard, MAX_AI_CALL_MS } from './ai-cost-guard.service.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { type AiCallContext, type ChatEvent, type ChatMessage, type ChatRequest, type ChatTool, LlmService, type StructuredRequest } from './llm.service.js';
 import { ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelToolCall, ModelUsage } from './model-client.js';
@@ -30,7 +30,7 @@ interface Conversation {
   toolCalls: number;
   toolChars: number;
   results: Map<string, Promise<ToolResult>>;
-  signal?: AbortSignal;
+  signal: AbortSignal;
 }
 
 type ModelEnd = Extract<ModelStreamEvent, { type: 'end' }>;
@@ -46,6 +46,15 @@ function bill(meter: Meter, more: ModelUsage): void {
   meter.billedTurns++;
   meter.usage.inputTokens += more.inputTokens;
   meter.usage.outputTokens += more.outputTokens;
+}
+
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(new AiUnavailableError(AI_REASONS.streamEndedEarly));
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
 }
 
 async function* withoutEvents<T>(run: () => Promise<T>): AsyncGenerator<never, T> {
@@ -149,7 +158,7 @@ async function* runToolCalls(conversation: Conversation, calls: ModelToolCall[])
   for (const call of calls) {
     const parsed = parseToolCall(conversation.tools, call);
     yield { type: 'tool_call', name: call.name, args: parsed.args };
-    const result = await runOnce(conversation.results, parsed);
+    const result = await untilAborted(runOnce(conversation.results, parsed), conversation.signal);
     conversation.toolChars += result.content.length;
     if (conversation.toolChars > MAX_TOOL_RESULT_CHARS) throw new AiUnavailableError(AI_REASONS.toolLimit);
     yield { type: 'tool_result', name: call.name, ok: result.ok };
@@ -177,15 +186,16 @@ export class GatewayLlmService extends LlmService {
       { role: 'user', content: request.input },
     ];
     const jsonSchema = { name: 'reply', schema: toModelSchema(request.schema) };
-    const complete = () => client.complete({ model, messages, jsonSchema, signal: request.signal });
-    const call = this.metered(request.context, model, (meter) => withoutEvents(() => completeMatching(complete, request.schema, meter)));
+    const call = this.metered(request.context, model, request.signal, (meter, signal) =>
+      withoutEvents(() => completeMatching(() => client.complete({ model, messages, jsonSchema, signal }), request.schema, meter)),
+    );
     return (await call.next()).value as T;
   }
 
   async *chat(request: ChatRequest): AsyncIterable<ChatEvent> {
     const { client, model } = this.preflight(this.config.chatModel);
     const tools = request.tools ?? [];
-    const conversation: Conversation = {
+    const conversation: Omit<Conversation, 'signal'> = {
       client,
       model,
       tools,
@@ -196,24 +206,32 @@ export class GatewayLlmService extends LlmService {
       toolCalls: 0,
       toolChars: 0,
       results: new Map(),
-      signal: request.signal,
     };
-    yield* this.metered(request.context, model, (meter) => converse(conversation, meter));
+    yield* this.metered(request.context, model, request.signal, (meter, signal) => converse({ ...conversation, signal }, meter));
   }
 
-  private async *metered<R>(context: AiCallContext, model: string, run: (meter: Meter) => AsyncGenerator<ChatEvent, R>): AsyncGenerator<ChatEvent, R> {
+  private async *metered<R>(
+    context: AiCallContext,
+    model: string,
+    callerSignal: AbortSignal | undefined,
+    run: (meter: Meter, signal: AbortSignal) => AsyncGenerator<ChatEvent, R>,
+  ): AsyncGenerator<ChatEvent, R> {
     const meter: Meter = { usage: { inputTokens: 0, outputTokens: 0 }, billedTurns: 0, succeeded: false };
     const started = this.clock.now().getTime();
+    const deadline = new AbortController();
+    const timer = setTimeout(() => deadline.abort(), MAX_AI_CALL_MS);
+    const signal = callerSignal ? AbortSignal.any([callerSignal, deadline.signal]) : deadline.signal;
     let usageId: string | undefined;
     try {
       usageId = await this.guard.reserve(context, model);
-      return yield* run(meter);
+      return yield* run(meter, signal);
     } catch (error) {
-      const failure = this.unavailable(error);
+      const failure = deadline.signal.aborted ? new AiUnavailableError(AI_REASONS.timedOut) : this.unavailable(error);
       if (failure.usage) bill(meter, failure.usage);
       usageId = await this.releaseIfUnbilled(usageId, failure, meter.billedTurns);
       throw failure;
     } finally {
+      clearTimeout(timer);
       await this.finish(usageId, meter, started);
     }
   }

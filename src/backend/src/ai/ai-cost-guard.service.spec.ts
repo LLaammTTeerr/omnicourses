@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
-import { MoreThan } from 'typeorm';
+import { IsNull, MoreThan, Not } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
-import { AiCostGuard } from './ai-cost-guard.service.js';
+import { AiCostGuard, MAX_AI_CALL_MS, UNFINISHED_CALL_COUNTS_FOR_MS } from './ai-cost-guard.service.js';
 import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { AiUsage } from './ai-usage.entity.js';
 
@@ -31,7 +31,10 @@ describe('AiCostGuard', () => {
       await expect(guard.reserve(context, 'chat-model')).resolves.toBe('row-1');
       expect(em.query).toHaveBeenCalledWith('SELECT pg_advisory_xact_lock($1, hashtext($2))', [3003, 'u1']);
       expect(em.count).toHaveBeenCalledWith(AiUsage, {
-        where: { userId: 'u1', createdAt: MoreThan(new Date('2026-05-31T12:00:00.000Z')) },
+        where: [
+          { userId: 'u1', createdAt: MoreThan(new Date('2026-05-31T12:00:00.000Z')), finishedAt: Not(IsNull()) },
+          { userId: 'u1', createdAt: MoreThan(new Date('2026-06-01T11:00:00.000Z')) },
+        ],
       });
       expect(em.insert).toHaveBeenCalledWith(AiUsage, {
         userId: 'u1',
@@ -57,10 +60,14 @@ describe('AiCostGuard', () => {
     });
   });
 
+  it('lets an unfinished row count for longer than the longest call the gateway allows, so a live call is never dropped from the cap', () => {
+    expect(UNFINISHED_CALL_COUNTS_FOR_MS).toBeGreaterThan(MAX_AI_CALL_MS);
+  });
+
   describe('finish', () => {
-    it('fills in tokens, latency and outcome on the reserved row', async () => {
+    it('fills in tokens, latency, outcome and the finish time on the reserved row', async () => {
       await guard.finish('row-1', { inputTokens: 10, outputTokens: 5, latencyMs: 300, succeeded: true });
-      expect(usage.update).toHaveBeenCalledWith('row-1', { inputTokens: 10, outputTokens: 5, latencyMs: 300, succeeded: true });
+      expect(usage.update).toHaveBeenCalledWith('row-1', { inputTokens: 10, outputTokens: 5, latencyMs: 300, succeeded: true, finishedAt: fixedNow });
     });
 
     it('never throws: a failed update is logged by error name only', async () => {
@@ -78,7 +85,7 @@ describe('AiCostGuard', () => {
       expect(usage.delete).toHaveBeenCalledWith('row-1');
     });
 
-    it('never throws: a failed delete is logged by error name only, and the call keeps counting', async () => {
+    it('never throws: a failed delete is logged by error name only (ai.e2e-spec.ts checks the row it leaves stops counting once stale)', async () => {
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       usage.delete.mockRejectedValue(new TypeError('connection lost while sending prompt text'));
       await expect(guard.release('row-1')).resolves.toBeUndefined();
