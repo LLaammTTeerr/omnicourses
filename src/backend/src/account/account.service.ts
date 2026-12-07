@@ -5,6 +5,7 @@ import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
 import { Clock } from '../config/clock.js';
 import { DAY_MS } from '../config/time.js';
 import { SharingService } from '../sharing/sharing.service.js';
+import { lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { wrongPassword } from './account-errors.js';
@@ -40,6 +41,7 @@ export class AccountService {
     const purgeAfter = new Date(requestedAt.getTime() + ACCOUNT_DELETION_GRACE_DAYS * DAY_MS);
     await this.db.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock($1)', [SINGLE_KEY_LOCKS.accessManager]);
+      await lockAccountRow(manager, user.id, ROW_LOCK.update);
       await this.users.markDeletionRequestedWithin(manager, user.id, requestedAt, purgeAfter);
       await this.auth.revokeAllWithin(manager, user.id);
       await this.sharing.stopAllWithin(manager, user.id);

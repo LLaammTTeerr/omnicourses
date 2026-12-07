@@ -101,13 +101,16 @@ describe('AccountLockout', () => {
   let currentNow: Date;
   let service: AuthService;
 
-  const newService = () =>
-    new AuthService(
-      { create: vi.fn((fields: object) => fields), save: vi.fn(async (s: object) => s), delete: vi.fn(async () => ({ affected: 0 })) } as never,
+  const newService = () => {
+    const sessions = { create: vi.fn((fields: object) => fields), save: vi.fn(async (s: object) => s), delete: vi.fn(async () => ({ affected: 0 })) };
+    const issuing = { query: vi.fn(async () => [{}]), getRepository: () => sessions };
+    return new AuthService(
+      { ...sessions, manager: { transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(issuing)) } } as never,
       new AccountLockout(attempts as never),
       users as unknown as UsersService,
       { now: () => new Date(currentNow) } satisfies Clock,
     );
+  };
   const later = (ms: number) => void (currentNow = new Date(currentNow.getTime() + ms));
   const signIn = (password: string, email = EMAIL, on = service) => on.signIn({ email, password }, 'vitest');
   const failSignIns = async (count: number, spacingMs = 0) => {

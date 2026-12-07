@@ -7,7 +7,7 @@ import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { databasePassword, sessionTtlDays } from '../config/env.js';
 import { DAY_MS, SECOND_MS } from '../config/time.js';
-import { isWaitingForDeletion } from '../users/account-state.js';
+import { isWaitingForDeletion, lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { UserDto } from '../users/user.dto.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
@@ -175,18 +175,22 @@ export class AuthService {
   }
 
   private async issue(user: User, userAgent?: string, now = this.clock.now()): Promise<Omit<AuthResultDto, 'accountRestored'>> {
-    await this.sessions.delete({ userId: user.id, expiresAt: LessThanOrEqual(now) });
     const token = newToken();
     const expiresAt = sessionExpiry(now, this.sessionLifetimeDays);
-    await this.sessions.save(
-      this.sessions.create({
-        userId: user.id,
-        tokenHash: hashToken(token),
-        userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
-        createdAt: now,
-        expiresAt,
-      }),
-    );
+    await this.sessions.manager.transaction(async (tx) => {
+      if (!(await lockAccountRow(tx, user.id, ROW_LOCK.keyShare, { activeOnly: true }))) throw invalidCredentials();
+      const sessions = tx.getRepository(Session);
+      await sessions.delete({ userId: user.id, expiresAt: LessThanOrEqual(now) });
+      await sessions.save(
+        sessions.create({
+          userId: user.id,
+          tokenHash: hashToken(token),
+          userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
+          createdAt: now,
+          expiresAt,
+        }),
+      );
+    });
     return { token, expiresAt, user: UserDto.from(user) };
   }
 }

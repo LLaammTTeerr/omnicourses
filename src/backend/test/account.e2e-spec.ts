@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { findUserTables, isSecretColumn } from '../src/account/account-export.js';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
+import { AccountLockout } from '../src/auth/account-lockout.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import { DAY_MS } from '../src/config/time.js';
 import { bootApp } from './support/app.js';
@@ -203,6 +204,23 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
     token = signIn.body.token;
     const [row] = await db.query('SELECT deletion_requested_at FROM users WHERE id = $1', [userId]);
     expect(row.deletion_requested_at).toBeNull();
+  });
+
+  it('a sign-in that a deletion request overtakes leaves no session that cancelling the deletion revives', async () => {
+    const racer = await signedInUser(app);
+    const lockout = app.get(AccountLockout, { strict: false });
+    const clear = lockout.clear.bind(lockout);
+    vi.spyOn(lockout, 'clear').mockImplementationOnce(async (key) => {
+      await clear(key);
+      await http().delete('/api/users/me').set('Authorization', `Bearer ${racer.token}`).send({ password }).expect(202);
+    });
+    const raced = await http().post('/api/auth/sign-in').send({ email: racer.email, password });
+    vi.restoreAllMocks();
+
+    const restored = await http().post('/api/auth/sign-in').send({ email: racer.email, password }).expect(200);
+    expect(restored.body.accountRestored).toBe(true);
+    expect(raced.status).toBe(401);
+    expect(await db.query('SELECT 1 FROM sessions WHERE user_id = $1 AND revoked_at IS NULL', [racer.userId])).toHaveLength(1);
   });
 
   it('two concurrent sign-ins to an account pending deletion both succeed', async () => {
