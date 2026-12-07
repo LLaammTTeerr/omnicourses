@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Matches, Max, Min } from 'class-validator';
-import { ifFilled, ifPresent, ifSet, IsCalendarDate, MaxCodePoints, NoNullCharacter, trimString } from '../common/field-validators.js';
+import { IsIn, IsInt, IsOptional, IsString, IsUrl, Matches, Max, Min } from 'class-validator';
+import { ifFilled, ifPresent, ifSet, IsCalendarDate, MaxCodePoints, NoNullCharacter, NullableTextField, RequiredTextField, trimString } from '../common/field-validators.js';
 import { CODE_MAX_LENGTH } from '../common/column-limits.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS, type TermNumber } from '../terms/term.js';
 import {
@@ -126,20 +126,10 @@ export class CreateCalendarEventDto {
   @IsCalendarDate()
   endsOn?: string;
 
-  @ApiProperty({ maxLength: TITLE_MAX_LENGTH, example: 'Đăng ký học phần học kỳ 1', description: 'Vietnamese title, as the school words it' })
-  @Transform(trimString)
-  @IsString()
-  @NoNullCharacter
-  @IsNotEmpty()
-  @MaxCodePoints(TITLE_MAX_LENGTH)
+  @RequiredTextField({ maxLength: TITLE_MAX_LENGTH, example: 'Đăng ký học phần học kỳ 1', description: 'Vietnamese title, as the school words it' })
   title!: string;
 
-  @ApiProperty({ type: String, nullable: true, required: false, maxLength: TITLE_MAX_LENGTH, example: 'Term 1 course registration' })
-  @Transform(trimString)
-  @ifSet
-  @IsString()
-  @NoNullCharacter
-  @MaxCodePoints(TITLE_MAX_LENGTH)
+  @NullableTextField({ maxLength: TITLE_MAX_LENGTH, example: 'Term 1 course registration' })
   titleEn?: string | null;
 
   @ApiProperty({ type: String, nullable: true, required: false, maxLength: SOURCE_URL_MAX_LENGTH, description: "The school's announcement; https only. '' or null: none" })
@@ -187,21 +177,11 @@ export class UpdateCalendarEventDto {
   @IsCalendarDate()
   endsOn?: string;
 
-  @ApiProperty({ required: false, maxLength: TITLE_MAX_LENGTH })
   @ifPresent
-  @Transform(trimString)
-  @IsString()
-  @NoNullCharacter
-  @IsNotEmpty()
-  @MaxCodePoints(TITLE_MAX_LENGTH)
+  @RequiredTextField({ required: false, maxLength: TITLE_MAX_LENGTH })
   title?: string;
 
-  @ApiProperty({ type: String, nullable: true, required: false, maxLength: TITLE_MAX_LENGTH })
-  @Transform(trimString)
-  @ifSet
-  @IsString()
-  @NoNullCharacter
-  @MaxCodePoints(TITLE_MAX_LENGTH)
+  @NullableTextField({ maxLength: TITLE_MAX_LENGTH })
   titleEn?: string | null;
 
   @ApiProperty({ type: String, nullable: true, required: false, maxLength: SOURCE_URL_MAX_LENGTH, description: "https only; '' or null removes it" })

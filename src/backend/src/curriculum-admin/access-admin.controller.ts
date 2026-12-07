@@ -2,7 +2,7 @@ import { Controller, Delete, Get, Param, PipeTransform, Put } from '@nestjs/comm
 import { ApiConflictResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, fieldProblem, fieldProblemFailed } from '../common/api-errors.js';
-import { uuidParam } from '../common/api-requests.js';
+import { UuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { AccessAdminService } from './access-admin.service.js';
 import { GLOBAL_PERMISSIONS, type GlobalPermission } from '../admin-access/admin-grant.entities.js';
@@ -31,7 +31,7 @@ export class AccessAdminController {
 
   @Get('users/:userId/grants')
   @ApiOkResponse({ type: UserGrantsDto })
-  grants(@CurrentUser() user: User, @Param('userId', uuidParam('userId')) userId: string): Promise<UserGrantsDto> {
+  grants(@CurrentUser() user: User, @UuidParam('userId') userId: string): Promise<UserGrantsDto> {
     return this.access.grantsOf(user.id, userId);
   }
 
@@ -40,8 +40,8 @@ export class AccessAdminController {
   @ApiConflictResponse({ type: ApiErrorDto, description: '`recipient_deletion_pending`' })
   grantProgram(
     @CurrentUser() user: User,
-    @Param('userId', uuidParam('userId')) userId: string,
-    @Param('programId', uuidParam('programId')) programId: string,
+    @UuidParam('userId') userId: string,
+    @UuidParam('programId') programId: string,
   ): Promise<UserGrantsDto> {
     return this.access.grantProgram(user.id, userId, programId);
   }
@@ -50,8 +50,8 @@ export class AccessAdminController {
   @ApiOkResponse({ type: UserGrantsDto, description: 'Revoked (or not held).' })
   revokeProgram(
     @CurrentUser() user: User,
-    @Param('userId', uuidParam('userId')) userId: string,
-    @Param('programId', uuidParam('programId')) programId: string,
+    @UuidParam('userId') userId: string,
+    @UuidParam('programId') programId: string,
   ): Promise<UserGrantsDto> {
     return this.access.revokeProgram(user.id, userId, programId);
   }
@@ -62,7 +62,7 @@ export class AccessAdminController {
   @ApiConflictResponse({ type: ApiErrorDto, description: '`recipient_deletion_pending`' })
   grantGlobal(
     @CurrentUser() user: User,
-    @Param('userId', uuidParam('userId')) userId: string,
+    @UuidParam('userId') userId: string,
     @Param('permission', permissionParam) permission: GlobalPermission,
   ): Promise<UserGrantsDto> {
     return this.access.grantGlobal(user.id, userId, permission);
@@ -74,7 +74,7 @@ export class AccessAdminController {
   @ApiConflictResponse({ type: ApiErrorDto, description: '`last_access_manager`: revoking it would leave no active access manager' })
   revokeGlobal(
     @CurrentUser() user: User,
-    @Param('userId', uuidParam('userId')) userId: string,
+    @UuidParam('userId') userId: string,
     @Param('permission', permissionParam) permission: GlobalPermission,
   ): Promise<UserGrantsDto> {
     return this.access.revokeGlobal(user.id, userId, permission);
