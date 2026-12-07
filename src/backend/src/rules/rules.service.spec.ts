@@ -63,6 +63,18 @@ describe('RulesService.auditFor', () => {
   });
 });
 
+describe('RulesService.planningFor', () => {
+  it('gives the planner the curriculum, the transcript and the current term in Vietnam', async () => {
+    const outcome = await service(ANSWERS, undefined, VIETNAM_NEW_YEAR_2027).rules.planningFor('user-1');
+    expect(outcome.status === 'ok' && [outcome.rules.curriculumCode, outcome.transcript.length, outcome.currentTerm]).toEqual(['ZZPROG2024', zzGraduatingTranscript().length, { year: 2026, number: 2 }]);
+  });
+
+  it('answers as the audit does without onboarding or a curriculum', async () => {
+    expect(await service(null).rules.planningFor('u')).toEqual({ status: 'onboarding_required' });
+    expect(await service({ ...ANSWERS, cohortYear: 2030 }).rules.planningFor('u')).toEqual({ status: 'curriculum_not_found', programCode: 'ZZPROG', cohortYear: 2030 });
+  });
+});
+
 const plan = (programCode: string, cohortYear: number): PlanDto => ({
   id: 'plan-1',
   name: 'Main plan',

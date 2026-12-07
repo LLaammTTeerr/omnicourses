@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareTerms, currentTerm, termLabel } from './term.js';
+import { compareTerms, currentTerm, nextTerm, termLabel } from './term.js';
 
 describe('currentTerm', () => {
   it.each([
@@ -30,5 +30,15 @@ describe('compareTerms', () => {
 describe('termLabel', () => {
   it('names the academic year and the term number, without calling term 3 summer', () => {
     expect(termLabel({ year: 2026, number: 3 })).toBe('2026–2027 term 3');
+  });
+});
+
+describe('nextTerm', () => {
+  it.each([
+    [{ year: 2026, number: 1 }, { year: 2026, number: 2 }],
+    [{ year: 2026, number: 2 }, { year: 2026, number: 3 }],
+    [{ year: 2026, number: 3 }, { year: 2027, number: 1 }],
+  ] as const)('follows %j with %j', (term, next) => {
+    expect(nextTerm(term)).toEqual(next);
   });
 });

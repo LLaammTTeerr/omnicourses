@@ -15,7 +15,7 @@ Course project, Elements of Software Engineering, 5 Oct – 13 Dec 2026. The rep
 
 ## What is built
 
-This table is the one place that says what is built. It describes `main` as of 27 November 2026. A pull request that adds or removes a route or a screen updates this table in the same pull request. Feature numbers and names follow the [Vision](report/assignments/PA2/Vision.tex). Where the built code differs from a use case, [design-differences.md](docs/analysis-and-design/design-differences.md) gives the details.
+This table is the one place that says what is built. It describes `main` as of 7 December 2026. A pull request that adds or removes a route or a screen updates this table in the same pull request. Feature numbers and names follow the [Vision](report/assignments/PA2/Vision.tex). Where the built code differs from a use case, [design-differences.md](docs/analysis-and-design/design-differences.md) gives the details.
 
 | Feature | API (under `/api`) | Screen | Not built yet |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ This table is the one place that says what is built. It describes `main` as of 2
 | F3 Degree audit dashboard | `users/me/audit` | Dashboard, degree audit | Estimated graduation term, past-term view |
 | F4 Curriculum explorer | `programs`, `programs/:program/curricula/:cohort`, `courses/:code` | Explorer, with recorded prerequisites, readiness states (`passed`, `in progress`, `failed`, `available`, `locked`) and downstream unlocked courses | Prerequisite graph |
 | F5 Semester roadmap planner | `plans`, `plans/:id`, `plans/:id/issues`, `plans/:id/issues/drops`, `plans/:id/placements`, `plans/:id/duplicate` | Plan list, plan editor with the rule engine's checks | Fix suggestions |
-| F6 AI plan generator | none | none | All of F6 |
+| F6 AI plan generator | `plans/generate` (APCS only) | none | The screen, the AI goal box, other programs |
 | F7 What-if simulator | none (a plan can be copied with `plans/:id/duplicate`) | none | All of F7 |
 | F8 AI academic advisor chat | `advisor/ask`, `advisor/consent` (`GET`, `PUT`, `DELETE`) | none | The chat screen and the AI key on staging and production ([#68](https://github.com/LLaammTTeerr/omnicourses/issues/68)) |
 | F9 Plan export and sharing | `plans/:id/share`, `shared-plans/:token` (public) | Share dialog in the planner, public `/shared/:token` page, browser Print/PDF layout | none |

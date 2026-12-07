@@ -51,7 +51,7 @@ export class PlansController {
   @ApiBadRequestResponse({
     type: ValidationFailedDto,
     description:
-      '`validation_failed`: the planning goal is invalid, a target outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.',
+      '`validation_failed`: the planning goal is invalid, a target or internship term outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.',
   })
   @PlanGeneratorResponses()
   generate(@CurrentUser() user: User, @StrictBody() dto: GeneratePlanDto): Promise<GeneratedPlanDto> {

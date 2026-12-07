@@ -1,21 +1,54 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Clock } from '../src/config/clock.js';
+import { apcs2024 } from '../src/curriculum/seeds/apcs-2024.js';
+import { apcs2025 } from '../src/curriculum/seeds/apcs-2025.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
+import type { CurriculumSeed } from '../src/curriculum/seeds/seed-types.js';
+import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
 const TODAY = new Date('2026-12-07T05:00:00Z');
-const goal = { targetGraduationTerm: { year: 2028, number: 3 }, creditsPerTerm: 18, coursesToTake: ['ZZ101'], coursesToAvoid: ['ZZ202'] };
+const goal = { targetGraduationTerm: { year: 2028, number: 3 }, creditsPerTerm: 18, internshipTerm: null, coursesToTake: ['CS414'], coursesToAvoid: ['CS404'] };
+const GROUP_C = 'Tự chọn Computer Science (C)';
+const OTHER_ELECTIVES_COUNTED_IN_B_AND_C = ['Kiến thức Computer Science (A): tự chọn', 'Tự chọn Math (B)'];
+const codesOf = (seed: CurriculumSeed, groupName: string) => seed.groups.find((g) => g.name === groupName)!.rows.map((r) => r.code);
+const onboarded = (cohort: number) => ({ program: 'APCS', cohort, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true });
+
+type Result = 'graded' | 'in_progress' | 'pass';
+const row = (courseCode: string, result: Result, grade: number | null, year: number, number: 1 | 2 | 3) => ({ courseCode, courseName: `Synthetic ${courseCode}`, credits: 4, result, grade, term: { year, number } });
+
+const TRANSCRIPT_2024 = [
+  row('CS160', 'graded', 8, 2024, 1),
+  row('CM102', 'graded', 7, 2024, 1),
+  row('MTH251', 'graded', 3, 2024, 1),
+  row('MTH251', 'graded', 6.5, 2024, 2),
+  row('CS163', 'graded', 4, 2024, 2),
+  row('CS251', 'graded', 9, 2024, 2),
+  row('CS350', 'graded', 6, 2025, 1),
+  row('MTH253', 'graded', 7, 2025, 1),
+  row('CS202', 'in_progress', null, 2026, 1),
+  row('PH211', 'in_progress', null, 2026, 1),
+];
 
 describe('POST /api/plans/generate (e2e)', () => {
   let app: INestApplication;
-  let auth: Record<string, string>;
-  const generate = (body: unknown, headers = auth) => request(app.getHttpServer()).post('/api/plans/generate').set(headers).send(body as object);
+  const http = () => request(app.getHttpServer());
+
+  async function student(onboarding: object | null, rows: object[] = []) {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    if (onboarding) await http().put('/api/users/me/onboarding').set(auth).send(onboarding).expect(200);
+    if (rows.length) await http().put('/api/users/me/transcript').set(auth).send({ rows }).expect(200);
+    return auth;
+  }
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => TODAY }));
-    auth = { Authorization: `Bearer ${(await signedInUser(app)).token}` };
+    await seedCurricula(app.get(DataSource), CURRICULUM_SEEDS, CATALOG_DECISIONS);
   });
 
   afterAll(async () => {
@@ -23,20 +56,101 @@ describe('POST /api/plans/generate (e2e)', () => {
   });
 
   it('needs a signed-in student', async () => {
-    await generate(goal, {}).expect(401);
+    await http().post('/api/plans/generate').send(goal).expect(401);
   });
 
   it.each([
-    ['a course both to take and to avoid', { ...goal, coursesToAvoid: ['ZZ101'] }, { field: 'coursesToAvoid', rule: 'notInCoursesToTake' }],
+    ['a course both to take and to avoid', { ...goal, coursesToAvoid: ['CS414'] }, { field: 'coursesToAvoid', rule: 'notInCoursesToTake' }],
     ['a target before the current term', { ...goal, targetGraduationTerm: { year: 2025, number: 3 } }, { field: 'targetGraduationTerm', rule: 'inGoalTermWindow' }],
-    ['the internship term, not in the contract yet', { ...goal, internshipTerm: null }, { field: 'internshipTerm', rule: 'whitelistValidation' }],
+    ['a field the goal does not have', { ...goal, extra: true }, { field: 'extra', rule: 'whitelistValidation' }],
   ])('answers 400 validation_failed for %s', async (_, body, fieldError) => {
-    const { body: error } = await generate(body).expect(400);
+    const auth = await student(onboarded(2024));
+    const { body: error } = await http().post('/api/plans/generate').set(auth).send(body).expect(400);
     expect(error).toMatchObject({ statusCode: 400, code: 'validation_failed', fieldErrors: [expect.objectContaining(fieldError)] });
   });
 
-  it('answers 501 plan_generator_not_built for a valid goal until the planner ships', async () => {
-    const { body } = await generate(goal).expect(501);
-    expect(body).toMatchObject({ statusCode: 501, code: 'plan_generator_not_built' });
+  it('answers 400 unknown_course for a code the catalog does not have', async () => {
+    const auth = await student(onboarded(2024));
+    const { body } = await http().post('/api/plans/generate').set(auth).send({ ...goal, coursesToTake: ['ZZ999'] }).expect(400);
+    expect(body).toMatchObject({ statusCode: 400, code: 'unknown_course' });
+  });
+
+  it('answers 409 onboarding_required before onboarding is finished', async () => {
+    const auth = await student(null);
+    const { body } = await http().post('/api/plans/generate').set(auth).send(goal).expect(409);
+    expect(body).toMatchObject({ statusCode: 409, code: 'onboarding_required' });
+  });
+
+  it.each([
+    ['program_not_supported', 'a program the planner does not cover', 'CNTT-TCTA-MMT', 2025],
+    ['curriculum_not_found', 'a cohort with no curriculum', 'APCS', 2023],
+  ])('answers 409 %s when the onboarding answers name %s', async (code, _, programCode, cohortYear) => {
+    const { token, userId } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    await http().put('/api/users/me/onboarding').set(auth).send(onboarded(2024)).expect(200);
+    await app.get(DataSource).query('UPDATE onboarding_answers SET program_code = $1, cohort_year = $2 WHERE user_id = $3', [programCode, cohortYear, userId]);
+    const { body } = await http().post('/api/plans/generate').set(auth).send(goal).expect(409);
+    expect(body).toMatchObject({ statusCode: 409, code });
+  });
+
+  it.each([
+    [2024, apcs2024],
+    [2025, apcs2025],
+  ])('overrides the avoid list of APCS %s only after every other course the engine counts, and says so', async (cohort, seed) => {
+    const auth = await student(onboarded(cohort));
+    const coursesToAvoid = codesOf(seed, GROUP_C);
+    const plan = (await http().post('/api/plans/generate').set(auth).send({ ...goal, coursesToTake: [], coursesToAvoid }).expect(200)).body;
+    const placements = plan.terms.flatMap((t: { placements: { courseCode: string | null; reason: { code: string } }[] }) => t.placements);
+    const avoidedPlaced = placements.filter((p: { courseCode: string | null }) => coursesToAvoid.includes(p.courseCode!));
+    const placed = placements.map((p: { courseCode: string | null }) => p.courseCode);
+    expect(avoidedPlaced.length).toBeGreaterThan(0);
+    expect(avoidedPlaced.every((p: { reason: { code: string } }) => p.reason.code === 'avoided_but_needed')).toBe(true);
+    expect(placed).toEqual(expect.arrayContaining(OTHER_ELECTIVES_COUNTED_IN_B_AND_C.flatMap((name) => codesOf(seed, name))));
+    expect(plan.estimatedGraduationTerm).not.toBeNull();
+  });
+
+  it.each([2024, 2025])('overrides the avoid list once when a course off it needs an avoided prerequisite, for a new APCS %s student', async (cohort) => {
+    const auth = await student(onboarded(cohort));
+    const plan = (await http().post('/api/plans/generate').set(auth).send({ ...goal, coursesToTake: [], coursesToAvoid: ['CS468', 'CS469'] }).expect(200)).body;
+    const graduation = plan.terms
+      .flatMap((t: { placements: { courseCode: string | null; reason: { code: string } }[] }) => t.placements)
+      .filter((p: { courseCode: string | null }) => ['CS468', 'CS469', 'CS470'].includes(p.courseCode!))
+      .map((p: { courseCode: string; reason: { code: string } }) => `${p.courseCode}:${p.reason.code}`);
+    expect(graduation).toEqual(['CS468:avoided_but_needed']);
+  });
+
+  describe.each([
+    ['APCS 2024, with a transcript and courses in progress', 2024, TRANSCRIPT_2024],
+    ['APCS 2025, with no transcript', 2025, []],
+  ])('a synthetic %s', (_, cohort, rows) => {
+    let auth: Record<string, string>;
+    let plan: Record<string, any>;
+
+    beforeAll(async () => {
+      auth = await student(onboarded(cohort), rows);
+      plan = (await http().post('/api/plans/generate').set(auth).send(goal).expect(200)).body;
+    });
+
+    it('gets a plan the rule engine finds no violation in, covering every requirement', () => {
+      expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
+      expect(plan.estimatedGraduationTerm).not.toBeNull();
+      expect(plan).toMatchObject({ programCode: 'APCS', cohortYear: cohort, leftOut: [] });
+    });
+
+    it('places the course to take and never the course to avoid, within the credits per term', () => {
+      const placed = plan.terms.flatMap((t: { placements: { courseCode: string }[] }) => t.placements.map((p) => p.courseCode));
+      expect(placed).toContain('CS414');
+      expect(placed).not.toContain('CS404');
+      expect(plan.check.terms.filter((t: { term: object }) => !rows.some((r) => JSON.stringify(r.term) === JSON.stringify(t.term))).every((t: { credits: number }) => t.credits <= goal.creditsPerTerm)).toBe(true);
+    });
+
+    it('gives the same plan for the same goal', async () => {
+      expect((await http().post('/api/plans/generate').set(auth).send(goal).expect(200)).body).toEqual(plan);
+    });
+
+    it('saves through POST /plans once the reasons are taken off', async () => {
+      const terms = plan.terms.map((t: { term: object; placements: Record<string, unknown>[] }) => ({ term: t.term, placements: t.placements.map(({ reason: _reason, ...placement }) => placement) }));
+      await http().post('/api/plans').set(auth).send({ name: 'Generated plan', programCode: plan.programCode, cohortYear: plan.cohortYear, terms }).expect(201);
+    });
   });
 });
