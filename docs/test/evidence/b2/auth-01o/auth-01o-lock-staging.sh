@@ -13,7 +13,7 @@ WRONG_PASSWORD='not the password'
 
 post() {
   local step=$1 path=$2 body=$3 reply code
-  reply=$(curl -s -w '\n%{http_code}' -H 'content-type: application/json' -d "$body" "$API$path")
+  reply=$(printf '%s' "$body" | curl -s -w '\n%{http_code}' -H 'content-type: application/json' --data-binary @- "$API$path")
   code=$(printf '%s' "$reply" | tail -n1)
   printf '%s %s %s %s\n' "$step" "$(date -u +%H:%M:%S.%3N)" "$code" "$(printf '%s' "$reply" | head -n1 | grep -o '"code":"[a-z_]*"' || true)"
 }

@@ -6,8 +6,8 @@
 // - DB-01b expects {"status":"ok","database":"up"}: health no longer reports the PostgreSQL version (#28);
 // - DB-01e leaves out the public guide routes (GUIDE-01n, ADR 0010) and reports them on their own.
 // B1 regression on B2 (27 Nov 2026): the container tool is CONTAINER_CLI (default podman; this run used docker).
-// B0 cases 0.5 (7 Dec 2026): AUTH-01o runs on its own account O1 (b0-13), expects the account lock of #392 a minute
-// later and the unlock 15 minutes after the tenth wrong password (checked at the end of the run, so S1 stays usable);
+// B0 cases 0.5 (7 Dec 2026): AUTH-01o runs on its own account O1 (b0-13), expects the account lock of #392 after the
+// 65 s wait and the unlock 15 minutes after the tenth wrong password (checked at the end of the run, so S1 stays usable);
 // "wait a minute" is 65 s, since the address stays blocked for a minute from the request that went over the limit.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -169,7 +169,7 @@ begin('AUTH-01o');
 const O1 = 'b0-13@example.com';
 log('  setup: sign up O1 b0-13@example.com, so the lock never reaches S1');
 const o0 = await signUp(O1);
-if (o0.status !== 201) log('  O1 sign-up failed', st(o0));
+check('O1 b0-13 signed up: 201', o0.status === 201, st(o0));
 await waitMinute('the 11 sign-ins');
 const oStatus = [];
 let tenthWrongAt = 0;
