@@ -9,6 +9,7 @@ import { AccountLockout } from '../src/auth/account-lockout.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import { DAY_MS } from '../src/config/time.js';
 import { bootApp } from './support/app.js';
+import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
 import { PASSWORD as password, signedInUser, storedUser } from './support/users.js';
 import { ownedButNotExported, purgeBlockers, wrongDeleteRuleToUsers } from './user-table-rules.js';
 
@@ -214,13 +215,60 @@ describe('Account export and deletion against PostgreSQL (e2e)', () => {
       await clear(key);
       await http().delete('/api/users/me').set('Authorization', `Bearer ${racer.token}`).send({ password }).expect(202);
     });
-    const raced = await http().post('/api/auth/sign-in').send({ email: racer.email, password });
-    vi.restoreAllMocks();
+    let raced: request.Response;
+    try {
+      raced = await http().post('/api/auth/sign-in').send({ email: racer.email, password });
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(raced.status).toBe(401);
 
     const restored = await http().post('/api/auth/sign-in').send({ email: racer.email, password }).expect(200);
     expect(restored.body.accountRestored).toBe(true);
-    expect(raced.status).toBe(401);
     expect(await db.query('SELECT 1 FROM sessions WHERE user_id = $1 AND revoked_at IS NULL', [racer.userId])).toHaveLength(1);
+  });
+
+  it('a deletion request waits for a sign-in storing its session, then revokes that session too (ADR 0004)', async () => {
+    const racer = await signedInUser(app);
+    const signingIn = db.createQueryRunner();
+    await signingIn.connect();
+    try {
+      await signingIn.startTransaction();
+      await signingIn.query('SELECT 1 FROM users WHERE id = $1 AND deletion_requested_at IS NULL FOR KEY SHARE', [racer.userId]);
+      const [{ id }] = await signingIn.query(
+        `INSERT INTO sessions (user_id, token_hash, created_at, expires_at)
+         VALUES ($1, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), now(), now() + interval '1 day') RETURNING id`,
+        [racer.userId],
+      );
+      const deleting = http().delete('/api/users/me').set('Authorization', `Bearer ${racer.token}`).send({ password }).then((response) => response.status);
+      await waitUntilConnectionsQueuedBehind(db, await backendPid(signingIn));
+      await signingIn.commitTransaction();
+      expect(await deleting).toBe(202);
+      expect(await db.query('SELECT 1 FROM sessions WHERE id = $1 AND revoked_at IS NULL', [id])).toEqual([]);
+    } finally {
+      if (signingIn.isTransactionActive) await signingIn.rollbackTransaction();
+      await signingIn.release();
+    }
+  });
+
+  it('a sign-in that waits for a deletion request to commit is refused and stores no session (ADR 0004)', async () => {
+    const racer = await signedInUser(app);
+    const deleting = db.createQueryRunner();
+    await deleting.connect();
+    try {
+      await deleting.startTransaction();
+      await deleting.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [racer.userId]);
+      await deleting.query(`UPDATE users SET deletion_requested_at = now(), purge_after = now() + interval '30 days' WHERE id = $1`, [racer.userId]);
+      await deleting.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [racer.userId]);
+      const signingIn = http().post('/api/auth/sign-in').send({ email: racer.email, password }).then((response) => response.status);
+      await waitUntilConnectionsQueuedBehind(db, await backendPid(deleting));
+      await deleting.commitTransaction();
+      expect(await signingIn).toBe(401);
+      expect(await db.query('SELECT 1 FROM sessions WHERE user_id = $1 AND revoked_at IS NULL', [racer.userId])).toEqual([]);
+    } finally {
+      if (deleting.isTransactionActive) await deleting.rollbackTransaction();
+      await deleting.release();
+    }
   });
 
   it('two concurrent sign-ins to an account pending deletion both succeed', async () => {
