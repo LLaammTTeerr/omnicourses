@@ -3983,6 +3983,82 @@
         ]
       }
     },
+    "/api/plans/generate": {
+      "post": {
+        "operationId": "PlansController_generate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A plan built for the planning goal sent, against the student's own curriculum and transcript (ADR 0006). The planner chooses where each course goes; the rule engine decides whether it may go there. Nothing is saved: to keep the plan, POST /plans with a name, programCode, cohortYear and the terms, `reason` taken off each placement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedPlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: the planning goal is invalid, a target outside the range onboarding takes (rule `inGoalTermWindow`) and a course on both lists (rule `notInCoursesToTake`) and a field the goal does not have (rule `whitelistValidation`) included, each in `fieldErrors`. `unknown_course`: a code the catalog does not have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`onboarding_required`: onboarding is not finished, so there is no program and cohort; send the student to onboarding. `curriculum_not_found`: no curriculum for the student's program and cohort. `program_not_supported`: the planner covers APCS only. As GET /users/me/audit answers the first two.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanGeneratorUnavailableDto"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "`plan_generator_not_built`: until the planner ships (ADR 0006), a goal that passes validation, the target range included, gets this answer; the 409s and `unknown_course` come with the planner, once it reads the student’s curriculum and the catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/api/plans/{id}": {
       "get": {
         "operationId": "PlansController_get",
@@ -7455,6 +7531,220 @@
           }
         }
       },
+      "GeneratePlanDto": {
+        "type": "object",
+        "properties": {
+          "targetGraduationTerm": {
+            "description": "Target graduation term, from the current term up to 8 academic years ahead, as onboarding takes it; null: as early as the rules allow. A term outside that range is refused with 400 `validation_failed` (rule `inGoalTermWindow`), even one onboarding kept once it had passed. A target the plan cannot meet still gives a plan.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creditsPerTerm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 18,
+            "description": "Credits per term the student wants; null: the rule engine's credit cap. The planner never places more than the cap (ADR 0012)."
+          },
+          "coursesToTake": {
+            "maxItems": 300,
+            "example": [
+              "CSC10001"
+            ],
+            "description": "Catalog course codes, each once, at most 300. Once the planner ships, a code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coursesToAvoid": {
+            "maxItems": 300,
+            "example": [
+              "CSC10001"
+            ],
+            "description": "Catalog course codes, each once, at most 300. Once the planner ships, a code the catalog does not have is refused with 400 `unknown_course`, as for PUT /plans/{id}/placements. No code may also be on coursesToTake: that is refused with 400 `validation_failed` (rule `notInCoursesToTake`).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "targetGraduationTerm",
+          "creditsPerTerm",
+          "coursesToTake",
+          "coursesToAvoid"
+        ]
+      },
+      "GeneratedPlacementDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "course",
+              "slot"
+            ],
+            "description": "course: a course of the catalog. slot: credits held for a requirement group, no course chosen yet."
+          },
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CSC10001",
+            "description": "A catalog course code, exactly as stored. Set for a course, null for a slot."
+          },
+          "requirementGroupId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A requirement group of the plan's curriculum. Set for a slot, null for a course."
+          },
+          "credits": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 30,
+            "example": 3,
+            "description": "The slot's credits. Null for a course, whose credits are the catalog's."
+          },
+          "reason": {
+            "description": "Why the course or slot is here: a code with its parameters, which the screen words (ADR 0006). Leave this field out when saving the board.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementReasonDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ]
+      },
+      "GeneratedPlanDto": {
+        "type": "object",
+        "properties": {
+          "programCode": {
+            "type": "string",
+            "example": "APCS",
+            "description": "The student's program. To save the plan, POST /plans with a name, programCode, cohortYear and the terms with `reason` taken off each placement."
+          },
+          "cohortYear": {
+            "type": "integer",
+            "example": 2024
+          },
+          "terms": {
+            "description": "Oldest first: the current term with only its courses in progress, then the plan from the next term to graduation (ADR 0006). Nothing is saved.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedPlanTermDto"
+            }
+          },
+          "check": {
+            "description": "The rule engine's check of the whole plan, as GET /plans/{id}/issues reports a saved one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeneratedPlanIssuesDto"
+              }
+            ]
+          },
+          "leftOut": {
+            "description": "What the planner did not plan, each with its reason. [] when nothing is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeftOutDto"
+            }
+          }
+        },
+        "required": [
+          "programCode",
+          "cohortYear",
+          "terms",
+          "check",
+          "leftOut"
+        ]
+      },
+      "GeneratedPlanIssuesDto": {
+        "type": "object",
+        "properties": {
+          "trainingType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "advanced",
+              "joint",
+              "high_quality",
+              "standard",
+              null
+            ],
+            "description": "The program's training type, which sets the caps (ADR 0012); null: not recorded."
+          },
+          "terms": {
+            "description": "The plan's terms, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanTermLoadDto"
+            }
+          },
+          "issues": {
+            "description": "By term, oldest first: load issues, then placements in order; coverage issues last. [] when nothing is found.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanIssueDto"
+            }
+          },
+          "coverage": {
+            "description": "The curriculum as it would stand with every placement and every course in progress passed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanCoverageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "trainingType",
+          "terms",
+          "issues",
+          "coverage"
+        ]
+      },
+      "GeneratedPlanTermDto": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "$ref": "#/components/schemas/TermDto"
+          },
+          "placements": {
+            "description": "In order. A term with nothing placed is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedPlacementDto"
+            }
+          }
+        },
+        "required": [
+          "term",
+          "placements"
+        ]
+      },
       "GlobalGrantDto": {
         "type": "object",
         "properties": {
@@ -8428,6 +8718,86 @@
           "noOps"
         ]
       },
+      "LeftOutDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "Why it is left out: a code with its parameters, which the screen words (ADR 0006).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeftOutReasonDto"
+              }
+            ]
+          },
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": null,
+            "description": "The course left out; null when the reason concerns no single course."
+          },
+          "requirementGroupId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The requirement group left unfilled; null when the reason concerns no single group."
+          }
+        },
+        "required": [
+          "reason",
+          "courseCode",
+          "requirementGroupId"
+        ]
+      },
+      "LeftOutReasonDto": {
+        "type": "object",
+        "properties": {
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CSC10002",
+            "description": "A course the reason names, as the prerequisite passed the term before; null when it names none."
+          },
+          "term": {
+            "description": "A term the reason names; null when it names none.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirementGroupId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A requirement group the reason names, as the group a `group_elective` covers; null when it names none."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "internship_rule_not_decided",
+              "not_in_curriculum"
+            ],
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+          }
+        },
+        "required": [
+          "courseCode",
+          "term",
+          "requirementGroupId",
+          "code"
+        ]
+      },
       "NotSharedDto": {
         "type": "object",
         "properties": {
@@ -8763,6 +9133,55 @@
           "permission"
         ]
       },
+      "PlacementReasonDto": {
+        "type": "object",
+        "properties": {
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CSC10002",
+            "description": "A course the reason names, as the prerequisite passed the term before; null when it names none."
+          },
+          "term": {
+            "description": "A term the reason names; null when it names none.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirementGroupId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A requirement group the reason names, as the group a `group_elective` covers; null when it names none."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "compulsory",
+              "chosen_elective",
+              "group_elective",
+              "group_slot"
+            ],
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked to cover a requirement group the rule engine reports short), `group_slot` (credits held for a requirement group with no course left to pick). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum)."
+          }
+        },
+        "required": [
+          "courseCode",
+          "term",
+          "requirementGroupId",
+          "code"
+        ]
+      },
       "PlanBoardDto": {
         "type": "object",
         "properties": {
@@ -8999,6 +9418,31 @@
           "createdAt",
           "updatedAt",
           "terms"
+        ]
+      },
+      "PlanGeneratorUnavailableDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "onboarding_required",
+              "curriculum_not_found",
+              "program_not_supported"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
         ]
       },
       "PlanGroupCoverageDto": {

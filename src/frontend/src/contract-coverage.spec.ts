@@ -14,7 +14,16 @@ const NOT_READ_BY_THE_SCREENS = [
   'AdvisorSegmentDto',
   'AiUnavailableDto',
   'AskDto',
+  'GeneratePlanDto',
+  'GeneratedPlacementDto',
+  'GeneratedPlanDto',
+  'GeneratedPlanIssuesDto',
+  'GeneratedPlanTermDto',
+  'LeftOutDto',
+  'LeftOutReasonDto',
   'NotificationNotFoundDto',
+  'PlacementReasonDto',
+  'PlanGeneratorUnavailableDto',
 ];
 
 const checkedSchemas = new Set(
