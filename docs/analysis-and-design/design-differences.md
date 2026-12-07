@@ -63,11 +63,11 @@ The [class model](class-model.md) and the [sequence diagrams](sequence-diagrams/
 
 ## UC-07 Generate a plan (F6)
 
-**Formally rescoped out of B3 (27 November 2026).** [ADR 0006](adr/0006-plan-generator.md) is accepted, and its planner is built for APCS only (8 December 2026).
+**Formally rescoped out of B3 (27 November 2026).** [ADR 0006](adr/0006-plan-generator.md) is accepted, and its planner is built for APCS only (7 December 2026).
 
 | Specification | As built | Follow-up |
 | --- | --- | --- |
-| The student states a planning goal in the form or in the AI goal box (`LlmService.structured`), and the deterministic planner builds a valid plan to graduation over the rule engine with a reason code per placement (steps 1–10, A1–A8). | The deterministic planner is built for APCS: `POST /api/plans/generate` (`src/backend/src/plans/plan-generator.ts`) returns an unsaved plan with a reason per placement, the rule engine's check of the whole plan, what was left out, the estimated graduation term and the parts of the goal not met (ADR 0006, notes of 7 and 8 December 2026). Deferred beyond B3: the **Generate a plan** screen, the goal box, and programs other than APCS. The AI gateway (`src/backend/src/ai/`, [ADR 0003](adr/0003-language-model-scope.md)) with `LlmService.structured()`, Zod 4 JSON Schema validation, per-user daily caps and 503 `ai_unavailable` handling is built and unit-tested, onboarding stores the default planning goal (`GET`/`PUT /api/users/me/onboarding`), and students build and validate plans manually in `/plans` (F5, UC-05). | Post-course / beyond B3 |
+| The student states a planning goal in the form or in the AI goal box (`LlmService.structured`), and the deterministic planner builds a valid plan to graduation over the rule engine with a reason code per placement (steps 1–10, A1–A8). | The deterministic planner is built for APCS: `POST /api/plans/generate` (`src/backend/src/plans/plan-generator.ts`) returns an unsaved plan with a reason per placement, the rule engine's check of the whole plan, what was left out, the estimated graduation term and the parts of the goal not met (ADR 0006, notes of 7 December 2026). Deferred beyond B3: the **Generate a plan** screen, the goal box, and programs other than APCS. The AI gateway (`src/backend/src/ai/`, [ADR 0003](adr/0003-language-model-scope.md)) with `LlmService.structured()`, Zod 4 JSON Schema validation, per-user daily caps and 503 `ai_unavailable` handling is built and unit-tested, onboarding stores the default planning goal (`GET`/`PUT /api/users/me/onboarding`), and students build and validate plans manually in `/plans` (F5, UC-05). | Post-course / beyond B3 |
 
 ## UC-09 Share or export a plan (F9)
 

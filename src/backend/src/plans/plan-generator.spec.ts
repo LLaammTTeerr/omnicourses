@@ -48,14 +48,29 @@ describe('selectCourses', () => {
 
   it('skips the courses to avoid, unless a group cannot be filled without them, and places an avoided compulsory course anyway', () => {
     expect(selected(input({ coursesToAvoid: ['ZZAT1', 'ZZA1'] }))).toEqual(expect.arrayContaining(['ZZA1:compulsory', 'ZZAT2:group_elective']));
-    expect(selected(input({ coursesToAvoid: ['ZZAT1', 'ZZAT2', 'ZZAT3'] }))).toContain('ZZAT1:group_elective');
+    expect(selected(input({ coursesToAvoid: ['ZZAT1', 'ZZAT2', 'ZZAT3'] }))).toContain('ZZAT1:avoided_but_needed');
   });
 
-  it('reports a course to take that counts toward no group, or that is passed, as left out', () => {
-    const { leftOut } = selectCourses(input({ coursesToTake: ['ZZX9', 'ZZA1'] }, {}, [graded('ZZA1', 4, 8, term(2025, 1))]));
+  it('covers a gap with a course from a group that overflows into it before it overrides the courses to avoid', () => {
+    const { items } = selectCourses(input({ coursesToAvoid: ['ZZC1', 'ZZC2', 'ZZC3'] }));
+    expect(items.map((i) => i.placement.courseCode)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^ZZC/)]));
+    expect(items.find((i) => i.placement.courseCode === 'ZZAT2')?.reason).toEqual({ code: 'group_elective', courseCode: null, term: null, requirementGroupId: 'a-tc' });
+    expect(generatePlan(input({ coursesToAvoid: ['ZZC1', 'ZZC2', 'ZZC3'] })).estimatedGraduationTerm).not.toBeNull();
+  });
+
+  it('marks a course to avoid that the engine still needs, naming the group it counts in', () => {
+    const avoidedAll = input({ coursesToAvoid: ['ZZAT1', 'ZZAT2', 'ZZAT3'] });
+    expect(selectCourses(avoidedAll).items.filter((i) => avoidedAll.goal.coursesToAvoid.includes(i.placement.courseCode!)).map((i) => i.reason)).toEqual([
+      { code: 'avoided_but_needed', courseCode: null, term: null, requirementGroupId: 'a-tc' },
+    ]);
+  });
+
+  it('reports a course to take that counts toward no group, that is passed or that is in progress, as left out', () => {
+    const { leftOut } = selectCourses(input({ coursesToTake: ['ZZX9', 'ZZA1', 'ZZC2'] }, {}, [graded('ZZA1', 4, 8, term(2025, 1)), ungraded('ZZC2', 4, 'in_progress', CURRENT_TERM)]));
     expect(leftOut.map((l) => [l.courseCode, l.reason.code])).toEqual([
       ['ZZX9', 'not_in_curriculum'],
       ['ZZA1', 'already_passed'],
+      ['ZZC2', 'already_in_progress'],
     ]);
   });
 
@@ -72,6 +87,11 @@ describe('selectCourses', () => {
     const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 25, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
     expect(selected(input({}, { groups, totalCreditsMin: 53 }))).toContain('slot:tn:group_slot');
     expect(selectCourses(input({}, { groups, totalCreditsMin: 53 })).items.find((i) => i.placement.kind === 'slot')?.placement).toEqual({ kind: 'slot', courseCode: null, requirementGroupId: 'tn', credits: 5 });
+  });
+
+  it('holds more than one slot for a group short by more than one slot can hold', () => {
+    const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 70, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
+    expect(selectCourses(input({}, { groups })).items.filter((i) => i.placement.kind === 'slot').map((i) => i.credits)).toEqual([30, 20]);
   });
 });
 
@@ -92,6 +112,18 @@ describe('placeCourses', () => {
       placements: [{ kind: 'course', courseCode: 'ZZA1', requirementGroupId: null, credits: null, reason: { code: 'in_progress', courseCode: null, term: null, requirementGroupId: 'a-bb' } }],
     });
     expect(plan.terms[1]!.term).toEqual(term(2026, 2));
+  });
+
+  it('orders the courses in progress by code, whatever the order of the transcript rows', () => {
+    const plan = generatePlan(input({}, {}, [ungraded('ZZB1', 4, 'in_progress', CURRENT_TERM), ungraded('ZZA1', 4, 'in_progress', CURRENT_TERM)]));
+    expect(plan.terms[0]!.placements.map((p) => p.courseCode)).toEqual(['ZZA1', 'ZZB1']);
+  });
+
+  it('keeps a course in progress in an earlier term off the plan, assumed passed, and asks for the transcript to be updated', () => {
+    const plan = generatePlan(input({}, {}, [ungraded('ZZA1', 4, 'in_progress', term(2025, 1))]));
+    expect(plan.terms.map((t) => t.term)).not.toContainEqual(term(2025, 1));
+    expect(plan.terms.flatMap((t) => t.placements.map((p) => p.courseCode))).not.toContain('ZZA1');
+    expect(plan.leftOut).toEqual([{ reason: { code: 'in_progress_in_earlier_term', courseCode: null, term: term(2025, 1), requirementGroupId: null }, courseCode: 'ZZA1', requirementGroupId: null }]);
   });
 
   it('places a prerequisite ahead of the course that needs it, and the course only in a later term, as the engine allows', () => {
@@ -126,15 +158,33 @@ describe('generatePlan', () => {
     expect(generatePlan(planner)).toEqual(generatePlan(planner));
   });
 
-  it('estimates graduation in the last term of the plan, and reports a target it misses with the courses placed after it', () => {
+  it('estimates graduation in the last term of the plan, and reports a target it misses with the load that blocks it and the courses placed after it', () => {
     const plan = generatePlan(input({ targetGraduationTerm: term(2026, 2) }));
     expect(plan.estimatedGraduationTerm).toEqual(term(2026, 3));
-    expect(plan.goalNotMet).toEqual([{ code: 'target_not_reachable', term: term(2026, 2), limit: null, citation: null, courseCodes: ['ZZT1', 'ZZB2', 'ZZC1'] }]);
+    expect(plan.goalNotMet).toEqual([{ code: 'target_not_reachable', term: term(2026, 2), limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: ['ZZT1', 'ZZB2', 'ZZC1'] }]);
     expect(generatePlan(input({ targetGraduationTerm: term(2026, 3) })).goalNotMet).toEqual([]);
+  });
+
+  it("names the goal's own load, with no citation, when that load keeps the target out of reach", () => {
+    expect(generatePlan(input({ targetGraduationTerm: term(2027, 1), creditsPerTerm: 12 })).goalNotMet).toEqual([
+      { code: 'target_not_reachable', term: term(2027, 1), limit: 12, citation: null, courseCodes: expect.any(Array) },
+    ]);
   });
 
   it("reports credits per term above the engine's cap, citing it", () => {
     expect(generatePlan(input({ creditsPerTerm: 30 })).goalNotMet).toEqual([{ code: 'credits_per_term_above_cap', term: term(2026, 2), limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: [] }]);
+  });
+
+  it("reports credits per term below the engine's minimum, citing it, and keeps to the goal's load", () => {
+    const plan = generatePlan(input({ creditsPerTerm: 5 }));
+    expect(plan.goalNotMet).toEqual([{ code: 'credits_per_term_below_minimum', term: term(2026, 2), limit: 10, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: [] }]);
+    expect(plan.check.terms.every((t) => t.credits <= 10)).toBe(true);
+  });
+
+  it('reports a plan that reaches no graduation within its length, with the courses no term took', () => {
+    const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZA1', []]]) }));
+    expect(plan.estimatedGraduationTerm).toBeNull();
+    expect(plan.goalNotMet).toEqual([{ code: 'graduation_not_reached', term: null, limit: 30, citation: 'ADR 0014', courseCodes: ['ZZA1'] }]);
   });
 
   it('leaves the internship out, naming its term, until its rule is decided', () => {
@@ -149,9 +199,11 @@ describe('generatePlan', () => {
     expect([plan.terms, plan.estimatedGraduationTerm, plan.leftOut]).toEqual([[], term(2025, 1), []]);
   });
 
-  it('gives no estimate and lists the course when no term takes it', () => {
+  it('replaces an elective no term of the plan offers with another course the engine counts, and lists it', () => {
     const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZT1', []]]) }));
-    expect(plan.estimatedGraduationTerm).toBeNull();
+    expect(plan.terms.flatMap((t) => t.placements.map((p) => p.courseCode))).toEqual(expect.arrayContaining(['ZZT2', 'ZZT3']));
+    expect(plan.estimatedGraduationTerm).not.toBeNull();
     expect(plan.leftOut).toEqual([{ reason: { code: 'no_term_found', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZT1', requirementGroupId: null }]);
+    expect(plan.goalNotMet).toEqual([]);
   });
 });

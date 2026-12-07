@@ -15,7 +15,7 @@ Course project, Elements of Software Engineering, 5 Oct – 13 Dec 2026. The rep
 
 ## What is built
 
-This table is the one place that says what is built. It describes `main` as of 27 November 2026. A pull request that adds or removes a route or a screen updates this table in the same pull request. Feature numbers and names follow the [Vision](report/assignments/PA2/Vision.tex). Where the built code differs from a use case, [design-differences.md](docs/analysis-and-design/design-differences.md) gives the details.
+This table is the one place that says what is built. It describes `main` as of 7 December 2026. A pull request that adds or removes a route or a screen updates this table in the same pull request. Feature numbers and names follow the [Vision](report/assignments/PA2/Vision.tex). Where the built code differs from a use case, [design-differences.md](docs/analysis-and-design/design-differences.md) gives the details.
 
 | Feature | API (under `/api`) | Screen | Not built yet |
 | --- | --- | --- | --- |

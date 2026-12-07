@@ -2,13 +2,12 @@ import { groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { courseRecords, type CourseRecord } from '../rules/attempts.js';
-import { degreeAudit } from '../rules/audit.js';
 import { creditCaps, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
-import { checkPlan } from '../rules/plan-issues.js';
+import { checkPlan, type PlanCheckInput, projectedAudit } from '../rules/plan-issues.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from '../rules/prerequisites.js';
-import { type BoardTerm, CITATIONS, type CreditSummary, type Placement, type PlanIssuesReport } from '../rules/types.js';
-import { compareTerms, copyTerm, LAST_TERM_NUMBER, MAX_ACADEMIC_YEAR, nextTerm, type Term, termKey } from '../terms/term.js';
+import { type BoardTerm, CITATIONS, type DegreeAudit, type Placement, type PlanIssuesReport } from '../rules/types.js';
+import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import type { GeneratedPlanDto, GeneratedPlanTermDto, GoalNotMetDto, LeftOutDto, LeftOutReasonCode, PlacementReasonCode } from './plan-generator.dto.js';
@@ -49,6 +48,7 @@ interface Context {
   input: PlannerInput;
   counted: ReadonlyMap<string, CountedLink>;
   records: ReadonlyMap<string, CourseRecord>;
+  excluded: ReadonlySet<string>;
 }
 
 interface Shortfall {
@@ -57,9 +57,17 @@ interface Shortfall {
   credits: number;
 }
 
-const AFTER_EVERY_RECORDED_TERM: Term = { year: MAX_ACADEMIC_YEAR, number: LAST_TERM_NUMBER };
+export interface PlacedCourses {
+  held: GeneratedPlanTermDto[];
+  planned: GeneratedPlanTermDto[];
+  unplaced: PlannedItem[];
+  window: Term[];
+}
+
 const UNSAVED_PLAN_ID = '';
+const NO_CATALOG_CREDITS: ReadonlyMap<string, number> = new Map();
 const COHORT_TOTAL = 'cohort_total';
+const SWAPPABLE_REASONS: readonly PlacementReasonCode[] = ['group_elective', 'avoided_but_needed'];
 
 const reasonOf = <C extends string>(code: C, parameters: Partial<ReasonParameters> = {}): Reason<C> => ({ code, courseCode: null, term: null, requirementGroupId: null, ...parameters });
 
@@ -70,12 +78,16 @@ const leftOutOf = (code: LeftOutReasonCode, subject: Partial<Pick<LeftOutDto, 'c
   ...subject,
 });
 
-const contextOf = (input: PlannerInput): Context => ({ input, counted: placements(input.rules), records: courseRecords(input.transcript) });
+const contextOf = (input: PlannerInput, excluded: ReadonlySet<string> = new Set()): Context => ({ input, counted: placements(input.rules), records: courseRecords(input.transcript), excluded });
+
+const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function settled(ctx: Context, code: string): boolean {
   const record = ctx.records.get(code);
   return record !== undefined && (record.passed || record.inProgress);
 }
+
+const countedGroupId = (ctx: Context, code: string): string => ctx.counted.get(code)!.group.id;
 
 const courseItem = (ctx: Context, code: string, reason: Reason<PlacementReasonCode>): PlannedItem => ({
   placement: { kind: 'course', courseCode: code, requirementGroupId: null, credits: null },
@@ -89,8 +101,8 @@ const slotItem = (groupId: string, credits: number): PlannedItem => ({
   reason: reasonOf('group_slot', { requirementGroupId: groupId }),
 });
 
-export function selectCourses(input: PlannerInput): { items: PlannedItem[]; leftOut: LeftOutDto[] } {
-  const ctx = contextOf(input);
+export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string> = new Set()): { items: PlannedItem[]; leftOut: LeftOutDto[] } {
+  const ctx = contextOf(input, excluded);
   const chosen = new Map<string, PlannedItem>();
   for (const group of input.rules.groups.filter((g) => g.kind === 'compulsory')) {
     for (const { code } of group.courses) {
@@ -107,8 +119,9 @@ function chooseCoursesToTake(ctx: Context, chosen: Map<string, PlannedItem>): Le
   for (const code of ctx.input.goal.coursesToTake) {
     const link = ctx.counted.get(code);
     const record = ctx.records.get(code);
-    if (chosen.has(code) || record?.inProgress) continue;
+    if (chosen.has(code)) continue;
     if (!link) leftOut.push(leftOutOf('not_in_curriculum', { courseCode: code }));
+    else if (record?.inProgress) leftOut.push(leftOutOf('already_in_progress', { courseCode: code }));
     else if (record?.passed) leftOut.push(leftOutOf('already_passed', { courseCode: code }));
     else chosen.set(code, courseItem(ctx, code, reasonOf('chosen_elective', { requirementGroupId: link.group.id })));
   }
@@ -118,57 +131,64 @@ function chooseCoursesToTake(ctx: Context, chosen: Map<string, PlannedItem>): Le
 function chooseElectives(ctx: Context, chosen: Map<string, PlannedItem>): PlannedItem[] {
   const slots: PlannedItem[] = [];
   const skipped = new Set<string>();
-  for (let gap = shortfall(ctx, chosen, skipped); gap; gap = shortfall(ctx, chosen, skipped)) {
-    const pick = electiveFor(ctx, chosen, gap);
-    if (pick) {
-      chosen.set(pick.code, courseItem(ctx, pick.code, reasonOf('group_elective', { requirementGroupId: pick.groupId })));
-      continue;
-    }
-    skipped.add(gap.id);
-    const groupId = gap.groupIds.find((id) => ctx.input.rules.groups.some((g) => g.id === id && g.kind === 'elective'));
-    if (groupId && gap.credits > 0) slots.push(slotItem(groupId, Math.min(gap.credits, MAX_SLOT_CREDITS)));
+  const items = () => [...chosen.values(), ...slots];
+  for (let gap = shortfall(ctx, items(), skipped); gap; gap = shortfall(ctx, items(), skipped)) {
+    const current = items();
+    const pick = candidatesFor(ctx, current, gap).find((candidate) => remainingIn(projected(ctx, [...current, candidate]), gap.id) < gap.credits);
+    if (!pick) skipped.add(gap.id);
+    else if (pick.placement.courseCode === null) slots.push(pick);
+    else chosen.set(pick.placement.courseCode, pick);
   }
   return slots;
 }
 
-const passOf = (courseCode: string, credits: number): TranscriptEntry => ({ courseCode, courseName: courseCode, credits, result: 'pass', grade: null, term: AFTER_EVERY_RECORDED_TERM });
+function projected(ctx: Context, items: readonly PlannedItem[]): DegreeAudit {
+  const board: BoardTerm[] = [{ term: nextTerm(ctx.input.currentTerm), placements: items.map((i) => i.placement) }];
+  return projectedAudit(checkInputOf(ctx.input, []), ctx.counted, board);
+}
 
-const projectedTranscript = (ctx: Context, chosen: ReadonlyMap<string, PlannedItem>): TranscriptEntry[] => [
-  ...ctx.input.transcript.map((e) => (e.result === 'in_progress' ? { ...e, result: 'pass' as const } : e)),
-  ...[...chosen.values()].map((item) => passOf(item.placement.courseCode!, item.credits)),
-];
+function remainingIn(audit: DegreeAudit, gapId: string): number {
+  if (gapId === COHORT_TOTAL) return Math.max(0, (audit.credits.totalRequired ?? 0) - audit.credits.towardTotal);
+  const group = audit.groups.find((g) => g.id === gapId);
+  if (group) return group.met ? 0 : (group.remainingCredits ?? 0);
+  const minimum = audit.combinedMinimums.find((m) => m.id === gapId);
+  return minimum && !minimum.met ? minimum.remainingCredits : 0;
+}
 
-function shortfall(ctx: Context, chosen: ReadonlyMap<string, PlannedItem>, skipped: ReadonlySet<string>): Shortfall | null {
+function shortfall(ctx: Context, items: readonly PlannedItem[], skipped: ReadonlySet<string>): Shortfall | null {
   const { rules } = ctx.input;
-  const audit = degreeAudit(rules, projectedTranscript(ctx, chosen));
+  const audit = projected(ctx, items);
   const inCurriculumOrder = (ids: readonly string[]) => rules.groups.map((g) => g.id).filter((id) => ids.includes(id));
-  const electiveIds = rules.groups.filter((g) => g.kind === 'elective').map((g) => g.id);
-  const gaps: Shortfall[] = [
-    ...audit.groups.filter((g) => g.kind === 'elective' && !g.met).map((g) => ({ id: g.id, groupIds: [g.id], credits: g.remainingCredits ?? 0 })),
-    ...audit.combinedMinimums.filter((m) => !m.met).map((m) => ({ id: m.id, groupIds: inCurriculumOrder(m.groupIds), credits: m.remainingCredits })),
-    ...totalShortfall(audit.credits, electiveIds),
+  const gaps = [
+    ...audit.groups.filter((g) => g.kind === 'elective' && !g.met).map((g) => ({ id: g.id, groupIds: [g.id] })),
+    ...audit.combinedMinimums.filter((m) => !m.met).map((m) => ({ id: m.id, groupIds: inCurriculumOrder(m.groupIds) })),
+    ...(remainingIn(audit, COHORT_TOTAL) > 0 ? [{ id: COHORT_TOTAL, groupIds: rules.groups.filter((g) => g.kind === 'elective').map((g) => g.id) }] : []),
   ];
-  return gaps.find((gap) => !skipped.has(gap.id)) ?? null;
+  const gap = gaps.find((g) => !skipped.has(g.id));
+  return gap ? { ...gap, credits: remainingIn(audit, gap.id) } : null;
 }
 
-function totalShortfall({ towardTotal, totalRequired }: CreditSummary, electiveIds: string[]): Shortfall[] {
-  return totalRequired !== null && towardTotal < totalRequired ? [{ id: COHORT_TOTAL, groupIds: electiveIds, credits: totalRequired - towardTotal }] : [];
-}
-
-function electiveFor(ctx: Context, chosen: ReadonlyMap<string, PlannedItem>, gap: Shortfall): { code: string; groupId: string } | null {
+function candidatesFor(ctx: Context, items: readonly PlannedItem[], gap: Shortfall): PlannedItem[] {
   const { rules, goal } = ctx.input;
-  const open = gap.groupIds.flatMap((groupId) =>
-    (rules.groups.find((g) => g.id === groupId)?.courses ?? [])
-      .filter((c) => c.countsTowardTotal && ctx.counted.get(c.code)?.group.id === groupId && !chosen.has(c.code) && !settled(ctx, c.code))
-      .map((c) => ({ code: c.code, groupId })),
+  const taken = new Set(items.flatMap((i) => i.placement.courseCode ?? []));
+  const open = rules.groups.flatMap((g) =>
+    g.courses.filter((c) => c.countsTowardTotal && ctx.counted.get(c.code)?.group.id === g.id && !taken.has(c.code) && !settled(ctx, c.code) && !ctx.excluded.has(c.code)).map((c) => c.code),
   );
   const avoided = (code: string) => Number(goal.coursesToAvoid.includes(code));
-  const waiting = (code: string) => Number(!(rules.prerequisites.get(code) ?? []).every((p) => settled(ctx, p) || chosen.has(p)));
-  return [...open].sort((a, b) => avoided(a.code) - avoided(b.code) || waiting(a.code) - waiting(b.code))[0] ?? null;
+  const outsideGap = (code: string) => Number(!gap.groupIds.includes(countedGroupId(ctx, code)));
+  const waiting = (code: string) => Number(!(rules.prerequisites.get(code) ?? []).every((p) => settled(ctx, p) || taken.has(p)));
+  const ranked = [...open].sort((a, b) => avoided(a) - avoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b));
+  const courses = ranked.map((code) => courseItem(ctx, code, reasonOf(avoided(code) ? 'avoided_but_needed' : 'group_elective', { requirementGroupId: countedGroupId(ctx, code) })));
+  return [...courses, ...slotFor(ctx, gap)];
+}
+
+function slotFor(ctx: Context, gap: Shortfall): PlannedItem[] {
+  const groupId = gap.groupIds.find((id) => ctx.input.rules.groups.some((g) => g.id === id && g.kind === 'elective'));
+  return groupId && gap.credits > 0 ? [slotItem(groupId, Math.min(gap.credits, MAX_SLOT_CREDITS))] : [];
 }
 
 function withPrerequisites(ctx: Context, items: readonly PlannedItem[]): PlannedItem[] {
-  const byCode = new Map(items.flatMap((i) => (i.placement.courseCode === null ? [] : [[i.placement.courseCode, i] as const])));
+  const byCourse = new Map(items.flatMap((i) => (i.placement.courseCode === null ? [] : [[i.placement.courseCode, i] as const])));
   const emitted = new Set<PlannedItem>();
   const ordered: PlannedItem[] = [];
   const emit = (item: PlannedItem): void => {
@@ -177,8 +197,8 @@ function withPrerequisites(ctx: Context, items: readonly PlannedItem[]): Planned
     const dependent = item.placement.courseCode;
     for (const code of dependent === null ? [] : (ctx.input.rules.prerequisites.get(dependent) ?? [])) {
       if (settled(ctx, code) || !ctx.counted.has(code)) continue;
-      const prerequisite = byCode.get(code) ?? courseItem(ctx, code, reasonOf('prerequisite', { courseCode: dependent }));
-      byCode.set(code, prerequisite);
+      const prerequisite = byCourse.get(code) ?? courseItem(ctx, code, reasonOf('prerequisite', { courseCode: dependent }));
+      byCourse.set(code, prerequisite);
       emit(prerequisite);
     }
     ordered.push(item);
@@ -189,14 +209,27 @@ function withPrerequisites(ctx: Context, items: readonly PlannedItem[]): Planned
 
 const toPlacement = (item: PlannedItem) => ({ ...item.placement, reason: item.reason });
 
-function inProgressTerms(ctx: Context): GeneratedPlanTermDto[] {
+function latestInProgressRows(ctx: Context): TranscriptEntry[] {
   const rows = ctx.input.transcript.filter((e) => e.result === 'in_progress' && ctx.records.get(e.courseCode)?.inProgress && ctx.counted.has(e.courseCode));
-  const latestRowPerCourse = [...groupBy(rows, (e) => e.courseCode).values()].map((courseRows) => courseRows.sort((a, b) => compareTerms(a.term, b.term)).at(-1)!);
-  const byTerm = [...groupBy(latestRowPerCourse, (e) => termKey(e.term)).values()].sort((a, b) => compareTerms(a[0]!.term, b[0]!.term));
-  return byTerm.map((termRows) => ({
+  const latest = [...groupBy(rows, (e) => e.courseCode).values()].map((courseRows) => [...courseRows].sort((a, b) => compareTerms(a.term, b.term)).at(-1)!);
+  return latest.sort((a, b) => compareTerms(a.term, b.term) || byCode(a.courseCode, b.courseCode));
+}
+
+const beforeCurrentTerm = (ctx: Context, entry: TranscriptEntry): boolean => compareTerms(entry.term, ctx.input.currentTerm) < 0;
+
+function inProgressTerms(ctx: Context): GeneratedPlanTermDto[] {
+  const rows = latestInProgressRows(ctx).filter((e) => !beforeCurrentTerm(ctx, e));
+  return [...groupBy(rows, (e) => termKey(e.term)).values()].map((termRows) => ({
     term: copyTerm(termRows[0]!.term),
-    placements: termRows.map((e) => toPlacement(courseItem(ctx, e.courseCode, reasonOf('in_progress', { requirementGroupId: ctx.counted.get(e.courseCode)!.group.id })))),
+    placements: termRows.map((e) => toPlacement(courseItem(ctx, e.courseCode, reasonOf('in_progress', { requirementGroupId: countedGroupId(ctx, e.courseCode) })))),
   }));
+}
+
+function inProgressInEarlierTerms(input: PlannerInput): LeftOutDto[] {
+  const ctx = contextOf(input);
+  return latestInProgressRows(ctx)
+    .filter((e) => beforeCurrentTerm(ctx, e))
+    .map((e) => leftOutOf('in_progress_in_earlier_term', { courseCode: e.courseCode }, { term: copyTerm(e.term) }));
 }
 
 interface LoadLimit {
@@ -211,11 +244,12 @@ function loadLimit({ rules, goal }: PlannerInput, term: Term): LoadLimit | null 
   return { goal: Math.min(goal.creditsPerTerm ?? max, max), cap: max };
 }
 
+const offeredIn = (ctx: Context, code: string, term: Term): boolean => checkOfferingTerm(ctx.input.rules.offeringTerms.get(code) ?? null, term).status !== 'not_offered';
+
 function allowedIn(ctx: Context, item: PlannedItem, term: Term, passed: ReadonlySet<string>): boolean {
   const code = item.placement.courseCode;
   if (code === null) return true;
-  const { prerequisites, offeringTerms } = ctx.input.rules;
-  return checkPrerequisites(prerequisites.get(code) ?? null, passed).status !== 'not_met' && checkOfferingTerm(offeringTerms.get(code) ?? null, term).status !== 'not_offered';
+  return checkPrerequisites(ctx.input.rules.prerequisites.get(code) ?? null, passed).status !== 'not_met' && offeredIn(ctx, code, term);
 }
 
 function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], limit: LoadLimit, plannedEarlier: ReadonlyMap<string, Term>): PlannedItem[] {
@@ -233,23 +267,55 @@ function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], l
   return here;
 }
 
-export function placeCourses(input: PlannerInput, items: readonly PlannedItem[]): { terms: GeneratedPlanTermDto[]; unplaced: PlannedItem[] } {
+export function placeCourses(input: PlannerInput, items: readonly PlannedItem[]): PlacedCourses {
   const ctx = contextOf(input);
-  const terms = inProgressTerms(ctx);
+  const held = inProgressTerms(ctx);
+  const planned: GeneratedPlanTermDto[] = [];
+  const window: Term[] = [];
   const plannedEarlier = new Map<string, Term>();
-  const lastHeld = terms.at(-1)?.term;
+  const lastHeld = held.at(-1)?.term;
   let term = nextTerm(lastHeld && compareTerms(lastHeld, input.currentTerm) > 0 ? lastHeld : input.currentTerm);
   let remaining = [...items];
-  for (let tried = 0; remaining.length && terms.length < MAX_BOARD_TERMS && tried < MAX_BOARD_TERMS; tried++, term = nextTerm(term)) {
+  for (let tried = 0; remaining.length && held.length + planned.length < MAX_BOARD_TERMS && tried < MAX_BOARD_TERMS; tried++, term = nextTerm(term)) {
     const limit = loadLimit(input, term);
-    const here = limit === null ? [] : fillTerm(ctx, term, remaining, limit, plannedEarlier);
+    if (limit === null) continue;
+    window.push(copyTerm(term));
+    const here = fillTerm(ctx, term, remaining, limit, plannedEarlier);
     if (!here.length) continue;
-    terms.push({ term: copyTerm(term), placements: here.map(toPlacement) });
+    planned.push({ term: copyTerm(term), placements: here.map(toPlacement) });
     for (const item of here) if (item.placement.courseCode !== null) plannedEarlier.set(item.placement.courseCode, copyTerm(term));
     remaining = remaining.filter((item) => !here.includes(item));
   }
-  return { terms, unplaced: remaining };
+  return { held, planned, unplaced: remaining, window };
 }
+
+function notOfferedInWindow(input: PlannerInput, placed: PlacedCourses): string[] {
+  const ctx = contextOf(input);
+  return placed.unplaced.flatMap((item) => {
+    const code = item.placement.courseCode;
+    return code !== null && SWAPPABLE_REASONS.includes(item.reason.code) && !placed.window.some((term) => offeredIn(ctx, code, term)) ? [code] : [];
+  });
+}
+
+function selectAndPlace(input: PlannerInput) {
+  const excluded = new Set<string>();
+  for (;;) {
+    const selection = selectCourses(input, excluded);
+    const placed = placeCourses(input, selection.items);
+    const swapped = notOfferedInWindow(input, placed);
+    if (!swapped.length) return { selection, placed, excluded: [...excluded] };
+    swapped.forEach((code) => excluded.add(code));
+  }
+}
+
+const checkInputOf = (input: PlannerInput, terms: readonly BoardTerm[]): PlanCheckInput => ({
+  planId: UNSAVED_PLAN_ID,
+  rules: input.rules,
+  transcript: input.transcript,
+  terms,
+  catalogCredits: NO_CATALOG_CREDITS,
+  currentTerm: input.currentTerm,
+});
 
 const courseCodesIn = (terms: readonly GeneratedPlanTermDto[]): string[] => terms.flatMap((t) => t.placements.flatMap((p) => p.courseCode ?? []));
 
@@ -260,24 +326,40 @@ function estimatedGraduationTerm(input: PlannerInput, terms: readonly GeneratedP
   return last ? copyTerm(last) : null;
 }
 
-function creditsAboveCap({ rules, goal }: PlannerInput, terms: readonly GeneratedPlanTermDto[]): GoalNotMetDto[] {
+const goalNotMet = (code: GoalNotMetDto['code'], fields: Partial<GoalNotMetDto>): GoalNotMetDto => ({ code, term: null, limit: null, citation: null, courseCodes: [], ...fields });
+
+function loadOutsideCaps({ rules, goal }: PlannerInput, planned: readonly GeneratedPlanTermDto[]): GoalNotMetDto[] {
   const wanted = goal.creditsPerTerm;
-  if (wanted === null || rules.trainingType === null) return [];
   const trainingType = rules.trainingType;
-  for (const { term } of terms) {
+  if (wanted === null || trainingType === null) return [];
+  for (const { term } of planned) {
     const kind = termKind(trainingType, term.number);
-    const max = kind === null ? null : creditCaps(trainingType, kind).max;
-    if (max !== null && wanted > max) return [{ code: 'credits_per_term_above_cap', term: copyTerm(term), limit: max, citation: CITATIONS.creditCaps, courseCodes: [] }];
+    if (kind === null) continue;
+    const { min, max } = creditCaps(trainingType, kind);
+    if (wanted > max) return [goalNotMet('credits_per_term_above_cap', { term: copyTerm(term), limit: max, citation: CITATIONS.creditCaps })];
+    if (min !== null && wanted < min) return [goalNotMet('credits_per_term_below_minimum', { term: copyTerm(term), limit: min, citation: CITATIONS.creditCaps })];
   }
   return [];
 }
 
-function targetNotReachable({ goal }: PlannerInput, terms: readonly GeneratedPlanTermDto[], estimated: Term | null): GoalNotMetDto[] {
-  const target = goal.targetGraduationTerm;
+function targetNotReachable(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], estimated: Term | null): GoalNotMetDto[] {
+  const target = input.goal.targetGraduationTerm;
   if (target === null || (estimated !== null && compareTerms(estimated, target) <= 0)) return [];
-  const after = terms.filter((t) => compareTerms(t.term, target) > 0);
-  return [{ code: 'target_not_reachable', term: copyTerm(target), limit: null, citation: null, courseCodes: courseCodesIn(after) }];
+  const first = planned[0]?.term;
+  const limit = first ? loadLimit(input, first) : null;
+  const keptToCap = limit !== null && limit.goal === limit.cap;
+  return [
+    goalNotMet('target_not_reachable', {
+      term: copyTerm(target),
+      limit: limit?.goal ?? null,
+      citation: keptToCap ? CITATIONS.creditCaps : null,
+      courseCodes: courseCodesIn(planned.filter((t) => compareTerms(t.term, target) > 0)),
+    }),
+  ];
 }
+
+const graduationNotReached = (estimated: Term | null, notPlaced: readonly string[]): GoalNotMetDto[] =>
+  estimated === null ? [goalNotMet('graduation_not_reached', { limit: MAX_BOARD_TERMS, citation: CITATIONS.planModel, courseCodes: [...notPlaced] })] : [];
 
 function internshipLeftOut({ goal }: PlannerInput): LeftOutDto[] {
   const term = goal.internshipTerm;
@@ -288,22 +370,25 @@ const asBoard = (terms: readonly GeneratedPlanTermDto[]): BoardTerm[] =>
   terms.map(({ term, placements: tiles }) => ({ term, placements: tiles.map(({ kind, courseCode, requirementGroupId, credits }) => ({ kind, courseCode, requirementGroupId, credits })) }));
 
 export function generatePlan(input: PlannerInput): GeneratedPlanDto {
-  const { rules, transcript, currentTerm } = input;
-  const selection = selectCourses(input);
-  const { terms, unplaced } = placeCourses(input, selection.items);
-  const report = checkPlan({ planId: UNSAVED_PLAN_ID, rules, transcript, terms: asBoard(terms), catalogCredits: new Map(), currentTerm });
+  const { selection, placed, excluded } = selectAndPlace(input);
+  const terms = [...placed.held, ...placed.planned];
+  const report = checkPlan(checkInputOf(input, asBoard(terms)));
   const estimated = estimatedGraduationTerm(input, terms, report);
+  const noTermFound = [
+    ...excluded.map((courseCode) => leftOutOf('no_term_found', { courseCode })),
+    ...placed.unplaced.map((item) => leftOutOf('no_term_found', { courseCode: item.placement.courseCode, requirementGroupId: item.placement.requirementGroupId })),
+  ];
   return {
-    programCode: rules.programCode,
-    cohortYear: rules.cohortYear,
+    programCode: input.rules.programCode,
+    cohortYear: input.rules.cohortYear,
     terms,
     check: { trainingType: report.trainingType, terms: report.terms, issues: report.issues, coverage: report.coverage },
-    leftOut: [
-      ...internshipLeftOut(input),
-      ...selection.leftOut,
-      ...unplaced.map((item) => leftOutOf('no_term_found', { courseCode: item.placement.courseCode, requirementGroupId: item.placement.requirementGroupId })),
-    ],
+    leftOut: [...internshipLeftOut(input), ...inProgressInEarlierTerms(input), ...selection.leftOut, ...noTermFound],
     estimatedGraduationTerm: estimated,
-    goalNotMet: [...creditsAboveCap(input, terms), ...targetNotReachable(input, terms, estimated)],
+    goalNotMet: [
+      ...loadOutsideCaps(input, placed.planned),
+      ...targetNotReachable(input, placed.planned, estimated),
+      ...graduationNotReached(estimated, noTermFound.flatMap((l) => l.courseCode ?? [])),
+    ],
   };
 }
