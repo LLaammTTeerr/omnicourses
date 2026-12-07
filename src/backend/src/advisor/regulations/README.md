@@ -4,11 +4,10 @@ Clause-level text of the regulations the F8 advisor answers from, so it can cite
 
 | File | Written by | What it is |
 | --- | --- | --- |
-| `sources/<id>.pdftotext.txt` | `pdftotext -layout` | The PDF's text layer, unchanged. Anyone with the PDF can reproduce it byte for byte. The PDF itself stays out of git. |
-| `sources/<id>.source.json` | a person | Title, issuer, date, source URL, the PDF's sha256 and page count, the text file's sha256, and notes. |
-| `sources/<id>.overrides.json` | a person, from the regulation text; no model drafts it (ADR 0010, UC-08 §8) | Every hand correction, each with its page, the exact source lines, the replacement and the reason. |
-| `<id>.json` | `extract-regulation` | The document metadata plus `clauses`, in source order. |
-| `<id>.md` | `extract-regulation` | The same, readable. Never edit it by hand. |
+| `sources/<id>.pdftotext.txt` | `pdftotext -layout` | The PDF's text layer, unchanged, as it was when the JSON was extracted. The PDF itself stays out of git. |
+| `sources/<id>.source.json` | a person | Title, issuer, date, source URL, the PDF's sha256 and page count, the text file's sha256, and notes. The server finds the documents by these files. |
+| `sources/<id>.overrides.json` | a person, from the regulation text; no model drafts it (ADR 0010, UC-08 §8) | Every hand correction made at extraction, each with its page, the exact source lines, the replacement and the reason. |
+| `<id>.json` | a person (first extracted by `extract-regulation`, now retired) | The document metadata plus `clauses`, in source order. The maintained source: the server loads it as it is. |
 
 ## Clauses
 
@@ -25,19 +24,11 @@ A khoản's clause holds only its own lead-in text; each of its điểm is a cla
 
 ## Verification
 
-`regulation.spec.ts` runs for every document in `sources/` and fails when:
+`regulation-document.spec.ts` runs for every document in `sources/` and fails when ids repeat or do not match their labels, a label does not parse, a Điều is missing or out of order, a clause has no title, chapter or pages, its text has stray spaces, blank lines or private-use glyphs, or a page lies outside the PDF.
 
-- the committed JSON is not exactly what the script writes, or the Markdown is not exactly what it renders from the JSON;
-- the words of the clause texts (with the preamble, the chapter and article headings and the closing) differ in any way from the words of the text layer, page numbers aside, other than the residue the `text` overrides declare. A `layout` override (a table) may not change a single word;
-- ids repeat or do not match their labels, a label does not parse, a Điều is missing, or a source line led by a khoản or điểm marker does not open a clause.
+## The JSON is the maintained source (7 December 2026)
 
-## Adding a document
+Project Lead decision of 7 December 2026: the offline PDF-to-JSON extractor (`regulation.ts`, `extract-regulation.ts`, `npm run regulations:extract`) and its spec are retired. `<id>.json` is now edited by hand, from the regulation text, and the readable `<id>.md` it generated is gone with it.
 
-1. Download the PDF into an empty folder outside the repository, then run `sha256sum` and `pdfinfo` on it.
-2. `pdftotext -layout <file>.pdf src/backend/src/advisor/regulations/sources/<id>.pdftotext.txt`
-3. Write `sources/<id>.source.json` (copy an existing one) and an empty `sources/<id>.overrides.json` (`[]`).
-4. Build and extract: `npm run build -w src/backend && npm run regulations:extract -w src/backend -- <id>`.
-5. The script fails loudly on anything it cannot explain: a page that does not start with its number, a gap in the numbering, an override that does not match exactly one place. Fix each with an override, never by editing the generated files. Tables and multi-column headers are `layout` overrides; unreadable glyphs (formulas, symbol fonts) and page-break repeats are `text` overrides.
-6. Read the generated Markdown against the PDF, then run `npm test -w src/backend`.
-
-The parser assumes the layout of a Vietnamese decision: the page number as each page's first line, a paragraph start indented at least three columns deeper than its page's wrapped lines, `Chương`, `Điều N.`, `N.` and `a)` headings, and an optional `Nơi nhận:` block at the end. A document laid out differently, such as a handbook, may need a new rule in `regulation.ts`, with a test.
+- What was lost: the check that the JSON is exactly what the extractor writes from `sources/<id>.pdftotext.txt` and the overrides, that every word of the text layer is in the clauses in order (except the residue the overrides declare), and that every khoản or điểm marker in the text opens a clause. CI no longer proves that the JSON matches the PDF's text.
+- The extractor is in git history at `370a0d8d0f1c0c18ee85e9956f888958d6b2c01e`, the last commit that had it: `src/backend/src/advisor/regulations/regulation.ts`, `extract-regulation.ts` and `regulation.spec.ts`, with this README's steps for adding a document. Re-extracting a document, or adding a new one from its PDF, needs that tool restored first.
