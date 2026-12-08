@@ -6,10 +6,10 @@ import { mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../te
 import {
   ADVISOR_LIMITS,
   ADVISOR_OUTCOMES,
+  AI_UNAVAILABLE_REASONS,
   ask,
   askFailure,
   conversation,
-  DAILY_LIMIT_REASON,
   fetchConsent,
   grantConsent,
   MESSAGE_ROLES,
@@ -46,11 +46,12 @@ describe('advisor types against the contract', () => {
     expect(contractNullable('AdvisorAnswerDto')).toEqual([]);
   });
 
-  it('knows every segment kind, outcome, role and language of the contract', () => {
+  it('knows every segment kind, outcome, role, language and unavailable reason of the contract', () => {
     expect([...SEGMENT_KINDS].sort()).toEqual(contractEnum('AdvisorSegmentDto', 'kind'));
     expect([...ADVISOR_OUTCOMES].sort()).toEqual(contractEnum('AdvisorAnswerDto', 'outcome'));
     expect([...MESSAGE_ROLES].sort()).toEqual(contractEnum('AdvisorMessageDto', 'role'));
     expect(contractEnum('AskDto', 'language')).toEqual(['en', 'vi']);
+    expect([...AI_UNAVAILABLE_REASONS].sort()).toEqual(contractEnum('AiUnavailableDto', 'reason'));
   });
 
   it('uses the contract’s limits on the conversation', () => {
@@ -102,11 +103,17 @@ describe('conversation', () => {
 });
 
 describe('askFailure', () => {
+  const unavailable = (body: AiUnavailable) => new HttpError('/advisor/ask', 503, 'POST', [body.message], body.code, { ...body });
+
   it('tells the daily limit from the other 503s, and both from any other failure', () => {
-    expect(askFailure(new HttpError('/advisor/ask', 503, 'POST', [DAILY_LIMIT_REASON], 'ai_unavailable'))).toBe('daily_limit');
-    expect(askFailure(new HttpError('/advisor/ask', 503, 'POST', ['AI is unavailable'], 'ai_unavailable'))).toBe('unavailable');
+    expect(askFailure(unavailable({ statusCode: 503, code: 'ai_unavailable', message: 'ZZ reworded limit', reason: 'daily_limit' }))).toBe('daily_limit');
+    expect(askFailure(unavailable({ statusCode: 503, code: 'ai_unavailable', message: 'AI is unavailable' }))).toBe('unavailable');
     expect(askFailure(new HttpError('/advisor/ask', 500, 'POST'))).toBe('failed');
     expect(askFailure(new TypeError('Failed to fetch'))).toBe('failed');
+  });
+
+  it('reads the reason field, not the wording of the message', () => {
+    expect(askFailure(unavailable({ statusCode: 503, code: 'ai_unavailable', message: 'Daily AI limit reached, try again tomorrow' }))).toBe('unavailable');
   });
 });
 
@@ -134,7 +141,7 @@ describe('advisor calls', () => {
 
   it('throws the 503 so the screen can keep the question', async () => {
     signedInPinia();
-    mockApi({ 'POST /advisor/ask': status(503, { statusCode: 503, code: 'ai_unavailable', message: DAILY_LIMIT_REASON }) });
+    mockApi({ 'POST /advisor/ask': status(503, { statusCode: 503, code: 'ai_unavailable', message: 'ZZ limit', reason: 'daily_limit' } satisfies AiUnavailable) });
     const failure = await ask({ language: 'vi', messages: [{ role: 'user', content: 'q' }] }, new AbortController().signal).catch((e: unknown) => e);
     expect(askFailure(failure)).toBe('daily_limit');
   });

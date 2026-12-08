@@ -46,11 +46,14 @@ export interface AdvisorConsent {
   consentedAt: string | null;
 }
 
+export const AI_UNAVAILABLE_REASONS = ['daily_limit'] as const;
+export type AiUnavailableReason = (typeof AI_UNAVAILABLE_REASONS)[number];
+
 export interface AiUnavailable {
   statusCode: number;
   code: string;
   message: string;
-  reason?: 'daily_limit';
+  reason?: AiUnavailableReason;
 }
 
 export const ADVISOR_LIMITS = {
@@ -63,13 +66,13 @@ export const ADVISOR_LIMITS = {
 export const ANSWER_TIMEOUT_MS = 180_000;
 
 const AI_UNAVAILABLE_STATUS = 503;
-export const DAILY_LIMIT_REASON = 'Daily AI limit reached, try again tomorrow';
+const DAILY_LIMIT = 'daily_limit' satisfies AiUnavailableReason;
 
-export type AskFailure = 'daily_limit' | 'unavailable' | 'failed';
+export type AskFailure = typeof DAILY_LIMIT | 'unavailable' | 'failed';
 
 export function askFailure(error: unknown): AskFailure {
   if (!(error instanceof HttpError) || error.status !== AI_UNAVAILABLE_STATUS) return 'failed';
-  return error.details.includes(DAILY_LIMIT_REASON) ? 'daily_limit' : 'unavailable';
+  return error.body?.reason === DAILY_LIMIT ? DAILY_LIMIT : 'unavailable';
 }
 
 export const knownSegments = (answer: AdvisorAnswer): AdvisorSegment[] => answer.segments.filter((s) => SEGMENT_KINDS.includes(s.kind));
