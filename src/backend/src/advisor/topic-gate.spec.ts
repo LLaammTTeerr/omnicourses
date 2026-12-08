@@ -60,6 +60,12 @@ describe('topic gate', () => {
       'Mình rớt môn nào?',
       'Tôi có bị rớt môn không?',
       'Em đã đậu học phần này chưa?',
+      'Tell me my grades',
+      'What are my grades this term?',
+      'Am I failing anything?',
+      'Kết quả học tập của em thế nào?',
+      'Học lực của mình hiện giờ ra sao?',
+      'Điểm của mình thế nào?',
     ];
     for (const question of ownResults) {
       expect(gate(index, [question], false).decision, question).toBe('needs_consent');
@@ -88,6 +94,9 @@ describe('topic gate', () => {
       'Nếu mình trượt môn bắt buộc thì phải học lại không?',
       'Tôi rớt môn thì có bị cảnh cáo học vụ không?',
       'Em rớt môn có được học lại không?',
+      'How can I improve my grades?',
+      'What grades do I need to pass a course?',
+      'Điểm trung bình của em bao nhiêu thì được học bổng?',
     ];
     for (const question of general) expect(gate(index, [question], false).decision, question).toBe('answer');
     expect(gate(index, ['Did I pass level 5 of Candy Crush?'], false).decision).toBe('off_topic');
