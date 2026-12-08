@@ -6,7 +6,16 @@ import { creditCaps, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
 import { checkPlan, type PlanCheckInput, projectedAudit, projectedRegistrationCredits } from '../rules/plan-issues.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from '../rules/prerequisites.js';
-import { checkDirectlyAfter, checkEarliestTerm, checkRegistrationCredits, creditMinimumOf, earliestTermOf, registrationTermOf, takenTermOf } from '../rules/registration.js';
+import {
+  checkDirectlyAfter,
+  checkEarliestTerm,
+  checkRegistrationCredits,
+  creditMinimumOf,
+  earliestTermOf,
+  internshipCourseOf,
+  registrationTermOf,
+  takenTermOf,
+} from '../rules/registration.js';
 import { type BoardTerm, CITATIONS, type DegreeAudit, type Placement, type PlanIssuesReport } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
@@ -103,16 +112,44 @@ const slotItem = (groupId: string, credits: number): PlannedItem => ({
 });
 
 export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string> = new Set()): { items: PlannedItem[]; leftOut: LeftOutDto[] } {
-  const ctx = contextOf(input, excluded);
+  const ctx = contextOf(input, new Set([...excluded, ...internshipNotWanted(input)]));
   const chosen = new Map<string, PlannedItem>();
   for (const group of input.rules.groups.filter((g) => g.kind === 'compulsory')) {
     for (const { code } of group.courses) {
       if (ctx.counted.get(code)?.group.id === group.id && !settled(ctx, code)) chosen.set(code, courseItem(ctx, code, reasonOf('compulsory', { requirementGroupId: group.id })));
     }
   }
-  const leftOut = chooseCoursesToTake(ctx, chosen);
+  const leftOut = [...chooseInternship(ctx, chosen), ...chooseCoursesToTake(ctx, chosen)];
   const slots = chooseElectives(ctx, chosen);
   return { items: withPrerequisites(ctx, [...chosen.values(), ...slots]), leftOut };
+}
+
+const internshipTermOf = ({ goal }: PlannerInput): Term | null => (goal.internshipTerm && goal.internshipTerm !== NO_INTERNSHIP ? goal.internshipTerm : null);
+
+function internshipNotWanted(input: PlannerInput): string[] {
+  const code = internshipCourseOf(input.rules);
+  return input.goal.internshipTerm === NO_INTERNSHIP && code !== null ? [code] : [];
+}
+
+function chooseInternship(ctx: Context, chosen: Map<string, PlannedItem>): LeftOutDto[] {
+  const term = internshipTermOf(ctx.input);
+  if (term === null) return [];
+  const code = internshipCourseOf(ctx.input.rules);
+  if (code === null || !ctx.counted.has(code)) return [leftOutOf('internship_not_recorded', {}, { term: copyTerm(term) })];
+  const record = ctx.records.get(code);
+  if (record?.inProgress) return [leftOutOf('already_in_progress', { courseCode: code })];
+  if (record?.passed) return [leftOutOf('already_passed', { courseCode: code })];
+  const refusal = internshipRefusal(ctx, code, term);
+  if (refusal !== null) return [refusal];
+  chosen.set(code, courseItem(ctx, code, reasonOf('internship', { courseCode: code, term: copyTerm(term), requirementGroupId: countedGroupId(ctx, code) })));
+  return [];
+}
+
+function internshipRefusal(ctx: Context, code: string, term: Term): LeftOutDto | null {
+  const earliest = checkEarliestTerm(earliestTermOf(ctx.input.rules, code), term);
+  if (earliest.status === 'too_early') return leftOutOf('internship_before_earliest_term', { courseCode: code }, { term: earliest.earliest });
+  const plannable = compareTerms(term, ctx.input.currentTerm) > 0 && loadLimit(ctx.input, term) !== null && offeredIn(ctx, code, term);
+  return plannable ? null : leftOutOf('internship_term_not_allowed', { courseCode: code }, { term: copyTerm(term) });
 }
 
 function chooseCoursesToTake(ctx: Context, chosen: Map<string, PlannedItem>): LeftOutDto[] {
@@ -278,8 +315,12 @@ interface TermState {
 
 const directlyAfter = (ctx: Context, code: string): string | null => ctx.input.rules.registrationRules.get(code)?.directlyAfter ?? null;
 
+const pinnedTermOf = (item: PlannedItem): Term | null => (item.reason.code === 'internship' ? item.reason.term : null);
+
 function allowedIn(ctx: Context, item: PlannedItem, state: TermState): boolean {
   const code = item.placement.courseCode;
+  const pinned = pinnedTermOf(item);
+  if (pinned !== null && compareTerms(pinned, state.term) !== 0) return false;
   if (code === null) return true;
   const { rules } = ctx.input;
   const after = directlyAfter(ctx, code);
@@ -299,6 +340,8 @@ function registrationCreditsReached(ctx: Context, code: string, state: TermState
 }
 
 function boundToTerm(ctx: Context, item: PlannedItem, state: TermState): boolean {
+  const pinned = pinnedTermOf(item);
+  if (pinned !== null) return compareTerms(pinned, state.term) === 0;
   const code = item.placement.courseCode;
   const after = code === null ? null : directlyAfter(ctx, code);
   return code !== null && after !== null && state.takenIn(after) !== null && checkDirectlyAfter(ctx.input.rules, code, state.term, state.takenIn).status === 'allowed';
@@ -430,11 +473,6 @@ function targetNotReachable(input: PlannerInput, planned: readonly GeneratedPlan
 const graduationNotReached = (estimated: Term | null, notPlaced: readonly string[]): GoalNotMetDto[] =>
   estimated === null ? [goalNotMet('graduation_not_reached', { limit: MAX_BOARD_TERMS, citation: CITATIONS.planModel, courseCodes: [...notPlaced] })] : [];
 
-function internshipLeftOut({ goal }: PlannerInput): LeftOutDto[] {
-  const term = goal.internshipTerm;
-  return term && term !== NO_INTERNSHIP ? [leftOutOf('internship_rule_not_decided', {}, { term: copyTerm(term) })] : [];
-}
-
 const asBoard = (terms: readonly GeneratedPlanTermDto[]): BoardTerm[] =>
   terms.map(({ term, placements: tiles }) => ({ term, placements: tiles.map(({ kind, courseCode, requirementGroupId, credits }) => ({ kind, courseCode, requirementGroupId, credits })) }));
 
@@ -452,7 +490,7 @@ export function generatePlan(input: PlannerInput): GeneratedPlanDto {
     cohortYear: input.rules.cohortYear,
     terms,
     check: { trainingType: report.trainingType, terms: report.terms, issues: report.issues, coverage: report.coverage },
-    leftOut: [...internshipLeftOut(input), ...inProgressInEarlierTerms(input), ...selection.leftOut, ...noTermFound],
+    leftOut: [...inProgressInEarlierTerms(input), ...selection.leftOut, ...noTermFound],
     estimatedGraduationTerm: estimated,
     goalNotMet: [
       ...loadOutsideCaps(input, placed.planned),

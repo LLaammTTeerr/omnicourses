@@ -107,6 +107,17 @@ Thắng's final answers on #449 ([questions 4–6](https://github.com/LLaammTTee
 | **The planner places such a course only once the projected credits are reached**, from the terms it has filled so far, through the engine's `projectedRegistrationCredits`, so it never counts credits itself. | Placing the course and letting the check report it | F6 must not produce a plan the engine calls wrong. |
 | **The audit reports `creditMinimum`, `creditMinimumFrom`, `credits` and `creditStatus`** for each course with a rule: the audit's own `towardTotal` against the minimum, as a fact, not judged against a registration term. | Judging today's registration | The audit has no clock, as for the earliest term. |
 
+## Note of 8 December 2026: the internship term in the planner (PR 5 of #449)
+
+The goal of the F6 planner has an internship term ([ADR 0006](0006-plan-generator.md), note of 7 December 2026), which the planner could not act on while no row said which course is the internship. PR 1 recorded it (`is_internship`, CS404 for APCS 2024 and 2025) and PR 3 its earliest term, so every rule this needs is answered.
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **A chosen internship term places the curriculum's internship course in that term** (reason `internship`, with `courseCode` and `term`), placed first in that term and never moved to another; the term then takes other courses up to the load. The course is read from the rows (`internshipCourseOf`), not named in code. | Reserving an empty slot; placing CS404 by code | The student chose the term; the course comes from the curriculum's data (first decision of this ADR). |
+| **A term the engine does not allow is reported, not placed:** before the earliest term, `internship_before_earliest_term` with the earliest term for the cohort; a past term, a term the plan does not hold (a summer term of the `standard` training type) or one that does not offer the course, `internship_term_not_allowed` with the goal's term. A curriculum with no internship row gives `internship_not_recorded`; a passed or running internship, `already_passed` or `already_in_progress`. | Placing it anyway and letting the plan check report it; refusing the request with a 400 | F6 must not produce a plan the engine calls wrong; a goal the planner cannot meet is reported in the response, as for the courses to take. |
+| **"none" keeps the internship course out of the electives the planner picks.** Null leaves it an ordinary elective, placed no earlier than its earliest term. | Treating "none" as null | A student who plans no internship should not find one in the plan. |
+| **`internship_rule_not_decided` is removed** from the left-out codes. | Keeping it unused | The rule is decided; an unused code would be worded on a screen that never shows it. |
+
 ## Consequences
 
 - PR 1 of #449 adds the data and changes no behaviour: the engine reads the options and rules into `CurriculumRules`, and nothing checks them yet.
