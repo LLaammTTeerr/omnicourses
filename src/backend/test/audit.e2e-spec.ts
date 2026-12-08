@@ -235,6 +235,14 @@ describe('Degree audit API (e2e)', () => {
       expect(audit.combinedMinimums).toEqual([expect.objectContaining({ name: 'Kiến thức tự chọn', creditsMin: 43, credits: 8 + 36, remainingCredits: 0, met: true })]);
     });
 
+    it('meets "Kiến thức tốt nghiệp" through the thesis, one of its two options (#449)', () => {
+      const graduationGroup = (audit.groups as Record<string, any>[]).find((g) => g.name === 'Kiến thức tốt nghiệp')!;
+      expect(graduationGroup.options).toEqual([
+        { courseCodes: ['CS468'], passed: true, started: true },
+        { courseCodes: ['CS469', 'CS470'], passed: false, started: false },
+      ]);
+    });
+
     it('counts 164 credits toward the 163', () => {
       expect(audit.credits).toEqual({ accumulated: 164 + 2 + 2 + 4, towardTotal: 40 + 16 + 26 + 16 + 12 + 10 + 36 + 8, inProgressTowardTotal: 0, totalRequired: 163, remaining: 0, yearLevel: 4 });
     });

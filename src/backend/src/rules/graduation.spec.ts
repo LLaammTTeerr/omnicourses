@@ -24,6 +24,7 @@ const makeGroup = (overrides: Partial<GroupCoverage> = {}): GroupCoverage => ({
   overflowToGroupId: null,
   remainingCredits: 0,
   met: true,
+  options: [],
   courses: [],
   ...overrides,
 });

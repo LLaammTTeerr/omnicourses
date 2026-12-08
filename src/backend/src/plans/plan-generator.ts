@@ -134,10 +134,12 @@ function chooseElectives(ctx: Context, chosen: Map<string, PlannedItem>): Planne
   const items = () => [...chosen.values(), ...slots];
   for (let gap = shortfall(ctx, items(), skipped); gap; gap = shortfall(ctx, items(), skipped)) {
     const current = items();
-    const pick = candidatesFor(ctx, current, gap).find((candidate) => remainingIn(projected(ctx, [...current, candidate]), gap.id) < gap.credits);
+    const pick = candidatesFor(ctx, current, gap).find((candidate) => remainingIn(projected(ctx, [...current, ...candidate]), gap.id) < gap.credits);
     if (!pick) skipped.add(gap.id);
-    else if (pick.placement.courseCode === null) slots.push(pick);
-    else chosen.set(pick.placement.courseCode, pick);
+    for (const item of pick ?? []) {
+      if (item.placement.courseCode === null) slots.push(item);
+      else chosen.set(item.placement.courseCode, item);
+    }
   }
   return slots;
 }
@@ -168,24 +170,39 @@ function shortfall(ctx: Context, items: readonly PlannedItem[], skipped: Readonl
   return gap ? { ...gap, credits: remainingIn(audit, gap.id) } : null;
 }
 
-function candidatesFor(ctx: Context, items: readonly PlannedItem[], gap: Shortfall): PlannedItem[] {
+function candidatesFor(ctx: Context, items: readonly PlannedItem[], gap: Shortfall): PlannedItem[][] {
   const { rules, goal } = ctx.input;
   const taken = new Set(items.flatMap((i) => i.placement.courseCode ?? []));
-  const open = rules.groups.flatMap((g) =>
-    g.courses.filter((c) => c.countsTowardTotal && ctx.counted.get(c.code)?.group.id === g.id && !taken.has(c.code) && !settled(ctx, c.code) && !ctx.excluded.has(c.code)).map((c) => c.code),
-  );
+  const open = (code: string) => !taken.has(code) && !settled(ctx, code) && !ctx.excluded.has(code);
+  const bundles = rules.groups.flatMap((g) => {
+    const inOption = new Set(g.options.flat());
+    const singles = g.courses.filter((c) => !inOption.has(c.code) && c.countsTowardTotal && ctx.counted.get(c.code)?.group.id === g.id && open(c.code)).map((c) => [c.code]);
+    const options = g.options.map((option) => option.filter((code) => !settled(ctx, code) && !taken.has(code))).filter((rest) => rest.length > 0 && rest.every(open));
+    return [...singles, ...options];
+  });
   const avoided = (code: string) => Number(goal.coursesToAvoid.includes(code));
-  const missing = (code: string) => (rules.prerequisites.get(code) ?? []).filter((p) => !settled(ctx, p) && !taken.has(p));
-  const pullsAvoided = (code: string) => Math.max(avoided(code), ...missing(code).map(avoided));
-  const outsideGap = (code: string) => Number(!gap.groupIds.includes(countedGroupId(ctx, code)));
-  const waiting = (code: string) => Number(missing(code).length > 0);
-  const ranked = [...open].sort((a, b) => pullsAvoided(a) - pullsAvoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b));
-  const courses = ranked.map((code) => courseItem(ctx, code, reasonOf(avoided(code) ? 'avoided_but_needed' : 'group_elective', { requirementGroupId: countedGroupId(ctx, code) })));
-  return [...courses, ...slotFor(ctx, gap)];
+  const missing = (code: string, bundle: readonly string[]) => (rules.prerequisites.get(code) ?? []).filter((p) => !settled(ctx, p) && !taken.has(p) && !bundle.includes(p));
+  const pullsAvoided = (bundle: readonly string[]) => Math.max(...bundle.flatMap((code) => [avoided(code), ...missing(code, bundle).map(avoided)]));
+  const outsideGap = (bundle: readonly string[]) => Number(!bundle.some((code) => gap.groupIds.includes(countedGroupId(ctx, code))));
+  const waiting = (bundle: readonly string[]) => Number(bundle.some((code) => missing(code, bundle).length > 0));
+  const finishing = startedOptionCourses(projected(ctx, items), gap);
+  const outsideStartedOption = (bundle: readonly string[]) => Number(!bundle.every((code) => finishing.has(code)));
+  const ranked = [...bundles].sort(
+    (a, b) => outsideStartedOption(a) - outsideStartedOption(b) || pullsAvoided(a) - pullsAvoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b),
+  );
+  const courses = ranked.map((bundle) =>
+    bundle.map((code) => courseItem(ctx, code, reasonOf(avoided(code) ? 'avoided_but_needed' : 'group_elective', { requirementGroupId: countedGroupId(ctx, code) }))),
+  );
+  return [...courses, ...slotFor(ctx, gap).map((slot) => [slot])];
+}
+
+function startedOptionCourses(audit: DegreeAudit, gap: Shortfall): Set<string> {
+  const options = audit.groups.filter((g) => gap.groupIds.includes(g.id)).flatMap((g) => g.options);
+  return new Set(options.filter((o) => o.started && !o.passed).flatMap((o) => o.courseCodes));
 }
 
 function slotFor(ctx: Context, gap: Shortfall): PlannedItem[] {
-  const groupId = gap.groupIds.find((id) => ctx.input.rules.groups.some((g) => g.id === id && g.kind === 'elective'));
+  const groupId = gap.groupIds.find((id) => ctx.input.rules.groups.some((g) => g.id === id && g.kind === 'elective' && g.options.length === 0));
   return groupId && gap.credits > 0 ? [slotItem(groupId, Math.min(gap.credits, largestSlot(ctx.input.rules)))] : [];
 }
 
