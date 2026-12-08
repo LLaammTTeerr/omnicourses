@@ -1,4 +1,5 @@
 import type { Lang } from '../locale.js';
+import { termName } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind } from './api.js';
 
 export type WordedIssue = Pick<PlanIssue, 'code' | 'term' | 'courseCode' | 'offeredTermNumbers' | 'credits' | 'limit'> &
@@ -174,11 +175,7 @@ interface PlannerMessages {
 const list = (codes: readonly (string | number)[]) => codes.join(', ');
 const code = (issue: WordedIssue) => issue.courseCode ?? '?';
 const missing = (issue: WordedIssue) => issue.missingCourseCodes ?? [];
-const required = (issue: WordedIssue, lang: Lang) => {
-  const term = issue.requiredTerm;
-  if (!term) return '?';
-  return lang === 'vi' ? `HK${term.number} ${term.year}–${term.year + 1}` : `term ${term.number} of ${term.year}–${term.year + 1}`;
-};
+const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termName(issue.requiredTerm, lang) : '?');
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
 const UNKNOWN_WHAT: Record<Lang, Partial<Record<PlanIssueCode, string>>> = {
   vi: { prerequisites_not_recorded: 'môn tiên quyết', offering_terms_not_recorded: 'học kỳ mở môn', credits_not_recorded: 'số tín chỉ', caps_not_checked: 'giới hạn tín chỉ', load_not_checked: 'số tín chỉ của học kỳ' },

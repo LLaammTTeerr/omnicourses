@@ -179,13 +179,13 @@ describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
   it('names the earliest term of a course placed too early, in both languages', () => {
     const early = sharedIssue({ code: 'before_earliest_term', courseCode: 'ZZ468', requiredTerm: required });
     expect(wordIssue(PLANNER_MESSAGES.vi, early)).toBe('ZZ468 chỉ được học từ HK2 2027–2028 trở đi đối với khóa của bạn.');
-    expect(wordIssue(PLANNER_MESSAGES.en, early)).toBe('ZZ468 is taken no earlier than term 2 of 2027–2028 for your cohort.');
+    expect(wordIssue(PLANNER_MESSAGES.en, early)).toBe('ZZ468 is taken no earlier than Term 2 2027–2028 for your cohort.');
   });
 
   it('names the course it follows and the term right after it, in both languages', () => {
     const late = sharedIssue({ code: 'not_directly_after', courseCode: 'ZZ470', requiredTerm: required, afterCourseCode: 'ZZ469' });
     expect(wordIssue(PLANNER_MESSAGES.vi, late)).toBe('ZZ470 phải học ngay học kỳ sau ZZ469, tức HK2 2027–2028.');
-    expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('ZZ470 is taken in the term right after ZZ469, term 2 of 2027–2028.');
+    expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('ZZ470 is taken in the term right after ZZ469, Term 2 2027–2028.');
   });
 });
 
