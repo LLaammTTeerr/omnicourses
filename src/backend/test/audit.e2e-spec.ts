@@ -102,12 +102,16 @@ describe('Degree audit API (e2e)', () => {
     });
 
     it('lists the registration rules of APCS 2024 in the terms of its calendar (#449, ADR 0022)', () => {
+      const credits = audit.credits.towardTotal;
+      const none = { creditMinimum: null, creditMinimumFrom: null, credits, creditStatus: null };
+      const minimum = { creditMinimum: 140, creditMinimumFrom: { year: 2026, number: 1 }, credits, creditStatus: credits >= 140 ? 'met' : 'not_met' };
       expect(audit.registration).toEqual([
-        { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, citation: 'ADR 0022' },
-        { courseCode: 'CS468', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, citation: 'ADR 0022' },
-        { courseCode: 'CS469', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, citation: 'ADR 0022' },
-        { courseCode: 'CS470', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'CS469', citation: 'ADR 0022' },
+        { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, ...none, citation: 'ADR 0022' },
+        { courseCode: 'CS468', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'ADR 0022' },
+        { courseCode: 'CS469', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'ADR 0022' },
+        { courseCode: 'CS470', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'CS469', ...minimum, citation: 'ADR 0022' },
       ]);
+      expect(minimum.creditStatus).toBe('not_met');
     });
 
     it('covers every requirement group, with (A) tự chọn overflowing into (C)', () => {

@@ -60,13 +60,13 @@ const RICH_TRANSCRIPT = [
 ];
 
 describe('the issue codes a reader sees', () => {
-  it('classifies every code of the rule engine, and withholds exactly the six the transcript decides', () => {
+  it('classifies every code of the rule engine, and withholds exactly the seven the transcript decides', () => {
     expect([...SHARED_ISSUE_CODES, ...WITHHELD_ISSUE_CODES].sort()).toEqual([...PLAN_ISSUE_CODES].sort());
-    expect([...WITHHELD_ISSUE_CODES].sort()).toEqual(['already_in_progress', 'already_passed', 'not_directly_after', 'past_term_no_attempt', 'prerequisite_not_met', 'requirement_not_covered']);
+    expect([...WITHHELD_ISSUE_CODES].sort()).toEqual(['already_in_progress', 'already_passed', 'not_directly_after', 'past_term_no_attempt', 'prerequisite_not_met', 'registration_credits_below_minimum', 'requirement_not_covered']);
     expect(new Set(SHARED_ISSUE_CODES).size).toBe(SHARED_ISSUE_CODES.length);
   });
 
-  it('lists the six transcript codes one by one, so every code is in exactly one of the two lists', () => {
+  it('lists the seven transcript codes one by one, so every code is in exactly one of the two lists', () => {
     expect([...TRANSCRIPT_ISSUE_CODES].sort()).toEqual([...WITHHELD_ISSUE_CODES].sort());
     expect([...SHARED_ISSUE_CODES, ...TRANSCRIPT_ISSUE_CODES].sort()).toEqual([...PLAN_ISSUE_CODES].sort());
     expect(new Set([...SHARED_ISSUE_CODES, ...TRANSCRIPT_ISSUE_CODES]).size).toBe(PLAN_ISSUE_CODES.length);
@@ -104,7 +104,7 @@ describe('sharedPlan', () => {
         },
       ],
       issues: expect.any(Array),
-      issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after'],
+      issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'],
     });
     expect(body.issues.map((i) => [i.code, i.kind, i.courseCode, i.term && `${i.term.year}-${i.term.number}`, i.position])).toEqual([
       ['load_below_minimum', 'flag', null, '2025-1', null],

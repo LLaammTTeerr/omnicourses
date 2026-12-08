@@ -187,6 +187,12 @@ describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
     expect(wordIssue(PLANNER_MESSAGES.vi, late)).toBe('ZZ470 phải học ngay học kỳ sau ZZ469, tức HK2 2027–2028.');
     expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('ZZ470 is taken in the term right after ZZ469, Term 2 2027–2028.');
   });
+
+  it('names the minimum and the credits the plan gives, in both languages', () => {
+    const short = sharedIssue({ code: 'registration_credits_below_minimum', courseCode: 'ZZ468', credits: 132, limit: 140 });
+    expect(wordIssue(PLANNER_MESSAGES.vi, short)).toBe('Đăng ký ZZ468 ở học kỳ trước đó cần ít nhất 140 tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có 132.');
+    expect(wordIssue(PLANNER_MESSAGES.en, short)).toBe('Registering ZZ468 in the term before needs at least 140 accumulated credits finished; the plan gives you 132.');
+  });
 });
 
 describe('issueLists', () => {

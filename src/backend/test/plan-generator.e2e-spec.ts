@@ -133,6 +133,17 @@ describe('POST /api/plans/generate (e2e)', () => {
     expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
   });
 
+  it('reports a saved APCS 2024 plan whose thesis is registered below 140 credits, counting what the audit counts plus the courses in progress (#449)', async () => {
+    const auth = await student(onboarded(2024), TRANSCRIPT_2024);
+    const audit = (await http().get('/api/users/me/audit').set(auth).expect(200)).body;
+    const terms = [{ term: { year: 2027, number: 2 }, placements: [{ kind: 'course', courseCode: 'CS468', requirementGroupId: null, credits: null }] }];
+    const plan = (await http().post('/api/plans').set(auth).send({ name: 'Thesis early', programCode: 'APCS', cohortYear: 2024, terms }).expect(201)).body;
+    const { body } = await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200);
+    expect(body.issues.filter((i: { code: string }) => i.code === 'registration_credits_below_minimum')).toEqual([
+      expect.objectContaining({ kind: 'violation', courseCode: 'CS468', term: { year: 2027, number: 2 }, credits: audit.credits.towardTotal + audit.credits.inProgressTowardTotal, limit: 140 }),
+    ]);
+  });
+
   describe.each([
     ['APCS 2024, with a transcript and courses in progress', 2024, TRANSCRIPT_2024],
     ['APCS 2025, with no transcript', 2025, []],

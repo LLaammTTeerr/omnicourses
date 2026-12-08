@@ -155,6 +155,16 @@ describe('selectCourses', () => {
       expect(violations(planner)).toEqual([]);
     });
 
+    it('waits with a course until the credits finished before its registration term reach the minimum, and the plan has no violation', () => {
+      const registrationRules = zzRegistrationRules();
+      registrationRules.set('ZZT1', { ...registrationRules.get('ZZT1')!, creditMinimum: { credits: 24, from: CURRENT_TERM } });
+      const planner = input({ creditsPerTerm: 8 }, { cohortYear: FIRST_YEAR_COHORT, registrationRules });
+      const without = input({ creditsPerTerm: 8 }, rules);
+      expect(board(without)).toEqual(['2026-2: ZZA1 ZZA2', '2026-3: ZZN1 ZZPE1', '2027-1: ZZAT1 ZZB1', '2027-2: ZZT1', '2027-3: ZZB2 ZZC1']);
+      expect(board(planner)).toEqual(['2026-2: ZZA1 ZZA2', '2026-3: ZZN1 ZZPE1', '2027-1: ZZAT1 ZZB1', '2027-2: ZZB2 ZZC1', '2028-1: ZZT1']);
+      expect(violations(planner)).toEqual([]);
+    });
+
     it('leaves capstone 2 out when the term right after capstone 1 is over, rather than place it in another term', () => {
       const planner = input({}, withOptions, [graded('ZZT2', 5, 8, term(CURRENT_TERM.year - 1, 3))]);
       expect(termOf(planner, 'ZZT3')).toBeUndefined();

@@ -81,6 +81,7 @@ describe('engine facts', () => {
     past_term_no_attempt: 'ZZ101 xếp ở học kỳ 1 năm học 2025–2026, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.',
     before_earliest_term: 'ZZ101 chỉ được học từ học kỳ 2 năm học 2027–2028 trở đi đối với khóa của bạn, nên không xếp ở học kỳ 1 năm học 2025–2026.',
     not_directly_after: 'ZZ101 phải học ngay học kỳ sau ZZ100, tức học kỳ 2 năm học 2027–2028, không phải học kỳ 1 năm học 2025–2026.',
+    registration_credits_below_minimum: 'Để học ZZ101 ở học kỳ 1 năm học 2025–2026, khi đăng ký ở học kỳ trước đó bạn cần ít nhất 24 tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có 26 tín chỉ.',
   };
   const issueOf = (code: PlanIssueCode) => ({
     code,

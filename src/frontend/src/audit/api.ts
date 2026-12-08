@@ -193,8 +193,15 @@ export interface CourseRegistrationStatus {
   isInternship: boolean;
   earliestTerm: Term | null;
   directlyAfterCourseCode: string | null;
+  creditMinimum: number | null;
+  creditMinimumFrom: Term | null;
+  credits: number;
+  creditStatus: RegistrationCreditStatus | null;
   citation: string;
 }
+
+export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const;
+export type RegistrationCreditStatus = (typeof REGISTRATION_CREDIT_STATUSES)[number];
 
 export interface DegreeAudit {
   programCode: string;

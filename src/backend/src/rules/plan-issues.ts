@@ -7,7 +7,17 @@ import { degreeAudit } from './audit.js';
 import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
-import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermOf } from './registration.js';
+import {
+  checkDirectlyAfter,
+  checkEarliestTerm,
+  checkRegistrationCredits,
+  creditMinimumOf,
+  creditsFinishedBy,
+  earliestTermOf,
+  registrationCredits,
+  registrationTermOf,
+  takenTermOf,
+} from './registration.js';
 import {
   type BoardTerm,
   CITATIONS,
@@ -39,6 +49,7 @@ interface PlanContext {
   exemptSittings: ReadonlySet<string>;
   catalogCredits: ReadonlyMap<string, number>;
   takenIn: (courseCode: string) => Term | null;
+  registrationCreditsFor: (placementTerm: Term) => number;
 }
 
 interface CourseTile {
@@ -82,14 +93,16 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const records = courseRecords(input.transcript);
   const recorded = { records, currentTerm: input.currentTerm };
   const planned = firstCountedPlacements(recorded, terms);
+  const placed = placements(input.rules);
   const plan: PlanContext = {
     rules: input.rules,
     currentTerm: input.currentTerm,
-    placed: placements(input.rules),
+    placed,
     records,
     exemptSittings: exemptSittings(input.transcript),
     catalogCredits: input.catalogCredits,
     takenIn: (code) => planned.get(code) ?? takenTermOf(records.get(code)),
+    registrationCreditsFor: memoizedByTerm((placementTerm) => projectedRegistrationCredits(input, placed, terms, placementTerm)),
   };
   const issues: PlanIssue[] = [];
   const loads: PlanTermLoad[] = [];
@@ -106,6 +119,15 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const coverage = projectedCoverage(input, plan.placed, terms);
   issues.push(...coverage.issues);
   return { planId: input.planId, trainingType: input.rules.trainingType, terms: loads, issues, coverage: coverage.coverage };
+}
+
+function memoizedByTerm<T>(compute: (term: Term) => T): (term: Term) => T {
+  const known = new Map<string, T>();
+  return (term) => {
+    const key = termKey(term);
+    if (!known.has(key)) known.set(key, compute(term));
+    return known.get(key)!;
+  };
 }
 
 function firstCountedPlacements(recorded: Pick<PlanContext, 'records' | 'currentTerm'>, terms: readonly BoardTerm[]): Map<string, Term> {
@@ -177,6 +199,7 @@ function courseIssues(plan: PlanContext, tile: CourseTile, facts: CourseFacts): 
     offeringIssue(plan.rules, tile),
     earliestTermIssue(plan.rules, tile),
     directlyAfterIssue(plan, tile),
+    registrationCreditsIssue(plan, tile),
   ].filter((i): i is PlanIssue => i !== null);
 }
 
@@ -307,6 +330,23 @@ function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | nu
   });
 }
 
+function registrationCreditsIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
+  const minimum = creditMinimumOf(plan.rules, tile.courseCode);
+  if (minimum === null) return null;
+  const registrationTerm = registrationTermOf(tile.term);
+  const check = checkRegistrationCredits(minimum, registrationTerm, plan.registrationCreditsFor(tile.term));
+  if (check.status !== 'not_met') return null;
+  return issue({
+    ...tile,
+    code: 'registration_credits_below_minimum',
+    kind: 'violation',
+    credits: check.credits,
+    limit: check.limit,
+    citation: CITATIONS.graduationProjectCredits,
+    message: `${tile.courseCode} in ${termLabel(tile.term)} is registered in ${termLabel(registrationTerm)}, which needs ${check.limit} accumulated credits finished by ${termLabel(creditsFinishedBy(registrationTerm))}; the plan has ${check.credits}.`,
+  });
+}
+
 function loadIssues(rules: CurriculumRules, term: Term, checked: TermLoadCheck, unknownCredits: readonly string[]): PlanIssue[] {
   const violations = unknownCredits.length ? checked.violations.filter((v) => v.rule === 'above_maximum') : checked.violations;
   return [
@@ -389,12 +429,15 @@ export function projectedTranscript(input: PlanCheckInput, placed: ReadonlyMap<s
   return { entries, slotsByGroup };
 }
 
-export function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): DegreeAudit {
+export function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], asOf: Term | null = null): DegreeAudit {
   const { rules } = input;
   const { entries, slotsByGroup } = projectedTranscript(input, placed, terms);
   const withSlots: CurriculumRules = { ...rules, groups: rules.groups.map((g) => ({ ...g, courses: [...g.courses, ...(slotsByGroup.get(g.id) ?? [])] })) };
-  return degreeAudit(withSlots, entries);
+  return degreeAudit(withSlots, entries, asOf);
 }
+
+export const projectedRegistrationCredits = (input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], placementTerm: Term): number =>
+  registrationCredits(projectedAudit(input, placed, terms, creditsFinishedBy(registrationTermOf(placementTerm))).credits);
 
 const projectedCredits = (g: GroupCoverage): number => g.passedCredits + g.overflowInCredits;
 

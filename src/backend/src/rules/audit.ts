@@ -23,7 +23,7 @@ import { combinedMinimumCoverage, type CountedLink, countedStatus, creditEarned,
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
 import { graduationStatus } from './graduation.js';
-import { earliestTermOf } from './registration.js';
+import { earliestTermOf, registrationCredits } from './registration.js';
 
 const unique = (codes: string[]) => [...new Set(codes)].sort(byText);
 
@@ -49,14 +49,26 @@ export function degreeAudit(rules: CurriculumRules, transcript: readonly Transcr
     unmatchedCourses: unmatched(records, placed),
     graduation: graduationStatus(groups, combinedMinimums, credits),
     warnings: warnings(records, placed),
-    registration: registrationStatuses(rules),
+    registration: registrationStatuses(rules, credits),
   };
 }
 
-function registrationStatuses(rules: CurriculumRules): CourseRegistrationStatus[] {
+function registrationStatuses(rules: CurriculumRules, summary: CreditSummary): CourseRegistrationStatus[] {
+  const credits = registrationCredits(summary);
   return [...rules.registrationRules.keys()].sort(byText).map((courseCode) => {
     const rule = rules.registrationRules.get(courseCode)!;
-    return { courseCode, isInternship: rule.isInternship, earliestTerm: earliestTermOf(rules, courseCode), directlyAfterCourseCode: rule.directlyAfter, citation: CITATIONS.curriculumTerms };
+    const minimum = rule.creditMinimum;
+    return {
+      courseCode,
+      isInternship: rule.isInternship,
+      earliestTerm: earliestTermOf(rules, courseCode),
+      directlyAfterCourseCode: rule.directlyAfter,
+      creditMinimum: minimum?.credits ?? null,
+      creditMinimumFrom: minimum ? copyTerm(minimum.from) : null,
+      credits,
+      creditStatus: minimum === null ? null : credits >= minimum.credits ? 'met' : 'not_met',
+      citation: CITATIONS.curriculumTerms,
+    };
   });
 }
 

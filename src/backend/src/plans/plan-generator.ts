@@ -4,9 +4,9 @@ import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { courseRecords, type CourseRecord } from '../rules/attempts.js';
 import { creditCaps, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
-import { checkPlan, type PlanCheckInput, projectedAudit } from '../rules/plan-issues.js';
+import { checkPlan, type PlanCheckInput, projectedAudit, projectedRegistrationCredits } from '../rules/plan-issues.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from '../rules/prerequisites.js';
-import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermOf } from '../rules/registration.js';
+import { checkDirectlyAfter, checkEarliestTerm, checkRegistrationCredits, creditMinimumOf, earliestTermOf, registrationTermOf, takenTermOf } from '../rules/registration.js';
 import { type BoardTerm, CITATIONS, type DegreeAudit, type Placement, type PlanIssuesReport } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
@@ -273,6 +273,7 @@ interface TermState {
   passed: ReadonlySet<string>;
   takenIn: (code: string) => Term | null;
   unplaced: readonly PlannedItem[];
+  registrationCredits: () => number;
 }
 
 const directlyAfter = (ctx: Context, code: string): string | null => ctx.input.rules.registrationRules.get(code)?.directlyAfter ?? null;
@@ -287,8 +288,14 @@ function allowedIn(ctx: Context, item: PlannedItem, state: TermState): boolean {
     checkPrerequisites(rules.prerequisites.get(code) ?? null, state.passed).status !== 'not_met' &&
     offeredIn(ctx, code, state.term) &&
     checkEarliestTerm(earliestTermOf(rules, code), state.term).status === 'allowed' &&
-    checkDirectlyAfter(rules, code, state.term, state.takenIn).status === 'allowed'
+    checkDirectlyAfter(rules, code, state.term, state.takenIn).status === 'allowed' &&
+    registrationCreditsReached(ctx, code, state)
   );
+}
+
+function registrationCreditsReached(ctx: Context, code: string, state: TermState): boolean {
+  const minimum = creditMinimumOf(ctx.input.rules, code);
+  return minimum === null || checkRegistrationCredits(minimum, registrationTermOf(state.term), state.registrationCredits()).status !== 'not_met';
 }
 
 function boundToTerm(ctx: Context, item: PlannedItem, state: TermState): boolean {
@@ -297,12 +304,23 @@ function boundToTerm(ctx: Context, item: PlannedItem, state: TermState): boolean
   return code !== null && after !== null && state.takenIn(after) !== null && checkDirectlyAfter(ctx.input.rules, code, state.term, state.takenIn).status === 'allowed';
 }
 
-function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], limit: LoadLimit, plannedEarlier: ReadonlyMap<string, Term>): PlannedItem[] {
+interface Filled {
+  plannedEarlier: ReadonlyMap<string, Term>;
+  boardSoFar: readonly GeneratedPlanTermDto[];
+}
+
+function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], limit: LoadLimit, { plannedEarlier, boardSoFar }: Filled): PlannedItem[] {
+  let credits: number | null = null;
+  const creditsSoFar = (): number => {
+    const board = asBoard(boardSoFar);
+    return projectedRegistrationCredits(checkInputOf(ctx.input, board), ctx.counted, board, term);
+  };
   const state: TermState = {
     term,
     passed: passedOrAssumedBefore(ctx.records, plannedEarlier, term),
     takenIn: (code) => plannedEarlier.get(code) ?? takenTermOf(ctx.records.get(code)),
     unplaced: remaining,
+    registrationCredits: () => (credits ??= creditsSoFar()),
   };
   const bound = remaining.filter((item) => boundToTerm(ctx, item, state));
   const here: PlannedItem[] = [];
@@ -331,7 +349,7 @@ export function placeCourses(input: PlannerInput, items: readonly PlannedItem[])
     const limit = loadLimit(input, term);
     if (limit === null) continue;
     window.push(copyTerm(term));
-    const here = fillTerm(ctx, term, remaining, limit, plannedEarlier);
+    const here = fillTerm(ctx, term, remaining, limit, { plannedEarlier, boardSoFar: [...held, ...planned] });
     if (!here.length) continue;
     planned.push({ term: copyTerm(term), placements: here.map(toPlacement) });
     for (const item of here) if (item.placement.courseCode !== null) plannedEarlier.set(item.placement.courseCode, copyTerm(term));

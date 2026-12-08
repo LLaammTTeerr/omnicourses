@@ -92,6 +92,7 @@ export const PLAN_ISSUE_CODES = [
   'past_term_no_attempt',
   'before_earliest_term',
   'not_directly_after',
+  'registration_credits_below_minimum',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 

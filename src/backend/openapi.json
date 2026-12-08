@@ -7023,6 +7023,42 @@
             "example": "CS469",
             "description": "The course this one is registered in the term right after; null: none."
           },
+          "creditMinimum": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 140,
+            "description": "The accumulated credits needed to register the course; null: no minimum."
+          },
+          "creditMinimumFrom": {
+            "description": "The first registration term the minimum applies to; null: no minimum.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credits": {
+            "type": "number",
+            "example": 132,
+            "description": "The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed."
+          },
+          "creditStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "met",
+              "not_met",
+              null
+            ],
+            "description": "credits against creditMinimum in this audit, not judged against a registration term; null: no minimum."
+          },
           "citation": {
             "type": "string",
             "example": "ADR 0022"
@@ -7033,6 +7069,10 @@
           "isInternship",
           "earliestTerm",
           "directlyAfterCourseCode",
+          "creditMinimum",
+          "creditMinimumFrom",
+          "credits",
+          "creditStatus",
           "citation"
         ]
       },
@@ -10066,9 +10106,10 @@
               "requirement_not_covered",
               "past_term_no_attempt",
               "before_earliest_term",
-              "not_directly_after"
+              "not_directly_after",
+              "registration_credits_below_minimum"
             ],
-            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
+            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
           },
           "kind": {
             "type": "string",
@@ -10139,14 +10180,14 @@
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the credits counted."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the credits counted."
           },
           "limit": {
             "type": [
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the limit compared with."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the limit compared with."
           },
           "requiredTerm": {
             "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
@@ -11458,7 +11499,8 @@
                 "requirement_not_covered",
                 "past_term_no_attempt",
                 "before_earliest_term",
-                "not_directly_after"
+                "not_directly_after",
+                "registration_credits_below_minimum"
               ]
             }
           },
@@ -11503,7 +11545,8 @@
               "requirement_not_covered",
               "past_term_no_attempt",
               "before_earliest_term",
-              "not_directly_after"
+              "not_directly_after",
+              "registration_credits_below_minimum"
             ],
             "description": "As in GET /plans/{id}/issues. Never a code listed in `issueCodesNotShown`."
           },

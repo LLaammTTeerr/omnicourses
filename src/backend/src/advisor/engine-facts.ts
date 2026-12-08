@@ -171,6 +171,8 @@ const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   past_term_no_attempt: (i) => `${i.courseCode} xếp ở ${atTerm(i)}, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
   before_earliest_term: (i) => `${i.courseCode} chỉ được học từ ${requiredTermVi(i)} trở đi đối với khóa của bạn, nên không xếp ở ${atTerm(i)}.`,
   not_directly_after: (i) => `${i.courseCode} phải học ngay học kỳ sau ${i.afterCourseCode}, tức ${requiredTermVi(i)}, không phải ${atTerm(i)}.`,
+  registration_credits_below_minimum: (i) =>
+    `Để học ${i.courseCode} ở ${atTerm(i)}, khi đăng ký ở học kỳ trước đó bạn cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0} tín chỉ.`,
 };
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 
