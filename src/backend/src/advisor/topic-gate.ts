@@ -17,8 +17,11 @@ const PASS_FAIL_WORDS = new Set(['pass', 'passed', 'passing', 'fail', 'failed', 
 const PASS_WORDS_AS_WRITTEN = new Set(['đậu', 'qua']);
 export const COURSE_CODE = /(?<![A-Za-z0-9])(?:[A-Za-z]{2,4}\d{3,5}|[A-Z]{2,4}\s\d{3,5})(?![A-Za-z0-9])/;
 const PASS_OR_FAIL = 'passorfail';
-const OWN_GPA = /\b(?:my (?:\w+ )?gpa|(?:gpa|dtb|diem trung binh)(?: \w+){0,2} cua (?:toi|minh|em|to))\b/;
-const OWN_PASS_OR_FAIL = new RegExp(String.raw`\b(?:(?:did|have|has|am|was) i|toi|minh|em)(?: (?:da|co|bi|already|ever|really)){0,2} ${PASS_OR_FAIL}\b`);
+const OWN_GPA_EN = /\b(?:what(?: is| s| was)?|(?:tell|show|give) me) my(?: \w+){0,3} gpa\b/;
+const OWN_GPA_VI = /\b(?:gpa|dtb|diem trung binh)(?: \w+){0,4} (?:cua (?:toi|minh|em|to)|toi|minh|em)(?: (?:la|hien tai|hien nay|bay gio|hien gio)){0,2} (?:bao nhieu|the nao|ra sao)\b/;
+const GPA_CHANGE_WORDS = /\b(?:improve|improving|raise|raising|increase|increasing|boost|affect|affects|count|counts|retake|retaking|cai thien|nang|anh huong|tang)\b/;
+const OWN_PASS_OR_FAIL_EN = new RegExp(String.raw`\b(?:did|have|has|am|was) i(?: (?:already|ever|really)){0,2} ${PASS_OR_FAIL}\b`);
+const OWN_PASS_OR_FAIL_VI = new RegExp(String.raw`\b(?:toi|minh|em)(?: (?:da|co|bi)){0,2} ${PASS_OR_FAIL}(?: (?:mon|hoc phan|nay|do|kia|[a-z]{2,4} \d{3,5})){0,3} (?:chua|nao|khong)$`);
 const COURSE_WORDS = /\b(?:course|courses|class|classes|subject|subjects|mon|hoc phan)\b/;
 const CALCULATION_WORDS = /\b(?:calculate|calculated|calculation|compute|computed|tinh)\b/;
 
@@ -49,7 +52,8 @@ function asksOwnResult(question: string): boolean {
   const text = tokens(question).map((t) => (isPassOrFail(t) ? PASS_OR_FAIL : t.folded)).join(' ');
   if (CALCULATION_WORDS.test(text)) return false;
   const namesCourse = COURSE_CODE.test(question) || COURSE_WORDS.test(text);
-  return OWN_GPA.test(text) || (OWN_PASS_OR_FAIL.test(text) && namesCourse);
+  const asksGpa = (OWN_GPA_EN.test(text) || OWN_GPA_VI.test(text)) && !GPA_CHANGE_WORDS.test(text);
+  return asksGpa || (OWN_PASS_OR_FAIL_EN.test(text) && namesCourse) || OWN_PASS_OR_FAIL_VI.test(text);
 }
 
 export function gate(index: ClauseIndex, userTurns: string[], consented: boolean): GateResult {

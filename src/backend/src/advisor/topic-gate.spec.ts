@@ -45,9 +45,13 @@ describe('topic gate', () => {
     const ownResults = [
       "What's my GPA?",
       'What is my cumulative GPA?',
+      "What's my current cumulative GPA?",
+      'Tell me my GPA.',
       'Điểm trung bình của mình là bao nhiêu?',
       'GPA của mình bao nhiêu?',
       'diem trung binh tich luy cua em la bao nhieu',
+      'Điểm trung bình tích lũy hiện tại của mình là bao nhiêu?',
+      'GPA mình bao nhiêu?',
       'Did I pass the course?',
       'Have I passed the course?',
       'Did I fail the class?',
@@ -74,6 +78,16 @@ describe('topic gate', () => {
       'Rớt môn bắt buộc thì phải làm sao?',
       'If I fail an elective course, do I have to retake it?',
       'Can I retake a course I already passed to improve my grade?',
+      'Can I retake a course to improve my GPA?',
+      'Does a failed course count in my GPA?',
+      'How does retaking a course affect my GPA?',
+      'How do I raise my GPA?',
+      'What happens to my GPA if I fail a course?',
+      'Làm sao để cải thiện điểm trung bình của mình?',
+      'Nếu em rớt môn thì sao?',
+      'Nếu mình trượt môn bắt buộc thì phải học lại không?',
+      'Tôi rớt môn thì có bị cảnh cáo học vụ không?',
+      'Em rớt môn có được học lại không?',
     ];
     for (const question of general) expect(gate(index, [question], false).decision, question).toBe('answer');
     expect(gate(index, ['Did I pass level 5 of Candy Crush?'], false).decision).toBe('off_topic');
