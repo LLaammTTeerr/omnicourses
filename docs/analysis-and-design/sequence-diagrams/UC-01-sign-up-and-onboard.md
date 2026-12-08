@@ -5,7 +5,7 @@
 - Drawn from the code on `main`: `src/backend/src/auth/`, `src/backend/src/users/` ([ADR 0002](../adr/0002-authentication-and-sessions.md))
 - Not drawn yet: onboarding (`GET` and `PUT /api/users/me/onboarding`, built since this file was drawn), and sign-in with Google (deferred, ADR 0002)
 
-Participants are the Nest classes that take part. `ThrottlerGuard` and `AuthGuard` are global guards, registered in that order, so they run before every controller method, and the `ValidationPipe` runs after them. The Vue app's side (where the token is kept, what a 401 does) is `src/frontend/src/auth/store.ts`, built since; the later files draw it as the `useAuth` store.
+Participants are the Nest classes that take part. `AddressThrottlerGuard`, `AuthGuard` and `RequesterThrottlerGuard` are global guards, registered in that order, so they run before every controller method ([ADR 0002](../adr/0002-authentication-and-sessions.md), note of 8 December 2026: 600 a minute per route and address before sign-in, 120 a minute per route and student after it, 10 a minute per address on the password routes), and the `ValidationPipe` runs after them. The Vue app's side (where the token is kept, what a 401 does) is `src/frontend/src/auth/store.ts`, built since; the later files draw it as the `useAuth` store.
 
 ## Basic flow, steps 1–5: sign up
 
@@ -14,8 +14,9 @@ sequenceDiagram
     autonumber
     actor Student
     participant SPA as Vue app
-    participant Throttle as ThrottlerGuard
+    participant Throttle as AddressThrottlerGuard
     participant Guard as AuthGuard
+    participant Limit as RequesterThrottlerGuard
     participant Ctrl as AuthController
     participant Auth as AuthService
     participant Users as UsersService
@@ -26,7 +27,8 @@ sequenceDiagram
     Throttle->>Throttle: count for this IP and route (10/min)
     Throttle->>Guard: allowed
     Guard->>Guard: route is @Public(), skip token check
-    Guard->>Ctrl: signUp(dto, user-agent)
+    Guard->>Limit: no user, so count for this IP and route (120/min)
+    Limit->>Ctrl: signUp(dto, user-agent)
     Note over Ctrl: ValidationPipe already checked the DTO:<br/>email, password 10–128, display name 1–100,<br/>acceptedTerms = true (A2: 400 otherwise)
     Ctrl->>Auth: signUp(dto)
     Auth->>Users: findByEmail(email)
@@ -46,7 +48,7 @@ sequenceDiagram
 
 **A1, email already registered:** at the `findByEmail` step the user exists, and `AuthService` throws `ConflictException`, so the response is 409. Nothing is written. If two sign-ups with one email both pass the lookup, the unique email index refuses the second insert, and `AuthService` turns PostgreSQL's `unique_violation` (23505) into the same 409.
 
-**A3, too many attempts:** `ThrottlerGuard` answers 429 before any controller code runs.
+**A3, too many attempts:** `AddressThrottlerGuard` answers 429, with `Retry-After`, before the session lookup and any controller code runs.
 
 ## A5: sign in
 
@@ -94,18 +96,28 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant SPA as Vue app
+    participant Throttle as AddressThrottlerGuard
     participant Guard as AuthGuard
     participant Auth as AuthService
     participant DB as PostgreSQL
+    participant Limit as RequesterThrottlerGuard
     participant Ctrl as Any controller
 
-    SPA->>Guard: GET /api/... with Authorization: Bearer token
+    SPA->>Throttle: GET /api/... with Authorization: Bearer token
+    alt over 600 a minute for this address and route
+        Throttle-->>SPA: 429 with Retry-After, before the session lookup
+    end
+    Throttle->>Guard: allowed
     Guard->>Auth: authenticate(token)
     Auth->>DB: SELECT sessions JOIN users WHERE token_hash = sha256(token)
     DB-->>Auth: session or none
     alt live session (not revoked, not expired, account not scheduled for deletion)
         Auth-->>Guard: { user, session }
-        Guard->>Ctrl: request.user, request.session set
+        Guard->>Limit: request.user, request.session set
+        alt over 120 a minute for this student and route
+            Limit-->>SPA: 429 with Retry-After
+        end
+        Limit->>Ctrl: allowed
         Ctrl-->>SPA: 200, via @CurrentUser()
     else unknown, revoked, expired, or the account is scheduled for deletion
         Guard-->>SPA: 401

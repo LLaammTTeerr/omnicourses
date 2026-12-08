@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADDRESS_FLOOD_CEILING, PASSWORD_ATTEMPTS, REQUESTER_LIMIT } from '../src/auth/rate-limits.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -42,6 +43,56 @@ describe('Rate limits (e2e)', () => {
     const refused = await guess().expect(429);
     expect(refused.headers['x-robots-tag']).toBe('noindex, nofollow');
     expect(refused.headers['cache-control']).toBe('no-store');
+  });
+});
+
+describe('Rate limits per student behind one campus address (e2e)', () => {
+  const CAMPUS = '203.0.113.50';
+  const ELSEWHERE = '198.51.100.20';
+  let app: INestApplication;
+
+  beforeEach(async () => {
+    vi.stubEnv('TRUST_PROXY', 'loopback');
+    app = await bootApp();
+  });
+
+  afterEach(async () => {
+    await app?.close();
+    vi.unstubAllEnvs();
+  });
+
+  const send = (from: string, method: 'put' | 'delete', path: string, token: string) =>
+    request(app.getHttpServer())[method](path).set('X-Forwarded-For', from).set('Authorization', `Bearer ${token}`);
+  const save = (token: string, from = CAMPUS) => send(from, 'put', `/api/plans/${randomUUID()}/placements`, token).send({ terms: [] });
+  const deleteAccount = (token: string) => send(CAMPUS, 'delete', '/api/users/me', token).send({ password: 'wrong password!' });
+
+  it('gives each signed-in student their own 120 saves a minute', async () => {
+    const [first, second] = [await signedInUser(app), await signedInUser(app)];
+    for (let i = 0; i < REQUESTER_LIMIT.limit; i++) await save(first.token).expect(404);
+    await save(first.token).expect(429);
+    for (let i = 0; i < REQUESTER_LIMIT.limit; i++) await save(second.token).expect(404);
+    await save(second.token).expect(429);
+  });
+
+  it('stops a flood of bad tokens from one address at the ceiling, for the students behind it too', async () => {
+    const { token } = await signedInUser(app);
+    const badToken = () => randomBytes(32).toString('base64url');
+    for (let i = 0; i < ADDRESS_FLOOD_CEILING.limit; i++) await save(badToken()).expect(401);
+    const { body, headers } = await save(badToken()).expect(429);
+    expect(body.code).toBe('too_many_requests');
+    expect(Number(headers['retry-after'])).toBeGreaterThan(0);
+    await save(token).expect(429);
+    await save(token, ELSEWHERE).expect(404);
+  });
+
+  it('keeps the password limit per address: students behind one address share its ten attempts', async () => {
+    const [first, second] = [await signedInUser(app), await signedInUser(app)];
+    const half = PASSWORD_ATTEMPTS.limit / 2;
+    for (let i = 0; i < half; i++) await deleteAccount(first.token).expect(403);
+    for (let i = 0; i < half; i++) await deleteAccount(second.token).expect(403);
+    const refused = await deleteAccount(second.token).expect(429);
+    expect(refused.body.code).toBe('too_many_requests');
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
   });
 });
 
