@@ -59,7 +59,7 @@ sequenceDiagram
 ```
 
 - **Idempotent `PUT`:** `PUT /api/plans/{id}/share` creates a 43-character base64url token from 32 random bytes (`newShareToken`) when no `plan_shares` row exists, and keeps the existing token when one already exists. Choices omitted from the JSON body keep their current stored value (default `false` on creation).
-- **Alternate flows on owner routes:** a non-object body (`ShareBodyPipe`) or a non-boolean `showName` / `showTranscriptChecks` (`null` included) answers `400`; a missing plan, another student's plan, a malformed UUID (`PlanId` pipe) or an account waiting for deletion answers `404`; an expired session answers `401` (`useAuth` clears the session and redirects to `/sign-in`); exceeding 120 requests a minute per address answers `429`.
+- **Alternate flows on owner routes:** a non-object body (`ShareBodyPipe`) or a non-boolean `showName` / `showTranscriptChecks` (`null` included) answers `400`; a missing plan, another student's plan, a malformed UUID (`PlanId` pipe) or an account waiting for deletion answers `404`; an expired session answers `401` (`useAuth` clears the session and redirects to `/sign-in`); exceeding 120 requests a minute per route for the student answers `429`.
 
 ## Open a shared plan link and export or print PDF (UC-09 steps 6–8, A1, A8, A9 and UC-16)
 

@@ -14,8 +14,9 @@ sequenceDiagram
     actor Reader as Student or signed-out reader
     participant View as GuidesView
     participant Api as guides/api.ts
-    participant Throttle as ThrottlerGuard
+    participant Throttle as AddressThrottlerGuard
     participant Guard as AuthGuard
+    participant Limit as RequesterThrottlerGuard
     participant Ctrl as GuidesController
     participant Svc as GuidesService
     participant DB as PostgreSQL
@@ -23,9 +24,10 @@ sequenceDiagram
     Reader->>View: opens /guides
     View->>Api: fetchGuides()
     Api->>Throttle: GET /api/guides, no Authorization header
-    Throttle->>Guard: allowed (120 a minute per route and address)
+    Throttle->>Guard: allowed (600 a minute per route and address)
     Guard->>Guard: route is @Public(), skip the token check
-    Guard->>Ctrl: list()
+    Guard->>Limit: no signed-in student
+    Limit->>Ctrl: allowed (120 a minute per route and address), list()
     Ctrl->>Svc: list()
     Svc->>DB: SELECT guide_texts with guide WHERE status = published<br/>ORDER BY guide_id, lang
     DB-->>Svc: one row per guide and language

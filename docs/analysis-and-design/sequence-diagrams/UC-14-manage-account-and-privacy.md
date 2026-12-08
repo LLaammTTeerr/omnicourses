@@ -99,7 +99,7 @@ sequenceDiagram
 **Alternate flows:**
 
 - **403, not 401, on a wrong password:** the client treats every 401 as "signed out", and a mistyped password must not sign the student out.
-- **429:** the route takes a password, so it has the brute-force limit of 10 requests a minute per address. `ThrottlerGuard` answers 429 before any controller code, and the dialog says to wait and try again. There is no automatic retry.
+- **429:** the route takes a password, so it has the brute-force limit of 10 requests a minute per address. `AddressThrottlerGuard` answers 429 before the session lookup and any controller code, and the dialog says to wait and try again. There is no automatic retry.
 - **400:** a missing password fails `DeleteAccountDto`; the dialog's button is off while the box is empty, so the app does not send one.
 - **401:** the session ended elsewhere; the dialog says nothing and `App.vue` opens sign-in.
 - **No answer within 30 s:** the dialog says the request may have gone through (every session may already be revoked), instead of "failed".

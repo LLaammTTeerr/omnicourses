@@ -1,11 +1,16 @@
 import { MINUTE_MS } from '../config/time.js';
 
-const THROTTLER = 'default';
+export const ADDRESS_THROTTLER = 'address';
+export const REQUESTER_THROTTLER = 'default';
 
-export const THROTTLERS = [{ name: THROTTLER, ttl: MINUTE_MS, limit: 120 }];
+export const ADDRESS_FLOOD_CEILING = { name: ADDRESS_THROTTLER, ttl: MINUTE_MS, limit: 600 };
+
+export const REQUESTER_LIMIT = { name: REQUESTER_THROTTLER, ttl: MINUTE_MS, limit: 120 };
+
+export const THROTTLERS = [ADDRESS_FLOOD_CEILING, REQUESTER_LIMIT];
 
 export const PASSWORD_ATTEMPTS = { ttl: MINUTE_MS, limit: 10 };
 
-export const PASSWORD_LIMIT = { [THROTTLER]: PASSWORD_ATTEMPTS };
+export const PASSWORD_LIMIT = { [ADDRESS_THROTTLER]: PASSWORD_ATTEMPTS };
 
 export const ACCOUNT_LOCKOUT = { failedAttempts: 10, windowMs: 15 * MINUTE_MS, lockMs: 15 * MINUTE_MS };
