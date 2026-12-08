@@ -65,6 +65,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const issues = shallowRef<AttachedIssues | null>(null);
   const issuesStatus = ref<'loading' | 'failed' | 'idle'>('loading');
   let checkCall = 0;
+  let savedIssues: AttachedIssues | null = null;
 
   function dropCheckInFlight(): void {
     ++checkCall;
@@ -90,7 +91,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     try {
       const report = await fetchPlanIssues(opened.id);
       if (call !== checkCall) return;
-      issues.value = attachIssues(snapshot, report);
+      issues.value = savedIssues = attachIssues(snapshot, report);
       issuesStatus.value = 'idle';
     } catch (e) {
       if (call !== checkCall) return;
@@ -158,13 +159,19 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       if (mine !== opened) return null;
       plan.value = updated;
       saved.value = sending;
+      savedIssues = report ? attachIssues(sending, report) : null;
     }
+  }
+
+  function showSavedIssues(): void {
+    if (!shows(saved.value)) issues.value = savedIssues && sameTiles(savedIssues.board, saved.value) ? savedIssues : null;
   }
 
   function failSave(e: unknown): void {
     dropCheckInFlight();
     hooks.revert(() => (board.value = saved.value));
     if (isSignedOut(e)) {
+      showSavedIssues();
       saveState.value = 'signed_out';
       saveError.value = null;
       const notice = m.value.saveSessionEnded;
@@ -213,7 +220,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     async () => {
       const mine: Opened = (opened = { id: id(), saving: false });
       dropCheckInFlight();
-      issues.value = null;
+      issues.value = savedIssues = null;
       saveState.value = 'saved';
       saveError.value = null;
       hooks.reset();

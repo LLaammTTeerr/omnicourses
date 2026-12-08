@@ -525,6 +525,52 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
       showsFreshResult(w);
     });
+
+    const showsOpenedResult = (w: VueWrapper) => {
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ101 ZZ102', 'HK2 2026–2027:']);
+      expect(tile(w, 'ZZ101').classes()).toContain('has-violation');
+      expect(tile(w, 'ZZ102').classes()).not.toContain('has-violation');
+      showsFreshResult(w);
+    };
+
+    it('ends on the saved board’s check, not the drop’s, when the drop’s save is refused', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w, puts } = await renderHeld({ reports: [OPENED, OPENED], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      puts.answer(new Response(null, { status: 409 }));
+      await flushPromises();
+      showsOpenedResult(w);
+    });
+
+    it('goes back to the saved board’s report when the session ends during the drop’s save', async () => {
+      const { w, puts, checks } = await renderHeld({ reports: [OPENED], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      puts.answer(new Response(null, { status: 401 }));
+      await flushPromises();
+      expect(checks()).toBe(1);
+      showsOpenedResult(w);
+    });
+
+    it('says it is checking after an undo while the drop’s save is out, and ends on the undone board’s check', async () => {
+      const { w, sent, puts } = await renderHeld({ reports: [OPENED, ZZ102_BEFORE_ZZ101, OPENED], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      showsFreshResult(w);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }));
+      await flushPromises();
+      expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+      puts.answer(savedAnswer(sent[0]!));
+      await flushPromises();
+      expect(sent).toHaveLength(2);
+      expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+      puts.answer(savedAnswer(sent[1]!));
+      await flushPromises();
+      showsOpenedResult(w);
+    });
   });
 
   it('puts back the saved board and says so when a save fails, never reporting it saved (PLAN-01e)', async () => {
