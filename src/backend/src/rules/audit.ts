@@ -17,7 +17,7 @@ import type {
   UnmatchedCourse,
 } from './types.js';
 import { checkTermLoad, everyRowExempt } from './credit-caps.js';
-import { combinedMinimumCoverage, type CountedLink, creditsOf, groupCoverage, placements, recordCredits, unrecognizedOptionCourses } from './coverage.js';
+import { combinedMinimumCoverage, type CountedLink, countedStatus, creditsOf, gradeWithheld, groupCoverage, type OptionCredit, optionCredits, placements, recordCredits } from './coverage.js';
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
 import { graduationStatus } from './graduation.js';
@@ -39,7 +39,7 @@ export function degreeAudit(rules: CurriculumRules, transcript: readonly Transcr
     curriculumCode: rules.curriculumCode,
     asOfTerm: asOf === null ? null : copyTerm(asOf),
     credits,
-    gpa: gpaSummary(records, placed, rules.cohortYear),
+    gpa: gpaSummary(rules, records, placed),
     terms: termSummaries(rules, entries, records, placed),
     groups,
     combinedMinimums,
@@ -62,12 +62,13 @@ function creditSummary(rules: CurriculumRules, records: ReadonlyMap<string, Cour
   let accumulated = 0;
   let towardTotal = 0;
   let inProgressTowardTotal = 0;
-  const unrecognized = unrecognizedOptionCourses(rules, records);
-  for (const { record, place, credits } of matched(records, placed).filter((m) => !unrecognized.has(m.record.code))) {
-    if (record.passed) {
+  const options = optionCredits(rules, records);
+  for (const { record, place, credits } of matched(records, placed)) {
+    const counted = countedStatus(record, options.get(record.code));
+    if (counted === 'passed') {
       accumulated += credits;
       if (place.course.countsTowardTotal) towardTotal += credits;
-    } else if (record.inProgress && place.course.countsTowardTotal) {
+    } else if (counted === 'in_progress' && place.course.countsTowardTotal) {
       inProgressTowardTotal += credits;
     }
   }
@@ -82,26 +83,28 @@ function creditSummary(rules: CurriculumRules, records: ReadonlyMap<string, Cour
   };
 }
 
-function gpaCourses(records: Iterable<CourseRecord>, placed: ReadonlyMap<string, CountedLink>, passedOnly: boolean): WeightedGrade[] {
+function gpaCourses(records: Iterable<CourseRecord>, placed: ReadonlyMap<string, CountedLink>, options: ReadonlyMap<string, OptionCredit>, passedOnly: boolean): WeightedGrade[] {
   const items: WeightedGrade[] = [];
   for (const record of records) {
     const place = placed.get(record.code);
     const official = record.official;
     if (!place || !place.course.countsTowardGpa || official?.result !== 'graded' || official.grade === null) continue;
+    if (gradeWithheld(record, options.get(record.code))) continue;
     if (passedOnly && !record.passed) continue;
     items.push({ grade: official.grade, credits: creditsOf(place.course, official.credits) });
   }
   return items;
 }
 
-function gpaSummary(records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>, cohortYear: number): GpaSummary {
-  const passed = gpaCourses(records.values(), placed, true);
+function gpaSummary(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): GpaSummary {
+  const options = optionCredits(rules, records);
+  const passed = gpaCourses(records.values(), placed, options, true);
   const accumulated = weightedAverage(passed);
   return {
-    average: weightedAverage(gpaCourses(records.values(), placed, false))?.value ?? null,
+    average: weightedAverage(gpaCourses(records.values(), placed, options, false))?.value ?? null,
     accumulatedAverage: accumulated?.value ?? null,
     accumulatedAverageFourPoint: fourPointAverage(passed)?.value ?? null,
-    classification: accumulated ? classify(accumulated.numerator, accumulated.denominator, cohortYear) : null,
+    classification: accumulated ? classify(accumulated.numerator, accumulated.denominator, rules.cohortYear) : null,
     gradedCredits: passed.reduce((sum, i) => sum + i.credits, 0),
   };
 }
@@ -192,16 +195,18 @@ function termSummary(
 ): TermSummary {
   const entries = deduplicateTermRows(rows);
   const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
+  const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
+  const recordsToDate = new Map(asOf.map((r) => [r.code, r]));
+  const optionsToDate = optionCredits(rules, recordsToDate);
   const graded = entries.flatMap((e): (WeightedGrade & { passes: boolean })[] => {
     const place = placed.get(e.courseCode);
     if (!place || !place.course.countsTowardGpa || e.result !== 'graded' || e.grade === null) return [];
+    if (gradeWithheld(recordsToDate.get(e.courseCode)!, optionsToDate.get(e.courseCode))) return [];
     return [{ grade: e.grade, credits: creditsOf(place.course, e.credits), passes: attemptPasses(e) }];
   });
-  const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
-  const recordsToDate = new Map(asOf.map((r) => [r.code, r]));
   const toDate = creditSummary(rules, recordsToDate, placed);
   const groupsToDate = groupCoverage(rules, recordsToDate, placed);
-  const cumulative = weightedAverage(gpaCourses(asOf, placed, true));
+  const cumulative = weightedAverage(gpaCourses(asOf, placed, optionsToDate, true));
   const cumulativeAccumulatedAverage = cumulative?.value ?? null;
   const load = checkTermLoad(
     rules.trainingType,

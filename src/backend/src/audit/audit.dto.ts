@@ -148,7 +148,10 @@ class GroupCoverageDto implements GroupCoverage {
   @ApiProperty({
     type: [GroupOptionCoverageDto],
     description:
-      'The ways the curriculum lets a student complete the group, as for the APCS graduation knowledge: CS468, or CS469 + CS470 (ADR 0022). [] for a group without options. A course of an option counts toward passedCredits, inProgressCredits and the credit totals only while every course of that option is passed or in progress: CS469 earns no credit without CS470. When two options are taken, all their credits count.',
+      'The ways the curriculum lets a student complete the group, as for the APCS graduation knowledge: CS468, or CS469 + CS470 (ADR 0022). [] for a group without options. ' +
+      'A passed course of an option counts toward passedCredits, the credit totals and the averages only once every course of one option holding it is passed. ' +
+      'While the rest of that option is in progress, it counts as inProgressCredits instead (CS469 while CS470 runs); otherwise it counts nowhere (CS469 without CS470). ' +
+      'When two options are passed, all their credits count.',
   })
   options!: GroupOptionCoverageDto[];
 

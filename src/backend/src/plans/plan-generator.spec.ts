@@ -106,6 +106,23 @@ describe('selectCourses', () => {
     it('completes a capstone whose first course is in progress', () => {
       expect(graduationCourses(input({}, graduationOptions, [ungraded('ZZT2', 5, 'in_progress', CURRENT_TERM)]))).toEqual(['ZZT3:group_elective']);
     });
+
+    it('picks the whole capstone for a goal that avoids the thesis, instead of forcing the thesis', () => {
+      const avoidThesis = input({ coursesToAvoid: ['ZZT1'] }, graduationOptions);
+      expect(graduationCourses(avoidThesis).sort()).toEqual(['ZZT2:group_elective', 'ZZT3:group_elective']);
+      expect(generatePlan(avoidThesis).estimatedGraduationTerm).not.toBeNull();
+    });
+
+    it('picks the whole capstone when the thesis is swapped out, and never holds a slot a group with options cannot count', () => {
+      const items = selectCourses(input({}, graduationOptions), new Set(['ZZT1'])).items;
+      expect(items.filter((i) => i.placement.courseCode?.startsWith('ZZT')).map((i) => i.placement.courseCode).sort()).toEqual(['ZZT2', 'ZZT3']);
+      expect(items.filter((i) => i.placement.kind === 'slot')).toEqual([]);
+    });
+
+    it('holds no slot for a group with options when no option can be completed', () => {
+      const items = selectCourses(input({}, graduationOptions), new Set(['ZZT1', 'ZZT3'])).items;
+      expect(items.filter((i) => i.placement.requirementGroupId === 'tn' || i.placement.courseCode?.startsWith('ZZT'))).toEqual([]);
+    });
   });
 
   it('holds credits in a slot for a group no course left can cover', () => {

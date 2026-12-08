@@ -27,27 +27,38 @@ export function recordCredits(record: CourseRecord): number {
   return (record.official ?? record.attempts.at(-1)!).credits;
 }
 
-const takenOrTaking = (records: ReadonlyMap<string, CourseRecord>, code: string): boolean => {
-  const record = records.get(code);
-  return record !== undefined && (record.passed || record.inProgress);
-};
+const takenOrTaking = (record: CourseRecord | undefined): boolean => record !== undefined && (record.passed || record.inProgress);
+const passedRecord = (record: CourseRecord | undefined): boolean => record?.passed === true;
 
-export function unrecognizedOptionCourses(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>): Set<string> {
-  const unrecognized = new Set<string>();
-  for (const { options } of rules.groups) {
-    for (const code of new Set(options.flat())) {
-      const completing = options.some((option) => option.includes(code) && option.every((c) => takenOrTaking(records, c)));
-      if (!completing) unrecognized.add(code);
-    }
-  }
-  return unrecognized;
+export type OptionCredit = 'earned' | 'pending' | 'withheld';
+
+export function optionCredits(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>): Map<string, OptionCredit> {
+  const options = rules.groups.flatMap((g) => g.options);
+  const whole = (option: readonly string[], test: (record: CourseRecord | undefined) => boolean) => option.every((code) => test(records.get(code)));
+  return new Map(
+    [...new Set(options.flat())].map((code): [string, OptionCredit] => {
+      const own = options.filter((option) => option.includes(code));
+      if (own.some((option) => whole(option, passedRecord))) return [code, 'earned'];
+      return [code, own.some((option) => whole(option, takenOrTaking)) ? 'pending' : 'withheld'];
+    }),
+  );
 }
+
+export type CountedStatus = 'passed' | 'in_progress' | null;
+
+export function countedStatus(record: CourseRecord, credit: OptionCredit | undefined): CountedStatus {
+  if (credit === 'withheld') return null;
+  if (record.passed) return credit === 'pending' ? 'in_progress' : 'passed';
+  return record.inProgress ? 'in_progress' : null;
+}
+
+export const gradeWithheld = (record: CourseRecord, credit: OptionCredit | undefined): boolean => record.passed && credit !== undefined && credit !== 'earned';
 
 function optionCoverage(options: readonly string[][], records: ReadonlyMap<string, CourseRecord>): GroupOptionCoverage[] {
   return options.map((codes) => ({
     courseCodes: [...codes],
-    passed: codes.every((code) => records.get(code)?.passed === true),
-    started: codes.some((code) => takenOrTaking(records, code)),
+    passed: codes.every((code) => passedRecord(records.get(code))),
+    started: codes.some((code) => takenOrTaking(records.get(code))),
   }));
 }
 
@@ -59,7 +70,7 @@ interface Tally {
   courses: CourseCoverage[];
 }
 
-function tally(group: CurriculumRuleGroup, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>, unrecognized: ReadonlySet<string>): Tally {
+function tally(group: CurriculumRuleGroup, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>, credits: ReadonlyMap<string, OptionCredit>): Tally {
   const required = group.kind === 'compulsory' ? group.creditsTotal : group.creditsTotalMin;
   let passed = 0;
   let inProgress = 0;
@@ -68,10 +79,11 @@ function tally(group: CurriculumRuleGroup, records: ReadonlyMap<string, CourseRe
     const own: TranscriptCourseStatus | 'not_taken' = record ? courseStatus(record) : 'not_taken';
     const countedIn = placed.get(course.code)!.group.id;
     const here = countedIn === group.id;
-    if (here && course.countsTowardTotal && record && !unrecognized.has(course.code)) {
-      const credits = creditsOf(course, recordCredits(record));
-      if (own === 'passed') passed += credits;
-      else if (own === 'in_progress') inProgress += credits;
+    const counted = record ? countedStatus(record, credits.get(course.code)) : null;
+    if (here && course.countsTowardTotal && record && counted) {
+      const courseCredits = creditsOf(course, recordCredits(record));
+      if (counted === 'passed') passed += courseCredits;
+      else inProgress += courseCredits;
     }
     return {
       code: course.code,
@@ -104,8 +116,8 @@ function overflows(tallies: readonly Tally[]): { overflowIn: Map<string, number>
 }
 
 export function groupCoverage(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): GroupCoverage[] {
-  const unrecognized = unrecognizedOptionCourses(rules, records);
-  const tallies = rules.groups.map((g) => tally(g, records, placed, unrecognized));
+  const credits = optionCredits(rules, records);
+  const tallies = rules.groups.map((g) => tally(g, records, placed, credits));
   const { overflowIn, overflowOut } = overflows(tallies);
   return tallies.map((t) => {
     const into = overflowIn.get(t.group.id) ?? 0;

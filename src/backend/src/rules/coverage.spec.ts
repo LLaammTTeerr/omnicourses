@@ -12,6 +12,8 @@ const CAPSTONE_2 = 'ZZT3';
 const GRADUATION_OPTIONS = [[THESIS], [CAPSTONE_1, CAPSTONE_2]];
 const CREDITS: Record<string, number> = { [THESIS]: 10, [CAPSTONE_1]: 5, [CAPSTONE_2]: 5 };
 const WORK_TERM = term(2027, 2);
+const NEXT_TERM = term(2027, 3);
+const FAILING_GRADE = 3;
 const CREDITS_BEFORE_GRADUATION = 28;
 const PHYSICAL_EDUCATION_CREDITS = 2;
 
@@ -49,10 +51,33 @@ describe('a group with graduation options (#449, ADR 0022)', () => {
     expect([audit.credits.accumulated, audit.credits.towardTotal]).toEqual([CREDITS_BEFORE_GRADUATION + PHYSICAL_EDUCATION_CREDITS, CREDITS_BEFORE_GRADUATION]);
   });
 
-  it('counts capstone 1 once capstone 2 is in progress, and is met only when capstone 2 passes', () => {
-    const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), ungraded(CAPSTONE_2, 5, 'in_progress', term(2027, 3)));
-    expect(graduation(audit)).toMatchObject({ met: false, passedCredits: 5, inProgressCredits: 5, remainingCredits: 0 });
-    expect([audit.credits.towardTotal, audit.credits.inProgressTowardTotal]).toEqual([CREDITS_BEFORE_GRADUATION + 5, 5]);
+  it('gives capstone 1 no credit and no grade while capstone 2 is in progress, and counts it as progress toward the option', () => {
+    const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), ungraded(CAPSTONE_2, 5, 'in_progress', NEXT_TERM));
+    expect(graduation(audit)).toMatchObject({ met: false, passedCredits: 0, inProgressCredits: 10, remainingCredits: 0 });
+    expect([audit.credits.towardTotal, audit.credits.inProgressTowardTotal]).toEqual([CREDITS_BEFORE_GRADUATION, 10]);
+    expect(audit.gpa).toEqual(auditWith(withOptions()).gpa);
+  });
+
+  it('gives capstone 1 no credit and no grade when capstone 2 is failed', () => {
+    const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), graded(CAPSTONE_2, 5, FAILING_GRADE, NEXT_TERM));
+    expect(graduation(audit)).toMatchObject({ met: false, passedCredits: 0, inProgressCredits: 0, remainingCredits: 10 });
+    expect(graduation(audit).options[1]).toEqual({ courseCodes: [CAPSTONE_1, CAPSTONE_2], passed: false, started: true });
+    expect(audit.credits.towardTotal).toBe(CREDITS_BEFORE_GRADUATION);
+    expect(audit.gpa.gradedCredits).toBe(auditWith(withOptions()).gpa.gradedCredits);
+  });
+
+  it('counts 10 credits and both grades once capstone 2 passes', () => {
+    const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), graded(CAPSTONE_2, 5, 8, NEXT_TERM));
+    expect(graduation(audit)).toMatchObject({ met: true, passedCredits: 10 });
+    expect(audit.credits.towardTotal).toBe(CREDITS_BEFORE_GRADUATION + 10);
+    expect(audit.gpa.gradedCredits).toBe(auditWith(withOptions()).gpa.gradedCredits + 10);
+  });
+
+  it('leaves capstone 1 out of the averages of its own term, and counts both courses from the term capstone 2 passes', () => {
+    const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), graded(CAPSTONE_2, 5, 8, NEXT_TERM));
+    const [work, next] = [WORK_TERM, NEXT_TERM].map((t) => audit.terms.find((s) => s.term.year === t.year && s.term.number === t.number)!);
+    expect([work.average, work.cumulativeTowardTotal]).toEqual([null, CREDITS_BEFORE_GRADUATION]);
+    expect([next.average, next.cumulativeTowardTotal]).toEqual([8, CREDITS_BEFORE_GRADUATION + 10]);
   });
 
   it('is met by the thesis plus capstone 1, counting the thesis only', () => {
@@ -77,5 +102,13 @@ describe('a group with graduation options (#449, ADR 0022)', () => {
   it.each(subsets([THESIS, CAPSTONE_1, CAPSTONE_2]))('meets the group with options exactly when the credit minimum alone did, for %j', (...taken) => {
     const met = (rules: CurriculumRules) => graduation(auditWith(rules, ...passed(...taken))).met;
     expect(met(withOptions())).toBe(met(zzCurriculum()));
+  });
+
+  it.each([[], [THESIS], [CAPSTONE_1, CAPSTONE_2], [THESIS, CAPSTONE_1, CAPSTONE_2]])('counts the same credits as the credit minimum alone when no option is left incomplete, for %j', (...taken) => {
+    const counted = (rules: CurriculumRules) => {
+      const audit = auditWith(rules, ...passed(...taken));
+      return [graduation(audit).passedCredits, audit.credits.towardTotal, audit.gpa];
+    };
+    expect(counted(withOptions())).toEqual(counted(zzCurriculum()));
   });
 });

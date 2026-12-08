@@ -57,6 +57,17 @@ Options of "Kiến thức tốt nghiệp": 1 = CS468; 2 = CS469 + CS470.
 
 The 140 is stored as the CTDA notice states it, and **no engine code reads it** until the open questions of rule 3 are answered (#449, PR 4).
 
+## Note of 8 December 2026: how the engine applies the graduation options (PR 2 of #449)
+
+Thắng's answers to the review of #451 ([#449](https://github.com/LLaammTTeerr/omnicourses/issues/449#issuecomment-7506407516)), from the academic office's announcement to APCS students: the grade of the capstone is compiled and recorded after CS470 ends, a student who registers only one of the two courses gets no result recognised, and CS469 counts toward no total and no average until CS470 is passed.
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **A group with options is met when one option is fully passed** (and its credit minimum is reached). Each course of an option is **earned** (every course of an option holding it is passed), **pending** (every course of such an option is passed or in progress) or **withheld** (anything else). Only an earned course counts toward `passedCredits`, `accumulated`, `towardTotal` and the averages. A pending course counts as in progress (`inProgressCredits`, `inProgressTowardTotal`): CS469 passed while CS470 runs is progress toward the option, not earned credit. A withheld course counts nowhere. | CS469 counted while CS470 is in progress (the first version of #451); CS469's grade kept in the averages | Thắng's answers above. A failed course keeps its grade in `average` as any failed course does; only a passed course's grade waits for its option. |
+| **When both options are passed, all their credits count.** | Counting one option only | Thắng, 8 December 2026 (#449). |
+| **A term's averages read the options as they stood at the end of that term.** CS469's grade is out of its own term's `average`; from the term CS470 passes, both courses are in the cumulative figures. `passedCredits` of a term still lists what was passed that term. | Rewriting earlier terms once CS470 passes | A term summary is the audit as it stood then (UC-03 A2). |
+| **The planner treats an option as one candidate**, all its remaining courses together, judged by the engine's projected audit, and never holds a slot for a group with options. It completes a started option first. | Judging course by course | CS469 alone earns nothing, so no single capstone course would ever lower the gap, and a goal that avoids the thesis would get the thesis anyway. A slot can never complete an option. |
+
 ## Consequences
 
 - PR 1 of #449 adds the data and changes no behaviour: the engine reads the options and rules into `CurriculumRules`, and nothing checks them yet.
