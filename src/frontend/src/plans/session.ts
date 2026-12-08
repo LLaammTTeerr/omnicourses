@@ -71,9 +71,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     if (issuesStatus.value === 'loading') issuesStatus.value = 'idle';
   }
 
-  function checkWithSave(): void {
+  const shows = (snapshot: Board) => issues.value !== null && sameTiles(issues.value.board, snapshot);
+
+  function checkWithSave(sending: Board): void {
     ++checkCall;
-    issuesStatus.value = 'loading';
+    if (!shows(sending)) issuesStatus.value = 'loading';
   }
 
   function show(snapshot: Board, report: PlanIssues): void {
@@ -101,11 +103,15 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     }
   }
 
+  function showPreviewed(previewed: AttachedIssues | null): void {
+    if (previewed && sameTerms(boardBody(previewed.board), boardBody(board.value))) show(board.value, previewed.report);
+  }
+
   function retryCheck(): void {
     if (!opened.saving && auth.signedIn) void check(saved.value);
   }
 
-  const fresh = computed(() => issues.value !== null && sameTiles(issues.value.board, board.value));
+  const fresh = computed(() => shows(board.value));
 
   const saveState = ref<'saved' | 'saving' | 'failed' | 'signed_out'>('saved');
   const saveError = ref<string | null>(null);
@@ -130,7 +136,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
         saved.value = sending;
         return { report };
       }
-      checkWithSave();
+      checkWithSave(sending);
       let updated: Plan;
       try {
         ({ check: report, ...updated } = await savePlacements(mine.id, boardBody(sending)));
@@ -176,7 +182,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
 
   async function save(): Promise<void> {
     const mine = opened;
-    if (mine.saving) return;
+    if (mine.saving) {
+      checkWithSave(board.value);
+      return;
+    }
     mine.saving = true;
     saveState.value = 'saving';
     try {
@@ -233,6 +242,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     issuesStatus,
     fresh,
     retryCheck,
+    showPreviewed,
     saveState,
     saveError,
     busy,

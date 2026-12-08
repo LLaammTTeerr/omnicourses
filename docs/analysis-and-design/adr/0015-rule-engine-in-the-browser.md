@@ -31,3 +31,4 @@ The engine itself is pure: `checkPlan` in `src/backend/src/rules/plan-issues.ts`
 - The `POST /api/plans/{id}/issues/drops` route can be removed once the browser engine ships, or kept as a fallback for a browser that cannot load the inputs.
 - A new route that returns rule inputs, documented in the OpenAPI contract; its shape becomes part of the engine's interface.
 - Open: whether the AI plan generator (F6) or the advisor (F8) should use the same package. Both already call the engine on the server, so nothing changes for them.
+- 2026-12-08 ([#248](https://github.com/LLaammTTeerr/omnicourses/issues/248), [ADR 0014](0014-plan-model.md)): the issues panel draws a drop's preview report until the save's check replaces it. Today that report is the server's. Once the browser engine ships, its report is advice, not the record: the panel must then wait for the save's check again, or the team decides anew with the 300 ms budget (Vision §6) in view.

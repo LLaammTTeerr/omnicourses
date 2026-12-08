@@ -76,7 +76,7 @@ const session = usePlanSession(() => props.id, {
     lifted.value = null;
   },
 });
-const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, saveState, saveError, busy, save, loaded } = session;
+const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, saveError, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview(session);
 
 const courses = usePlanCourses(plan);
@@ -276,9 +276,13 @@ function pickRow(tile: Tile, from: number, step: -1 | 1): void {
 
 function dropLiftedOn(tile: Tile, target: number, rowIndex: number): void {
   const to = board.value[target]!.term;
+  const previewed = previews.value.get(termKey(to))?.attached ?? null;
   dropLifted();
   if (target === rowIndex) announce(m.value.liftCancelled(tileTitle(tile)));
-  else change(moveTile(board.value, tile.key, to), m.value.moved(tileTitle(tile), nameOf(to)));
+  else {
+    change(moveTile(board.value, tile.key, to), m.value.moved(tileTitle(tile), nameOf(to)));
+    showPreviewed(previewed);
+  }
   void focusTile(tile.key);
 }
 
@@ -348,10 +352,11 @@ const drag = pointerDrag<Moving>({
     return !target.startsWith('row:') || !isHome(board.value, what, target.slice(4));
   },
   drop(what, target, from) {
-    const verdict = target.startsWith('row:') ? (previews.value.get(target.slice(4))?.verdict ?? null) : null;
+    const preview = target.startsWith('row:') ? previews.value.get(target.slice(4)) : undefined;
     endDrag();
     const key = dropOn(what, target, from);
-    if (key !== null && verdict?.kind === 'violation') shakeOnceLanded(key);
+    showPreviewed(preview?.attached ?? null);
+    if (key !== null && preview?.verdict?.kind === 'violation') shakeOnceLanded(key);
   },
   cancel() {
     endDrag();
