@@ -1,4 +1,4 @@
-import { ConflictException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Algorithm, hash, parseOptions, verify } from '@node-rs/argon2';
 import { IsNull, LessThanOrEqual, MoreThan, Not, QueryFailedError } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -181,19 +181,13 @@ describe('AuthService', () => {
       expect(await issuedFor('1000')).toBe(THIRTY_DAYS_MS);
     });
 
-    it.each(['', ' ', 'abc', '0'])('lasts 7 days when SESSION_TTL_DAYS is %j', async (value) => {
+    it.each(['', ' '])('lasts 7 days when SESSION_TTL_DAYS is %j', async (value) => {
       expect(await issuedFor(value)).toBe(7 * DAY_MS);
     });
 
-    it('reads SESSION_TTL_DAYS once, so a bad value warns at boot and not at every sign-in', async () => {
-      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-      vi.stubEnv('SESSION_TTL_DAYS', 'abc');
-      const booted = new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, clock);
-      const signUp = (email: string) => booted.signUp({ email, password: 'correct horse battery', displayName: 'Test Student', acceptedTerms: true });
-      await signUp('zz-ttl-1@example.com');
-      await signUp('zz-ttl-2@example.com');
-      expect(warn.mock.calls.filter(([message]) => String(message).includes('SESSION_TTL_DAYS'))).toHaveLength(1);
-      warn.mockRestore();
+    it.each(['abc', '0'])('reads SESSION_TTL_DAYS when it is built, so %j stops the boot and never reaches a sign-in (#28 item 8)', (value) => {
+      vi.stubEnv('SESSION_TTL_DAYS', value);
+      expect(() => new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, clock)).toThrow(/SESSION_TTL_DAYS/);
     });
   });
 
