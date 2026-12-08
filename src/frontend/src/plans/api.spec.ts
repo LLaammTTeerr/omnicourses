@@ -11,6 +11,12 @@ import {
   fetchPlan,
   fetchPlanIssues,
   fetchPlans,
+  generatePlan,
+  GENERATOR_UNAVAILABLE_CODES,
+  GOAL_NOT_MET_CODES,
+  LEFT_OUT_REASON_CODES,
+  MAX_GENERATOR_COURSES,
+  PLACEMENT_REASON_CODES,
   previewPlanDrops,
   previewPlanIssues,
   PLACEMENT_KINDS,
@@ -22,6 +28,16 @@ import {
   type CreatePlanBody,
   type CreditCaps,
   type DuplicatePlanBody,
+  type GeneratePlanBody,
+  type GeneratedPlacement,
+  type GeneratedPlan,
+  type GeneratedPlanCheck,
+  type GeneratedTerm,
+  type GoalNotMet,
+  type LeftOut,
+  type LeftOutReasonCode,
+  type PlacementReasonCode,
+  type PlanReason,
   type Placement,
   type Plan,
   type PlanBoardBody,
@@ -48,6 +64,9 @@ import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const summary = { id: 'required', name: 'required', curriculum: 'required', createdAt: 'required', updatedAt: 'required' } as const;
 
+const reasonShape = { code: 'required', courseCode: 'required', term: 'required', requirementGroupId: 'required' } as const;
+const reasonNullable = { courseCode: true, term: true, requirementGroupId: true } as const;
+
 const NULLABLE: Record<string, string[]> = {
   PlanPreviewDto: nullableKeys<PlanPreview>({ firstTerm: true, lastTerm: true }),
   PlanPlacementDto: nullableKeys<Placement>({ courseCode: true, credits: true, requirementGroupId: true }),
@@ -57,6 +76,14 @@ const NULLABLE: Record<string, string[]> = {
   PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ remainingCredits: true, requiredCredits: true }),
   PlanCoverageDto: nullableKeys<PlanCoverage>({ totalRemaining: true, totalRequired: true }),
   PlanIssuesDto: nullableKeys<PlanIssues>({ trainingType: true }),
+  GeneratePlanDto: nullableKeys<GeneratePlanBody>({ targetGraduationTerm: true, creditsPerTerm: true, internshipTerm: true }),
+  GeneratedPlanDto: nullableKeys<GeneratedPlan>({ estimatedGraduationTerm: true }),
+  GeneratedPlanIssuesDto: nullableKeys<GeneratedPlanCheck>({ trainingType: true }),
+  GeneratedPlacementDto: nullableKeys<GeneratedPlacement>({ courseCode: true, requirementGroupId: true, credits: true }),
+  PlacementReasonDto: nullableKeys<PlanReason<PlacementReasonCode>>(reasonNullable),
+  LeftOutReasonDto: nullableKeys<PlanReason<LeftOutReasonCode>>(reasonNullable),
+  LeftOutDto: nullableKeys<LeftOut>({ courseCode: true, requirementGroupId: true }),
+  GoalNotMetDto: nullableKeys<GoalNotMet>({ term: true, limit: true, citation: true }),
 };
 
 describe('plan types against the contract (F5, ADR 0014)', () => {
@@ -145,6 +172,32 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
   });
 });
 
+describe('plan generator contract (F6)', () => {
+  it.each([
+    ['GeneratePlanDto', { targetGraduationTerm: 'required', creditsPerTerm: 'required', internshipTerm: 'optional', coursesToTake: 'required', coursesToAvoid: 'required' } satisfies Shape<GeneratePlanBody>],
+    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
+    ['GeneratedPlanIssuesDto', { trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<GeneratedPlanCheck>],
+    ['GeneratedPlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<GeneratedTerm>],
+    ['GeneratedPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional', reason: 'required' } satisfies Shape<GeneratedPlacement>],
+    ['PlacementReasonDto', reasonShape satisfies Shape<PlanReason<PlacementReasonCode>>],
+    ['LeftOutReasonDto', reasonShape satisfies Shape<PlanReason<LeftOutReasonCode>>],
+    ['LeftOutDto', { courseCode: 'required', requirementGroupId: 'required', reason: 'required' } satisfies Shape<LeftOut>],
+    ['GoalNotMetDto', { code: 'required', term: 'required', limit: 'required', citation: 'required', courseCodes: 'required' } satisfies Shape<GoalNotMet>],
+  ])('has the fields of %s', (schema, fields) => {
+    expect(contractShape(schema)).toEqual(fields);
+    expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
+  });
+
+  it('matches the generator enums and course list limits', () => {
+    expect([...PLACEMENT_REASON_CODES].sort()).toEqual(contractEnum('PlacementReasonDto', 'code'));
+    expect([...LEFT_OUT_REASON_CODES].sort()).toEqual(contractEnum('LeftOutReasonDto', 'code'));
+    expect([...GOAL_NOT_MET_CODES].sort()).toEqual(contractEnum('GoalNotMetDto', 'code'));
+    expect([...GENERATOR_UNAVAILABLE_CODES].sort()).toEqual(contractEnum('PlanGeneratorUnavailableDto', 'code'));
+    expect(MAX_GENERATOR_COURSES).toBe(contractMaxItems('GeneratePlanDto', 'coursesToTake'));
+    expect(MAX_GENERATOR_COURSES).toBe(contractMaxItems('GeneratePlanDto', 'coursesToAvoid'));
+  });
+});
+
 describe('plan requests', () => {
   beforeEach(() => signedInPinia());
   afterEach(() => restoreMocksAfterCheckingCalls());
@@ -154,6 +207,8 @@ describe('plan requests', () => {
     const terms = [{ term: { year: 2026, number: 1 as const }, placements: [course('ZZ101')] }];
     await fetchPlans();
     await createPlan({ name: 'A', programCode: 'APCS', cohortYear: 2024 });
+    const goal = { targetGraduationTerm: null, creditsPerTerm: 18, coursesToTake: [], coursesToAvoid: [] };
+    await generatePlan(goal);
     await fetchPlan(PLAN_ID);
     await renamePlan(PLAN_ID, 'B');
     await duplicatePlan(PLAN_ID, 'C');
@@ -167,6 +222,7 @@ describe('plan requests', () => {
     expect(calls).toEqual([
       ['GET', '/plans', undefined],
       ['POST', '/plans', { name: 'A', programCode: 'APCS', cohortYear: 2024 }],
+      ['POST', '/plans/generate', goal],
       ['GET', `/plans/${PLAN_ID}`, undefined],
       ['PATCH', `/plans/${PLAN_ID}`, { name: 'B' }],
       ['POST', `/plans/${PLAN_ID}/duplicate`, { name: 'C' }],
