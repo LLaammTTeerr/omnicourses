@@ -127,6 +127,12 @@ export class SharedPlanIssueDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Load and coverage issues: the limit compared with.' })
   limit!: number | null;
 
+  @ApiProperty({ type: TermDto, nullable: true, description: 'before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.' })
+  requiredTerm!: TermDto | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'CS469', description: 'not_directly_after: the course this one is registered right after.' })
+  afterCourseCode!: string | null;
+
   @ApiProperty({ example: 'QĐ 1175/QĐ-KHTN Điều 7.2', description: 'Where the rule comes from.' })
   citation!: string;
 

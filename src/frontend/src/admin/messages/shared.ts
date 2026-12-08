@@ -167,6 +167,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `điều kiện đăng ký của ${r.course} đã được ghi nhận`;
         case 'group_option':
           return `một phương án của nhóm có học phần ${r.course}`;
+        case 'followed_by':
+          return `${r.course} phải đăng ký ngay học kỳ sau ${r.after}`;
         case 'links':
           return `nhóm còn học phần ${r.course}`;
         case 'linked_in':
@@ -180,6 +182,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             plans: `${r.count} vị trí trong lộ trình đã lưu đặt học phần này`,
             registration_rules: `${r.count} dòng điều kiện đăng ký ghi học phần này`,
             group_options: `${r.count} dòng phương án của nhóm ghi học phần này`,
+            followed_by: `${r.count} điều kiện đăng ký yêu cầu một học phần ngay học kỳ sau học phần này`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
@@ -294,6 +297,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `the registration rules of ${r.course} are recorded`;
         case 'group_option':
           return `an option of the group names the course ${r.course}`;
+        case 'followed_by':
+          return `${r.course} is registered in the term right after ${r.after}`;
         case 'links':
           return `the group still has the course ${r.course}`;
         case 'linked_in':
@@ -307,6 +312,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             plans: `${r.count} ${r.count === 1 ? 'place in a saved plan holds' : 'places in saved plans hold'} this course`,
             registration_rules: `${r.count} registration-rule ${r.count === 1 ? 'row names' : 'rows name'} this course`,
             group_options: `${r.count} group-option ${r.count === 1 ? 'row names' : 'rows name'} this course`,
+            followed_by: `${r.count} registration ${r.count === 1 ? 'rule places' : 'rules place'} a course in the term right after this course`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'saved plans use this group' : `${r.count} ${r.count === 1 ? 'saved plan uses' : 'saved plans use'} this group`;

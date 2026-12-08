@@ -81,6 +81,8 @@ const issues = (violations: number): PlanIssues => ({
     offeredTermNumbers: [2],
     credits: null,
     limit: null,
+    requiredTerm: null,
+    afterCourseCode: null,
     citation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
     message: 'Synthetic issue',
   })) as PlanIssues['issues'],

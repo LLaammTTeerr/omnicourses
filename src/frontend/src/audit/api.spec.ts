@@ -18,6 +18,7 @@ import {
   type CapViolation,
   type CombinedMinimumCoverage,
   type CourseCoverage,
+  type CourseRegistrationStatus,
   type CreditCaps,
   type CreditSummary,
   type DegreeAudit,
@@ -62,6 +63,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
       ]) satisfies Shape<GroupCoverage>,
     ],
     ['GroupOptionCoverageDto', all(['courseCodes', 'passed', 'started']) satisfies Shape<GroupOptionCoverage>],
+    ['CourseRegistrationStatusDto', all(['courseCode', 'isInternship', 'earliestTerm', 'directlyAfterCourseCode', 'citation']) satisfies Shape<CourseRegistrationStatus>],
     [
       'CombinedMinimumCoverageDto',
       all(['id', 'name', 'creditsMin', 'officialNotes', 'groupIds', 'credits', 'inProgressCredits', 'remainingCredits', 'met']) satisfies Shape<CombinedMinimumCoverage>,
@@ -118,6 +120,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
         'groups',
         'combinedMinimums',
         'unmatchedCourses',
+        'registration',
         'graduation',
         'warnings',
       ]) satisfies Shape<DegreeAudit>,

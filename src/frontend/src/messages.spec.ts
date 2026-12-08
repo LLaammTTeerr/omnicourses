@@ -30,6 +30,8 @@ const SAMPLE_PLAN_ISSUE: PlanIssue = {
   offeredTermNumbers: [1],
   credits: 3,
   limit: 12,
+  requiredTerm: null,
+  afterCourseCode: null,
   citation: 'Reg. 2021',
   message: 'Prerequisite not met',
 };

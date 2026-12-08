@@ -90,6 +90,8 @@ export const PLAN_ISSUE_CODES = [
   'credits_not_recorded',
   'requirement_not_covered',
   'past_term_no_attempt',
+  'before_earliest_term',
+  'not_directly_after',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 
@@ -108,6 +110,8 @@ export interface PlanIssue {
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
+  requiredTerm: Term | null;
+  afterCourseCode: string | null;
   citation: string;
   message: string;
 }

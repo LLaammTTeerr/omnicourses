@@ -188,6 +188,14 @@ export interface AuditWarning {
   curriculumCredits: number | null;
 }
 
+export interface CourseRegistrationStatus {
+  courseCode: string;
+  isInternship: boolean;
+  earliestTerm: Term | null;
+  directlyAfterCourseCode: string | null;
+  citation: string;
+}
+
 export interface DegreeAudit {
   programCode: string;
   trainingType: TrainingType | null;
@@ -200,6 +208,7 @@ export interface DegreeAudit {
   groups: GroupCoverage[];
   combinedMinimums: CombinedMinimumCoverage[];
   unmatchedCourses: UnmatchedCourse[];
+  registration: CourseRegistrationStatus[];
   graduation: GraduationStatus;
   warnings: AuditWarning[];
 }

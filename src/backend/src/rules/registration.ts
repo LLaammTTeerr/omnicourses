@@ -1,0 +1,32 @@
+import type { CurriculumRules, StudyTerm } from '../curriculum/curriculum-rules.js';
+import { compareTerms, copyTerm, nextTerm, type Term } from '../terms/term.js';
+import type { CourseRecord } from './attempts.js';
+
+export const termOfStudy = (cohortYear: number, at: StudyTerm): Term => ({ year: cohortYear + at.yearOfStudy - 1, number: at.number });
+
+export function earliestTermOf(rules: CurriculumRules, courseCode: string): Term | null {
+  const earliest = rules.registrationRules.get(courseCode)?.earliest;
+  return earliest ? termOfStudy(rules.cohortYear, earliest) : null;
+}
+
+export type EarliestTermCheck = { status: 'allowed' } | { status: 'too_early'; earliest: Term };
+
+export function checkEarliestTerm(earliest: Term | null, term: Term): EarliestTermCheck {
+  return earliest !== null && compareTerms(term, earliest) < 0 ? { status: 'too_early', earliest: copyTerm(earliest) } : { status: 'allowed' };
+}
+
+export function takenTermOf(record: CourseRecord | undefined): Term | null {
+  if (!record || !(record.passed || record.inProgress)) return null;
+  const counted = record.passed && record.official ? record.official : record.attempts.at(-1)!;
+  return copyTerm(counted.term);
+}
+
+export type DirectlyAfterCheck = { status: 'allowed' } | { status: 'not_directly_after'; after: string; requiredTerm: Term };
+
+export function checkDirectlyAfter(rules: CurriculumRules, courseCode: string, term: Term, termOf: (code: string) => Term | null): DirectlyAfterCheck {
+  const after = rules.registrationRules.get(courseCode)?.directlyAfter ?? null;
+  const afterTerm = after === null ? null : termOf(after);
+  if (after === null || afterTerm === null) return { status: 'allowed' };
+  const requiredTerm = nextTerm(afterTerm);
+  return compareTerms(term, requiredTerm) === 0 ? { status: 'allowed' } : { status: 'not_directly_after', after, requiredTerm };
+}

@@ -246,11 +246,11 @@ describe('db:seed', () => {
     );
     const rules = await dataSource.query(
       `SELECT c.code, r.course_code, r.earliest_year_of_study, r.earliest_term_number, r.accumulated_credits_min,
-              r.credits_min_from_year, r.credits_min_from_term_number, r.is_internship
+              r.credits_min_from_year, r.credits_min_from_term_number, r.is_internship, r.directly_after_course_code
        FROM course_registration_rules r JOIN curriculums c ON c.id = r.curriculum_id
        ORDER BY c.code COLLATE "C", r.course_code COLLATE "C"`,
     );
-    const rule = (course_code: string, year: number | null, term: number | null, credits: number | null, is_internship = false) => ({
+    const rule = (course_code: string, year: number | null, term: number | null, credits: number | null, is_internship = false, directly_after_course_code: string | null = null) => ({
       course_code,
       earliest_year_of_study: year,
       earliest_term_number: term,
@@ -258,6 +258,7 @@ describe('db:seed', () => {
       credits_min_from_year: credits === null ? null : 2026,
       credits_min_from_term_number: credits === null ? null : 1,
       is_internship,
+      directly_after_course_code,
     });
     const perCurriculum = (code: string) => ({
       options: [
@@ -265,7 +266,7 @@ describe('db:seed', () => {
         { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS469' },
         { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS470' },
       ],
-      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 2, 140), rule('CS469', 4, 2, 140), rule('CS470', null, null, 140)].map((r) => ({ code, ...r })),
+      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 2, 140), rule('CS469', 4, 2, 140), rule('CS470', null, null, 140, false, 'CS469')].map((r) => ({ code, ...r })),
     });
     expect({ options, rules }).toEqual({
       options: ['APCS2024', 'APCS2025'].flatMap((code) => perCurriculum(code).options),

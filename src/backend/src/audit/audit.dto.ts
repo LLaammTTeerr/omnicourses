@@ -15,6 +15,7 @@ import {
   type CombinedMinimumCoverage,
   type ConditionStatus,
   type CourseCoverage,
+  type CourseRegistrationStatus,
   type CourseStatus,
   type CreditSummary,
   type DegreeAudit,
@@ -464,6 +465,23 @@ class AuditWarningDto implements AuditWarning {
   curriculumCredits!: number | null;
 }
 
+class CourseRegistrationStatusDto implements CourseRegistrationStatus {
+  @ApiProperty({ example: 'CS468' })
+  courseCode!: string;
+
+  @ApiProperty({ description: 'The internship course of the curriculum (at most one).' })
+  isInternship!: boolean;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The earliest term the course may be taken in, for this cohort (year Y of the cohort is the academic year cohortYear + Y − 1); null: no earliest term.' })
+  earliestTerm!: TermDto | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'CS469', description: 'The course this one is registered in the term right after; null: none.' })
+  directlyAfterCourseCode!: string | null;
+
+  @ApiProperty({ example: 'ADR 0022' })
+  citation!: string;
+}
+
 export class DegreeAuditDto implements DegreeAudit {
   @ApiProperty({ example: 'APCS' })
   programCode!: string;
@@ -503,6 +521,12 @@ export class DegreeAuditDto implements DegreeAudit {
 
   @ApiProperty({ type: [AuditWarningDto] })
   warnings!: AuditWarningDto[];
+
+  @ApiProperty({
+    type: [CourseRegistrationStatusDto],
+    description: 'The registration rules of the curriculum, by course code: facts, not judged against today. A plan check reports a placement that breaks one.',
+  })
+  registration!: CourseRegistrationStatusDto[];
 }
 
 export class AuditUnavailableDto {

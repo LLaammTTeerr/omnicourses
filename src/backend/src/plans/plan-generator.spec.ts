@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript } from '../rules/testing/fixtures.js';
+import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from '../rules/testing/fixtures.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
+import { nextTerm } from '../terms/term.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
 
 const CURRENT_TERM = term(2026, 1);
@@ -122,6 +123,42 @@ describe('selectCourses', () => {
     it('holds no slot for a group with options when no option can be completed', () => {
       const items = selectCourses(input({}, graduationOptions), new Set(['ZZT1', 'ZZT3'])).items;
       expect(items.filter((i) => i.placement.requirementGroupId === 'tn' || i.placement.courseCode?.startsWith('ZZT'))).toEqual([]);
+    });
+  });
+
+  describe('registration rules (#449, ADR 0022)', () => {
+    const FIRST_YEAR_COHORT = CURRENT_TERM.year;
+    const rules: Partial<CurriculumRules> = { cohortYear: FIRST_YEAR_COHORT, registrationRules: zzRegistrationRules() };
+    const termOf = (planner: PlannerInput, code: string) => generatePlan(planner).terms.find((t) => t.placements.some((p) => p.courseCode === code))?.term;
+
+    it('never places a course before its earliest term for a first-year student, and the plan has no violation', () => {
+      const planner = input({}, rules);
+      expect(termOf(planner, 'ZZT1')).toEqual(term(FIRST_YEAR_COHORT + 1, 2));
+      expect(termOf(planner, 'ZZB2')).toEqual(term(FIRST_YEAR_COHORT, 3));
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('places capstone 2 in the term right after capstone 1', () => {
+      const planner = input({ coursesToAvoid: ['ZZT1'] }, rules);
+      expect([termOf(planner, 'ZZT2'), termOf(planner, 'ZZT3')]).toEqual([term(FIRST_YEAR_COHORT + 1, 2), term(FIRST_YEAR_COHORT + 1, 3)]);
+      expect(violations(planner)).toEqual([]);
+    });
+
+    const withOptions: Partial<CurriculumRules> = {
+      registrationRules: zzRegistrationRules(),
+      groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g)),
+    };
+
+    it('completes a capstone whose first course is in progress with capstone 2 in the next term', () => {
+      const planner = input({}, withOptions, [ungraded('ZZT2', 5, 'in_progress', CURRENT_TERM)]);
+      expect(termOf(planner, 'ZZT3')).toEqual(nextTerm(CURRENT_TERM));
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('leaves capstone 2 out when the term right after capstone 1 is over, rather than place it in another term', () => {
+      const planner = input({}, withOptions, [graded('ZZT2', 5, 8, term(CURRENT_TERM.year - 1, 3))]);
+      expect(termOf(planner, 'ZZT3')).toBeUndefined();
+      expect(generatePlan(planner).leftOut).toContainEqual(expect.objectContaining({ courseCode: 'ZZT3', reason: expect.objectContaining({ code: 'no_term_found' }) }));
     });
   });
 

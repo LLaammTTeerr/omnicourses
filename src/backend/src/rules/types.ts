@@ -183,6 +183,15 @@ export interface DegreeAudit {
   unmatchedCourses: UnmatchedCourse[];
   graduation: GraduationStatus;
   warnings: AuditWarning[];
+  registration: CourseRegistrationStatus[];
+}
+
+export interface CourseRegistrationStatus {
+  courseCode: string;
+  isInternship: boolean;
+  earliestTerm: Term | null;
+  directlyAfterCourseCode: string | null;
+  citation: string;
 }
 
 export type AuditOutcome =
@@ -210,6 +219,7 @@ export const CITATIONS = {
   itStandard: `${REGULATION} Điều 17.3.e`,
   studyTimeLimit: `${REGULATION} Điều 2.7`,
   planModel: 'ADR 0014',
+  curriculumTerms: 'ADR 0022',
 } as const;
 
 export const PLACEMENT_KINDS = ['course', 'slot'] as const;
@@ -243,6 +253,8 @@ export const PLAN_ISSUE_CODES = [
   'credits_not_recorded',
   'requirement_not_covered',
   'past_term_no_attempt',
+  'before_earliest_term',
+  'not_directly_after',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 
@@ -261,6 +273,8 @@ export interface PlanIssue {
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
+  requiredTerm: Term | null;
+  afterCourseCode: string | null;
   citation: string;
   message: string;
 }

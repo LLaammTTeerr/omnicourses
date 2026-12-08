@@ -41,6 +41,7 @@ const ruleRow = (courseCode: string, fields: Partial<CourseRegistrationRule>) =>
     creditsMinFromYear: null,
     creditsMinFromTermNumber: null,
     isInternship: false,
+    directlyAfterCourseCode: null,
     ...fields,
   }) as CourseRegistrationRule;
 
@@ -72,19 +73,19 @@ describe('CurriculumRulesReader: graduation options and registration rules (#449
     expect([...registrationRules.keys()]).toEqual(['ZZT1']);
   });
 
-  it('maps the earliest term to a term of study and the credit minimum to its credits and first term', async () => {
+  it('maps the earliest term to a term of study, the credit minimum to its credits and first term, and the course it directly follows', async () => {
     const { registrationRules } = await reader(
       [],
       [
         ruleRow('ZZI1', { earliestYearOfStudy: 3, earliestTermNumber: 3, isInternship: true }),
         ruleRow('ZZT1', { earliestYearOfStudy: 4, earliestTermNumber: 1, accumulatedCreditsMin: 140, creditsMinFromYear: 2026, creditsMinFromTermNumber: 1 }),
-        ruleRow('ZZT9', { accumulatedCreditsMin: 110, creditsMinFromYear: 2026, creditsMinFromTermNumber: 2 }),
+        ruleRow('ZZT9', { accumulatedCreditsMin: 110, creditsMinFromYear: 2026, creditsMinFromTermNumber: 2, directlyAfterCourseCode: 'ZZT8' }),
       ],
     ).courseRules(CURRICULUM_ID);
     expect(Object.fromEntries(registrationRules)).toEqual({
-      ZZI1: { earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: true },
-      ZZT1: { earliest: { yearOfStudy: 4, number: 1 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false },
-      ZZT9: { earliest: null, creditMinimum: { credits: 110, from: { year: 2026, number: 2 } }, isInternship: false },
+      ZZI1: { earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: true, directlyAfter: null },
+      ZZT1: { earliest: { yearOfStudy: 4, number: 1 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null },
+      ZZT9: { earliest: null, creditMinimum: { credits: 110, from: { year: 2026, number: 2 } }, isInternship: false, directlyAfter: 'ZZT8' },
     });
   });
 });

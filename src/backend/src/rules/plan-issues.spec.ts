@@ -6,7 +6,7 @@ import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
 import { checkPlan, projectedTranscript } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
-import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum } from './testing/fixtures.js';
+import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
 const PREREQUISITE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 3.1.c';
 const OFFERING_CITATION = 'QĐ 1175/QĐ-KHTN Điều 6.5, 7.1.a';
@@ -93,6 +93,8 @@ describe('checkPlan', () => {
           offeredTermNumbers: [],
           credits: null,
           limit: null,
+          requiredTerm: null,
+          afterCourseCode: null,
           citation: PREREQUISITE_CITATION,
           message: 'ZZB1 needs ZZA1, ZZA2 passed before 2025–2026 term 1.',
         },
@@ -489,6 +491,8 @@ describe('checkPlan', () => {
           offeredTermNumbers: [],
           credits: null,
           limit: null,
+          requiredTerm: null,
+          afterCourseCode: null,
           citation: PASSING_GRADE_CITATION,
           message: 'ZZA1 is placed in 2025–2026 term 2, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.',
         },
@@ -581,5 +585,63 @@ describe('checkPlan', () => {
     const empty = check([]);
     expect(empty.terms).toEqual([]);
     expect(new Set(codes(empty.issues))).toEqual(new Set(['requirement_not_covered']));
+  });
+});
+
+describe('checkPlan: registration rules (#449, ADR 0022)', () => {
+  const rules = zzCurriculum({ registrationRules: zzRegistrationRules() });
+  const registrationIssues = (terms: BoardTerm[], transcript: TranscriptEntry[] = []) =>
+    check(terms, { rules, transcript }).issues.filter((i) => i.code === 'before_earliest_term' || i.code === 'not_directly_after');
+
+  it('reports a course placed before its earliest term for the cohort, as a violation naming that term', () => {
+    expect(registrationIssues([at(term(2025, 1), course('ZZA1'), course('ZZT1'))])).toEqual([
+      {
+        code: 'before_earliest_term',
+        kind: 'violation',
+        term: term(2025, 1),
+        position: 1,
+        courseCode: 'ZZT1',
+        requirementGroupId: null,
+        combinedMinimumId: null,
+        missingCourseCodes: [],
+        offeredTermNumbers: [],
+        credits: null,
+        limit: null,
+        requiredTerm: term(2025, 2),
+        afterCourseCode: null,
+        citation: 'ADR 0022',
+        message: 'ZZT1 is taken no earlier than 2025–2026 term 2 for the 2024 cohort, not in 2025–2026 term 1.',
+      },
+    ]);
+  });
+
+  it('accepts the earliest term and later ones, and checks no course without a rule', () => {
+    expect(registrationIssues([at(term(2024, 1), course('ZZA1')), at(term(2024, 3), course('ZZB2')), at(term(2025, 2), course('ZZT1')), at(term(2026, 1), course('ZZC1'))])).toEqual([]);
+    expect(registrationIssues([at(term(2024, 2), course('ZZB2'))]).map((i) => [i.courseCode, i.requiredTerm])).toEqual([['ZZB2', term(2024, 3)]]);
+  });
+
+  it('accepts capstone 2 in the term right after capstone 1, and reports it anywhere else with the term it belongs in', () => {
+    expect(registrationIssues([at(term(2025, 2), course('ZZT2')), at(term(2025, 3), course('ZZT3'))])).toEqual([]);
+    const later = registrationIssues([at(term(2025, 2), course('ZZT2')), at(term(2026, 1), course('ZZT3'))]);
+    expect(later).toMatchObject([
+      {
+        code: 'not_directly_after',
+        kind: 'violation',
+        courseCode: 'ZZT3',
+        term: term(2026, 1),
+        requiredTerm: term(2025, 3),
+        afterCourseCode: 'ZZT2',
+        citation: 'ADR 0022',
+        message: 'ZZT3 is registered in the term right after ZZT2, 2025–2026 term 3, not in 2026–2027 term 1.',
+      },
+    ]);
+    expect(registrationIssues([at(term(2025, 2), course('ZZT2'), course('ZZT3'))]).map((i) => i.code)).toEqual(['not_directly_after']);
+  });
+
+  it('reads capstone 1 from the transcript when the plan does not place it, and says nothing while it is neither placed nor taken', () => {
+    const passed = [graded('ZZT2', 5, 8, term(2025, 2))];
+    expect(registrationIssues([at(term(2025, 3), course('ZZT3'))], passed)).toEqual([]);
+    expect(registrationIssues([at(term(2026, 2), course('ZZT3'))], passed).map((i) => i.requiredTerm)).toEqual([term(2025, 3)]);
+    expect(registrationIssues([at(term(2026, 2), course('ZZT3'))])).toEqual([]);
   });
 });

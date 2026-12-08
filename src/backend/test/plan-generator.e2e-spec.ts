@@ -119,6 +119,20 @@ describe('POST /api/plans/generate (e2e)', () => {
     expect(graduation).toEqual(['CS468:avoided_but_needed']);
   });
 
+  it.each([
+    [2024, { year: 2027, number: 2 }],
+    [2025, { year: 2028, number: 2 }],
+  ])('places the capstone of a new APCS %s student no earlier than year 4 term 2, CS470 in the term right after CS469 (#449)', async (cohort, earliest) => {
+    const auth = await student(onboarded(cohort));
+    const plan = (await http().post('/api/plans/generate').set(auth).send({ ...goal, targetGraduationTerm: { year: 2029, number: 3 }, coursesToTake: [], coursesToAvoid: ['CS468'] }).expect(200)).body;
+    const termOf = (code: string) => plan.terms.find((t: { placements: { courseCode: string | null }[] }) => t.placements.some((p) => p.courseCode === code))?.term;
+    const [capstone1, capstone2] = [termOf('CS469'), termOf('CS470')];
+    expect(capstone1.year * 3 + capstone1.number).toBeGreaterThanOrEqual(earliest.year * 3 + earliest.number);
+    expect(capstone2).toEqual(capstone1.number === 3 ? { year: capstone1.year + 1, number: 1 } : { year: capstone1.year, number: capstone1.number + 1 });
+    expect(termOf('CS468')).toBeUndefined();
+    expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
+  });
+
   describe.each([
     ['APCS 2024, with a transcript and courses in progress', 2024, TRANSCRIPT_2024],
     ['APCS 2025, with no transcript', 2025, []],
