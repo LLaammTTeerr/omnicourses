@@ -3,6 +3,8 @@ import { MINUTE_MS } from '../config/time.js';
 export const ADDRESS_THROTTLER = 'address';
 export const REQUESTER_THROTTLER = 'default';
 
+export const STANDARD_RETRY_AFTER = 'Retry-After';
+
 export const ADDRESS_FLOOD_CEILING = { name: ADDRESS_THROTTLER, ttl: MINUTE_MS, limit: 600 };
 
 export const REQUESTER_LIMIT = { name: REQUESTER_THROTTLER, ttl: MINUTE_MS, limit: 120 };

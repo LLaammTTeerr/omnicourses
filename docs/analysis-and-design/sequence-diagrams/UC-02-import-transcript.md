@@ -4,7 +4,7 @@
 - Drawn from the code on `main`: `src/frontend/src/transcript/` (`TranscriptView.vue`, `paste.ts`, `rows.ts`, `api.ts`), `src/frontend/src/auth/store.ts`, `src/backend/src/transcript/` ([ADR 0007](../adr/0007-transcript.md))
 - Built: deterministic client-side TSV/portal grades-table paste parsing (`paste.ts`), manual row entry (A4), inline row review (step 6), pre-save diff summary when overwriting a saved transcript (A5), and whole-set transactional replacement (`PUT /api/users/me/transcript`, steps 7–8). No file is uploaded ([ADR 0007, amendments of 15 and 27 November 2026](../adr/0007-transcript.md#amendment-27-november-2026-deterministic-paste-parser-and-pre-save-diff)). See [the differences list](../design-differences.md#uc-02-import-transcript-f2).
 
-Participants are real modules. `useAuth` is the Pinia store in `auth/store.ts`; its `authed(call)` passes the session token to an API function. `ThrottlerGuard` and `AuthGuard` run before every controller method and are drawn once, in [UC-01, "Every signed-in request"](UC-01-sign-up-and-onboard.md#every-signed-in-request); here they appear as one step.
+Participants are real modules. `useAuth` is the Pinia store in `auth/store.ts`; its `authed(call)` passes the session token to an API function. `AddressThrottlerGuard`, `AuthGuard` and `RequesterThrottlerGuard` run before every controller method and are drawn once, in [UC-01, "Every signed-in request"](UC-01-sign-up-and-onboard.md#every-signed-in-request); here they appear as one step.
 
 ## Open the transcript
 
@@ -24,7 +24,7 @@ sequenceDiagram
     View->>Auth: authed(fetchTranscript)
     Auth->>Api: fetchTranscript(token)
     Api->>Ctrl: GET /api/users/me/transcript, Bearer token
-    Note over Api,Ctrl: ThrottlerGuard, then AuthGuard set request.user
+    Note over Api,Ctrl: AddressThrottlerGuard, AuthGuard set request.user, RequesterThrottlerGuard
     Ctrl->>Svc: rowsFor(user.id)
     Svc->>DB: SELECT transcript_rows WHERE user_id = user.id<br/>ORDER BY term_year, term_number, course_code, id
     DB-->>Svc: rows, or none
@@ -114,7 +114,7 @@ sequenceDiagram
         App->>App: signedIn turned false on a private page
         App-->>Student: /sign-in?redirect=/transcript
     else 429, too many requests
-        API-->>Api: 429 from RequesterThrottlerGuard (120 a minute per route and student)
+        API-->>Api: 429 from RequesterThrottlerGuard (120 a minute per route and student) or AddressThrottlerGuard (600 a minute per route and address)
         Api-->>View: HttpError 429
         View-->>Student: "saving failed", rows stay on screen, the student saves again
     else no answer within 30 s, or the network is down

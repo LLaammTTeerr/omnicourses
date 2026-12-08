@@ -78,8 +78,9 @@ describe('Rate limits per student behind one campus address (e2e)', () => {
     const { token } = await signedInUser(app);
     const badToken = () => randomBytes(32).toString('base64url');
     for (let i = 0; i < ADDRESS_FLOOD_CEILING.limit; i++) await save(badToken()).expect(401);
-    const { body } = await save(badToken()).expect(429);
+    const { body, headers } = await save(badToken()).expect(429);
     expect(body.code).toBe('too_many_requests');
+    expect(Number(headers['retry-after'])).toBeGreaterThan(0);
     await save(token).expect(429);
     await save(token, ELSEWHERE).expect(404);
   });
@@ -91,7 +92,7 @@ describe('Rate limits per student behind one campus address (e2e)', () => {
     for (let i = 0; i < half; i++) await deleteAccount(second.token).expect(403);
     const refused = await deleteAccount(second.token).expect(429);
     expect(refused.body.code).toBe('too_many_requests');
-    expect(refused.headers['retry-after-address']).toBeDefined();
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
   });
 });
 

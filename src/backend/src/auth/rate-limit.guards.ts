@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ThrottlerGuard, type ThrottlerLimitDetail } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from './auth.decorators.js';
-import { ADDRESS_THROTTLER, REQUESTER_THROTTLER } from './rate-limits.js';
+import { ADDRESS_THROTTLER, REQUESTER_THROTTLER, STANDARD_RETRY_AFTER } from './rate-limits.js';
 
 abstract class SingleThrottlerGuard extends ThrottlerGuard {
   protected abstract readonly throttlerName: string;
@@ -15,6 +15,11 @@ abstract class SingleThrottlerGuard extends ThrottlerGuard {
 @Injectable()
 export class AddressThrottlerGuard extends SingleThrottlerGuard {
   protected readonly throttlerName = ADDRESS_THROTTLER;
+
+  protected override throwThrottlingException(context: ExecutionContext, detail: ThrottlerLimitDetail): Promise<void> {
+    this.setResponseHeader(this.getRequestResponse(context).res, STANDARD_RETRY_AFTER, detail.timeToBlockExpire);
+    return super.throwThrottlingException(context, detail);
+  }
 }
 
 @Injectable()

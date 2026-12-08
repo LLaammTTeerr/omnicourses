@@ -22,7 +22,7 @@ sequenceDiagram
     View->>Auth: authed(exportAccount)
     Auth->>Api: exportAccount(token)
     Api->>Ctrl: GET /api/users/me/export, Bearer token
-    Note over Api,Ctrl: ThrottlerGuard, then AuthGuard set request.user
+    Note over Api,Ctrl: AddressThrottlerGuard, AuthGuard set request.user, RequesterThrottlerGuard
     Ctrl->>Svc: export(user.id)
     Svc->>DB: BEGIN ISOLATION LEVEL REPEATABLE READ, then SET TRANSACTION READ ONLY
     Svc->>Exp: findUserColumns(tx)
@@ -57,7 +57,7 @@ sequenceDiagram
     participant Dialog as DeleteAccountDialog
     participant Auth as useAuth store
     participant Api as account/api.ts
-    participant Throttle as ThrottlerGuard
+    participant Throttle as AddressThrottlerGuard
     participant Ctrl as AccountController
     participant Svc as AccountService
     participant AuthSvc as AuthService
@@ -69,7 +69,7 @@ sequenceDiagram
     Auth->>Api: deleteAccount(token, { password })
     Api->>Throttle: DELETE /api/users/me { password }
     Throttle->>Throttle: count for this address and route (PASSWORD_LIMIT, 10 a minute)
-    Throttle->>Ctrl: allowed, AuthGuard set request.user
+    Throttle->>Ctrl: allowed, AuthGuard set request.user, RequesterThrottlerGuard counted the student
     Ctrl->>Svc: requestDeletion(user, dto.password)
     Svc->>AuthSvc: verifyPassword(user, password)
     AuthSvc->>AuthSvc: argon2 verify(user.passwordHash, password)
