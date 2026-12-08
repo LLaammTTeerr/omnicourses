@@ -1,10 +1,34 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { makeAdmin } from './admin-journeys.ts';
+import { API_URL } from './environment.mjs';
 import { expect, test } from './fixtures.ts';
 import { signUpAndOnboard } from './journeys.ts';
 
 const CATALOG = '/admin/catalog';
+const SESSION_STORAGE_KEY = 'omnicourse.session';
+const ONE_MIB = 1024 * 1024;
+
+async function sessionToken(page: Page): Promise<string> {
+  const token = await page.evaluate((key) => sessionStorage.getItem(key), SESSION_STORAGE_KEY);
+  expect(token).toBeTruthy();
+  return token!;
+}
+
+async function changeCourseByApi(page: Page, code: string, nameVi: string): Promise<void> {
+  const response = await page.request.patch(`${API_URL}/admin/catalog/courses/${code}`, {
+    headers: { Authorization: `Bearer ${await sessionToken(page)}` },
+    data: { nameVi },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+async function deleteCourseByApi(page: Page, code: string): Promise<void> {
+  const response = await page.request.delete(`${API_URL}/admin/catalog/courses/${code}`, {
+    headers: { Authorization: `Bearer ${await sessionToken(page)}` },
+  });
+  expect(response.ok()).toBe(true);
+}
 
 async function createCatalogCourse(page: Page): Promise<string> {
   const code = `PA5${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -128,4 +152,95 @@ test('a catalog maintainer corrects multiple fields after validation refuses a n
   await dialog.getByLabel('Theory periods (LT)').fill('30');
   await page.getByTestId('dialog-save').click();
   await expect(page.getByTestId('catalog-name')).toHaveText('Synthetic corrected name');
+});
+
+test('a catalog maintainer cannot delete a course a curriculum still uses', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto(CATALOG);
+  await page.getByLabel('Course code').fill('CS251');
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete the course CS251' }).click();
+  const confirm = page.getByTestId('confirm-dialog');
+  await confirm.getByTestId('confirm-yes').click();
+
+  await expect(confirm.getByTestId('admin-problem')).toContainText(
+    'This cannot be removed while something still uses it. Nothing was changed. Clear these first:',
+  );
+  await expect(confirm.getByTestId('admin-problem')).toContainText('the curriculum APCS2024 still uses this course');
+  await confirm.getByTestId('confirm-no').click();
+  await expect(page.getByTestId('catalog-course')).toContainText('CS251');
+});
+
+test('a catalog maintainer sees a stale preview replaced after the course changed', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto(CATALOG);
+  const code = await createCatalogCourse(page);
+  try {
+    await page.goto('/admin/import?type=catalog_courses');
+    const header = await page.getByTestId('import-header').inputValue();
+    await page.getByTestId('import-file').setInputFiles({
+      name: 'synthetic-stale-update.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`${header}\n${code},Synthetic name from the file,,3,0,0,0,0\n`),
+    });
+    await page.getByTestId('import-preview').click();
+    await expect(page.getByTestId('import-row')).toHaveAttribute('data-action', 'update');
+    await expect(page.getByTestId('import-summary')).toContainText('1 changed');
+
+    await changeCourseByApi(page, code, 'Synthetic name changed after the preview');
+
+    await page.getByTestId('import-confirm').click();
+    await expect(page.getByTestId('import-changed')).toContainText(
+      'The file or the saved data changed since the preview. Nothing was saved. Below is a new preview: review it, then confirm again.',
+    );
+    await expect(page.getByTestId('import-row')).toHaveAttribute('data-action', 'update');
+  } finally {
+    await deleteCourseByApi(page, code);
+  }
+});
+
+test('a catalog maintainer sees a wrong CSV header refused at record 1', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto('/admin/import?type=catalog_courses');
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'synthetic-wrong-header.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('code,name_vi,name_en,credits\nPA5WRONG,Synthetic course,,3\n'),
+  });
+  await page.getByTestId('import-preview').click();
+
+  const error = page.getByTestId('import-error');
+  await expect(error).toHaveAttribute('data-record', '1');
+  await expect(error).toContainText('the header must be exactly:');
+  await expect(page.getByTestId('import-confirm')).toBeDisabled();
+});
+
+test('a catalog maintainer sees malformed CSV quoting refused with its record', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto('/admin/import?type=catalog_courses');
+  const header = await page.getByTestId('import-header').inputValue();
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'synthetic-malformed-quotes.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`${header}\nPA5BROKEN,"Synthetic"name,,3,0,0,0,0\n`),
+  });
+  await page.getByTestId('import-preview').click();
+
+  const error = page.getByTestId('import-error');
+  await expect(error).toHaveAttribute('data-record', '2');
+  await expect(error).toContainText('text follows a closing quote');
+  await expect(page.getByTestId('import-confirm')).toBeDisabled();
+});
+
+test('a catalog maintainer is warned that a CSV is over the size limit before it is sent', async ({ page }) => {
+  await makeAdmin(page, 'catalog_maintainer');
+  await page.goto('/admin/import?type=catalog_courses');
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'synthetic-too-large.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.alloc(2 * ONE_MIB, 'a'),
+  });
+
+  await expect(page.getByTestId('import-file-problem')).toContainText('over 1 MiB');
+  await expect(page.getByTestId('import-preview')).toBeDisabled();
 });

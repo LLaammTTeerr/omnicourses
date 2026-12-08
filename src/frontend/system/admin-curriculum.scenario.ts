@@ -139,3 +139,214 @@ test('a program administrator previews a CSV course link and removes it after co
   await page.getByTestId('confirm-yes').click();
   await expect(page.getByRole('rowheader', { name: group, exact: true })).toHaveCount(0);
 });
+
+test('a program administrator saves offering terms and returns them to not recorded', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  await page.getByTestId('group-row').first().getByTestId('group-open').click();
+  const course = page.getByTestId('group-panel').getByTestId('course-row').first();
+  const code = await course.getAttribute('data-course');
+
+  await course.getByTestId('edit-terms').click();
+  const dialog = page.getByTestId('terms-dialog');
+  await dialog.getByTestId('term-1').check();
+  await dialog.getByTestId('term-2').check();
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(page.getByTestId('toast')).toContainText(`Saved the offering terms of ${code}.`);
+  await expect(course.getByTestId('offering-terms')).toHaveAttribute('data-state', 'recorded');
+  await expect(course.getByTestId('offering-terms')).toContainText('Term 1');
+
+  await course.getByTestId('edit-terms').click();
+  await dialog.getByTestId('term-1').uncheck();
+  await dialog.getByTestId('term-2').uncheck();
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(page.getByTestId('toast')).toContainText(`The offering terms of ${code} are back to “Not recorded”.`);
+  await expect(course.getByTestId('offering-terms')).toHaveAttribute('data-state', 'not-recorded');
+});
+
+test('a program administrator saves and clears the prerequisites of a course', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  await page.getByTestId('group-row').first().getByTestId('group-open').click();
+  const courses = page.getByTestId('group-panel').getByTestId('course-row');
+  const code = await courses.nth(0).getAttribute('data-course');
+  const prerequisite = await courses.nth(1).getAttribute('data-course');
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  const dialog = page.getByTestId('prerequisites-dialog');
+  await dialog.getByRole('radio', { name: 'Has prerequisites' }).check();
+  await dialog.getByTestId('prerequisite-codes').fill(prerequisite!);
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(page.getByTestId('toast')).toContainText(`Saved the prerequisites of ${code}.`);
+  await expect(courses.nth(0).getByTestId('prerequisites')).toHaveAttribute('data-state', 'recorded');
+  await expect(courses.nth(0).getByTestId('prerequisites')).toContainText(prerequisite!);
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  await dialog.getByRole('radio', { name: 'Not recorded (unknown)', exact: true }).check();
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(page.getByTestId('toast')).toContainText(`The prerequisites of ${code} are back to “Not recorded”.`);
+  await expect(courses.nth(0).getByTestId('prerequisites')).toHaveAttribute('data-state', 'not-recorded');
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  await dialog.getByRole('radio', { name: 'No prerequisite', exact: true }).check();
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(courses.nth(0).getByTestId('prerequisites')).toHaveAttribute('data-state', 'none');
+});
+
+test('a program administrator sees repeated and unknown prerequisite codes refused', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  await page.getByTestId('group-row').first().getByTestId('group-open').click();
+  const courses = page.getByTestId('group-panel').getByTestId('course-row');
+  const prerequisite = await courses.nth(1).getAttribute('data-course');
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  const dialog = page.getByTestId('prerequisites-dialog');
+  await dialog.getByRole('radio', { name: 'Has prerequisites' }).check();
+  await dialog.getByTestId('prerequisite-codes').fill(`${prerequisite}, ${prerequisite}`);
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(dialog.getByTestId('admin-problem')).toContainText(`The server refused the values entered. Nothing was saved.`);
+  await dialog.getByTestId('dialog-cancel').click();
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  await dialog.getByRole('radio', { name: 'Has prerequisites' }).check();
+  await dialog.getByTestId('prerequisite-codes').fill('PA5NOPE');
+  await dialog.getByTestId('dialog-save').click();
+
+  await expect(dialog.getByTestId('admin-problem')).toContainText('The server refused the values entered. Nothing was saved.');
+  await dialog.getByTestId('dialog-cancel').click();
+});
+
+test('a program administrator sees a prerequisite cycle refused', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  await page.getByTestId('group-row').first().getByTestId('group-open').click();
+  const courses = page.getByTestId('group-panel').getByTestId('course-row');
+  const code = await courses.nth(0).getAttribute('data-course');
+  const prerequisite = await courses.nth(1).getAttribute('data-course');
+  const dialog = page.getByTestId('prerequisites-dialog');
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  await dialog.getByRole('radio', { name: 'Has prerequisites' }).check();
+  await dialog.getByTestId('prerequisite-codes').fill(prerequisite!);
+  await dialog.getByTestId('dialog-save').click();
+  await expect(page.getByTestId('toast')).toContainText(`Saved the prerequisites of ${code}.`);
+
+  await courses.nth(1).getByTestId('edit-prerequisites').click();
+  await dialog.getByRole('radio', { name: 'Has prerequisites' }).check();
+  await dialog.getByTestId('prerequisite-codes').fill(code!);
+  await dialog.getByTestId('dialog-save').click();
+  await expect(dialog.getByTestId('admin-problem')).toContainText('Prerequisite cycle');
+  await dialog.getByTestId('dialog-cancel').click();
+
+  await courses.nth(0).getByTestId('edit-prerequisites').click();
+  await dialog.getByRole('radio', { name: 'No prerequisite', exact: true }).check();
+  await dialog.getByTestId('dialog-save').click();
+  await expect(courses.nth(0).getByTestId('prerequisites')).toHaveAttribute('data-state', 'none');
+});
+
+test('a program administrator links a course to a synthetic group and cannot delete the group until it is removed', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+  const group = `PA5 linked group ${randomUUID()}`;
+  await page.getByRole('button', { name: 'Add group' }).click();
+  await page.getByLabel('Group name').fill(group);
+  await page.getByRole('radio', { name: 'Elective' }).check();
+  await page.getByTestId('dialog-save').click();
+  await page.getByRole('button', { name: `Open the group ${group}` }).click();
+  const panel = page.getByTestId('group-panel');
+
+  await panel.getByLabel('Course code').fill('CS251');
+  await panel.getByRole('button', { name: 'Add course to group' }).click();
+  await expect(panel.getByTestId('course-row').filter({ hasText: 'CS251' })).toBeVisible();
+
+  await page.getByRole('button', { name: `Delete the group ${group}` }).click();
+  const confirm = page.getByTestId('confirm-dialog');
+  await confirm.getByTestId('confirm-yes').click();
+  await expect(confirm.getByTestId('admin-problem')).toContainText('the group still has the course CS251');
+  await confirm.getByTestId('confirm-no').click();
+
+  await panel.getByRole('button', { name: 'Remove CS251 from the group' }).click();
+  await page.getByTestId('confirm-dialog').getByTestId('confirm-yes').click();
+  await expect(panel.getByTestId('no-courses')).toBeVisible();
+
+  await page.getByRole('button', { name: `Delete the group ${group}` }).click();
+  await page.getByTestId('confirm-dialog').getByTestId('confirm-yes').click();
+  await expect(page.getByRole('rowheader', { name: group, exact: true })).toHaveCount(0);
+});
+
+test('a program administrator saves the program and cohort details instead of cancelling', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto(CURRICULUM);
+
+  await page.getByRole('button', { name: /Edit the details of the program/ }).click();
+  const program = page.getByTestId('program-dialog');
+  const programName = await program.getByLabel('Vietnamese name').inputValue();
+  const changedProgram = `${programName} (PA5)`;
+  await program.getByLabel('Vietnamese name').fill(changedProgram);
+  await program.getByTestId('dialog-save').click();
+  await expect(program).toBeHidden();
+  await expect(page.getByTestId('toast')).toContainText('Saved the program APCS.');
+
+  await page.getByRole('button', { name: /Edit the details of the program/ }).click();
+  await expect(program.getByLabel('Vietnamese name')).toHaveValue(changedProgram);
+  await program.getByLabel('Vietnamese name').fill(programName);
+  await program.getByTestId('dialog-save').click();
+  await expect(program).toBeHidden();
+
+  await page.getByRole('button', { name: /Edit the details of the cohort/ }).click();
+  const cohort = page.getByTestId('cohort-dialog');
+  const cohortName = await cohort.getByLabel('Vietnamese name').inputValue();
+  const changedCohort = `${cohortName} (PA5)`;
+  await cohort.getByLabel('Vietnamese name').fill(changedCohort);
+  await cohort.getByTestId('dialog-save').click();
+  await expect(cohort).toBeHidden();
+  await expect(page.getByTestId('toast')).toContainText('Saved the cohort 2024.');
+
+  await page.getByRole('button', { name: /Edit the details of the cohort/ }).click();
+  await expect(cohort.getByLabel('Vietnamese name')).toHaveValue(changedCohort);
+  await cohort.getByLabel('Vietnamese name').fill(cohortName);
+  await cohort.getByTestId('dialog-save').click();
+  await expect(cohort).toBeHidden();
+});
+
+test('a program administrator sees which CSV group link is refused', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto('/admin/import?type=group_links');
+  const header = await page.getByTestId('import-header').inputValue();
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'synthetic-refused-links.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`${header}\nNo such group,CS251\nKiến thức Computer Science (A): bắt buộc,PA5NOPE\n`),
+  });
+  await page.getByTestId('import-preview').click();
+
+  const errors = page.getByTestId('import-error');
+  await expect(errors).toHaveCount(2);
+  await expect(errors.filter({ hasText: 'no requirement group of this cohort has this name' })).toHaveAttribute('data-field', 'requirement_group_name');
+  await expect(errors.filter({ hasText: 'PA5NOPE' })).toContainText('No catalog course has the code PA5NOPE');
+  await expect(page.getByTestId('import-confirm')).toBeDisabled();
+});
+
+test('a program administrator sees a group link that is already saved as unchanged', async ({ page }) => {
+  await makeAdmin(page, 'program_admin');
+  await page.goto('/admin/import?type=group_links');
+  const header = await page.getByTestId('import-header').inputValue();
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'synthetic-unchanged-links.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`${header}\nKiến thức Computer Science (A): bắt buộc,CS160\n`),
+  });
+  await page.getByTestId('import-preview').click();
+
+  await expect(page.getByTestId('import-row')).toHaveAttribute('data-action', 'no_op');
+  await expect(page.getByTestId('import-summary')).toHaveText('0 new · 0 changed · 1 unchanged');
+  await expect(page.getByTestId('import-nothing')).toBeVisible();
+  await expect(page.getByTestId('import-confirm')).toBeDisabled();
+});
