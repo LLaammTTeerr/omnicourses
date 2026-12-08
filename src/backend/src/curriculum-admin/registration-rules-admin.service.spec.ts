@@ -72,6 +72,13 @@ describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
     expect(writesOf(query)).toEqual([]);
   });
 
+  it('clears the rule when the rule sent records nothing, so no empty row is stored', async () => {
+    const { service, query } = rulesService();
+    const nothing = { earliest: null, creditMinimum: null, isInternship: false };
+    await expect(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ101', nothing)).resolves.toEqual({ courseCode: 'ZZ101', registrationRule: null });
+    expect(writesOf(query)).toEqual([['DELETE FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "course_code" = $2', [COHORT, 'ZZ101']]]);
+  });
+
   it('clears the rule of a course, leaving it without one', async () => {
     const { service, query } = rulesService();
     await expect(service.clearRegistrationRule(CALLER, PROGRAM, COHORT, 'zz101')).resolves.toEqual({ courseCode: 'ZZ101', registrationRule: null });

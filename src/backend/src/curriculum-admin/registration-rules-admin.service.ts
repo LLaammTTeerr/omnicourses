@@ -18,6 +18,7 @@ export class RegistrationRulesAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
       await assertCurriculumCourse(em, curriculumId, code);
+      if (isEmptyRule(rule)) return deleteRule(em, curriculumId, code);
       if (rule.isInternship) await assertNoOtherInternship(em, curriculumId, code);
       await saveRule(em, curriculumId, code, rule);
       return { courseCode: code, registrationRule: rule };
@@ -28,8 +29,7 @@ export class RegistrationRulesAdminService {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
-      await em.query('DELETE FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
-      return { courseCode: code, registrationRule: null };
+      return deleteRule(em, curriculumId, code);
     });
   }
 
@@ -50,6 +50,13 @@ function storedRule(dto: RegistrationRuleDto): RegistrationRuleDto {
     creditMinimum: dto.creditMinimum && { credits: dto.creditMinimum.credits, from: { year: dto.creditMinimum.from.year, number: dto.creditMinimum.from.number } },
     isInternship: dto.isInternship,
   };
+}
+
+const isEmptyRule = (rule: RegistrationRuleDto): boolean => rule.earliest === null && rule.creditMinimum === null && !rule.isInternship;
+
+async function deleteRule(em: EntityManager, curriculumId: string, code: string): Promise<CourseRegistrationRuleDto> {
+  await em.query('DELETE FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
+  return { courseCode: code, registrationRule: null };
 }
 
 async function assertNoOtherInternship(em: EntityManager, curriculumId: string, code: string): Promise<void> {

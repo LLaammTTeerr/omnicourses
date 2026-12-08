@@ -2321,7 +2321,7 @@
         },
         "responses": {
           "200": {
-            "description": "The recorded rule replaced the previous one (ADR 0022). The values are what a person entered; no rule is decided here.",
+            "description": "The recorded rule replaced the previous one (ADR 0022). The values are what a person entered; no rule is decided here. A rule that records nothing (no earliest term, no credit minimum, not the internship) clears the rule, as DELETE does, and answers registrationRule null.",
             "content": {
               "application/json": {
                 "schema": {

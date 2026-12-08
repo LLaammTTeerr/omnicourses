@@ -18,7 +18,7 @@ export class RegistrationRulesAdminController {
 
   @Put(`${COHORT_PATH}/courses/:courseCode/registration-rule`)
   @ApiBody({ type: RegistrationRuleDto })
-  @ApiOkResponse({ type: CourseRegistrationRuleDto, description: 'The recorded rule replaced the previous one (ADR 0022). The values are what a person entered; no rule is decided here.' })
+  @ApiOkResponse({ type: CourseRegistrationRuleDto, description: 'The recorded rule replaced the previous one (ADR 0022). The values are what a person entered; no rule is decided here. A rule that records nothing (no earliest term, no credit minimum, not the internship) clears the rule, as DELETE does, and answers registrationRule null.' })
   @ApiConflictResponse({ type: ReferencedItemDto, description: '`duplicate_internship`: another course of the curriculum is its internship; `references` names it' })
   @AdminErrors()
   setRegistrationRule(
