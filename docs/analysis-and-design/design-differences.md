@@ -103,6 +103,7 @@ What `main` serves under `/api/admin` (`src/backend/src/curriculum-admin/*.contr
 | Requirement groups `GET` | Not built. Groups are read through `GET /api/programs/:program/curricula/:cohort`. |
 | Requirement groups `POST`, `PATCH`, `DELETE`; membership `PUT`, `DELETE` | Built. |
 | Prerequisites and offering terms `PUT`, `DELETE` | Built (ADR 0011, amendment of 9 November 2026). |
+| Registration rule `PUT`, `DELETE`; group options `PUT` | Built on 8 December 2026 (#452, `registration-rules-admin.controller.ts`; ADR 0022, note of 8 December 2026). |
 | Catalog `POST`, `PATCH`, `DELETE /catalog/courses/:courseCode` | Built. |
 | Catalog `GET /catalog/courses`, `GET /catalog/courses/:courseCode`, `POST …/preview` | Not built. The `PATCH` answers `409 impact_confirmation_required` instead of a preview route (ADR 0011, amendment of 9 November 2026). Courses are read through `GET /api/courses/:code`. |
 | Access `GET /programs`, `GET /users/:userId/grants`, `PUT`/`DELETE` program and global grants | Built. |

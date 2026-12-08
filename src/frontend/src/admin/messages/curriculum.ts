@@ -54,7 +54,7 @@ export interface CurriculumMessages {
   linkNotFound: string;
   importLink: string;
   linked: (course: string, group: string) => string;
-  courseColumns: { code: string; name: string; credits: string; prerequisites: string; terms: string; actions: string };
+  courseColumns: { code: string; name: string; credits: string; prerequisites: string; terms: string; registration: string; actions: string };
   noPrerequisite: string;
   term: (number: number) => string;
   editPrerequisitesLabel: (course: string) => string;
@@ -82,6 +82,39 @@ export interface CurriculumMessages {
   termsHint: string;
   termsSaved: (course: string) => string;
   termsCleared: (course: string) => string;
+  noRegistrationRule: string;
+  earliestChip: (yearOfStudy: number, term: number) => string;
+  creditMinimumChip: (credits: number, year: number, term: number) => string;
+  internshipChip: string;
+  editRegistrationLabel: (course: string) => string;
+  registrationTitle: (course: string) => string;
+  registrationLead: string;
+  hasEarliest: string;
+  earliestLabel: string;
+  creditMinimumLabel: string;
+  yearOfStudy: string;
+  yearOfStudyHint: string;
+  earliestTerm: string;
+  hasCreditMinimum: string;
+  credits: string;
+  fromYear: string;
+  fromYearHint: string;
+  fromTerm: string;
+  isInternship: string;
+  isInternshipHint: string;
+  registrationHint: string;
+  registrationSaved: (course: string) => string;
+  registrationCleared: (course: string) => string;
+  optionsLabel: string;
+  noOptions: string;
+  option: (number: number, codes: string[]) => string;
+  editOptionsLabel: (group: string) => string;
+  optionsTitle: (group: string) => string;
+  optionsLead: string;
+  optionsField: string;
+  optionsHint: string;
+  optionsSaved: (group: string) => string;
+  optionsCleared: (group: string) => string;
 }
 
 export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
@@ -138,7 +171,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     linkNotFound: 'Không tìm thấy: danh mục không có học phần mang mã này, hoặc nhóm này vừa bị xóa. Học phần mới do người quản lý danh mục tạo trước. Chưa lưu gì.',
     linked: (course, group) => `Đã thêm ${course} vào nhóm ${group}.`,
     importLink: 'Nhập học phần vào nhóm từ tệp CSV',
-    courseColumns: { code: 'Mã', name: 'Tên', credits: 'TC', prerequisites: 'Tiên quyết', terms: 'Kỳ mở', actions: 'Thao tác' },
+    courseColumns: { code: 'Mã', name: 'Tên', credits: 'TC', prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện đăng ký', actions: 'Thao tác' },
     noPrerequisite: 'Không có tiên quyết',
     term: (number) => `HK${number}`,
     editPrerequisitesLabel: (course) => `Sửa tiên quyết của ${course}`,
@@ -166,6 +199,39 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     termsHint: 'Không đánh dấu học kỳ nào thì kỳ mở trở về “Chưa ghi nhận”.',
     termsSaved: (course) => `Đã lưu kỳ mở của ${course}.`,
     termsCleared: (course) => `Kỳ mở của ${course} trở về “Chưa ghi nhận”.`,
+    noRegistrationRule: 'Không có',
+    earliestChip: (yearOfStudy, term) => `Sớm nhất năm ${yearOfStudy} HK${term}`,
+    creditMinimumChip: (credits, year, term) => `Tối thiểu ${credits} TC tích lũy, từ HK${term} ${year}–${year + 1}`,
+    internshipChip: 'Thực tập',
+    editRegistrationLabel: (course) => `Sửa điều kiện đăng ký của ${course}`,
+    registrationTitle: (course) => `Điều kiện đăng ký của ${course}`,
+    registrationLead: 'Ghi đúng điều kiện mà người có thẩm quyền đã xác nhận cho khóa này. OmniCourse không tự quyết định điều kiện nào.',
+    hasEarliest: 'Có học kỳ sớm nhất',
+    earliestLabel: 'Học kỳ sớm nhất (năm học thứ, học kỳ)',
+    creditMinimumLabel: 'Tín chỉ tích lũy tối thiểu (số tín chỉ, năm học và học kỳ áp dụng)',
+    yearOfStudy: 'Năm học thứ',
+    yearOfStudyHint: 'Tính theo lịch của khóa: năm thứ 1 của khóa 2024 là năm học 2024–2025.',
+    earliestTerm: 'Học kỳ',
+    hasCreditMinimum: 'Có số tín chỉ tích lũy tối thiểu khi đăng ký',
+    credits: 'Số tín chỉ tích lũy tối thiểu',
+    fromYear: 'Áp dụng từ năm học',
+    fromYearHint: 'Nhập năm đầu của năm học: 2026 là năm học 2026–2027.',
+    fromTerm: 'Áp dụng từ học kỳ',
+    isInternship: 'Đây là học phần thực tập của khóa',
+    isInternshipHint: 'Mỗi khóa có tối đa một học phần thực tập.',
+    registrationHint: 'Bỏ chọn tất cả rồi lưu thì học phần trở về “Không có” điều kiện đăng ký.',
+    registrationSaved: (course) => `Đã lưu điều kiện đăng ký của ${course}.`,
+    registrationCleared: (course) => `${course} không còn điều kiện đăng ký.`,
+    optionsLabel: 'Phương án',
+    noOptions: 'Không có phương án',
+    option: (number, codes) => `${number}: ${codes.join(' + ')}`,
+    editOptionsLabel: (group) => `Sửa các phương án của nhóm ${group}`,
+    optionsTitle: (group) => `Phương án của nhóm ${group}`,
+    optionsLead: 'Một phương án là các học phần cùng nhau đáp ứng nhóm, ví dụ khóa luận, hoặc hai học phần đồ án. Ghi đúng theo văn bản chính thức.',
+    optionsField: 'Các phương án, mỗi dòng một phương án',
+    optionsHint: 'Trên một dòng, các mã cách nhau bằng dấu cộng, dấu phẩy hoặc khoảng trắng, ví dụ CS469 + CS470. Mỗi mã phải là học phần của nhóm này. Để trống thì nhóm không có phương án.',
+    optionsSaved: (group) => `Đã lưu các phương án của nhóm ${group}.`,
+    optionsCleared: (group) => `Nhóm ${group} không còn phương án nào.`,
   },
   en: {
     heading: 'Requirement groups and courses of one cohort',
@@ -220,7 +286,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     linkNotFound: 'Not found: the catalog has no course with this code, or this group was just deleted. A catalog maintainer creates a new course first. Nothing was saved.',
     linked: (course, group) => `Added ${course} to the group ${group}.`,
     importLink: 'Import group courses from a CSV file',
-    courseColumns: { code: 'Code', name: 'Name', credits: 'Cr', prerequisites: 'Prerequisites', terms: 'Offering terms', actions: 'Actions' },
+    courseColumns: { code: 'Code', name: 'Name', credits: 'Cr', prerequisites: 'Prerequisites', terms: 'Offering terms', registration: 'Registration rule', actions: 'Actions' },
     noPrerequisite: 'No prerequisite',
     term: (number) => `Term ${number}`,
     editPrerequisitesLabel: (course) => `Edit the prerequisites of ${course}`,
@@ -248,5 +314,38 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     termsHint: 'With no term ticked, the offering terms go back to “Not recorded”.',
     termsSaved: (course) => `Saved the offering terms of ${course}.`,
     termsCleared: (course) => `The offering terms of ${course} are back to “Not recorded”.`,
+    noRegistrationRule: 'None',
+    earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} term ${term} at the earliest`,
+    creditMinimumChip: (credits, year, term) => `At least ${credits} accumulated cr, from ${year}–${year + 1} term ${term}`,
+    internshipChip: 'Internship',
+    editRegistrationLabel: (course) => `Edit the registration rule of ${course}`,
+    registrationTitle: (course) => `Registration rule of ${course}`,
+    registrationLead: 'Enter the rule exactly as a person with authority confirmed it for this cohort. OmniCourse decides no rule itself.',
+    hasEarliest: 'There is an earliest term',
+    earliestLabel: 'The earliest term (year of study, term)',
+    creditMinimumLabel: 'The credit minimum (credits, academic year and term it applies from)',
+    yearOfStudy: 'Year of study',
+    yearOfStudyHint: 'In the cohort’s calendar: year 1 of cohort 2024 is the academic year 2024–2025.',
+    earliestTerm: 'Term',
+    hasCreditMinimum: 'There is a minimum of accumulated credits to register',
+    credits: 'Minimum accumulated credits',
+    fromYear: 'Applies from the academic year',
+    fromYearHint: 'Enter the first year of the academic year: 2026 means 2026–2027.',
+    fromTerm: 'Applies from the term',
+    isInternship: 'This course is the internship of the cohort',
+    isInternshipHint: 'A cohort has one internship course at most.',
+    registrationHint: 'Clear every choice and save to leave the course with no registration rule.',
+    registrationSaved: (course) => `Saved the registration rule of ${course}.`,
+    registrationCleared: (course) => `${course} has no registration rule any more.`,
+    optionsLabel: 'Options',
+    noOptions: 'No options',
+    option: (number, codes) => `${number}: ${codes.join(' + ')}`,
+    editOptionsLabel: (group) => `Edit the options of the group ${group}`,
+    optionsTitle: (group) => `Options of the group ${group}`,
+    optionsLead: 'An option is the courses that together meet the group, such as a thesis, or two capstone courses. Enter them as the official document prints them.',
+    optionsField: 'The options, one per line',
+    optionsHint: 'On a line, separate the codes with plus signs, commas or spaces, for example CS469 + CS470. Each code must be a course of this group. Leave it empty for a group with no options.',
+    optionsSaved: (group) => `Saved the options of the group ${group}.`,
+    optionsCleared: (group) => `The group ${group} has no options any more.`,
   },
 };

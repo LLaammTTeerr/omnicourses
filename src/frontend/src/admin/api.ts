@@ -1,7 +1,7 @@
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import { CALENDAR_EVENT_KINDS, type AcademicCalendar, type CalendarEvent, type CalendarEventKind, type CalendarProgram } from '../calendar/api.js';
-import type { Course, RequirementGroupKind, TrainingType } from '../curriculum/api.js';
+import type { Course, RegistrationRule, RequirementGroupKind, TrainingType } from '../curriculum/api.js';
 import type { GlobalPermission, PermissionKind, UserGrants } from './grants.js';
 
 export { CALENDAR_EVENT_KINDS, type AcademicCalendar, type CalendarEvent, type CalendarEventKind, type CalendarProgram };
@@ -127,6 +127,28 @@ export interface SetOfferingTermsBody {
 export interface OfferingTerms {
   courseCode: string;
   terms: number[] | null;
+}
+
+type EnteredNumber = number | string | null;
+
+export interface RegistrationRuleBody {
+  earliest: { yearOfStudy: EnteredNumber; number: EnteredNumber } | null;
+  creditMinimum: { credits: EnteredNumber; from: { year: EnteredNumber; number: EnteredNumber } } | null;
+  isInternship: boolean;
+}
+
+export interface CourseRegistrationRule {
+  courseCode: string;
+  registrationRule: RegistrationRule | null;
+}
+
+export interface SetGroupOptionsBody {
+  options: string[][];
+}
+
+export interface GroupOptions {
+  requirementGroupId: string;
+  options: string[][];
 }
 
 export interface CreateCourseBody {
@@ -360,6 +382,14 @@ export const setOfferingTerms = (cohort: CohortRef, courseCode: string, terms: n
   requestAsUser<OfferingTerms>('PUT', `${rulePath(cohort, courseCode)}/offering-terms`, { body: { terms } satisfies SetOfferingTermsBody });
 export const clearOfferingTerms = (cohort: CohortRef, courseCode: string) =>
   requestAsUser<OfferingTerms>('DELETE', `${rulePath(cohort, courseCode)}/offering-terms`);
+
+export const setRegistrationRule = (cohort: CohortRef, courseCode: string, rule: RegistrationRuleBody) =>
+  requestAsUser<CourseRegistrationRule>('PUT', `${rulePath(cohort, courseCode)}/registration-rule`, { body: rule });
+export const clearRegistrationRule = (cohort: CohortRef, courseCode: string) =>
+  requestAsUser<CourseRegistrationRule>('DELETE', `${rulePath(cohort, courseCode)}/registration-rule`);
+
+export const setGroupOptions = (cohort: CohortRef, groupId: string, options: string[][]) =>
+  requestAsUser<GroupOptions>('PUT', `${groupPath(cohort, groupId)}/options`, { body: { options } satisfies SetGroupOptionsBody });
 
 export const createCourse = (body: Entered<CreateCourseBody>) => requestAsUser<Course>('POST', '/admin/catalog/courses', { body });
 export const updateCourse = (courseCode: string, body: Entered<UpdateCourseBody>) =>

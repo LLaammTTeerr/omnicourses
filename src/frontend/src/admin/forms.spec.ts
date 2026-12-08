@@ -18,6 +18,13 @@ import {
   courseIn,
   courseValues,
   enteredNumber,
+  enteredOptions,
+  optionsText,
+  registrationBody,
+  registrationValues,
+  sameOptions,
+  sameRule,
+  storedOptions,
   groupChanges,
   groupHas,
   groupMatches,
@@ -233,5 +240,42 @@ describe('the program and cohort forms (UC-11 A1, A2): what is typed, and nothin
     for (const [, matches, changes] of cases) expect(matches).toBe(Object.keys(changes).length === 0);
     expect(cases.filter(([, matches]) => matches).length).toBeGreaterThan(0);
     expect(cases.filter(([, matches]) => !matches).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the registration rule and group options forms (#452, ADR 0022): what is typed, never a judgement of it', () => {
+  const RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false } as const;
+
+  it('fills the form from a saved rule, and starts empty when none is recorded', () => {
+    expect(registrationValues(RULE)).toEqual({ hasEarliest: true, yearOfStudy: '4', earliestTerm: 2, hasCreditMinimum: true, credits: '140', fromYear: '2026', fromTerm: 1, isInternship: false });
+    expect(registrationValues(null)).toEqual({ hasEarliest: false, yearOfStudy: '', earliestTerm: 1, hasCreditMinimum: false, credits: '', fromYear: '', fromTerm: 1, isInternship: false });
+  });
+
+  it('sends the typed values as they are, and nothing when no part is chosen', () => {
+    expect(registrationBody(registrationValues(RULE))).toEqual(RULE);
+    expect(registrationBody(registrationValues(null))).toBeNull();
+    const typed = { ...registrationValues(null), hasEarliest: true, yearOfStudy: ' bốn ', isInternship: true, credits: '140' };
+    expect(registrationBody(typed)).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true });
+    expect(registrationBody({ ...typed, hasEarliest: false, hasCreditMinimum: true })).toEqual({ earliest: null, creditMinimum: { credits: 140, from: { year: null, number: 1 } }, isInternship: true });
+  });
+
+  it('says whether the saved rule is the one sent', () => {
+    expect(sameRule(RULE, registrationBody(registrationValues(RULE)))).toBe(true);
+    expect([sameRule(null, null), sameRule(null, RULE), sameRule(RULE, null)]).toEqual([true, false, false]);
+    expect(sameRule(RULE, { ...RULE, isInternship: true })).toBe(false);
+    expect(sameRule(RULE, { ...RULE, earliest: { yearOfStudy: 4, number: 3 } })).toBe(false);
+  });
+
+  it('reads one option per line, whatever separates its codes, and writes them back the same way', () => {
+    expect(enteredOptions(' CS468 \n\nCS469 + cs470\nZZ1, ZZ2; ZZ3\n  ')).toEqual([['CS468'], ['CS469', 'cs470'], ['ZZ1', 'ZZ2', 'ZZ3']]);
+    expect(enteredOptions('   \n')).toEqual([]);
+    expect(optionsText([['CS468'], ['CS469', 'CS470']])).toBe('CS468\nCS469 + CS470');
+    expect(enteredOptions(optionsText([['CS468'], ['CS469', 'CS470']]))).toEqual([['CS468'], ['CS469', 'CS470']]);
+  });
+
+  it('finds the options sent in the saved group, as the API stores them', () => {
+    expect(storedOptions([[' cs470', 'CS469 ']])).toEqual([['CS469', 'CS470']]);
+    expect(sameOptions([['CS468'], ['CS469', 'CS470']], [['cs468'], ['CS470', 'CS469']])).toBe(true);
+    expect([sameOptions([], []), sameOptions(undefined, []), sameOptions([['CS468']], [['CS469']]), sameOptions([['CS468']], [])]).toEqual([true, false, false, false]);
   });
 });

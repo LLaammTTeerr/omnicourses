@@ -60,6 +60,7 @@ export const course = (code: string, overrides: Partial<CurriculumCourse> = {}):
   projectPeriods: null,
   prerequisites: null,
   offeringTerms: null,
+  registrationRule: null,
   ...overrides,
 });
 
@@ -70,6 +71,7 @@ export const group = (id: string, name: string, overrides: Partial<RequirementGr
   creditsTotal: null,
   creditsTotalMin: null,
   officialNotes: null,
+  options: [],
   courses: [],
   ...overrides,
 });

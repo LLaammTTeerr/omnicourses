@@ -48,7 +48,9 @@ export class CurriculumService {
     const where = cohortCurriculum(programCode, cohortYear);
     if (!where) return null;
     const row = await this.curriculums.findOne({ where, relations: { program: true, requirementGroups: { courseLinks: { course: true } } } });
-    return row ? curriculumDto(row, await this.rules.courseRules(row.id)) : null;
+    if (!row) return null;
+    const [rules, options] = await Promise.all([this.rules.courseRules(row.id), this.rules.groupOptions(row.requirementGroups)]);
+    return curriculumDto(row, { ...rules, options });
   }
 
   async getCurriculum(programCode: string, cohortYear: number): Promise<CurriculumDto> {
@@ -137,10 +139,19 @@ export function courseDto(course: Course): CourseDto {
 }
 
 function curriculumCourseDto(course: Course, rules: CourseRules): CurriculumCourseDto {
-  return { ...courseDto(course), prerequisites: rules.prerequisites.get(course.code) ?? null, offeringTerms: rules.offeringTerms.get(course.code) ?? null };
+  return {
+    ...courseDto(course),
+    prerequisites: rules.prerequisites.get(course.code) ?? null,
+    offeringTerms: rules.offeringTerms.get(course.code) ?? null,
+    registrationRule: rules.registrationRules.get(course.code) ?? null,
+  };
 }
 
-function groupDto(group: RequirementGroup, rules: CourseRules): RequirementGroupDto {
+interface ReadRules extends CourseRules {
+  options: ReadonlyMap<string, string[][]>;
+}
+
+function groupDto(group: RequirementGroup, rules: ReadRules): RequirementGroupDto {
   return {
     id: group.id,
     name: group.name,
@@ -148,11 +159,12 @@ function groupDto(group: RequirementGroup, rules: CourseRules): RequirementGroup
     creditsTotal: group.creditsTotal,
     creditsTotalMin: group.creditsTotalMin,
     officialNotes: group.officialNotes,
+    options: rules.options.get(group.id) ?? [],
     courses: group.courseLinks.map((link) => curriculumCourseDto(link.course, rules)).sort((a, b) => byText(a.code, b.code)),
   };
 }
 
-function curriculumDto(curriculum: Curriculum, rules: CourseRules): CurriculumDto {
+function curriculumDto(curriculum: Curriculum, rules: ReadRules): CurriculumDto {
   return {
     id: curriculum.id,
     code: curriculum.code,

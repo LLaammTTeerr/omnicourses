@@ -8,7 +8,7 @@ import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entit
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { prerequisiteCycle, referencedItem } from './admin-errors.js';
-import { catalogHas, cohortIn, courseCodeOr400, groupIn, noCatalogCourse } from './admin-lookups.js';
+import { assertCurriculumCourse, catalogHas, cohortIn, courseCodeOr400, coursesOf, groupIn, noCatalogCourse, notCurriculumCourse } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import {
   AdminProgramDto,
@@ -166,7 +166,7 @@ export class CurriculumAdminService {
       );
       if (!link) throw notFound(`${code} is not in this group`);
       const [option] = await em.query('SELECT 1 FROM "requirement_group_option_courses" WHERE "requirement_group_id" = $1 AND "course_code" = $2 LIMIT 1', [groupId, code]);
-      if (option) throw referencedItem(`${code} is a course of an option of this group, which cannot be re-entered through administration yet`, [REFERENCES.groupOption(code)]);
+      if (option) throw referencedItem(`${code} is a course of an option of this group; take it out of the group’s options first`, [REFERENCES.groupOption(code)]);
       if (link.counts_toward_total === false || link.counts_toward_gpa === false) {
         throw referencedItem(
           `${code} carries non-default GPA or credit-counting rules that cannot be re-entered through administration yet`,
@@ -213,7 +213,7 @@ export class CurriculumAdminService {
     const terms = [...dto.terms].sort((a, b) => a - b);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
-      if (!(await coursesOf(em, curriculumId)).has(code)) throw notFound(`${code} is not a course of this curriculum`);
+      await assertCurriculumCourse(em, curriculumId, code);
       await em.query('DELETE FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       await em.query(
         `INSERT INTO "course_offering_terms" ("curriculum_id", "course_code", "term_number") SELECT $1, $2, unnest($3::smallint[])`,
@@ -236,15 +236,6 @@ export class CurriculumAdminService {
 async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string): Promise<void> {
   const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND "name" = $2', [curriculumId, name]);
   if (taken) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateName, 'This cohort already has a requirement group with this name');
-}
-
-async function coursesOf(em: EntityManager, curriculumId: string): Promise<Set<string>> {
-  const rows: { course_code: string }[] = await em.query(
-    `SELECT DISTINCT l."course_code" FROM "requirement_group_courses" l
-     JOIN "requirement_groups" g ON g."id" = l."requirement_group_id" WHERE g."curriculum_id" = $1`,
-    [curriculumId],
-  );
-  return new Set(rows.map((row) => row.course_code));
 }
 
 async function rulesNaming(em: EntityManager, curriculumId: string, code: string): Promise<string[]> {
@@ -275,7 +266,7 @@ function prerequisiteCodes(sent: string[]): string[] {
 
 async function assertCurriculumCourses(em: EntityManager, curriculumId: string, code: string, prerequisites: string[]): Promise<void> {
   const courses = await coursesOf(em, curriculumId);
-  if (!courses.has(code)) throw notFound(`${code} is not a course of this curriculum`);
+  if (!courses.has(code)) throw notCurriculumCourse(code);
   const outside = prerequisites.filter((p) => !courses.has(p));
   if (outside.length) throw fieldProblemFailed(fieldProblem('prerequisites', 'prerequisiteOutsideCurriculum', `prerequisites: ${outside.join(', ')} not a course of this curriculum; link it to a group first`, { codes: outside }));
 }

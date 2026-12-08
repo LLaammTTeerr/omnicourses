@@ -19,7 +19,7 @@ import {
 import { UserGrantsDto } from './access-admin.dto.js';
 import { CurriculumAdminService } from './curriculum-admin.service.js';
 
-const COHORT = 'admin/programs/:programId/cohorts/:curriculumId';
+export const COHORT_PATH = 'admin/programs/:programId/cohorts/:curriculumId';
 
 @ApiTags('curriculum-admin')
 @Authenticated()
@@ -42,7 +42,7 @@ export class CurriculumAdminController {
     return this.admin.ownGrants(user.id);
   }
 
-  @Post(`${COHORT}/requirement-groups`)
+  @Post(`${COHORT_PATH}/requirement-groups`)
   @ApiBody({ type: CreateRequirementGroupDto })
   @ApiCreatedResponse({ type: RequirementGroupAdminDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_name`: the cohort has a group with this name' })
@@ -56,7 +56,7 @@ export class CurriculumAdminController {
     return this.admin.createGroup(user.id, programId, curriculumId, dto);
   }
 
-  @Patch(`${COHORT}/requirement-groups/:groupId`)
+  @Patch(`${COHORT_PATH}/requirement-groups/:groupId`)
   @ApiBody({ type: UpdateRequirementGroupDto })
   @ApiOkResponse({ type: RequirementGroupAdminDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_name`' })
@@ -71,7 +71,7 @@ export class CurriculumAdminController {
     return this.admin.updateGroup(user.id, programId, curriculumId, groupId, dto);
   }
 
-  @Delete(`${COHORT}/requirement-groups/:groupId`)
+  @Delete(`${COHORT_PATH}/requirement-groups/:groupId`)
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Deleted.' })
   @ApiConflictResponse({ type: ReferencedItemDto, description: '`referenced_item`: the group still links courses, or saved plans use it (`references` gives their count, never a plan or a student)' })
@@ -85,7 +85,7 @@ export class CurriculumAdminController {
     return this.admin.deleteGroup(user.id, programId, curriculumId, groupId);
   }
 
-  @Put(`${COHORT}/requirement-groups/:groupId/courses/:courseCode`)
+  @Put(`${COHORT_PATH}/requirement-groups/:groupId/courses/:courseCode`)
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'The course is in the group (linked now, or already).' })
   @AdminErrors()
@@ -99,7 +99,7 @@ export class CurriculumAdminController {
     return this.admin.linkCourse(user.id, programId, curriculumId, groupId, courseCode);
   }
 
-  @Delete(`${COHORT}/requirement-groups/:groupId/courses/:courseCode`)
+  @Delete(`${COHORT_PATH}/requirement-groups/:groupId/courses/:courseCode`)
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'The course left this group; the catalog course and its other links stay.' })
   @ApiConflictResponse({ type: ReferencedItemDto, description: '`referenced_item`: the course would leave the curriculum while its rules name it' })
@@ -114,7 +114,7 @@ export class CurriculumAdminController {
     return this.admin.unlinkCourse(user.id, programId, curriculumId, groupId, courseCode);
   }
 
-  @Put(`${COHORT}/courses/:courseCode/prerequisites`)
+  @Put(`${COHORT_PATH}/courses/:courseCode/prerequisites`)
   @ApiBody({ type: SetPrerequisitesDto })
   @ApiOkResponse({ type: PrerequisitesDto, description: 'The recorded list replaced the previous one.' })
   @ApiBadRequestResponse({ type: PrerequisiteCycleDto, description: '`prerequisite_cycle` names the cycle; `validation_failed` for a code outside the curriculum' })
@@ -129,7 +129,7 @@ export class CurriculumAdminController {
     return this.admin.setPrerequisites(user.id, programId, curriculumId, courseCode, dto);
   }
 
-  @Delete(`${COHORT}/courses/:courseCode/prerequisites`)
+  @Delete(`${COHORT_PATH}/courses/:courseCode/prerequisites`)
   @ApiOkResponse({ type: PrerequisitesDto, description: 'Back to not recorded: the read API answers null.' })
   @AdminErrors()
   clearPrerequisites(
@@ -141,7 +141,7 @@ export class CurriculumAdminController {
     return this.admin.clearPrerequisites(user.id, programId, curriculumId, courseCode);
   }
 
-  @Put(`${COHORT}/courses/:courseCode/offering-terms`)
+  @Put(`${COHORT_PATH}/courses/:courseCode/offering-terms`)
   @ApiBody({ type: SetOfferingTermsDto })
   @ApiOkResponse({ type: OfferingTermsDto, description: 'The recorded terms replaced the previous ones.' })
   @AdminErrors()
@@ -155,7 +155,7 @@ export class CurriculumAdminController {
     return this.admin.setOfferingTerms(user.id, programId, curriculumId, courseCode, dto);
   }
 
-  @Delete(`${COHORT}/courses/:courseCode/offering-terms`)
+  @Delete(`${COHORT_PATH}/courses/:courseCode/offering-terms`)
   @ApiOkResponse({ type: OfferingTermsDto, description: 'Back to not recorded: the read API answers null.' })
   @AdminErrors()
   clearOfferingTerms(
