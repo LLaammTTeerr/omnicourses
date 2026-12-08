@@ -374,6 +374,7 @@ describe('graduation options and registration rules (#449)', () => {
       { code: 'CS404', earliest: { year_of_study: 3, term_number: 3 }, accumulated_credits_min: undefined, is_internship: true },
       { code: 'CS468', earliest: { year_of_study: 4, term_number: 2 }, accumulated_credits_min: credits, is_internship: undefined },
       { code: 'CS469', earliest: { year_of_study: 4, term_number: 2 }, accumulated_credits_min: credits, is_internship: undefined },
+      { code: 'CS470', earliest: undefined, accumulated_credits_min: credits, is_internship: undefined },
     ]);
     for (const rule of apcsRegistrationRules) {
       expect([rule.decided_by, rule.date], rule.code).toEqual(['Thắng', '2026-12-08']);

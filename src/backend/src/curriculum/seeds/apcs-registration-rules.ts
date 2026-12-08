@@ -15,7 +15,9 @@ const CREDIT_MINIMUM_SOURCE =
   'accumulated credits, not counting national defence and security education, physical education and courses ' +
   'that do not count toward accumulated credits: CTDA notice of 19 November 2026, "Thông báo điều kiện đăng ký ' +
   'thực hiện đề tài tốt nghiệp (Khóa luận tốt nghiệp, Thực tập tốt nghiệp, Thực tập dự án tốt nghiệp) từ HK1/2627", ' +
-  'https://www.ctda.hcmus.edu.vn/vi/2026/11/thong-bao-v-v-dieu-kien-dang-ky-thuc-hien-de-tai-tot-nghiep-khoa-luan-tot-nghiep-thuc-tap-tot-nghiep-thuc-tap-du-an-tot-nghiep-tu-hk1-2627/';
+  'https://www.ctda.hcmus.edu.vn/vi/2026/11/thong-bao-v-v-dieu-kien-dang-ky-thuc-hien-de-tai-tot-nghiep-khoa-luan-tot-nghiep-thuc-tap-tot-nghiep-thuc-tap-du-an-tot-nghiep-tu-hk1-2627/. ' +
+  'Thắng on 8 December 2026 (#449): the same 140 applies to registering CS470; only finished courses count; ' +
+  'for APCS the excluded courses are BAA00021, BAA00022 and BAA00030.';
 
 const INTERNSHIP_EARLIEST: StudyTermSeed = { year_of_study: 3, term_number: 3 };
 const GRADUATION_PROJECT_EARLIEST: StudyTermSeed = { year_of_study: 4, term_number: 2 };
@@ -27,4 +29,5 @@ export const apcsRegistrationRules: RegistrationRuleSeed[] = [
   { code: 'CS404', earliest: INTERNSHIP_EARLIEST, is_internship: true, ...decided, source: TERM_PLAN_SOURCE },
   { code: 'CS468', earliest: GRADUATION_PROJECT_EARLIEST, accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, ...decided, source: CREDIT_MINIMUM_SOURCE },
   { code: 'CS469', earliest: GRADUATION_PROJECT_EARLIEST, accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, ...decided, source: CREDIT_MINIMUM_SOURCE },
+  { code: 'CS470', accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, ...decided, source: CREDIT_MINIMUM_SOURCE },
 ];
