@@ -1,5 +1,5 @@
 import type { ClauseHit, ClauseIndex } from './retrieval/clause-index.js';
-import { tokens } from './retrieval/text.js';
+import { type Token, tokens } from './retrieval/text.js';
 
 export const RELEVANCE_THRESHOLD = 10.4;
 
@@ -13,9 +13,17 @@ const RECORD_WORDS = new Set([
   'graduate', 'graduation', 'graduating', 'plan', 'plans', 'roadmap', 'transcript', 'record', 'audit', 'retake', 'prerequisite', 'prerequisites',
   'requirement', 'requirements', 'program', 'programme', 'major', 'cohort', 'thesis', 'internship', 'schedule',
 ]);
-const PASS_FAIL_WORDS = new Set(['pass', 'passed', 'fail', 'failed', 'rot', 'truot']);
-const PASSED_VI = 'đậu';
+const PASS_FAIL_WORDS = new Set(['pass', 'passed', 'passing', 'fail', 'failed', 'failing', 'rot', 'truot']);
+const PASS_WORDS_AS_WRITTEN = new Set(['đậu', 'qua']);
 export const COURSE_CODE = /(?<![A-Za-z0-9])(?:[A-Za-z]{2,4}\d{3,5}|[A-Z]{2,4}\s\d{3,5})(?![A-Za-z0-9])/;
+const PASS_OR_FAIL = 'passorfail';
+const OWN_GPA_EN = /\b(?:what(?: is| s| was)?|(?:tell|show|give) me) my(?: \w+){0,3} gpa\b/;
+const OWN_GPA_VI = /\b(?:gpa|dtb|diem trung binh)(?: \w+){0,4} (?:cua (?:toi|minh|em|to)|toi|minh|em)(?: (?:la|hien tai|hien nay|bay gio|hien gio)){0,2} (?:bao nhieu|the nao|ra sao)\b/;
+const GPA_CHANGE_WORDS = /\b(?:improve|improving|raise|raising|increase|increasing|boost|affect|affects|count|counts|retake|retaking|cai thien|nang|anh huong|tang)\b/;
+const OWN_PASS_OR_FAIL_EN = new RegExp(String.raw`\b(?:did|have|has|am|was) i(?: (?:already|ever|really)){0,2} ${PASS_OR_FAIL}\b`);
+const OWN_PASS_OR_FAIL_VI = new RegExp(String.raw`\b(?:toi|minh|em)(?: (?:da|co|bi)){0,2} ${PASS_OR_FAIL}(?: (?:mon|hoc phan|nay|do|kia|[a-z]{2,4} \d{3,5})){0,3} (?:chua|nao|khong)$`);
+const COURSE_WORDS = /\b(?:course|courses|class|classes|subject|subjects|mon|hoc phan)\b/;
+const CALCULATION_WORDS = /\b(?:calculate|calculated|calculation|compute|computed|tinh)\b/;
 
 export type GateDecision =
   | 'answer'
@@ -31,11 +39,21 @@ export interface GateResult {
   hits: ClauseHit[];
 }
 
+const isPassOrFail = (t: Token): boolean => PASS_FAIL_WORDS.has(t.folded) || PASS_WORDS_AS_WRITTEN.has(t.raw);
+
 export function hasRecordIntent(question: string): boolean {
   const toks = tokens(question);
   const ws = toks.map((t) => t.folded);
-  const passOrFailCourse = COURSE_CODE.test(question) && toks.some((t) => PASS_FAIL_WORDS.has(t.folded) || t.raw === PASSED_VI);
+  const passOrFailCourse = COURSE_CODE.test(question) && toks.some(isPassOrFail);
   return ws.some((w) => SELF.has(w)) && (passOrFailCourse || ws.some((w) => RECORD_WORDS.has(w)) || RECORD_PHRASES.test(ws.join(' ')));
+}
+
+function asksOwnResult(question: string): boolean {
+  const text = tokens(question).map((t) => (isPassOrFail(t) ? PASS_OR_FAIL : t.folded)).join(' ');
+  if (CALCULATION_WORDS.test(text)) return false;
+  const namesCourse = COURSE_CODE.test(question) || COURSE_WORDS.test(text);
+  const asksGpa = (OWN_GPA_EN.test(text) || OWN_GPA_VI.test(text)) && !GPA_CHANGE_WORDS.test(text);
+  return asksGpa || (OWN_PASS_OR_FAIL_EN.test(text) && namesCourse) || OWN_PASS_OR_FAIL_VI.test(text);
 }
 
 export function gate(index: ClauseIndex, userTurns: string[], consented: boolean): GateResult {
@@ -54,8 +72,9 @@ export function gate(index: ClauseIndex, userTurns: string[], consented: boolean
   const regulationMatch = relevance >= RELEVANCE_THRESHOLD;
   const recordIntent = hasRecordIntent(last);
   const courseIntent = COURSE_CODE.test(last);
+  const needsRecord = asksOwnResult(last) || (!regulationMatch && recordIntent);
   let decision: GateDecision = 'answer';
   if (!regulationMatch && !recordIntent && !courseIntent) decision = 'off_topic';
-  else if (!regulationMatch && recordIntent && !consented) decision = 'needs_consent';
+  else if (needsRecord && !consented) decision = 'needs_consent';
   return { decision, regulationMatch, recordIntent, courseIntent, relevance, hits: regulationMatch ? search.hits : search.hits.slice(0, 3) };
 }
