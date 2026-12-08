@@ -17,7 +17,7 @@ import type {
   UnmatchedCourse,
 } from './types.js';
 import { checkTermLoad, everyRowExempt } from './credit-caps.js';
-import { combinedMinimumCoverage, type CountedLink, creditsOf, groupCoverage, placements, recordCredits } from './coverage.js';
+import { combinedMinimumCoverage, type CountedLink, creditsOf, groupCoverage, placements, recordCredits, unrecognizedOptionCourses } from './coverage.js';
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
 import { graduationStatus } from './graduation.js';
@@ -62,7 +62,8 @@ function creditSummary(rules: CurriculumRules, records: ReadonlyMap<string, Cour
   let accumulated = 0;
   let towardTotal = 0;
   let inProgressTowardTotal = 0;
-  for (const { record, place, credits } of matched(records, placed)) {
+  const unrecognized = unrecognizedOptionCourses(rules, records);
+  for (const { record, place, credits } of matched(records, placed).filter((m) => !unrecognized.has(m.record.code))) {
     if (record.passed) {
       accumulated += credits;
       if (place.course.countsTowardTotal) towardTotal += credits;

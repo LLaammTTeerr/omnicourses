@@ -179,9 +179,18 @@ function candidatesFor(ctx: Context, items: readonly PlannedItem[], gap: Shortfa
   const pullsAvoided = (code: string) => Math.max(avoided(code), ...missing(code).map(avoided));
   const outsideGap = (code: string) => Number(!gap.groupIds.includes(countedGroupId(ctx, code)));
   const waiting = (code: string) => Number(missing(code).length > 0);
-  const ranked = [...open].sort((a, b) => pullsAvoided(a) - pullsAvoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b));
+  const finishing = startedOptionCourses(projected(ctx, items), gap);
+  const outsideStartedOption = (code: string) => Number(!finishing.has(code));
+  const ranked = [...open].sort(
+    (a, b) => outsideStartedOption(a) - outsideStartedOption(b) || pullsAvoided(a) - pullsAvoided(b) || outsideGap(a) - outsideGap(b) || waiting(a) - waiting(b),
+  );
   const courses = ranked.map((code) => courseItem(ctx, code, reasonOf(avoided(code) ? 'avoided_but_needed' : 'group_elective', { requirementGroupId: countedGroupId(ctx, code) })));
   return [...courses, ...slotFor(ctx, gap)];
+}
+
+function startedOptionCourses(audit: DegreeAudit, gap: Shortfall): Set<string> {
+  const options = audit.groups.filter((g) => gap.groupIds.includes(g.id)).flatMap((g) => g.options);
+  return new Set(options.filter((o) => o.started && !o.passed).flatMap((o) => o.courseCodes));
 }
 
 function slotFor(ctx: Context, gap: Shortfall): PlannedItem[] {

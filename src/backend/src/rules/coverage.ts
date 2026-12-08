@@ -1,7 +1,7 @@
 import { byText } from '../common/collections.js';
 import type { CurriculumRuleCourse, CurriculumRuleGroup, CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { courseStatus, type CourseRecord } from './attempts.js';
-import type { CombinedMinimumCoverage, CourseCoverage, GroupCoverage, TranscriptCourseStatus } from './types.js';
+import type { CombinedMinimumCoverage, CourseCoverage, GroupCoverage, GroupOptionCoverage, TranscriptCourseStatus } from './types.js';
 
 export interface CountedLink {
   group: CurriculumRuleGroup;
@@ -27,6 +27,30 @@ export function recordCredits(record: CourseRecord): number {
   return (record.official ?? record.attempts.at(-1)!).credits;
 }
 
+const takenOrTaking = (records: ReadonlyMap<string, CourseRecord>, code: string): boolean => {
+  const record = records.get(code);
+  return record !== undefined && (record.passed || record.inProgress);
+};
+
+export function unrecognizedOptionCourses(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>): Set<string> {
+  const unrecognized = new Set<string>();
+  for (const { options } of rules.groups) {
+    for (const code of new Set(options.flat())) {
+      const completing = options.some((option) => option.includes(code) && option.every((c) => takenOrTaking(records, c)));
+      if (!completing) unrecognized.add(code);
+    }
+  }
+  return unrecognized;
+}
+
+function optionCoverage(options: readonly string[][], records: ReadonlyMap<string, CourseRecord>): GroupOptionCoverage[] {
+  return options.map((codes) => ({
+    courseCodes: [...codes],
+    passed: codes.every((code) => records.get(code)?.passed === true),
+    started: codes.some((code) => takenOrTaking(records, code)),
+  }));
+}
+
 interface Tally {
   group: CurriculumRuleGroup;
   required: number | null;
@@ -35,7 +59,7 @@ interface Tally {
   courses: CourseCoverage[];
 }
 
-function tally(group: CurriculumRuleGroup, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): Tally {
+function tally(group: CurriculumRuleGroup, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>, unrecognized: ReadonlySet<string>): Tally {
   const required = group.kind === 'compulsory' ? group.creditsTotal : group.creditsTotalMin;
   let passed = 0;
   let inProgress = 0;
@@ -44,7 +68,7 @@ function tally(group: CurriculumRuleGroup, records: ReadonlyMap<string, CourseRe
     const own: TranscriptCourseStatus | 'not_taken' = record ? courseStatus(record) : 'not_taken';
     const countedIn = placed.get(course.code)!.group.id;
     const here = countedIn === group.id;
-    if (here && course.countsTowardTotal && record) {
+    if (here && course.countsTowardTotal && record && !unrecognized.has(course.code)) {
       const credits = creditsOf(course, recordCredits(record));
       if (own === 'passed') passed += credits;
       else if (own === 'in_progress') inProgress += credits;
@@ -80,14 +104,17 @@ function overflows(tallies: readonly Tally[]): { overflowIn: Map<string, number>
 }
 
 export function groupCoverage(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): GroupCoverage[] {
-  const tallies = rules.groups.map((g) => tally(g, records, placed));
+  const unrecognized = unrecognizedOptionCourses(rules, records);
+  const tallies = rules.groups.map((g) => tally(g, records, placed, unrecognized));
   const { overflowIn, overflowOut } = overflows(tallies);
   return tallies.map((t) => {
     const into = overflowIn.get(t.group.id) ?? 0;
+    const options = optionCoverage(t.group.options, records);
+    const optionMet = options.length === 0 || options.some((o) => o.passed);
     const met =
       t.group.kind === 'compulsory'
         ? t.group.courses.every((c) => records.get(c.code)?.passed === true)
-        : t.required === null || t.passed + into >= t.required;
+        : optionMet && (t.required === null || t.passed + into >= t.required);
     return {
       id: t.group.id,
       name: t.group.name,
@@ -100,6 +127,7 @@ export function groupCoverage(rules: CurriculumRules, records: ReadonlyMap<strin
       overflowToGroupId: t.group.overflowToGroupId,
       remainingCredits: t.required === null ? null : met ? 0 : Math.max(0, t.required - t.passed - into - t.inProgress),
       met,
+      options,
       courses: t.courses,
     };
   });

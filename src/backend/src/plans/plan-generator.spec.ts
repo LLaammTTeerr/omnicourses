@@ -89,6 +89,25 @@ describe('selectCourses', () => {
     expect(withPrerequisite.indexOf(zzT2)).toBeLessThan(withPrerequisite.findIndex((i) => i.placement.courseCode === 'ZZT3'));
   });
 
+  describe('a group with graduation options (#449)', () => {
+    const graduationOptions: Partial<CurriculumRules> = { groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g)) };
+    const graduationCourses = (planner: PlannerInput) => selected(planner).filter((s) => s.startsWith('ZZT'));
+
+    it('picks the thesis for a student who has started no option, as without options', () => {
+      expect(graduationCourses(input({}, graduationOptions))).toEqual(['ZZT1:group_elective']);
+    });
+
+    it('completes a started capstone with capstone 2, not the thesis', () => {
+      const capstone1 = [graded('ZZT2', 5, 8, term(2025, 3))];
+      expect(graduationCourses(input({}, graduationOptions, capstone1))).toEqual(['ZZT3:group_elective']);
+      expect(generatePlan(input({}, graduationOptions, capstone1)).estimatedGraduationTerm).not.toBeNull();
+    });
+
+    it('completes a capstone whose first course is in progress', () => {
+      expect(graduationCourses(input({}, graduationOptions, [ungraded('ZZT2', 5, 'in_progress', CURRENT_TERM)]))).toEqual(['ZZT3:group_elective']);
+    });
+  });
+
   it('holds credits in a slot for a group no course left can cover', () => {
     const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 25, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
     expect(selected(input({}, { groups, totalCreditsMin: 53 }))).toContain('slot:tn:group_slot');

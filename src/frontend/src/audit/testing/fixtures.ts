@@ -36,6 +36,7 @@ export function group(id: string, name: string, overrides: Partial<GroupCoverage
     overflowToGroupId: null,
     remainingCredits: 8,
     met: false,
+    options: [],
     courses: [],
     ...overrides,
   };
