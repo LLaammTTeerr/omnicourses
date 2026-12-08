@@ -52,7 +52,9 @@ export function countedStatus(record: CourseRecord, credit: OptionCredit | undef
   return record.inProgress ? 'in_progress' : null;
 }
 
-export const gradeWithheld = (record: CourseRecord, credit: OptionCredit | undefined): boolean => record.passed && credit !== undefined && credit !== 'earned';
+export const creditEarned = (credit: OptionCredit | undefined): boolean => credit === undefined || credit === 'earned';
+
+export const gradeWithheld = (record: CourseRecord, credit: OptionCredit | undefined): boolean => record.passed && !creditEarned(credit);
 
 function optionCoverage(options: readonly string[][], records: ReadonlyMap<string, CourseRecord>): GroupOptionCoverage[] {
   return options.map((codes) => ({
@@ -115,8 +117,12 @@ function overflows(tallies: readonly Tally[]): { overflowIn: Map<string, number>
   return { overflowIn, overflowOut };
 }
 
-export function groupCoverage(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): GroupCoverage[] {
-  const credits = optionCredits(rules, records);
+export function groupCoverage(
+  rules: CurriculumRules,
+  records: ReadonlyMap<string, CourseRecord>,
+  placed: ReadonlyMap<string, CountedLink>,
+  credits: ReadonlyMap<string, OptionCredit> = optionCredits(rules, records),
+): GroupCoverage[] {
   const tallies = rules.groups.map((g) => tally(g, records, placed, credits));
   const { overflowIn, overflowOut } = overflows(tallies);
   return tallies.map((t) => {

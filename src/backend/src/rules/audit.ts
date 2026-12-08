@@ -17,7 +17,7 @@ import type {
   UnmatchedCourse,
 } from './types.js';
 import { checkTermLoad, everyRowExempt } from './credit-caps.js';
-import { combinedMinimumCoverage, type CountedLink, countedStatus, creditsOf, gradeWithheld, groupCoverage, type OptionCredit, optionCredits, placements, recordCredits } from './coverage.js';
+import { combinedMinimumCoverage, type CountedLink, countedStatus, creditEarned, creditsOf, gradeWithheld, groupCoverage, type OptionCredit, optionCredits, placements, recordCredits } from './coverage.js';
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
 import { graduationStatus } from './graduation.js';
@@ -58,11 +58,15 @@ function matched(records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap
     });
 }
 
-function creditSummary(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): CreditSummary {
+function creditSummary(
+  rules: CurriculumRules,
+  records: ReadonlyMap<string, CourseRecord>,
+  placed: ReadonlyMap<string, CountedLink>,
+  options: ReadonlyMap<string, OptionCredit> = optionCredits(rules, records),
+): CreditSummary {
   let accumulated = 0;
   let towardTotal = 0;
   let inProgressTowardTotal = 0;
-  const options = optionCredits(rules, records);
   for (const { record, place, credits } of matched(records, placed)) {
     const counted = countedStatus(record, options.get(record.code));
     if (counted === 'passed') {
@@ -123,10 +127,11 @@ function termSummaries(
   records: ReadonlyMap<string, CourseRecord>,
   placed: ReadonlyMap<string, CountedLink>,
 ): TermSummary[] {
+  const options = optionCredits(rules, records);
   const summaries: TermSummary[] = [];
   for (const term of transcriptTerms(transcript)) {
     const rows = transcript.filter((e) => compareTerms(e.term, term) === 0);
-    summaries.push(termSummary(rules, term, rows, records, placed, summaries.at(-1)?.cumulativeAccumulatedAverage ?? null));
+    summaries.push(termSummary(rules, term, rows, records, placed, options, summaries.at(-1)?.cumulativeAccumulatedAverage ?? null));
   }
   return summaries;
 }
@@ -153,8 +158,8 @@ function termAttempts(rows: readonly TranscriptEntry[], placed: ReadonlyMap<stri
     }));
 }
 
-function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMap<string, CountedLink>): number {
-  return rows.filter(attemptPasses).reduce((sum, e) => {
+function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMap<string, CountedLink>, options: ReadonlyMap<string, OptionCredit>): number {
+  return rows.filter((e) => attemptPasses(e) && creditEarned(options.get(e.courseCode))).reduce((sum, e) => {
     const place = placed.get(e.courseCode);
     return place ? sum + creditsOf(place.course, e.credits) : sum;
   }, 0);
@@ -191,22 +196,22 @@ function termSummary(
   rows: readonly TranscriptEntry[],
   records: ReadonlyMap<string, CourseRecord>,
   placed: ReadonlyMap<string, CountedLink>,
+  options: ReadonlyMap<string, OptionCredit>,
   previousCumulativeAverage: number | null,
 ): TermSummary {
   const entries = deduplicateTermRows(rows);
   const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
   const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
   const recordsToDate = new Map(asOf.map((r) => [r.code, r]));
-  const optionsToDate = optionCredits(rules, recordsToDate);
   const graded = entries.flatMap((e): (WeightedGrade & { passes: boolean })[] => {
     const place = placed.get(e.courseCode);
     if (!place || !place.course.countsTowardGpa || e.result !== 'graded' || e.grade === null) return [];
-    if (gradeWithheld(recordsToDate.get(e.courseCode)!, optionsToDate.get(e.courseCode))) return [];
+    if (gradeWithheld(records.get(e.courseCode)!, options.get(e.courseCode))) return [];
     return [{ grade: e.grade, credits: creditsOf(place.course, e.credits), passes: attemptPasses(e) }];
   });
-  const toDate = creditSummary(rules, recordsToDate, placed);
-  const groupsToDate = groupCoverage(rules, recordsToDate, placed);
-  const cumulative = weightedAverage(gpaCourses(asOf, placed, optionsToDate, true));
+  const toDate = creditSummary(rules, recordsToDate, placed, options);
+  const groupsToDate = groupCoverage(rules, recordsToDate, placed, options);
+  const cumulative = weightedAverage(gpaCourses(asOf, placed, options, true));
   const cumulativeAccumulatedAverage = cumulative?.value ?? null;
   const load = checkTermLoad(
     rules.trainingType,
@@ -218,7 +223,7 @@ function termSummary(
     kind: load.kind,
     credits: rowCredits(entries),
     loadCredits: load.credits,
-    passedCredits: countedTermCredits(entries, placed),
+    passedCredits: countedTermCredits(entries, placed, options),
     average: weightedAverage(graded)?.value ?? null,
     accumulatedAverage: weightedAverage(graded.filter((g) => g.passes))?.value ?? null,
     cumulativeAccumulatedAverage,

@@ -3,6 +3,7 @@ import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { graded, term, ungraded, zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
+import type { Term } from '../terms/term.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
 
 const GRADUATION_GROUP = 'tn';
@@ -73,11 +74,30 @@ describe('a group with graduation options (#449, ADR 0022)', () => {
     expect(audit.gpa.gradedCredits).toBe(auditWith(withOptions()).gpa.gradedCredits + 10);
   });
 
-  it('leaves capstone 1 out of the averages of its own term, and counts both courses from the term capstone 2 passes', () => {
-    const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), graded(CAPSTONE_2, 5, 8, NEXT_TERM));
-    const [work, next] = [WORK_TERM, NEXT_TERM].map((t) => audit.terms.find((s) => s.term.year === t.year && s.term.number === t.number)!);
-    expect([work.average, work.cumulativeTowardTotal]).toEqual([null, CREDITS_BEFORE_GRADUATION]);
-    expect([next.average, next.cumulativeTowardTotal]).toEqual([8, CREDITS_BEFORE_GRADUATION + 10]);
+  describe("capstone 1 in its own term's summary", () => {
+    const CAPSTONE_2_GRADE = 6;
+    const termOf = (audit: DegreeAudit, at: Term) => audit.terms.find((t) => t.term.year === at.year && t.term.number === at.number)!;
+    const figures = (audit: DegreeAudit, at: Term) => {
+      const summary = termOf(audit, at);
+      return [summary.average, summary.passedCredits, summary.cumulativeTowardTotal];
+    };
+
+    it('holds its grade and credits in its own term once capstone 2 is passed', () => {
+      const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), graded(CAPSTONE_2, 5, CAPSTONE_2_GRADE, NEXT_TERM));
+      expect(figures(audit, WORK_TERM)).toEqual([8, 5, CREDITS_BEFORE_GRADUATION + 5]);
+      expect(figures(audit, NEXT_TERM)).toEqual([CAPSTONE_2_GRADE, 5, CREDITS_BEFORE_GRADUATION + 10]);
+    });
+
+    it('is in no term while capstone 2 is in progress', () => {
+      const audit = auditWith(withOptions(), ...passed(CAPSTONE_1), ungraded(CAPSTONE_2, 5, 'in_progress', NEXT_TERM));
+      expect(figures(audit, WORK_TERM)).toEqual([null, 0, CREDITS_BEFORE_GRADUATION]);
+      expect(figures(audit, NEXT_TERM)).toEqual([null, 0, CREDITS_BEFORE_GRADUATION]);
+    });
+
+    it('is in no term of the audit as it stood before capstone 2 was passed', () => {
+      const transcript = [...beforeGraduation(), ...passed(CAPSTONE_1), graded(CAPSTONE_2, 5, CAPSTONE_2_GRADE, NEXT_TERM)];
+      expect(figures(degreeAudit(withOptions(), transcript, WORK_TERM), WORK_TERM)).toEqual([null, 0, CREDITS_BEFORE_GRADUATION]);
+    });
   });
 
   it('is met by the thesis plus capstone 1, counting the thesis only', () => {
