@@ -17,6 +17,7 @@ import { AddUsersStudentIdAndClassName1795700000000 } from './1795700000000-add-
 import { AddSessionsPreviousTokenHash1795800000000 } from './1795800000000-add-sessions-previous-token-hash.js';
 import { CreateAdvisorConsents1795900000000 } from './1795900000000-create-advisor-consents.js';
 import { AddAiUsageFinishedAt1796000000000 } from './1796000000000-add-ai-usage-finished-at.js';
+import { AddCourseRegistrationRulesAndGroupOptions1796100000000 } from './1796100000000-add-course-registration-rules-and-group-options.js';
 
 // Imported classes, not a glob: globs break between ts (tests) and compiled js
 // (dist) (ADR 0002). A migration left out of this list never runs.
@@ -40,4 +41,5 @@ export const MIGRATIONS = [
   AddSessionsPreviousTokenHash1795800000000,
   CreateAdvisorConsents1795900000000,
   AddAiUsageFinishedAt1796000000000,
+  AddCourseRegistrationRulesAndGroupOptions1796100000000,
 ];

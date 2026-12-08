@@ -85,6 +85,35 @@ export class RequirementGroupCourse {
   createdAt!: Date;
 }
 
+@Entity({ name: 'requirement_group_option_courses' })
+@Check('ck_requirement_group_option_courses_option_number', `"option_number" >= 1`)
+@Index('ix_requirement_group_option_courses_link', ['requirementGroupId', 'courseCode'])
+@Index('ix_requirement_group_option_courses_course_code', ['courseCode'])
+export class RequirementGroupOptionCourse {
+  @PrimaryColumn({ name: 'requirement_group_id', type: 'uuid', primaryKeyConstraintName: 'requirement_group_option_courses_pkey' })
+  requirementGroupId!: string;
+
+  @PrimaryColumn({ name: 'option_number', type: 'smallint', primaryKeyConstraintName: 'requirement_group_option_courses_pkey' })
+  optionNumber!: number;
+
+  @PrimaryColumn({ name: 'course_code', type: 'varchar', length: 20, primaryKeyConstraintName: 'requirement_group_option_courses_pkey' })
+  courseCode!: string;
+
+  @ManyToOne(() => RequirementGroup, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'requirement_group_id', foreignKeyConstraintName: 'requirement_group_option_courses_requirement_group_id_fkey' })
+  requirementGroup!: RequirementGroup;
+
+  @ManyToOne(() => RequirementGroupCourse)
+  @JoinColumn([
+    { name: 'requirement_group_id', referencedColumnName: 'requirementGroupId', foreignKeyConstraintName: 'requirement_group_option_courses_link_fkey' },
+    { name: 'course_code', referencedColumnName: 'courseCode' },
+  ])
+  link!: RequirementGroupCourse;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+}
+
 export const OVERFLOW_FROM_GROUP_KEY = 'requirement_group_overflows_from_group_id_fkey';
 export const OVERFLOW_TO_GROUP_KEY = 'requirement_group_overflows_to_group_id_fkey';
 

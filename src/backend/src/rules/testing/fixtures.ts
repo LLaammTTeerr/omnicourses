@@ -20,6 +20,7 @@ export function group(
     creditsTotal: kind === 'compulsory' ? required : null,
     creditsTotalMin: kind === 'elective' ? required : null,
     overflowToGroupId,
+    options: [],
     courses,
   };
 }
@@ -42,6 +43,7 @@ export function zzCurriculum(overrides: Partial<CurriculumRules> = {}): Curricul
     combinedMinimums: [{ id: 'bc', name: 'B + C', creditsMin: 12, officialNotes: null, groupIds: ['b', 'c'] }],
     prerequisites: new Map(),
     offeringTerms: new Map(),
+    registrationRules: new Map(),
     ...overrides,
   };
 }

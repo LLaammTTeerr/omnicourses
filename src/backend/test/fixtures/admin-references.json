@@ -3,6 +3,8 @@
   "ZZ201 requires ZZ101",
   "prerequisites of ZZ101 are recorded",
   "offering terms of ZZ101 are recorded",
+  "registration rules of ZZ101 are recorded",
+  "an option of the group names ZZ101",
   "linked in ZZ-PROG-2024",
   "2 saved plans use it",
   "saved plans use it",
@@ -10,5 +12,7 @@
   "3 courses require it",
   "3 offering-term rows name it",
   "3 transcript rows name it",
-  "3 saved plans place it"
+  "3 saved plans place it",
+  "3 registration-rule rows name it",
+  "3 group-option rows name it"
 ]

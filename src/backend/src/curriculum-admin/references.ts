@@ -4,6 +4,8 @@ export const COUNTED_REFERENCES = {
   offeringTerms: 'offering-term rows name it',
   transcriptRows: 'transcript rows name it',
   plans: 'saved plans place it',
+  registrationRules: 'registration-rule rows name it',
+  groupOptions: 'group-option rows name it',
 } as const;
 export type CountedReference = keyof typeof COUNTED_REFERENCES;
 
@@ -12,6 +14,8 @@ export const REFERENCES = {
   requires: (course: string, code: string) => `${course} requires ${code}`,
   ownPrerequisites: (code: string) => `prerequisites of ${code} are recorded`,
   ownTerms: (code: string) => `offering terms of ${code} are recorded`,
+  ownRegistrationRules: (code: string) => `registration rules of ${code} are recorded`,
+  groupOption: (code: string) => `an option of the group names ${code}`,
   linkedIn: (curriculumCode: string) => `linked in ${curriculumCode}`,
   groupPlans: (count: number | null) => (count === null ? 'saved plans use it' : `${count} saved plans use it`),
   groupOverflows: (count: number | null) => (count === null ? 'overflow rules name it' : `${count} overflow rules name it`),

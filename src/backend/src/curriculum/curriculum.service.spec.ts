@@ -99,7 +99,7 @@ describe('CurriculumService', () => {
   });
 
   it('serves the rules recorded for this curriculum, in every group the course sits in', async () => {
-    const rules: CourseRules = { prerequisites: new Map([['ZZ001', []], ['ZZ002', ['ZZ001']]]), offeringTerms: new Map([['ZZ002', [1, 3]]]) };
+    const rules: CourseRules = { prerequisites: new Map([['ZZ001', []], ['ZZ002', ['ZZ001']]]), offeringTerms: new Map([['ZZ002', [1, 3]]]), registrationRules: new Map() };
     const { svc, courseRules } = service({ rules });
     const result = await svc.getCurriculum('ZZ', 2030);
     expect(courseRules).toHaveBeenCalledWith('c1');

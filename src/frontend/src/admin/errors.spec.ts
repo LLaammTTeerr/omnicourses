@@ -141,6 +141,8 @@ describe('readReference', () => {
     ['ZZ102 requires ZZ101', { kind: 'requires', course: 'ZZ102', needs: 'ZZ101' }],
     ['prerequisites of ZZ101 are recorded', { kind: 'own_prerequisites', course: 'ZZ101' }],
     ['offering terms of ZZ101 are recorded', { kind: 'own_terms', course: 'ZZ101' }],
+    ['registration rules of ZZ101 are recorded', { kind: 'own_registration_rules', course: 'ZZ101' }],
+    ['an option of the group names ZZ101', { kind: 'group_option', course: 'ZZ101' }],
     ['links ZZ101', { kind: 'links', course: 'ZZ101' }],
     ['linked in ZZPROG2024', { kind: 'linked_in', curriculum: 'ZZPROG2024' }],
     ['2 curricula record its prerequisites', { kind: 'count', what: 'prerequisite_lists', count: 2 }],
@@ -148,6 +150,8 @@ describe('readReference', () => {
     ['3 offering-term rows name it', { kind: 'count', what: 'offering_terms', count: 3 }],
     ['4 transcript rows name it', { kind: 'count', what: 'transcript_rows', count: 4 }],
     ['1 saved plans place it', { kind: 'count', what: 'plans', count: 1 }],
+    ['2 registration-rule rows name it', { kind: 'count', what: 'registration_rules', count: 2 }],
+    ['1 group-option rows name it', { kind: 'count', what: 'group_options', count: 1 }],
     ['2 saved plans use it', { kind: 'group_plans', count: 2 }],
     ['saved plans use it', { kind: 'group_plans', count: null }],
     ['2 overflow rules name it', { kind: 'group_overflows', count: 2 }],
@@ -188,6 +192,18 @@ describe('readReference', () => {
     expect(say('vi', 'combined-minimum rules name it')).toBe('có quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này');
     expect(say('vi', '3 combined-minimum rules name it')).toBe('3 quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này');
     expect(say('vi', 'counting_rule:ZZ101')).toBe('học phần ZZ101 có quy tắc tính điểm hoặc tín chỉ riêng');
+  });
+
+  it('words the registration rules and group options that name a course in both languages (#449)', () => {
+    const say = (lang: 'vi' | 'en', text: string) => ADMIN_MESSAGES[lang].reference(readReference(text));
+    expect(say('en', 'registration rules of ZZ101 are recorded')).toBe('the registration rules of ZZ101 are recorded');
+    expect(say('en', 'an option of the group names ZZ101')).toBe('an option of the group names the course ZZ101');
+    expect(say('en', '1 registration-rule rows name it')).toBe('1 registration-rule row names this course');
+    expect(say('en', '3 group-option rows name it')).toBe('3 group-option rows name this course');
+    expect(say('vi', 'registration rules of ZZ101 are recorded')).toBe('điều kiện đăng ký của ZZ101 đã được ghi nhận');
+    expect(say('vi', 'an option of the group names ZZ101')).toBe('một phương án của nhóm có học phần ZZ101');
+    expect(say('vi', '2 registration-rule rows name it')).toBe('2 dòng điều kiện đăng ký ghi học phần này');
+    expect(say('vi', '2 group-option rows name it')).toBe('2 dòng phương án của nhóm ghi học phần này');
   });
 
 });

@@ -2,9 +2,21 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
 import { buildCatalog, CatalogConflictError, type CatalogConflict } from './seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from './seeds/index.js';
-import type { CatalogCourse, CatalogDecision, CurriculumSeed } from './seeds/seed-types.js';
+import type { CatalogCourse, CatalogDecision, CurriculumSeed, RegistrationRuleSeed } from './seeds/seed-types.js';
 
-const SEEDED_TABLES = ['programs', 'curriculums', 'requirement_groups', 'courses', 'links', 'combined_minimums', 'overflows', 'prerequisite_lists', 'prerequisites'] as const;
+const SEEDED_TABLES = [
+  'programs',
+  'curriculums',
+  'requirement_groups',
+  'courses',
+  'links',
+  'group_options',
+  'combined_minimums',
+  'overflows',
+  'prerequisite_lists',
+  'prerequisites',
+  'registration_rules',
+] as const;
 type SeededTable = (typeof SEEDED_TABLES)[number];
 type Query = [sql: string, parameters: unknown[]];
 type Group = CurriculumSeed['groups'][number];
@@ -116,6 +128,7 @@ async function insertCurriculum(writer: SeedWriter, seed: CurriculumSeed): Promi
   await insertCombinedMinimums(writer, curriculumId, seed.blocks, groupId);
   await insertOverflows(writer, seed.groups, groupId);
   if (seed.no_prerequisites) await insertPrerequisiteLists(writer, curriculumId, seed.groups, seed.no_prerequisites.except);
+  await insertRegistrationRules(writer, curriculumId, seed.registration_rules ?? []);
 }
 
 async function insertGroups(writer: SeedWriter, curriculumId: string, groups: Group[]): Promise<Map<string, string>> {
@@ -133,6 +146,7 @@ async function insertGroups(writer: SeedWriter, curriculumId: string, groups: Gr
     );
     groupIds.set(group.name, groupId);
     await insertGroupCourses(writer, groupId, group);
+    if (group.options_are_rules) await insertGroupOptions(writer, groupId, group);
   }
   return groupIds;
 }
@@ -145,6 +159,42 @@ async function insertGroupCourses(writer: SeedWriter, groupId: string, group: Gr
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (requirement_group_id, course_code) DO NOTHING RETURNING course_code`,
       [groupId, row.code, row.counts_toward_total, row.counts_toward_gpa],
+    );
+  }
+}
+
+async function insertGroupOptions(writer: SeedWriter, groupId: string, group: Group): Promise<void> {
+  for (const [index, option] of (group.options ?? []).entries()) {
+    for (const code of option.codes) {
+      await writer.insert(
+        'group_options',
+        `INSERT INTO requirement_group_option_courses (requirement_group_id, option_number, course_code) VALUES ($1, $2, $3)
+         ON CONFLICT DO NOTHING RETURNING course_code`,
+        [groupId, index + 1, code],
+      );
+    }
+  }
+}
+
+async function insertRegistrationRules(writer: SeedWriter, curriculumId: string, rules: RegistrationRuleSeed[]): Promise<void> {
+  for (const rule of rules) {
+    const minimum = rule.accumulated_credits_min;
+    await writer.insert(
+      'registration_rules',
+      `INSERT INTO course_registration_rules (curriculum_id, course_code, earliest_year_of_study, earliest_term_number,
+         accumulated_credits_min, credits_min_from_year, credits_min_from_term_number, is_internship)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (curriculum_id, course_code) DO NOTHING RETURNING course_code`,
+      [
+        curriculumId,
+        rule.code,
+        rule.earliest?.year_of_study ?? null,
+        rule.earliest?.term_number ?? null,
+        minimum?.credits ?? null,
+        minimum?.from.year ?? null,
+        minimum?.from.term_number ?? null,
+        rule.is_internship ?? false,
+      ],
     );
   }
 }

@@ -1,4 +1,4 @@
-import { Check, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 import { Course } from './course.entity.js';
 import { Curriculum } from './curriculum.entity.js';
 
@@ -81,4 +81,57 @@ export class CourseOfferingTerm {
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
+}
+
+@Entity({ name: 'course_registration_rules' })
+@Check('ck_course_registration_rules_earliest_pair', `("earliest_year_of_study" IS NULL) = ("earliest_term_number" IS NULL)`)
+@Check('ck_course_registration_rules_earliest_year', `"earliest_year_of_study" >= 1`)
+@Check('ck_course_registration_rules_earliest_term_number', `"earliest_term_number" IN (1, 2, 3)`)
+@Check(
+  'ck_course_registration_rules_credits_triple',
+  `("accumulated_credits_min" IS NULL) = ("credits_min_from_year" IS NULL) AND ("accumulated_credits_min" IS NULL) = ("credits_min_from_term_number" IS NULL)`,
+)
+@Check('ck_course_registration_rules_credits_min', `"accumulated_credits_min" > 0`)
+@Check('ck_course_registration_rules_credits_from_year', `"credits_min_from_year" BETWEEN 2000 AND 2100`)
+@Check('ck_course_registration_rules_credits_from_term_number', `"credits_min_from_term_number" IN (1, 2, 3)`)
+@Index('ix_course_registration_rules_course_code', ['courseCode'])
+@Index('ux_course_registration_rules_one_internship', ['curriculumId'], { unique: true, where: `"is_internship"` })
+export class CourseRegistrationRule {
+  @PrimaryColumn({ name: 'curriculum_id', type: 'uuid', primaryKeyConstraintName: 'course_registration_rules_pkey' })
+  curriculumId!: string;
+
+  @PrimaryColumn({ name: 'course_code', type: 'varchar', length: 20, primaryKeyConstraintName: 'course_registration_rules_pkey' })
+  courseCode!: string;
+
+  @Column({ name: 'earliest_year_of_study', type: 'smallint', nullable: true })
+  earliestYearOfStudy!: number | null;
+
+  @Column({ name: 'earliest_term_number', type: 'smallint', nullable: true })
+  earliestTermNumber!: number | null;
+
+  @Column({ name: 'accumulated_credits_min', type: 'integer', nullable: true })
+  accumulatedCreditsMin!: number | null;
+
+  @Column({ name: 'credits_min_from_year', type: 'smallint', nullable: true })
+  creditsMinFromYear!: number | null;
+
+  @Column({ name: 'credits_min_from_term_number', type: 'smallint', nullable: true })
+  creditsMinFromTermNumber!: number | null;
+
+  @Column({ name: 'is_internship', type: 'boolean', default: false })
+  isInternship!: boolean;
+
+  @ManyToOne(() => Curriculum, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'curriculum_id', foreignKeyConstraintName: 'course_registration_rules_curriculum_id_fkey' })
+  curriculum!: Curriculum;
+
+  @ManyToOne(() => Course, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'course_code', foreignKeyConstraintName: 'course_registration_rules_course_code_fkey' })
+  course!: Course;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt!: Date;
 }

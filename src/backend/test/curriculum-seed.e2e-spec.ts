@@ -18,6 +18,8 @@ const TABLES = [
   'course_prerequisite_lists',
   'course_prerequisites',
   'course_offering_terms',
+  'requirement_group_option_courses',
+  'course_registration_rules',
 ] as const;
 
 async function counts(dataSource: DataSource): Promise<Record<string, number>> {
@@ -50,6 +52,8 @@ const EXPECTED_AUDIT_RULES = {
 };
 
 const APCS_SEEDS = CURRICULUM_SEEDS.filter((s) => s.program.code === 'APCS');
+const APCS_OPTION_ROWS_PER_CURRICULUM = 3;
+const APCS_RULE_ROWS_PER_CURRICULUM = 4;
 
 async function recordedPrerequisiteLists(dataSource: DataSource): Promise<Record<string, number>> {
   const rows: { code: string; n: number }[] = await dataSource.query(
@@ -106,7 +110,7 @@ describe('db:seed', () => {
   it('migrates into its own empty schema', async () => {
     const [{ current_schema }] = await dataSource.query(`SELECT current_schema()`);
     expect(current_schema).toBe(schema);
-    expect(Object.values(await counts(dataSource))).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(Object.values(await counts(dataSource))).toEqual(TABLES.map(() => 0));
   });
 
   it('loads every curriculum, then loads nothing more when run again', async () => {
@@ -123,6 +127,8 @@ describe('db:seed', () => {
       course_prerequisite_lists: APCS_SEEDS.flatMap((s) => [...new Set(s.groups.flatMap((g) => g.rows.map((r) => r.code)))]).length,
       course_prerequisites: APCS_SEEDS.flatMap((s) => s.no_prerequisites!.except.flatMap((e) => e.requires)).length,
       course_offering_terms: 0,
+      requirement_group_option_courses: APCS_OPTION_ROWS_PER_CURRICULUM * APCS_SEEDS.length,
+      course_registration_rules: APCS_RULE_ROWS_PER_CURRICULUM * APCS_SEEDS.length,
     };
     expect([expected.combined_minimums, expected.combined_minimum_groups, expected.requirement_group_overflows]).toEqual([2, 4, 2]);
 
@@ -137,7 +143,23 @@ describe('db:seed', () => {
 
     const second = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     expect(await counts(dataSource)).toEqual(afterFirst);
-    expect(second.inserted).toEqual({ programs: 0, curriculums: 0, requirement_groups: 0, courses: 0, links: 0, combined_minimums: 0, overflows: 0, prerequisite_lists: 0, prerequisites: 0 });
+    expect(first.inserted.group_options).toBe(expected.requirement_group_option_courses);
+    expect(first.inserted.registration_rules).toBe(expected.course_registration_rules);
+    expect(second.inserted).toEqual({
+      programs: 0,
+      curriculums: 0,
+      requirement_groups: 0,
+      courses: 0,
+      links: 0,
+      group_options: 0,
+      combined_minimums: 0,
+      overflows: 0,
+      prerequisite_lists: 0,
+      prerequisites: 0,
+      registration_rules: 0,
+    });
+    expect(second.skipped.group_options).toBe(expected.requirement_group_option_courses);
+    expect(second.skipped.registration_rules).toBe(expected.course_registration_rules);
     expect(second.skipped.prerequisite_lists).toBe(expected.course_prerequisite_lists);
     expect(second.skipped.prerequisites).toBe(expected.course_prerequisites);
   });
@@ -214,6 +236,55 @@ describe('db:seed', () => {
       { code: 'APCS2024', course_code: 'CS470', prerequisite_code: 'CS469' },
       { code: 'APCS2025', course_code: 'CS470', prerequisite_code: 'CS469' },
     ]);
+  });
+
+  it('records the graduation options and the registration rules of APCS 2024 and 2025 (#449), and none for CLC', async () => {
+    const options = await dataSource.query(
+      `SELECT c.code, g.name, o.option_number, o.course_code FROM requirement_group_option_courses o
+       JOIN requirement_groups g ON g.id = o.requirement_group_id JOIN curriculums c ON c.id = g.curriculum_id
+       ORDER BY c.code COLLATE "C", o.option_number, o.course_code COLLATE "C"`,
+    );
+    const rules = await dataSource.query(
+      `SELECT c.code, r.course_code, r.earliest_year_of_study, r.earliest_term_number, r.accumulated_credits_min,
+              r.credits_min_from_year, r.credits_min_from_term_number, r.is_internship
+       FROM course_registration_rules r JOIN curriculums c ON c.id = r.curriculum_id
+       ORDER BY c.code COLLATE "C", r.course_code COLLATE "C"`,
+    );
+    const rule = (course_code: string, year: number, term: number, credits: number | null, is_internship = false) => ({
+      course_code,
+      earliest_year_of_study: year,
+      earliest_term_number: term,
+      accumulated_credits_min: credits,
+      credits_min_from_year: credits === null ? null : 2026,
+      credits_min_from_term_number: credits === null ? null : 1,
+      is_internship,
+    });
+    const perCurriculum = (code: string) => ({
+      options: [
+        { code, name: 'Kiến thức tốt nghiệp', option_number: 1, course_code: 'CS468' },
+        { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS469' },
+        { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS470' },
+      ],
+      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 1, 140), rule('CS469', 4, 1, 140), rule('CS470', 4, 1, null)].map((r) => ({ code, ...r })),
+    });
+    expect({ options, rules }).toEqual({
+      options: ['APCS2024', 'APCS2025'].flatMap((code) => perCurriculum(code).options),
+      rules: ['APCS2024', 'APCS2025'].flatMap((code) => perCurriculum(code).rules),
+    });
+  });
+
+  it('fills the graduation options and registration rules in on a database seeded before they existed', async () => {
+    const before = {
+      options: await dataSource.query(`SELECT * FROM requirement_group_option_courses ORDER BY 1, 2, 3`),
+      rules: await dataSource.query(`SELECT curriculum_id, course_code FROM course_registration_rules ORDER BY 1, 2`),
+    };
+    await dataSource.query(`DELETE FROM requirement_group_option_courses`);
+    await dataSource.query(`DELETE FROM course_registration_rules`);
+
+    const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
+    expect([report.inserted.group_options, report.inserted.registration_rules, report.inserted.links]).toEqual([before.options.length, before.rules.length, 0]);
+    expect(await dataSource.query(`SELECT curriculum_id, course_code FROM course_registration_rules ORDER BY 1, 2`)).toEqual(before.rules);
+    expect((await dataSource.query(`SELECT * FROM requirement_group_option_courses ORDER BY 1, 2, 3`)).length).toBe(before.options.length);
   });
 
   it('fills the records in on a database seeded before they existed (the next deploy), and keeps what an administrator entered', async () => {

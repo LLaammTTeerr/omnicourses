@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE_CODE_PATTERN, normalizePrintedCode } from '../../common/course-code.js';
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
+import { apcsRegistrationRules } from './apcs-registration-rules.js';
 import { buildCatalog, CatalogConflictError, rowToCourse, seedLabel } from './catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from './index.js';
 import type { CurriculumSeed, PrintedGroup } from './seed-types.js';
@@ -347,6 +348,48 @@ describe('prerequisites', () => {
       const [exception] = seed.no_prerequisites!.except;
       expect(graduation.page, code).toBe(exception.pages[code]);
       expect(graduation.official_notes!.toLowerCase(), code).toContain(`(iii) ${exception.printed.toLowerCase()}`);
+    }
+  });
+});
+
+describe('graduation options and registration rules (#449)', () => {
+  const APCS = ['APCS2024', 'APCS2025'];
+  const GRADUATION_GROUP = 'Kiến thức tốt nghiệp';
+
+  it('stores the options of the APCS graduation group only; CLC options mean something else (ADR 0013)', () => {
+    const stored = CURRICULUM_SEEDS.flatMap((s) => s.groups.filter((g) => g.options_are_rules).map((g) => [s.curriculum.code, g.name]));
+    expect(stored).toEqual(APCS.map((code) => [code, GRADUATION_GROUP]));
+    for (const seed of CURRICULUM_SEEDS.filter((s) => APCS.includes(s.curriculum.code))) {
+      const group = seed.groups.find((g) => g.name === GRADUATION_GROUP)!;
+      expect(group.options!.map((o) => o.codes), seed.curriculum.code).toEqual([['CS468'], ['CS469', 'CS470']]);
+      for (const code of group.options!.flatMap((o) => o.codes)) expect(group.rows.map((r) => r.code), `${seed.curriculum.code} ${code}`).toContain(code);
+    }
+  });
+
+  it('gives APCS 2024 and 2025 the rules Thắng decided on 8 December 2026, and no other curriculum any', () => {
+    expect(CURRICULUM_SEEDS.filter((s) => s.registration_rules).map((s) => s.curriculum.code)).toEqual(APCS);
+    for (const seed of CURRICULUM_SEEDS.filter((s) => s.registration_rules)) expect(seed.registration_rules, seed.curriculum.code).toBe(apcsRegistrationRules);
+    const credits = { credits: 140, from: { year: 2026, term_number: 1 } };
+    expect(apcsRegistrationRules.map(({ code, earliest, accumulated_credits_min, is_internship }) => ({ code, earliest, accumulated_credits_min, is_internship }))).toEqual([
+      { code: 'CS404', earliest: { year_of_study: 3, term_number: 3 }, accumulated_credits_min: undefined, is_internship: true },
+      { code: 'CS468', earliest: { year_of_study: 4, term_number: 1 }, accumulated_credits_min: credits, is_internship: undefined },
+      { code: 'CS469', earliest: { year_of_study: 4, term_number: 1 }, accumulated_credits_min: credits, is_internship: undefined },
+      { code: 'CS470', earliest: { year_of_study: 4, term_number: 1 }, accumulated_credits_min: undefined, is_internship: undefined },
+    ]);
+    for (const rule of apcsRegistrationRules) {
+      expect([rule.decided_by, rule.date], rule.code).toEqual(['Thắng', '2026-12-08']);
+      expect(rule.source, rule.code).toContain('#449');
+    }
+    expect(apcsRegistrationRules.filter((r) => r.accumulated_credits_min).every((r) => r.source.includes('https://www.ctda.hcmus.edu.vn/'))).toBe(true);
+  });
+
+  it('names only courses of its own curriculum, each once, with one internship at most', () => {
+    for (const seed of CURRICULUM_SEEDS.filter((s) => s.registration_rules)) {
+      const courses = new Set(seed.groups.flatMap((g) => g.rows.map((r) => r.code)));
+      const codes = seed.registration_rules!.map((r) => r.code);
+      expect(codes.filter((code) => !courses.has(code)), seed.curriculum.code).toEqual([]);
+      expect(new Set(codes).size, seed.curriculum.code).toBe(codes.length);
+      expect(seed.registration_rules!.filter((r) => r.is_internship).length, seed.curriculum.code).toBeLessThanOrEqual(1);
     }
   });
 });
