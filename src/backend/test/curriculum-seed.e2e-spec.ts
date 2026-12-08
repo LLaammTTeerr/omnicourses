@@ -53,7 +53,7 @@ const EXPECTED_AUDIT_RULES = {
 
 const APCS_SEEDS = CURRICULUM_SEEDS.filter((s) => s.program.code === 'APCS');
 const APCS_OPTION_ROWS_PER_CURRICULUM = 3;
-const APCS_RULE_ROWS_PER_CURRICULUM = 4;
+const APCS_RULE_ROWS_PER_CURRICULUM = 3;
 
 async function recordedPrerequisiteLists(dataSource: DataSource): Promise<Record<string, number>> {
   const rows: { code: string; n: number }[] = await dataSource.query(
@@ -265,7 +265,7 @@ describe('db:seed', () => {
         { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS469' },
         { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS470' },
       ],
-      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 1, 140), rule('CS469', 4, 1, 140), rule('CS470', 4, 1, null)].map((r) => ({ code, ...r })),
+      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 2, 140), rule('CS469', 4, 2, 140)].map((r) => ({ code, ...r })),
     });
     expect({ options, rules }).toEqual({
       options: ['APCS2024', 'APCS2025'].flatMap((code) => perCurriculum(code).options),
