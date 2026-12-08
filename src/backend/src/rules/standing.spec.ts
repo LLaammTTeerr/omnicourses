@@ -17,6 +17,7 @@ const makeRules = (overrides: Partial<CurriculumRules> = {}): CurriculumRules =>
       creditsTotal: 20,
       creditsTotalMin: null,
       overflowToGroupId: null,
+      options: [],
       courses: [
         { code: 'CS160', nameVi: 'Nhập môn', nameEn: null, credits: 4, countsTowardTotal: true, countsTowardGpa: true },
         { code: 'CS469', nameVi: 'Đề cương', nameEn: null, credits: 2, countsTowardTotal: true, countsTowardGpa: true },
@@ -32,6 +33,7 @@ const makeRules = (overrides: Partial<CurriculumRules> = {}): CurriculumRules =>
     ['CS470', ['CS469']],
   ]),
   offeringTerms: new Map(),
+  registrationRules: new Map(),
   ...overrides,
 });
 
