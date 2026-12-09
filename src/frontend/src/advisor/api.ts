@@ -50,6 +50,7 @@ export interface AiUnavailable {
   statusCode: number;
   code: string;
   message: string;
+  reason?: 'daily_limit';
 }
 
 export const ADVISOR_LIMITS = {

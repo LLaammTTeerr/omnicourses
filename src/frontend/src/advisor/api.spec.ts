@@ -35,7 +35,7 @@ describe('advisor types against the contract', () => {
     ['AdvisorMessageDto', { role: 'required', content: 'required' } satisfies Shape<AdvisorMessage>],
     ['AskDto', { language: 'required', messages: 'required' } satisfies Shape<AskBody>],
     ['AdvisorConsentDto', { consented: 'required', consentedAt: 'required' } satisfies Shape<AdvisorConsent>],
-    ['AiUnavailableDto', { statusCode: 'required', code: 'required', message: 'required' } satisfies Shape<AiUnavailable>],
+    ['AiUnavailableDto', { statusCode: 'required', code: 'required', message: 'required', reason: 'optional' } satisfies Shape<AiUnavailable>],
   ])('%s has the fields the screen reads', (schema, shape) => {
     expect(contractShape(schema)).toEqual(shape);
   });

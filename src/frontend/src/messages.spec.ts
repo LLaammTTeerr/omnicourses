@@ -45,6 +45,8 @@ const SAMPLE_ARGUMENTS: unknown[][] = [
   [{ year: 2026, number: 1 }],
   [SAMPLE_PLAN_ISSUE, { requirementName: () => 'ZZ-Group' }],
   [readReference('ZZ101')],
+  [{ document: 'ZZ-Doc', label: 'ZZ-Label', pages: [1] }],
+  [{ requested: 1, term: 'ZZ-Term', limit: 1, courses: ['ZZ101'] }],
 ];
 
 function sayAnything(message: (...args: unknown[]) => unknown): string | undefined {
