@@ -37,11 +37,23 @@ describe('Curriculum API (e2e)', () => {
     await app?.close();
   });
 
-  it('lists every seeded program with its cohorts', async () => {
+  it('lists every seeded program with its cohorts, and the ones offered to students (#427)', async () => {
     const { body } = await get('/api/programs').expect(200);
-    const byCode = Object.fromEntries((body.programs as { code: string; cohortYears: number[] }[]).map((p) => [p.code, p]));
-    expect(byCode.APCS).toEqual({ code: 'APCS', nameVi: apcs2024.program.name_vi, nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025] });
-    for (const seed of CURRICULUM_SEEDS) expect(byCode[seed.program.code].cohortYears).toContain(seed.curriculum.cohort_year);
+    const byCode = Object.fromEntries((body.programs as { code: string; cohortYears: number[]; offeredCohortYears: number[] }[]).map((p) => [p.code, p]));
+    expect(byCode.APCS).toEqual({
+      code: 'APCS',
+      nameVi: apcs2024.program.name_vi,
+      nameEn: null,
+      faculty: null,
+      trainingType: 'advanced',
+      cohortYears: [2024, 2025],
+      offeredCohortYears: [2024, 2025],
+    });
+    for (const seed of CURRICULUM_SEEDS) {
+      const { cohortYears, offeredCohortYears } = byCode[seed.program.code];
+      expect(cohortYears).toContain(seed.curriculum.cohort_year);
+      expect([seed.program.code, offeredCohortYears.includes(seed.curriculum.cohort_year)]).toEqual([seed.program.code, seed.offered]);
+    }
   });
 
   it('returns the APCS 2024 curriculum with every group and course of the seed', async () => {
