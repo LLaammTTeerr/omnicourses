@@ -58,13 +58,14 @@ describe('code-point length bounds on notes and review tokens', () => {
 });
 
 describe('registration rules and group options (ADR 0022)', () => {
-  const rule = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false };
+  const rule = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null };
   const SMALLINT_MAX = 32_767;
   const MAX_OPTIONS = 20;
 
   it('accepts a whole rule, and one with no earliest term or no credit minimum', async () => {
     expect(await messages(RegistrationRuleDto, rule)).toEqual([]);
-    expect(await messages(RegistrationRuleDto, { earliest: null, creditMinimum: null, isInternship: true })).toEqual([]);
+    expect(await messages(RegistrationRuleDto, { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null })).toEqual([]);
+    expect(await messages(RegistrationRuleDto, { ...rule, directlyAfter: 'CS469' })).toEqual([]);
     expect(await messages(RegistrationRuleDto, { ...rule, earliest: { yearOfStudy: SMALLINT_MAX, number: 3 } })).toEqual([]);
   });
 
@@ -85,10 +86,12 @@ describe('registration rules and group options (ADR 0022)', () => {
   });
 
   it('needs every field of the rule, null where nothing is recorded, and no other', async () => {
-    expect(await messages(RegistrationRuleDto, { creditMinimum: null, isInternship: false })).toEqual(['earliest must be a term of study or null']);
-    expect(await messages(RegistrationRuleDto, { earliest: null, isInternship: false })).toEqual(['creditMinimum must be a credit minimum or null']);
-    expect(await messages(RegistrationRuleDto, { earliest: null, creditMinimum: null })).toEqual(['isInternship must be a boolean value']);
-    expect(await messages(RegistrationRuleDto, { ...rule, directlyAfter: 'ZZ101' })).toEqual(['directlyAfter: property directlyAfter should not exist']);
+    expect(await messages(RegistrationRuleDto, { creditMinimum: null, isInternship: false, directlyAfter: null })).toEqual(['earliest must be a term of study or null']);
+    expect(await messages(RegistrationRuleDto, { earliest: null, isInternship: false, directlyAfter: null })).toEqual(['creditMinimum must be a credit minimum or null']);
+    expect(await messages(RegistrationRuleDto, { earliest: null, creditMinimum: null, directlyAfter: null })).toEqual(['isInternship must be a boolean value']);
+    expect(await messages(RegistrationRuleDto, { earliest: null, creditMinimum: null, isInternship: false })).toEqual(['directlyAfter must be a course code or null']);
+    expect(await messages(RegistrationRuleDto, { ...rule, directlyAfter: 7 })).toEqual(['directlyAfter must be a course code or null']);
+    expect(await messages(RegistrationRuleDto, { ...rule, followsCourse: 'ZZ101' })).toEqual(['followsCourse: property followsCourse should not exist']);
   });
 
   it('takes a list of non-empty options, and refuses anything else', async () => {

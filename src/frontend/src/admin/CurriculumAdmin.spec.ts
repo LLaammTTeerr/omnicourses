@@ -585,7 +585,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
 
   describe('registration rule of a course (#452, ADR 0022)', () => {
     const RULE = (code: string) => `${COHORT}/courses/${code}/registration-rule`;
-    const THESIS = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false } as const;
+    const THESIS = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null } as const;
     const openFor = async (w: VueWrapper, code: string) => {
       await get(courseRow(w, code), 'edit-registration').trigger('click');
       await flushPromises();
@@ -620,7 +620,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'has-credit-minimum').setValue(false);
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true, directlyAfter: null });
       expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Thực tập']);
       expect(useToast().message).toBe('Đã lưu điều kiện đăng ký của ZZ103.');
 
@@ -633,6 +633,24 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(useToast().message).toBe('ZZ103 không còn điều kiện đăng ký.');
     });
 
+    it('shows and keeps the course a course is registered right after, and sends the code as typed (#449 PR 3)', async () => {
+      saved = withRule({ ...THESIS, earliest: null, creditMinimum: null, directlyAfter: 'ZZ102' });
+      const { w, fetch } = await render({
+        [`PUT ${RULE('ZZ103')}`]: (init: RequestInit) => Response.json({ courseCode: 'ZZ103', registrationRule: sentBody(init) }),
+      });
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Ngay sau ZZ102']);
+      let dialog = await openFor(w, 'ZZ103');
+      expect((get(dialog, 'directly-after').element as HTMLInputElement).value).toBe('ZZ102');
+      await get(dialog, 'is-internship').setValue(true);
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: null, creditMinimum: null, isInternship: true, directlyAfter: 'ZZ102' });
+
+      dialog = await openFor(w, 'ZZ103');
+      await get(dialog, 'directly-after').setValue(' zz101 ');
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toMatchObject({ directlyAfter: 'zz101' });
+    });
+
     it('sends a typed year as it is, and names a second internship the API refuses (409 duplicate_internship)', async () => {
       const { w, fetch } = await render({
         [`PUT ${RULE('ZZ101')}`]:
@@ -643,7 +661,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'year-of-study').setValue('bốn');
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true, directlyAfter: null });
       expect(problem(w).attributes('data-code')).toBe('duplicate_internship');
       expect(problem(w).text()).toContain('Khóa này đã ghi nhận một học phần thực tập khác.');
       expect(problem(w).text()).toContain('ZZ404 đang là học phần thực tập của khóa');

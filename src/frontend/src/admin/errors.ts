@@ -38,6 +38,8 @@ export const FIELD_RULES = [
   'prerequisiteOutsideCurriculum',
   'optionCourseRepeated',
   'optionCourseOutsideGroup',
+  'directlyAfterItself',
+  'directlyAfterOutsideCurriculum',
   'minimumOnCompulsoryGroup',
   'fixedTotalOnElectiveGroup',
   'endsBeforeStart',

@@ -6993,6 +6993,49 @@
           "registrationRule"
         ]
       },
+      "CourseRegistrationStatusDto": {
+        "type": "object",
+        "properties": {
+          "courseCode": {
+            "type": "string",
+            "example": "CS468"
+          },
+          "isInternship": {
+            "type": "boolean",
+            "description": "The internship course of the curriculum (at most one)."
+          },
+          "earliestTerm": {
+            "description": "The earliest term the course may be taken in, for this cohort (year Y of the cohort is the academic year cohortYear + Y − 1); null: no earliest term.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directlyAfterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "The course this one is registered in the term right after; null: none."
+          },
+          "citation": {
+            "type": "string",
+            "example": "ADR 0022"
+          }
+        },
+        "required": [
+          "courseCode",
+          "isInternship",
+          "earliestTerm",
+          "directlyAfterCourseCode",
+          "citation"
+        ]
+      },
       "CourseStandingDto": {
         "type": "object",
         "properties": {
@@ -7706,6 +7749,13 @@
             "items": {
               "$ref": "#/components/schemas/AuditWarningDto"
             }
+          },
+          "registration": {
+            "description": "The registration rules of the curriculum, by course code: facts, not judged against today. A plan check reports a placement that breaks one.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseRegistrationStatusDto"
+            }
           }
         },
         "required": [
@@ -7721,7 +7771,8 @@
           "combinedMinimums",
           "unmatchedCourses",
           "graduation",
-          "warnings"
+          "warnings",
+          "registration"
         ]
       },
       "DeleteAccountDto": {
@@ -10013,9 +10064,11 @@
               "not_in_curriculum",
               "credits_not_recorded",
               "requirement_not_covered",
-              "past_term_no_attempt"
+              "past_term_no_attempt",
+              "before_earliest_term",
+              "not_directly_after"
             ],
-            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered: violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
+            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
           },
           "kind": {
             "type": "string",
@@ -10095,6 +10148,25 @@
             ],
             "description": "Load and coverage issues: the limit compared with."
           },
+          "requiredTerm": {
+            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "not_directly_after: the course this one is registered right after."
+          },
           "citation": {
             "type": "string",
             "example": "QĐ 1175/QĐ-KHTN Điều 3.1.c",
@@ -10117,6 +10189,8 @@
           "offeredTermNumbers",
           "credits",
           "limit",
+          "requiredTerm",
+          "afterCourseCode",
           "citation",
           "message"
         ]
@@ -10780,12 +10854,21 @@
           "isInternship": {
             "type": "boolean",
             "description": "The course is the internship of the curriculum; a curriculum has one at most"
+          },
+          "directlyAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "The course of the curriculum this one is registered in the term right after (ADR 0022); null: none recorded"
           }
         },
         "required": [
           "earliest",
           "creditMinimum",
-          "isInternship"
+          "isInternship",
+          "directlyAfter"
         ]
       },
       "RenamePlanDto": {
@@ -11373,7 +11456,9 @@
                 "not_in_curriculum",
                 "credits_not_recorded",
                 "requirement_not_covered",
-                "past_term_no_attempt"
+                "past_term_no_attempt",
+                "before_earliest_term",
+                "not_directly_after"
               ]
             }
           },
@@ -11416,7 +11501,9 @@
               "not_in_curriculum",
               "credits_not_recorded",
               "requirement_not_covered",
-              "past_term_no_attempt"
+              "past_term_no_attempt",
+              "before_earliest_term",
+              "not_directly_after"
             ],
             "description": "As in GET /plans/{id}/issues. Never a code listed in `issueCodesNotShown`."
           },
@@ -11474,6 +11561,25 @@
             ],
             "description": "Load and coverage issues: the limit compared with."
           },
+          "requiredTerm": {
+            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "not_directly_after: the course this one is registered right after."
+          },
           "citation": {
             "type": "string",
             "example": "QĐ 1175/QĐ-KHTN Điều 7.2",
@@ -11514,6 +11620,8 @@
           "offeredTermNumbers",
           "credits",
           "limit",
+          "requiredTerm",
+          "afterCourseCode",
           "citation",
           "message"
         ]

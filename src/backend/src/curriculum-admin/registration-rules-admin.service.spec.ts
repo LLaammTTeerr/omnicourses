@@ -26,7 +26,7 @@ function rulesService(answers: { internship?: string; linked?: string[] } = {}) 
 const writesOf = (query: { mock: { calls: unknown[][] } }) => query.mock.calls.filter((call) => /^(INSERT|DELETE|UPDATE)/.test(String(call[0])));
 const failureOf = async (promise: Promise<unknown>) => promise.then(() => null, (error: unknown) => error as { getStatus(): number; getResponse(): Record<string, unknown> });
 
-const THESIS: RegistrationRuleDto = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false };
+const THESIS: RegistrationRuleDto = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null };
 
 describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
   it('records the whole rule of a course of the cohort under the program grant, replacing the old one', async () => {
@@ -35,14 +35,14 @@ describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
     expect(writes.run).toHaveBeenCalledWith(CALLER, { program: PROGRAM }, expect.any(Function));
     const [[sql, params]] = writesOf(query) as [string, unknown[]][];
     expect(sql).toContain('ON CONFLICT ("curriculum_id", "course_code") DO UPDATE');
-    expect(params).toEqual([COHORT, 'ZZ101', 4, 2, 140, 2026, 1, false]);
+    expect(params).toEqual([COHORT, 'ZZ101', 4, 2, 140, 2026, 1, false, null]);
   });
 
   it('stores an absent earliest term and credit minimum as nulls', async () => {
     const { service, query } = rulesService();
-    const internship = { earliest: null, creditMinimum: null, isInternship: true };
+    const internship = { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null };
     await expect(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ404', internship)).resolves.toEqual({ courseCode: 'ZZ404', registrationRule: internship });
-    expect(writesOf(query)[0]![1]).toEqual([COHORT, 'ZZ404', null, null, null, null, null, true]);
+    expect(writesOf(query)[0]![1]).toEqual([COHORT, 'ZZ404', null, null, null, null, null, true, null]);
   });
 
   it('answers only the fields of the rule, whatever else the body object carries', async () => {
@@ -74,9 +74,33 @@ describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
 
   it('clears the rule when the rule sent records nothing, so no empty row is stored', async () => {
     const { service, query } = rulesService();
-    const nothing = { earliest: null, creditMinimum: null, isInternship: false };
+    const nothing = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: null };
     await expect(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ101', nothing)).resolves.toEqual({ courseCode: 'ZZ101', registrationRule: null });
     expect(writesOf(query)).toEqual([['DELETE FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "course_code" = $2', [COHORT, 'ZZ101']]]);
+  });
+
+  it('records the course a course is registered right after, and keeps a rule that records only that (#449 PR 3)', async () => {
+    const { service, query } = rulesService();
+    const capstone = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: 'zz101' };
+    await expect(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', capstone)).resolves.toEqual({ courseCode: 'ZZ102', registrationRule: { ...capstone, directlyAfter: 'ZZ101' } });
+    const [[sql, params]] = writesOf(query) as [string, unknown[]][];
+    expect(sql).toContain('"directly_after_course_code" = EXCLUDED."directly_after_course_code"');
+    expect(params).toEqual([COHORT, 'ZZ102', null, null, null, null, null, false, 'ZZ101']);
+  });
+
+  it('refuses a course registered right after itself, after a course outside the cohort or after a malformed code with 400, writing nothing', async () => {
+    const { service, query } = rulesService();
+    const after = (directlyAfter: string) => ({ ...THESIS, directlyAfter });
+    expect((await failureOf(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('ZZ102'))))?.getResponse()).toMatchObject({
+      code: 'validation_failed',
+      fieldErrors: [{ field: 'directlyAfter', rule: 'directlyAfterItself' }],
+    });
+    expect((await failureOf(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('ZZ999'))))?.getResponse()).toMatchObject({
+      code: 'validation_failed',
+      fieldErrors: [{ field: 'directlyAfter', rule: 'directlyAfterOutsideCurriculum', values: { codes: ['ZZ999'] } }],
+    });
+    expect(() => service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('no way'))).toThrow(expect.objectContaining({ status: 400 }));
+    expect(writesOf(query)).toEqual([]);
   });
 
   it('clears the rule of a course, leaving it without one', async () => {

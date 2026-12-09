@@ -102,7 +102,7 @@ export function sameList<T>(a: readonly T[] | null | undefined, b: readonly T[] 
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-export const REGISTRATION_FIELDS = ['earliest', 'creditMinimum', 'isInternship'] as const;
+export const REGISTRATION_FIELDS = ['earliest', 'creditMinimum', 'isInternship', 'directlyAfter'] as const;
 export const OPTION_FIELDS = ['options'] as const;
 
 export interface RegistrationValues {
@@ -114,6 +114,7 @@ export interface RegistrationValues {
   fromYear: string;
   fromTerm: number;
   isInternship: boolean;
+  directlyAfter: string;
 }
 
 const FIRST_TERM = TERM_NUMBERS[0];
@@ -128,19 +129,22 @@ export const registrationValues = (rule: RegistrationRule | null): RegistrationV
   fromYear: typed(rule?.creditMinimum?.from.year),
   fromTerm: rule?.creditMinimum?.from.number ?? FIRST_TERM,
   isInternship: rule?.isInternship ?? false,
+  directlyAfter: rule?.directlyAfter ?? '',
 });
 
 export function registrationBody(values: RegistrationValues): RegistrationRuleBody | null {
-  if (!values.hasEarliest && !values.hasCreditMinimum && !values.isInternship) return null;
+  const directlyAfter = values.directlyAfter.trim() || null;
+  if (!values.hasEarliest && !values.hasCreditMinimum && !values.isInternship && directlyAfter === null) return null;
   return {
     earliest: values.hasEarliest ? { yearOfStudy: enteredNumber(values.yearOfStudy), number: values.earliestTerm } : null,
     creditMinimum: values.hasCreditMinimum ? { credits: enteredNumber(values.credits), from: { year: enteredNumber(values.fromYear), number: values.fromTerm } } : null,
     isInternship: values.isInternship,
+    directlyAfter,
   };
 }
 
 const ruleFacts = (rule: RegistrationRule | RegistrationRuleBody | null) =>
-  rule && [rule.earliest?.yearOfStudy, rule.earliest?.number, rule.creditMinimum?.credits, rule.creditMinimum?.from.year, rule.creditMinimum?.from.number, rule.isInternship];
+  rule && [rule.earliest?.yearOfStudy, rule.earliest?.number, rule.creditMinimum?.credits, rule.creditMinimum?.from.year, rule.creditMinimum?.from.number, rule.isInternship, rule.directlyAfter];
 
 export const sameRule = (saved: RegistrationRule | null, sent: RegistrationRuleBody | null): boolean => JSON.stringify(ruleFacts(saved)) === JSON.stringify(ruleFacts(sent));
 

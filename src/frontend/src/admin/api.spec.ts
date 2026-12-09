@@ -294,7 +294,7 @@ const COHORT = { programId: '00000000-0000-4000-8000-0000000000a1', curriculumId
 const GROUP = '00000000-0000-4000-8000-000000000a01';
 const USER = '00000000-0000-4000-8000-000000000002';
 const EVENT = '00000000-0000-4000-8000-000000000e01';
-const RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false } as const;
+const RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null } as const;
 
 const CALLS: [name: string, call: () => Promise<unknown>, method: string, path: string][] = [
   ['fetchOwnGrants', () => grants.fetchOwnGrants(), 'get', '/api/admin/grants'],

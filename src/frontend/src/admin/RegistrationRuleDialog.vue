@@ -72,6 +72,12 @@ const errorOf = (field: RegistrationField) => (props.problem?.fields[field] ? `r
         <p id="registration-internship-hint" class="hint">{{ text.isInternshipHint }}</p>
         <FieldErrors id="registration-isInternship-error" :errors="problem?.fields.isInternship" :english="problem?.english" />
       </div>
+
+      <div class="field">
+        <label for="registration-directly-after">{{ text.directlyAfterLabel }}</label>
+        <input id="registration-directly-after" v-model="values.directlyAfter" class="input mono" autocomplete="off" :aria-describedby="errorOf('directlyAfter')" data-test="directly-after" />
+        <FieldErrors id="registration-directlyAfter-error" :errors="problem?.fields.directlyAfter" :english="problem?.english" />
+      </div>
       <p class="hint">{{ text.registrationHint }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">
