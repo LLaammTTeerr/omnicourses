@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { EVERY_GRANT, NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
+import { degreeAudit } from './audit/testing/fixtures.js';
 import { useAuth } from './auth/store.js';
 import { session } from './auth/testing/fixtures.js';
+import { CURRICULUM, PLAN_ID, plan, report } from './plans/testing/fixtures.js';
 import { useSidebar } from './shell/sidebar.js';
 import { useToast } from './shell/toast.js';
 import { mockApi } from './testing/fetch.js';
@@ -59,8 +61,31 @@ describe('App shell', () => {
     expect(student.w.find('.pub-foot').exists()).toBe(false);
     expect(student.w.find('.tabbar').exists()).toBe(true);
     expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
-    expect(student.w.get('.side .nav a[href="/guides"]').classes()).toContain('router-link-active');
+    expect(student.w.get('.side .nav a[href="/guides"]').attributes('aria-current')).toBe('page');
     expect(student.w.get('.side .me').text()).toContain('Sinh viên thử');
+  });
+
+  it.each([
+    ['/plans/generate', 'Tạo lộ trình', 'Thêm', ['Tạo lộ trình']],
+    ['/plans', 'Lộ trình', 'Lộ trình', []],
+    ['/plans/all', 'Lộ trình', 'Lộ trình', []],
+    [`/plans/${PLAN_ID}`, 'Lộ trình', 'Lộ trình', []],
+  ])('selects one destination in the sidebar and phone navigation on %s', async (path, sidebar, tab, sheet) => {
+    const { w, router } = await render(path, true, {
+      'GET /plans': () => new Promise<Response>(() => {}),
+      [`GET /plans/${PLAN_ID}`]: plan(),
+      [`GET /plans/${PLAN_ID}/issues`]: report(),
+      'GET /programs/APCS/curricula/2024': CURRICULUM,
+      'GET /users/me/audit': degreeAudit({ terms: [] }),
+    });
+    expect(router.currentRoute.value.path).toBe(path);
+    await w.get('[data-test="more"]').trigger('click');
+
+    const selected = (area: string) =>
+      w.get(area).findAll('[aria-current="page"], .router-link-active').map((entry) => entry.text());
+    expect.soft(selected('.side .nav')).toEqual([sidebar]);
+    expect.soft(selected('.tabbar')).toEqual([tab]);
+    expect.soft(selected('#more-sheet .more-list')).toEqual(sheet);
   });
 
   it('lists Administration in the sidebar only for a user who holds a grant, as the API says (ADR 0011)', async () => {

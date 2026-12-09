@@ -1,4 +1,5 @@
-import type { RouteRecordRaw } from 'vue-router';
+import { computed } from 'vue';
+import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router';
 import { routes } from '../router.js';
 import type { MenuEntry } from '../route-meta.js';
 
@@ -22,3 +23,16 @@ export const PHONE_TABS: readonly NavItem[] = NAV.filter((item) => item.phoneTab
 export const PHONE_MORE: readonly NavItem[] = NAV.filter((item) => item.phoneTab === undefined);
 
 export const PUBLIC_NAV: readonly NavItem[] = NAV.filter((item) => item.visitors);
+
+export function useCurrentNav() {
+  const route = useRoute();
+  const router = useRouter();
+  const destinations = NAV.map((item) => ({ name: item.route, path: router.resolve({ name: item.route }).path }))
+    .sort((a, b) => b.path.length - a.path.length);
+
+  return computed(() => {
+    const record = route.matched.at(-1);
+    const path = (record?.aliasOf ?? record)?.path;
+    return destinations.find((item) => path === item.path || path?.startsWith(`${item.path}/`))?.name;
+  });
+}

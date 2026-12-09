@@ -14,7 +14,7 @@ import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
-import { listed, PHONE_MORE, PHONE_TABS } from './nav.js';
+import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
 
 defineProps<{ part: 'top' | 'tabs' }>();
@@ -29,7 +29,8 @@ const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?
 
 const moreOpen = ref(false);
 const more = computed(() => listed(PHONE_MORE, access.any));
-const inMore = computed(() => more.value.find((item) => route.matched.some((record) => record.name === item.route)) ?? null);
+const currentNav = useCurrentNav();
+const inMore = computed(() => more.value.find((item) => item.route === currentNav.value));
 watch(() => route.fullPath, () => (moreOpen.value = false));
 
 let pressedOnBackdrop = false;
@@ -56,13 +57,13 @@ function backdrop(event: MouseEvent): void {
   </header>
   <template v-else>
     <nav class="tabbar" :aria-label="m.tabs" :style="{ '--tabs': PHONE_TABS.length + 1 }">
-      <RouterLink v-for="item in PHONE_TABS" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }">
+      <RouterLink v-for="item in PHONE_TABS" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined">
         <Icon :name="item.icon" /><span>{{ (item.tab ?? item.label)[locale.lang] }}</span>
       </RouterLink>
       <button
         type="button"
         data-test="more"
-        :class="[groupClass(inMore?.group ?? 'core'), { 'router-link-active': inMore }]"
+        :class="groupClass(inMore?.group ?? 'core')"
         :aria-current="inMore ? 'page' : undefined"
         aria-haspopup="dialog"
         aria-controls="more-sheet"
@@ -80,7 +81,7 @@ function backdrop(event: MouseEvent): void {
         </div>
         <ul class="more-list">
           <li v-for="item in more" :key="item.route">
-            <RouterLink :class="groupClass(item.group)" :to="{ name: item.route }" :data-test="`more-${item.route}`" @click="moreOpen = false">
+            <RouterLink :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :data-test="`more-${item.route}`" @click="moreOpen = false">
               <Icon :name="item.icon" /><span>{{ item.label[locale.lang] }}</span><UnreadBadge v-if="item.unreadBadge" />
             </RouterLink>
           </li>
@@ -115,7 +116,7 @@ function backdrop(event: MouseEvent): void {
     display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
     text-decoration: none; text-align: center; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink-3);
   }
-  .tabbar a.router-link-active, .tabbar button.router-link-active { background: var(--c); color: var(--on); }
+  .tabbar [aria-current='page'] { background: var(--c); color: var(--on); }
 }
 dialog.modal.more-sheet { margin: auto 10px calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; padding: 0; border-radius: 16px; }
 .more-body { display: grid; gap: 8px; padding: 16px; }
@@ -125,6 +126,6 @@ dialog.modal.more-sheet h2 { font-size: 18px; }
 .more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; text-decoration: none; color: var(--ink); font-weight: 600; }
 .more-list a :deep(.icon) { color: var(--c); }
 .more-list a :deep(.badge) { margin-left: auto; }
-.more-list a.router-link-active { background: var(--c); color: var(--on); }
-.more-list a.router-link-active :deep(.icon) { color: inherit; }
+.more-list a[aria-current='page'] { background: var(--c); color: var(--on); }
+.more-list a[aria-current='page'] :deep(.icon) { color: inherit; }
 </style>
