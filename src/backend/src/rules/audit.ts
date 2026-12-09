@@ -237,8 +237,8 @@ function termSummary(
   const cumulative = weightedAverage(gpaCourses(asOf, placed, options, true));
   const cumulativeAccumulatedAverage = cumulative?.value ?? null;
   const load = checkTermLoad(
-    rules.trainingType,
-    term.number,
+    rules,
+    term,
     entries.filter((e) => !exemptCodes.has(e.courseCode)).map((e) => ({ credits: e.credits, excludedFromMinimum: placed.get(e.courseCode)?.course.countsTowardTotal === false })),
   );
   return {

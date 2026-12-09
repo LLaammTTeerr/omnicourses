@@ -215,6 +215,7 @@ export const CITATIONS = {
   offering: `${REGULATION} Điều 6.5, 7.1.a`,
   termLoad: `${REGULATION} Điều 7.1.b`,
   creditCaps: `${REGULATION} Điều 7.2`,
+  letter1856TermMinimum: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a',
   capPetition: `${REGULATION} Điều 7.2.b`,
   passingGrade: `${REGULATION} Điều 11.4`,
   gradeImprovement: `${REGULATION} Điều 14.2`,

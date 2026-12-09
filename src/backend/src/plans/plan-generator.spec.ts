@@ -267,7 +267,7 @@ describe('generatePlan', () => {
 
   it("reports credits per term below the engine's minimum, citing it, and keeps to the goal's load", () => {
     const plan = generatePlan(input({ creditsPerTerm: 5 }));
-    expect(plan.goalNotMet).toEqual([{ code: 'credits_per_term_below_minimum', term: term(2026, 2), limit: 10, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: [] }]);
+    expect(plan.goalNotMet).toEqual([{ code: 'credits_per_term_below_minimum', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', courseCodes: [] }]);
     expect(plan.check.terms.every((t) => t.credits <= 10)).toBe(true);
   });
 
