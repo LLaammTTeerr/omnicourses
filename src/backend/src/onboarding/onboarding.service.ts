@@ -67,8 +67,8 @@ export class OnboardingService {
 
   async save(userId: string, dto: OnboardingDto): Promise<OnboardingDto> {
     const saved = await this.answersFor(userId);
-    await this.refuseNewCohortNotOffered(dto, saved);
-    this.refuseNewGoalTermsOutsideWindow(dto, saved);
+    const problems = [...(await this.newCohortProblems(dto, saved)), ...this.newGoalTermProblems(dto, saved)];
+    if (problems.length) throw validationFailed(problems);
     const columns = toColumns(dto);
     await this.db.query(
       `INSERT INTO "onboarding_answers" AS a (
@@ -102,21 +102,20 @@ export class OnboardingService {
     return this.answersFor(userId);
   }
 
-  private async refuseNewCohortNotOffered({ program, cohort }: OnboardingDto, saved: OnboardingDto): Promise<void> {
-    if (program === null || cohort === null || (program === saved.program && cohort === saved.cohort)) return;
+  private async newCohortProblems({ program, cohort }: OnboardingDto, saved: OnboardingDto): Promise<string[]> {
+    if (program === null || cohort === null || (program === saved.program && cohort === saved.cohort)) return [];
     const problem = offeredCohortProblem(await this.offeredCohorts(), program, cohort);
-    if (problem) throw validationFailed([problem]);
+    return problem ? [problem] : [];
   }
 
-  private refuseNewGoalTermsOutsideWindow(dto: OnboardingDto, saved: OnboardingDto): void {
+  private newGoalTermProblems(dto: OnboardingDto, saved: OnboardingDto): string[] {
     const today = vietnamDate(this.clock.now());
-    const problems = GOAL_TERM_FIELDS.filter((field) => {
+    return GOAL_TERM_FIELDS.filter((field) => {
       const term = termOf(dto[field]);
       const savedTerm = termOf(saved[field]);
       const unchanged = term !== null && savedTerm !== null && compareTerms(term, savedTerm) === 0;
       return term !== null && !unchanged && !isInGoalTermWindow(term, today);
     }).map((field) => goalTermProblem(field, today));
-    if (problems.length) throw validationFailed(problems);
   }
 }
 

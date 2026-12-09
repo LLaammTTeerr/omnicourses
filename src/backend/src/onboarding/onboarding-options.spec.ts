@@ -17,6 +17,10 @@ describe('offered cohorts, from the data (USER-01b, #427)', () => {
   ])('refuses %s %i, naming what is offered', (program, cohort, problem) => {
     expect(offeredCohortProblem(offered, program, cohort)).toBe(problem);
   });
+
+  it('says so when no program has an offered cohort, instead of an empty list (#480)', () => {
+    expect(offeredCohortProblem(new Map(), 'APCS', 2024)).toBe('program must be null: no program has an offered cohort yet');
+  });
 });
 
 describe('goal term window (B1 §6 item 4)', () => {

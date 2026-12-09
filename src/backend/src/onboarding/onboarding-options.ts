@@ -4,6 +4,7 @@ export type OfferedCohorts = ReadonlyMap<string, readonly number[]>;
 
 export function offeredCohortProblem(offered: OfferedCohorts, program: string, cohort: number): string | null {
   const cohorts = offered.get(program);
+  if (offered.size === 0) return 'program must be null: no program has an offered cohort yet';
   if (!cohorts) return `program must be one of: ${[...offered.keys()].join(', ')}, or null`;
   return cohorts.includes(cohort) ? null : `cohort must be one of ${cohorts.join(', ')} for ${program}`;
 }
