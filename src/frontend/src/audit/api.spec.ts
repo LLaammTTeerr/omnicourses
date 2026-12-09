@@ -153,6 +153,12 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
   it('lets only the subject of a graduation condition be null, as the contract does', () => {
     expect(contractNullable('GraduationConditionDto')).toEqual(nullableKeys<GraduationCondition>({ subjectId: true }));
   });
+
+  it('gives a registration rule with no credit minimum no minimum, no credits and no status, as the contract does', () => {
+    expect(contractNullable('CourseRegistrationStatusDto')).toEqual(
+      nullableKeys<CourseRegistrationStatus>({ creditMinimum: true, creditMinimumFrom: true, creditStatus: true, credits: true, directlyAfterCourseCode: true, earliestTerm: true }),
+    );
+  });
 });
 
 describe('fetchAudit', () => {

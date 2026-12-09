@@ -7043,9 +7043,12 @@
             ]
           },
           "credits": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "example": 132,
-            "description": "The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed."
+            "description": "The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed; null: no minimum."
           },
           "creditStatus": {
             "type": [

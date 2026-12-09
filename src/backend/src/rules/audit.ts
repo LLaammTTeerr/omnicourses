@@ -65,7 +65,7 @@ function registrationStatuses(rules: CurriculumRules, summary: CreditSummary): C
       directlyAfterCourseCode: rule.directlyAfter,
       creditMinimum: minimum?.credits ?? null,
       creditMinimumFrom: minimum ? copyTerm(minimum.from) : null,
-      credits,
+      credits: minimum === null ? null : credits,
       creditStatus: minimum === null ? null : credits >= minimum.credits ? 'met' : 'not_met',
       citation: CITATIONS.curriculumTerms,
     };
