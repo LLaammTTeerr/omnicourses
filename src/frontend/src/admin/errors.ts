@@ -7,6 +7,7 @@ const CONFLICT_CODES = [
   ADMIN.duplicateName,
   ADMIN.duplicateCode,
   ADMIN.duplicateCohort,
+  ADMIN.duplicateInternship,
   ADMIN.referencedItem,
   ADMIN.lastAccessManager,
   ADMIN.recipientDeletionPending,
@@ -35,6 +36,8 @@ export const FIELD_RULES = [
   'isCourseCode',
   'prerequisiteRepeated',
   'prerequisiteOutsideCurriculum',
+  'optionCourseRepeated',
+  'optionCourseOutsideGroup',
   'minimumOnCompulsoryGroup',
   'fixedTotalOnElectiveGroup',
   'endsBeforeStart',
@@ -141,6 +144,7 @@ export type Reference =
   | { kind: 'own_registration_rules'; course: string }
   | { kind: 'group_option'; course: string }
   | { kind: 'followed_by'; course: string; after: string }
+  | { kind: 'internship'; course: string }
   | { kind: 'links'; course: string }
   | { kind: 'linked_in'; curriculum: string }
   | { kind: 'count'; what: 'prerequisite_lists' | 'required_by' | 'offering_terms' | 'transcript_rows' | 'plans' | 'registration_rules' | 'group_options' | 'followed_by'; count: number }
@@ -178,6 +182,8 @@ export function readReference(text: string): Reference {
   if (match) return { kind: 'group_option', course: match[1]! };
   match = /^(\S+) is registered right after (\S+)$/.exec(text);
   if (match) return { kind: 'followed_by', course: match[1]!, after: match[2]! };
+  match = /^(\S+) is the internship$/.exec(text);
+  if (match) return { kind: 'internship', course: match[1]! };
   match = /^links (\S+)$/.exec(text);
   if (match) return { kind: 'links', course: match[1]! };
   match = /^linked in (.+)$/.exec(text);

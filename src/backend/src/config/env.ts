@@ -17,8 +17,7 @@ function wholeNumber(name: string, fallback: number, smallest = SMALLEST_POSITIV
   if (!raw) return fallback;
   const parsed = PLAIN_DIGITS.test(raw) ? Number(raw) : NaN;
   if (Number.isSafeInteger(parsed) && parsed >= smallest) return parsed;
-  envLogger.warn(`Ignoring ${name}: expected a whole number of at least ${smallest}; using the default ${fallback}`);
-  return fallback;
+  throw new Error(`${name} must be a whole number of at least ${smallest}, written in plain digits, or left empty for the default ${fallback}`);
 }
 
 export const port = (): number => wholeNumber('PORT', 3000);

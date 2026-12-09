@@ -1,0 +1,292 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
+import { useAuth } from '../auth/store.js';
+import { user } from '../auth/testing/fixtures.js';
+import { useLocale } from '../locale.js';
+import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
+import { setup } from '../testing/signed-in.js';
+import AdvisorView from './AdvisorView.vue';
+import type { AdvisorAnswer, AdvisorSegment, AiUnavailable, AskBody } from './api.js';
+import { ADVISOR_MESSAGES } from './messages.js';
+import { answerOf, BADGE_EN, CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
+
+const vi_ = ADVISOR_MESSAGES.vi;
+const UNAVAILABLE: AiUnavailable = { statusCode: 503, code: 'ai_unavailable', message: 'AI is unavailable' };
+
+let wrapper: VueWrapper | undefined;
+
+async function render(routes: Parameters<typeof mockApi>[0] = {}, consent = CONSENTED) {
+  const fetch = mockApi({ 'GET /advisor/consent': consent, ...routes });
+  const { pinia, router } = await setup('/advisor');
+  wrapper = mount(AdvisorView, { global: { plugins: [pinia, router] }, attachTo: document.body });
+  await flushPromises();
+  return { w: wrapper, fetch, router };
+}
+
+const calls = (fetch: ReturnType<typeof mockApi>, key: string) =>
+  fetch.mock.calls.filter(([input, init]) => `${init?.method ?? 'GET'} ${String(input).split('/api')[1]}` === key);
+
+async function askQuestion(w: VueWrapper, question: string) {
+  await w.get('[data-test="question"]').setValue(question);
+  await w.get('form').trigger('submit');
+  await flushPromises();
+}
+
+const answering = (answer: AdvisorAnswer) => () => Response.json(answer);
+
+describe('AdvisorView (UC-08)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    restoreMocksAfterCheckingCalls();
+  });
+
+  describe('consent (step 2, A1, A12)', () => {
+    it('asks before the record is used, and shows no question box until the student chooses', async () => {
+      const { w, fetch } = await render({}, NOT_CONSENTED);
+      expect(w.get('h1').text()).toBe(vi_.title);
+      expect(w.get('[data-test="consent"]').text()).toContain(vi_.consentTitle);
+      expect(w.get('[data-test="consent"]').text()).toContain('Mã số sinh viên');
+      expect(w.find('[data-test="question"]').exists()).toBe(false);
+      expect(calls(fetch, 'PUT /advisor/consent')).toHaveLength(0);
+    });
+
+    it('records consent on I agree, then opens the conversation using the record', async () => {
+      const { w, fetch } = await render({ 'PUT /advisor/consent': CONSENTED }, NOT_CONSENTED);
+      await w.get('[data-test="agree"]').trigger('click');
+      await flushPromises();
+      expect(calls(fetch, 'PUT /advisor/consent')).toHaveLength(1);
+      expect(w.find('[data-test="consent"]').exists()).toBe(false);
+      expect(w.get('[data-test="mode"]').text()).toContain(vi_.usingRecord);
+      expect(w.find('[data-test="general-mode"]').exists()).toBe(false);
+      expect(w.find('[data-test="question"]').exists()).toBe(true);
+    });
+
+    it('opens general mode on Not now without recording anything, and offers to share later', async () => {
+      const { w, fetch } = await render({}, NOT_CONSENTED);
+      await w.get('[data-test="not-now"]').trigger('click');
+      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalModeText);
+      expect(w.get('[data-test="toggle-sharing"]').text()).toBe(vi_.shareRecord);
+      expect(fetch.mock.calls).toHaveLength(1);
+    });
+
+    it('keeps the consent card with an error when saving the choice fails', async () => {
+      const { w } = await render({ 'PUT /advisor/consent': status(500) }, NOT_CONSENTED);
+      await w.get('[data-test="agree"]').trigger('click');
+      await flushPromises();
+      expect(w.get('[data-test="consent"] [role="alert"]').text()).toBe(vi_.consentSaveFailed);
+    });
+
+    it('withdraws consent on Stop sharing and continues in general mode', async () => {
+      const { w, fetch } = await render({ 'DELETE /advisor/consent': NOT_CONSENTED });
+      await w.get('[data-test="toggle-sharing"]').trigger('click');
+      await flushPromises();
+      expect(calls(fetch, 'DELETE /advisor/consent')).toHaveLength(1);
+      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalModeText);
+      expect(w.find('[data-test="consent"]').exists()).toBe(false);
+    });
+
+    it('offers a retry when the consent cannot be loaded', async () => {
+      const { w } = await render({ 'GET /advisor/consent': status(500) });
+      expect(w.get('[data-test="consent-failed"]').text()).toContain(vi_.consentLoadFailed);
+      expect(w.find('[data-test="question"]').exists()).toBe(false);
+    });
+  });
+
+  describe('the checked answer (steps 4–8)', () => {
+    it('sends the question in the UI language and shows facts, quoted passages with citations, the explanation and the badge', async () => {
+      const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+      await askQuestion(w, '  Học kỳ sau mình đăng ký được bao nhiêu tín chỉ?  ');
+      const body = sentBody(calls(fetch, 'POST /advisor/ask')[0][1]) as AskBody;
+      expect(body).toEqual({ language: 'vi', messages: [{ role: 'user', content: 'Học kỳ sau mình đăng ký được bao nhiêu tín chỉ?' }] });
+
+      const answer = w.get('[data-test="answer"]');
+      expect(answer.get('[data-test="run-engine"]').text()).toContain('the cap for your program is 22');
+      expect(answer.get('[data-test="run-passage"] blockquote').text()).toContain('tối đa 22 tín chỉ');
+      expect(answer.get('[data-test="run-passage"] blockquote').attributes('lang')).toBe('vi');
+      expect(answer.get('[data-test="citation"]').text()).toBe('QĐ 1175/QĐ-KHTN, Điều 7.2.b, trang 12');
+      expect(answer.get('[data-test="run-explanation"]').text()).toContain(vi_.explanationLabel);
+      expect(answer.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.get('[data-test="announcement"]').text()).toContain('tối đa 22 tín chỉ');
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+    });
+
+    it('renders every segment as text, never as markup', async () => {
+      const hostile = answerOf([
+        { kind: 'engine', text: 'CS999 <img src=x onerror=alert(1)> Course', citation: null },
+        { kind: 'passage', text: 'Xem <a href="https://evil.example">đây</a> https://facebook.com/x', citation: null },
+      ]);
+      const { w } = await render({ 'POST /advisor/ask': answering(hostile) });
+      await askQuestion(w, 'q');
+      const answer = w.get('[data-test="answer"]');
+      expect(answer.find('img').exists()).toBe(false);
+      expect(answer.find('a').exists()).toBe(false);
+      expect(answer.text()).toContain('<img src=x onerror=alert(1)>');
+    });
+
+    it('leaves a segment of a kind the screen does not know off the screen, the announcement and the history, and says so', async () => {
+      const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
+      const { w, fetch } = await render({ 'POST /advisor/ask': answering(answerOf([unknown, { kind: 'engine', text: 'fact', citation: null }])) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
+      expect(w.get('[data-test="answer"]').text()).toContain('fact');
+      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
+      expect(w.get('[data-test="announcement"]').text()).not.toContain('unchecked words');
+      await askQuestion(w, 'next');
+      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1][1]) as AskBody;
+      expect(messages[1]).toEqual({ role: 'assistant', content: 'fact' });
+    });
+
+    it('says the answer was left out when no segment is of a known kind', async () => {
+      const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown])) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
+      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
+    });
+
+    it('shows the badge with a refusal too, and says when part of the answer was left out', async () => {
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([{ kind: 'engine', text: 'fact', citation: null }], 'partial')) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
+      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+    });
+
+    it('sends the earlier turns back as the answers’ text on a follow-up', async () => {
+      const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+      await askQuestion(w, 'first');
+      await askQuestion(w, 'second');
+      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1][1]) as AskBody;
+      expect(messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+      expect(messages[1].content).toContain('tối đa 22 tín chỉ');
+      expect(messages[2].content).toBe('second');
+      expect(w.findAll('[data-test="turn"]')).toHaveLength(2);
+    });
+
+    it('asks in English when the UI is in English', async () => {
+      const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+      useLocale().set('en');
+      await nextTick();
+      await askQuestion(w, 'How many credits?');
+      expect((sentBody(calls(fetch, 'POST /advisor/ask')[0][1]) as AskBody).language).toBe('en');
+      expect(w.get('[data-test="citation"]').text()).toBe('QĐ 1175/QĐ-KHTN, Điều 7.2.b, page 12');
+    });
+
+    it('lets the student pick an example question to edit before sending', async () => {
+      const { w, fetch } = await render();
+      await w.get('[data-test="example"]').trigger('click');
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe(vi_.examples[0]);
+      expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(0);
+      expect(w.get('[data-test="send"]').attributes('aria-label')).toBe(vi_.send);
+    });
+
+    it('sends on Enter but not on Shift+Enter or while an input method is composing', async () => {
+      const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+      const box = w.get('[data-test="question"]');
+      await box.setValue('q');
+      await box.trigger('keydown', { key: 'Enter', shiftKey: true });
+      await box.trigger('keydown', { key: 'Enter', isComposing: true });
+      await flushPromises();
+      expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(0);
+      await box.trigger('keydown', { key: 'Enter' });
+      await flushPromises();
+      expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(1);
+    });
+  });
+
+  describe('while the answer is checked (step 6, A5)', () => {
+    it('shows the progress state, and Stop marks the answer Stopped', async () => {
+      const { w } = await render({ 'POST /advisor/ask': hung });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="checking"]').text()).toContain(vi_.checking);
+      expect(w.find('[data-test="answer"]').exists()).toBe(false);
+      expect(w.find('[data-test="send"]').exists()).toBe(false);
+      await w.get('[data-test="stop"]').trigger('click');
+      await flushPromises();
+      expect(w.get('[data-test="stopped"]').text()).toContain(vi_.stopped);
+      expect(w.find('[data-test="failure"]').exists()).toBe(false);
+    });
+  });
+
+  describe('when the AI cannot answer (A2, A3, A4)', () => {
+    it('keeps the question in the box and shows the manual path on a 503', async () => {
+      const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
+      await askQuestion(w, 'Điều kiện tốt nghiệp là gì?');
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Điều kiện tốt nghiệp là gì?');
+      expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+      const failure = w.get('[data-test="failure"]');
+      expect(failure.text()).toContain(vi_.unavailableTitle);
+      expect(failure.get('[data-test="manual-guides"]').attributes('href')).toBe('/guides');
+      expect(failure.get('[data-test="manual-explorer"]').attributes('href')).toBe('/explorer');
+    });
+
+    it('says when the daily limit is reached, keeping the question', async () => {
+      const { w } = await render({ 'POST /advisor/ask': status(503, { ...UNAVAILABLE, message: 'ZZ limit', reason: 'daily_limit' }) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="failure"]').attributes('data-failure')).toBe('daily_limit');
+      expect(w.get('[data-test="failure"]').text()).toContain(vi_.dailyLimitTitle);
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('q');
+    });
+
+    it('offers Ask again after any other failure, and it sends the kept question', async () => {
+      let attempt = 0;
+      const { w, fetch } = await render({ 'POST /advisor/ask': () => (attempt++ ? Response.json(CHECKED_ANSWER) : new Response(null, { status: 500 })) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="failure"]').text()).toContain(vi_.failedTitle);
+      await w.get('[data-test="ask-again"]').trigger('click');
+      await flushPromises();
+      expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(2);
+      expect(w.find('[data-test="failure"]').exists()).toBe(false);
+      expect(w.find('[data-test="answer"]').exists()).toBe(true);
+    });
+  });
+
+  it('answers a record question without consent with a button that gives it and puts the question back (A1, #376)', async () => {
+    const needsConsent = answerOf([{ kind: 'notice', text: 'needs consent', citation: null }], 'needs_consent');
+    const { w, fetch } = await render({ 'POST /advisor/ask': answering(needsConsent), 'PUT /advisor/consent': CONSENTED }, NOT_CONSENTED);
+    await w.get('[data-test="not-now"]').trigger('click');
+    await askQuestion(w, 'Lộ trình của mình có lỗi gì không?');
+    await w.get('[data-test="share-from-answer"]').trigger('click');
+    await flushPromises();
+    expect(calls(fetch, 'PUT /advisor/consent')).toHaveLength(1);
+    expect(w.get('[data-test="mode"]').text()).toContain(vi_.usingRecord);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Lộ trình của mình có lỗi gì không?');
+  });
+
+  it('clears the conversation and the draft on sign-out, without asking the server while signed out', async () => {
+    const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+    await askQuestion(w, 'private');
+    await w.get('[data-test="question"]').setValue('draft');
+    const errors = vi.spyOn(console, 'error');
+    const auth = useAuth();
+    auth.clear();
+    await flushPromises();
+    expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+    auth.token = 'zz-token';
+    auth.user = user();
+    await flushPromises();
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('starts a new conversation on request, and when another student signs in', async () => {
+    const { w } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+    await askQuestion(w, 'q');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+
+    await askQuestion(w, 'private');
+    await w.get('[data-test="question"]').setValue('draft');
+    useAuth().user = { ...user(), id: 'zz-other-user' };
+    await flushPromises();
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+  });
+});

@@ -18,6 +18,7 @@ export const REFERENCES = {
   ownRegistrationRules: (code: string) => `registration rules of ${code} are recorded`,
   groupOption: (code: string) => `an option of the group names ${code}`,
   followedBy: (course: string, code: string) => `${course} is registered right after ${code}`,
+  internship: (code: string) => `${code} is the internship`,
   linkedIn: (curriculumCode: string) => `linked in ${curriculumCode}`,
   groupPlans: (count: number | null) => (count === null ? 'saved plans use it' : `${count} saved plans use it`),
   groupOverflows: (count: number | null) => (count === null ? 'overflow rules name it' : `${count} overflow rules name it`),

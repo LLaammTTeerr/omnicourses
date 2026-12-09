@@ -16,6 +16,7 @@ interface Group {
   creditsTotalMin: number | null;
   officialNotes: string | null;
   courses: { code: string; credits: number }[];
+  options: string[][];
 }
 
 const FIRST_MATH_COURSE = { code: 'MTH251', credits: 4 };
@@ -62,6 +63,7 @@ describe('Curriculum API (e2e)', () => {
         creditsTotalMin: g.credits_total_min,
         officialNotes: g.official_notes,
         courses: g.rows.map((r) => r.code).sort(),
+        options: g.options_are_rules ? (g.options ?? []).map((o) => [...o.codes].sort()) : [],
       }))
       .sort((a, b) => (a.name < b.name ? -1 : 1));
     expect(groups.every((g) => /^[0-9a-f-]{36}$/.test(g.id))).toBe(true);

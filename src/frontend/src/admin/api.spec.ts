@@ -49,11 +49,14 @@ import {
   type CreateCourseBody,
   type CreateGroupBody,
   type ImpactConfirmationBody,
+  type CourseRegistrationRule,
+  type GroupOptions,
   type OfferingTerms,
   type PermissionRequiredBody,
   type PrerequisiteCycleBody,
   type Prerequisites,
   type ReferencedItemBody,
+  type SetGroupOptionsBody,
   type SetOfferingTermsBody,
   type SetPrerequisitesBody,
   type UpdateCourseBody,
@@ -73,6 +76,7 @@ const NULLABLE: Record<string, string[]> = {
   RequirementGroupAdminDto: nullableKeys<AdminGroup>({ creditsTotal: true, creditsTotalMin: true, officialNotes: true }),
   PrerequisitesDto: nullableKeys<Prerequisites>({ prerequisites: true }),
   OfferingTermsDto: nullableKeys<OfferingTerms>({ terms: true }),
+  CourseRegistrationRuleDto: nullableKeys<CourseRegistrationRule>({ registrationRule: true }),
   CreateCourseDto: nullableKeys<CreateCourseBody>({ exercisePeriods: true, labPeriods: true, nameEn: true, projectPeriods: true, theoryPeriods: true }),
   UpdateCourseDto: nullableKeys<UpdateCourseBody>({ exercisePeriods: true, labPeriods: true, nameEn: true, projectPeriods: true, theoryPeriods: true }),
   CreateProgramDto: nullableKeys<CreateProgramBody>({ faculty: true, nameEn: true, trainingType: true }),
@@ -119,6 +123,9 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
     ['PrerequisitesDto', { courseCode: 'required', prerequisites: 'required' } satisfies Shape<Prerequisites>],
     ['SetOfferingTermsDto', { terms: 'required' } satisfies Shape<SetOfferingTermsBody>],
     ['OfferingTermsDto', { courseCode: 'required', terms: 'required' } satisfies Shape<OfferingTerms>],
+    ['CourseRegistrationRuleDto', { courseCode: 'required', registrationRule: 'required' } satisfies Shape<CourseRegistrationRule>],
+    ['SetGroupOptionsDto', { options: 'required' } satisfies Shape<SetGroupOptionsBody>],
+    ['GroupOptionsDto', { requirementGroupId: 'required', options: 'required' } satisfies Shape<GroupOptions>],
     ['CreateCourseDto', { code: 'required', nameVi: 'required', nameEn: 'optional', credits: 'required', ...periods } satisfies Shape<CreateCourseBody>],
     ['UpdateCourseDto', { nameVi: 'optional', nameEn: 'optional', credits: 'optional', ...periods, confirmImpact: 'optional' } satisfies Shape<UpdateCourseBody>],
     ['CreateProgramDto', { code: 'required', nameVi: 'required', nameEn: 'optional', faculty: 'optional', trainingType: 'optional' } satisfies Shape<CreateProgramBody>],
@@ -287,6 +294,7 @@ const COHORT = { programId: '00000000-0000-4000-8000-0000000000a1', curriculumId
 const GROUP = '00000000-0000-4000-8000-000000000a01';
 const USER = '00000000-0000-4000-8000-000000000002';
 const EVENT = '00000000-0000-4000-8000-000000000e01';
+const RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false } as const;
 
 const CALLS: [name: string, call: () => Promise<unknown>, method: string, path: string][] = [
   ['fetchOwnGrants', () => grants.fetchOwnGrants(), 'get', '/api/admin/grants'],
@@ -300,6 +308,9 @@ const CALLS: [name: string, call: () => Promise<unknown>, method: string, path: 
   ['clearPrerequisites', () => api.clearPrerequisites(COHORT, 'ZZ102'), 'delete', '/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/prerequisites'],
   ['setOfferingTerms', () => api.setOfferingTerms(COHORT, 'ZZ102', [1, 3]), 'put', '/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/offering-terms'],
   ['clearOfferingTerms', () => api.clearOfferingTerms(COHORT, 'ZZ102'), 'delete', '/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/offering-terms'],
+  ['setRegistrationRule', () => api.setRegistrationRule(COHORT, 'ZZ102', RULE), 'put', '/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/registration-rule'],
+  ['clearRegistrationRule', () => api.clearRegistrationRule(COHORT, 'ZZ102'), 'delete', '/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/registration-rule'],
+  ['setGroupOptions', () => api.setGroupOptions(COHORT, GROUP, [['ZZ101']]), 'put', '/api/admin/programs/{programId}/cohorts/{curriculumId}/requirement-groups/{groupId}/options'],
   ['createCourse', () => api.createCourse({ code: 'ZZ101', nameVi: 'Môn thử', credits: 4 }), 'post', '/api/admin/catalog/courses'],
   ['updateCourse', () => api.updateCourse('ZZ101', { credits: 3 }), 'patch', '/api/admin/catalog/courses/{courseCode}'],
   ['deleteCourse', () => api.deleteCourse('ZZ101'), 'delete', '/api/admin/catalog/courses/{courseCode}'],
@@ -359,6 +370,8 @@ describe('administration addresses against the contract', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({}));
     await api.setPrerequisites(COHORT, 'ZZ102', []);
     await api.setOfferingTerms(COHORT, 'ZZ102', [2]);
+    await api.setRegistrationRule(COHORT, 'ZZ102', RULE);
+    await api.setGroupOptions(COHORT, GROUP, [['ZZ101'], ['ZZ102', 'ZZ103']]);
     await api.updateCourse('ZZ101', { credits: 3, confirmImpact: 'zz-review' });
     await api.grantGlobal(USER, 'access_manager');
     await api.previewLinkImport(COHORT, 'a,b\n');
@@ -369,6 +382,8 @@ describe('administration addresses against the contract', () => {
     expect(fetch.mock.calls.map(([, init]) => init?.body)).toEqual([
       '{"prerequisites":[]}',
       '{"terms":[2]}',
+      JSON.stringify(RULE),
+      '{"options":[["ZZ101"],["ZZ102","ZZ103"]]}',
       '{"credits":3,"confirmImpact":"zz-review"}',
       undefined,
       JSON.stringify({ csv: 'a,b\n' }),
@@ -377,7 +392,7 @@ describe('administration addresses against the contract', () => {
       JSON.stringify({ academicYear: 2026, term: 1, kind: 'add_drop', startsOn: '2026-09-14', endsOn: '2026-09-18', title: 'Điều chỉnh HK1' }),
       JSON.stringify({ term: null, notes: null }),
     ]);
-    expect(fetch.mock.calls[6]![0]).toBe(`${API_URL}/academic-calendar?program=ZZ%26PROG`);
+    expect(fetch.mock.calls[8]![0]).toBe(`${API_URL}/academic-calendar?program=ZZ%26PROG`);
   });
 
   it('keeps a typed value one path segment, whatever it holds', async () => {

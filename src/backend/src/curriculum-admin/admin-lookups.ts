@@ -32,6 +32,21 @@ export async function catalogHas(em: EntityManager, code: string): Promise<boole
   return Boolean(course);
 }
 
+export const notCurriculumCourse = (code: string) => notFound(`${code} is not a course of this curriculum`);
+
+export async function coursesOf(em: EntityManager, curriculumId: string): Promise<Set<string>> {
+  const rows: { course_code: string }[] = await em.query(
+    `SELECT DISTINCT l."course_code" FROM "requirement_group_courses" l
+     JOIN "requirement_groups" g ON g."id" = l."requirement_group_id" WHERE g."curriculum_id" = $1`,
+    [curriculumId],
+  );
+  return new Set(rows.map((row) => row.course_code));
+}
+
+export async function assertCurriculumCourse(em: EntityManager, curriculumId: string, code: string): Promise<void> {
+  if (!(await coursesOf(em, curriculumId)).has(code)) throw notCurriculumCourse(code);
+}
+
 export async function programIn(em: EntityManager, programId: string): Promise<Program> {
   const program = await em.getRepository(Program).findOneBy({ id: programId });
   if (!program) throw notFound(NO_PROGRAM);

@@ -73,7 +73,7 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
     expect(readFailure(answer(404, { statusCode: 404, message: 'No course has this code', error: 'Not Found' }))).toEqual({ kind: 'not_found' });
   });
 
-  it.each(['duplicate_name', 'duplicate_code', 'last_access_manager', 'recipient_deletion_pending'] as const)('reads the 409 reason %s', (code) => {
+  it.each(['duplicate_name', 'duplicate_code', 'duplicate_internship', 'last_access_manager', 'recipient_deletion_pending'] as const)('reads the 409 reason %s', (code) => {
     expect(readFailure(answer(409, { statusCode: 409, code, message: 'x' }))).toEqual({ kind: 'conflict', code, references: [] });
   });
 
@@ -144,6 +144,7 @@ describe('readReference', () => {
     ['registration rules of ZZ101 are recorded', { kind: 'own_registration_rules', course: 'ZZ101' }],
     ['an option of the group names ZZ101', { kind: 'group_option', course: 'ZZ101' }],
     ['ZZ202 is registered right after ZZ101', { kind: 'followed_by', course: 'ZZ202', after: 'ZZ101' }],
+    ['ZZ404 is the internship', { kind: 'internship', course: 'ZZ404' }],
     ['links ZZ101', { kind: 'links', course: 'ZZ101' }],
     ['linked in ZZPROG2024', { kind: 'linked_in', curriculum: 'ZZPROG2024' }],
     ['2 curricula record its prerequisites', { kind: 'count', what: 'prerequisite_lists', count: 2 }],
@@ -180,6 +181,12 @@ describe('readReference', () => {
     expect(say('en', 'saved plans use it')).toBe('saved plans use this group');
     expect(say('vi', '3 saved plans use it')).toBe('3 lộ trình đã lưu đang dùng nhóm này');
     expect(say('vi', 'saved plans use it')).toBe('có lộ trình đã lưu đang dùng nhóm này');
+  });
+
+  it('words the course that is already the internship in both languages (#452)', () => {
+    const say = (lang: 'vi' | 'en') => ADMIN_MESSAGES[lang].reference(readReference('ZZ404 is the internship'));
+    expect(say('en')).toBe('ZZ404 is the internship of the cohort');
+    expect(say('vi')).toBe('ZZ404 đang là học phần thực tập của khóa');
   });
 
   it('words the rules that name a group and the counting rule of a course in both languages', () => {

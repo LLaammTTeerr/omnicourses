@@ -9,6 +9,7 @@ const group = (name: string, kind: RequirementGroupKind = 'compulsory'): Require
   creditsTotal: null,
   creditsTotalMin: null,
   officialNotes: null,
+  options: [],
   courses: [],
 });
 

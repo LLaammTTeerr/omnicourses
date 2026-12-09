@@ -13,6 +13,7 @@ const course = (code: string, prerequisites: string[] | null): CurriculumCourse 
   projectPeriods: null,
   prerequisites,
   offeringTerms: null,
+  registrationRule: null,
 });
 
 describe('unlockedBy (F4 curriculum graph edges)', () => {
@@ -20,8 +21,8 @@ describe('unlockedBy (F4 curriculum graph edges)', () => {
     const cs469 = course('CS469', []);
     const cs470 = course('CS470', ['CS469']);
     const groups: RequirementGroup[] = [
-      { id: 'g1', name: 'Core', kind: 'compulsory', creditsTotal: 8, creditsTotalMin: null, officialNotes: null, courses: [cs469, cs470] },
-      { id: 'g2', name: 'Elective', kind: 'elective', creditsTotal: null, creditsTotalMin: 4, officialNotes: null, courses: [cs470, course('ZZ999', null)] },
+      { id: 'g1', name: 'Core', kind: 'compulsory', creditsTotal: 8, creditsTotalMin: null, officialNotes: null, options: [], courses: [cs469, cs470] },
+      { id: 'g2', name: 'Elective', kind: 'elective', creditsTotal: null, creditsTotalMin: 4, officialNotes: null, options: [], courses: [cs470, course('ZZ999', null)] },
     ];
     expect(unlockedBy(groups, 'CS469').map((c) => c.code)).toEqual(['CS470']);
     expect(unlockedBy(groups, 'CS470')).toEqual([]);

@@ -27,7 +27,7 @@ sequenceDiagram
     View->>Auth: useAudit(): authed(fetchAudit)
     Auth->>Api: fetchAudit(token)
     Api->>Ctrl: GET /api/users/me/audit, Bearer token
-    Note over Api,Ctrl: ThrottlerGuard, then AuthGuard set request.user
+    Note over Api,Ctrl: AddressThrottlerGuard, AuthGuard set request.user, RequesterThrottlerGuard
     Ctrl->>Rules: auditFor(user.id)
     Rules->>Onb: answersFor(user.id)
     Onb->>DB: SELECT onboarding_answers WHERE user_id = user.id

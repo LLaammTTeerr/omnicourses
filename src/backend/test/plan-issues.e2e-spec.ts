@@ -193,6 +193,24 @@ describe('Plan issues API (e2e)', () => {
     }
   });
 
+  it("gives a drop's preview the same report the save of that board answers with, so the planner can draw a drop at once (#248)", async () => {
+    const auth = await student();
+    const stays = { term: { year: 2032, number: 1 }, placements: [course(code(2))] };
+    const plan = await newPlan(auth, [{ term: stays.term, placements: [course(code(2)), course(code(1))] }]);
+    const earlier = { year: 2031, number: 3 };
+    const later = { year: 2032, number: 2 };
+    const { body } = await http().post(`/api/plans/${plan.id}/issues/drops`).set(auth).send({ terms: [stays], placement: course(code(1)), targets: [earlier, later] }).expect(200);
+    const boards = [
+      [{ term: earlier, placements: [course(code(1))] }, stays],
+      [stays, { term: later, placements: [course(code(1))] }],
+    ];
+    for (const [i, terms] of boards.entries()) {
+      const saved = await http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms }).expect(200);
+      expect(body.reports[i].issues).toEqual(saved.body.check);
+    }
+    expect(brief(body.reports[1].issues.issues)).toContain(`prerequisite_not_met ${code(2)} 2032-1`);
+  });
+
   it('checks a board that is not saved (POST), without changing the saved plan', async () => {
     const auth = await student();
     const plan = await newPlan(auth, [{ term: { year: 2032, number: 1 }, placements: [course(code(1))] }]);

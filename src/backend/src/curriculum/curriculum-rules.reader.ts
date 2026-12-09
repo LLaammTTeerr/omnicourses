@@ -79,7 +79,7 @@ export class CurriculumRulesReader {
     return new Map(overflows.map((o) => [o.fromGroupId, o.toGroupId]));
   }
 
-  private async groupOptions(groups: readonly RequirementGroup[]): Promise<Map<string, string[][]>> {
+  async groupOptions(groups: readonly RequirementGroup[]): Promise<Map<string, string[][]>> {
     if (!groups.length) return new Map();
     const rows = await this.optionCourses.find({ where: { requirementGroupId: In(groups.map((g) => g.id)) } });
     return new Map([...groupBy(rows, (r) => r.requirementGroupId)].map(([groupId, courses]) => [groupId, optionsOf(courses)]));

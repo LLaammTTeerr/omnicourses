@@ -1,5 +1,6 @@
 import { reactive, watch } from 'vue';
-import type { Course, CurriculumCourse, Curriculum, RequirementGroup, RequirementGroupKind } from '../curriculum/api.js';
+import { TERM_NUMBERS } from '../terms.js';
+import type { Course, CurriculumCourse, Curriculum, RegistrationRule, RequirementGroup, RequirementGroupKind } from '../curriculum/api.js';
 import type {
   AffectedCurriculum,
   CalendarEvent,
@@ -12,6 +13,7 @@ import type {
   CreateGroupBody,
   CreateProgramBody,
   Entered,
+  RegistrationRuleBody,
   UpdateCalendarEventBody,
   UpdateCohortBody,
   UpdateCourseBody,
@@ -99,6 +101,62 @@ export function sameList<T>(a: readonly T[] | null | undefined, b: readonly T[] 
   if (a == null || b === null) return (a ?? null) === b;
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
+
+export const REGISTRATION_FIELDS = ['earliest', 'creditMinimum', 'isInternship'] as const;
+export const OPTION_FIELDS = ['options'] as const;
+
+export interface RegistrationValues {
+  hasEarliest: boolean;
+  yearOfStudy: string;
+  earliestTerm: number;
+  hasCreditMinimum: boolean;
+  credits: string;
+  fromYear: string;
+  fromTerm: number;
+  isInternship: boolean;
+}
+
+const FIRST_TERM = TERM_NUMBERS[0];
+const typed = (value: number | undefined): string => (value === undefined ? '' : String(value));
+
+export const registrationValues = (rule: RegistrationRule | null): RegistrationValues => ({
+  hasEarliest: Boolean(rule?.earliest),
+  yearOfStudy: typed(rule?.earliest?.yearOfStudy),
+  earliestTerm: rule?.earliest?.number ?? FIRST_TERM,
+  hasCreditMinimum: Boolean(rule?.creditMinimum),
+  credits: typed(rule?.creditMinimum?.credits),
+  fromYear: typed(rule?.creditMinimum?.from.year),
+  fromTerm: rule?.creditMinimum?.from.number ?? FIRST_TERM,
+  isInternship: rule?.isInternship ?? false,
+});
+
+export function registrationBody(values: RegistrationValues): RegistrationRuleBody | null {
+  if (!values.hasEarliest && !values.hasCreditMinimum && !values.isInternship) return null;
+  return {
+    earliest: values.hasEarliest ? { yearOfStudy: enteredNumber(values.yearOfStudy), number: values.earliestTerm } : null,
+    creditMinimum: values.hasCreditMinimum ? { credits: enteredNumber(values.credits), from: { year: enteredNumber(values.fromYear), number: values.fromTerm } } : null,
+    isInternship: values.isInternship,
+  };
+}
+
+const ruleFacts = (rule: RegistrationRule | RegistrationRuleBody | null) =>
+  rule && [rule.earliest?.yearOfStudy, rule.earliest?.number, rule.creditMinimum?.credits, rule.creditMinimum?.from.year, rule.creditMinimum?.from.number, rule.isInternship];
+
+export const sameRule = (saved: RegistrationRule | null, sent: RegistrationRuleBody | null): boolean => JSON.stringify(ruleFacts(saved)) === JSON.stringify(ruleFacts(sent));
+
+const OPTION_CODE_SEPARATORS = /[\s,;+]+/;
+
+export const optionsText = (options: readonly string[][]): string => options.map((codes) => codes.join(' + ')).join('\n');
+
+export const enteredOptions = (text: string): string[][] =>
+  text
+    .split('\n')
+    .map((line) => line.split(OPTION_CODE_SEPARATORS).filter(Boolean))
+    .filter((codes) => codes.length > 0);
+
+export const storedOptions = (options: readonly string[][]): string[][] => options.map((codes) => codes.map(storedCode).sort());
+
+export const sameOptions = (saved: readonly string[][] | undefined, sent: readonly string[][]): boolean => JSON.stringify(saved ?? null) === JSON.stringify(storedOptions(sent));
 
 const PERIODS = ['theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
 export const COURSE_FIELDS = ['code', 'nameVi', 'nameEn', 'credits', ...PERIODS] as const;

@@ -2280,6 +2280,206 @@
         ]
       }
     },
+    "/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/registration-rule": {
+      "put": {
+        "operationId": "RegistrationRulesAdminController_setRegistrationRule",
+        "parameters": [
+          {
+            "name": "programId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "curriculumId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recorded rule replaced the previous one (ADR 0022). The values are what a person entered; no rule is decided here. A rule that records nothing (no earliest term, no credit minimum, not the internship) clears the rule, as DELETE does, and answers registrationRule null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseRegistrationRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionRequiredDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`duplicate_internship`: another course of the curriculum is its internship; `references` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferencedItemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "curriculum-admin"
+        ]
+      },
+      "delete": {
+        "operationId": "RegistrationRulesAdminController_clearRegistrationRule",
+        "parameters": [
+          {
+            "name": "programId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "curriculumId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Back to no rule: the read API answers null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseRegistrationRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionRequiredDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "curriculum-admin"
+        ]
+      }
+    },
     "/api/admin/programs/{programId}/cohorts/{curriculumId}/imports/confirm": {
       "post": {
         "description": "Saves the whole file in one transaction, or nothing. Rows the file does not name are left as they are.",
@@ -3003,6 +3203,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReferencedItemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "curriculum-admin"
+        ]
+      }
+    },
+    "/api/admin/programs/{programId}/cohorts/{curriculumId}/requirement-groups/{groupId}/options": {
+      "put": {
+        "operationId": "RegistrationRulesAdminController_setGroupOptions",
+        "parameters": [
+          {
+            "name": "programId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "curriculumId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGroupOptionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recorded options replaced the previous ones (ADR 0022).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_required`: the caller lacks the grant this needs; `account_deletion_pending`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionRequiredDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -6668,47 +6969,28 @@
           "kind"
         ]
       },
-      "CourseRegistrationStatusDto": {
+      "CourseRegistrationRuleDto": {
         "type": "object",
         "properties": {
           "courseCode": {
             "type": "string",
             "example": "CS468"
           },
-          "isInternship": {
-            "type": "boolean",
-            "description": "The internship course of the curriculum (at most one)."
-          },
-          "earliestTerm": {
-            "description": "The earliest term the course may be taken in, for this cohort (year Y of the cohort is the academic year cohortYear + Y − 1); null: no earliest term.",
+          "registrationRule": {
+            "description": "The recorded rule; null once cleared (no rule)",
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TermDto"
+                "$ref": "#/components/schemas/RegistrationRuleDto"
               },
               {
                 "type": "null"
               }
             ]
-          },
-          "directlyAfterCourseCode": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "CS469",
-            "description": "The course this one is registered in the term right after; null: none."
-          },
-          "citation": {
-            "type": "string",
-            "example": "ADR 0022"
           }
         },
         "required": [
           "courseCode",
-          "isInternship",
-          "earliestTerm",
-          "directlyAfterCourseCode",
-          "citation"
+          "registrationRule"
         ]
       },
       "CourseStandingDto": {
@@ -7238,6 +7520,17 @@
             "items": {
               "type": "number"
             }
+          },
+          "registrationRule": {
+            "description": "When the course may be registered, in this curriculum, as a person recorded it (ADR 0022). null: no rule.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationRuleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -7250,7 +7543,8 @@
           "exercisePeriods",
           "projectPeriods",
           "prerequisites",
-          "offeringTerms"
+          "offeringTerms",
+          "registrationRule"
         ]
       },
       "CurriculumDto": {
@@ -7412,13 +7706,6 @@
             "items": {
               "$ref": "#/components/schemas/AuditWarningDto"
             }
-          },
-          "registration": {
-            "description": "The registration rules of the curriculum, by course code: facts, not judged against today. A plan check reports a placement that breaks one.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CourseRegistrationStatusDto"
-            }
           }
         },
         "required": [
@@ -7434,8 +7721,7 @@
           "combinedMinimums",
           "unmatchedCourses",
           "graduation",
-          "warnings",
-          "registration"
+          "warnings"
         ]
       },
       "DeleteAccountDto": {
@@ -8269,6 +8555,38 @@
           "courseCodes",
           "passed",
           "started"
+        ]
+      },
+      "GroupOptionsDto": {
+        "type": "object",
+        "properties": {
+          "requirementGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              [
+                "CS468"
+              ],
+              [
+                "CS469",
+                "CS470"
+              ]
+            ],
+            "description": "In order; the codes of each option sorted"
+          }
+        },
+        "required": [
+          "requirementGroupId",
+          "options"
         ]
       },
       "GuideBoardPortalDto": {
@@ -9695,11 +10013,9 @@
               "not_in_curriculum",
               "credits_not_recorded",
               "requirement_not_covered",
-              "past_term_no_attempt",
-              "before_earliest_term",
-              "not_directly_after"
+              "past_term_no_attempt"
             ],
-            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
+            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered: violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
           },
           "kind": {
             "type": "string",
@@ -9779,25 +10095,6 @@
             ],
             "description": "Load and coverage issues: the limit compared with."
           },
-          "requiredTerm": {
-            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TermDto"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "afterCourseCode": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "CS469",
-            "description": "not_directly_after: the course this one is registered right after."
-          },
           "citation": {
             "type": "string",
             "example": "QĐ 1175/QĐ-KHTN Điều 3.1.c",
@@ -9820,8 +10117,6 @@
           "offeredTermNumbers",
           "credits",
           "limit",
-          "requiredTerm",
-          "afterCourseCode",
           "citation",
           "message"
         ]
@@ -10433,6 +10728,66 @@
           "references"
         ]
       },
+      "RegistrationCreditMinimumDto": {
+        "type": "object",
+        "properties": {
+          "credits": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 140,
+            "description": "Accumulated credits a student needs to register the course"
+          },
+          "from": {
+            "description": "The first term the minimum applies to; a registration before it is outside the rule",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "credits",
+          "from"
+        ]
+      },
+      "RegistrationRuleDto": {
+        "type": "object",
+        "properties": {
+          "earliest": {
+            "description": "The earliest term of study the course may be placed in (ADR 0022); null: none recorded",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyTermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creditMinimum": {
+            "description": "The accumulated credits needed to register the course, from a given term on (ADR 0022); null: none recorded",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationCreditMinimumDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isInternship": {
+            "type": "boolean",
+            "description": "The course is the internship of the curriculum; a curriculum has one at most"
+          }
+        },
+        "required": [
+          "earliest",
+          "creditMinimum",
+          "isInternship"
+        ]
+      },
       "RenamePlanDto": {
         "type": "object",
         "properties": {
@@ -10545,6 +10900,25 @@
             ],
             "description": "The printed rule text, for rules the columns cannot express"
           },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": [
+              [
+                "CS468"
+              ],
+              [
+                "CS469",
+                "CS470"
+              ]
+            ],
+            "description": "The options of the group, in order: each the courses, by code, that together meet it (ADR 0022). []: the group has no options."
+          },
           "courses": {
             "description": "The courses linked to the group, by code",
             "type": "array",
@@ -10560,6 +10934,7 @@
           "creditsTotal",
           "creditsTotalMin",
           "officialNotes",
+          "options",
           "courses"
         ]
       },
@@ -10649,6 +11024,35 @@
           "createdAt",
           "expiresAt",
           "current"
+        ]
+      },
+      "SetGroupOptionsDto": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "maxItems": 20,
+            "example": [
+              [
+                "CS468"
+              ],
+              [
+                "CS469",
+                "CS470"
+              ]
+            ],
+            "description": "Every option of the group, in order, each the courses that together meet it (ADR 0022); replaces the recorded options. [] records none. Codes are trimmed and upper-cased, each once in an option, and must be courses the group links."
+          }
+        },
+        "required": [
+          "options"
         ]
       },
       "SetOfferingTermsDto": {
@@ -10969,9 +11373,7 @@
                 "not_in_curriculum",
                 "credits_not_recorded",
                 "requirement_not_covered",
-                "past_term_no_attempt",
-                "before_earliest_term",
-                "not_directly_after"
+                "past_term_no_attempt"
               ]
             }
           },
@@ -11014,9 +11416,7 @@
               "not_in_curriculum",
               "credits_not_recorded",
               "requirement_not_covered",
-              "past_term_no_attempt",
-              "before_earliest_term",
-              "not_directly_after"
+              "past_term_no_attempt"
             ],
             "description": "As in GET /plans/{id}/issues. Never a code listed in `issueCodesNotShown`."
           },
@@ -11074,25 +11474,6 @@
             ],
             "description": "Load and coverage issues: the limit compared with."
           },
-          "requiredTerm": {
-            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TermDto"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "afterCourseCode": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "example": "CS469",
-            "description": "not_directly_after: the course this one is registered right after."
-          },
           "citation": {
             "type": "string",
             "example": "QĐ 1175/QĐ-KHTN Điều 7.2",
@@ -11133,8 +11514,6 @@
           "offeredTermNumbers",
           "credits",
           "limit",
-          "requiredTerm",
-          "afterCourseCode",
           "citation",
           "message"
         ]
@@ -11258,6 +11637,32 @@
           "password",
           "displayName",
           "acceptedTerms"
+        ]
+      },
+      "StudyTermDto": {
+        "type": "object",
+        "properties": {
+          "yearOfStudy": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "example": 4,
+            "description": "Year of study in the cohort’s calendar: year Y of cohort C is the academic year C + Y − 1 (ADR 0022)"
+          },
+          "number": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "example": 2,
+            "description": "Term of that year: 1, 2 or 3"
+          }
+        },
+        "required": [
+          "yearOfStudy",
+          "number"
         ]
       },
       "TermAttemptDto": {

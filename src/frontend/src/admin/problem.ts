@@ -31,6 +31,8 @@ const VALUES_OF_RULE: Partial<Record<FieldRule, (keyof FieldErrorValues)[]>> = {
   isCourseCode: ['value'],
   prerequisiteRepeated: ['codes'],
   prerequisiteOutsideCurriculum: ['codes'],
+  optionCourseRepeated: ['codes'],
+  optionCourseOutsideGroup: ['codes'],
   endsBeforeStart: ['value', 'against'],
   startsOutsideAcademicYear: ['value', 'academicYear'],
   toBeforeFrom: ['value', 'against'],

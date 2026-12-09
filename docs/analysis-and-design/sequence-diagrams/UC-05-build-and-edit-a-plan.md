@@ -178,7 +178,7 @@ sequenceDiagram
     Editor->>Api: savePlacements(token, id, terms)
     Api->>API: PUT /api/plans/{id}/placements
     alt 429, too many requests
-        API-->>Api: 429 from ThrottlerGuard
+        API-->>Api: 429 from RequesterThrottlerGuard or AddressThrottlerGuard
         Api-->>Editor: HttpError 429
         Editor->>Editor: keep the board, wait 2 s
         Editor->>Api: savePlacements again, with the board now on screen

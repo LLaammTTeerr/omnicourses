@@ -39,7 +39,7 @@ const curriculum = {
   requirementGroups: [group('g2', 'Tự chọn', 'elective', ['ZZ003', 'ZZ001']), group('g1', 'Bắt buộc', 'compulsory', ['ZZ002', 'ZZ001'])],
 } as unknown as Curriculum;
 
-function service(overrides: { curriculum?: Curriculum | null; course?: Course | null; links?: RequirementGroupCourse[]; rules?: CourseRules } = {}) {
+function service(overrides: { curriculum?: Curriculum | null; course?: Course | null; links?: RequirementGroupCourse[]; rules?: CourseRules; options?: Map<string, string[][]> } = {}) {
   const repo = <T extends ObjectLiteral>(methods: Record<string, unknown>) => methods as unknown as Repository<T>;
   const findOne = vi.fn().mockResolvedValue(overrides.curriculum === undefined ? curriculum : overrides.curriculum);
   const findOneBy = vi.fn().mockResolvedValue(overrides.course === undefined ? course('ZZ001') : overrides.course);
@@ -50,12 +50,14 @@ function service(overrides: { curriculum?: Curriculum | null; course?: Course | 
     ]),
   });
   const links = repo<RequirementGroupCourse>({ find: vi.fn().mockResolvedValue(overrides.links ?? []) });
-  const courseRules = vi.fn().mockResolvedValue(overrides.rules ?? { prerequisites: new Map(), offeringTerms: new Map() });
+  const courseRules = vi.fn().mockResolvedValue(overrides.rules ?? { prerequisites: new Map(), offeringTerms: new Map(), registrationRules: new Map() });
+  const groupOptions = vi.fn().mockResolvedValue(overrides.options ?? new Map());
   return {
     findOne,
     findOneBy,
     courseRules,
-    svc: new CurriculumService(programs, repo<Curriculum>({ findOne }), repo<Course>({ findOneBy }), links, { courseRules } as unknown as CurriculumRulesReader),
+    groupOptions,
+    svc: new CurriculumService(programs, repo<Curriculum>({ findOne }), repo<Course>({ findOneBy }), links, { courseRules, groupOptions } as unknown as CurriculumRulesReader),
   };
 }
 
@@ -89,13 +91,31 @@ describe('CurriculumService', () => {
       projectPeriods: 0,
       prerequisites: null,
       offeringTerms: null,
+      registrationRule: null,
     });
   });
 
-  it('reads prerequisites and offering terms nothing recorded as null, never as none', async () => {
+  it('reads prerequisites, offering terms and registration rules nothing recorded as null, never as none, and options as none', async () => {
     const result = await service().svc.getCurriculum('ZZ', 2030);
     const courses = result.requirementGroups.flatMap((g) => g.courses);
-    expect(courses.every((c) => c.prerequisites === null && c.offeringTerms === null)).toBe(true);
+    expect(courses.every((c) => c.prerequisites === null && c.offeringTerms === null && c.registrationRule === null)).toBe(true);
+    expect(result.requirementGroups.map((g) => g.options)).toEqual([[], []]);
+  });
+
+  it('serves the registration rules and group options recorded for this curriculum (ADR 0022)', async () => {
+    const rule = { earliest: { yearOfStudy: 4, number: 2 as const }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 as const } }, isInternship: false };
+    const rules: CourseRules = { prerequisites: new Map(), offeringTerms: new Map(), registrationRules: new Map([['ZZ003', rule]]) };
+    const { svc, groupOptions } = service({ rules, options: new Map([['g2', [['ZZ001'], ['ZZ003']]]]) });
+    const result = await svc.getCurriculum('ZZ', 2030);
+    expect(groupOptions).toHaveBeenCalledWith(curriculum.requirementGroups);
+    expect(result.requirementGroups.map((g) => [g.name, g.options])).toEqual([
+      ['Bắt buộc', []],
+      ['Tự chọn', [['ZZ001'], ['ZZ003']]],
+    ]);
+    expect(result.requirementGroups[1].courses.map((c) => [c.code, c.registrationRule])).toEqual([
+      ['ZZ001', null],
+      ['ZZ003', rule],
+    ]);
   });
 
   it('serves the rules recorded for this curriculum, in every group the course sits in', async () => {

@@ -19,6 +19,7 @@ const course = (code: string, nameVi: string, credits = 4, nameEn: string | null
   projectPeriods: 0,
   prerequisites: null,
   offeringTerms: null,
+  registrationRule: null,
 });
 const group = (id: string, name: string, kind: RequirementGroup['kind'], courses: CurriculumCourse[], extra: Partial<RequirementGroup> = {}): RequirementGroup => ({
   id: `00000000-0000-4000-8000-00000000${id}`,
@@ -27,6 +28,7 @@ const group = (id: string, name: string, kind: RequirementGroup['kind'], courses
   creditsTotal: kind === 'compulsory' ? 8 : null,
   creditsTotalMin: kind === 'elective' ? 12 : null,
   officialNotes: null,
+  options: [],
   courses,
   ...extra,
 });

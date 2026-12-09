@@ -77,6 +77,36 @@ test('a student previews a term move with the keyboard and cancels it', async ({
   await expect(tile).toHaveAttribute('aria-label', termBefore!);
 });
 
+test('a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248)', async ({ page }) => {
+  await addCourse(page, 'CS251');
+  await page.getByTestId('add-row').click();
+  const tile = page.getByTestId('tile-CS251');
+  const origin = await page.getByRole('list', { name: 'Terms' }).getByTestId(/^term-\d/).filter({ has: tile }).getAttribute('data-test');
+  const unknowns = page.getByTestId('unknowns');
+  const before = await unknowns.textContent();
+  let answerSave!: () => void;
+  const saveHeld = new Promise<void>((resolve) => (answerSave = resolve));
+  await page.route('**/api/plans/*/placements', async (route) => {
+    await saveHeld;
+    await route.continue();
+  }, { times: 1 });
+  const preview = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/issues/drops'));
+  await tile.press('Space');
+  await tile.press('ArrowDown');
+  expect((await preview).ok()).toBe(true);
+  await expect(page.locator('.drop-target')).not.toHaveClass(/checking/);
+  const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
+  await tile.press('Enter');
+  await expect(page.getByTestId(origin!).getByTestId('tile-CS251')).toHaveCount(0);
+  await expect(page.getByTestId('issues-panel')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.getByTestId('issue-counts')).not.toHaveClass(/stale/);
+  await expect(unknowns).not.toHaveText(before!);
+  const drawn = await unknowns.textContent();
+  answerSave();
+  expect((await saving).ok()).toBe(true);
+  await expect(unknowns).toHaveText(drawn!);
+});
+
 test('a student adds an elective placeholder and sees it after reopening the plan', async ({ page }) => {
   const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
   await page.getByTestId('add-slot').first().click();

@@ -58,7 +58,7 @@ Onboarding and a saved transcript are not required. Without them the advisor cha
 
 **A11. Question outside studies.** The question is not about the curriculum, the regulations, the student's record or a school task. The advisor chat says what it can help with and does not answer.
 
-**A12. Consent withdrawn.** In account settings the student withdraws consent. The system stops sending the record at once, and the advisor chat continues in general mode (A1).
+**A12. Consent withdrawn.** On the advisor chat page the student presses **Stop sharing my record**. The system stops sending the record at once, and the advisor chat continues in general mode (A1).
 
 ## 6. Postconditions
 
@@ -70,7 +70,7 @@ Onboarding and a saved transcript are not required. Without them the advisor cha
 
 - **Academic rules** (AGENTS.md hard rule 1, ADR 0003): every statement about an academic rule as it applies to the student, such as a prerequisite, an offering term, the credit cap, requirement coverage or graduation status, comes from a rule engine call made for that answer, and the answer shows that result. The model explains results; it never produces them.
 - **Citations** (Usability NFR: "every AI answer links to the document and clause it relies on"): an answer that states a rule cites its document and clause. The links are built from the clauses the regulation search actually returned, so a link never points to a clause that does not exist.
-- **Privacy** (AGENTS.md hard rule 3, ADR 0003): only the pseudonymous record is sent, and only after consent. Prompt and reply content is never logged; neither are tool arguments, which can hold the record (`llm.service.ts`). The provider does not train on prompts (OpenRouter account setting). Tests use `FakeLlmService` and synthetic records; CI never calls the provider.
+- **Privacy** (AGENTS.md hard rule 3, ADR 0003): only the pseudonymous record is sent, and only after consent. Prompt and reply content is never logged; neither are tool arguments, which can hold the record (`llm.service.ts`). The provider does not train on prompts (Anthropic, confirmed in the Console, ADR 0016). Tests use `FakeLlmService` and synthetic records; CI never calls the provider.
 - **Performance:** the answer appears when the model has finished and the system has checked it, because no unchecked word is shown (ADR 0016, amending ADR 0003); the screen shows a progress state meanwhile. Each request to the provider times out after 30 seconds.
 - **Robustness:** when the model is down, only the advisor chat and the goal box are unavailable (A2).
 - **Usability:** Vietnamese and English; the answer is in the UI language, and quoted clauses stay in Vietnamese (ADR 0016). Works from 360 px wide and by keyboard. The answer is announced to screen readers without interrupting them, and citation links are reachable by keyboard.
@@ -97,7 +97,7 @@ Onboarding and a saved transcript are not required. Without them the advisor cha
 None of the tools writes anything. In general mode (A1) only `search_regulations` and `find_guide` are offered.
 
 **Decided** (Lâm, 30 Oct 2026):
-- Conversations are not stored on the server. A conversation lives in the open page only, and leaving or reloading the page starts a new one. This avoids storing free text that may hold personal data.
+- Conversations are not stored on the server. A conversation lives in the open page only. Moving to another OmniCourse page and back keeps it, so a student who follows a guide link from the unavailable notice (A2) finds their question still there. Reloading the page, signing out or pressing **New conversation** starts a new one. This avoids storing free text that may hold personal data. (Amended 7 Dec 2026, PR #419.)
 - A student who declines consent can still use the advisor chat for general questions about the regulations, and their record is never sent (A1).
 - Dũng types the regulation documents in as files in the repository, inside the `advisor` module. Each one goes through a pull request, and Triết or Thắng checks it against the official document. No AI types or drafts them (AGENTS.md hard rule 1, ADR 0003). Guides are files in the repository reviewed the same way (ADR 0010), but their text may be drafted and translated by an AI tool (Lâm, confirmed 15 Nov 2026): portal addresses, labels and steps come only from the school's pages or the portal, and no personal data goes into the tool (guides plan §6 step 1).
 

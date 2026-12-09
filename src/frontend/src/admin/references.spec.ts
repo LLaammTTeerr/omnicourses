@@ -14,6 +14,7 @@ const SENTENCES: Sentences = {
   ownRegistrationRules: [['ZZ101']],
   groupOption: [['ZZ101']],
   followedBy: [['ZZ202', 'ZZ101']],
+  internship: [['ZZ404']],
   linkedIn: [['ZZ-PROG-2024']],
   groupPlans: [[2], [null]],
   groupOverflows: [[2], [null]],

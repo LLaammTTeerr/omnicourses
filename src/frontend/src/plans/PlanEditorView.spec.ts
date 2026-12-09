@@ -424,6 +424,155 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(issueRequests).toHaveLength(1);
   });
 
+  describe('a drop draws the result its preview already holds (#248)', () => {
+    const PUT_PLACEMENTS = `PUT /plans/${PLAN_ID}/placements`;
+    const OPENED = report({ issues: [issue({ code: 'not_offered', kind: 'violation', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ101', offeredTermNumbers: [2] })] });
+    const ZZ102_BEFORE_ZZ101 = report({
+      issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] })],
+    });
+
+    async function renderHeld(options: Options = {}) {
+      const puts = held();
+      const rendered = await render({
+        ...options,
+        routes: {
+          [PUT_PLACEMENTS]: (init: RequestInit) => {
+            rendered.sent.push((sentBody(init) as { terms: PlanTerm[] }).terms);
+            return puts.respond();
+          },
+        },
+      });
+      const requestsSince = (count: number) => rendered.fetch.mock.calls.slice(count).map(([input, init]) => `${init?.method ?? 'GET'} ${new URL(String(input), 'http://x').pathname}`);
+      return { ...rendered, puts, requestsSince };
+    }
+
+    async function liftZz101ToNextTerm(w: VueWrapper): Promise<void> {
+      const zz101 = tile(w, 'ZZ101');
+      await zz101.trigger('keydown', { key: ' ' });
+      await zz101.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+    }
+
+    const showsFreshResult = (w: VueWrapper) => {
+      expect(w.get('[data-test="issues-panel"]').attributes('aria-busy')).toBe('false');
+      expect(w.find('[data-test="checking"]').exists()).toBe(false);
+      expect(w.get('[data-test="issue-counts"]').classes()).not.toContain('stale');
+    };
+
+    it('draws a keyboard drop’s result before its save answers, with the save its only request', async () => {
+      const { w, sent, fetch, puts, requestsSince } = await renderHeld({ reports: [OPENED, ZZ102_BEFORE_ZZ101], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      const before = fetch.mock.calls.length;
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      showsFreshResult(w);
+      await flushPromises();
+      expect(requestsSince(before)).toEqual([`PUT /api/plans/${PLAN_ID}/placements`]);
+      puts.answer(savedAnswer(sent[0]!));
+      await flushPromises();
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      showsFreshResult(w);
+      expect(requestsSince(before)).toHaveLength(1);
+    });
+
+    it('draws a course dragged from the list with its preview’s result before its save answers', async () => {
+      const placedLate = report({
+        issues: [issue({ code: 'not_offered', kind: 'violation', term: { year: 2027, number: 1 }, position: 0, courseCode: 'ZZ414', offeredTermNumbers: [2] })],
+      });
+      const { w, fetch, requestsSince } = await renderHeld({ reports: [OPENED, placedLate], previews: () => placedLate });
+      await press(w.get('[data-test="pool-ZZ414"]'));
+      await hover(row(w, '2027-1'));
+      const before = fetch.mock.calls.length;
+      window.dispatchEvent(pointer('pointerup', 60));
+      await w.vm.$nextTick();
+      expect(tile(w, 'ZZ414').classes()).toContain('has-violation');
+      showsFreshResult(w);
+      await flushPromises();
+      expect(requestsSince(before)).toEqual([`PUT /api/plans/${PLAN_ID}/placements`]);
+    });
+
+    it('keeps the drop’s result when an earlier save was still out, and shows each save’s own check', async () => {
+      const { w, sent, puts, checks } = await renderHeld({ reports: [OPENED, OPENED, ZZ102_BEFORE_ZZ101], previews: () => ZZ102_BEFORE_ZZ101 });
+      await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+      await tile(w, 'ZZ102').get('[data-test="earlier"]').trigger('click');
+      await flushPromises();
+      expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      showsFreshResult(w);
+      puts.answer(savedAnswer(sent[0]!));
+      await flushPromises();
+      expect(sent).toHaveLength(2);
+      showsFreshResult(w);
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      puts.answer(savedAnswer(sent[1]!));
+      await flushPromises();
+      expect(checks()).toBe(3);
+      showsFreshResult(w);
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+    });
+
+    it('waits for the save’s check when the drop’s preview failed', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w, sent, puts } = await renderHeld({ reports: [OPENED, ZZ102_BEFORE_ZZ101], previews: () => 503 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      expect(w.get('[data-test="issues-panel"]').attributes('aria-busy')).toBe('true');
+      expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+      puts.answer(savedAnswer(sent[0]!));
+      await flushPromises();
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      showsFreshResult(w);
+    });
+
+    const showsOpenedResult = (w: VueWrapper) => {
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ101 ZZ102', 'HK2 2026–2027:']);
+      expect(tile(w, 'ZZ101').classes()).toContain('has-violation');
+      expect(tile(w, 'ZZ102').classes()).not.toContain('has-violation');
+      showsFreshResult(w);
+    };
+
+    it('ends on the saved board’s check, not the drop’s, when the drop’s save is refused', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w, puts } = await renderHeld({ reports: [OPENED, OPENED], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      puts.answer(new Response(null, { status: 409 }));
+      await flushPromises();
+      showsOpenedResult(w);
+    });
+
+    it('goes back to the saved board’s report when the session ends during the drop’s save', async () => {
+      const { w, puts, checks } = await renderHeld({ reports: [OPENED], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+      puts.answer(new Response(null, { status: 401 }));
+      await flushPromises();
+      expect(checks()).toBe(1);
+      showsOpenedResult(w);
+    });
+
+    it('says it is checking after an undo while the drop’s save is out, and ends on the undone board’s check', async () => {
+      const { w, sent, puts } = await renderHeld({ reports: [OPENED, ZZ102_BEFORE_ZZ101, OPENED], previews: () => ZZ102_BEFORE_ZZ101 });
+      await liftZz101ToNextTerm(w);
+      await tile(w, 'ZZ101').trigger('keydown', { key: 'Enter' });
+      showsFreshResult(w);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }));
+      await flushPromises();
+      expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+      puts.answer(savedAnswer(sent[0]!));
+      await flushPromises();
+      expect(sent).toHaveLength(2);
+      expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+      puts.answer(savedAnswer(sent[1]!));
+      await flushPromises();
+      showsOpenedResult(w);
+    });
+  });
+
   it('puts back the saved board and says so when a save fails, never reporting it saved (PLAN-01e)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(503) } });
