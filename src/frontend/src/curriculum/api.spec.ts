@@ -44,7 +44,7 @@ const NULLABLE: Record<string, string[]> = {
   ProgramDto: nullableKeys<Program>({ faculty: true, nameEn: true, trainingType: true }),
   CourseDto: nullableKeys<Course>({ exercisePeriods: true, labPeriods: true, nameEn: true, projectPeriods: true, theoryPeriods: true }),
   CurriculumCourseDto: nullableKeys<CurriculumCourse>({ exercisePeriods: true, labPeriods: true, nameEn: true, offeringTerms: true, prerequisites: true, projectPeriods: true, registrationRule: true, theoryPeriods: true }),
-  RegistrationRuleDto: nullableKeys<RegistrationRule>({ creditMinimum: true, earliest: true }),
+  RegistrationRuleDto: nullableKeys<RegistrationRule>({ creditMinimum: true, directlyAfter: true, earliest: true }),
   CourseDetailDto: nullableKeys<CourseDetail>({ exercisePeriods: true, labPeriods: true, nameEn: true, projectPeriods: true, theoryPeriods: true }),
   RequirementGroupDto: nullableKeys<RequirementGroup>({ creditsTotal: true, creditsTotalMin: true, officialNotes: true }),
   CurriculumDto: nullableKeys<Curriculum>({ language: true, nameEn: true, totalCreditsMin: true }),
@@ -66,7 +66,7 @@ describe('curriculum types against the contract (F4, ADR 0005)', () => {
     ['CurriculumCourseDto', { ...course, prerequisites: 'required', offeringTerms: 'required', registrationRule: 'required' } satisfies Shape<CurriculumCourse>],
     ['StudyTermDto', { yearOfStudy: 'required', number: 'required' } satisfies Shape<StudyTerm>],
     ['RegistrationCreditMinimumDto', { credits: 'required', from: 'required' } satisfies Shape<RegistrationCreditMinimum>],
-    ['RegistrationRuleDto', { earliest: 'required', creditMinimum: 'required', isInternship: 'required' } satisfies Shape<RegistrationRule>],
+    ['RegistrationRuleDto', { earliest: 'required', creditMinimum: 'required', isInternship: 'required', directlyAfter: 'required' } satisfies Shape<RegistrationRule>],
     ['CourseDetailDto', { ...course, memberships: 'required' } satisfies Shape<CourseDetail>],
     [
       'CourseMembershipDto',

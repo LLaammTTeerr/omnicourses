@@ -79,6 +79,8 @@ describe('engine facts', () => {
     credits_not_recorded: 'ZZ101 không có trong danh mục học phần, nên chưa rõ số tín chỉ và không tính vào số tín chỉ của học kỳ 1 năm học 2025–2026.',
     requirement_not_covered: 'Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu: 26/24 tín chỉ; chưa xếp ZZ100, ZZ099.',
     past_term_no_attempt: 'ZZ101 xếp ở học kỳ 1 năm học 2025–2026, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.',
+    before_earliest_term: 'ZZ101 chỉ được học từ học kỳ 2 năm học 2027–2028 trở đi đối với khóa của bạn, nên không xếp ở học kỳ 1 năm học 2025–2026.',
+    not_directly_after: 'ZZ101 phải học ngay học kỳ sau ZZ100, tức học kỳ 2 năm học 2027–2028, không phải học kỳ 1 năm học 2025–2026.',
   };
   const issueOf = (code: PlanIssueCode) => ({
     code,
@@ -90,6 +92,8 @@ describe('engine facts', () => {
     offeredTermNumbers: [2, 3],
     credits: 26,
     limit: 24,
+    requiredTerm: { year: 2027, number: 2 },
+    afterCourseCode: 'ZZ100',
     requirementName: 'Khối kiến thức cơ sở',
     plans: [1],
   });

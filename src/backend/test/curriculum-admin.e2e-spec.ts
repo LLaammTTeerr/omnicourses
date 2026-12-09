@@ -59,7 +59,7 @@ describe('Curriculum administration API (e2e)', () => {
   const offerings = (code: string) => `${cohort(apcs, apcs2024)}/courses/${code}/offering-terms`;
   const registration = (code: string) => `${cohort(apcs, apcs2024)}/courses/${code}/registration-rule`;
   const options = () => `${groupPath()}/options`;
-  const THESIS_RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false };
+  const THESIS_RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null };
   const readGroup = async (program: string, year: number, name: string): Promise<ReadGroup> => {
     const { body } = await as(admin.token).get(`/api/programs/${program}/curricula/${year}`).expect(200);
     return (body.requirementGroups as ReadGroup[]).find((g) => g.name === name)!;
@@ -288,11 +288,16 @@ describe('Curriculum administration API (e2e)', () => {
   it('records, serves and clears a registration rule of a course of the cohort (#452, ADR 0022)', async () => {
     expect((await as(admin.token).put(registration(B.toLowerCase()), THESIS_RULE).expect(200)).body).toEqual({ courseCode: B, registrationRule: THESIS_RULE });
     expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toEqual(THESIS_RULE);
-    const onlyEarliest = { earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: false };
+    const onlyEarliest = { earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: false, directlyAfter: null };
     await as(admin.token).put(registration(B), onlyEarliest).expect(200);
     expect(await db.query('SELECT earliest_year_of_study, accumulated_credits_min, credits_min_from_year FROM course_registration_rules WHERE curriculum_id = $1 AND course_code = $2', [apcs2024, B])).toEqual([
       { earliest_year_of_study: 3, accumulated_credits_min: null, credits_min_from_year: null },
     ]);
+    const afterC = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: C };
+    expect((await as(admin.token).put(registration(B), { ...afterC, directlyAfter: C.toLowerCase() }).expect(200)).body).toEqual({ courseCode: B, registrationRule: afterC });
+    expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toEqual(afterC);
+    const loop = await as(admin.token).put(registration(C), { ...afterC, directlyAfter: B }).expect(400);
+    expect(loop.body.fieldErrors).toMatchObject([{ field: 'directlyAfter', rule: 'directlyAfterLoop', values: { codes: [C, B, C] } }]);
 
     expect((await as(admin.token).delete(registration(B)).expect(200)).body).toEqual({ courseCode: B, registrationRule: null });
     expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toBeNull();
@@ -316,6 +321,10 @@ describe('Curriculum administration API (e2e)', () => {
       { ...THESIS_RULE, creditMinimum: { credits: 140, from: { year: 2026, number: 4 } } },
       { ...THESIS_RULE, creditMinimum: { credits: 140 } },
       { earliest: null, creditMinimum: null },
+      { earliest: null, creditMinimum: null, isInternship: false },
+      { ...THESIS_RULE, directlyAfter: 7 },
+      { ...THESIS_RULE, directlyAfter: C },
+      { ...THESIS_RULE, directlyAfter: E },
       { ...THESIS_RULE, curriculumId: clcCurriculum },
     ];
     for (const body of invalid) expect([body, (await as(admin.token).put(registration(C), body)).body.code]).toEqual([body, 'validation_failed']);
@@ -354,7 +363,8 @@ describe('Curriculum administration API (e2e)', () => {
     expect(groups.find((g) => g.options.length)?.options).toEqual([['CS468'], ['CS469', 'CS470']]);
     const rules = Object.fromEntries(groups.flatMap((g) => g.courses).filter((c) => c.registrationRule).map((c) => [c.code, c.registrationRule]));
     expect(rules.CS468).toEqual(THESIS_RULE);
-    expect(rules.CS404).toEqual({ earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: true });
+    expect(rules.CS404).toEqual({ earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+    expect(rules.CS470).toMatchObject({ directlyAfter: 'CS469' });
   });
 
   it('keeps an untouched curriculum at not recorded, and another cohort of the same program as the seed left it', async () => {

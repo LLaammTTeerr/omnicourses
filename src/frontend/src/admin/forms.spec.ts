@@ -244,25 +244,28 @@ describe('the program and cohort forms (UC-11 A1, A2): what is typed, and nothin
 });
 
 describe('the registration rule and group options forms (#452, ADR 0022): what is typed, never a judgement of it', () => {
-  const RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false } as const;
+  const RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null } as const;
 
   it('fills the form from a saved rule, and starts empty when none is recorded', () => {
-    expect(registrationValues(RULE)).toEqual({ hasEarliest: true, yearOfStudy: '4', earliestTerm: 2, hasCreditMinimum: true, credits: '140', fromYear: '2026', fromTerm: 1, isInternship: false });
-    expect(registrationValues(null)).toEqual({ hasEarliest: false, yearOfStudy: '', earliestTerm: 1, hasCreditMinimum: false, credits: '', fromYear: '', fromTerm: 1, isInternship: false });
+    expect(registrationValues(RULE)).toEqual({ hasEarliest: true, yearOfStudy: '4', earliestTerm: 2, hasCreditMinimum: true, credits: '140', fromYear: '2026', fromTerm: 1, isInternship: false, directlyAfter: '' });
+    expect(registrationValues(null)).toEqual({ hasEarliest: false, yearOfStudy: '', earliestTerm: 1, hasCreditMinimum: false, credits: '', fromYear: '', fromTerm: 1, isInternship: false, directlyAfter: '' });
+    expect(registrationValues({ ...RULE, directlyAfter: 'CS469' }).directlyAfter).toBe('CS469');
   });
 
   it('sends the typed values as they are, and nothing when no part is chosen', () => {
     expect(registrationBody(registrationValues(RULE))).toEqual(RULE);
     expect(registrationBody(registrationValues(null))).toBeNull();
     const typed = { ...registrationValues(null), hasEarliest: true, yearOfStudy: ' bốn ', isInternship: true, credits: '140' };
-    expect(registrationBody(typed)).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true });
-    expect(registrationBody({ ...typed, hasEarliest: false, hasCreditMinimum: true })).toEqual({ earliest: null, creditMinimum: { credits: 140, from: { year: null, number: 1 } }, isInternship: true });
+    expect(registrationBody(typed)).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+    expect(registrationBody({ ...typed, hasEarliest: false, hasCreditMinimum: true })).toEqual({ earliest: null, creditMinimum: { credits: 140, from: { year: null, number: 1 } }, isInternship: true, directlyAfter: null });
+    expect(registrationBody({ ...registrationValues(null), directlyAfter: ' cs469 ' })).toEqual({ earliest: null, creditMinimum: null, isInternship: false, directlyAfter: 'cs469' });
   });
 
   it('says whether the saved rule is the one sent', () => {
     expect(sameRule(RULE, registrationBody(registrationValues(RULE)))).toBe(true);
     expect([sameRule(null, null), sameRule(null, RULE), sameRule(RULE, null)]).toEqual([true, false, false]);
     expect(sameRule(RULE, { ...RULE, isInternship: true })).toBe(false);
+    expect(sameRule(RULE, { ...RULE, directlyAfter: 'CS469' })).toBe(false);
     expect(sameRule(RULE, { ...RULE, earliest: { yearOfStudy: 4, number: 3 } })).toBe(false);
   });
 

@@ -107,6 +107,7 @@ export interface RegistrationRuleSeed {
   earliest?: StudyTermSeed;
   accumulated_credits_min?: { credits: number; from: { year: number; term_number: 1 | 2 | 3 } };
   is_internship?: true;
+  directly_after?: string;
   decided_by: string;
   date: string;
   source: string;

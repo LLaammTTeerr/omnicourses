@@ -86,6 +86,7 @@ export interface CurriculumMessages {
   earliestChip: (yearOfStudy: number, term: number) => string;
   creditMinimumChip: (credits: number, year: number, term: number) => string;
   internshipChip: string;
+  directlyAfterChip: (course: string) => string;
   editRegistrationLabel: (course: string) => string;
   registrationTitle: (course: string) => string;
   registrationLead: string;
@@ -102,6 +103,7 @@ export interface CurriculumMessages {
   fromTerm: string;
   isInternship: string;
   isInternshipHint: string;
+  directlyAfterLabel: string;
   registrationHint: string;
   registrationSaved: (course: string) => string;
   registrationCleared: (course: string) => string;
@@ -203,6 +205,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     earliestChip: (yearOfStudy, term) => `Sớm nhất năm ${yearOfStudy} HK${term}`,
     creditMinimumChip: (credits, year, term) => `Tối thiểu ${credits} TC tích lũy, từ HK${term} ${year}–${year + 1}`,
     internshipChip: 'Thực tập',
+    directlyAfterChip: (course) => `Ngay sau ${course}`,
     editRegistrationLabel: (course) => `Sửa điều kiện đăng ký của ${course}`,
     registrationTitle: (course) => `Điều kiện đăng ký của ${course}`,
     registrationLead: 'Ghi đúng điều kiện mà người có thẩm quyền đã xác nhận cho khóa này. OmniCourse không tự quyết định điều kiện nào.',
@@ -219,6 +222,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     fromTerm: 'Áp dụng từ học kỳ',
     isInternship: 'Đây là học phần thực tập của khóa',
     isInternshipHint: 'Mỗi khóa có tối đa một học phần thực tập.',
+    directlyAfterLabel: 'Đăng ký ngay học kỳ sau học phần (mã học phần, để trống nếu không có)',
     registrationHint: 'Bỏ chọn tất cả rồi lưu thì học phần trở về “Không có” điều kiện đăng ký.',
     registrationSaved: (course) => `Đã lưu điều kiện đăng ký của ${course}.`,
     registrationCleared: (course) => `${course} không còn điều kiện đăng ký.`,
@@ -318,6 +322,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} term ${term} at the earliest`,
     creditMinimumChip: (credits, year, term) => `At least ${credits} accumulated cr, from ${year}–${year + 1} term ${term}`,
     internshipChip: 'Internship',
+    directlyAfterChip: (course) => `Right after ${course}`,
     editRegistrationLabel: (course) => `Edit the registration rule of ${course}`,
     registrationTitle: (course) => `Registration rule of ${course}`,
     registrationLead: 'Enter the rule exactly as a person with authority confirmed it for this cohort. OmniCourse decides no rule itself.',
@@ -334,6 +339,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     fromTerm: 'Applies from the term',
     isInternship: 'This course is the internship of the cohort',
     isInternshipHint: 'A cohort has one internship course at most.',
+    directlyAfterLabel: 'Registered in the term right after (course code, empty for none)',
     registrationHint: 'Clear every choice and save to leave the course with no registration rule.',
     registrationSaved: (course) => `Saved the registration rule of ${course}.`,
     registrationCleared: (course) => `${course} has no registration rule any more.`,

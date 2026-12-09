@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { CatalogConflictError } from '../src/curriculum/seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { AddAuditRulesToCurriculum1794300000000 } from '../src/database/migrations/1794300000000-add-audit-rules-to-curriculum.js';
+import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from '../src/database/migrations/1796200000000-add-course-registration-rule-directly-after.js';
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { privateSchema } from './support/schema.js';
 
@@ -246,11 +247,11 @@ describe('db:seed', () => {
     );
     const rules = await dataSource.query(
       `SELECT c.code, r.course_code, r.earliest_year_of_study, r.earliest_term_number, r.accumulated_credits_min,
-              r.credits_min_from_year, r.credits_min_from_term_number, r.is_internship
+              r.credits_min_from_year, r.credits_min_from_term_number, r.is_internship, r.directly_after_course_code
        FROM course_registration_rules r JOIN curriculums c ON c.id = r.curriculum_id
        ORDER BY c.code COLLATE "C", r.course_code COLLATE "C"`,
     );
-    const rule = (course_code: string, year: number | null, term: number | null, credits: number | null, is_internship = false) => ({
+    const rule = (course_code: string, year: number | null, term: number | null, credits: number | null, is_internship = false, directly_after_course_code: string | null = null) => ({
       course_code,
       earliest_year_of_study: year,
       earliest_term_number: term,
@@ -258,6 +259,7 @@ describe('db:seed', () => {
       credits_min_from_year: credits === null ? null : 2026,
       credits_min_from_term_number: credits === null ? null : 1,
       is_internship,
+      directly_after_course_code,
     });
     const perCurriculum = (code: string) => ({
       options: [
@@ -265,12 +267,33 @@ describe('db:seed', () => {
         { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS469' },
         { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS470' },
       ],
-      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 2, 140), rule('CS469', 4, 2, 140), rule('CS470', null, null, 140)].map((r) => ({ code, ...r })),
+      rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 2, 140), rule('CS469', 4, 2, 140), rule('CS470', null, null, 140, false, 'CS469')].map((r) => ({ code, ...r })),
     });
     expect({ options, rules }).toEqual({
       options: ['APCS2024', 'APCS2025'].flatMap((code) => perCurriculum(code).options),
       rules: ['APCS2024', 'APCS2025'].flatMap((code) => perCurriculum(code).rules),
     });
+  });
+
+  it('migration 1796200000000 sets CS470 right after CS469 on the APCS 2024 and 2025 rows seeded before it existed, and on no other row (#449)', async () => {
+    const DIRECTLY_AFTER = `SELECT c.code, r.course_code, r.directly_after_course_code FROM course_registration_rules r
+                            JOIN curriculums c ON c.id = r.curriculum_id ORDER BY c.code COLLATE "C", r.course_code COLLATE "C"`;
+    const seeded = await dataSource.query(DIRECTLY_AFTER);
+    const migration = new AddCourseRegistrationRuleDirectlyAfter1796200000000();
+    const runner = dataSource.createQueryRunner();
+    try {
+      await migration.down(runner);
+      await migration.up(runner);
+    } finally {
+      await runner.release();
+    }
+    const migrated = await dataSource.query(DIRECTLY_AFTER);
+    expect(migrated.filter((r: { directly_after_course_code: string | null }) => r.directly_after_course_code !== null)).toEqual([
+      { code: 'APCS2024', course_code: 'CS470', directly_after_course_code: 'CS469' },
+      { code: 'APCS2025', course_code: 'CS470', directly_after_course_code: 'CS469' },
+    ]);
+    expect(migrated.length).toBeGreaterThan(2);
+    expect(migrated).toEqual(seeded);
   });
 
   it('fills the graduation options and registration rules in on a database seeded before they existed', async () => {

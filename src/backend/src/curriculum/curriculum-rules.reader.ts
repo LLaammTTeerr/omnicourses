@@ -100,6 +100,7 @@ function toRegistrationRule(row: CourseRegistrationRule): RegistrationRule {
         ? null
         : { credits: row.accumulatedCreditsMin, from: toTerm(row.creditsMinFromYear, row.creditsMinFromTermNumber) },
     isInternship: row.isInternship,
+    directlyAfter: row.directlyAfterCourseCode,
   };
 }
 

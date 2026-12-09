@@ -18,6 +18,7 @@ describe('REFERENCES', () => {
       REFERENCES.ownTerms('ZZ101'),
       REFERENCES.ownRegistrationRules('ZZ101'),
       REFERENCES.groupOption('ZZ101'),
+      REFERENCES.followedBy('ZZ202', 'ZZ101'),
       REFERENCES.internship('ZZ404'),
       REFERENCES.linkedIn('ZZ-PROG-2024'),
       REFERENCES.groupPlans(2),
@@ -29,6 +30,7 @@ describe('REFERENCES', () => {
       REFERENCES.counted(3, 'plans'),
       REFERENCES.counted(3, 'registrationRules'),
       REFERENCES.counted(3, 'groupOptions'),
+      REFERENCES.counted(3, 'followedBy'),
     ]).toEqual(samples);
   });
 });

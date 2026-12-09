@@ -94,7 +94,9 @@ export class CourseOfferingTerm {
 @Check('ck_course_registration_rules_credits_min', `"accumulated_credits_min" > 0`)
 @Check('ck_course_registration_rules_credits_from_year', `"credits_min_from_year" BETWEEN 2000 AND 2100`)
 @Check('ck_course_registration_rules_credits_from_term_number', `"credits_min_from_term_number" IN (1, 2, 3)`)
+@Check('ck_course_registration_rules_directly_after_other_course', `"directly_after_course_code" <> "course_code"`)
 @Index('ix_course_registration_rules_course_code', ['courseCode'])
+@Index('ix_course_registration_rules_directly_after_course_code', ['directlyAfterCourseCode'])
 @Index('ux_course_registration_rules_one_internship', ['curriculumId'], { unique: true, where: `"is_internship"` })
 export class CourseRegistrationRule {
   @PrimaryColumn({ name: 'curriculum_id', type: 'uuid', primaryKeyConstraintName: 'course_registration_rules_pkey' })
@@ -121,6 +123,9 @@ export class CourseRegistrationRule {
   @Column({ name: 'is_internship', type: 'boolean', default: false })
   isInternship!: boolean;
 
+  @Column({ name: 'directly_after_course_code', type: 'varchar', length: 20, nullable: true })
+  directlyAfterCourseCode!: string | null;
+
   @ManyToOne(() => Curriculum, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'curriculum_id', foreignKeyConstraintName: 'course_registration_rules_curriculum_id_fkey' })
   curriculum!: Curriculum;
@@ -128,6 +133,10 @@ export class CourseRegistrationRule {
   @ManyToOne(() => Course, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'course_code', foreignKeyConstraintName: 'course_registration_rules_course_code_fkey' })
   course!: Course;
+
+  @ManyToOne(() => Course, { onDelete: 'RESTRICT', nullable: true })
+  @JoinColumn({ name: 'directly_after_course_code', foreignKeyConstraintName: 'course_registration_rules_directly_after_course_code_fkey' })
+  directlyAfterCourse!: Course | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

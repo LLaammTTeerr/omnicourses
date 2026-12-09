@@ -370,11 +370,11 @@ describe('graduation options and registration rules (#449)', () => {
     expect(CURRICULUM_SEEDS.filter((s) => s.registration_rules).map((s) => s.curriculum.code)).toEqual(APCS);
     for (const seed of CURRICULUM_SEEDS.filter((s) => s.registration_rules)) expect(seed.registration_rules, seed.curriculum.code).toBe(apcsRegistrationRules);
     const credits = { credits: 140, from: { year: 2026, term_number: 1 } };
-    expect(apcsRegistrationRules.map(({ code, earliest, accumulated_credits_min, is_internship }) => ({ code, earliest, accumulated_credits_min, is_internship }))).toEqual([
-      { code: 'CS404', earliest: { year_of_study: 3, term_number: 3 }, accumulated_credits_min: undefined, is_internship: true },
-      { code: 'CS468', earliest: { year_of_study: 4, term_number: 2 }, accumulated_credits_min: credits, is_internship: undefined },
-      { code: 'CS469', earliest: { year_of_study: 4, term_number: 2 }, accumulated_credits_min: credits, is_internship: undefined },
-      { code: 'CS470', earliest: undefined, accumulated_credits_min: credits, is_internship: undefined },
+    expect(apcsRegistrationRules.map(({ code, earliest, accumulated_credits_min, is_internship, directly_after }) => ({ code, earliest, accumulated_credits_min, is_internship, directly_after }))).toEqual([
+      { code: 'CS404', earliest: { year_of_study: 3, term_number: 3 }, accumulated_credits_min: undefined, is_internship: true, directly_after: undefined },
+      { code: 'CS468', earliest: { year_of_study: 4, term_number: 2 }, accumulated_credits_min: credits, is_internship: undefined, directly_after: undefined },
+      { code: 'CS469', earliest: { year_of_study: 4, term_number: 2 }, accumulated_credits_min: credits, is_internship: undefined, directly_after: undefined },
+      { code: 'CS470', earliest: undefined, accumulated_credits_min: credits, is_internship: undefined, directly_after: 'CS469' },
     ]);
     for (const rule of apcsRegistrationRules) {
       expect([rule.decided_by, rule.date], rule.code).toEqual(['Thắng', '2026-12-08']);
@@ -383,11 +383,12 @@ describe('graduation options and registration rules (#449)', () => {
     expect(apcsRegistrationRules.filter((r) => r.accumulated_credits_min).every((r) => r.source.includes('https://www.ctda.hcmus.edu.vn/'))).toBe(true);
   });
 
-  it('names only courses of its own curriculum, each once, with one internship at most', () => {
+  it('names only courses of its own curriculum, the course each follows included, each once, with one internship at most', () => {
     for (const seed of CURRICULUM_SEEDS.filter((s) => s.registration_rules)) {
       const courses = new Set(seed.groups.flatMap((g) => g.rows.map((r) => r.code)));
       const codes = seed.registration_rules!.map((r) => r.code);
       expect(codes.filter((code) => !courses.has(code)), seed.curriculum.code).toEqual([]);
+      expect(seed.registration_rules!.flatMap((r) => r.directly_after ?? []).filter((code) => !courses.has(code)), seed.curriculum.code).toEqual([]);
       expect(new Set(codes).size, seed.curriculum.code).toBe(codes.length);
       expect(seed.registration_rules!.filter((r) => r.is_internship).length, seed.curriculum.code).toBeLessThanOrEqual(1);
     }

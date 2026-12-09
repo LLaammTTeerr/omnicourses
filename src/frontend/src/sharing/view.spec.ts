@@ -19,6 +19,8 @@ function sharedIssue(overrides: Partial<SharedPlanIssue>): SharedPlanIssue {
     offeredTermNumbers: [],
     credits: null,
     limit: null,
+    requiredTerm: null,
+    afterCourseCode: null,
     citation: 'Điều 10.1',
     message: 'm',
     ...overrides,
@@ -168,6 +170,22 @@ describe('wordIssue of a course placed in a term that is over (decision R1, #240
     expect([PLANNER_MESSAGES.vi.issueTitle.past_term_no_attempt, PLANNER_MESSAGES.en.issueTitle.past_term_no_attempt]).toEqual(['Học kỳ đã qua, chưa có kết quả', 'Past term, no result']);
     expect(wordIssue(PLANNER_MESSAGES.vi, past)).toBe('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
     expect(wordIssue(planner, past)).toBe('ZZ101 is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.');
+  });
+});
+
+describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
+  const required = { year: 2027, number: 2 as const };
+
+  it('names the earliest term of a course placed too early, in both languages', () => {
+    const early = sharedIssue({ code: 'before_earliest_term', courseCode: 'ZZ468', requiredTerm: required });
+    expect(wordIssue(PLANNER_MESSAGES.vi, early)).toBe('ZZ468 chỉ được học từ HK2 2027–2028 trở đi đối với khóa của bạn.');
+    expect(wordIssue(PLANNER_MESSAGES.en, early)).toBe('ZZ468 is taken no earlier than Term 2 2027–2028 for your cohort.');
+  });
+
+  it('names the course it follows and the term right after it, in both languages', () => {
+    const late = sharedIssue({ code: 'not_directly_after', courseCode: 'ZZ470', requiredTerm: required, afterCourseCode: 'ZZ469' });
+    expect(wordIssue(PLANNER_MESSAGES.vi, late)).toBe('ZZ470 phải học ngay học kỳ sau ZZ469, tức HK2 2027–2028.');
+    expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('ZZ470 is taken in the term right after ZZ469, Term 2 2027–2028.');
   });
 });
 

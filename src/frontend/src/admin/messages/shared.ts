@@ -121,6 +121,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} có học phần không thuộc khóa này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào một nhóm trước`,
       optionCourseRepeated: (subject, { codes }) => `${subject}: một phương án có học phần bị lặp lại: ${(codes ?? []).join(', ')}`,
       optionCourseOutsideGroup: (subject, { codes }) => `${subject} có học phần chưa gắn vào nhóm này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào nhóm trước`,
+      directlyAfterItself: (subject) => `${subject}: một học phần không thể đăng ký ngay sau chính nó`,
+      directlyAfterOutsideCurriculum: (subject, { codes }) => `${subject}: ${(codes ?? []).join(', ')} không thuộc khóa này. Hãy gắn học phần vào một nhóm trước`,
+      directlyAfterLoop: (subject, { codes }) => `${subject}: ${(codes ?? []).join(' → ')} tạo thành vòng lặp, học phần nào cũng phải đăng ký ngay sau một học phần khác`,
       minimumOnCompulsoryGroup: (subject) => `Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên ${subject} phải để trống`,
       fixedTotalOnElectiveGroup: (subject) => `Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên ${subject} phải để trống`,
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày bắt đầu (${against})`,
@@ -170,6 +173,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `điều kiện đăng ký của ${r.course} đã được ghi nhận`;
         case 'group_option':
           return `một phương án của nhóm có học phần ${r.course}`;
+        case 'followed_by':
+          return `${r.course} phải đăng ký ngay học kỳ sau ${r.after}`;
         case 'internship':
           return `${r.course} đang là học phần thực tập của khóa`;
         case 'links':
@@ -185,6 +190,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             plans: `${r.count} vị trí trong lộ trình đã lưu đặt học phần này`,
             registration_rules: `${r.count} dòng điều kiện đăng ký ghi học phần này`,
             group_options: `${r.count} dòng phương án của nhóm ghi học phần này`,
+            followed_by: `${r.count} điều kiện đăng ký yêu cầu một học phần ngay học kỳ sau học phần này`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
@@ -253,6 +259,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} has courses that are not in this curriculum: ${(codes ?? []).join(', ')}. Link them to a group first`,
       optionCourseRepeated: (subject, { codes }) => `${subject}: an option lists a course more than once: ${(codes ?? []).join(', ')}`,
       optionCourseOutsideGroup: (subject, { codes }) => `${subject} has courses that this group does not link: ${(codes ?? []).join(', ')}. Link them to the group first`,
+      directlyAfterItself: (subject) => `${subject}: a course cannot be registered right after itself`,
+      directlyAfterOutsideCurriculum: (subject, { codes }) => `${subject}: ${(codes ?? []).join(', ')} is not a course of this cohort. Link it to a group first`,
+      directlyAfterLoop: (subject, { codes }) => `${subject}: ${(codes ?? []).join(' → ')} would make a loop, each course registered right after another`,
       minimumOnCompulsoryGroup: (subject) => `A compulsory group stores a fixed credit total, not a minimum, so ${subject} must stay empty`,
       fixedTotalOnElectiveGroup: (subject) => `An elective group stores a minimum of credits, not a fixed total, so ${subject} must stay empty`,
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) must not be before the first day (${against})`,
@@ -302,6 +311,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `the registration rules of ${r.course} are recorded`;
         case 'group_option':
           return `an option of the group names the course ${r.course}`;
+        case 'followed_by':
+          return `${r.course} is registered in the term right after ${r.after}`;
         case 'internship':
           return `${r.course} is the internship of the cohort`;
         case 'links':
@@ -317,6 +328,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             plans: `${r.count} ${r.count === 1 ? 'place in a saved plan holds' : 'places in saved plans hold'} this course`,
             registration_rules: `${r.count} registration-rule ${r.count === 1 ? 'row names' : 'rows name'} this course`,
             group_options: `${r.count} group-option ${r.count === 1 ? 'row names' : 'rows name'} this course`,
+            followed_by: `${r.count} registration ${r.count === 1 ? 'rule places' : 'rules place'} a course in the term right after this course`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'saved plans use this group' : `${r.count} ${r.count === 1 ? 'saved plan uses' : 'saved plans use'} this group`;

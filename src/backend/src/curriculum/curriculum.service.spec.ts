@@ -103,7 +103,7 @@ describe('CurriculumService', () => {
   });
 
   it('serves the registration rules and group options recorded for this curriculum (ADR 0022)', async () => {
-    const rule = { earliest: { yearOfStudy: 4, number: 2 as const }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 as const } }, isInternship: false };
+    const rule = { earliest: { yearOfStudy: 4, number: 2 as const }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 as const } }, isInternship: false, directlyAfter: 'CS469' };
     const rules: CourseRules = { prerequisites: new Map(), offeringTerms: new Map(), registrationRules: new Map([['ZZ003', rule]]) };
     const { svc, groupOptions } = service({ rules, options: new Map([['g2', [['ZZ001'], ['ZZ003']]]]) });
     const result = await svc.getCurriculum('ZZ', 2030);

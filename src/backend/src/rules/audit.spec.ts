@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degreeAudit } from './audit.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
-import { course, EXPECTED_NOT_CHECKED_CONDITIONS, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
+import { course, EXPECTED_NOT_CHECKED_CONDITIONS, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from './testing/fixtures.js';
 
 const groupOf = (audit: DegreeAudit, id: string): GroupCoverage => audit.groups.find((g) => g.id === id)!;
 const statusOf = (audit: DegreeAudit, groupId: string, code: string) => groupOf(audit, groupId).courses.find((c) => c.code === code)!.status;
@@ -567,5 +567,21 @@ describe('degree audit', () => {
       expect(audit.terms.map((t) => t.passedCredits)).toEqual([4, 0]);
       expect(audit.credits.accumulated).toBe(0);
     });
+  });
+});
+
+describe('degree audit: registration rules (#449, ADR 0022)', () => {
+  it('lists each course with a rule, by code, with its earliest term turned into a term of the cohort', () => {
+    expect(degreeAudit(zzCurriculum({ registrationRules: zzRegistrationRules() }), []).registration).toEqual([
+      { courseCode: 'ZZB2', isInternship: true, earliestTerm: term(2024, 3), directlyAfterCourseCode: null, citation: 'ADR 0022' },
+      { courseCode: 'ZZT1', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, citation: 'ADR 0022' },
+      { courseCode: 'ZZT2', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, citation: 'ADR 0022' },
+      { courseCode: 'ZZT3', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'ZZT2', citation: 'ADR 0022' },
+    ]);
+  });
+
+  it('lists nothing for a curriculum without rules, and does not change the graduation status', () => {
+    expect(degreeAudit(zzCurriculum(), zzGraduatingTranscript()).registration).toEqual([]);
+    expect(degreeAudit(zzCurriculum({ registrationRules: zzRegistrationRules() }), zzGraduatingTranscript()).graduation).toEqual(degreeAudit(zzCurriculum(), zzGraduatingTranscript()).graduation);
   });
 });

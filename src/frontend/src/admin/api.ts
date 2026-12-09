@@ -135,6 +135,7 @@ export interface RegistrationRuleBody {
   earliest: { yearOfStudy: EnteredNumber; number: EnteredNumber } | null;
   creditMinimum: { credits: EnteredNumber; from: { year: EnteredNumber; number: EnteredNumber } } | null;
   isInternship: boolean;
+  directlyAfter: string | null;
 }
 
 export interface CourseRegistrationRule {

@@ -3,24 +3,27 @@ import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { compareTerms, copyTerm, type Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { attemptPasses, courseRecords, isCompleted, recordAsOf, resolve, type CourseRecord } from './attempts.js';
-import type {
-  AuditWarning,
-  CombinedMinimumCoverage,
-  CreditSummary,
-  DegreeAudit,
-  GpaSummary,
-  GroupCoverage,
-  TermAttempt,
-  TermCombinedMinimumCoverage,
-  TermGroupCoverage,
-  TermSummary,
-  UnmatchedCourse,
+import {
+  type AuditWarning,
+  CITATIONS,
+  type CombinedMinimumCoverage,
+  type CourseRegistrationStatus,
+  type CreditSummary,
+  type DegreeAudit,
+  type GpaSummary,
+  type GroupCoverage,
+  type TermAttempt,
+  type TermCombinedMinimumCoverage,
+  type TermGroupCoverage,
+  type TermSummary,
+  type UnmatchedCourse,
 } from './types.js';
 import { checkTermLoad, everyRowExempt } from './credit-caps.js';
 import { combinedMinimumCoverage, type CountedLink, countedStatus, creditEarned, creditsOf, gradeWithheld, groupCoverage, type OptionCredit, optionCredits, placements, recordCredits } from './coverage.js';
 import { fourPointAverage, weightedAverage, type WeightedGrade } from './gpa.js';
 import { classify, yearLevel } from './grades.js';
 import { graduationStatus } from './graduation.js';
+import { earliestTermOf } from './registration.js';
 
 const unique = (codes: string[]) => [...new Set(codes)].sort(byText);
 
@@ -46,7 +49,15 @@ export function degreeAudit(rules: CurriculumRules, transcript: readonly Transcr
     unmatchedCourses: unmatched(records, placed),
     graduation: graduationStatus(groups, combinedMinimums, credits),
     warnings: warnings(records, placed),
+    registration: registrationStatuses(rules),
   };
+}
+
+function registrationStatuses(rules: CurriculumRules): CourseRegistrationStatus[] {
+  return [...rules.registrationRules.keys()].sort(byText).map((courseCode) => {
+    const rule = rules.registrationRules.get(courseCode)!;
+    return { courseCode, isInternship: rule.isInternship, earliestTerm: earliestTermOf(rules, courseCode), directlyAfterCourseCode: rule.directlyAfter, citation: CITATIONS.curriculumTerms };
+  });
 }
 
 function matched(records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>) {

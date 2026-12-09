@@ -6,6 +6,7 @@ import { creditCaps, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
 import { checkPlan, type PlanCheckInput, projectedAudit } from '../rules/plan-issues.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from '../rules/prerequisites.js';
+import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermsOf } from '../rules/registration.js';
 import { type BoardTerm, CITATIONS, type DegreeAudit, type Placement, type PlanIssuesReport } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
@@ -267,20 +268,49 @@ function loadLimit({ rules, goal }: PlannerInput, term: Term): LoadLimit | null 
 
 const offeredIn = (ctx: Context, code: string, term: Term): boolean => checkOfferingTerm(ctx.input.rules.offeringTerms.get(code) ?? null, term).status !== 'not_offered';
 
-function allowedIn(ctx: Context, item: PlannedItem, term: Term, passed: ReadonlySet<string>): boolean {
+interface TermState {
+  term: Term;
+  passed: ReadonlySet<string>;
+  takenTerms: (code: string) => readonly Term[];
+  unplaced: readonly PlannedItem[];
+}
+
+const directlyAfter = (ctx: Context, code: string): string | null => ctx.input.rules.registrationRules.get(code)?.directlyAfter ?? null;
+
+function allowedIn(ctx: Context, item: PlannedItem, state: TermState): boolean {
   const code = item.placement.courseCode;
   if (code === null) return true;
-  return checkPrerequisites(ctx.input.rules.prerequisites.get(code) ?? null, passed).status !== 'not_met' && offeredIn(ctx, code, term);
+  const { rules } = ctx.input;
+  const after = directlyAfter(ctx, code);
+  return (
+    !(after !== null && state.unplaced.some((i) => i.placement.courseCode === after)) &&
+    checkPrerequisites(rules.prerequisites.get(code) ?? null, state.passed).status !== 'not_met' &&
+    offeredIn(ctx, code, state.term) &&
+    checkEarliestTerm(earliestTermOf(rules, code), state.term).status === 'allowed' &&
+    checkDirectlyAfter(rules, code, state.term, state.takenTerms).status === 'allowed'
+  );
+}
+
+function boundToTerm(ctx: Context, item: PlannedItem, state: TermState): boolean {
+  const code = item.placement.courseCode;
+  const after = code === null ? null : directlyAfter(ctx, code);
+  return code !== null && after !== null && state.takenTerms(after).length > 0 && checkDirectlyAfter(ctx.input.rules, code, state.term, state.takenTerms).status === 'allowed';
 }
 
 function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], limit: LoadLimit, plannedEarlier: ReadonlyMap<string, Term>): PlannedItem[] {
-  const passed = passedOrAssumedBefore(ctx.records, plannedEarlier, term);
+  const state: TermState = {
+    term,
+    passed: passedOrAssumedBefore(ctx.records, plannedEarlier, term),
+    takenTerms: (code) => [...(plannedEarlier.has(code) ? [plannedEarlier.get(code)!] : []), ...takenTermsOf(ctx.records.get(code))],
+    unplaced: remaining,
+  };
+  const bound = remaining.filter((item) => boundToTerm(ctx, item, state));
   const here: PlannedItem[] = [];
   let load = 0;
-  for (const item of remaining) {
+  for (const item of [...bound, ...remaining.filter((i) => !bound.includes(i))]) {
     if (here.length === MAX_TERM_PLACEMENTS) break;
     const fits = load + item.credits <= limit.goal || (here.length === 0 && item.credits <= limit.cap);
-    if (fits && allowedIn(ctx, item, term, passed)) {
+    if (fits && allowedIn(ctx, item, state)) {
       here.push(item);
       load += item.credits;
     }

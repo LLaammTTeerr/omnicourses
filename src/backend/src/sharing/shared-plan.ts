@@ -15,9 +15,17 @@ export const SHARED_ISSUE_CODES = [
   'placed_twice',
   'not_in_curriculum',
   'credits_not_recorded',
+  'before_earliest_term',
 ] as const satisfies readonly PlanIssueCode[];
 
-export const TRANSCRIPT_ISSUE_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'] as const satisfies readonly PlanIssueCode[];
+export const TRANSCRIPT_ISSUE_CODES = [
+  'prerequisite_not_met',
+  'already_passed',
+  'already_in_progress',
+  'requirement_not_covered',
+  'past_term_no_attempt',
+  'not_directly_after',
+] as const satisfies readonly PlanIssueCode[];
 
 const notAmong = (shown: readonly PlanIssueCode[]): PlanIssueCode[] => PLAN_ISSUE_CODES.filter((code) => !shown.includes(code));
 
@@ -43,6 +51,8 @@ const sharedIssue = (i: PlanIssue): SharedPlanIssueDto => ({
   offeredTermNumbers: [...i.offeredTermNumbers],
   credits: i.credits,
   limit: i.limit,
+  requiredTerm: i.requiredTerm ? copyTerm(i.requiredTerm) : null,
+  afterCourseCode: i.afterCourseCode,
   citation: i.citation,
   message: i.message,
 });

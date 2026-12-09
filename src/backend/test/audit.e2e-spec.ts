@@ -101,6 +101,15 @@ describe('Degree audit API (e2e)', () => {
       expect(audit).toMatchObject({ programCode: 'APCS', trainingType: 'advanced', cohortYear: 2024, curriculumCode: 'APCS2024' });
     });
 
+    it('lists the registration rules of APCS 2024 in the terms of its calendar (#449, ADR 0022)', () => {
+      expect(audit.registration).toEqual([
+        { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, citation: 'ADR 0022' },
+        { courseCode: 'CS468', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, citation: 'ADR 0022' },
+        { courseCode: 'CS469', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, citation: 'ADR 0022' },
+        { courseCode: 'CS470', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'CS469', citation: 'ADR 0022' },
+      ]);
+    });
+
     it('covers every requirement group, with (A) tự chọn overflowing into (C)', () => {
       const rows = (audit.groups as Record<string, any>[]).map((g) => [
         g.name,

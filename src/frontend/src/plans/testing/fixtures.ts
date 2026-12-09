@@ -78,6 +78,8 @@ export function issue(overrides: Partial<PlanIssue> & Pick<PlanIssue, 'code' | '
     offeredTermNumbers: [],
     credits: null,
     limit: null,
+    requiredTerm: null,
+    afterCourseCode: null,
     citation: 'QĐ thử Điều 1',
     message: 'An English sentence.',
     ...overrides,

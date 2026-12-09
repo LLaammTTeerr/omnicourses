@@ -35,6 +35,7 @@ function ruleChips({ registrationRule: rule }: CurriculumCourse): string[] {
     ...(rule.earliest ? [text.value.earliestChip(rule.earliest.yearOfStudy, rule.earliest.number)] : []),
     ...(rule.creditMinimum ? [text.value.creditMinimumChip(rule.creditMinimum.credits, rule.creditMinimum.from.year, rule.creditMinimum.from.number)] : []),
     ...(rule.isInternship ? [text.value.internshipChip] : []),
+    ...(rule.directlyAfter ? [text.value.directlyAfterChip(rule.directlyAfter)] : []),
   ];
 }
 </script>

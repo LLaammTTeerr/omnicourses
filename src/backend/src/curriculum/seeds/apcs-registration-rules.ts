@@ -19,6 +19,11 @@ const CREDIT_MINIMUM_SOURCE =
   'Thắng on 8 December 2026 (#449): the same 140 applies to registering CS470; only finished courses count; ' +
   'for APCS the excluded courses are BAA00021, BAA00022 and BAA00030.';
 
+const CONSECUTIVE_TERMS_SOURCE =
+  'Thắng on 8 December 2026 (#449, https://github.com/LLaammTTeerr/omnicourses/issues/449#issuecomment-7506436387): ' +
+  'the curriculum file and the academic office’s announcement to APCS students both say the student registers capstone 1 ' +
+  'CS469 and capstone 2 CS470 in consecutive terms, so CS470 is in the term right after CS469.';
+
 const INTERNSHIP_EARLIEST: StudyTermSeed = { year_of_study: 3, term_number: 3 };
 const GRADUATION_PROJECT_EARLIEST: StudyTermSeed = { year_of_study: 4, term_number: 2 };
 const GRADUATION_PROJECT_CREDIT_MINIMUM = { credits: 140, from: { year: 2026, term_number: 1 } } as const;
@@ -29,5 +34,5 @@ export const apcsRegistrationRules: RegistrationRuleSeed[] = [
   { code: 'CS404', earliest: INTERNSHIP_EARLIEST, is_internship: true, ...decided, source: TERM_PLAN_SOURCE },
   { code: 'CS468', earliest: GRADUATION_PROJECT_EARLIEST, accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, ...decided, source: CREDIT_MINIMUM_SOURCE },
   { code: 'CS469', earliest: GRADUATION_PROJECT_EARLIEST, accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, ...decided, source: CREDIT_MINIMUM_SOURCE },
-  { code: 'CS470', accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, ...decided, source: CREDIT_MINIMUM_SOURCE },
+  { code: 'CS470', accumulated_credits_min: GRADUATION_PROJECT_CREDIT_MINIMUM, directly_after: 'CS469', ...decided, source: `${CREDIT_MINIMUM_SOURCE} ${CONSECUTIVE_TERMS_SOURCE}` },
 ];

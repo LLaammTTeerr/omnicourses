@@ -46,6 +46,7 @@ export interface RegistrationRule {
   earliest: StudyTerm | null;
   creditMinimum: RegistrationCreditMinimum | null;
   isInternship: boolean;
+  directlyAfter: string | null;
 }
 
 export interface CurriculumCourse extends Course {

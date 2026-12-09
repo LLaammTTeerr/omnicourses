@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsObject, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsObject, IsString, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { MAX_INTEGER, MAX_SMALLINT } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { StorableInteger } from '../common/field-validators.js';
@@ -110,6 +110,11 @@ export class RegistrationRuleDto implements CourseRegistrationRule {
   @ApiProperty({ description: 'The course is the internship of the curriculum; a curriculum has one at most' })
   @IsBoolean()
   isInternship!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, example: 'CS469', description: 'The course of the curriculum this one is registered in the term right after (ADR 0022); null: none recorded' })
+  @ValidateIf((rule: RegistrationRuleDto) => rule.directlyAfter !== null)
+  @IsString({ message: 'directlyAfter must be a course code or null' })
+  directlyAfter!: string | null;
 }
 
 export class CurriculumCourseDto extends CourseDto {

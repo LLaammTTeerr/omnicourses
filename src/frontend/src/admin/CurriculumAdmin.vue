@@ -258,7 +258,7 @@ const prerequisitesProblem = computed(() =>
 const termsProblem = computed(() => (dialog.value?.type === 'terms' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: m.value.curriculum.termsLegend }) : null));
 const registrationProblem = computed(() =>
   dialog.value?.type === 'registration' && dialogWrites.problem.value
-    ? describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship })
+    ? describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel })
     : null,
 );
 const optionsProblem = computed(() =>
