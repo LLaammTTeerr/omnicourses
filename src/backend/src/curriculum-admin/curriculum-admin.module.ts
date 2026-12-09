@@ -13,10 +13,12 @@ import { CurriculumAdminService } from './curriculum-admin.service.js';
 import { ImportBodyGate } from './import-body-limit.js';
 import { ProgramAdminController } from './program-admin.controller.js';
 import { ProgramAdminService } from './program-admin.service.js';
+import { RegistrationRulesAdminController } from './registration-rules-admin.controller.js';
+import { RegistrationRulesAdminService } from './registration-rules-admin.service.js';
 
 @Module({
   imports: [AdminAccessModule, CurriculumModule, AuthModule],
-  controllers: [CurriculumAdminController, ProgramAdminController, CatalogAdminController, AccessAdminController, CsvImportController],
-  providers: [CurriculumAdminService, ProgramAdminService, CatalogAdminService, AccessAdminService, CsvImportService, ImportBodyGate],
+  controllers: [CurriculumAdminController, ProgramAdminController, CatalogAdminController, AccessAdminController, CsvImportController, RegistrationRulesAdminController],
+  providers: [CurriculumAdminService, ProgramAdminService, CatalogAdminService, AccessAdminService, CsvImportService, ImportBodyGate, RegistrationRulesAdminService],
 })
 export class CurriculumAdminModule {}

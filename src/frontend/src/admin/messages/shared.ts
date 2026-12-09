@@ -119,6 +119,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isCourseCode: (subject, { value }) => `${subject}: “${value}” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)`,
       prerequisiteRepeated: (subject, { codes }) => `${subject} có học phần bị lặp lại: ${(codes ?? []).join(', ')}`,
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} có học phần không thuộc khóa này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào một nhóm trước`,
+      optionCourseRepeated: (subject, { codes }) => `${subject}: một phương án có học phần bị lặp lại: ${(codes ?? []).join(', ')}`,
+      optionCourseOutsideGroup: (subject, { codes }) => `${subject} có học phần chưa gắn vào nhóm này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào nhóm trước`,
       minimumOnCompulsoryGroup: (subject) => `Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên ${subject} phải để trống`,
       fixedTotalOnElectiveGroup: (subject) => `Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên ${subject} phải để trống`,
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày bắt đầu (${against})`,
@@ -140,6 +142,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
         duplicate_name: 'Khóa này đã có một nhóm yêu cầu cùng tên. Chưa lưu gì.',
         duplicate_code: 'Danh mục đã có học phần mang mã này. Chưa lưu gì.',
         duplicate_cohort: 'Chương trình này đã có khóa của năm này. Chưa lưu gì.',
+        duplicate_internship: 'Khóa này đã ghi nhận một học phần thực tập khác. Mỗi khóa chỉ có một học phần thực tập. Chưa lưu gì. Bỏ đánh dấu ở học phần sau trước:',
         referenced_item: 'Chưa gỡ được vì còn chỗ đang dùng mục này. Chưa đổi gì. Gỡ các chỗ sau trước:',
         last_access_manager: 'Đây là người quản lý phân quyền cuối cùng còn hoạt động. Cấp quyền này cho người khác trước khi thu hồi. Chưa đổi gì.',
         recipient_deletion_pending: 'Tài khoản đó đang chờ xóa nên không nhận quyền được. Chưa cấp gì.',
@@ -167,6 +170,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `điều kiện đăng ký của ${r.course} đã được ghi nhận`;
         case 'group_option':
           return `một phương án của nhóm có học phần ${r.course}`;
+        case 'internship':
+          return `${r.course} đang là học phần thực tập của khóa`;
         case 'links':
           return `nhóm còn học phần ${r.course}`;
         case 'linked_in':
@@ -246,6 +251,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isCourseCode: (subject, { value }) => `${subject}: “${value}” is not a course code (letters A-Z and digits, 2 to 20)`,
       prerequisiteRepeated: (subject, { codes }) => `${subject} lists a course more than once: ${(codes ?? []).join(', ')}`,
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} has courses that are not in this curriculum: ${(codes ?? []).join(', ')}. Link them to a group first`,
+      optionCourseRepeated: (subject, { codes }) => `${subject}: an option lists a course more than once: ${(codes ?? []).join(', ')}`,
+      optionCourseOutsideGroup: (subject, { codes }) => `${subject} has courses that this group does not link: ${(codes ?? []).join(', ')}. Link them to the group first`,
       minimumOnCompulsoryGroup: (subject) => `A compulsory group stores a fixed credit total, not a minimum, so ${subject} must stay empty`,
       fixedTotalOnElectiveGroup: (subject) => `An elective group stores a minimum of credits, not a fixed total, so ${subject} must stay empty`,
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) must not be before the first day (${against})`,
@@ -267,6 +274,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
         duplicate_name: 'This cohort already has a requirement group with this name. Nothing was saved.',
         duplicate_code: 'The catalog already has a course with this code. Nothing was saved.',
         duplicate_cohort: 'This program has a cohort of this year already. Nothing was saved.',
+        duplicate_internship: 'This cohort records another course as its internship, and a cohort has one at most. Nothing was saved. Clear the mark on this course first:',
         referenced_item: 'This cannot be removed while something still uses it. Nothing was changed. Clear these first:',
         last_access_manager: 'This is the last active access manager. Grant the permission to someone else before you revoke it. Nothing was changed.',
         recipient_deletion_pending: 'That account is waiting for deletion, so it cannot receive a permission. Nothing was granted.',
@@ -294,6 +302,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `the registration rules of ${r.course} are recorded`;
         case 'group_option':
           return `an option of the group names the course ${r.course}`;
+        case 'internship':
+          return `${r.course} is the internship of the cohort`;
         case 'links':
           return `the group still has the course ${r.course}`;
         case 'linked_in':

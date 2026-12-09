@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ApiErrorDto, codedError, conflict, ValidationFailedDto } from '../common/api-errors.js';
 import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
+import { REFERENCES } from './references.js';
 
 export class PrerequisiteCycleDto extends ValidationFailedDto {
   @ApiProperty({ type: [String], example: ['ZZ101', 'ZZ201', 'ZZ101'], description: 'The cycle, from the edited course back to it: each code requires the next' })
@@ -63,4 +64,9 @@ export const compressedBody = () =>
   codedError(UnsupportedMediaTypeException, 415, CURRICULUM_ADMIN_ERROR_CODES.unsupportedContentEncoding, 'The import routes do not accept a compressed request body');
 
 export const referencedItem = (message: string, references: string[]) => conflict(CURRICULUM_ADMIN_ERROR_CODES.referencedItem, message, { references });
+
+export const duplicateInternship = (internship: string) =>
+  conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateInternship, `${internship} is already the internship of this curriculum; clear that first`, {
+    references: [REFERENCES.internship(internship)],
+  });
 

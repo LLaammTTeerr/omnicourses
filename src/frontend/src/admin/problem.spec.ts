@@ -79,6 +79,7 @@ describe('describeProblem: each reason in words, in both languages', () => {
         programId: 'Chương trình',
         courseCode: 'Mã học phần',
         prerequisites: 'Mã các học phần tiên quyết',
+        options: 'Phương án',
         creditsTotal: 'TC cố định',
         creditsTotalMin: 'TC tối thiểu',
         startsOn: 'Ngày bắt đầu',
@@ -96,6 +97,12 @@ describe('describeProblem: each reason in words, in both languages', () => {
           'Mã các học phần tiên quyết có học phần không thuộc khóa này: ZZ999. Hãy gắn học phần vào một nhóm trước',
           'prerequisites has courses that are not in this curriculum: ZZ999. Link them to a group first',
         ],
+        [error('options', 'optionCourseRepeated', { codes: ['ZZ101'] }), 'Phương án: một phương án có học phần bị lặp lại: ZZ101', 'options: an option lists a course more than once: ZZ101'],
+        [
+          error('options', 'optionCourseOutsideGroup', { codes: ['ZZ999', 'ZZ998'] }),
+          'Phương án có học phần chưa gắn vào nhóm này: ZZ999, ZZ998. Hãy gắn học phần vào nhóm trước',
+          'options has courses that this group does not link: ZZ999, ZZ998. Link them to the group first',
+        ],
         [error('creditsTotalMin', 'minimumOnCompulsoryGroup'), 'Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên TC tối thiểu phải để trống', 'A compulsory group stores a fixed credit total, not a minimum, so creditsTotalMin must stay empty'],
         [error('creditsTotal', 'fixedTotalOnElectiveGroup'), 'Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên TC cố định phải để trống', 'An elective group stores a minimum of credits, not a fixed total, so creditsTotal must stay empty'],
         [error('endsOn', 'endsBeforeStart', { value: '2026-09-06', against: '2026-09-07' }), 'Ngày kết thúc (2026-09-06) không được sớm hơn ngày bắt đầu (2026-09-07)', 'endsOn (2026-09-06) must not be before the first day (2026-09-07)'],
@@ -108,7 +115,7 @@ describe('describeProblem: each reason in words, in both languages', () => {
       });
 
       it('shows the English sentence when a service rule comes without the values its wording needs', () => {
-        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
+        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'optionCourseRepeated', 'optionCourseOutsideGroup', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
         for (const rule of needing) {
           expect(describeProblem(refused([error('endsOn', rule)]), vi, serviceFields, serviceLabels)).toMatchObject({ fields: { endsOn: [`endsOn broke ${rule}`] }, english: [`endsOn broke ${rule}`] });
         }
