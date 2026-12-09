@@ -112,7 +112,7 @@ const slotItem = (groupId: string, credits: number): PlannedItem => ({
 });
 
 export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string> = new Set()): { items: PlannedItem[]; leftOut: LeftOutDto[] } {
-  const ctx = contextOf(input, new Set([...excluded, ...internshipNotWanted(input)]));
+  const ctx = contextOf(input, new Set([...excluded, ...internshipDecidedApart(input)]));
   const chosen = new Map<string, PlannedItem>();
   for (const group of input.rules.groups.filter((g) => g.kind === 'compulsory')) {
     for (const { code } of group.courses) {
@@ -126,9 +126,9 @@ export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string>
 
 const internshipTermOf = ({ goal }: PlannerInput): Term | null => (goal.internshipTerm && goal.internshipTerm !== NO_INTERNSHIP ? goal.internshipTerm : null);
 
-function internshipNotWanted(input: PlannerInput): string[] {
+function internshipDecidedApart(input: PlannerInput): string[] {
   const code = internshipCourseOf(input.rules);
-  return input.goal.internshipTerm === NO_INTERNSHIP && code !== null ? [code] : [];
+  return input.goal.internshipTerm && code !== null ? [code] : [];
 }
 
 function chooseInternship(ctx: Context, chosen: Map<string, PlannedItem>): LeftOutDto[] {
@@ -157,7 +157,7 @@ function chooseCoursesToTake(ctx: Context, chosen: Map<string, PlannedItem>): Le
   for (const code of ctx.input.goal.coursesToTake) {
     const link = ctx.counted.get(code);
     const record = ctx.records.get(code);
-    if (chosen.has(code)) continue;
+    if (chosen.has(code) || (internshipTermOf(ctx.input) !== null && code === internshipCourseOf(ctx.input.rules))) continue;
     if (!link) leftOut.push(leftOutOf('not_in_curriculum', { courseCode: code }));
     else if (record?.inProgress) leftOut.push(leftOutOf('already_in_progress', { courseCode: code }));
     else if (record?.passed) leftOut.push(leftOutOf('already_passed', { courseCode: code }));

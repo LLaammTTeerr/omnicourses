@@ -333,6 +333,15 @@ describe('generatePlan', () => {
       expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST }, rules, [ungraded('ZZB2', 4, 'in_progress', CURRENT_TERM)])).map((l) => l.reason.code)).toEqual(['already_in_progress']);
     });
 
+    it('decides the internship course once, by the goal’s term, even when the goal also lists it among the courses to take', () => {
+      const passed = [graded('ZZB2', 4, 8, term(FIRST_YEAR_COHORT - 1, 3))];
+      expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST, coursesToTake: ['ZZB2'] }, rules, passed)).map((l) => [l.reason.code, l.courseCode])).toEqual([['already_passed', 'ZZB2']]);
+      const tooEarly = input({ internshipTerm: term(FIRST_YEAR_COHORT, 2), coursesToTake: ['ZZB2'] }, rules);
+      expect(leftOutOf(tooEarly).map((l) => [l.reason.code, l.courseCode])).toEqual([['internship_before_earliest_term', 'ZZB2']]);
+      expect(placementOf(tooEarly, 'ZZB2')).toBeUndefined();
+      expect(placementOf(input({ internshipTerm: term(FIRST_YEAR_COHORT, 2) }, rules), 'ZZB2')).toBeUndefined();
+    });
+
     it('names the goal’s term when the curriculum records no internship course', () => {
       expect(leftOutOf(input({ internshipTerm: term(2027, 3) }))).toEqual([
         { reason: { code: 'internship_not_recorded', courseCode: null, term: term(2027, 3), requirementGroupId: null }, courseCode: null, requirementGroupId: null },
