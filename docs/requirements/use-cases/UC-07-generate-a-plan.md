@@ -33,7 +33,7 @@ A student states what they want from a plan, either in the planning-goal form or
 4. The system sends the sentence and the course codes and names of the student's curriculum to the model, and asks for the form's fields as structured data.
 5. The system checks the reply against the form's schema, fills the form with it, and highlights every field that changed.
 6. The student reviews the form, corrects any field, and presses **Plan**.
-7. The deterministic planner builds a plan from the next term to the target graduation term. It uses the student's transcript, curriculum and planning goal, and asks the rule engine to check every placement. While it works, the system shows progress.
+7. The deterministic planner builds a plan from the next term to the target graduation term. It uses the student's transcript, curriculum and planning goal, and asks the rule engine to check every placement. The internship term places the curriculum's internship course in that term: with the goal of step 3, CS404 in term 3 of the student's third year. While it works, the system shows progress.
 8. The system shows the plan term by term, with the credits of each term. Each placed course carries the planner's reason for its place, such as "prerequisite CS162 is passed in the term before", "offered in main terms only" or "fills the elective group". The plan also shows its **estimated graduation term**.
 9. The student presses **Save plan** and gives it a name.
 10. The system saves it as a new plan, through the planner's plans API (Hoà), next to the student's other plans.
@@ -59,6 +59,10 @@ A student states what they want from a plan, either in the planning-goal form or
 **A9. Discard.** At step 8 the student leaves without saving. No plan is stored.
 
 **A10. Edit after saving.** After step 10 the student opens the saved plan in the planner (UC-05) or tries a what-if scenario (UC-06) on it.
+
+**A11. Internship term not allowed.** At step 7 the internship term is before the internship course's earliest term, is not a term the plan holds or the course is not offered in, or the course is already passed or in progress. The planner does not place it there, and at step 8 the system says why, naming the earliest term when that is the reason. "No internship" keeps the course out of the electives the planner picks ([ADR 0022](../../analysis-and-design/adr/0022-registration-rules-and-graduation-options.md), note of PR 5).
+
+**A12. Registration rules.** At step 7 the planner places a course no earlier than its earliest term (APCS: CS468 and CS469 in year 4 term 2), CS470 in the term right after CS469, and CS468, CS469 and CS470 only once the plan's finished credits reach the registration credit minimum (140 from term 1 of 2026–2027). A course that no term can take is listed as left out at step 8 (ADR 0022).
 
 ## 6. Postconditions
 

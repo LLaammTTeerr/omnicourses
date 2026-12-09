@@ -70,6 +70,22 @@ _Avoid_: requirement, dependency, pre-req
 A kind of term in which a course is taught.
 _Avoid_: availability, schedule
 
+**Graduation option**:
+One set of courses that completes the graduation knowledge group on its own; the student passes one option, and the credits of a second passed option still count. For APCS 2024 and 2025: CS468, or CS469 and CS470 together, CS469 earning no credit until CS470 is passed ([ADR 0022](docs/analysis-and-design/adr/0022-registration-rules-and-graduation-options.md)).
+_Avoid_: thesis track, path, alternative
+
+**Earliest term**:
+The first term in which a course may be taken, stated relative to the cohort as a year of study and a term: year Y of cohort C is the academic year C + Y − 1. For APCS 2024 and 2025: CS404 year 3 term 3, CS468 and CS469 year 4 term 2 (ADR 0022).
+_Avoid_: unlock term, minimum year
+
+**Registration credit minimum**:
+The credits a student must have finished, in courses that count toward the cohort total, by the term before registering a course. For APCS 2024 and 2025: 140 for CS468, CS469 and CS470, from term 1 of 2026–2027, so BAA00021, BAA00022 and BAA00030 do not count (ADR 0022).
+_Avoid_: credit gate, credit threshold, accumulated credits (which counts every passed course)
+
+**Internship course**:
+The course a curriculum marks as its internship, at most one per curriculum: CS404 (*Thực tập thực tế*) for APCS 2024 and 2025. A planning goal's internship term places it (ADR 0022).
+_Avoid_: work term, placement
+
 **Regulation**:
 An official HCMUS or national document that states academic rules, cited clause by clause.
 _Avoid_: policy, rules, quy chế (in English text)
@@ -127,7 +143,7 @@ A student's placement of courses into terms from now until graduation; a student
 _Avoid_: roadmap, schedule, timetable
 
 **Planning goal**:
-What a student wants a plan to achieve (target graduation term, load per term, internship term, courses to take or avoid), given in a form or in their own words.
+What a student wants a plan to achieve (target graduation term, load per term, internship term, courses to take or avoid), given in a form or in their own words. The internship term is the term for the internship course, or none.
 _Avoid_: prompt, preferences, wish
 
 **Target graduation term**:
