@@ -1,7 +1,7 @@
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
-import type { Curriculum } from '../curriculum/api.js';
+import type { Curriculum, Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -41,7 +41,15 @@ const lost = () => {
 const BOTH_PROGRAMS = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' }), programGrant()] });
 const ONLY_EMPTY_PROGRAM = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' })] });
 const NEW_COHORT_ID = '00000000-0000-4000-8000-0000000000c9';
-const PROGRAM_DETAILS = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024, 2025] };
+const PROGRAM_DETAILS = {
+  code: 'ZZPROG',
+  nameVi: 'Chương trình thử',
+  nameEn: null,
+  faculty: 'Khoa thử',
+  trainingType: null,
+  cohortYears: [2024, 2025],
+  offeredCohortYears: [2024],
+} satisfies Program;
 const cohortDetails = (overrides: Record<string, unknown> = {}) => ({
   id: CURRICULUM_ID,
   programId: PROGRAM_ID,

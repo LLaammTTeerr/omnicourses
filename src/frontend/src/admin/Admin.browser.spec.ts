@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
+import type { Program } from '../curriculum/api.js';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
 import { SESSION_STORAGE_KEY } from '../auth/store.js';
@@ -400,7 +401,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
     ],
     affectedCurricula: [AFFECTED],
   };
-  const PROGRAM = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024] };
+  const PROGRAM = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024], offeredCohortYears: [2024] } satisfies Program;
   const COHORT_DETAILS = { id: CURRICULUM_ID, programId: PROGRAM_ID, cohortYear: 2024, code: 'ZZPROG2024', nameVi: 'CTĐT thử khóa 2024', nameEn: null, language: 'vi', totalCreditsMin: null, offered: true, updatedAt: '2026-11-25T02:00:00.000Z' };
   const routes = { 'POST /admin/catalog/imports/preview': PREVIEW, 'GET /programs': { programs: [PROGRAM] }, [`GET ${COHORT}`]: COHORT_DETAILS };
   const q = (test: string) => document.querySelector<HTMLElement>(`[data-test="${test}"]`);
