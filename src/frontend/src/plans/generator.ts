@@ -1,4 +1,4 @@
-import { onScopeDispose, reactive, ref, shallowRef } from 'vue';
+import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue';
 import { byField, failureKind, HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { creditsProblem, goalAnswers, goalDraft } from '../onboarding/answers.js';
@@ -7,6 +7,7 @@ import { useOnboarding } from '../onboarding/store.js';
 import { goalTerms, termKey, type Term } from '../terms.js';
 import { GENERATOR_UNAVAILABLE_CODES, generatePlan, type CreatePlanBody, type GeneratedPlan, type GeneratePlanBody, type GeneratorUnavailableCode } from './api.js';
 import { compareTerms, termsBetween } from './board.js';
+import type { GeneratorMessages } from './generator-messages.js';
 
 const GOAL_FIELDS = {
   targetGraduationTerm: 'graduation',
@@ -16,7 +17,7 @@ const GOAL_FIELDS = {
 
 type GoalField = keyof typeof GOAL_FIELDS;
 type GoalInput = (typeof GOAL_FIELDS)[GoalField];
-type ErrorText = { invalid: string; termWindow: string; overlappingCourses: string; unknownCourse: string };
+type ErrorText = Pick<GeneratorMessages, 'invalid' | 'invalidTerm' | 'creditsProblems' | 'termWindow' | 'overlappingCourses' | 'unknownCourse'>;
 
 export type GenerateFailure =
   | { kind: 'validation'; fields: Partial<Record<GoalInput, string[]>>; other: string[] }
@@ -49,6 +50,13 @@ export function generatedPlanBody(plan: GeneratedPlan, name: string): CreatePlan
 
 const goalField = (key: string): GoalInput | undefined => (Object.hasOwn(GOAL_FIELDS, key) ? GOAL_FIELDS[key as GoalField] : undefined);
 
+function validationMessage(field: GoalInput | undefined, rule: unknown, text: ErrorText): string {
+  if (rule === 'inGoalTermWindow') return text.termWindow;
+  if (rule === 'notInCoursesToTake') return text.overlappingCourses;
+  if (field === 'credits') return rule === 'max' ? text.creditsProblems.tooLarge : text.creditsProblems.whole;
+  return field ? text.invalidTerm[field] : text.invalid;
+}
+
 function validationErrors(error: HttpError, text: ErrorText): GenerateFailure {
   const fields: Partial<Record<GoalInput, string[]>> = {};
   const other: string[] = [];
@@ -57,16 +65,19 @@ function validationErrors(error: HttpError, text: ErrorText): GenerateFailure {
   const fieldErrors = error.body?.fieldErrors;
   if (Array.isArray(fieldErrors) && fieldErrors.length) {
     for (const entry of fieldErrors) {
-      if (typeof entry?.field !== 'string' || typeof entry.message !== 'string') continue;
+      if (typeof entry?.field !== 'string') continue;
       const field = goalField(entry.field.split('.')[0]!);
-      const message = entry.rule === 'inGoalTermWindow' ? text.termWindow : entry.rule === 'notInCoursesToTake' ? text.overlappingCourses : entry.message;
-      if (field) (fields[field] ??= []).push(message);
-      else other.push(message);
+      const message = validationMessage(field, entry.rule, text);
+      const messages = field ? (fields[field] ??= []) : other;
+      if (!messages.includes(message)) messages.push(message);
     }
   } else {
     const fallback = byField(error.details, Object.keys(GOAL_FIELDS) as GoalField[]);
-    for (const [field, messages] of Object.entries(fallback.fields)) fields[goalField(field)!] = messages;
-    other.push(...fallback.other);
+    for (const name of Object.keys(fallback.fields)) {
+      const field = goalField(name);
+      if (field) fields[field] = [validationMessage(field, null, text)];
+    }
+    if (fallback.other.length) other.push(text.invalid);
   }
   if (!Object.keys(fields).length && !other.length) other.push(text.invalid);
   return { kind: 'validation', fields, other };
@@ -89,11 +100,15 @@ export function useGenerator(errorText: () => ErrorText) {
   const onboarding = useOnboarding();
   const draft = reactive(goalDraft(NOT_STARTED));
   const answers = useAsyncLoad('the onboarding answers for the plan generator', async () => {
-    Object.assign(draft, generatorDraft(await onboarding.load()));
+    const saved = await onboarding.load();
+    const prefilled = generatorDraft(saved);
+    Object.assign(draft, prefilled);
+    return { clearedTarget: prefilled.graduation ? null : saved.targetGraduationTerm };
   });
   const submitted = shallowRef<GeneratePlanBody | null>(null);
   const preview = shallowRef<GeneratedPlan | null>(null);
-  const failure = shallowRef<GenerateFailure | null>(null);
+  const requestError = shallowRef<unknown>(null);
+  const failure = computed(() => requestError.value === null ? null : classifyGeneration(requestError.value, errorText()));
   const planning = ref(false);
   let active: AbortController | null = null;
 
@@ -102,14 +117,14 @@ export function useGenerator(errorText: () => ErrorText) {
     const controller = new AbortController();
     active = controller;
     planning.value = true;
-    failure.value = null;
+    requestError.value = null;
     submitted.value = body;
     try {
       const result = await generatePlan(body, controller.signal);
       if (active === controller) preview.value = result;
     } catch (error) {
       if (active !== controller) return;
-      failure.value = classifyGeneration(error, errorText());
+      requestError.value = error;
       if (failure.value?.kind === 'retry') reportFailure('Generating a plan', error);
     } finally {
       if (active === controller) {
@@ -124,10 +139,6 @@ export function useGenerator(errorText: () => ErrorText) {
     return run({ ...goalAnswers(draft), coursesToTake: [], coursesToAvoid: [] });
   }
 
-  function retry(): Promise<void> | undefined {
-    if (submitted.value) return run(submitted.value);
-  }
-
   function cancel(): void {
     const controller = active;
     active = null;
@@ -136,5 +147,5 @@ export function useGenerator(errorText: () => ErrorText) {
   }
 
   onScopeDispose(cancel);
-  return { answers, draft, failure, planning, preview, submitted, submit, retry, cancel };
+  return { answers, draft, failure, planning, preview, submitted, submit, cancel };
 }

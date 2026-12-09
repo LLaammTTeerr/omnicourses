@@ -1,4 +1,5 @@
 import type { Lang } from '../locale.js';
+import { GOAL_MESSAGES } from '../onboarding/messages.js';
 import type { GeneratorUnavailableCode, GoalNotMetCode, LeftOutReasonCode, PlacementReasonCode } from './api.js';
 
 interface ReasonWords {
@@ -15,7 +16,7 @@ interface GoalWords {
   courses: string[];
 }
 
-interface GeneratorMessages {
+export interface GeneratorMessages {
   menu: string;
   heading: string;
   lead: string;
@@ -40,12 +41,16 @@ interface GeneratorMessages {
   enterTranscript: string;
   failed: string;
   invalid: string;
+  targetCleared: (term: string) => string;
+  invalidTerm: Record<'graduation' | 'internship', string>;
+  creditsProblems: (typeof GOAL_MESSAGES)[Lang]['creditsProblems'];
   termWindow: string;
   overlappingCourses: string;
   unknownCourse: string;
   unavailable: Record<GeneratorUnavailableCode, string>;
   saveTitle: string;
   save: string;
+  openSaved: string;
   name: (date: string) => string;
   saveFailed: string;
   planLimit: string;
@@ -80,9 +85,12 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     enterTranscript: 'Nhập bảng điểm',
     failed: 'Không tạo được lộ trình. Bạn có thể thử lại.',
     invalid: 'Hãy kiểm tra lại mục tiêu học tập.',
+    targetCleared: (term) => `Mục tiêu tốt nghiệp đã lưu (${term}) nằm ngoài khoảng cho phép. Hãy chọn học kỳ khác hoặc để trống để tốt nghiệp sớm nhất có thể.`,
+    invalidTerm: { graduation: 'Chọn học kỳ tốt nghiệp hợp lệ hoặc để trống.', internship: 'Chọn học kỳ thực tập hợp lệ, chọn không thực tập hoặc để trống.' },
+    creditsProblems: GOAL_MESSAGES.vi.creditsProblems,
     termWindow: 'Chọn học kỳ từ học kỳ hiện tại trở đi trong danh sách.',
     overlappingCourses: 'Một môn không thể có trong cả danh sách muốn học và muốn tránh.',
-    unknownCourse: 'Có mã môn học không tồn tại trong danh mục.',
+    unknownCourse: 'Danh mục môn học có thể đã thay đổi. Hãy tải lại trang và thử lại.',
     unavailable: {
       onboarding_required: 'Hoàn tất thiết lập chương trình và khoá tuyển trước khi tạo lộ trình.',
       curriculum_not_found: 'Chưa có dữ liệu chương trình đào tạo cho khoá của bạn.',
@@ -90,6 +98,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     },
     saveTitle: 'Đặt tên lộ trình',
     save: 'Lưu lộ trình',
+    openSaved: 'Mở lộ trình đã lưu',
     name: (date) => `Lộ trình dự kiến ${date}`,
     saveFailed: 'Không lưu được lộ trình. Hãy thử lại.',
     planLimit: 'Bạn đã lưu số lộ trình tối đa. Hãy xoá một lộ trình để có thể lưu thêm.',
@@ -151,9 +160,12 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     enterTranscript: 'Import a transcript',
     failed: 'Could not generate a plan. You can try again.',
     invalid: 'Check your planning goals.',
+    targetCleared: (term) => `Your saved graduation target (${term}) is outside the available terms. Choose a different term or leave it blank to plan for the earliest possible graduation.`,
+    invalidTerm: { graduation: 'Choose a valid graduation term or leave it blank.', internship: 'Choose a valid internship term, select no internship, or leave it blank.' },
+    creditsProblems: GOAL_MESSAGES.en.creditsProblems,
     termWindow: 'Choose the current term or a later term from the list.',
     overlappingCourses: 'A course cannot be on both your take and avoid lists.',
-    unknownCourse: 'A course code was not found in the catalog.',
+    unknownCourse: 'The course catalog may have changed. Reload the page and try again.',
     unavailable: {
       onboarding_required: 'Finish setting up your program and cohort before generating a plan.',
       curriculum_not_found: 'Curriculum data is unavailable for your cohort.',
@@ -161,6 +173,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     },
     saveTitle: 'Name your plan',
     save: 'Save plan',
+    openSaved: 'Open saved plan',
     name: (date) => `Generated plan ${date}`,
     saveFailed: 'Could not save your plan. Please try again.',
     planLimit: 'You have reached the limit for saved plans. Delete an existing plan to save another.',

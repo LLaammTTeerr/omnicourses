@@ -57,13 +57,24 @@ describe('F6 generation errors', () => {
     ] });
     expect(classifyGeneration(error, en)).toEqual({
       kind: 'validation',
-      fields: { graduation: [en.termWindow], internship: ['Invalid internship term'] },
-      other: [en.overlappingCourses, 'Unexpected field'],
+      fields: { graduation: [en.termWindow], internship: [en.invalidTerm.internship] },
+      other: [en.overlappingCourses, en.invalid],
     });
     expect(classifyGeneration(httpError(400, 'validation_failed', ['creditsPerTerm: must be positive']), en)).toEqual({
-      kind: 'validation', fields: { credits: ['creditsPerTerm: must be positive'] }, other: [],
+      kind: 'validation', fields: { credits: [en.creditsProblems.whole] }, other: [],
     });
     expect(classifyGeneration(httpError(400, 'unknown_course', ['Bad code']), en)).toEqual({ kind: 'validation', fields: {}, other: [en.unknownCourse] });
+  });
+
+  it('uses the localized storage limit and only displays each error once', () => {
+    const error = httpError(400, 'validation_failed', [], { fieldErrors: [
+      { field: 'creditsPerTerm', rule: 'max', message: 'Credit number is too large' },
+      { field: 'creditsPerTerm', rule: 'max', message: 'Another raw message' },
+    ] });
+    const { vi: vietnamese } = GENERATOR_MESSAGES;
+    expect(classifyGeneration(error, vietnamese)).toEqual({
+      kind: 'validation', fields: { credits: [vietnamese.creditsProblems.tooLarge] }, other: [],
+    });
   });
 
   it.each(['onboarding_required', 'curriculum_not_found', 'program_not_supported'] as const)('shows the %s conflict', (code) => {

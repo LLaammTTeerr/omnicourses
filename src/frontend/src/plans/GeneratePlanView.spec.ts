@@ -2,6 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { degreeAudit } from '../audit/testing/fixtures.js';
+import { useLocale } from '../locale.js';
+import { GOAL_MESSAGES } from '../onboarding/messages.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { termKey, termName, goalTerms } from '../terms.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
@@ -100,12 +102,23 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     });
   });
 
+  it('explains that an expired graduation target was left blank without changing onboarding', async () => {
+    const past = { year: TARGET.year - 1, number: TARGET.number };
+    const { w, fetch } = await render({ 'GET /users/me/onboarding': onboarding({ targetGraduationTerm: past }) });
+    expect(w.get('[data-test="generator-target-cleared"]').text()).toContain(termName(past, 'vi'));
+    expect(w.get('#generator-graduation').text()).not.toContain(termName(past, 'vi'));
+    await generate(w);
+    expect(sentBody(generationCalls(fetch)[0]![1])).toMatchObject({ targetGraduationTerm: null });
+  });
+
   it('retries loading onboarding before showing the form', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const answers = vi.fn().mockImplementationOnce(status(500)).mockImplementationOnce(status(500)).mockImplementation(() =>
       Response.json(onboarding({ targetGraduationTerm: TARGET })));
     const { w } = await render({ 'GET /users/me/onboarding': answers });
-    expect(w.get('[data-test="generator-load-failed"]').text()).toContain(labels.loadFailed);
+    const notice = w.get('[data-test="generator-load-failed"]');
+    expect(notice.text()).toContain(labels.loadFailed);
+    expect(document.activeElement).toBe(notice.element);
     await click(w, labels.retry);
     expect(w.find(FORM).exists()).toBe(true);
     expect(answers).toHaveBeenCalledTimes(3);
@@ -122,8 +135,29 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     }) });
     await generate(w);
     expect(w.get('#generator-graduation-error').text()).toBe(labels.termWindow);
-    expect(w.get('[data-test="generator-validation"]').text()).toContain('Unexpected field');
+    expect(w.get('[data-test="generator-validation"]').text()).toContain(labels.invalid);
     expect(document.activeElement).toBe(w.get('#generator-graduation').element);
+  });
+
+  it('localizes the API’s credit error and updates it when the language changes', async () => {
+    const { w } = await render({ [GENERATE]: status(400, {
+      code: 'validation_failed',
+      message: ['creditsPerTerm must be an integer'],
+      fieldErrors: [{ field: 'creditsPerTerm', rule: 'isInt', each: false, values: {}, message: 'creditsPerTerm must be an integer' }],
+    }) });
+    await generate(w);
+    expect(w.get('#generator-credits-error').text()).toBe(GOAL_MESSAGES.vi.creditsProblems.whole);
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.get('#generator-credits-error').text()).toBe(GOAL_MESSAGES.en.creditsProblems.whole);
+  });
+
+  it('focuses a form error on a response without a matching input', async () => {
+    const { w } = await render({ [GENERATE]: status(400, { code: 'unknown_course', message: 'Course not found' }) });
+    await generate(w);
+    const notice = w.get('[data-test="generator-validation"]');
+    expect(notice.text()).toBe(labels.unknownCourse);
+    expect(document.activeElement).toBe(notice.element);
   });
 
   it('keeps invalid credit input on the form without calling the generator', async () => {
@@ -138,22 +172,31 @@ describe('GeneratePlanView (F6, UC-07)', () => {
   it.each(GENERATOR_UNAVAILABLE_CODES)('shows %s and removes the submit form', async (code) => {
     const { w } = await render({ [GENERATE]: status(409, { code, message: 'Unavailable' }) });
     await generate(w);
-    expect(w.get(`[data-test="${code}"]`).text()).toContain(labels.unavailable[code]);
+    const notice = w.get(`[data-test="${code}"]`);
+    expect(notice.text()).toContain(labels.unavailable[code]);
+    expect(document.activeElement).toBe(notice.element);
     expect(w.find(FORM).exists()).toBe(false);
     if (code === 'onboarding_required') expect(w.get(`[data-test="${code}"] a`).attributes('href')).toBe('/onboarding');
   });
 
-  it('retries a server failure with the submitted goal and keeps form inputs when changing the goal', async () => {
+  it('retries a server failure with the current goal and keeps form inputs when changing the goal', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const respond = vi.fn().mockImplementationOnce(status(500)).mockImplementation(() => Response.json(GENERATED));
     const { w, fetch } = await render({ [GENERATE]: respond });
     await generate(w);
-    expect(w.get('[data-test="generator-failed"]').text()).toContain(labels.failed);
+    const notice = w.get('[data-test="generator-failed"]');
+    expect(notice.text()).toContain(labels.failed);
+    expect(document.activeElement).toBe(notice.element);
+    await w.get('#generator-credits').setValue('0');
+    await click(w, labels.retry);
+    expect(generationCalls(fetch)).toHaveLength(1);
+    expect(document.activeElement).toBe(w.get('#generator-credits').element);
     await w.get('#generator-credits').setValue('21');
     await click(w, labels.retry);
     expect(w.find('[data-test="generated-preview"]').exists()).toBe(true);
     const [first, retry] = generationCalls(fetch);
-    expect(sentBody(retry![1])).toEqual(sentBody(first![1]));
+    expect(sentBody(first![1])).toMatchObject({ creditsPerTerm: 18 });
+    expect(sentBody(retry![1])).toEqual({ ...(sentBody(first![1]) as object), creditsPerTerm: 21 });
     await click(w, labels.changeGoal);
     expect((w.get('#generator-credits').element as HTMLInputElement).value).toBe('21');
     expect(w.find('[data-test="generated-preview"]').exists()).toBe(false);
@@ -239,6 +282,40 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(w.get('h1').text()).toBe(name);
   });
 
+  it('cannot save the same preview again while navigation to the saved editor is pending', async () => {
+    const saved = plan(SAVED_TERMS);
+    const save = vi.fn(() => Response.json(saved, { status: 201 }));
+    const { w, router } = await render({
+      'POST /plans': save,
+      'GET /plans': { plans: [saved] },
+      [`GET /plans/${PLAN_ID}`]: saved,
+      [`GET /plans/${PLAN_ID}/issues`]: report(),
+      'GET /users/me/transcript': { rows: [] },
+    });
+    let releaseNavigation = () => {};
+    const navigation = new Promise<void>((resolve) => { releaseNavigation = resolve; });
+    const enteredGuard = vi.fn(() => navigation);
+    router.beforeResolve((to) => to.name === 'plan' ? enteredGuard() : undefined);
+
+    try {
+      await generate(w);
+      await click(w, labels.save);
+      await w.get('dialog[open] form').trigger('submit');
+      await vi.waitFor(() => expect(enteredGuard).toHaveBeenCalledTimes(1));
+      await flushPromises();
+
+      const saveAgain = w.findAll('button').find((button) => button.text() === labels.save && button.attributes('disabled') === undefined);
+      await saveAgain?.trigger('click');
+      if (w.find('dialog[open] form').exists()) await w.get('dialog[open] form').trigger('submit');
+      await flushPromises();
+      expect(save).toHaveBeenCalledTimes(1);
+    } finally {
+      releaseNavigation();
+      await flushPromises();
+    }
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/plans/${PLAN_ID}`));
+  });
+
   it('keeps the save dialog open and distinguishes plan limit from a generic save failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const save = vi.fn().mockImplementationOnce(status(400, { code: 'plan_limit_reached', message: 'Limit' })).mockImplementationOnce(status(500));
@@ -248,7 +325,9 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const dialog = w.get('dialog[open]');
     await dialog.get('form').trigger('submit');
     await flushPromises();
-    expect(dialog.get('[role="alert"]').text()).toBe(labels.planLimit);
+    const notice = dialog.get('[role="alert"]');
+    expect(notice.text()).toBe(labels.planLimit);
+    expect(document.activeElement).toBe(notice.element);
     await dialog.get('form').trigger('submit');
     await flushPromises();
     expect(dialog.get('[role="alert"]').text()).toBe(labels.saveFailed);
