@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { courseRecords } from './attempts.js';
-import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermOf, termOfStudy } from './registration.js';
+import { anchorTermOf, checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermsOf, termOfStudy } from './registration.js';
 import { graded, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
 const withRules = () => zzCurriculum({ registrationRules: zzRegistrationRules() });
@@ -32,7 +32,7 @@ describe('the earliest term', () => {
 });
 
 describe('the term right after another course', () => {
-  const takenIn = (terms: Record<string, ReturnType<typeof term>>) => (code: string) => terms[code] ?? null;
+  const takenIn = (terms: Record<string, ReturnType<typeof term>>) => (code: string) => (terms[code] ? [terms[code]] : []);
 
   it('allows the term right after the course it follows, across the end of an academic year', () => {
     expect(checkDirectlyAfter(withRules(), 'ZZT3', term(2025, 3), takenIn({ ZZT2: term(2025, 2) }))).toEqual({ status: 'allowed' });
@@ -49,16 +49,25 @@ describe('the term right after another course', () => {
     expect(checkDirectlyAfter(withRules(), 'ZZT1', term(2026, 1), takenIn({ ZZT2: term(2025, 2) }))).toEqual({ status: 'allowed' });
   });
 
-  it('reads the term a course was taken in: the passing attempt, the attempt in progress, none for a fail', () => {
+  it('reads the terms a course was taken in: each passing attempt and each attempt in progress, none for a fail', () => {
     const records = courseRecords([
       graded('ZZT2', 5, 8, term(2025, 2)),
       graded('ZZT1', 10, 3, term(2025, 1)),
       ungraded('ZZT1', 10, 'in_progress', term(2025, 3)),
       graded('ZZT3', 5, 3, term(2025, 3)),
     ]);
-    expect(takenTermOf(records.get('ZZT2'))).toEqual(term(2025, 2));
-    expect(takenTermOf(records.get('ZZT1'))).toEqual(term(2025, 3));
-    expect(takenTermOf(records.get('ZZT3'))).toBeNull();
-    expect(takenTermOf(undefined)).toBeNull();
+    expect(takenTermsOf(records.get('ZZT2'))).toEqual([term(2025, 2)]);
+    expect(takenTermsOf(records.get('ZZT1'))).toEqual([term(2025, 3)]);
+    expect(takenTermsOf(records.get('ZZT3'))).toEqual([]);
+    expect(takenTermsOf(undefined)).toEqual([]);
+  });
+
+  it('anchors on the latest term taken up to the term checked, else the first one after it, else none', () => {
+    const taken = [term(2026, 2), term(2025, 2)];
+    expect(anchorTermOf(taken, term(2026, 3))).toEqual(term(2026, 2));
+    expect(anchorTermOf(taken, term(2026, 2))).toEqual(term(2026, 2));
+    expect(anchorTermOf(taken, term(2025, 3))).toEqual(term(2025, 2));
+    expect(anchorTermOf(taken, term(2025, 1))).toEqual(term(2025, 2));
+    expect(anchorTermOf([], term(2025, 1))).toBeNull();
   });
 });

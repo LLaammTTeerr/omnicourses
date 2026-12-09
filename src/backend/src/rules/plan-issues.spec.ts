@@ -644,4 +644,26 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
     expect(registrationIssues([at(term(2026, 2), course('ZZT3'))], passed).map((i) => i.requiredTerm)).toEqual([term(2025, 3)]);
     expect(registrationIssues([at(term(2026, 2), course('ZZT3'))])).toEqual([]);
   });
+
+  describe('a retake of both capstone courses after a failed capstone 2 (Thắng, 9 Dec 2026, #449 answer 1)', () => {
+    const NOW = term(2026, 1);
+    const firstTry = [graded('ZZT2', 5, 8, term(2025, 2)), graded('ZZT3', 5, 3, term(2025, 3))];
+    const retakeIssues = (terms: BoardTerm[], transcript: TranscriptEntry[]) =>
+      check(terms, { rules, transcript, currentTerm: NOW }).issues.filter((i) => i.code === 'not_directly_after');
+    const history = [at(term(2025, 2), course('ZZT2')), at(term(2025, 3), course('ZZT3'))];
+
+    it('accepts both retaken in consecutive terms, each capstone 2 after the latest capstone 1 before it', () => {
+      expect(retakeIssues([...history, at(term(2026, 2), course('ZZT2')), at(term(2026, 3), course('ZZT3'))], firstTry)).toEqual([]);
+    });
+
+    it('reports capstone 2 retaken alone, after the capstone 1 of the first try', () => {
+      expect(retakeIssues([...history, at(term(2026, 3), course('ZZT3'))], firstTry).map((i) => [i.term, i.requiredTerm])).toEqual([[term(2026, 3), term(2025, 3)]]);
+    });
+
+    it('reads the retaken capstone 1 from the transcript too, when the plan does not place it', () => {
+      const retaken = [...firstTry, ungraded('ZZT2', 5, 'in_progress', term(2026, 1))];
+      expect(retakeIssues([at(term(2026, 2), course('ZZT3'))], retaken)).toEqual([]);
+      expect(retakeIssues([at(term(2026, 3), course('ZZT3'))], firstTry).map((i) => i.requiredTerm)).toEqual([term(2025, 3)]);
+    });
+  });
 });

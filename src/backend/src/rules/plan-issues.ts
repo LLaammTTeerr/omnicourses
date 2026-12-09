@@ -7,7 +7,7 @@ import { degreeAudit } from './audit.js';
 import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
-import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermOf } from './registration.js';
+import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermsOf } from './registration.js';
 import {
   type BoardTerm,
   CITATIONS,
@@ -38,7 +38,7 @@ interface PlanContext {
   records: ReadonlyMap<string, CourseRecord>;
   exemptSittings: ReadonlySet<string>;
   catalogCredits: ReadonlyMap<string, number>;
-  takenIn: (courseCode: string) => Term | null;
+  takenTerms: (courseCode: string) => readonly Term[];
 }
 
 interface CourseTile {
@@ -81,7 +81,8 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const terms = [...input.terms].sort((a, b) => compareTerms(a.term, b.term));
   const records = courseRecords(input.transcript);
   const recorded = { records, currentTerm: input.currentTerm };
-  const planned = firstCountedPlacements(recorded, terms);
+  const counted = countedPlacements(recorded, terms);
+  const planned = firstOf(counted);
   const plan: PlanContext = {
     rules: input.rules,
     currentTerm: input.currentTerm,
@@ -89,7 +90,7 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
     records,
     exemptSittings: exemptSittings(input.transcript),
     catalogCredits: input.catalogCredits,
-    takenIn: (code) => planned.get(code) ?? takenTermOf(records.get(code)),
+    takenTerms: (code) => [...(counted.get(code) ?? []), ...takenTermsOf(records.get(code))],
   };
   const issues: PlanIssue[] = [];
   const loads: PlanTermLoad[] = [];
@@ -100,7 +101,7 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
     const checked = checkTerm(plan, board, firstPlacedIn, plannedEarlier);
     loads.push(checked.load);
     issues.push(...checked.issues);
-    for (const [code, term] of firstCountedPlacements(recorded, [board])) if (!plannedEarlier.has(code)) plannedEarlier.set(code, term);
+    for (const [code, term] of firstOf(countedPlacements(recorded, [board]))) if (!plannedEarlier.has(code)) plannedEarlier.set(code, term);
   }
 
   const coverage = projectedCoverage(input, plan.placed, terms);
@@ -108,15 +109,17 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   return { planId: input.planId, trainingType: input.rules.trainingType, terms: loads, issues, coverage: coverage.coverage };
 }
 
-function firstCountedPlacements(recorded: Pick<PlanContext, 'records' | 'currentTerm'>, terms: readonly BoardTerm[]): Map<string, Term> {
-  const first = new Map<string, Term>();
+function countedPlacements(recorded: Pick<PlanContext, 'records' | 'currentTerm'>, terms: readonly BoardTerm[]): Map<string, Term[]> {
+  const counted = new Map<string, Term[]>();
   for (const { term, placements: tiles } of terms) {
     for (const p of tiles) {
-      if (p.kind === 'course' && p.courseCode !== null && !first.has(p.courseCode) && !isUnrecordedPast(recorded, { term, courseCode: p.courseCode })) first.set(p.courseCode, copyTerm(term));
+      if (p.kind === 'course' && p.courseCode !== null && !isUnrecordedPast(recorded, { term, courseCode: p.courseCode })) counted.set(p.courseCode, [...(counted.get(p.courseCode) ?? []), copyTerm(term)]);
     }
   }
-  return first;
+  return counted;
 }
+
+const firstOf = (counted: ReadonlyMap<string, readonly Term[]>): Map<string, Term> => new Map([...counted].map(([code, list]) => [code, list[0]!]));
 
 function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, firstPlacedIn: Map<string, Term>, plannedEarlier: ReadonlyMap<string, Term>) {
   const at = copyTerm(term);
@@ -294,7 +297,7 @@ function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue 
 }
 
 function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
-  const check = checkDirectlyAfter(plan.rules, tile.courseCode, tile.term, plan.takenIn);
+  const check = checkDirectlyAfter(plan.rules, tile.courseCode, tile.term, plan.takenTerms);
   if (check.status === 'allowed') return null;
   return issue({
     ...tile,
