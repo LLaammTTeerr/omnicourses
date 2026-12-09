@@ -9632,6 +9632,7 @@
               "string",
               "null"
             ],
+            "maxLength": 50,
             "example": "APCS",
             "description": "Program code: a program with an offered cohort (offeredCohortYears of GET /programs); null until the student picks one (UC-01 A7)."
           },
