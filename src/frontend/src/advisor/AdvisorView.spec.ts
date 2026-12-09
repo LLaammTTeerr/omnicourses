@@ -7,12 +7,12 @@ import { useLocale } from '../locale.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import AdvisorView from './AdvisorView.vue';
-import { DAILY_LIMIT_REASON, type AdvisorAnswer, type AdvisorSegment, type AskBody } from './api.js';
+import type { AdvisorAnswer, AdvisorSegment, AiUnavailable, AskBody } from './api.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 import { answerOf, BADGE_EN, CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
 
 const vi_ = ADVISOR_MESSAGES.vi;
-const UNAVAILABLE = { statusCode: 503, code: 'ai_unavailable', message: 'AI is unavailable' };
+const UNAVAILABLE: AiUnavailable = { statusCode: 503, code: 'ai_unavailable', message: 'AI is unavailable' };
 
 let wrapper: VueWrapper | undefined;
 
@@ -227,7 +227,7 @@ describe('AdvisorView (UC-08)', () => {
     });
 
     it('says when the daily limit is reached, keeping the question', async () => {
-      const { w } = await render({ 'POST /advisor/ask': status(503, { ...UNAVAILABLE, message: DAILY_LIMIT_REASON }) });
+      const { w } = await render({ 'POST /advisor/ask': status(503, { ...UNAVAILABLE, message: 'ZZ limit', reason: 'daily_limit' }) });
       await askQuestion(w, 'q');
       expect(w.get('[data-test="failure"]').attributes('data-failure')).toBe('daily_limit');
       expect(w.get('[data-test="failure"]').text()).toContain(vi_.dailyLimitTitle);
