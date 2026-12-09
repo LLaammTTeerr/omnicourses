@@ -60,6 +60,8 @@ export interface SharedPlanIssue {
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
+  requiredTerm: Term | null;
+  afterCourseCode: string | null;
   citation: string;
   message: string;
   missingCourseCodes?: string[];

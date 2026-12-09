@@ -35,6 +35,7 @@ const COURSE_REFERENCE_COUNTS: { table: string; column: string; what: CountedRef
   { table: 'transcript_rows', column: 'course_code', what: 'transcriptRows' },
   { table: 'plan_placements', column: 'course_code', what: 'plans' },
   { table: 'course_registration_rules', column: 'course_code', what: 'registrationRules' },
+  { table: 'course_registration_rules', column: 'directly_after_course_code', what: 'followedBy' },
   { table: 'requirement_group_option_courses', column: 'course_code', what: 'groupOptions' },
 ];
 

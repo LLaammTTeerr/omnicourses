@@ -80,6 +80,7 @@ describe('describeProblem: each reason in words, in both languages', () => {
         courseCode: 'Mã học phần',
         prerequisites: 'Mã các học phần tiên quyết',
         options: 'Phương án',
+        directlyAfter: 'Đăng ký ngay sau',
         creditsTotal: 'TC cố định',
         creditsTotalMin: 'TC tối thiểu',
         startsOn: 'Ngày bắt đầu',
@@ -103,6 +104,17 @@ describe('describeProblem: each reason in words, in both languages', () => {
           'Phương án có học phần chưa gắn vào nhóm này: ZZ999, ZZ998. Hãy gắn học phần vào nhóm trước',
           'options has courses that this group does not link: ZZ999, ZZ998. Link them to the group first',
         ],
+        [error('directlyAfter', 'directlyAfterItself'), 'Đăng ký ngay sau: một học phần không thể đăng ký ngay sau chính nó', 'directlyAfter: a course cannot be registered right after itself'],
+        [
+          error('directlyAfter', 'directlyAfterOutsideCurriculum', { codes: ['ZZ999'] }),
+          'Đăng ký ngay sau: ZZ999 không thuộc khóa này. Hãy gắn học phần vào một nhóm trước',
+          'directlyAfter: ZZ999 is not a course of this cohort. Link it to a group first',
+        ],
+        [
+          error('directlyAfter', 'directlyAfterLoop', { codes: ['ZZ102', 'ZZ101', 'ZZ102'] }),
+          'Đăng ký ngay sau: ZZ102 → ZZ101 → ZZ102 tạo thành vòng lặp, học phần nào cũng phải đăng ký ngay sau một học phần khác',
+          'directlyAfter: ZZ102 → ZZ101 → ZZ102 would make a loop, each course registered right after another',
+        ],
         [error('creditsTotalMin', 'minimumOnCompulsoryGroup'), 'Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên TC tối thiểu phải để trống', 'A compulsory group stores a fixed credit total, not a minimum, so creditsTotalMin must stay empty'],
         [error('creditsTotal', 'fixedTotalOnElectiveGroup'), 'Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên TC cố định phải để trống', 'An elective group stores a minimum of credits, not a fixed total, so creditsTotal must stay empty'],
         [error('endsOn', 'endsBeforeStart', { value: '2026-09-06', against: '2026-09-07' }), 'Ngày kết thúc (2026-09-06) không được sớm hơn ngày bắt đầu (2026-09-07)', 'endsOn (2026-09-06) must not be before the first day (2026-09-07)'],
@@ -115,7 +127,7 @@ describe('describeProblem: each reason in words, in both languages', () => {
       });
 
       it('shows the English sentence when a service rule comes without the values its wording needs', () => {
-        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'optionCourseRepeated', 'optionCourseOutsideGroup', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
+        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'optionCourseRepeated', 'optionCourseOutsideGroup', 'directlyAfterOutsideCurriculum', 'directlyAfterLoop', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
         for (const rule of needing) {
           expect(describeProblem(refused([error('endsOn', rule)]), vi, serviceFields, serviceLabels)).toMatchObject({ fields: { endsOn: [`endsOn broke ${rule}`] }, english: [`endsOn broke ${rule}`] });
         }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript } from '../rules/testing/fixtures.js';
+import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from '../rules/testing/fixtures.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
+import { nextTerm } from '../terms/term.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
 
 const CURRENT_TERM = term(2026, 1);
@@ -125,6 +126,52 @@ describe('selectCourses', () => {
     });
   });
 
+  describe('registration rules (#449, ADR 0022)', () => {
+    const FIRST_YEAR_COHORT = CURRENT_TERM.year;
+    const rules: Partial<CurriculumRules> = { cohortYear: FIRST_YEAR_COHORT, registrationRules: zzRegistrationRules() };
+    const termOf = (planner: PlannerInput, code: string) => generatePlan(planner).terms.find((t) => t.placements.some((p) => p.courseCode === code))?.term;
+
+    it('never places a course before its earliest term for a first-year student, and the plan has no violation', () => {
+      const planner = input({}, rules);
+      expect(termOf(planner, 'ZZT1')).toEqual(term(FIRST_YEAR_COHORT + 1, 2));
+      expect(termOf(planner, 'ZZB2')).toEqual(term(FIRST_YEAR_COHORT, 3));
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('places capstone 2 in the term right after capstone 1', () => {
+      const planner = input({ coursesToAvoid: ['ZZT1'] }, rules);
+      expect([termOf(planner, 'ZZT2'), termOf(planner, 'ZZT3')]).toEqual([term(FIRST_YEAR_COHORT + 1, 2), term(FIRST_YEAR_COHORT + 1, 3)]);
+      expect(violations(planner)).toEqual([]);
+    });
+
+    const withOptions: Partial<CurriculumRules> = {
+      registrationRules: zzRegistrationRules(),
+      groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g)),
+    };
+
+    it('completes a capstone whose first course is in progress with capstone 2 in the next term', () => {
+      const planner = input({}, withOptions, [ungraded('ZZT2', 5, 'in_progress', CURRENT_TERM)]);
+      expect(termOf(planner, 'ZZT3')).toEqual(nextTerm(CURRENT_TERM));
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('waits with a course until the credits finished before its registration term reach the minimum, and the plan has no violation', () => {
+      const registrationRules = zzRegistrationRules();
+      registrationRules.set('ZZT1', { ...registrationRules.get('ZZT1')!, creditMinimum: { credits: 24, from: CURRENT_TERM } });
+      const planner = input({ creditsPerTerm: 8 }, { cohortYear: FIRST_YEAR_COHORT, registrationRules });
+      const without = input({ creditsPerTerm: 8 }, rules);
+      expect(board(without)).toEqual(['2026-2: ZZA1 ZZA2', '2026-3: ZZN1 ZZPE1', '2027-1: ZZAT1 ZZB1', '2027-2: ZZT1', '2027-3: ZZB2 ZZC1']);
+      expect(board(planner)).toEqual(['2026-2: ZZA1 ZZA2', '2026-3: ZZN1 ZZPE1', '2027-1: ZZAT1 ZZB1', '2027-2: ZZB2 ZZC1', '2028-1: ZZT1']);
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('leaves capstone 2 out when the term right after capstone 1 is over, rather than place it in another term', () => {
+      const planner = input({}, withOptions, [graded('ZZT2', 5, 8, term(CURRENT_TERM.year - 1, 3))]);
+      expect(termOf(planner, 'ZZT3')).toBeUndefined();
+      expect(generatePlan(planner).leftOut).toContainEqual(expect.objectContaining({ courseCode: 'ZZT3', reason: expect.objectContaining({ code: 'no_term_found' }) }));
+    });
+  });
+
   it('holds credits in a slot for a group no course left can cover', () => {
     const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 25, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
     expect(selected(input({}, { groups, totalCreditsMin: 53 }))).toContain('slot:tn:group_slot');
@@ -230,11 +277,77 @@ describe('generatePlan', () => {
     expect(plan.goalNotMet).toEqual([{ code: 'graduation_not_reached', term: null, limit: 30, citation: 'ADR 0014', courseCodes: ['ZZA1'] }]);
   });
 
-  it('leaves the internship out, naming its term, until its rule is decided', () => {
-    expect(generatePlan(input({ internshipTerm: term(2027, 3) })).leftOut).toEqual([
-      { reason: { code: 'internship_rule_not_decided', courseCode: null, term: term(2027, 3), requirementGroupId: null }, courseCode: null, requirementGroupId: null },
-    ]);
-    expect(generatePlan(input({ internshipTerm: 'none' })).leftOut).toEqual([]);
+  describe('the internship term of the goal (#449, ADR 0022)', () => {
+    const FIRST_YEAR_COHORT = CURRENT_TERM.year;
+    const rules: Partial<CurriculumRules> = { cohortYear: FIRST_YEAR_COHORT, registrationRules: zzRegistrationRules() };
+    const INTERNSHIP_EARLIEST = term(FIRST_YEAR_COHORT, 3);
+    const placementOf = (planner: PlannerInput, code: string) =>
+      generatePlan(planner)
+        .terms.flatMap((t) => t.placements.map((p) => ({ term: t.term, ...p })))
+        .find((p) => p.courseCode === code);
+    const leftOutOf = (planner: PlannerInput) => generatePlan(planner).leftOut.filter((l) => l.reason.code !== 'no_term_found');
+
+    it('places the internship course in the goal’s term, with its own reason, and the plan has no violation', () => {
+      const planner = input({ internshipTerm: term(FIRST_YEAR_COHORT + 1, 3) }, rules);
+      expect(placementOf(planner, 'ZZB2')).toMatchObject({
+        term: term(FIRST_YEAR_COHORT + 1, 3),
+        reason: { code: 'internship', courseCode: 'ZZB2', term: term(FIRST_YEAR_COHORT + 1, 3), requirementGroupId: 'b' },
+      });
+      expect(leftOutOf(planner)).toEqual([]);
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('fills the internship term with other courses up to the load', () => {
+      const plan = generatePlan(input({ internshipTerm: INTERNSHIP_EARLIEST, creditsPerTerm: 12 }, rules));
+      const internshipTerm = plan.check.terms.find((t) => t.term.year === INTERNSHIP_EARLIEST.year && t.term.number === INTERNSHIP_EARLIEST.number)!;
+      expect(plan.terms.find((t) => t.term.number === INTERNSHIP_EARLIEST.number && t.term.year === INTERNSHIP_EARLIEST.year)!.placements.length).toBeGreaterThan(1);
+      expect(internshipTerm.credits).toBeLessThanOrEqual(12);
+    });
+
+    it('leaves the internship out before its earliest term, naming that term', () => {
+      expect(leftOutOf(input({ internshipTerm: term(FIRST_YEAR_COHORT, 2) }, rules))).toEqual([
+        { reason: { code: 'internship_before_earliest_term', courseCode: null, term: INTERNSHIP_EARLIEST, requirementGroupId: null }, courseCode: 'ZZB2', requirementGroupId: null },
+      ]);
+    });
+
+    it('leaves the internship out in a term the course is not offered in, naming the goal’s term', () => {
+      const notInTerm3 = { ...rules, offeringTerms: new Map([['ZZB2', [1, 2] as const]]) } as Partial<CurriculumRules>;
+      expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST }, notInTerm3))).toEqual([
+        { reason: { code: 'internship_term_not_allowed', courseCode: null, term: INTERNSHIP_EARLIEST, requirementGroupId: null }, courseCode: 'ZZB2', requirementGroupId: null },
+      ]);
+    });
+
+    it('never picks the internship course as an elective when the goal plans no internship', () => {
+      expect(placementOf(input({ internshipTerm: null, coursesToAvoid: ['ZZB1'] }, rules), 'ZZB2')?.reason.code).toBe('group_elective');
+      const planner = input({ internshipTerm: 'none', coursesToAvoid: ['ZZB1'] }, rules);
+      expect(placementOf(planner, 'ZZB2')).toBeUndefined();
+      expect(placementOf(planner, 'ZZB1')?.reason.code).toBe('avoided_but_needed');
+      expect(leftOutOf(planner)).toEqual([]);
+      expect(violations(planner)).toEqual([]);
+    });
+
+    it('reports an internship course already passed or in progress instead of placing it again', () => {
+      expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST }, rules, [graded('ZZB2', 4, 8, term(FIRST_YEAR_COHORT - 1, 3))]))).toEqual([
+        { reason: { code: 'already_passed', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZB2', requirementGroupId: null },
+      ]);
+      expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST }, rules, [ungraded('ZZB2', 4, 'in_progress', CURRENT_TERM)])).map((l) => l.reason.code)).toEqual(['already_in_progress']);
+    });
+
+    it('decides the internship course once, by the goal’s term, even when the goal also lists it among the courses to take', () => {
+      const passed = [graded('ZZB2', 4, 8, term(FIRST_YEAR_COHORT - 1, 3))];
+      expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST, coursesToTake: ['ZZB2'] }, rules, passed)).map((l) => [l.reason.code, l.courseCode])).toEqual([['already_passed', 'ZZB2']]);
+      const tooEarly = input({ internshipTerm: term(FIRST_YEAR_COHORT, 2), coursesToTake: ['ZZB2'] }, rules);
+      expect(leftOutOf(tooEarly).map((l) => [l.reason.code, l.courseCode])).toEqual([['internship_before_earliest_term', 'ZZB2']]);
+      expect(placementOf(tooEarly, 'ZZB2')).toBeUndefined();
+      expect(placementOf(input({ internshipTerm: term(FIRST_YEAR_COHORT, 2) }, rules), 'ZZB2')).toBeUndefined();
+    });
+
+    it('names the goal’s term when the curriculum records no internship course', () => {
+      expect(leftOutOf(input({ internshipTerm: term(2027, 3) }))).toEqual([
+        { reason: { code: 'internship_not_recorded', courseCode: null, term: term(2027, 3), requirementGroupId: null }, courseCode: null, requirementGroupId: null },
+      ]);
+      expect(leftOutOf(input({ internshipTerm: 'none' }))).toEqual([]);
+    });
   });
 
   it('plans nothing for a student who has covered every requirement, and estimates graduation at the last recorded term', () => {

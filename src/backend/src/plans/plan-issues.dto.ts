@@ -21,7 +21,7 @@ class PlanIssueDto implements PlanIssue {
   @ApiProperty({
     enum: PLAN_ISSUE_CODES,
     description:
-      'prerequisite_not_met, not_offered, placed_twice, requirement_not_covered: violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed.',
+      'prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed.',
   })
   code!: PlanIssueCode;
 
@@ -49,11 +49,17 @@ class PlanIssueDto implements PlanIssue {
   @ApiProperty({ type: [Number], description: 'not_offered: the term numbers the course is taught in.' })
   offeredTermNumbers!: number[];
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Load and coverage issues: the credits counted.' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Load, coverage and registration_credits_below_minimum issues: the credits counted.' })
   credits!: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Load and coverage issues: the limit compared with.' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Load, coverage and registration_credits_below_minimum issues: the limit compared with.' })
   limit!: number | null;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.' })
+  requiredTerm!: TermDto | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'CS469', description: 'not_directly_after: the course this one is registered right after.' })
+  afterCourseCode!: string | null;
 
   @ApiProperty({ example: 'QĐ 1175/QĐ-KHTN Điều 3.1.c', description: 'Where the rule comes from.' })
   citation!: string;

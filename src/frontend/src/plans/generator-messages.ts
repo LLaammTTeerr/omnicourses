@@ -96,6 +96,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     placementReason: {
       in_progress: () => 'Bạn đang học môn này. Lộ trình giả định bạn sẽ đạt.',
       compulsory: ({ group }) => `Sinh viên khoá của bạn phải đạt môn này trong nhóm ${group}.`,
+      internship: ({ term }) => `Đây là môn thực tập của chương trình, xếp vào ${term} theo học kỳ thực tập bạn chọn.`,
       chosen_elective: ({ group }) => `Bạn muốn học môn này. Môn được tính vào nhóm ${group}.`,
       group_elective: ({ group }) => `Môn này bổ sung tín chỉ cần thiết và được tính vào nhóm ${group}.`,
       avoided_but_needed: ({ group }) => `Bạn muốn tránh môn này, nhưng không có môn thay thế phù hợp để đáp ứng yêu cầu. Môn được tính vào nhóm ${group}.`,
@@ -103,7 +104,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
       prerequisite: ({ course }) => `Môn này được xếp trước vì là môn tiên quyết của ${course}.`,
     },
     leftOut: {
-      internship_rule_not_decided: ({ term }) => `Chưa có quy định thực tập trong chương trình, nên lộ trình không dành chỗ thực tập cho ${term}.`,
+      internship_before_earliest_term: ({ course, term }) => `Học kỳ thực tập bạn chọn sớm hơn quy định: môn thực tập ${course} học sớm nhất vào ${term}.`,
+      internship_term_not_allowed: ({ course, term }) => `Không xếp được môn thực tập ${course} vào ${term}: học kỳ này đã qua, không được lập kế hoạch hoặc không mở môn.`,
+      internship_not_recorded: ({ term }) => `Chương trình chưa ghi nhận môn thực tập, nên lộ trình không xếp môn thực tập vào ${term}.`,
       in_progress_in_earlier_term: ({ course, term }) => `Bảng điểm vẫn ghi ${course} đang học vào ${term}. Lộ trình giả định bạn đã đạt môn này. Hãy cập nhật bảng điểm.`,
       not_in_curriculum: ({ course }) => `${course} không được tính vào yêu cầu nào của chương trình đào tạo của bạn.`,
       already_passed: ({ course }) => `Bạn đã đạt ${course}.`,
@@ -164,6 +167,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     placementReason: {
       in_progress: () => 'You are taking this course now. The plan assumes you will pass it.',
       compulsory: ({ group }) => `Students in your cohort must pass this course for ${group}.`,
+      internship: ({ term }) => `This is your curriculum’s internship course, placed in ${term}, the internship term you chose.`,
       chosen_elective: ({ group }) => `You asked to take this course. It counts toward ${group}.`,
       group_elective: ({ group }) => `This course adds credits you need and counts toward ${group}.`,
       avoided_but_needed: ({ group }) => `You asked to avoid this course, but no suitable alternative meets the requirement. It counts toward ${group}.`,
@@ -171,7 +175,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
       prerequisite: ({ course }) => `This course comes first because it is a prerequisite for ${course}.`,
     },
     leftOut: {
-      internship_rule_not_decided: ({ term }) => `Your curriculum has no internship rule yet, so the plan does not reserve an internship for ${term}.`,
+      internship_before_earliest_term: ({ course, term }) => `The internship term you chose is too early: the internship course ${course} can be taken from ${term} on.`,
+      internship_term_not_allowed: ({ course, term }) => `The internship course ${course} cannot go in ${term}: that term has passed, is not planned or does not offer the course.`,
+      internship_not_recorded: ({ term }) => `Your curriculum records no internship course, so the plan places no internship in ${term}.`,
       in_progress_in_earlier_term: ({ course, term }) => `Your transcript still shows ${course} in progress in ${term}. The plan assumes you passed it. Update your transcript.`,
       not_in_curriculum: ({ course }) => `${course} does not count toward any requirement in your curriculum.`,
       already_passed: ({ course }) => `You already passed ${course}.`,

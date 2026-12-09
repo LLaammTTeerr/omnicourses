@@ -86,6 +86,7 @@ export interface CurriculumMessages {
   earliestChip: (yearOfStudy: number, term: number) => string;
   creditMinimumChip: (credits: number, year: number, term: number) => string;
   internshipChip: string;
+  directlyAfterChip: (course: string) => string;
   editRegistrationLabel: (course: string) => string;
   registrationTitle: (course: string) => string;
   registrationLead: string;
@@ -101,6 +102,7 @@ export interface CurriculumMessages {
   fromYearHint: string;
   fromTerm: string;
   isInternship: string;
+  directlyAfterLabel: string;
   registrationSaved: (course: string) => string;
   registrationCleared: (course: string) => string;
   optionsLabel: string;
@@ -201,6 +203,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     earliestChip: (yearOfStudy, term) => `Sớm nhất năm ${yearOfStudy} HK${term}`,
     creditMinimumChip: (credits, year, term) => `Tối thiểu ${credits} TC tích lũy, từ HK${term} ${year}–${year + 1}`,
     internshipChip: 'Thực tập',
+    directlyAfterChip: (course) => `Ngay sau ${course}`,
     editRegistrationLabel: (course) => `Sửa điều kiện đăng ký của ${course}`,
     registrationTitle: (course) => `Điều kiện đăng ký của ${course}`,
     registrationLead: 'Ghi điều kiện mà người có thẩm quyền đã xác nhận cho khóa này.',
@@ -216,6 +219,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     fromYearHint: '2026 là năm học 2026–2027.',
     fromTerm: 'Áp dụng từ học kỳ',
     isInternship: 'Đây là học phần thực tập của khóa',
+    directlyAfterLabel: 'Đăng ký ngay học kỳ sau học phần (mã học phần, để trống nếu không có)',
     registrationSaved: (course) => `Đã lưu điều kiện đăng ký của ${course}.`,
     registrationCleared: (course) => `${course} không còn điều kiện đăng ký.`,
     optionsLabel: 'Phương án',
@@ -314,6 +318,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} term ${term} at the earliest`,
     creditMinimumChip: (credits, year, term) => `At least ${credits} accumulated cr, from ${year}–${year + 1} term ${term}`,
     internshipChip: 'Internship',
+    directlyAfterChip: (course) => `Right after ${course}`,
     editRegistrationLabel: (course) => `Edit the registration rule of ${course}`,
     registrationTitle: (course) => `Registration rule of ${course}`,
     registrationLead: 'Enter the rule a person with authority confirmed for this cohort.',
@@ -329,6 +334,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     fromYearHint: '2026 means the academic year 2026–2027.',
     fromTerm: 'Applies from the term',
     isInternship: 'This course is the internship of the cohort',
+    directlyAfterLabel: 'Registered in the term right after (course code, empty for none)',
     registrationSaved: (course) => `Saved the registration rule of ${course}.`,
     registrationCleared: (course) => `${course} has no registration rule any more.`,
     optionsLabel: 'Options',

@@ -6993,6 +6993,92 @@
           "registrationRule"
         ]
       },
+      "CourseRegistrationStatusDto": {
+        "type": "object",
+        "properties": {
+          "courseCode": {
+            "type": "string",
+            "example": "CS468"
+          },
+          "isInternship": {
+            "type": "boolean",
+            "description": "The internship course of the curriculum (at most one)."
+          },
+          "earliestTerm": {
+            "description": "The earliest term the course may be taken in, for this cohort (year Y of the cohort is the academic year cohortYear + Y − 1); null: no earliest term.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directlyAfterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "The course this one is registered in the term right after; null: none."
+          },
+          "creditMinimum": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 140,
+            "description": "The accumulated credits needed to register the course; null: no minimum."
+          },
+          "creditMinimumFrom": {
+            "description": "The first registration term the minimum applies to; null: no minimum.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credits": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 132,
+            "description": "The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed; null: no minimum."
+          },
+          "creditStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "met",
+              "not_met",
+              null
+            ],
+            "description": "credits against creditMinimum in this audit, not judged against a registration term; null: no minimum."
+          },
+          "citation": {
+            "type": "string",
+            "example": "ADR 0022"
+          }
+        },
+        "required": [
+          "courseCode",
+          "isInternship",
+          "earliestTerm",
+          "directlyAfterCourseCode",
+          "creditMinimum",
+          "creditMinimumFrom",
+          "credits",
+          "creditStatus",
+          "citation"
+        ]
+      },
       "CourseStandingDto": {
         "type": "object",
         "properties": {
@@ -7706,6 +7792,13 @@
             "items": {
               "$ref": "#/components/schemas/AuditWarningDto"
             }
+          },
+          "registration": {
+            "description": "The registration rules of the curriculum, by course code: facts, not judged against today. A plan check reports a placement that breaks one.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseRegistrationStatusDto"
+            }
           }
         },
         "required": [
@@ -7721,7 +7814,8 @@
           "combinedMinimums",
           "unmatchedCourses",
           "graduation",
-          "warnings"
+          "warnings",
+          "registration"
         ]
       },
       "DeleteAccountDto": {
@@ -7883,7 +7977,7 @@
             "description": "Credits per term the student wants; null: the rule engine's credit cap. The planner never places more than the cap (ADR 0012)."
           },
           "internshipTerm": {
-            "description": "Internship term, in the same range as targetGraduationTerm (rule `inGoalTermWindow`); \"none\" when none is planned; null or left out when not set. The internship's rule is not decided, so a term here is reported in leftOut as `internship_rule_not_decided`, and nothing is reserved.",
+            "description": "Internship term, in the same range as targetGraduationTerm (rule `inGoalTermWindow`); \"none\" when none is planned; null or left out when not set. A term places the curriculum’s internship course there when the rule engine allows it (else leftOut `internship_before_earliest_term`, `internship_term_not_allowed` or `internship_not_recorded`); \"none\" keeps it from being picked as an elective; null lets it be picked as any elective, never before its earliest term (ADR 0022).",
             "anyOf": [
               {
                 "oneOf": [
@@ -9278,14 +9372,16 @@
           "code": {
             "type": "string",
             "enum": [
-              "internship_rule_not_decided",
+              "internship_before_earliest_term",
+              "internship_term_not_allowed",
+              "internship_not_recorded",
               "in_progress_in_earlier_term",
               "not_in_curriculum",
               "already_passed",
               "already_in_progress",
               "no_term_found"
             ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked because the rule engine reports a requirement group, combined minimum or the cohort total short, and smaller once the course is added; `requirementGroupId` is the group the course counts in), `avoided_but_needed` (on coursesToAvoid, placed only because no course off that list and in the curriculum closes the gap the rule engine reports; `requirementGroupId` as for `group_elective`), `group_slot` (credits held for a requirement group no course left closes), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `in_progress_in_earlier_term` (the transcript shows the course in progress in `term`, before the current term: it is assumed passed and kept off the plan, so the transcript needs updating), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake that the transcript shows passed), `already_in_progress` (a course on coursesToTake that the transcript shows in progress), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load; an elective that no term of the plan offers is replaced by another course the engine counts)."
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `internship` (the curriculum’s internship course, `courseCode`, placed in the goal’s internship term `term`, ADR 0022), `chosen_elective` (on coursesToTake), `group_elective` (picked because the rule engine reports a requirement group, combined minimum or the cohort total short, and smaller once the course is added; `requirementGroupId` is the group the course counts in), `avoided_but_needed` (on coursesToAvoid, placed only because no course off that list and in the curriculum closes the gap the rule engine reports; `requirementGroupId` as for `group_elective`), `group_slot` (credits held for a requirement group no course left closes), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_before_earliest_term` (the goal’s internship term is before the earliest term the rule engine allows the internship course `courseCode` for the cohort, `term`), `internship_term_not_allowed` (the goal’s internship term `term` is past, not planned or does not offer the internship course `courseCode`), `internship_not_recorded` (the curriculum records no internship course, so nothing is placed for the goal’s internship term `term`), `in_progress_in_earlier_term` (the transcript shows the course in progress in `term`, before the current term: it is assumed passed and kept off the plan, so the transcript needs updating), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake, or the internship course asked for by internshipTerm, that the transcript shows passed), `already_in_progress` (the same, shown in progress), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load; an elective that no term of the plan offers is replaced by another course the engine counts)."
           }
         },
         "required": [
@@ -9665,13 +9761,14 @@
             "enum": [
               "in_progress",
               "compulsory",
+              "internship",
               "chosen_elective",
               "group_elective",
               "avoided_but_needed",
               "group_slot",
               "prerequisite"
             ],
-            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `chosen_elective` (on coursesToTake), `group_elective` (picked because the rule engine reports a requirement group, combined minimum or the cohort total short, and smaller once the course is added; `requirementGroupId` is the group the course counts in), `avoided_but_needed` (on coursesToAvoid, placed only because no course off that list and in the curriculum closes the gap the rule engine reports; `requirementGroupId` as for `group_elective`), `group_slot` (credits held for a requirement group no course left closes), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_rule_not_decided` (the curriculum states no internship rule yet), `in_progress_in_earlier_term` (the transcript shows the course in progress in `term`, before the current term: it is assumed passed and kept off the plan, so the transcript needs updating), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake that the transcript shows passed), `already_in_progress` (a course on coursesToTake that the transcript shows in progress), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load; an elective that no term of the plan offers is replaced by another course the engine counts)."
+            "description": "Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `internship` (the curriculum’s internship course, `courseCode`, placed in the goal’s internship term `term`, ADR 0022), `chosen_elective` (on coursesToTake), `group_elective` (picked because the rule engine reports a requirement group, combined minimum or the cohort total short, and smaller once the course is added; `requirementGroupId` is the group the course counts in), `avoided_but_needed` (on coursesToAvoid, placed only because no course off that list and in the curriculum closes the gap the rule engine reports; `requirementGroupId` as for `group_elective`), `group_slot` (credits held for a requirement group no course left closes), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_before_earliest_term` (the goal’s internship term is before the earliest term the rule engine allows the internship course `courseCode` for the cohort, `term`), `internship_term_not_allowed` (the goal’s internship term `term` is past, not planned or does not offer the internship course `courseCode`), `internship_not_recorded` (the curriculum records no internship course, so nothing is placed for the goal’s internship term `term`), `in_progress_in_earlier_term` (the transcript shows the course in progress in `term`, before the current term: it is assumed passed and kept off the plan, so the transcript needs updating), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake, or the internship course asked for by internshipTerm, that the transcript shows passed), `already_in_progress` (the same, shown in progress), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load; an elective that no term of the plan offers is replaced by another course the engine counts)."
           }
         },
         "required": [
@@ -10013,9 +10110,12 @@
               "not_in_curriculum",
               "credits_not_recorded",
               "requirement_not_covered",
-              "past_term_no_attempt"
+              "past_term_no_attempt",
+              "before_earliest_term",
+              "not_directly_after",
+              "registration_credits_below_minimum"
             ],
-            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered: violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
+            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
           },
           "kind": {
             "type": "string",
@@ -10086,14 +10186,33 @@
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the credits counted."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the credits counted."
           },
           "limit": {
             "type": [
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the limit compared with."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the limit compared with."
+          },
+          "requiredTerm": {
+            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "not_directly_after: the course this one is registered right after."
           },
           "citation": {
             "type": "string",
@@ -10117,6 +10236,8 @@
           "offeredTermNumbers",
           "credits",
           "limit",
+          "requiredTerm",
+          "afterCourseCode",
           "citation",
           "message"
         ]
@@ -10780,12 +10901,21 @@
           "isInternship": {
             "type": "boolean",
             "description": "The course is the internship of the curriculum; a curriculum has one at most"
+          },
+          "directlyAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "The course of the curriculum this one is registered in the term right after (ADR 0022); null: none recorded"
           }
         },
         "required": [
           "earliest",
           "creditMinimum",
-          "isInternship"
+          "isInternship",
+          "directlyAfter"
         ]
       },
       "RenamePlanDto": {
@@ -11374,7 +11504,10 @@
                 "not_in_curriculum",
                 "credits_not_recorded",
                 "requirement_not_covered",
-                "past_term_no_attempt"
+                "past_term_no_attempt",
+                "before_earliest_term",
+                "not_directly_after",
+                "registration_credits_below_minimum"
               ]
             }
           },
@@ -11417,7 +11550,10 @@
               "not_in_curriculum",
               "credits_not_recorded",
               "requirement_not_covered",
-              "past_term_no_attempt"
+              "past_term_no_attempt",
+              "before_earliest_term",
+              "not_directly_after",
+              "registration_credits_below_minimum"
             ],
             "description": "As in GET /plans/{id}/issues. Never a code listed in `issueCodesNotShown`."
           },
@@ -11475,6 +11611,25 @@
             ],
             "description": "Load and coverage issues: the limit compared with."
           },
+          "requiredTerm": {
+            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "not_directly_after: the course this one is registered right after."
+          },
           "citation": {
             "type": "string",
             "example": "QĐ 1175/QĐ-KHTN Điều 7.2",
@@ -11515,6 +11670,8 @@
           "offeredTermNumbers",
           "credits",
           "limit",
+          "requiredTerm",
+          "afterCourseCode",
           "citation",
           "message"
         ]

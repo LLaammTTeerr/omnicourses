@@ -246,11 +246,16 @@ async function rulesNaming(em: EntityManager, curriculumId: string, code: string
     'SELECT "course_code" FROM "course_prerequisites" WHERE "curriculum_id" = $1 AND "prerequisite_code" = $2 ORDER BY "course_code"',
     [curriculumId, code],
   );
+  const followers: { course_code: string }[] = await em.query(
+    'SELECT "course_code" FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "directly_after_course_code" = $2 ORDER BY "course_code"',
+    [curriculumId, code],
+  );
   return [
     ...(own ? [REFERENCES.ownPrerequisites(code)] : []),
     ...(offered ? [REFERENCES.ownTerms(code)] : []),
     ...(registration ? [REFERENCES.ownRegistrationRules(code)] : []),
     ...dependents.map((dependent) => REFERENCES.requires(dependent.course_code, code)),
+    ...followers.map((follower) => REFERENCES.followedBy(follower.course_code, code)),
   ];
 }
 

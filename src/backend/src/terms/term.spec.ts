@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareTerms, currentTerm, nextTerm, termLabel } from './term.js';
+import { compareTerms, currentTerm, nextTerm, previousTerm, termLabel } from './term.js';
 
 describe('currentTerm', () => {
   it.each([
@@ -40,5 +40,16 @@ describe('nextTerm', () => {
     [{ year: 2026, number: 3 }, { year: 2027, number: 1 }],
   ] as const)('follows %j with %j', (term, next) => {
     expect(nextTerm(term)).toEqual(next);
+  });
+});
+
+describe('previousTerm', () => {
+  it.each([
+    [{ year: 2026, number: 3 }, { year: 2026, number: 2 }],
+    [{ year: 2026, number: 2 }, { year: 2026, number: 1 }],
+    [{ year: 2026, number: 1 }, { year: 2025, number: 3 }],
+  ] as const)('precedes %j with %j, and nextTerm undoes it', (term, previous) => {
+    expect(previousTerm(term)).toEqual(previous);
+    expect(nextTerm(previousTerm(term))).toEqual(term);
   });
 });

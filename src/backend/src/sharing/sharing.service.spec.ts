@@ -103,7 +103,7 @@ describe('SharingService.read', () => {
       const notChosen = service({ share: { planId: 'p1', userId: 'u1', ownerName: null, showTranscriptChecks: value } });
       const off = await notChosen.svc.read(newShareToken());
       expect(Object.keys(off), String(value)).not.toContain('coverage');
-      expect(off.issueCodesNotShown, String(value)).toEqual(['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt']);
+      expect(off.issueCodesNotShown, String(value)).toEqual(['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum']);
       expect(notChosen.issues.issuesFor, String(value)).toHaveBeenCalledExactlyOnceWith(plan, null);
     }
   });

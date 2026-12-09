@@ -169,6 +169,30 @@ describe('Plan issues API (e2e)', () => {
     expect(body.check).toEqual((await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200)).body);
   });
 
+  it('reports a course before its earliest term and a course not in the term right after the one it follows (#449, ADR 0022)', async () => {
+    const [{ id: curriculumId }] = await db.query(`SELECT id FROM curriculums WHERE code = $1`, [`${program}2030`]);
+    await db.query(
+      `INSERT INTO course_registration_rules (curriculum_id, course_code, earliest_year_of_study, earliest_term_number, directly_after_course_code)
+       VALUES ($1, $2, 2, 1, NULL), ($1, $3, NULL, NULL, $2)`,
+      [curriculumId, code(3), code(4)],
+    );
+    try {
+      const auth = await student();
+      const plan = await newPlan(auth, [
+        { term: { year: 2030, number: 1 }, placements: [course(code(3))] },
+        { term: { year: 2030, number: 3 }, placements: [course(code(4))] },
+      ]);
+      const { body } = await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200);
+      const registration = body.issues.filter((i: { code: string }) => ['before_earliest_term', 'not_directly_after'].includes(i.code));
+      expect(registration).toEqual([
+        expect.objectContaining({ code: 'before_earliest_term', kind: 'violation', courseCode: code(3), term: { year: 2030, number: 1 }, requiredTerm: { year: 2031, number: 1 }, afterCourseCode: null }),
+        expect.objectContaining({ code: 'not_directly_after', kind: 'violation', courseCode: code(4), term: { year: 2030, number: 3 }, requiredTerm: { year: 2030, number: 2 }, afterCourseCode: code(3) }),
+      ]);
+    } finally {
+      await db.query(`DELETE FROM course_registration_rules WHERE curriculum_id = $1`, [curriculumId]);
+    }
+  });
+
   it("gives a drop's preview the same report the save of that board answers with, so the planner can draw a drop at once (#248)", async () => {
     const auth = await student();
     const stays = { term: { year: 2032, number: 1 }, placements: [course(code(2))] };
@@ -185,6 +209,31 @@ describe('Plan issues API (e2e)', () => {
       expect(body.reports[i].issues).toEqual(saved.body.check);
     }
     expect(brief(body.reports[1].issues.issues)).toContain(`prerequisite_not_met ${code(2)} 2032-1`);
+  });
+
+  it('reports a course registered with fewer accumulated credits finished than the minimum, from the term the minimum applies (#449, ADR 0022)', async () => {
+    const [{ id: curriculumId }] = await db.query(`SELECT id FROM curriculums WHERE code = $1`, [`${program}2030`]);
+    await db.query(
+      `INSERT INTO course_registration_rules (curriculum_id, course_code, accumulated_credits_min, credits_min_from_year, credits_min_from_term_number)
+       VALUES ($1, $2, 8, 2030, 2)`,
+      [curriculumId, code(3)],
+    );
+    try {
+      const auth = await student();
+      const board = (n: 1 | 2 | 3) => [
+        { term: { year: 2030, number: 1 }, placements: [course(code(1))] },
+        { term: { year: 2030, number: n }, placements: [course(code(3))] },
+      ];
+      const plan = await newPlan(auth, board(3));
+      const { body } = await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200);
+      expect(body.issues.filter((i: { code: string }) => i.code === 'registration_credits_below_minimum')).toEqual([
+        expect.objectContaining({ kind: 'violation', courseCode: code(3), term: { year: 2030, number: 3 }, credits: 4, limit: 8, citation: 'Thông báo CTĐA 19/11/2026' }),
+      ]);
+      const beforeTheMinimum = (await http().post(`/api/plans/${plan.id}/issues`).set(auth).send({ terms: board(2) }).expect(200)).body;
+      expect(beforeTheMinimum.issues.map((i: { code: string }) => i.code)).not.toContain('registration_credits_below_minimum');
+    } finally {
+      await db.query(`DELETE FROM course_registration_rules WHERE curriculum_id = $1`, [curriculumId]);
+    }
   });
 
   it('checks a board that is not saved (POST), without changing the saved plan', async () => {

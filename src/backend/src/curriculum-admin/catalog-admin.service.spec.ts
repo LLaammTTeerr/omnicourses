@@ -19,8 +19,8 @@ function catalogService(options: { course?: unknown; exists?: boolean; affected?
   };
   const query = vi.fn(async (sql: string) => {
     if (sql.includes('FROM "requirement_group_courses"')) return options.affected ?? [];
-    const table = /FROM "(\w+)" WHERE/.exec(sql)?.[1] ?? '';
-    return [{ n: options.counts?.[table] ?? 0 }];
+    const [, table = '', column = ''] = /FROM "(\w+)" WHERE "(\w+)"/.exec(sql) ?? [];
+    return [{ n: options.counts?.[`${table}.${column}`] ?? options.counts?.[table] ?? 0 }];
   });
   const writes = fakeWrites({ getRepository: () => repo, query });
   return { service: new CatalogAdminService(writes.service), repo, query, writes };
@@ -118,10 +118,18 @@ describe('CatalogAdminService.deleteCourse', () => {
   });
 
   it('refuses a course a registration rule or a group option names, counting each (#449)', async () => {
-    const { service, repo } = catalogService({ exists: true, counts: { course_registration_rules: 2, requirement_group_option_courses: 1 } });
+    const { service, repo } = catalogService({ exists: true, counts: { 'course_registration_rules.course_code': 2, requirement_group_option_courses: 1 } });
     const failure = await service.deleteCourse(CALLER, 'zz101').catch((error: unknown) => error);
     expect(failure).toMatchObject({ status: 409 });
     expect((failure as { getResponse(): { references: string[] } }).getResponse().references).toEqual(['2 registration-rule rows name it', '1 group-option rows name it']);
+    expect(repo.delete).not.toHaveBeenCalled();
+  });
+
+  it('refuses a course another course must be registered right after, counting those rules (#449)', async () => {
+    const { service, repo } = catalogService({ exists: true, counts: { 'course_registration_rules.directly_after_course_code': 2 } });
+    const failure = await service.deleteCourse(CALLER, 'zz101').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 409 });
+    expect((failure as { getResponse(): { references: string[] } }).getResponse().references).toEqual(['2 registration rules place a course right after it']);
     expect(repo.delete).not.toHaveBeenCalled();
   });
 });

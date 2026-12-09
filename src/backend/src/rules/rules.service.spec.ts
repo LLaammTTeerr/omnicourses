@@ -137,7 +137,7 @@ describe('RulesService.issuesFor', () => {
 });
 
 describe('RulesService.issuesFor without a student', () => {
-  const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'];
+  const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'];
 
   it('checks the plan against its own curriculum and never reads a transcript', async () => {
     const { rules, reads, transcriptReads } = service({ programCode: 'OTHER', cohortYear: 2030 });

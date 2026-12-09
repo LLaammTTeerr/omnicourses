@@ -182,8 +182,8 @@ async function insertRegistrationRules(writer: SeedWriter, curriculumId: string,
     await writer.insert(
       'registration_rules',
       `INSERT INTO course_registration_rules (curriculum_id, course_code, earliest_year_of_study, earliest_term_number,
-         accumulated_credits_min, credits_min_from_year, credits_min_from_term_number, is_internship)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         accumulated_credits_min, credits_min_from_year, credits_min_from_term_number, is_internship, directly_after_course_code)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (curriculum_id, course_code) DO NOTHING RETURNING course_code`,
       [
         curriculumId,
@@ -194,6 +194,7 @@ async function insertRegistrationRules(writer: SeedWriter, curriculumId: string,
         minimum?.from.year ?? null,
         minimum?.from.term_number ?? null,
         rule.is_internship ?? false,
+        rule.directly_after ?? null,
       ],
     );
   }

@@ -38,6 +38,8 @@ const PlanIssueSchema = z.object({
   offeredTermNumbers: z.array(z.number().int()).default([]),
   credits: z.number().nullable().default(null),
   limit: z.number().nullable().default(null),
+  requiredTerm: term.nullable().default(null),
+  afterCourseCode: z.string().nullable().default(null),
   requirementName: z.string().nullable().default(null),
   plans: z.array(z.number().int().positive()).default([]),
 });
@@ -146,6 +148,7 @@ const CHECK_FAILED_TEXT: Record<EngineCheck, Record<AdvisorLanguage, string>> = 
 const planLabel = (plans: number[], language: AdvisorLanguage) =>
   !plans.length ? '' : language === 'vi' ? `, kế hoạch ${plans.join(', ')}` : `, ${plans.length === 1 ? 'plan' : 'plans'} ${plans.join(', ')}`;
 const atTerm = (i: PlanIssueFact) => (i.term ? termLabel(i.term, 'vi') : 'học kỳ đó');
+const requiredTermVi = (i: PlanIssueFact) => (i.requiredTerm ? termLabel(i.requiredTerm, 'vi') : 'học kỳ được phép');
 const PETITION_VI = `Được phép nếu có đơn được duyệt (${CITATIONS.capPetition}).`;
 const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   prerequisite_not_met: (i) => `${i.courseCode} cần học xong ${i.missingCourseCodes.join(', ')} trước ${atTerm(i)}.`,
@@ -166,6 +169,10 @@ const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
     (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
     (i.missingCourseCodes.length ? `; chưa xếp ${i.missingCourseCodes.join(', ')}.` : '.'),
   past_term_no_attempt: (i) => `${i.courseCode} xếp ở ${atTerm(i)}, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
+  before_earliest_term: (i) => `${i.courseCode} chỉ được học từ ${requiredTermVi(i)} trở đi đối với khóa của bạn, nên không xếp ở ${atTerm(i)}.`,
+  not_directly_after: (i) => `${i.courseCode} phải học ngay học kỳ sau ${i.afterCourseCode}, tức ${requiredTermVi(i)}, không phải ${atTerm(i)}.`,
+  registration_credits_below_minimum: (i) =>
+    `Để học ${i.courseCode} ở ${atTerm(i)}, khi đăng ký ở học kỳ trước đó bạn cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0} tín chỉ.`,
 };
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 

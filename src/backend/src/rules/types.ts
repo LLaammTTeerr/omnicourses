@@ -183,7 +183,23 @@ export interface DegreeAudit {
   unmatchedCourses: UnmatchedCourse[];
   graduation: GraduationStatus;
   warnings: AuditWarning[];
+  registration: CourseRegistrationStatus[];
 }
+
+export interface CourseRegistrationStatus {
+  courseCode: string;
+  isInternship: boolean;
+  earliestTerm: Term | null;
+  directlyAfterCourseCode: string | null;
+  creditMinimum: number | null;
+  creditMinimumFrom: Term | null;
+  credits: number | null;
+  creditStatus: RegistrationCreditStatus | null;
+  citation: string;
+}
+
+export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const;
+export type RegistrationCreditStatus = (typeof REGISTRATION_CREDIT_STATUSES)[number];
 
 export type AuditOutcome =
   | { status: 'ok'; audit: DegreeAudit }
@@ -210,6 +226,8 @@ export const CITATIONS = {
   itStandard: `${REGULATION} Điều 17.3.e`,
   studyTimeLimit: `${REGULATION} Điều 2.7`,
   planModel: 'ADR 0014',
+  curriculumTerms: 'ADR 0022',
+  graduationProjectCredits: 'Thông báo CTĐA 19/11/2026',
 } as const;
 
 export const PLACEMENT_KINDS = ['course', 'slot'] as const;
@@ -243,6 +261,9 @@ export const PLAN_ISSUE_CODES = [
   'credits_not_recorded',
   'requirement_not_covered',
   'past_term_no_attempt',
+  'before_earliest_term',
+  'not_directly_after',
+  'registration_credits_below_minimum',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 
@@ -261,6 +282,8 @@ export interface PlanIssue {
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
+  requiredTerm: Term | null;
+  afterCourseCode: string | null;
   citation: string;
   message: string;
 }

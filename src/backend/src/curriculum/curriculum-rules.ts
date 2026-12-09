@@ -57,6 +57,7 @@ export interface CourseRegistrationRule {
   earliest: StudyTerm | null;
   creditMinimum: RegistrationCreditMinimum | null;
   isInternship: boolean;
+  directlyAfter: string | null;
 }
 
 export interface CourseRules {

@@ -12,12 +12,14 @@ import {
   COURSE_STATUSES,
   fetchAudit,
   GRADUATION_CONDITION_KINDS,
+  REGISTRATION_CREDIT_STATUSES,
   TERM_KINDS,
   type AuditUnavailable,
   type AuditWarning,
   type CapViolation,
   type CombinedMinimumCoverage,
   type CourseCoverage,
+  type CourseRegistrationStatus,
   type CreditCaps,
   type CreditSummary,
   type DegreeAudit,
@@ -62,6 +64,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
       ]) satisfies Shape<GroupCoverage>,
     ],
     ['GroupOptionCoverageDto', all(['courseCodes', 'passed', 'started']) satisfies Shape<GroupOptionCoverage>],
+    ['CourseRegistrationStatusDto', all(['courseCode', 'isInternship', 'earliestTerm', 'directlyAfterCourseCode', 'creditMinimum', 'creditMinimumFrom', 'credits', 'creditStatus', 'citation']) satisfies Shape<CourseRegistrationStatus>],
     [
       'CombinedMinimumCoverageDto',
       all(['id', 'name', 'creditsMin', 'officialNotes', 'groupIds', 'credits', 'inProgressCredits', 'remainingCredits', 'met']) satisfies Shape<CombinedMinimumCoverage>,
@@ -118,6 +121,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
         'groups',
         'combinedMinimums',
         'unmatchedCourses',
+        'registration',
         'graduation',
         'warnings',
       ]) satisfies Shape<DegreeAudit>,
@@ -139,6 +143,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
     ['CapViolationDto', 'rule', CAP_RULES],
     ['AuditWarningDto', 'code', AUDIT_WARNING_CODES],
     ['AuditUnavailableDto', 'code', AUDIT_UNAVAILABLE_CODES],
+    ['CourseRegistrationStatusDto', 'creditStatus', [...REGISTRATION_CREDIT_STATUSES, null]],
     ['GraduationStatusDto', 'status', ['done', 'not_yet']],
     ['CreditSummaryDto', 'yearLevel', [1, 2, 3, 4]],
   ] as const)('has the values of %s.%s', (schema, property, values) => {
@@ -147,6 +152,12 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
 
   it('lets only the subject of a graduation condition be null, as the contract does', () => {
     expect(contractNullable('GraduationConditionDto')).toEqual(nullableKeys<GraduationCondition>({ subjectId: true }));
+  });
+
+  it('gives a registration rule with no credit minimum no minimum, no credits and no status, as the contract does', () => {
+    expect(contractNullable('CourseRegistrationStatusDto')).toEqual(
+      nullableKeys<CourseRegistrationStatus>({ creditMinimum: true, creditMinimumFrom: true, creditStatus: true, credits: true, directlyAfterCourseCode: true, earliestTerm: true }),
+    );
   });
 });
 

@@ -13,6 +13,7 @@ const SENTENCES: Sentences = {
   ownTerms: [['ZZ101']],
   ownRegistrationRules: [['ZZ101']],
   groupOption: [['ZZ101']],
+  followedBy: [['ZZ202', 'ZZ101']],
   internship: [['ZZ404']],
   linkedIn: [['ZZ-PROG-2024']],
   groupPlans: [[2], [null]],
