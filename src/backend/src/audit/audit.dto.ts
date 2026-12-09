@@ -9,6 +9,7 @@ import {
   COURSE_STATUSES,
   GRADUATION_CONDITION_KINDS,
   GRADUATION_STATUSES,
+  REGISTRATION_CREDIT_STATUSES,
   type GraduationVerdict,
   type AuditWarning,
   type AuditWarningCode,
@@ -25,6 +26,7 @@ import {
   type GraduationStatus,
   type GroupCoverage,
   type GroupOptionCoverage,
+  type RegistrationCreditStatus,
   type TermAttempt,
   type TermCombinedMinimumCoverage,
   type TermCourseCoverage,
@@ -477,6 +479,24 @@ class CourseRegistrationStatusDto implements CourseRegistrationStatus {
 
   @ApiProperty({ type: String, nullable: true, example: 'CS469', description: 'The course this one is registered in the term right after; null: none.' })
   directlyAfterCourseCode!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, example: 140, description: 'The accumulated credits needed to register the course; null: no minimum.' })
+  creditMinimum!: number | null;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The first registration term the minimum applies to; null: no minimum.' })
+  creditMinimumFrom!: TermDto | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 132,
+    description:
+      'The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed; null: no minimum.',
+  })
+  credits!: number | null;
+
+  @ApiProperty({ enum: REGISTRATION_CREDIT_STATUSES, nullable: true, description: 'credits against creditMinimum in this audit, not judged against a registration term; null: no minimum.' })
+  creditStatus!: RegistrationCreditStatus | null;
 
   @ApiProperty({ example: 'ADR 0022' })
   citation!: string;

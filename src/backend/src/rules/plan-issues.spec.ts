@@ -667,3 +667,82 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
     });
   });
 });
+
+describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () => {
+  const MINIMUM = 16;
+  const withMinimum = (from: Term = term(2024, 1)) => {
+    const registrationRules = zzRegistrationRules();
+    for (const code of ['ZZT1', 'ZZT2']) registrationRules.set(code, { ...registrationRules.get(code)!, creditMinimum: { credits: MINIMUM, from } });
+    return zzCurriculum({ registrationRules });
+  };
+  const TWELVE = [graded('ZZA1', 4, 8, term(2024, 1)), graded('ZZA2', 4, 7, term(2024, 1)), graded('ZZN1', 4, 9, term(2024, 1)), ungraded('ZZPE1', 2, 'pass', term(2024, 2))];
+  const creditIssues = (terms: BoardTerm[], transcript: TranscriptEntry[] = TWELVE, rules = withMinimum()) =>
+    check(terms, { rules, transcript, currentTerm: term(2024, 3) }).issues.filter((i) => i.code === 'registration_credits_below_minimum');
+
+  it('reports a course registered with fewer credits finished than the minimum, as a violation naming both figures', () => {
+    expect(creditIssues([at(term(2025, 2), course('ZZT1'))])).toEqual([
+      {
+        code: 'registration_credits_below_minimum',
+        kind: 'violation',
+        term: term(2025, 2),
+        position: 0,
+        courseCode: 'ZZT1',
+        requirementGroupId: null,
+        combinedMinimumId: null,
+        missingCourseCodes: [],
+        offeredTermNumbers: [],
+        credits: 12,
+        limit: MINIMUM,
+        requiredTerm: null,
+        afterCourseCode: null,
+        citation: 'Thông báo CTĐA 19/11/2026',
+        message: 'ZZT1 in 2025–2026 term 2 is registered in 2025–2026 term 1, which needs 16 accumulated credits finished by 2024–2025 term 3; the plan has 12.',
+      },
+    ]);
+  });
+
+  it('counts courses the plan places before the registration term, and accepts exactly the minimum', () => {
+    expect(creditIssues([at(term(2024, 3), course('ZZB1')), at(term(2025, 2), course('ZZT1'))])).toEqual([]);
+  });
+
+  it('does not count a course of the registration term itself: it is not finished when the student registers', () => {
+    expect(creditIssues([at(term(2025, 1), course('ZZB1')), at(term(2025, 2), course('ZZT1'))]).map((i) => i.credits)).toEqual([12]);
+  });
+
+  it('counts a course in progress in an earlier term, as the plan assumes it passes', () => {
+    expect(creditIssues([at(term(2025, 2), course('ZZT1'))], [...TWELVE, ungraded('ZZB1', 4, 'in_progress', term(2024, 3))])).toEqual([]);
+  });
+
+  it('counts neither a course outside the curriculum nor one that counts toward no total', () => {
+    const outside = [...TWELVE, graded('ZZX9', 4, 9, term(2024, 2)), ungraded('ZZPE1', 2, 'pass', term(2024, 3))];
+    expect(creditIssues([at(term(2025, 2), course('ZZT1'))], outside).map((i) => i.credits)).toEqual([12]);
+  });
+
+  it('checks nothing for a registration before the term the minimum applies from', () => {
+    const fromLater = withMinimum(term(2025, 2));
+    expect(creditIssues([at(term(2025, 2), course('ZZT1'))], TWELVE, fromLater)).toEqual([]);
+    expect(creditIssues([at(term(2025, 3), course('ZZT1'))], TWELVE, fromLater).map((i) => i.credits)).toEqual([12]);
+  });
+
+  it('checks each course with a minimum on its own, and none without one', () => {
+    const issues = creditIssues([at(term(2025, 2), course('ZZT1'), course('ZZC1')), at(term(2025, 3), course('ZZT2'))]);
+    expect(issues.map((i) => [i.courseCode, i.credits])).toEqual([['ZZT1', 12], ['ZZT2', 12]]);
+  });
+
+  it('registers capstone 2 in the term of capstone 1, counting what is finished by the term before, never capstone 1 (Thắng, 9 Dec 2026, answer 3)', () => {
+    const registrationRules = zzRegistrationRules();
+    for (const code of ['ZZT2', 'ZZT3']) registrationRules.set(code, { ...registrationRules.get(code)!, creditMinimum: { credits: MINIMUM, from: term(2024, 1) } });
+    const options = zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g));
+    const rules = zzCurriculum({ registrationRules, groups: options });
+    const capstones = [at(term(2025, 2), course('ZZT2')), at(term(2025, 3), course('ZZT3'))];
+    const below = creditIssues(capstones, TWELVE, rules).find((i) => i.courseCode === 'ZZT3');
+    expect(below).toMatchObject({
+      credits: 12,
+      limit: MINIMUM,
+      message: 'ZZT3 in 2025–2026 term 3 is registered in 2025–2026 term 2, which needs 16 accumulated credits finished by 2025–2026 term 1; the plan has 12.',
+    });
+    expect(creditIssues([at(term(2025, 1), course('ZZB1')), ...capstones], TWELVE, rules).map((i) => i.courseCode)).toEqual(['ZZT2']);
+    const passedCapstone1 = [...TWELVE, graded('ZZT2', 5, 8, term(2024, 2))];
+    expect(creditIssues([at(term(2025, 1), course('ZZT3'))], passedCapstone1, rules).map((i) => [i.courseCode, i.credits])).toEqual([['ZZT3', 12]]);
+  });
+});

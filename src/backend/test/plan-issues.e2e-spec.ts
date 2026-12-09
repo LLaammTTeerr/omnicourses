@@ -211,6 +211,31 @@ describe('Plan issues API (e2e)', () => {
     expect(brief(body.reports[1].issues.issues)).toContain(`prerequisite_not_met ${code(2)} 2032-1`);
   });
 
+  it('reports a course registered with fewer accumulated credits finished than the minimum, from the term the minimum applies (#449, ADR 0022)', async () => {
+    const [{ id: curriculumId }] = await db.query(`SELECT id FROM curriculums WHERE code = $1`, [`${program}2030`]);
+    await db.query(
+      `INSERT INTO course_registration_rules (curriculum_id, course_code, accumulated_credits_min, credits_min_from_year, credits_min_from_term_number)
+       VALUES ($1, $2, 8, 2030, 2)`,
+      [curriculumId, code(3)],
+    );
+    try {
+      const auth = await student();
+      const board = (n: 1 | 2 | 3) => [
+        { term: { year: 2030, number: 1 }, placements: [course(code(1))] },
+        { term: { year: 2030, number: n }, placements: [course(code(3))] },
+      ];
+      const plan = await newPlan(auth, board(3));
+      const { body } = await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200);
+      expect(body.issues.filter((i: { code: string }) => i.code === 'registration_credits_below_minimum')).toEqual([
+        expect.objectContaining({ kind: 'violation', courseCode: code(3), term: { year: 2030, number: 3 }, credits: 4, limit: 8, citation: 'Thông báo CTĐA 19/11/2026' }),
+      ]);
+      const beforeTheMinimum = (await http().post(`/api/plans/${plan.id}/issues`).set(auth).send({ terms: board(2) }).expect(200)).body;
+      expect(beforeTheMinimum.issues.map((i: { code: string }) => i.code)).not.toContain('registration_credits_below_minimum');
+    } finally {
+      await db.query(`DELETE FROM course_registration_rules WHERE curriculum_id = $1`, [curriculumId]);
+    }
+  });
+
   it('checks a board that is not saved (POST), without changing the saved plan', async () => {
     const auth = await student();
     const plan = await newPlan(auth, [{ term: { year: 2032, number: 1 }, placements: [course(code(1))] }]);

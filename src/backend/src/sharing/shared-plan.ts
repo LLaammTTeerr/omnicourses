@@ -25,6 +25,7 @@ export const TRANSCRIPT_ISSUE_CODES = [
   'requirement_not_covered',
   'past_term_no_attempt',
   'not_directly_after',
+  'registration_credits_below_minimum',
 ] as const satisfies readonly PlanIssueCode[];
 
 const notAmong = (shown: readonly PlanIssueCode[]): PlanIssueCode[] => PLAN_ISSUE_CODES.filter((code) => !shown.includes(code));

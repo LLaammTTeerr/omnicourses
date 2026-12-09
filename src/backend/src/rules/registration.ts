@@ -1,6 +1,7 @@
-import type { CurriculumRules, StudyTerm } from '../curriculum/curriculum-rules.js';
-import { compareTerms, copyTerm, nextTerm, type Term } from '../terms/term.js';
+import type { CurriculumRules, RegistrationCreditMinimum, StudyTerm } from '../curriculum/curriculum-rules.js';
+import { compareTerms, copyTerm, nextTerm, previousTerm, type Term } from '../terms/term.js';
 import { attemptPasses, type CourseRecord } from './attempts.js';
+import type { CreditSummary } from './types.js';
 
 export const termOfStudy = (cohortYear: number, at: StudyTerm): Term => ({ year: cohortYear + at.yearOfStudy - 1, number: at.number });
 
@@ -33,4 +34,20 @@ export function checkDirectlyAfter(rules: CurriculumRules, courseCode: string, t
   if (after === null || afterTerm === null) return { status: 'allowed' };
   const requiredTerm = nextTerm(afterTerm);
   return compareTerms(term, requiredTerm) === 0 ? { status: 'allowed' } : { status: 'not_directly_after', after, requiredTerm };
+}
+
+export const registrationTermOf = (placementTerm: Term): Term => previousTerm(placementTerm);
+
+export const creditsFinishedBy = (registrationTerm: Term): Term => previousTerm(registrationTerm);
+
+export const registrationCredits = (credits: Pick<CreditSummary, 'towardTotal'>): number => credits.towardTotal;
+
+export const creditMinimumOf = (rules: CurriculumRules, courseCode: string): RegistrationCreditMinimum | null => rules.registrationRules.get(courseCode)?.creditMinimum ?? null;
+
+export type RegistrationCreditsCheck = { status: 'none' } | { status: 'not_in_force' } | { status: 'met' } | { status: 'not_met'; credits: number; limit: number };
+
+export function checkRegistrationCredits(minimum: RegistrationCreditMinimum | null, registrationTerm: Term, credits: number): RegistrationCreditsCheck {
+  if (minimum === null) return { status: 'none' };
+  if (compareTerms(registrationTerm, minimum.from) < 0) return { status: 'not_in_force' };
+  return credits >= minimum.credits ? { status: 'met' } : { status: 'not_met', credits, limit: minimum.credits };
 }

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { courseRecords } from './attempts.js';
-import { anchorTermOf, checkDirectlyAfter, checkEarliestTerm, earliestTermOf, takenTermsOf, termOfStudy } from './registration.js';
+import {
+  anchorTermOf,
+  checkDirectlyAfter,
+  checkEarliestTerm,
+  checkRegistrationCredits,
+  creditsFinishedBy,
+  earliestTermOf,
+  registrationCredits,
+  registrationTermOf,
+  takenTermsOf,
+  termOfStudy,
+} from './registration.js';
 import { graded, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
 const withRules = () => zzCurriculum({ registrationRules: zzRegistrationRules() });
@@ -69,5 +80,30 @@ describe('the term right after another course', () => {
     expect(anchorTermOf(taken, term(2025, 3))).toEqual(term(2025, 2));
     expect(anchorTermOf(taken, term(2025, 1))).toEqual(term(2025, 2));
     expect(anchorTermOf([], term(2025, 1))).toBeNull();
+  });
+});
+
+describe('the accumulated credits at registration (#449, ADR 0022)', () => {
+  const minimum = { credits: 140, from: term(2026, 1) };
+
+  it('registers a course in the term before the one it is placed in, and counts the credits finished by the term before that', () => {
+    expect(registrationTermOf(term(2027, 2))).toEqual(term(2027, 1));
+    expect(registrationTermOf(term(2027, 1))).toEqual(term(2026, 3));
+    expect(creditsFinishedBy(term(2027, 1))).toEqual(term(2026, 3));
+  });
+
+  it('counts what counts toward the total: passed courses of the curriculum, without those that count toward no total', () => {
+    expect(registrationCredits({ towardTotal: 132 })).toBe(132);
+  });
+
+  it('meets the minimum at exactly the minimum, and not one credit below, naming both figures', () => {
+    expect(checkRegistrationCredits(minimum, term(2027, 1), 140)).toEqual({ status: 'met' });
+    expect(checkRegistrationCredits(minimum, term(2027, 1), 139)).toEqual({ status: 'not_met', credits: 139, limit: 140 });
+  });
+
+  it('applies from the first registration term of the minimum, checks nothing before it, and nothing for a course with no minimum', () => {
+    expect(checkRegistrationCredits(minimum, term(2026, 1), 0)).toEqual({ status: 'not_met', credits: 0, limit: 140 });
+    expect(checkRegistrationCredits(minimum, term(2025, 3), 0)).toEqual({ status: 'not_in_force' });
+    expect(checkRegistrationCredits(null, term(2027, 1), 0)).toEqual({ status: 'none' });
   });
 });

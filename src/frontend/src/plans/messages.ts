@@ -345,6 +345,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       past_term_no_attempt: 'Học kỳ đã qua, chưa có kết quả',
       before_earliest_term: 'Chưa đến học kỳ được học',
       not_directly_after: 'Không học ngay sau môn trước',
+      registration_credits_below_minimum: 'Chưa đủ tín chỉ để đăng ký',
     },
     issuesTitle: 'Kiểm tra kế hoạch',
     issuesLead: 'Do rule engine tính theo quy chế đào tạo, không do AI.',
@@ -387,6 +388,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
       before_earliest_term: (i) => `${code(i)} chỉ được học từ ${required(i, 'vi')} trở đi đối với khóa của bạn.`,
       not_directly_after: (i) => `${code(i)} phải học ngay học kỳ sau ${after(i)}, tức ${required(i, 'vi')}.`,
+      registration_credits_below_minimum: (i) => `Đăng ký ${code(i)} ở học kỳ trước đó cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0}.`,
     },
   },
   en: {
@@ -553,6 +555,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       past_term_no_attempt: 'Past term, no result',
       before_earliest_term: 'Too early in your studies',
       not_directly_after: 'Not right after the course it follows',
+      registration_credits_below_minimum: 'Not enough credits to register',
     },
     issuesTitle: 'Plan check',
     issuesLead: 'Computed by the rule engine from the training regulation, not by AI.',
@@ -595,6 +598,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       past_term_no_attempt: (i) => `${code(i)} is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
       before_earliest_term: (i) => `${code(i)} is taken no earlier than ${required(i, 'en')} for your cohort.`,
       not_directly_after: (i) => `${code(i)} is taken in the term right after ${after(i)}, ${required(i, 'en')}.`,
+      registration_credits_below_minimum: (i) => `Registering ${code(i)} in the term before needs at least ${i.limit} accumulated credits finished; the plan gives you ${i.credits ?? 0}.`,
     },
   },
 };
