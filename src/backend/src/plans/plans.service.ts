@@ -48,7 +48,7 @@ export class PlansService {
   }
 
   async create(userId: string, input: { name: string; programCode: string; cohortYear: number; terms?: BoardTerm[] }): Promise<PlanDto> {
-    if (!this.onboarding.offers(input.programCode, input.cohortYear)) throw programNotOffered(input.programCode, input.cohortYear);
+    if (!(await this.onboarding.offers(input.programCode, input.cohortYear))) throw programNotOffered(input.programCode, input.cohortYear);
     const curriculumId = await this.curriculum.findCurriculumId(input.programCode, input.cohortYear);
     if (!curriculumId) throw noCurriculumForPlan();
     const terms = input.terms ?? [];
@@ -73,13 +73,12 @@ export class PlansService {
   async duplicate(userId: string, planId: string, name?: string): Promise<PlanDto> {
     const id = await this.db.transaction(async (tx) => {
       const [source] = await tx.query(
-        `SELECT p."curriculum_id", p."name", pr."code" AS "program_code", c."cohort_year"
-         FROM "plans" p JOIN "curriculums" c ON c."id" = p."curriculum_id" JOIN "programs" pr ON pr."id" = c."program_id"
+        `SELECT p."curriculum_id", p."name"
+         FROM "plans" p
          WHERE p."id" = $1 AND p."user_id" = $2 FOR SHARE OF p`,
         [planId, userId],
       );
       if (!source) throw planNotFound();
-      if (!this.onboarding.offers(source.program_code, source.cohort_year)) throw programNotOffered(source.program_code, source.cohort_year);
       await lockAccountRow(tx, userId, ROW_LOCK.noKeyUpdate);
       if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw planLimitReached(MAX_PLANS_PER_USER);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId: source.curriculum_id, name: name ?? source.name });

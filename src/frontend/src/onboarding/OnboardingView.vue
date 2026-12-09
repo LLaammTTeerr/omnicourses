@@ -122,7 +122,7 @@ usePageTitle(() => m.value.title);
               <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
             </ul>
           </details>
-          <p class="small t3">{{ m.programNote }}</p>
+          <p class="small t3">{{ m.programNote(offered.map((choice) => choice.code).join(', ')) }}</p>
         </template>
 
         <template v-else-if="step === 1">

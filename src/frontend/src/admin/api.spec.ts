@@ -134,8 +134,8 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
       'ProgramDetailsDto',
       { id: 'required', code: 'required', nameVi: 'required', nameEn: 'required', faculty: 'required', trainingType: 'required', updatedAt: 'required' } satisfies Shape<ProgramDetails>,
     ],
-    ['CreateCohortDto', { cohortYear: 'required', code: 'required', nameVi: 'required', nameEn: 'optional', language: 'optional', totalCreditsMin: 'optional' } satisfies Shape<CreateCohortBody>],
-    ['UpdateCohortDto', { nameVi: 'optional', nameEn: 'optional', language: 'optional', totalCreditsMin: 'optional' } satisfies Shape<UpdateCohortBody>],
+    ['CreateCohortDto', { cohortYear: 'required', code: 'required', nameVi: 'required', nameEn: 'optional', language: 'optional', totalCreditsMin: 'optional', offered: 'optional' } satisfies Shape<CreateCohortBody>],
+    ['UpdateCohortDto', { nameVi: 'optional', nameEn: 'optional', language: 'optional', totalCreditsMin: 'optional', offered: 'optional' } satisfies Shape<UpdateCohortBody>],
     [
       'CohortDetailsDto',
       {
@@ -147,6 +147,7 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
         nameEn: 'required',
         language: 'required',
         totalCreditsMin: 'required',
+        offered: 'required',
         updatedAt: 'required',
       } satisfies Shape<CohortDetails>,
     ],

@@ -10,7 +10,7 @@ import { onboarding } from './testing/fixtures.js';
 import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, STUDY_MESSAGES } from './messages.js';
 
-const PROGRAMS: Program[] = [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025] }];
+const PROGRAMS: Program[] = [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }];
 
 let wrapper: VueWrapper | undefined;
 

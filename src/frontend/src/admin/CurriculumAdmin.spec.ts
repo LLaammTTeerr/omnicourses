@@ -51,6 +51,7 @@ const cohortDetails = (overrides: Record<string, unknown> = {}) => ({
   nameEn: null,
   language: 'vi',
   totalCreditsMin: null,
+  offered: false,
   updatedAt: '2026-11-25T02:00:00.000Z',
   ...overrides,
 });
@@ -1341,7 +1342,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     expect(calls(fetch, 'GET').filter((call) => pathOf(call) === '/admin/programs')).toHaveLength(2);
   });
 
-  it('adds a cohort, then opens it empty; the cohort box takes no credit total', async () => {
+  it('adds a cohort, offered to students when ticked, then opens it empty; the cohort box takes no credit total (#427)', async () => {
     let listed = adminPrograms();
     const { w, fetch } = await render({
       'GET /admin/programs': () => Response.json(listed),
@@ -1355,12 +1356,14 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     await flushPromises();
     const dialog = w.get('dialog[open]');
     expect(dialog.get('h2').text()).toBe('Khóa mới của ZZPROG');
-    expect(dialog.findAll('input').map((field) => field.attributes('id'))).toEqual(['cohort-cohortYear', 'cohort-code', 'cohort-nameVi', 'cohort-nameEn', 'cohort-language']);
+    expect(dialog.findAll('input').map((field) => field.attributes('id'))).toEqual(['cohort-cohortYear', 'cohort-code', 'cohort-nameVi', 'cohort-nameEn', 'cohort-language', 'cohort-offered']);
+    expect((get(dialog, 'cohort-offered').element as HTMLInputElement).checked).toBe(false);
     await get(dialog, 'cohort-cohortYear').setValue(' 2026 ');
     await get(dialog, 'cohort-code').setValue('zz-prog-2026');
     await get(dialog, 'cohort-nameVi').setValue('Khóa thử 2026');
+    await get(dialog, 'cohort-offered').setValue(true);
     await submit(w);
-    expect(writes(fetch).map((call) => sentBody(call[1]))).toEqual([{ cohortYear: 2026, code: 'zz-prog-2026', nameVi: 'Khóa thử 2026', nameEn: null, language: null }]);
+    expect(writes(fetch).map((call) => sentBody(call[1]))).toEqual([{ cohortYear: 2026, code: 'zz-prog-2026', nameVi: 'Khóa thử 2026', nameEn: null, language: null, offered: true }]);
     expect(useToast().message).toBe('Đã thêm khóa 2026. Khóa này chưa có nhóm yêu cầu nào.');
     expect(optionsOf(get(w, 'admin-cohort'))).toEqual(['Khóa 2024', 'Khóa 2025', 'Khóa 2026']);
     expect(get(w, 'curriculum-summary').text()).toContain('Khóa thử 2026 · ZZ-PROG-2026');

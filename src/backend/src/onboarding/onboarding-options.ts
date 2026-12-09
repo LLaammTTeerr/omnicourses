@@ -1,11 +1,11 @@
 import { compareTerms, currentTerm, LAST_TERM_NUMBER, Term, termLabel } from '../terms/term.js';
 
-export const OFFERED_COHORTS: Readonly<Record<string, readonly number[]>> = { APCS: [2024, 2025] };
+export type OfferedCohorts = ReadonlyMap<string, readonly number[]>;
 
-export const OFFERED_PROGRAMS = Object.keys(OFFERED_COHORTS);
-
-export function isOfferedCohort(program: string, cohort: unknown): boolean {
-  return Object.hasOwn(OFFERED_COHORTS, program) && OFFERED_COHORTS[program].includes(cohort as number);
+export function offeredCohortProblem(offered: OfferedCohorts, program: string, cohort: number): string | null {
+  const cohorts = offered.get(program);
+  if (!cohorts) return `program must be one of: ${[...offered.keys()].join(', ')}, or null`;
+  return cohorts.includes(cohort) ? null : `cohort must be one of ${cohorts.join(', ')} for ${program}`;
 }
 
 export const YEARS_AHEAD = 8;

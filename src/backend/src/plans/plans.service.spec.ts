@@ -42,7 +42,7 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
     catalogCourses: vi.fn().mockResolvedValue(new Map(['ZZ001', 'ZZ002'].map((code) => [code, { nameVi: code, nameEn: null, credits: 4 }]))),
     requirementGroupIds: vi.fn().mockResolvedValue(new Set(['g1'])),
   };
-  const onboarding = { offers: vi.fn().mockReturnValue(found.offered ?? true) };
+  const onboarding = { offers: vi.fn().mockResolvedValue(found.offered ?? true) };
   const svc = new PlansService(
     db,
     plans as unknown as Repository<Plan>,
@@ -107,11 +107,11 @@ describe('PlansService', () => {
     expect(tx.insert).not.toHaveBeenCalled();
   });
 
-  it('refuses to copy a plan whose cohort onboarding does not offer, since a copy is a new plan, writing nothing', async () => {
+  it('copies a plan whose cohort onboarding no longer offers, without asking whether it does (#427)', async () => {
     const { svc, tx, onboarding } = service({ offered: false });
-    await expect(svc.duplicate('u1', 'p1')).rejects.toBeInstanceOf(BadRequestException);
-    expect(onboarding.offers).toHaveBeenCalledWith('ZZ', 2030);
-    expect(tx.insert).not.toHaveBeenCalled();
+    await expect(svc.duplicate('u1', 'p1')).resolves.toMatchObject({ id: expect.any(String) });
+    expect(onboarding.offers).not.toHaveBeenCalled();
+    expect(tx.insert).toHaveBeenCalledTimes(1);
   });
 
   it('keeps reading, renaming, filling and deleting a saved plan whose cohort onboarding does not offer', async () => {

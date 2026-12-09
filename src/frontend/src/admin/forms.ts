@@ -241,9 +241,9 @@ export const programChanges = (saved: SavedProgram, values: ProgramValues): Ente
 export const programMatches = (saved: SavedProgram, values: ProgramValues, withCode = false): boolean =>
   (!withCode || saved.code === storedCode(values.code)) && noChanges(programChanges(saved, values));
 
-export const COHORT_FIELDS = ['cohortYear', 'code', 'nameVi', 'nameEn', 'language'] as const;
+export const COHORT_FIELDS = ['cohortYear', 'code', 'nameVi', 'nameEn', 'language', 'offered'] as const;
 export type CohortField = (typeof COHORT_FIELDS)[number];
-export type CohortValues = Record<CohortField, string>;
+export type CohortValues = Record<Exclude<CohortField, 'offered'>, string> & { offered: boolean };
 const COHORT_TEXT: TextFields<'nameVi' | 'nameEn' | 'language'> = { required: ['nameVi'], optional: ['nameEn', 'language'] };
 
 export const cohortValues = (saved: CohortDetails | null): CohortValues => ({
@@ -252,12 +252,16 @@ export const cohortValues = (saved: CohortDetails | null): CohortValues => ({
   nameVi: saved?.nameVi ?? '',
   nameEn: saved?.nameEn ?? '',
   language: saved?.language ?? '',
+  offered: saved?.offered ?? false,
 });
 
 export const newCohortBody = (values: CohortValues): Entered<CreateCohortBody> =>
-  ({ cohortYear: enteredNumber(values.cohortYear), code: values.code, ...sentText(values, COHORT_TEXT) }) as Entered<CreateCohortBody>;
+  ({ cohortYear: enteredNumber(values.cohortYear), code: values.code, ...sentText(values, COHORT_TEXT), offered: values.offered }) as Entered<CreateCohortBody>;
 
-export const cohortChanges = (saved: CohortDetails, values: CohortValues): Entered<UpdateCohortBody> => textChanges(saved, values, COHORT_TEXT);
+export const cohortChanges = (saved: CohortDetails, values: CohortValues): Entered<UpdateCohortBody> => ({
+  ...textChanges(saved, values, COHORT_TEXT),
+  ...(values.offered === saved.offered ? {} : { offered: values.offered }),
+});
 
 export const cohortMatches = (saved: CohortDetails, values: CohortValues, withIdentity = false): boolean =>
   (!withIdentity || (String(saved.cohortYear) === values.cohortYear.trim() && saved.code === storedCode(values.code))) && noChanges(cohortChanges(saved, values));

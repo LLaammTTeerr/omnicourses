@@ -49,16 +49,15 @@ describe('OnboardingDto validation', () => {
     expect(await errorsFor(answers({ program: null, cohort: null, finished: false }))).toEqual([]);
   });
 
-  it.each([2024, 2025])('accepts APCS %i (USER-01b, USER-01i)', async (cohort) => {
+  it.each([2024, 2025, 2026])('accepts APCS %i in its shape, leaving whether it is offered to the service (USER-01b, #427)', async (cohort) => {
     expect(await errorsFor(answers({ cohort }))).toEqual([]);
   });
 
   it.each([
-    ['a program not offered (CLC)', { program: 'CLC', cohort: 2025 }, ['program:isIn']],
-    ['a cohort the curriculum data lacks (USER-01b)', { cohort: 2023 }, ['cohort:isOfferedCohort']],
-    ['a cohort sent as text', { cohort: '2024' }, ['cohort:isOfferedCohort']],
-    ['a cohort without a program', { program: null, cohort: 2024, finished: false }, ['cohort:isOfferedCohort']],
-    ['a program without a cohort', { cohort: null }, ['cohort:isOfferedCohort']],
+    ['a program sent as a number', { program: 2024 }, ['program:isString']],
+    ['a cohort sent as text', { cohort: '2024' }, ['cohort:isCohortOfProgram']],
+    ['a cohort without a program', { program: null, cohort: 2024, finished: false }, ['cohort:isCohortOfProgram']],
+    ['a program without a cohort', { cohort: null }, ['cohort:isCohortOfProgram']],
     ['finished without a program', { program: null, cohort: null }, ['finished:finishedNeedsProgram']],
   ])('refuses %s', async (_, overrides, errors) => {
     expect(await errorsFor(answers(overrides))).toEqual(errors);

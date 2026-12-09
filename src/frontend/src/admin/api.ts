@@ -59,6 +59,7 @@ export interface CreateCohortBody {
   nameEn?: string | null;
   language?: string | null;
   totalCreditsMin?: number | null;
+  offered?: boolean;
 }
 
 export interface UpdateCohortBody {
@@ -66,6 +67,7 @@ export interface UpdateCohortBody {
   nameEn?: string | null;
   language?: string | null;
   totalCreditsMin?: number | null;
+  offered?: boolean;
 }
 
 export interface CohortDetails {
@@ -77,6 +79,7 @@ export interface CohortDetails {
   nameEn: string | null;
   language: string | null;
   totalCreditsMin: number | null;
+  offered: boolean;
   updatedAt: string;
 }
 

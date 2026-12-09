@@ -33,6 +33,9 @@ export class ProgramSummaryDto {
 export class ProgramDto extends ProgramSummaryDto {
   @ApiProperty({ type: [Number], example: [2024, 2025], description: 'The cohorts that have a curriculum, oldest first' })
   cohortYears!: number[];
+
+  @ApiProperty({ type: [Number], example: [2024, 2025], description: 'The cohorts offered to students: onboarding and a new plan accept only these. Oldest first.' })
+  offeredCohortYears!: number[];
 }
 
 export class ProgramListDto {

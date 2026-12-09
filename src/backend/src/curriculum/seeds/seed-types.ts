@@ -117,6 +117,7 @@ export interface CurriculumSeed {
   source: { file: string; pages: number; structure?: { file: string; pages: number } };
   program: SeedProgram;
   curriculum: SeedCurriculum;
+  offered: boolean;
   blocks: PrintedBlock[];
   subtotals?: PrintedSubtotal[];
   groups: PrintedGroup[];

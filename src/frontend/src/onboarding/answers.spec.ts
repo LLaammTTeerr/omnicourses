@@ -5,7 +5,15 @@ import { byField } from '../api.js';
 import { ANSWER_FIELDS, creditsProblem, goalAnswers, goalDraft, goalTermChoices, programChoices, resumeStep } from './answers.js';
 import { onboarding } from './testing/fixtures.js';
 
-const program = (code: string, cohortYears: number[]): Program => ({ code, nameVi: `Chương trình ${code}`, nameEn: null, faculty: null, trainingType: null, cohortYears });
+const program = (code: string, cohortYears: number[], offeredCohortYears: number[] = []): Program => ({
+  code,
+  nameVi: `Chương trình ${code}`,
+  nameEn: null,
+  faculty: null,
+  trainingType: null,
+  cohortYears,
+  offeredCohortYears,
+});
 
 describe('creditsProblem (UC-01 §7: 1 or more, no upper limit)', () => {
   it.each(['', '  ', '1', '18', '40', '2147483647'])('accepts %j', (text) => {
@@ -51,16 +59,16 @@ describe('goalTermChoices', () => {
 });
 
 describe('programChoices', () => {
-  it('offers APCS with the offered cohorts that have a curriculum, and lists the rest as not offered (A7)', () => {
-    const choices = programChoices([program('CLCZZ', [2025]), program('APCS', [2023, 2024, 2025])]);
+  it('offers each program with the cohorts the data offers, first, and lists the rest as not offered (A7, #427)', () => {
+    const choices = programChoices([program('CLCZZ', [2025]), program('APCS', [2023, 2024, 2025, 2026], [2024, 2025, 2026])]);
     expect(choices.map(({ code, cohorts, offered }) => ({ code, cohorts, offered }))).toEqual([
-      { code: 'APCS', cohorts: [2024, 2025], offered: true },
+      { code: 'APCS', cohorts: [2024, 2025, 2026], offered: true },
       { code: 'CLCZZ', cohorts: [], offered: false },
     ]);
   });
 
-  it('still offers APCS when the program list could not say more', () => {
-    expect(programChoices([])).toEqual([{ code: 'APCS', program: null, cohorts: [2024, 2025], offered: true }]);
+  it('offers no program when the data offers no cohort', () => {
+    expect(programChoices([program('APCS', [2024, 2025])]).map(({ offered }) => offered)).toEqual([false]);
   });
 });
 

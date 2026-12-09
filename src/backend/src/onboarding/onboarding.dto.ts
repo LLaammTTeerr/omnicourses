@@ -1,9 +1,9 @@
 import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsObject, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { IsBoolean, IsObject, IsString, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { TermDto } from '../terms/term.dto.js';
-import { isOfferedCohort, OFFERED_COHORTS, OFFERED_PROGRAMS, YEARS_AHEAD } from './onboarding-options.js';
+import { YEARS_AHEAD } from './onboarding-options.js';
 
 export const NO_INTERNSHIP = 'none';
 
@@ -12,36 +12,31 @@ const CREDITS_MESSAGE = 'creditsPerTerm must be a whole number of 1 or more';
 export class OnboardingDto {
   @ApiProperty({
     type: String,
-    enum: OFFERED_PROGRAMS,
     nullable: true,
     example: 'APCS',
-    description: 'Program code. Only the programs offered in this release; null until the student picks one (UC-01 A7).',
+    description: 'Program code: a program with an offered cohort (offeredCohortYears of GET /programs); null until the student picks one (UC-01 A7).',
   })
   @ValidateIf((dto: OnboardingDto) => dto.program !== null)
-  @IsIn(OFFERED_PROGRAMS, { message: `program must be one of: ${OFFERED_PROGRAMS.join(', ')}, or null` })
+  @IsString()
   program!: string | null;
 
   @ApiProperty({
     type: 'integer',
     nullable: true,
     example: 2024,
-    description: `Cohort: the year the student entered the program. Offered: ${Object.entries(OFFERED_COHORTS)
-      .map(([program, cohorts]) => `${program} ${cohorts.join(', ')}`)
-      .join('; ')}. Set together with program, and null together with it.`,
+    description:
+      'Cohort: the year the student entered the program, one the program offers (offeredCohortYears of GET /programs). Set together with program, and null together with it.',
   })
   @ValidateBy({
-    name: 'isOfferedCohort',
+    name: 'isCohortOfProgram',
     validator: {
       validate: (cohort, args) => {
         const { program } = args?.object as OnboardingDto;
-        if (program === null) return cohort === null;
-        return !OFFERED_PROGRAMS.includes(program as string) || isOfferedCohort(program, cohort);
+        return program === null ? cohort === null : Number.isInteger(cohort);
       },
       defaultMessage: (args) => {
         const { program } = args?.object as OnboardingDto;
-        return program === null
-          ? 'cohort must be null when program is null'
-          : `cohort must be one of ${OFFERED_COHORTS[program].join(', ')} for ${program}`;
+        return program === null ? 'cohort must be null when program is null' : `cohort must be a year for ${program}`;
       },
     },
   })

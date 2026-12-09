@@ -17,7 +17,13 @@ const text = computed(() => m.value.programs);
 const values = useValuesOnOpen(() => props.open, () => cohortValues(props.cohort));
 
 const TEXT_FIELDS = ['nameVi', 'nameEn', 'language'] as const;
-const hintOf: Partial<Record<CohortField, string>> = { cohortYear: 'cohort-cohortYear-hint', code: 'cohort-code-hint', nameEn: 'cohort-nameEn-hint', language: 'cohort-language-hint' };
+const hintOf: Partial<Record<CohortField, string>> = {
+  cohortYear: 'cohort-cohortYear-hint',
+  code: 'cohort-code-hint',
+  nameEn: 'cohort-nameEn-hint',
+  language: 'cohort-language-hint',
+  offered: 'cohort-offered-hint',
+};
 const described = (field: CohortField) =>
   fieldDescription(props.problem, 'cohort', field, props.cohort && (field === 'cohortYear' || field === 'code') ? 'cohort-identity-hint' : hintOf[field]);
 const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
@@ -79,6 +85,20 @@ const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
         <p v-if="field === 'nameEn'" id="cohort-nameEn-hint" class="hint">{{ text.blankHint }}</p>
         <p v-if="field === 'language'" id="cohort-language-hint" class="hint">{{ text.languageHint }}</p>
         <FieldErrors :id="`cohort-${field}-error`" :errors="problem?.fields[field]" :english="problem?.english" />
+      </div>
+      <div class="field">
+        <label class="check"
+          ><input
+            id="cohort-offered"
+            v-model="values.offered"
+            type="checkbox"
+            :aria-invalid="invalid('offered')"
+            :aria-describedby="described('offered')"
+            data-test="cohort-offered"
+          />{{ text.cohortFields.offered }}</label
+        >
+        <p id="cohort-offered-hint" class="hint">{{ text.offeredHint }}</p>
+        <FieldErrors id="cohort-offered-error" :errors="problem?.fields.offered" :english="problem?.english" />
       </div>
       <p class="hint" data-test="cohort-not-here">{{ text.cohortNotHere }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />

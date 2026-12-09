@@ -23,7 +23,7 @@ sequenceDiagram
     View->>Onb: answers (loaded by the router guard)
     Onb-->>View: the student's program and cohort
     View->>View: selection = what the student picked, else their own<br/>program and cohort, else the first offered one
-    Note over View: The selection does not wait for GET /api/programs. Without answers,<br/>programChoices lists the offered programs from OFFERED_COHORTS
+    Note over View: With answers, the selection does not wait for GET /api/programs. Without them,<br/>it is the first offered cohort, once offeredCohortYears arrives
     par the program and cohort menus
         View->>Auth: authed(fetchPrograms)
         Auth->>Api: fetchPrograms(token)
@@ -132,6 +132,6 @@ sequenceDiagram
     end
 ```
 
-- **Another program or cohort:** the student picks one of the offered ones from the two menus; `ExplorerView` calls `fetchCurriculum` again with the new pair (`useAsyncLoad` reloads when its key changes). Only the cohorts in `OFFERED_COHORTS` (`onboarding/api.ts`) are listed.
+- **Another program or cohort:** the student picks one of the offered ones from the two menus; `ExplorerView` calls `fetchCurriculum` again with the new pair (`useAsyncLoad` reloads when its key changes). Only the cohorts in each program's `offeredCohortYears` (`GET /api/programs`) are listed.
 - **A3, offering terms unknown:** the API answers `offeringTerms: null` and `prerequisites: null` for a course with nothing recorded, and the drawer shows a fixed note instead of any value.
 - **From the planner:** `/explorer?course=CODE` scrolls to that course and focuses it once the curriculum has loaded.
