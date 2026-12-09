@@ -68,11 +68,9 @@ const errorOf = (field: RegistrationField) => (props.problem?.fields[field] ? `r
       </div>
 
       <div class="field">
-        <label class="check"><input v-model="values.isInternship" type="checkbox" aria-describedby="registration-internship-hint" data-test="is-internship" />{{ text.isInternship }}</label>
-        <p id="registration-internship-hint" class="hint">{{ text.isInternshipHint }}</p>
+        <label class="check"><input v-model="values.isInternship" type="checkbox" :aria-describedby="errorOf('isInternship')" data-test="is-internship" />{{ text.isInternship }}</label>
         <FieldErrors id="registration-isInternship-error" :errors="problem?.fields.isInternship" :english="problem?.english" />
       </div>
-      <p class="hint">{{ text.registrationHint }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>

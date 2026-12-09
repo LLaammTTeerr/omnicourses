@@ -6,7 +6,7 @@ import type { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { duplicateInternship } from './admin-errors.js';
 import { assertCurriculumCourse, cohortIn, courseCodeOr400, groupIn } from './admin-lookups.js';
-import type { CourseRegistrationRuleDto, GroupOptionsDto, SetGroupOptionsDto } from './curriculum-admin.dto.js';
+import { MAX_OPTION_COURSES, type CourseRegistrationRuleDto, type GroupOptionsDto, type SetGroupOptionsDto } from './curriculum-admin.dto.js';
 
 @Injectable()
 export class RegistrationRulesAdminService {
@@ -101,6 +101,9 @@ function optionCode(value: unknown, option: number, position: number): string {
 }
 
 function optionCodes(sent: unknown[], option: number): string[] {
+  if (sent.length > MAX_OPTION_COURSES) {
+    throw fieldProblemFailed(fieldProblem(`options.${option}`, 'arrayMaxSize', `options[${option}] must contain no more than ${MAX_OPTION_COURSES} elements`, { max: MAX_OPTION_COURSES }));
+  }
   const codes = sent.map((value, position) => optionCode(value, option, position));
   const repeated = [...new Set(codes.filter((code, i) => codes.indexOf(code) !== i))];
   if (repeated.length) {

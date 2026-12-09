@@ -4,6 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessAdminService, bootstrapAccessManager } from '../src/curriculum-admin/access-admin.service.js';
+import { MAX_OPTION_COURSES } from '../src/curriculum-admin/curriculum-admin.dto.js';
 import { SINGLE_KEY_LOCKS } from '../src/common/advisory-locks.js';
 import { AdminWriteService } from '../src/admin-access/admin-write.service.js';
 import { GLOBAL_PERMISSIONS } from '../src/admin-access/admin-grant.entities.js';
@@ -293,6 +294,11 @@ describe('Curriculum administration API (e2e)', () => {
     expect(await db.query('SELECT earliest_year_of_study, accumulated_credits_min, credits_min_from_year FROM course_registration_rules WHERE curriculum_id = $1 AND course_code = $2', [apcs2024, B])).toEqual([
       { earliest_year_of_study: 3, accumulated_credits_min: null, credits_min_from_year: null },
     ]);
+    const nothing = { earliest: null, creditMinimum: null, isInternship: false };
+    expect((await as(admin.token).put(registration(B), nothing).expect(200)).body).toEqual({ courseCode: B, registrationRule: null });
+    expect(await db.query('SELECT 1 FROM course_registration_rules WHERE curriculum_id = $1 AND course_code = $2', [apcs2024, B])).toEqual([]);
+    expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toBeNull();
+    await as(admin.token).put(registration(B), onlyEarliest).expect(200);
 
     expect((await as(admin.token).delete(registration(B)).expect(200)).body).toEqual({ courseCode: B, registrationRule: null });
     expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toBeNull();
@@ -336,6 +342,8 @@ describe('Curriculum administration API (e2e)', () => {
     expect(outside.body.fieldErrors).toEqual([
       { field: 'options', rule: 'optionCourseOutsideGroup', each: false, values: { codes: [E] }, message: `options: ${E} not a course of this group; link it to the group first` },
     ]);
+    const tooMany = Array.from({ length: MAX_OPTION_COURSES + 1 }, (_, i) => `ZZ${1000 + i}`);
+    expect((await as(admin.token).put(options(), { options: [[A], tooMany] }).expect(400)).body.fieldErrors).toMatchObject([{ field: 'options.1', rule: 'arrayMaxSize', values: { max: MAX_OPTION_COURSES } }]);
     const repeated = await as(admin.token).put(options(), { options: [[A], [B, B.toLowerCase()]] }).expect(400);
     expect(repeated.body.fieldErrors).toEqual([{ field: 'options.1', rule: 'optionCourseRepeated', each: false, values: { codes: [B] }, message: `options[1]: ${B} listed more than once` }]);
     for (const body of [{ options: [[]] }, { options: [A] }, { options: [[7]] }, { options: [['cs.1']] }, {}]) {
