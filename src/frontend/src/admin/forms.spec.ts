@@ -146,6 +146,7 @@ describe('the program and cohort forms (UC-11 A1, A2): what is typed, and nothin
     nameEn: null,
     language: 'vi',
     totalCreditsMin: null,
+    offered: false,
     updatedAt: '2026-11-25T02:00:00.000Z',
   };
 
@@ -163,13 +164,22 @@ describe('the program and cohort forms (UC-11 A1, A2): what is typed, and nothin
   });
 
   it('builds a new cohort with the year as a number when it reads as one, and no credit total', () => {
-    expect(newCohortBody({ cohortYear: ' 2026 ', code: 'zz-new-2026', nameVi: 'Khóa thử', nameEn: '', language: ' ' })).toEqual({ cohortYear: 2026, code: 'zz-new-2026', nameVi: 'Khóa thử', nameEn: null, language: null });
+    expect(newCohortBody({ cohortYear: ' 2026 ', code: 'zz-new-2026', nameVi: 'Khóa thử', nameEn: '', language: ' ', offered: false })).toEqual({
+      cohortYear: 2026,
+      code: 'zz-new-2026',
+      nameVi: 'Khóa thử',
+      nameEn: null,
+      language: null,
+      offered: false,
+    });
     expect(newCohortBody({ ...cohortValues(null), cohortYear: '2O26' }).cohortYear).toBe('2O26');
   });
 
   it('sends only the changed cohort details, never the year or the code, and recognises a new cohort by them', () => {
     expect(cohortChanges(COHORT, cohortValues(COHORT))).toEqual({});
     expect(cohortChanges(COHORT, { ...cohortValues(COHORT), cohortYear: '2027', code: 'X', language: '' })).toEqual({ language: null });
+    expect(cohortChanges(COHORT, { ...cohortValues(COHORT), offered: true })).toEqual({ offered: true });
+    expect(cohortMatches(COHORT, { ...cohortValues(COHORT), offered: true })).toBe(false);
     expect(cohortMatches(COHORT, { ...cohortValues(COHORT), code: 'zz-new-2026 ' }, true)).toBe(true);
     expect(cohortMatches(COHORT, { ...cohortValues(COHORT), cohortYear: '2025' }, true)).toBe(false);
   });

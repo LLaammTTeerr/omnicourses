@@ -27,6 +27,7 @@ export interface ProgramMessages {
   cohortYearHint: string;
   cohortCodeHint: string;
   languageHint: string;
+  offeredHint: string;
   identityFixed: string;
   cohortNotHere: string;
   cohortCreated: (year: string) => string;
@@ -59,10 +60,11 @@ export const PROGRAMS_MESSAGES: Record<Lang, ProgramMessages> = {
     editCohortLabel: (year) => `Sửa thông tin khóa ${year}`,
     cohortNew: (program) => `Khóa mới của ${program}`,
     cohortEdit: (program, year) => `Sửa khóa ${year} của ${program}`,
-    cohortFields: { cohortYear: 'Năm vào học', code: 'Mã chương trình đào tạo của khóa', nameVi: 'Tên tiếng Việt', nameEn: 'Tên tiếng Anh', language: 'Ngôn ngữ giảng dạy' },
+    cohortFields: { cohortYear: 'Năm vào học', code: 'Mã chương trình đào tạo của khóa', nameVi: 'Tên tiếng Việt', nameEn: 'Tên tiếng Anh', language: 'Ngôn ngữ giảng dạy', offered: 'Mở cho sinh viên' },
     cohortYearHint: 'Năm khóa này vào học, ví dụ 2026. Mỗi chương trình có một khóa cho mỗi năm.',
     cohortCodeHint: 'Chữ in hoa và số, các phần nối bằng một dấu gạch ngang, ví dụ ZZ-PROG-2026. Không trùng với chương trình đào tạo nào khác.',
     languageHint: 'Ví dụ vi hoặc en. Để trống nếu văn bản chính thức không ghi.',
+    offeredHint: 'Sinh viên chọn được khóa này khi bắt đầu và lập kế hoạch trên nó. Chỉ bật khi chương trình đào tạo của khóa đã nhập xong.',
     identityFixed: 'Năm vào học và mã không đổi được sau khi tạo.',
     cohortNotHere: 'Khóa mới chưa có nhóm yêu cầu nào; các khóa khác không đổi. Tổng số tín chỉ của khóa chưa nhập được ở đây.',
     cohortCreated: (year) => `Đã thêm khóa ${year}. Khóa này chưa có nhóm yêu cầu nào.`,
@@ -93,10 +95,11 @@ export const PROGRAMS_MESSAGES: Record<Lang, ProgramMessages> = {
     editCohortLabel: (year) => `Edit the details of the cohort ${year}`,
     cohortNew: (program) => `New cohort of ${program}`,
     cohortEdit: (program, year) => `Edit the cohort ${year} of ${program}`,
-    cohortFields: { cohortYear: 'Year of entry', code: "Code of the cohort's curriculum", nameVi: 'Vietnamese name', nameEn: 'English name', language: 'Language of instruction' },
+    cohortFields: { cohortYear: 'Year of entry', code: "Code of the cohort's curriculum", nameVi: 'Vietnamese name', nameEn: 'English name', language: 'Language of instruction', offered: 'Offered to students' },
     cohortYearHint: 'The year this cohort entered, for example 2026. A program has one cohort per year.',
     cohortCodeHint: 'Capital letters and digits, in parts joined by single hyphens, for example ZZ-PROG-2026. No other curriculum may have it.',
     languageHint: 'For example vi or en. Leave it empty when the official document does not give it.',
+    offeredHint: "Students can pick this cohort in onboarding and make a plan on it. Turn it on only once the cohort's curriculum is entered.",
     identityFixed: 'The year of entry and the code cannot change after it is created.',
     cohortNotHere: 'A new cohort has no requirement group yet; other cohorts do not change. The credit total of the cohort cannot be entered here yet.',
     cohortCreated: (year) => `Added the cohort ${year}. It has no requirement group yet.`,

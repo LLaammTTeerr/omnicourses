@@ -40,7 +40,7 @@ export class CurriculumService {
   async listPrograms(): Promise<ProgramDto[]> {
     const rows = await this.programs.find({ relations: { curriculums: true } });
     return rows
-      .map((p) => ({ ...programSummary(p), cohortYears: p.curriculums.map((c) => c.cohortYear).sort((a, b) => a - b) }))
+      .map((p) => ({ ...programSummary(p), cohortYears: yearsOf(p.curriculums), offeredCohortYears: yearsOf(p.curriculums.filter((c) => c.offered)) }))
       .sort((a, b) => byText(a.code, b.code));
   }
 
@@ -177,3 +177,5 @@ function curriculumDto(curriculum: Curriculum, rules: ReadRules): CurriculumDto 
     requirementGroups: curriculum.requirementGroups.map((g) => groupDto(g, rules)).sort((a, b) => byText(a.name, b.name)),
   };
 }
+
+const yearsOf = (curriculums: readonly Curriculum[]): number[] => curriculums.map((c) => c.cohortYear).sort((a, b) => a - b);

@@ -8,7 +8,6 @@ import { TranscriptService } from '../src/transcript/transcript.service.js';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
 import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
-import { offerAlso } from './support/offer.js';
 import { PASSWORD as password, signedInUser } from './support/users.js';
 
 const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -71,11 +70,10 @@ describe('Plan sharing API (e2e)', () => {
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
-    offerAlso(app, program, [2030]);
     db = app.get(DataSource);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi, name_en, training_type) VALUES ($1, 'Chương trình thử', 'Test program', 'advanced') RETURNING id`, [program]);
     [{ id: curriculumId }] = await db.query(
-      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, total_credits_min) VALUES ($1, 2030, $2, 'CTĐT thử', 16) RETURNING id`,
+      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, total_credits_min, offered) VALUES ($1, 2030, $2, 'CTĐT thử', 16, true) RETURNING id`,
       [programId, `${program}2030`],
     );
     for (const n of [1, 2, 3, 4, 5, 6]) await db.query(`INSERT INTO courses (code, name_vi, name_en, credits) VALUES ($1, $2, $3, 4)`, [code(n), `Học phần thử ${n}`, n === 1 ? 'Test course 1' : null]);

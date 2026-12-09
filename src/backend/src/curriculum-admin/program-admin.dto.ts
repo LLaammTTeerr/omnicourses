@@ -1,6 +1,7 @@
+import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsString, Matches, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsString, Matches, Max, Min } from 'class-validator';
 import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
 import { LANGUAGE_MAX_LENGTH } from '../curriculum/curriculum.entity.js';
 import { TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
@@ -86,6 +87,12 @@ export class ProgramDetailsDto {
   updatedAt!: Date;
 }
 
+const OFFERED_DESCRIPTION =
+  'Offered to students: onboarding and a new plan accept this cohort. Turning it on is the act that publishes the cohort (ADR 0011, note of 9 December 2026).';
+
+const OfferedField = () =>
+  applyDecorators(ApiProperty({ required: false, description: `${OFFERED_DESCRIPTION} Default on creation: false.` }), ifPresent, IsBoolean({ message: 'offered must be true or false' }));
+
 export class CreateCohortDto {
   @ApiProperty({ type: 'integer', example: 2026, minimum: MIN_ACADEMIC_YEAR, maximum: MAX_ACADEMIC_YEAR, description: 'The year the cohort entered the program. One cohort per program and year. Cannot change later.' })
   @IsInt()
@@ -116,9 +123,12 @@ export class CreateCohortDto {
 
   @CreditTotalField('The minimum credits the cohort needs to graduate. null: not recorded, so the audit checks no cohort total (ADR 0013).')
   totalCreditsMin?: number | null;
+
+  @OfferedField()
+  offered?: boolean;
 }
 
-export const COHORT_FIELDS = ['nameVi', 'nameEn', 'language', 'totalCreditsMin'] as const;
+export const COHORT_FIELDS = ['nameVi', 'nameEn', 'language', 'totalCreditsMin', 'offered'] as const;
 
 export class UpdateCohortDto {
   @ifPresent
@@ -133,6 +143,9 @@ export class UpdateCohortDto {
 
   @CreditTotalField('The minimum credits the cohort needs to graduate. null: not recorded, so the audit checks no cohort total (ADR 0013).')
   totalCreditsMin?: number | null;
+
+  @OfferedField()
+  offered?: boolean;
 }
 
 export class CohortDetailsDto {
@@ -159,6 +172,9 @@ export class CohortDetailsDto {
 
   @ApiProperty({ type: Number, nullable: true, description: 'null: not recorded' })
   totalCreditsMin!: number | null;
+
+  @ApiProperty({ description: OFFERED_DESCRIPTION })
+  offered!: boolean;
 
   @ApiProperty({ type: String, format: 'date-time' })
   updatedAt!: Date;

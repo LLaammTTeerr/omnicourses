@@ -112,10 +112,10 @@ async function insertCurriculum(writer: SeedWriter, seed: CurriculumSeed): Promi
   const curriculumId = await writer.insertOrFind(
     'curriculums',
     [
-      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, name_en, language, total_credits_min)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, name_en, language, total_credits_min, offered)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (program_id, cohort_year) DO NOTHING RETURNING id`,
-      [programId, curriculum.cohort_year, curriculum.code, curriculum.name_vi, curriculum.name_en, curriculum.language, curriculum.total_credits_min],
+      [programId, curriculum.cohort_year, curriculum.code, curriculum.name_vi, curriculum.name_en, curriculum.language, curriculum.total_credits_min, seed.offered],
     ],
     [`SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = $2`, [programId, curriculum.cohort_year]],
   );

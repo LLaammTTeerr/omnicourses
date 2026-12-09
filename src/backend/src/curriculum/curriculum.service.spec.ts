@@ -45,7 +45,7 @@ function service(overrides: { curriculum?: Curriculum | null; course?: Course | 
   const findOneBy = vi.fn().mockResolvedValue(overrides.course === undefined ? course('ZZ001') : overrides.course);
   const programs = repo<Program>({
     find: vi.fn().mockResolvedValue([
-      { ...program, code: 'ZZB', curriculums: [{ cohortYear: 2031 }, { cohortYear: 2030 }] },
+      { ...program, code: 'ZZB', curriculums: [{ cohortYear: 2031, offered: true }, { cohortYear: 2030, offered: false }] },
       { ...program, code: 'ZZA', curriculums: [] },
     ]),
   });
@@ -62,13 +62,13 @@ function service(overrides: { curriculum?: Curriculum | null; course?: Course | 
 }
 
 describe('CurriculumService', () => {
-  it('lists programs by code with their cohorts oldest first', async () => {
+  it('lists programs by code with their cohorts oldest first, and the ones offered to students (#427)', async () => {
     const programs = await service().svc.listPrograms();
-    expect(programs.map((p) => [p.code, p.cohortYears])).toEqual([
-      ['ZZA', []],
-      ['ZZB', [2030, 2031]],
+    expect(programs.map((p) => [p.code, p.cohortYears, p.offeredCohortYears])).toEqual([
+      ['ZZA', [], []],
+      ['ZZB', [2030, 2031], [2031]],
     ]);
-    expect(programs[0]).toEqual({ code: 'ZZA', nameVi: 'Chương trình thử', nameEn: 'Test program', faculty: null, cohortYears: [] });
+    expect(programs[0]).toEqual({ code: 'ZZA', nameVi: 'Chương trình thử', nameEn: 'Test program', faculty: null, cohortYears: [], offeredCohortYears: [] });
   });
 
   it('returns a curriculum with its groups by name and each group’s courses by code', async () => {

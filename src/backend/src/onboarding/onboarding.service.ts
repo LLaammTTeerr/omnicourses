@@ -5,7 +5,7 @@ import { validationFailed } from '../common/api-errors.js';
 import { Clock } from '../config/clock.js';
 import { vietnamDate } from '../config/time.js';
 import { compareTerms, Term, toTerm } from '../terms/term.js';
-import { goalTermProblem, isInGoalTermWindow, isOfferedCohort } from './onboarding-options.js';
+import { goalTermProblem, isInGoalTermWindow, type OfferedCohorts, offeredCohortProblem } from './onboarding-options.js';
 import { OnboardingAnswers } from './onboarding-answers.entity.js';
 import { NO_INTERNSHIP, OnboardingDto } from './onboarding.dto.js';
 
@@ -28,8 +28,17 @@ export class OnboardingService {
     private readonly clock: Clock,
   ) {}
 
-  offers(programCode: string, cohortYear: number): boolean {
-    return isOfferedCohort(programCode, cohortYear);
+  async offeredCohorts(): Promise<OfferedCohorts> {
+    const rows: { code: string; cohort_year: number }[] = await this.db.query(
+      'SELECT p."code", c."cohort_year" FROM "curriculums" c JOIN "programs" p ON p."id" = c."program_id" WHERE c."offered" ORDER BY p."code", c."cohort_year"',
+    );
+    const offered = new Map<string, number[]>();
+    for (const { code, cohort_year } of rows) offered.set(code, [...(offered.get(code) ?? []), cohort_year]);
+    return offered;
+  }
+
+  async offers(programCode: string, cohortYear: number): Promise<boolean> {
+    return (await this.offeredCohorts()).get(programCode)?.includes(cohortYear) ?? false;
   }
 
   async answersFor(userId: string): Promise<OnboardingDto> {
@@ -57,7 +66,9 @@ export class OnboardingService {
   }
 
   async save(userId: string, dto: OnboardingDto): Promise<OnboardingDto> {
-    this.refuseNewGoalTermsOutsideWindow(dto, await this.answersFor(userId));
+    const saved = await this.answersFor(userId);
+    await this.refuseNewCohortNotOffered(dto, saved);
+    this.refuseNewGoalTermsOutsideWindow(dto, saved);
     const columns = toColumns(dto);
     await this.db.query(
       `INSERT INTO "onboarding_answers" AS a (
@@ -89,6 +100,12 @@ export class OnboardingService {
       ],
     );
     return this.answersFor(userId);
+  }
+
+  private async refuseNewCohortNotOffered({ program, cohort }: OnboardingDto, saved: OnboardingDto): Promise<void> {
+    if (program === null || cohort === null || (program === saved.program && cohort === saved.cohort)) return;
+    const problem = offeredCohortProblem(await this.offeredCohorts(), program, cohort);
+    if (problem) throw validationFailed([problem]);
   }
 
   private refuseNewGoalTermsOutsideWindow(dto: OnboardingDto, saved: OnboardingDto): void {

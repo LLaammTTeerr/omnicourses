@@ -59,7 +59,7 @@ describe('curriculum types against the contract (F4, ADR 0005)', () => {
     ],
     [
       'ProgramDto',
-      { code: 'required', nameVi: 'required', nameEn: 'required', faculty: 'required', trainingType: 'required', cohortYears: 'required' } satisfies Shape<Program>,
+      { code: 'required', nameVi: 'required', nameEn: 'required', faculty: 'required', trainingType: 'required', cohortYears: 'required', offeredCohortYears: 'required' } satisfies Shape<Program>,
     ],
     ['ProgramListDto', { programs: 'required' } satisfies Shape<ProgramList>],
     ['CourseDto', course satisfies Shape<Course>],

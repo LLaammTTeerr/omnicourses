@@ -5,7 +5,6 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
-import { offerAlso } from './support/offer.js';
 import { signedInUser } from './support/users.js';
 
 const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -36,11 +35,10 @@ describe('Plan issues API (e2e)', () => {
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
-    offerAlso(app, program, [2030]);
     db = app.get(DataSource);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi, training_type) VALUES ($1, 'Chương trình thử', 'advanced') RETURNING id`, [program]);
     const [{ id: curriculumId }] = await db.query(
-      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, total_credits_min) VALUES ($1, 2030, $2, 'CTĐT thử', 16) RETURNING id`,
+      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, total_credits_min, offered) VALUES ($1, 2030, $2, 'CTĐT thử', 16, true) RETURNING id`,
       [programId, `${program}2030`],
     );
     for (const n of [1, 2, 3, 4, 5, 6]) await db.query(`INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Học phần thử', 4)`, [code(n)]);

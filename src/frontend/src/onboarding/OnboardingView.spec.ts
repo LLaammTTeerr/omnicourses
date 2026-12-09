@@ -11,8 +11,8 @@ import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, ONBOARDING_MESSAGES } from './messages.js';
 
 const PROGRAMS: Program[] = [
-  { code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: 'Advanced Program (test)', faculty: null, trainingType: 'advanced', cohortYears: [2023, 2024, 2025] },
-  { code: 'ZZCLC', nameVi: 'Chương trình thử chưa hỗ trợ', nameEn: null, faculty: null, trainingType: null, cohortYears: [2025] },
+  { code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: 'Advanced Program (test)', faculty: null, trainingType: 'advanced', cohortYears: [2023, 2024, 2025], offeredCohortYears: [2024, 2025] },
+  { code: 'ZZCLC', nameVi: 'Chương trình thử chưa hỗ trợ', nameEn: null, faculty: null, trainingType: null, cohortYears: [2025], offeredCohortYears: [] },
 ];
 
 let wrapper: VueWrapper | undefined;

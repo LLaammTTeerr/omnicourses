@@ -4,6 +4,7 @@ import { CatalogConflictError } from '../src/curriculum/seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { AddAuditRulesToCurriculum1794300000000 } from '../src/database/migrations/1794300000000-add-audit-rules-to-curriculum.js';
 import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from '../src/database/migrations/1796200000000-add-course-registration-rule-directly-after.js';
+import { AddCurriculumsOffered1796300000000 } from '../src/database/migrations/1796300000000-add-curriculums-offered.js';
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { privateSchema } from './support/schema.js';
 
@@ -292,6 +293,23 @@ describe('db:seed', () => {
       { code: 'APCS2024', course_code: 'CS470', directly_after_course_code: 'CS469' },
       { code: 'APCS2025', course_code: 'CS470', directly_after_course_code: 'CS469' },
     ]);
+    expect(migrated.length).toBeGreaterThan(2);
+    expect(migrated).toEqual(seeded);
+  });
+
+  it('migration 1796300000000 offers APCS 2024 and 2025, and no other cohort, on rows seeded before it existed (#427)', async () => {
+    const OFFERED = `SELECT c.code, c.offered FROM curriculums c ORDER BY c.code COLLATE "C"`;
+    const seeded = await dataSource.query(OFFERED);
+    const migration = new AddCurriculumsOffered1796300000000();
+    const runner = dataSource.createQueryRunner();
+    try {
+      await migration.down(runner);
+      await migration.up(runner);
+    } finally {
+      await runner.release();
+    }
+    const migrated: { code: string; offered: boolean }[] = await dataSource.query(OFFERED);
+    expect(migrated.filter((r) => r.offered).map((r) => r.code)).toEqual(['APCS2024', 'APCS2025']);
     expect(migrated.length).toBeGreaterThan(2);
     expect(migrated).toEqual(seeded);
   });

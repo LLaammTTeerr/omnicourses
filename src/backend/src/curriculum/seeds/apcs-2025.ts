@@ -323,6 +323,7 @@ export const apcs2025: CurriculumSeed = {
     { code: 'WR227', name_vi: 'Kỹ năng viết tài liệu khoa học', name_en: 'Technical Writing', page: 16 },
   ],
   known_discrepancies: [],
+  offered: true,
   no_prerequisites: apcsNoPrerequisites,
   registration_rules: apcsRegistrationRules,
 };

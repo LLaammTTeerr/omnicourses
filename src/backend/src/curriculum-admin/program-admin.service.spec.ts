@@ -5,7 +5,7 @@ import { detailsPatch, ProgramAdminService } from './program-admin.service.js';
 import { fakeWrites } from './testing/fake-admin-write.js';
 
 const program = { code: 'ZZ-PROG', nameVi: 'Chương trình thử', nameEn: 'Trial Program' as string | null, faculty: null as string | null, trainingType: 'standard' as string | null };
-const cohort = { programId: 'p', cohortYear: 2024, code: 'ZZ-PROG-2024', nameVi: 'Khóa thử', nameEn: null as string | null, language: 'en' as string | null, totalCreditsMin: 120 as number | null };
+const cohort = { programId: 'p', cohortYear: 2024, code: 'ZZ-PROG-2024', nameVi: 'Khóa thử', nameEn: null as string | null, language: 'en' as string | null, totalCreditsMin: 120 as number | null, offered: false };
 
 describe('detailsPatch', () => {
   it('holds only the sent fields that differ from the stored row', () => {
@@ -32,6 +32,11 @@ describe('detailsPatch', () => {
     expect(detailsPatch(COHORT_FIELDS, cohort, { totalCreditsMin: null })).toEqual({ totalCreditsMin: null });
     expect(detailsPatch(COHORT_FIELDS, cohort, { totalCreditsMin: 0 })).toEqual({ totalCreditsMin: 0 });
   });
+
+  it('carries whether a cohort is offered only when it changes (#427)', () => {
+    expect(detailsPatch(COHORT_FIELDS, cohort, { offered: false })).toEqual({});
+    expect(detailsPatch(COHORT_FIELDS, cohort, { offered: true })).toEqual({ offered: true });
+  });
 });
 
 const CALLER = '00000000-0000-4000-8000-0000000000aa';
@@ -39,7 +44,7 @@ const PROGRAM_ID = '00000000-0000-4000-8000-0000000000bb';
 const COHORT_ID = '00000000-0000-4000-8000-0000000000cc';
 const UPDATED_AT = new Date('2026-12-01T00:00:00Z');
 const programRow = { id: PROGRAM_ID, code: 'ZZ', nameVi: 'Chương trình', nameEn: null, faculty: null, trainingType: 'standard', updatedAt: UPDATED_AT };
-const cohortRow = { id: COHORT_ID, programId: PROGRAM_ID, cohortYear: 2030, code: 'ZZ2030', nameVi: 'Khóa 2030', nameEn: null, language: null, totalCreditsMin: 120, updatedAt: UPDATED_AT };
+const cohortRow = { id: COHORT_ID, programId: PROGRAM_ID, cohortYear: 2030, code: 'ZZ2030', nameVi: 'Khóa 2030', nameEn: null, language: null, totalCreditsMin: 120, offered: false, updatedAt: UPDATED_AT };
 
 function programService(options: { exists?: boolean[]; found?: unknown; rows?: unknown[] } = {}) {
   const exists = [...(options.exists ?? [])];
@@ -123,7 +128,13 @@ describe('ProgramAdminService cohorts', () => {
   it('creates a cohort with blank optional texts as null', async () => {
     const { service, repo } = programService();
     await expect(service.createCohort(CALLER, PROGRAM_ID, create)).resolves.toEqual(cohortRow);
-    expect(repo.insert).toHaveBeenCalledWith({ programId: PROGRAM_ID, cohortYear: 2030, code: 'ZZ2030', nameVi: 'Khóa 2030', nameEn: null, language: null, totalCreditsMin: 120 });
+    expect(repo.insert).toHaveBeenCalledWith({ programId: PROGRAM_ID, cohortYear: 2030, code: 'ZZ2030', nameVi: 'Khóa 2030', nameEn: null, language: null, totalCreditsMin: 120, offered: false });
+  });
+
+  it('creates a cohort offered to students only when asked to (#427)', async () => {
+    const { service, repo } = programService();
+    await service.createCohort(CALLER, PROGRAM_ID, { ...create, offered: true });
+    expect(repo.insert).toHaveBeenCalledWith(expect.objectContaining({ offered: true }));
   });
 
   it('stores no minimum when none is sent', async () => {

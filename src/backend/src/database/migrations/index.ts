@@ -19,6 +19,7 @@ import { CreateAdvisorConsents1795900000000 } from './1795900000000-create-advis
 import { AddAiUsageFinishedAt1796000000000 } from './1796000000000-add-ai-usage-finished-at.js';
 import { AddCourseRegistrationRulesAndGroupOptions1796100000000 } from './1796100000000-add-course-registration-rules-and-group-options.js';
 import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from './1796200000000-add-course-registration-rule-directly-after.js';
+import { AddCurriculumsOffered1796300000000 } from './1796300000000-add-curriculums-offered.js';
 
 // Imported classes, not a glob: globs break between ts (tests) and compiled js
 // (dist) (ADR 0002). A migration left out of this list never runs.
@@ -44,4 +45,5 @@ export const MIGRATIONS = [
   AddAiUsageFinishedAt1796000000000,
   AddCourseRegistrationRulesAndGroupOptions1796100000000,
   AddCourseRegistrationRuleDirectlyAfter1796200000000,
+  AddCurriculumsOffered1796300000000,
 ];

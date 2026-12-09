@@ -1,23 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { goalTermWindow, isInGoalTermWindow, isOfferedCohort, OFFERED_PROGRAMS } from './onboarding-options.js';
+import { goalTermWindow, isInGoalTermWindow, offeredCohortProblem } from './onboarding-options.js';
 
-describe('offered programs (B1 §6 item 1)', () => {
-  it('offers only APCS, cohorts 2024 and 2025 (USER-01b)', () => {
-    expect(OFFERED_PROGRAMS).toEqual(['APCS']);
-    expect(isOfferedCohort('APCS', 2024)).toBe(true);
-    expect(isOfferedCohort('APCS', 2025)).toBe(true);
+describe('offered cohorts, from the data (USER-01b, #427)', () => {
+  const offered = new Map([['APCS', [2024, 2025]], ['ZZPROG', [2030]]]);
+
+  it.each([['APCS', 2024], ['APCS', 2025], ['ZZPROG', 2030]])('accepts %s %i, an offered cohort', (program, cohort) => {
+    expect(offeredCohortProblem(offered, program, cohort)).toBeNull();
   });
 
   it.each([
-    ['APCS', 2023],
-    ['APCS', 2026],
-    ['APCS', '2024'],
-    ['APCS', 2024.5],
-    ['apcs', 2024],
-    ['CLC', 2025],
-    ['toString', 2024],
-  ])('does not offer %s %j', (program, cohort) => {
-    expect(isOfferedCohort(program, cohort)).toBe(false);
+    ['APCS', 2023, 'cohort must be one of 2024, 2025 for APCS'],
+    ['APCS', 2026, 'cohort must be one of 2024, 2025 for APCS'],
+    ['apcs', 2024, 'program must be one of: APCS, ZZPROG, or null'],
+    ['CLC', 2025, 'program must be one of: APCS, ZZPROG, or null'],
+    ['toString', 2024, 'program must be one of: APCS, ZZPROG, or null'],
+  ])('refuses %s %i, naming what is offered', (program, cohort, problem) => {
+    expect(offeredCohortProblem(offered, program, cohort)).toBe(problem);
   });
 });
 

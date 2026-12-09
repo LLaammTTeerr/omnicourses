@@ -6626,6 +6626,10 @@
             ],
             "description": "null: not recorded"
           },
+          "offered": {
+            "type": "boolean",
+            "description": "Offered to students: onboarding and a new plan accept this cohort. Turning it on is the act that publishes the cohort (ADR 0011, note of 9 December 2026)."
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
@@ -6640,6 +6644,7 @@
           "nameEn",
           "language",
           "totalCreditsMin",
+          "offered",
           "updatedAt"
         ]
       },
@@ -7258,6 +7263,10 @@
             "minimum": 0,
             "maximum": 2147483647,
             "description": "The minimum credits the cohort needs to graduate. null: not recorded, so the audit checks no cohort total (ADR 0013)."
+          },
+          "offered": {
+            "type": "boolean",
+            "description": "Offered to students: onboarding and a new plan accept this cohort. Turning it on is the act that publishes the cohort (ADR 0011, note of 9 December 2026). Default on creation: false."
           }
         },
         "required": [
@@ -9623,12 +9632,8 @@
               "string",
               "null"
             ],
-            "enum": [
-              "APCS",
-              null
-            ],
             "example": "APCS",
-            "description": "Program code. Only the programs offered in this release; null until the student picks one (UC-01 A7)."
+            "description": "Program code: a program with an offered cohort (offeredCohortYears of GET /programs); null until the student picks one (UC-01 A7)."
           },
           "cohort": {
             "type": [
@@ -9636,7 +9641,7 @@
               "null"
             ],
             "example": 2024,
-            "description": "Cohort: the year the student entered the program. Offered: APCS 2024, 2025. Set together with program, and null together with it."
+            "description": "Cohort: the year the student entered the program, one the program offers (offeredCohortYears of GET /programs). Set together with program, and null together with it."
           },
           "targetGraduationTerm": {
             "description": "Target graduation term, from the current term up to 8 academic years ahead; null when not set. A term equal to the saved one is kept even once it has passed.",
@@ -10715,6 +10720,17 @@
             "items": {
               "type": "number"
             }
+          },
+          "offeredCohortYears": {
+            "example": [
+              2024,
+              2025
+            ],
+            "description": "The cohorts offered to students: onboarding and a new plan accept only these. Oldest first.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           }
         },
         "required": [
@@ -10723,7 +10739,8 @@
           "nameEn",
           "faculty",
           "trainingType",
-          "cohortYears"
+          "cohortYears",
+          "offeredCohortYears"
         ]
       },
       "ProgramGrantDto": {
@@ -12415,6 +12432,10 @@
             "minimum": 0,
             "maximum": 2147483647,
             "description": "The minimum credits the cohort needs to graduate. null: not recorded, so the audit checks no cohort total (ADR 0013)."
+          },
+          "offered": {
+            "type": "boolean",
+            "description": "Offered to students: onboarding and a new plan accept this cohort. Turning it on is the act that publishes the cohort (ADR 0011, note of 9 December 2026). Default on creation: false."
           }
         }
       },

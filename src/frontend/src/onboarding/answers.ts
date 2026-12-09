@@ -4,7 +4,7 @@ import { useAsyncLoad } from '../async-load.js';
 import { fetchPrograms, type Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { goalTerms, parseTermKey, sameTerm, termKey, type Term } from '../terms.js';
-import { NO_INTERNSHIP, OFFERED_COHORTS, type Onboarding } from './api.js';
+import { NO_INTERNSHIP, type Onboarding } from './api.js';
 import { useOnboarding } from './store.js';
 
 interface GoalDraft {
@@ -51,18 +51,14 @@ export function goalTermChoices(saved: (Term | null)[], now: Date = new Date()):
 
 interface ProgramChoice {
   code: string;
-  program: Program | null;
+  program: Program;
   cohorts: number[];
   offered: boolean;
 }
 
 export function programChoices(programs: readonly Program[]): ProgramChoice[] {
-  const offered = Object.entries(OFFERED_COHORTS).map(([code, cohorts]): ProgramChoice => {
-    const program = programs.find((p) => p.code === code) ?? null;
-    return { code, program, cohorts: program ? cohorts.filter((c) => program.cohortYears.includes(c)) : [...cohorts], offered: true };
-  });
-  const others = programs.filter((p) => !Object.hasOwn(OFFERED_COHORTS, p.code)).map((program): ProgramChoice => ({ code: program.code, program, cohorts: [], offered: false }));
-  return [...offered, ...others];
+  const choices = programs.map((program): ProgramChoice => ({ code: program.code, program, cohorts: [...program.offeredCohortYears], offered: program.offeredCohortYears.length > 0 }));
+  return [...choices.filter((c) => c.offered), ...choices.filter((c) => !c.offered)];
 }
 
 export function resumeStep(answers: Onboarding): number {
@@ -90,7 +86,7 @@ export function useProgramChoices(program: () => string | null) {
   const programs = useAsyncLoad('the programs', fetchPrograms);
   const choices = computed(() => programChoices(programs.data.value?.programs ?? []));
   const cohorts = computed(() => choices.value.find((choice) => choice.code === program())?.cohorts ?? []);
-  const programName = (choice: ProgramChoice) => (locale.lang === 'en' ? choice.program?.nameEn : null) ?? choice.program?.nameVi ?? choice.code;
+  const programName = (choice: ProgramChoice) => (locale.lang === 'en' ? choice.program.nameEn : null) ?? choice.program.nameVi;
   return { programs, choices, cohorts, programName };
 }
 

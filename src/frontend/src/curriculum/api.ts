@@ -15,6 +15,7 @@ export interface ProgramSummary {
 
 export interface Program extends ProgramSummary {
   cohortYears: number[];
+  offeredCohortYears: number[];
 }
 
 export interface ProgramList {

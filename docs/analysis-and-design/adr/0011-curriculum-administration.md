@@ -290,6 +290,19 @@ The questions as they were put to Lâm: Q1, who enters a program's training type
 
 When the CSV import's `planLinks` was marked as the place to call a final-state interface (amendment of 25 November), no such interface was decided; after Q2 none is planned, and `IMPORT_VALIDATION_REVISION` stays the constant in every `reviewVersion`.
 
+### Amendment, 9 December 2026: offered cohorts as data
+
+**Decided (#427; Thắng, advisor, 9 December 2026, on Discord: APCS 2026 students should be able to use the app once a published curriculum is entered).** This amendment replaces the `OFFERED_COHORTS` constant that "Visibility to students" above describes, and answers #240's open question "Offered cohorts as data".
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **A cohort is offered to students by a flag on its curriculum.** `curriculums.offered` (`boolean NOT NULL DEFAULT false`, migration `AddCurriculumsOffered1796300000000`) marks the cohorts onboarding, the study settings, the explorer menus and `POST /api/plans` accept. The migration sets it for APCS 2024 and 2025, the cohorts the constant held, so nothing a student sees changes with the release. | Keeping the constant and releasing a new one per cohort; deriving the list from every curriculum that exists, which would publish a cohort while it is still being entered. | #427; `test/curriculum-admin-programs.e2e-spec.ts` ("serves a program entered through the API…": onboarding answers `400` before the administrator sets the flag, `200` after). |
+| **The program administrator sets it, in F12.** Cohort `POST` and `PATCH` accept `offered` (`true` or `false`; left out keeps it, and a new cohort starts not offered). `CohortDetailsDto` returns it. Publishing a cohort is a deliberate act of the person who entered it, and it needs no release. | An access-manager-only switch; a separate publish route. | The cohort dialog's "Offered to students" box; `program-admin.service.spec.ts`. |
+| **Clients read the list from `GET /api/programs`.** `ProgramDto.offeredCohortYears` lists a program's offered cohorts, oldest first. `OnboardingDto` no longer carries an enum of programs; the service refuses a program or cohort the data does not offer with the same `400 validation_failed` messages as before. A saved program and cohort that are no longer offered stay, so the student can still change another answer, as a saved goal term does (#428). The frontend copy of the constant is gone. | Keeping the enum in the contract, which would change with data. | `onboarding.service.spec.ts`, `onboarding/answers.spec.ts`. |
+| **Duplicating a plan no longer checks the flag.** A copy stays on the plan's own cohort, as an edit of the plan does; only a new plan (`POST /api/plans`) must name an offered cohort. This reverses the 25 November refusal of a copy described above. | Refusing the copy, which left the student no way to keep working from a plan whose cohort was withdrawn. | #427; `test/plans.e2e-spec.ts` ("keeps serving, editing and copying…"). |
+
+Offering a cohort says nothing about its rules: an offered cohort is audited with whatever its curriculum holds, and a rule the engine lacks shows as not checked (hard rule 1).
+
 ## Verification required with implementation
 
 These are acceptance obligations, not tests executed by this documentation change. Use Vitest beside services/DTOs and PostgreSQL e2e tests for transactional and relational behavior. Every behavior change ships with a test; no real student records or credentials belong in fixtures.

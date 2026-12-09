@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
-import { offerAlso } from './support/offer.js';
 import { PASSWORD as password, signedInUser } from './support/users.js';
 
 const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -20,6 +19,8 @@ interface Catalog {
 
 const course = (courseCode: string) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null });
 const slot = (requirementGroupId: string, credits: number) => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
+
+const OFFERED_YEAR = 2030;
 
 const CLOCK_BEFORE_THE_2030_BOARDS = new Date('2029-06-01T05:00:00Z');
 
@@ -48,10 +49,9 @@ describe('Plans API against PostgreSQL (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
     db = app.get(DataSource);
-    offerAlso(app, program, [2030]);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi) VALUES ($1, 'Chương trình thử') RETURNING id`, [program]);
     const curriculum = async (year: number) =>
-      (await db.query(`INSERT INTO curriculums (program_id, cohort_year, code, name_vi) VALUES ($1, $2, $3, 'CTĐT thử') RETURNING id`, [programId, year, `${program}${year}`]))[0].id;
+      (await db.query(`INSERT INTO curriculums (program_id, cohort_year, code, name_vi, offered) VALUES ($1, $2, $3, 'CTĐT thử', $4) RETURNING id`, [programId, year, `${program}${year}`, year === OFFERED_YEAR]))[0].id;
     const group = async (curriculumId: string) =>
       (await db.query(`INSERT INTO requirement_groups (curriculum_id, name, kind, credits_total_min) VALUES ($1, 'Electives', 'elective', 8) RETURNING id`, [curriculumId]))[0].id;
     catalog = { group2030: await group(await curriculum(2030)), group2031: await group(await curriculum(2031)) };
@@ -108,7 +108,7 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     expect((await http().get('/api/plans').set(auth).expect(200)).body.plans).toEqual([]);
   });
 
-  it('keeps serving and editing a plan saved earlier on a cohort onboarding does not offer, and refuses only a copy of it', async () => {
+  it('keeps serving, editing and copying a plan saved earlier on a cohort onboarding no longer offers (#427)', async () => {
     const { auth, userId } = await student();
     const [{ id: curriculumId }] = await db.query('SELECT c.id FROM curriculums c JOIN programs p ON p.id = c.program_id WHERE p.code = $1 AND c.cohort_year = 2031', [program]);
     const [{ id }] = await db.query(`INSERT INTO plans (user_id, curriculum_id, name) VALUES ($1, $2, 'Older plan') RETURNING id`, [userId, curriculumId]);
@@ -120,10 +120,10 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     const terms = [{ term: { year: 2031, number: 1 }, placements: [course(code(1)), slot(catalog.group2031, 3)] }];
     expect((await http().put(`/api/plans/${id}/placements`).set(auth).send({ terms }).expect(200)).body.terms).toEqual(terms);
 
-    const copy = await http().post(`/api/plans/${id}/duplicate`).set(auth).send({}).expect(400);
-    expect(copy.body.message).toBe(`Onboarding does not offer ${program} 2031 to students`);
-    expect((await http().get('/api/plans').set(auth).expect(200)).body.plans).toHaveLength(1);
-    await http().delete(`/api/plans/${id}`).set(auth).expect(204);
+    const copy = (await http().post(`/api/plans/${id}/duplicate`).set(auth).send({}).expect(201)).body;
+    expect(copy).toMatchObject({ name: 'Renamed', curriculum: { programCode: program, cohortYear: 2031 }, terms });
+    expect((await http().get('/api/plans').set(auth).expect(200)).body.plans).toHaveLength(2);
+    for (const planId of [id, copy.id]) await http().delete(`/api/plans/${planId}`).set(auth).expect(204);
   });
 
   it('replaces every placement at once, and a refused board changes nothing', async () => {

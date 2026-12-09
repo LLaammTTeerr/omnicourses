@@ -5,7 +5,6 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type Account, authed, grantGlobal, grantProgram, runSuffix } from './support/admin.js';
 import { bootApp } from './support/app.js';
-import { offerAlso } from './support/offer.js';
 import { signedInUser } from './support/users.js';
 
 
@@ -60,7 +59,6 @@ describe('Program and cohort administration API (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp();
     db = app.get(DataSource);
-    offerAlso(app, codeB, [2024]);
     [manager, adminA, adminB, maintainer, stranger] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
     users.push(manager, adminA, adminB, maintainer, stranger);
     await grantGlobal(db, manager.userId, 'access_manager');
@@ -187,10 +185,10 @@ describe('Program and cohort administration API (e2e)', () => {
     expect((await as(adminA).get(cohortsPath(programA)).expect(200)).body).toEqual({ cohorts: [] });
     const second = await as(adminA).post(cohortsPath(programA), { cohortYear: 2025, code: `${codeA}-2025`, nameVi: 'Khóa thử 2025', nameEn: ' Trial 2025 ', language: 'en' }).expect(201);
     a2025 = second.body.id;
-    expect(second.body).toEqual({ id: a2025, programId: programA, cohortYear: 2025, code: `${codeA}-2025`, nameVi: 'Khóa thử 2025', nameEn: 'Trial 2025', language: 'en', totalCreditsMin: null, updatedAt: expect.any(String) });
+    expect(second.body).toEqual({ id: a2025, programId: programA, cohortYear: 2025, code: `${codeA}-2025`, nameVi: 'Khóa thử 2025', nameEn: 'Trial 2025', language: 'en', totalCreditsMin: null, offered: false, updatedAt: expect.any(String) });
     const first = await as(adminA).post(cohortsPath(programA), { cohortYear: 2024, code: ` ${codeA.toLowerCase()}-2024`, nameVi: ' Khóa thử 2024 ' }).expect(201);
     a2024 = first.body.id;
-    expect(first.body).toEqual({ id: a2024, programId: programA, cohortYear: 2024, code: `${codeA}-2024`, nameVi: 'Khóa thử 2024', nameEn: null, language: null, totalCreditsMin: null, updatedAt: expect.any(String) });
+    expect(first.body).toEqual({ id: a2024, programId: programA, cohortYear: 2024, code: `${codeA}-2024`, nameVi: 'Khóa thử 2024', nameEn: null, language: null, totalCreditsMin: null, offered: false, updatedAt: expect.any(String) });
 
     expect((await as(adminA).get(cohortsPath(programA)).expect(200)).body).toEqual({ cohorts: [first.body, second.body] });
     expect((await as(adminA).get(cohortPath(programA, a2024)).expect(200)).body).toEqual(first.body);
@@ -236,6 +234,8 @@ describe('Program and cohort administration API (e2e)', () => {
       await as(adminA).patch(cohortPath(programA, a2024), { totalCreditsMin: 120.5 }),
       await as(adminA).patch(cohortPath(programA, a2024), { nameVi: '' }),
       await as(adminA).patch(cohortPath(programA, a2024), { language: 'x'.repeat(11) }),
+      await as(adminA).patch(cohortPath(programA, a2024), { offered: 'yes' }),
+      await as(adminA).patch(cohortPath(programA, a2024), { offered: null }),
       await as(adminA).patch(cohortPath(programA, 'not-a-uuid'), { nameVi: 'x' }),
       await as(adminA).post(cohortsPath(programA), { ...cohort, cohortYear: 2027, totalCreditsMin: '120' }),
       await as(adminA).post(cohortsPath(programA), { ...cohort, cohortYear: 2027, programId: programB }),
@@ -254,7 +254,7 @@ describe('Program and cohort administration API (e2e)', () => {
 
     await db.query('UPDATE curriculums SET total_credits_min = 120 WHERE id = $1', [a2024]);
     const edited = await as(adminA).patch(cohortPath(programA, a2024), { nameVi: 'Khóa thử 2024 (sửa)', nameEn: 'Trial 2024', language: ' vi ' }).expect(200);
-    expect(edited.body).toEqual({ id: a2024, programId: programA, cohortYear: 2024, code: `${codeA}-2024`, nameVi: 'Khóa thử 2024 (sửa)', nameEn: 'Trial 2024', language: 'vi', totalCreditsMin: 120, updatedAt: expect.any(String) });
+    expect(edited.body).toEqual({ id: a2024, programId: programA, cohortYear: 2024, code: `${codeA}-2024`, nameVi: 'Khóa thử 2024 (sửa)', nameEn: 'Trial 2024', language: 'vi', totalCreditsMin: 120, offered: false, updatedAt: expect.any(String) });
     expect(new Date(edited.body.updatedAt).getTime()).toBeGreaterThan((before[0].updated_at as Date).getTime());
     const after = await cohortRows();
     expect(after[0]).toMatchObject({ id: a2024, program_id: programA, cohort_year: 2024, code: `${codeA}-2024`, name_vi: 'Khóa thử 2024 (sửa)', name_en: 'Trial 2024', language: 'vi', total_credits_min: 120 });
@@ -288,7 +288,7 @@ describe('Program and cohort administration API (e2e)', () => {
     expect(await stored()).toEqual(before);
   });
 
-  it('serves a program entered through the API with no credit cap and no credit total, never a guessed one', async () => {
+  it('serves a program entered through the API with no credit cap and no credit total, never a guessed one, to a student once its cohort is offered (#427)', async () => {
     const course = `ZZP${suffix}1`;
     await as(maintainer).post('/api/admin/catalog/courses', { code: course, nameVi: `Học phần ${course}`, credits: 4 }).expect(201);
     const { id: group } = (await as(adminB).post(`${cohortPath(programB, b2024)}/requirement-groups`, { name: 'zz bắt buộc', kind: 'compulsory' }).expect(201)).body;
@@ -296,7 +296,12 @@ describe('Program and cohort administration API (e2e)', () => {
     await as(adminB).put(`${cohortPath(programB, b2024)}/requirement-groups/${group}/courses/${course}`).expect(204);
     const student = (apiStudent = await signedInUser(app));
     users.push(student);
-    await db.query('INSERT INTO onboarding_answers (user_id, program_code, cohort_year, finished_at) VALUES ($1, $2, 2024, now())', [student.userId, codeB]);
+    const choice = { program: codeB, cohort: 2024, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true };
+    expect((await as(student).put('/api/users/me/onboarding', choice).expect(400)).body.message).toEqual([expect.stringMatching(/^program must be one of: /)]);
+    expect((await as(adminB).patch(cohortPath(programB, b2024), { offered: true }).expect(200)).body).toMatchObject({ id: b2024, offered: true });
+    await as(student).put('/api/users/me/onboarding', choice).expect(200);
+    const listed = (await as(stranger).get('/api/programs').expect(200)).body.programs.find((p: { code: string }) => p.code === codeB);
+    expect(listed).toMatchObject({ cohortYears: [2024], offeredCohortYears: [2024] });
     await as(student)
       .put('/api/users/me/transcript', { rows: [{ courseCode: course, courseName: 'Synthetic', credits: 4, result: 'graded', grade: 8, term: { year: 2024, number: 1 } }] })
       .expect(200);
@@ -510,7 +515,6 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp();
     db = app.get(DataSource);
-    offerAlso(app, P, [2024]);
     [manager, admin, maintainer, student] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
     users.push(manager, admin, maintainer, student);
     await grantGlobal(db, manager.userId, 'access_manager');
@@ -518,7 +522,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
 
     program = (await as(manager).post(programsPath, { code: P, nameVi: 'Chương trình thử' }).expect(201)).body.id;
     await as(manager).put(`/api/admin/access/users/${admin.userId}/programs/${program}`).expect(200);
-    first = (await as(admin).post(cohortsPath(program), { cohortYear: 2024, code: `${P}-2024`, nameVi: 'Khóa thử 2024', language: 'vi' }).expect(201)).body.id;
+    first = (await as(admin).post(cohortsPath(program), { cohortYear: 2024, code: `${P}-2024`, nameVi: 'Khóa thử 2024', language: 'vi', offered: true }).expect(201)).body.id;
     for (const code of [C1, C2, C3, C4]) await as(maintainer).post('/api/admin/catalog/courses', { code, nameVi: `Học phần ${code}`, credits: 4 }).expect(201);
     const group = async (name: string, kind: string, codes: string[]) => {
       const { id } = (await as(admin).post(`${cohort(first)}/requirement-groups`, { name, kind }).expect(201)).body;

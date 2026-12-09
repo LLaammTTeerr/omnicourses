@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
+import type { ProgramList } from './curriculum/api.js';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from './app.js';
 import { course as auditCourse, degreeAudit, group as auditGroup } from './audit/testing/fixtures.js';
@@ -37,7 +38,9 @@ const CURRICULUM = {
     { id: '00000000-0000-4000-8000-000000000a02', name: LONG_GROUP, kind: 'elective', creditsTotal: null, creditsTotalMin: 12, officialNotes: LONG_GROUP, courses: [course('ZZ414', 'Học máy thử')] },
   ],
 };
-const PROGRAMS = { programs: [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, cohortYears: [2024, 2025] }] };
+const PROGRAMS = {
+  programs: [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }],
+} satisfies ProgramList;
 const BASE_AUDIT = degreeAudit();
 const LONG_GROUP_ID = '00000000-0000-4000-8000-000000000a09';
 const AUDIT = degreeAudit({
