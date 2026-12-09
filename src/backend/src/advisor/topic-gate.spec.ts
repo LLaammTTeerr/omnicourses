@@ -34,6 +34,13 @@ describe('topic gate', () => {
     expect(gate(index, ['Làm sao để đóng học phí?'], true).decision).toBe('answer');
   });
 
+  it.each(['When is the tuition payment deadline?', 'Can I pay tuition in installments?', 'What if I pay tuition late?'])(
+    'answers the English tuition question "%s" as in scope, as its Vietnamese form is (#422)',
+    (question) => {
+      expect(gate(index, [question], true).decision).toBe('answer');
+    },
+  );
+
   it('asks for consent for a pass or fail question about a course code, in both languages', () => {
     expect(gate(index, ['Did I pass CS202?'], false).decision).toBe('needs_consent');
     expect(gate(index, ['Mình đậu CS202 chưa?'], false).decision).toBe('needs_consent');

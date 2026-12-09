@@ -32,14 +32,19 @@ describe('AdvisorService', () => {
     expect(llm.chatCalls).toHaveLength(0);
   });
 
-  it('asks for consent, without the model, when the student asks for their own GPA without consent, though it matches a clause', async () => {
-    for (const [language, question] of [['en', "What's my GPA?"], ['vi', 'Điểm trung bình của mình là bao nhiêu?'], ['en', 'Did I pass the course?']] as const) {
-      const llm = new FakeLlmService();
-      const { advisor } = advisorFor({ llm, consented: false });
-      const run = summary(await ask(advisor, language, q(question)));
-      expect(run).toMatchObject({ outcome: 'needs_consent', notices: [FIXED_REPLIES.needsConsent[language]] });
-      expect(llm.chatCalls).toHaveLength(0);
-    }
+  it.each([
+    ['en', "What's my GPA?"],
+    ['vi', 'Điểm trung bình của mình là bao nhiêu?'],
+    ['en', 'Did I pass the course?'],
+    ['en', 'Did I pass CS202?'],
+    ['vi', 'Mình đậu CS202 chưa?'],
+    ['vi', 'Mình đã qua môn đó chưa?'],
+  ] as const)('%s: gives the fixed consent reply to "%s" without consent, with no model call, though it may match a clause (#422)', async (language, question) => {
+    const llm = new FakeLlmService();
+    const { advisor } = advisorFor({ llm, consented: false });
+    const run = summary(await ask(advisor, language, q(question)));
+    expect(run).toMatchObject({ outcome: 'needs_consent', notices: [FIXED_REPLIES.needsConsent[language]] });
+    expect([llm.chatCalls.length, llm.structuredCalls.length]).toEqual([0, 0]);
   });
 
   it('asks for consent without sending the student to Settings, which has no consent control', () => {
