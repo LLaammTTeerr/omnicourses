@@ -1,5 +1,5 @@
 import type { TrainingType } from '../curriculum/curriculum-rules.js';
-import type { Term } from '../terms/term.js';
+import { compareTerms, type Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { CITATIONS } from './types.js';
 
@@ -18,14 +18,38 @@ export interface CreditCaps {
   max: number;
 }
 
+export interface CapScope {
+  trainingType: TrainingType | null;
+  cohortYear: number;
+}
+
 const THREE_MAIN_TERM_CAPS: CreditCaps = { min: 10, max: 22 };
 const STANDARD_MAIN_TERM_CAPS: CreditCaps = { min: 14, max: 25 };
 const STANDARD_SUMMER_TERM_CAPS: CreditCaps = { min: null, max: 12 };
 
-export function creditCaps(trainingType: TrainingType, kind: TermKind): CreditCaps {
+const LETTER_1856_MINIMUMS: Partial<Record<TrainingType, number>> = { advanced: 9, high_quality: 8 };
+const LETTER_1856_LAST_COHORT = 2025;
+const LETTER_1856_FIRST_TERM: Term = { year: 2026, number: 1 };
+
+function letter1856Minimum({ trainingType, cohortYear }: CapScope, term: Term): number | null {
+  const applies = trainingType !== null && cohortYear <= LETTER_1856_LAST_COHORT && compareTerms(term, LETTER_1856_FIRST_TERM) >= 0;
+  return applies ? (LETTER_1856_MINIMUMS[trainingType] ?? null) : null;
+}
+
+function regulationCaps(trainingType: TrainingType, kind: TermKind): CreditCaps {
   if (trainingType !== 'standard') return { ...THREE_MAIN_TERM_CAPS };
   return kind === 'main' ? { ...STANDARD_MAIN_TERM_CAPS } : { ...STANDARD_SUMMER_TERM_CAPS };
 }
+
+export const mainTermMaximum = (trainingType: TrainingType): number => regulationCaps(trainingType, 'main').max;
+
+export function creditCaps(scope: CapScope & { trainingType: TrainingType }, term: Term): CreditCaps {
+  const caps = regulationCaps(scope.trainingType, termKind(scope.trainingType, term.number)!);
+  return { ...caps, min: letter1856Minimum(scope, term) ?? caps.min };
+}
+
+export const minimumCitation = (scope: CapScope, term: Term): string =>
+  letter1856Minimum(scope, term) === null ? CITATIONS.creditCaps : CITATIONS.letter1856TermMinimum;
 
 export interface LoadCourse {
   credits: number;
@@ -58,22 +82,23 @@ export interface TermLoadCheck {
 
 const sumCredits = (courses: readonly LoadCourse[]): number => courses.reduce((sum, c) => sum + c.credits, 0);
 
-const capViolation = (rule: CapRule, credits: number, limit: number): CapViolation => ({
+const capViolation = (rule: CapRule, credits: number, limit: number, citation: string): CapViolation => ({
   rule,
   credits,
   limit,
-  citation: CITATIONS.creditCaps,
+  citation,
   petition: PETITION_NOTE,
 });
 
-export function checkTermLoad(trainingType: TrainingType | null, number: Term['number'], courses: readonly LoadCourse[]): TermLoadCheck {
+export function checkTermLoad(scope: CapScope, term: Term, courses: readonly LoadCourse[]): TermLoadCheck {
+  const { trainingType } = scope;
   const credits = sumCredits(courses);
-  const kind = termKind(trainingType, number);
+  const kind = termKind(trainingType, term.number);
   if (trainingType === null || kind === null) return { kind, credits, caps: null, violations: [] };
-  const caps = creditCaps(trainingType, kind);
+  const caps = creditCaps({ ...scope, trainingType }, term);
   const violations: CapViolation[] = [];
   const towardMinimum = trainingType === 'standard' ? sumCredits(courses.filter((c) => !c.excludedFromMinimum)) : credits;
-  if (caps.min !== null && towardMinimum < caps.min) violations.push(capViolation('below_minimum', towardMinimum, caps.min));
-  if (credits > caps.max) violations.push(capViolation('above_maximum', credits, caps.max));
+  if (caps.min !== null && towardMinimum < caps.min) violations.push(capViolation('below_minimum', towardMinimum, caps.min, minimumCitation(scope, term)));
+  if (credits > caps.max) violations.push(capViolation('above_maximum', credits, caps.max, CITATIONS.creditCaps));
   return { kind, credits, caps, violations };
 }

@@ -2,7 +2,7 @@ import { groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { courseRecords, type CourseRecord } from '../rules/attempts.js';
-import { creditCaps, termKind } from '../rules/credit-caps.js';
+import { creditCaps, mainTermMaximum, minimumCitation, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
 import { checkPlan, type PlanCheckInput, projectedAudit, projectedRegistrationCredits } from '../rules/plan-issues.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from '../rules/prerequisites.js';
@@ -244,7 +244,7 @@ function slotFor(ctx: Context, gap: Shortfall): PlannedItem[] {
   return groupId && gap.credits > 0 ? [slotItem(groupId, Math.min(gap.credits, largestSlot(ctx.input.rules)))] : [];
 }
 
-const largestSlot = ({ trainingType }: CurriculumRules): number => (trainingType === null ? MAX_SLOT_CREDITS : Math.min(MAX_SLOT_CREDITS, creditCaps(trainingType, 'main').max));
+const largestSlot = ({ trainingType }: CurriculumRules): number => (trainingType === null ? MAX_SLOT_CREDITS : Math.min(MAX_SLOT_CREDITS, mainTermMaximum(trainingType)));
 
 function withPrerequisites(ctx: Context, items: readonly PlannedItem[]): PlannedItem[] {
   const byCourse = new Map(items.flatMap((i) => (i.placement.courseCode === null ? [] : [[i.placement.courseCode, i] as const])));
@@ -299,7 +299,7 @@ interface LoadLimit {
 function loadLimit({ rules, goal }: PlannerInput, term: Term): LoadLimit | null {
   const kind = termKind(rules.trainingType, term.number);
   if (rules.trainingType === null || kind !== 'main') return null;
-  const { max } = creditCaps(rules.trainingType, kind);
+  const { max } = creditCaps({ ...rules, trainingType: rules.trainingType }, term);
   return { goal: Math.min(goal.creditsPerTerm ?? max, max), cap: max };
 }
 
@@ -445,11 +445,9 @@ function loadOutsideCaps({ rules, goal }: PlannerInput, planned: readonly Genera
   const trainingType = rules.trainingType;
   if (wanted === null || trainingType === null) return [];
   for (const { term } of planned) {
-    const kind = termKind(trainingType, term.number);
-    if (kind === null) continue;
-    const { min, max } = creditCaps(trainingType, kind);
+    const { min, max } = creditCaps({ ...rules, trainingType }, term);
     if (wanted > max) return [goalNotMet('credits_per_term_above_cap', { term: copyTerm(term), limit: max, citation: CITATIONS.creditCaps })];
-    if (min !== null && wanted < min) return [goalNotMet('credits_per_term_below_minimum', { term: copyTerm(term), limit: min, citation: CITATIONS.creditCaps })];
+    if (min !== null && wanted < min) return [goalNotMet('credits_per_term_below_minimum', { term: copyTerm(term), limit: min, citation: minimumCitation(rules, term) })];
   }
   return [];
 }

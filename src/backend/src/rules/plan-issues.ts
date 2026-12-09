@@ -165,7 +165,7 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
     placementIssues.push(...courseIssues(plan, tile, { credits, first, passed }));
   });
 
-  const checked = checkTermLoad(plan.rules.trainingType, term.number, load);
+  const checked = checkTermLoad(plan.rules, term, load);
   return {
     load: { term: at, kind: checked.kind, credits: checked.credits, caps: checked.caps },
     issues: [...loadIssues(plan.rules, at, checked, unknownCredits), ...placementIssues],

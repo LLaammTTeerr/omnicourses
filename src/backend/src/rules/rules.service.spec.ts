@@ -111,7 +111,7 @@ describe('RulesService.issuesFor', () => {
     const report = await rules.issuesFor(plan('ZZPROG', 2024), 'user-1');
     expect(reads.sort()).toEqual(['catalog:ZZB1,ZZX9', 'rules:ZZPROG-2024']);
     expect(report.planId).toBe('plan-1');
-    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 10, max: 22 } }]);
+    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 9, max: 22 } }]);
     expect(report.issues.map((i) => `${i.code}:${i.courseCode}`)).toEqual([
       'load_below_minimum:null',
       'already_passed:ZZB1',
@@ -145,7 +145,7 @@ describe('RulesService.issuesFor without a student', () => {
     expect(transcriptReads).toEqual([]);
     expect(reads.sort()).toEqual(['catalog:ZZB1,ZZX9', 'rules:ZZPROG-2024']);
     expect(report.planId).toBe('plan-1');
-    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 10, max: 22 } }]);
+    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 9, max: 22 } }]);
     expect(report.issues.map((i) => i.code)).not.toContain('already_passed');
     expect(report.coverage.graduation).toBe('not_yet');
   });
