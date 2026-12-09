@@ -51,3 +51,5 @@ export function checkRegistrationCredits(minimum: RegistrationCreditMinimum | nu
   if (compareTerms(registrationTerm, minimum.from) < 0) return { status: 'not_in_force' };
   return credits >= minimum.credits ? { status: 'met' } : { status: 'not_met', credits, limit: minimum.credits };
 }
+
+export const internshipCourseOf = (rules: CurriculumRules): string | null => [...rules.registrationRules].find(([, rule]) => rule.isInternship)?.[0] ?? null;

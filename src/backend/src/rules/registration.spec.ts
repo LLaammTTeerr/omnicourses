@@ -7,6 +7,7 @@ import {
   checkRegistrationCredits,
   creditsFinishedBy,
   earliestTermOf,
+  internshipCourseOf,
   registrationCredits,
   registrationTermOf,
   takenTermsOf,
@@ -105,5 +106,12 @@ describe('the accumulated credits at registration (#449, ADR 0022)', () => {
     expect(checkRegistrationCredits(minimum, term(2026, 1), 0)).toEqual({ status: 'not_met', credits: 0, limit: 140 });
     expect(checkRegistrationCredits(minimum, term(2025, 3), 0)).toEqual({ status: 'not_in_force' });
     expect(checkRegistrationCredits(null, term(2027, 1), 0)).toEqual({ status: 'none' });
+  });
+});
+
+describe('internshipCourseOf', () => {
+  it('names the course the curriculum records as its internship, and none when it records none', () => {
+    expect(internshipCourseOf(withRules())).toBe('ZZB2');
+    expect(internshipCourseOf(zzCurriculum())).toBeNull();
   });
 });

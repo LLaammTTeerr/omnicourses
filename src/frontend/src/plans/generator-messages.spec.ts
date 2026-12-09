@@ -18,11 +18,16 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
     }
     expect(placementReason.group_slot(reason)).toContain('6');
     expect(placementReason.prerequisite(reason)).toContain(course);
+    expect(placementReason.internship(reason)).toContain(term);
   });
 
   it('words every exclusion, including a slot with no course code', () => {
     expect(Object.keys(leftOut).sort()).toEqual([...LEFT_OUT_REASON_CODES].sort());
-    expect(leftOut.internship_rule_not_decided(reason)).toContain(term);
+    for (const part of [course, term]) {
+      expect(leftOut.internship_before_earliest_term(reason)).toContain(part);
+      expect(leftOut.internship_term_not_allowed(reason)).toContain(part);
+    }
+    expect(leftOut.internship_not_recorded(reason)).toContain(term);
     expect(leftOut.in_progress_in_earlier_term(reason)).toContain(term);
     for (const code of ['in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const) {
       expect(leftOut[code](reason)).toContain(course);

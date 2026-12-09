@@ -133,6 +133,20 @@ describe('POST /api/plans/generate (e2e)', () => {
     expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
   });
 
+  it('places CS404 in the internship term of an APCS 2024 goal, year 3 term 3, and leaves it out a term earlier (#449)', async () => {
+    const auth = await student(onboarded(2024));
+    const ask = (internshipTerm: object) => http().post('/api/plans/generate').set(auth).send({ ...goal, coursesToTake: [], coursesToAvoid: [], internshipTerm }).expect(200);
+    const plan = (await ask({ year: 2026, number: 3 })).body;
+    const placed = plan.terms.flatMap((t: { term: object; placements: { courseCode: string | null; reason: object }[] }) => t.placements.map((p) => ({ term: t.term, ...p })));
+    expect(placed.find((p: { courseCode: string | null }) => p.courseCode === 'CS404')).toMatchObject({
+      term: { year: 2026, number: 3 },
+      reason: { code: 'internship', courseCode: 'CS404', term: { year: 2026, number: 3 } },
+    });
+    expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
+    const early = (await ask({ year: 2026, number: 2 })).body;
+    expect(early.leftOut).toContainEqual(expect.objectContaining({ courseCode: 'CS404', reason: expect.objectContaining({ code: 'internship_before_earliest_term', term: { year: 2026, number: 3 } }) }));
+  });
+
   it('reports a saved APCS 2024 plan whose thesis is registered below 140 credits, counting what the audit counts plus the courses in progress (#449)', async () => {
     const auth = await student(onboarded(2024), TRANSCRIPT_2024);
     const audit = (await http().get('/api/users/me/audit').set(auth).expect(200)).body;

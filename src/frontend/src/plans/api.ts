@@ -206,8 +206,8 @@ export const previewPlanDrops = (id: string, body: PlanDropPreview, signal?: Abo
 export const previewPlanIssues = (id: string, terms: PlanTerm[], signal?: AbortSignal) =>
   requestAsUser<PlanIssues>('POST', `${path(id)}/issues`, { body: { terms } satisfies PlanBoardBody, signal });
 
-export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
-export const LEFT_OUT_REASON_CODES = ['internship_rule_not_decided', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
+export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
+export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
 export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'target_not_reachable', 'graduation_not_reached'] as const;
 export const GENERATOR_UNAVAILABLE_CODES = [...AUDIT_UNAVAILABLE_CODES, 'program_not_supported'] as const;
 export const MAX_GENERATOR_COURSES = 300;
