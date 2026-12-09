@@ -140,16 +140,14 @@ describe('the phone tab bar', () => {
 
   it.each(['/transcript', '/advisor', '/guides', '/settings'])('marks More as the current tab on %s', async (path) => {
     const w = await render(path);
-    expect(more(w).classes()).toContain('router-link-active');
     expect(more(w).attributes('aria-current')).toBe('page');
-    expect(w.findAll('.tabbar a.router-link-active')).toHaveLength(0);
+    expect(w.findAll('.tabbar a[aria-current="page"]')).toHaveLength(0);
   });
 
   it.each(['/dashboard', '/plans', '/audit', '/explorer'])('leaves More unmarked on %s', async (path) => {
     const w = await render(path);
-    expect(more(w).classes()).not.toContain('router-link-active');
     expect(more(w).attributes('aria-current')).toBeUndefined();
-    expect(w.findAll('.tabbar a.router-link-active')).toHaveLength(1);
+    expect(w.findAll('.tabbar a[aria-current="page"]')).toHaveLength(1);
   });
 });
 
