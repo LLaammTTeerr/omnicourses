@@ -1,4 +1,4 @@
-import { type ArgumentMetadata, createParamDecorator, ExecutionContext, ParseUUIDPipe, type PipeTransform, type Type, ValidationError, ValidationPipe } from '@nestjs/common';
+import { type ArgumentMetadata, createParamDecorator, ExecutionContext, Param, ParseUUIDPipe, type PipeTransform, type Type, ValidationError, ValidationPipe } from '@nestjs/common';
 import { getMetadataStorage } from 'class-validator';
 import { type FieldErrorDto, type FieldErrorValuesDto, fieldProblem, fieldProblemFailed, fieldValidationFailed } from './api-errors.js';
 
@@ -12,6 +12,8 @@ class LowerCaseUuidPipe extends ParseUUIDPipe {
 }
 
 export const uuidParam = (name: string) => new LowerCaseUuidPipe({ exceptionFactory: () => fieldProblemFailed(fieldProblem(name, 'isUuid', `${name}: must be a UUID`)) });
+
+export const UuidParam = (name: string) => Param(name, uuidParam(name));
 
 export class UuidOr404Pipe implements PipeTransform<string, string> {
   constructor(private readonly notFound: () => Error) {}

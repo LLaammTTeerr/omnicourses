@@ -203,7 +203,7 @@ describe('Program and cohort administration API (e2e)', () => {
       { id: a2024, program_id: programA, cohort_year: 2024, total_credits_min: null },
       { id: a2025, program_id: programA, cohort_year: 2025, total_credits_min: null },
     ]);
-    for (const table of ['requirement_groups', 'course_prerequisite_lists', 'course_prerequisites', 'course_offering_terms', 'combined_minimums']) {
+    for (const table of ['requirement_groups', 'course_prerequisite_lists', 'course_prerequisites', 'course_offering_terms', 'course_registration_rules', 'combined_minimums']) {
       expect([table, await db.query(`SELECT 1 FROM ${table} WHERE curriculum_id = ANY($1)`, [[a2024, a2025]])]).toEqual([table, []]);
     }
     const { body: read } = await as(stranger).get(`/api/programs/${codeA}/curricula/2024`).expect(200);
@@ -578,7 +578,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     expect(created.body).toMatchObject({ programId: program, cohortYear: 2025, totalCreditsMin: null });
     expect(await firstCohort()).toEqual(before);
 
-    for (const table of ['requirement_groups', 'course_prerequisite_lists', 'course_prerequisites', 'course_offering_terms', 'combined_minimums']) {
+    for (const table of ['requirement_groups', 'course_prerequisite_lists', 'course_prerequisites', 'course_offering_terms', 'course_registration_rules', 'combined_minimums']) {
       expect([table, await rows(`SELECT 1 FROM ${table} WHERE curriculum_id = $1`, [second])]).toEqual([table, []]);
     }
     const { body: read } = await as(student).get(`/api/programs/${P}/curricula/2025`).expect(200);

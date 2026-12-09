@@ -29,6 +29,80 @@ describe('topic gate', () => {
     expect(gate(index, ['What are the prerequisites of my course CS163?'], false).decision).toBe('answer');
   });
 
+  it('treats a school task asked in English like the same one asked in Vietnamese', () => {
+    expect(gate(index, ['How do I pay tuition?'], true).decision).toBe('answer');
+    expect(gate(index, ['Làm sao để đóng học phí?'], true).decision).toBe('answer');
+  });
+
+  it('asks for consent for a pass or fail question about a course code, in both languages', () => {
+    expect(gate(index, ['Did I pass CS202?'], false).decision).toBe('needs_consent');
+    expect(gate(index, ['Mình đậu CS202 chưa?'], false).decision).toBe('needs_consent');
+    expect(gate(index, ['Did I pass CS202?'], true).decision).toBe('answer');
+    expect(gate(index, ['Mình đậu CS202 chưa?'], true).decision).toBe('answer');
+  });
+
+  it('asks for consent for the student’s own GPA or pass status, even when the question matches a clause (#422)', () => {
+    const ownResults = [
+      "What's my GPA?",
+      'What is my cumulative GPA?',
+      "What's my current cumulative GPA?",
+      'Tell me my GPA.',
+      'Điểm trung bình của mình là bao nhiêu?',
+      'GPA của mình bao nhiêu?',
+      'diem trung binh tich luy cua em la bao nhieu',
+      'Điểm trung bình tích lũy hiện tại của mình là bao nhiêu?',
+      'GPA mình bao nhiêu?',
+      'Did I pass the course?',
+      'Have I passed the course?',
+      'Did I fail the class?',
+      'Am I passing the course?',
+      'Mình đã qua môn đó chưa?',
+      'Mình rớt môn nào?',
+      'Tôi có bị rớt môn không?',
+      'Em đã đậu học phần này chưa?',
+      'Tell me my grades',
+      'What are my grades this term?',
+      'Am I failing anything?',
+      'Kết quả học tập của em thế nào?',
+      'Học lực của mình hiện giờ ra sao?',
+      'Điểm của mình thế nào?',
+    ];
+    for (const question of ownResults) {
+      expect(gate(index, [question], false).decision, question).toBe('needs_consent');
+      expect(gate(index, [question], true).decision, question).toBe('answer');
+    }
+  });
+
+  it('still answers a general question about GPA or passing without consent (#422)', () => {
+    const general = [
+      'How is GPA calculated?',
+      'Điểm trung bình được tính thế nào?',
+      'How is my GPA calculated?',
+      'Điểm trung bình của mình được tính thế nào?',
+      'What GPA do I need for a merit scholarship?',
+      'Bao nhiêu điểm thì qua môn?',
+      'Rớt môn bắt buộc thì phải làm sao?',
+      'If I fail an elective course, do I have to retake it?',
+      'Can I retake a course I already passed to improve my grade?',
+      'Can I retake a course to improve my GPA?',
+      'Does a failed course count in my GPA?',
+      'How does retaking a course affect my GPA?',
+      'How do I raise my GPA?',
+      'What happens to my GPA if I fail a course?',
+      'Làm sao để cải thiện điểm trung bình của mình?',
+      'Nếu em rớt môn thì sao?',
+      'Nếu mình trượt môn bắt buộc thì phải học lại không?',
+      'Tôi rớt môn thì có bị cảnh cáo học vụ không?',
+      'Em rớt môn có được học lại không?',
+      'How can I improve my grades?',
+      'What grades do I need to pass a course?',
+      'Điểm trung bình của em bao nhiêu thì được học bổng?',
+    ];
+    for (const question of general) expect(gate(index, [question], false).decision, question).toBe('answer');
+    expect(gate(index, ['Did I pass level 5 of Candy Crush?'], false).decision).toBe('off_topic');
+    expect(gate(index, ['Mình thi đậu bằng lái chưa?'], false).decision).toBe('off_topic');
+  });
+
   it('gates a short follow-up together with the question before it', () => {
     expect(gate(index, ['Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?', 'còn chương trình đại trà?'], true).decision).toBe('answer');
     expect(gate(index, ['Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?', 'Write a poem about the sea'], true).decision).toBe('answer');

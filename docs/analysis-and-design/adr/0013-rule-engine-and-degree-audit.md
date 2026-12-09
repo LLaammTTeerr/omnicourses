@@ -35,7 +35,7 @@ For each seed-only rule, the question was whether a correct APCS result needs it
 
 Not stored, with the reason:
 
-- **Graduation alternatives** (APCS: CS468, or CS469 and CS470). For APCS, the elective minimum of 10 gives the same answer as the alternatives in every case: CS468 (10), CS469 + CS470 (10), and CS469 alone (5) fails both. CLC's alternatives differ (three 4-credit courses reach 10 without CSC10204) and stay a gap.
+- **Graduation alternatives**: CLC only. CLC's alternatives differ (three 4-credit courses reach 10 without CSC10204) and stay a gap. The APCS alternatives (CS468, or CS469 and CS470) are stored and checked since #449: see [ADR 0022](0022-registration-rules-and-graduation-options.md) (note of 8 December 2026).
 - **Subtotals** (APCS (A) = 56): the two seeded halves' own totals (40 + 16) add up to it.
 - **Teaching plans**: they place courses in semesters for the planner; the audit does not read them.
 - **Equivalences**: the APCS list maps legacy codes (2023 and earlier) with open questions (dotted codes, a set in one cell). A course they would match is listed as unmatched, with a warning; it is never counted by guess.
@@ -92,7 +92,7 @@ Not stored, with the reason:
 - **Open data gaps**, each reported, never guessed:
   - Equivalences (APCS and CLC lists) are not loaded; legacy codes show as unmatched.
   - CLC: the graduation alternatives, the overflow from 7.2.2.x.1 into 7.2.2.x.2, and the free electives drawn from other specialisations are not stored, so a CLC audit can under-report. CLC is not offered in onboarding (B1 §6 item 1).
-  - Offering terms are entered through F12 (ADR 0011 amendment); none is seeded, so a plan reports them as unknown until they are. Prerequisites are the same for CLC. APCS 2024 and 2025 courses are seeded as having no prerequisite, except CS469 before CS470 (ADR 0011, amendment of 15 November 2026). Not verified: whether CS468 and CS404 have a credit or year gate. Not stored: rule (ii) of the note under APCS 7.3, which gives no credit for CS469 when CS470 is not taken; the audit still counts a passed CS469.
+  - Offering terms are entered through F12 (ADR 0011 amendment); none is seeded, so a plan reports them as unknown until they are. Prerequisites are the same for CLC. APCS 2024 and 2025 courses are seeded as having no prerequisite, except CS469 before CS470 (ADR 0011, amendment of 15 November 2026). Not verified: whether CS468 and CS404 have a credit or year gate. Rule (ii) of the note under APCS 7.3, which gives no credit for CS469 when CS470 is not taken, is applied since #449 ([ADR 0022](0022-registration-rules-and-graduation-options.md)): a passed CS469 earns no credit and no grade until CS470 is passed.
   - Which courses are general foreign language (the đại trà minimum) and which are Tin học cơ sở (the GPA) is not recorded; no seeded curriculum has one.
   - The estimated graduation term is a planner output (GLOSSARY), not the audit's.
 

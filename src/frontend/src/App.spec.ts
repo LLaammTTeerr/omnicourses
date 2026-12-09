@@ -58,14 +58,14 @@ describe('App shell', () => {
     expect(student.w.find('.pub-head').exists()).toBe(false);
     expect(student.w.find('.pub-foot').exists()).toBe(false);
     expect(student.w.find('.tabbar').exists()).toBe(true);
-    expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
+    expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Hướng dẫn', 'Cài đặt']);
     expect(student.w.get('.side .nav a[href="/guides"]').classes()).toContain('router-link-active');
     expect(student.w.get('.side .me').text()).toContain('Sinh viên thử');
   });
 
   it('lists Administration in the sidebar only for a user who holds a grant, as the API says (ADR 0011)', async () => {
     const holder = await render('/guides', true, { 'GET /admin/grants': EVERY_GRANT });
-    expect(holder.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt', 'Quản trị']);
+    expect(holder.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Hướng dẫn', 'Cài đặt', 'Quản trị']);
     expect(holder.w.get('[data-test="nav-admin"]').attributes('href')).toBe('/admin');
     holder.w.unmount();
 

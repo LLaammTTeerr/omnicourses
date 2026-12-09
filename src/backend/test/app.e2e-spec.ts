@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootApp } from './support/app.js';
 
 describe('API against PostgreSQL (e2e)', () => {
@@ -27,5 +27,16 @@ describe('API against PostgreSQL (e2e)', () => {
     expect(response.body.openapi).toBe('3.2.0');
     expect(response.body.paths).toHaveProperty('/api/health');
     expect(response.body.components.securitySchemes).toHaveProperty('bearer');
+  });
+});
+
+describe('Boot with an invalid number setting (e2e)', () => {
+  it.each(['AI_DAILY_CALLS_PER_USER', 'SESSION_TTL_DAYS'])('refuses to boot when %s is not a whole number (#28 item 8)', async (name) => {
+    vi.stubEnv(name, 'unlimited');
+    try {
+      await expect(bootApp()).rejects.toThrow(name);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

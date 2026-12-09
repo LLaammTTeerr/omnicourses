@@ -1,4 +1,4 @@
-import { ConflictException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Algorithm, hash, parseOptions, verify } from '@node-rs/argon2';
 import { IsNull, LessThanOrEqual, MoreThan, Not, QueryFailedError } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,7 +46,9 @@ describe('AuthService', () => {
     update: ReturnType<typeof vi.fn>;
     find: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    manager: { transaction: ReturnType<typeof vi.fn> };
   };
+  let lockedAccounts: ReturnType<typeof vi.fn>;
   let accountLockout: { reserve: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
   let users: {
     findByEmail: ReturnType<typeof vi.fn>;
@@ -62,6 +64,7 @@ describe('AuthService', () => {
   beforeEach(() => {
     currentNow = new Date('2026-11-27T08:00:00Z');
     clock = { now: () => new Date(currentNow) };
+    lockedAccounts = vi.fn(async () => [{}]);
     sessions = {
       create: vi.fn((fields: Partial<Session>) => fields),
       save: vi.fn(async (s: Partial<Session>) => s),
@@ -69,6 +72,7 @@ describe('AuthService', () => {
       update: vi.fn(async () => ({ affected: 1 })),
       find: vi.fn(async () => []),
       delete: vi.fn(async () => ({ affected: 0 })),
+      manager: { transaction: vi.fn(async (work: (tx: unknown) => unknown) => work({ query: lockedAccounts, getRepository: () => sessions })) },
     };
     accountLockout = { reserve: vi.fn(async () => undefined), clear: vi.fn(async () => undefined) };
     users = {
@@ -177,19 +181,13 @@ describe('AuthService', () => {
       expect(await issuedFor('1000')).toBe(THIRTY_DAYS_MS);
     });
 
-    it.each(['', ' ', 'abc', '0'])('lasts 7 days when SESSION_TTL_DAYS is %j', async (value) => {
+    it.each(['', ' '])('lasts 7 days when SESSION_TTL_DAYS is %j', async (value) => {
       expect(await issuedFor(value)).toBe(7 * DAY_MS);
     });
 
-    it('reads SESSION_TTL_DAYS once, so a bad value warns at boot and not at every sign-in', async () => {
-      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-      vi.stubEnv('SESSION_TTL_DAYS', 'abc');
-      const booted = new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, clock);
-      const signUp = (email: string) => booted.signUp({ email, password: 'correct horse battery', displayName: 'Test Student', acceptedTerms: true });
-      await signUp('zz-ttl-1@example.com');
-      await signUp('zz-ttl-2@example.com');
-      expect(warn.mock.calls.filter(([message]) => String(message).includes('SESSION_TTL_DAYS'))).toHaveLength(1);
-      warn.mockRestore();
+    it.each(['abc', '0'])('reads SESSION_TTL_DAYS when it is built, so %j stops the boot and never reaches a sign-in (#28 item 8)', (value) => {
+      vi.stubEnv('SESSION_TTL_DAYS', value);
+      expect(() => new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, clock)).toThrow(/SESSION_TTL_DAYS/);
     });
   });
 
@@ -228,6 +226,16 @@ describe('AuthService', () => {
       await expect(service.signIn({ email: 'student@example.com', password: 'correct horse battery' })).rejects.toThrow(
         new UnauthorizedException({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' }),
       );
+      expect(sessions.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses, without issuing a session, when a deletion request commits before the session is stored', async () => {
+      users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash: await hash('correct horse battery') }));
+      lockedAccounts.mockResolvedValueOnce([]);
+      await expect(service.signIn({ email: 'student@example.com', password: 'correct horse battery' })).rejects.toThrow(
+        new UnauthorizedException({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' }),
+      );
+      expect(lockedAccounts).toHaveBeenCalledWith(expect.stringMatching(/"deletion_requested_at" IS NULL FOR KEY SHARE$/), [expect.any(String)]);
       expect(sessions.save).not.toHaveBeenCalled();
     });
 

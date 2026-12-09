@@ -1,0 +1,257 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RouterView } from 'vue-router';
+import { degreeAudit } from '../audit/testing/fixtures.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
+import { termKey, termName, goalTerms } from '../terms.js';
+import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
+import { setup } from '../testing/signed-in.js';
+import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan } from './api.js';
+import { nextTerm } from './board.js';
+import { GENERATOR_MESSAGES } from './generator-messages.js';
+import { readLastPlan } from './last-plan.js';
+import { CORE_GROUP, CURRICULUM, ELECTIVE_GROUP, PLAN_ID, course, issue, plan, report } from './testing/fixtures.js';
+
+const TARGET = goalTerms()[0]!;
+const ESTIMATE = nextTerm(nextTerm(TARGET));
+const CITATION = 'QĐ thử Điều 1';
+const SLOT = { kind: 'slot', courseCode: null, requirementGroupId: ELECTIVE_GROUP, credits: 3 } as const;
+const { planId: _planId, ...check } = report({
+  terms: [{ term: ESTIMATE, kind: 'main', credits: 7, caps: { min: 14, max: 24 } }],
+  issues: [
+    issue({ code: 'load_below_minimum', kind: 'flag', term: ESTIMATE, credits: 7, limit: 14 }),
+    issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: ELECTIVE_GROUP, credits: 3, limit: 6 }),
+    issue({ code: 'offering_terms_not_recorded', kind: 'unknown', courseCode: 'ZZ101', term: ESTIMATE }),
+  ],
+  coverage: {
+    groups: [
+      { id: CORE_GROUP, name: 'Nhóm bắt buộc thử', kind: 'compulsory', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true },
+      { id: ELECTIVE_GROUP, name: 'Nhóm tự chọn thử', kind: 'elective', requiredCredits: 6, credits: 3, remainingCredits: 3, met: false },
+    ],
+    combinedMinimums: [], totalRequired: 10, totalCredits: 7, totalRemaining: 3, graduation: 'not_yet',
+  },
+});
+const GENERATED: GeneratedPlan = {
+  programCode: 'APCS', cohortYear: 2024,
+  terms: [{
+    term: ESTIMATE,
+    placements: [
+      { ...course('ZZ101'), reason: { code: 'compulsory', courseCode: null, term: null, requirementGroupId: CORE_GROUP } },
+      { ...SLOT, reason: { code: 'group_slot', courseCode: null, term: null, requirementGroupId: ELECTIVE_GROUP } },
+    ],
+  }],
+  check,
+  leftOut: [{ courseCode: 'ZZ102', requirementGroupId: null, reason: { code: 'already_passed', courseCode: null, term: null, requirementGroupId: null } }],
+  estimatedGraduationTerm: ESTIMATE,
+  goalNotMet: [{ code: 'target_not_reachable', term: TARGET, limit: 18, citation: CITATION, courseCodes: ['ZZ101'] }],
+};
+const SAVED_TERMS = [{ term: ESTIMATE, placements: [course('ZZ101'), SLOT] }];
+const FORM = 'form.generator-form';
+const GENERATE = 'POST /plans/generate';
+const CURRICULUM_GET = 'GET /programs/APCS/curricula/2024';
+const labels = GENERATOR_MESSAGES.vi;
+let wrapper: VueWrapper | undefined;
+
+async function render(routes: Record<string, unknown> = {}) {
+  const fetch = mockApi({
+    'GET /users/me/onboarding': onboarding({ targetGraduationTerm: TARGET }),
+    'GET /users/me/audit': degreeAudit({ terms: [] }),
+    [GENERATE]: GENERATED,
+    [CURRICULUM_GET]: CURRICULUM,
+    ...routes,
+  });
+  const { pinia, router } = await setup('/plans/generate', { onboarded: null });
+  wrapper = mount(RouterView, { global: { plugins: [pinia, router] }, attachTo: document.body });
+  await flushPromises();
+  return { w: wrapper, fetch, router };
+}
+
+async function generate(w: VueWrapper): Promise<void> {
+  await w.get(FORM).trigger('submit');
+  await flushPromises();
+}
+
+async function click(w: VueWrapper, label: string): Promise<void> {
+  await w.findAll('button').find((button) => button.text() === label)!.trigger('click');
+  await flushPromises();
+}
+
+const generationCalls = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([url, init]) =>
+  String(url).endsWith('/plans/generate') && init?.method === 'POST');
+
+describe('GeneratePlanView (F6, UC-07)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    restoreMocksAfterCheckingCalls();
+  });
+
+  it('prefills the saved goal, warns about a missing transcript, and sends only the generator fields', async () => {
+    const { w, fetch } = await render();
+    expect(w.get('#generator-graduation').text()).toContain(termName(TARGET, 'vi'));
+    expect((w.get('#generator-credits').element as HTMLInputElement).value).toBe('18');
+    expect(w.get('#generator-internship').text()).toMatch(/Không/);
+    expect(w.get('[data-test="generator-no-transcript"] a').attributes('href')).toBe('/transcript');
+
+    await generate(w);
+    expect(sentBody(generationCalls(fetch)[0]![1])).toEqual({
+      targetGraduationTerm: TARGET, creditsPerTerm: 18, internshipTerm: 'none', coursesToTake: [], coursesToAvoid: [],
+    });
+  });
+
+  it('retries loading onboarding before showing the form', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const answers = vi.fn().mockImplementationOnce(status(500)).mockImplementationOnce(status(500)).mockImplementation(() =>
+      Response.json(onboarding({ targetGraduationTerm: TARGET })));
+    const { w } = await render({ 'GET /users/me/onboarding': answers });
+    expect(w.get('[data-test="generator-load-failed"]').text()).toContain(labels.loadFailed);
+    await click(w, labels.retry);
+    expect(w.find(FORM).exists()).toBe(true);
+    expect(answers).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows validation on the right field, also reports form-level errors and focuses the invalid input', async () => {
+    const { w } = await render({ [GENERATE]: status(400, {
+      code: 'validation_failed',
+      message: ['Outside the window', 'Unexpected field'],
+      fieldErrors: [
+        { field: 'targetGraduationTerm', rule: 'inGoalTermWindow', each: false, values: {}, message: 'Outside the window' },
+        { field: 'extra', rule: 'whitelistValidation', each: false, values: {}, message: 'Unexpected field' },
+      ],
+    }) });
+    await generate(w);
+    expect(w.get('#generator-graduation-error').text()).toBe(labels.termWindow);
+    expect(w.get('[data-test="generator-validation"]').text()).toContain('Unexpected field');
+    expect(document.activeElement).toBe(w.get('#generator-graduation').element);
+  });
+
+  it('keeps invalid credit input on the form without calling the generator', async () => {
+    const { w, fetch } = await render();
+    await w.get('#generator-credits').setValue('0');
+    await generate(w);
+    expect(w.get('#generator-credits').attributes('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(w.get('#generator-credits').element);
+    expect(generationCalls(fetch)).toHaveLength(0);
+  });
+
+  it.each(GENERATOR_UNAVAILABLE_CODES)('shows %s and removes the submit form', async (code) => {
+    const { w } = await render({ [GENERATE]: status(409, { code, message: 'Unavailable' }) });
+    await generate(w);
+    expect(w.get(`[data-test="${code}"]`).text()).toContain(labels.unavailable[code]);
+    expect(w.find(FORM).exists()).toBe(false);
+    if (code === 'onboarding_required') expect(w.get(`[data-test="${code}"] a`).attributes('href')).toBe('/onboarding');
+  });
+
+  it('retries a server failure with the submitted goal and keeps form inputs when changing the goal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const respond = vi.fn().mockImplementationOnce(status(500)).mockImplementation(() => Response.json(GENERATED));
+    const { w, fetch } = await render({ [GENERATE]: respond });
+    await generate(w);
+    expect(w.get('[data-test="generator-failed"]').text()).toContain(labels.failed);
+    await w.get('#generator-credits').setValue('21');
+    await click(w, labels.retry);
+    expect(w.find('[data-test="generated-preview"]').exists()).toBe(true);
+    const [first, retry] = generationCalls(fetch);
+    expect(sentBody(retry![1])).toEqual(sentBody(first![1]));
+    await click(w, labels.changeGoal);
+    expect((w.get('#generator-credits').element as HTMLInputElement).value).toBe('21');
+    expect(w.find('[data-test="generated-preview"]').exists()).toBe(false);
+  });
+
+  it('renders the engine’s estimates, placements, caps, exclusions, unmet goals and every issue kind', async () => {
+    const { w } = await render();
+    await generate(w);
+    const term = w.get(`[data-test="generated-term-${termKey(ESTIMATE)}"]`);
+    expect(w.get('[data-test="estimated-graduation"]').text()).toContain(termName(ESTIMATE, 'vi'));
+    expect(w.text()).toContain(labels.afterTarget(2));
+    expect(term.get('.term-header').text()).toContain('7 TC · 14–24 TC');
+    expect(term.get('.cap').text()).toMatch(/14.*24/);
+    expect(term.findAll('[data-test="generated-placement"]').map((entry) => entry.text())).toEqual([
+      expect.stringContaining('ZZ101'),
+      expect.stringContaining('Dành 3 tín chỉ cho nhóm Nhóm tự chọn thử'),
+    ]);
+    expect(term.text()).toContain('Nhập môn thử');
+    expect(term.text()).toContain('Sinh viên khoá của bạn phải đạt môn này');
+    expect(w.get('[data-test="generator-left-out"]').text()).toContain('ZZ102');
+    expect(w.get('[data-test="unmet-goal"]').text()).toContain(CITATION);
+    expect(w.get('[data-test="unmet-goal"]').text()).toContain('ZZ101');
+    expect(w.findAll('[data-test="issue-text"]')).toHaveLength(2);
+    expect(w.findAll('[data-test="issue-unknown"]')).toHaveLength(1);
+    expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
+  });
+
+  it('still shows course codes without curriculum titles and handles a null graduation estimate', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ [CURRICULUM_GET]: status(404), [GENERATE]: { ...GENERATED, estimatedGraduationTerm: null } });
+    await generate(w);
+    expect(w.get('[data-test="estimated-graduation"]').text()).toBe(labels.noGraduation);
+    const placement = w.get('[data-test="generated-placement"]');
+    expect(placement.text()).toContain('ZZ101');
+    expect(placement.text()).not.toContain('Nhập môn thử');
+  });
+
+  it('cancels an in-flight request without losing what the student entered', async () => {
+    const { w, fetch } = await render({ [GENERATE]: hung });
+    await w.get('#generator-credits').setValue('22');
+    await generate(w);
+    expect(w.get('[data-test="generator-planning"]').attributes()).toMatchObject({ role: 'status', 'aria-busy': 'true' });
+    expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    const signal = generationCalls(fetch)[0]![1]!.signal!;
+    await click(w, labels.cancel);
+    expect(signal.aborted).toBe(true);
+    expect(w.find('[data-test="generator-planning"]').exists()).toBe(false);
+    expect(w.find('[data-test="generator-failed"]').exists()).toBe(false);
+    expect((w.get('#generator-credits').element as HTMLInputElement).value).toBe('22');
+  });
+
+  it('discards the preview on navigation without saving the plan', async () => {
+    const { w, fetch, router } = await render({ 'GET /plans': { plans: [] } });
+    await generate(w);
+    await router.push('/plans/all');
+    await router.push('/plans/generate');
+    await flushPromises();
+    expect(w.find(FORM).exists()).toBe(true);
+    expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/plans') && init?.method === 'POST')).toBe(false);
+  });
+
+  it('saves the named preview without reasons and opens the real editor route', async () => {
+    const name = 'Lộ trình thử';
+    const saved = plan(SAVED_TERMS, { name });
+    const { w, fetch, router } = await render({
+      'POST /plans': () => Response.json(saved, { status: 201 }),
+      'GET /plans': { plans: [saved] },
+      [`GET /plans/${PLAN_ID}`]: saved,
+      [`GET /plans/${PLAN_ID}/issues`]: report(),
+      'GET /users/me/transcript': { rows: [] },
+    });
+    await generate(w);
+    await click(w, labels.save);
+    const dialog = w.get('dialog[open]');
+    expect((dialog.get('input').element as HTMLInputElement).value).toMatch(/^Lộ trình dự kiến /);
+    await dialog.get('input').setValue(`  ${name}  `);
+    await dialog.get('form').trigger('submit');
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/plans/${PLAN_ID}`));
+    await flushPromises();
+    const savedCall = fetch.mock.calls.find(([url, init]) => String(url).endsWith('/plans') && init?.method === 'POST');
+    expect(sentBody(savedCall?.[1])).toEqual({ name, programCode: 'APCS', cohortYear: 2024, terms: SAVED_TERMS });
+    expect(readLastPlan()).toBe(PLAN_ID);
+    expect(w.get('h1').text()).toBe(name);
+  });
+
+  it('keeps the save dialog open and distinguishes plan limit from a generic save failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const save = vi.fn().mockImplementationOnce(status(400, { code: 'plan_limit_reached', message: 'Limit' })).mockImplementationOnce(status(500));
+    const { w, router } = await render({ 'POST /plans': save });
+    await generate(w);
+    await click(w, labels.save);
+    const dialog = w.get('dialog[open]');
+    await dialog.get('form').trigger('submit');
+    await flushPromises();
+    expect(dialog.get('[role="alert"]').text()).toBe(labels.planLimit);
+    await dialog.get('form').trigger('submit');
+    await flushPromises();
+    expect(dialog.get('[role="alert"]').text()).toBe(labels.saveFailed);
+    expect(router.currentRoute.value.path).toBe('/plans/generate');
+  });
+});

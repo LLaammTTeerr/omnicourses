@@ -66,6 +66,15 @@ export function commonestCredits(group: RequirementGroup): number {
   return [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]![0];
 }
 
+export function courseMap(groups: readonly RequirementGroup[]): Map<string, CourseInfo> {
+  const courses = new Map<string, CourseInfo>();
+  for (const group of orderGroups(groups)) {
+    const colour = groupColour(group);
+    for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour });
+  }
+  return courses;
+}
+
 export function usePlanCourses(plan: Ref<Plan | null>) {
   const locale = useLocale();
   const m = useMessages(PLANNER_MESSAGES);
@@ -80,14 +89,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     () => plan.value?.curriculum.id ?? null,
   );
   const requirementGroups = computed<readonly RequirementGroup[]>(() => curriculum.data.value?.requirementGroups ?? []);
-  const catalog = computed(() => {
-    const courses = new Map<string, CourseInfo>();
-    for (const group of orderGroups(requirementGroups.value)) {
-      const colour = groupColour(group);
-      for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour });
-    }
-    return courses;
-  });
+  const catalog = computed(() => courseMap(requirementGroups.value));
   const groupNames = computed(() => new Map(requirementGroups.value.map((g) => [g.id, g])));
   const colourOf = (code: string): GroupId => catalog.value.get(code)?.colour ?? 'core';
   const slotOffers = computed(() =>

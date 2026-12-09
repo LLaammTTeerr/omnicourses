@@ -116,6 +116,14 @@ describe('CatalogAdminService.deleteCourse', () => {
     expect(body).toContain('1 saved plans place it');
     expect(repo.delete).not.toHaveBeenCalled();
   });
+
+  it('refuses a course a registration rule or a group option names, counting each (#449)', async () => {
+    const { service, repo } = catalogService({ exists: true, counts: { course_registration_rules: 2, requirement_group_option_courses: 1 } });
+    const failure = await service.deleteCourse(CALLER, 'zz101').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 409 });
+    expect((failure as { getResponse(): { references: string[] } }).getResponse().references).toEqual(['2 registration-rule rows name it', '1 group-option rows name it']);
+    expect(repo.delete).not.toHaveBeenCalled();
+  });
 });
 
 describe('course values', () => {

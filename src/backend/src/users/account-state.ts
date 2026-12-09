@@ -4,7 +4,7 @@ import type { User } from './user.entity.js';
 export type DeletionState = Pick<User, 'deletionRequestedAt'>;
 export type AccountState = Pick<User, 'id' | 'deletionRequestedAt'>;
 
-export const ROW_LOCK = { share: 'FOR SHARE', noKeyUpdate: 'FOR NO KEY UPDATE' } as const;
+export const ROW_LOCK = { keyShare: 'FOR KEY SHARE', share: 'FOR SHARE', noKeyUpdate: 'FOR NO KEY UPDATE', update: 'FOR UPDATE' } as const;
 export type RowLock = (typeof ROW_LOCK)[keyof typeof ROW_LOCK];
 
 export const isWaitingForDeletion = (account: DeletionState): boolean => account.deletionRequestedAt !== null;

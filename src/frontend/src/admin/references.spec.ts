@@ -11,6 +11,8 @@ const SENTENCES: Sentences = {
   requires: [['ZZ201', 'ZZ101']],
   ownPrerequisites: [['ZZ101']],
   ownTerms: [['ZZ101']],
+  ownRegistrationRules: [['ZZ101']],
+  groupOption: [['ZZ101']],
   linkedIn: [['ZZ-PROG-2024']],
   groupPlans: [[2], [null]],
   groupOverflows: [[2], [null]],

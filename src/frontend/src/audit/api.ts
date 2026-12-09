@@ -47,6 +47,12 @@ export interface CourseCoverage {
   countedInGroupId: string | null;
 }
 
+export interface GroupOptionCoverage {
+  courseCodes: string[];
+  passed: boolean;
+  started: boolean;
+}
+
 export interface GroupCoverage {
   id: string;
   name: string;
@@ -59,6 +65,7 @@ export interface GroupCoverage {
   overflowToGroupId: string | null;
   remainingCredits: number | null;
   met: boolean;
+  options: GroupOptionCoverage[];
   courses: CourseCoverage[];
 }
 

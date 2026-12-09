@@ -53,6 +53,7 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['credit transfer', 'recognition', 'recognised', 'recognized', 'exemption', 'exemptions', 'exempt', 'waive', 'mien mon'], 'công nhận chuyển đổi tín chỉ miễn học'],
   [['cheating', 'cheat', 'plagiarism', 'misconduct', 'discipline', 'thi ho'], 'gian lận kỷ luật vi phạm'],
   [['tuition', 'fee', 'fees'], 'học phí'],
+  [['pay', 'pays', 'paying', 'paid', 'payment'], 'đóng'],
   [['foreign language', 'english requirement', 'language requirement', 'ielts', 'toeic'], 'chuẩn trình độ ngoại ngữ'],
   [['physical education', 'military education', 'gdqp', 'gdtc'], 'giáo dục quốc phòng giáo dục thể chất'],
   [['regulation', 'regulations', 'rules', 'policy', 'quy che'], 'quy chế'],

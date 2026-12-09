@@ -165,6 +165,8 @@ export class CurriculumAdminService {
         [groupId, code],
       );
       if (!link) throw notFound(`${code} is not in this group`);
+      const [option] = await em.query('SELECT 1 FROM "requirement_group_option_courses" WHERE "requirement_group_id" = $1 AND "course_code" = $2 LIMIT 1', [groupId, code]);
+      if (option) throw referencedItem(`${code} is a course of an option of this group, which cannot be re-entered through administration yet`, [REFERENCES.groupOption(code)]);
       if (link.counts_toward_total === false || link.counts_toward_gpa === false) {
         throw referencedItem(
           `${code} carries non-default GPA or credit-counting rules that cannot be re-entered through administration yet`,
@@ -248,6 +250,7 @@ async function coursesOf(em: EntityManager, curriculumId: string): Promise<Set<s
 async function rulesNaming(em: EntityManager, curriculumId: string, code: string): Promise<string[]> {
   const [own] = await em.query('SELECT 1 FROM "course_prerequisite_lists" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
   const [offered] = await em.query('SELECT 1 FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2 LIMIT 1', [curriculumId, code]);
+  const [registration] = await em.query('SELECT 1 FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
   const dependents: { course_code: string }[] = await em.query(
     'SELECT "course_code" FROM "course_prerequisites" WHERE "curriculum_id" = $1 AND "prerequisite_code" = $2 ORDER BY "course_code"',
     [curriculumId, code],
@@ -255,6 +258,7 @@ async function rulesNaming(em: EntityManager, curriculumId: string, code: string
   return [
     ...(own ? [REFERENCES.ownPrerequisites(code)] : []),
     ...(offered ? [REFERENCES.ownTerms(code)] : []),
+    ...(registration ? [REFERENCES.ownRegistrationRules(code)] : []),
     ...dependents.map((dependent) => REFERENCES.requires(dependent.course_code, code)),
   ];
 }

@@ -1,8 +1,8 @@
-import { applyDecorators, Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { applyDecorators, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiOkResponse, ApiOperation, ApiPayloadTooLargeResponse, ApiTags, ApiUnsupportedMediaTypeResponse } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
-import { StrictBody, uuidParam } from '../common/api-requests.js';
+import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { ImportRejectedDto } from './admin-errors.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
@@ -61,8 +61,8 @@ export class CsvImportController {
   @ApiOkResponse({ type: GroupLinkImportPreviewDto })
   previewLinks(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @StrictBody() dto: ImportPreviewRequestDto,
   ): Promise<GroupLinkImportPreviewDto> {
     return this.imports.previewLinks(user.id, programId, curriculumId, dto);
@@ -77,8 +77,8 @@ export class CsvImportController {
   @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmLinks(
     @CurrentUser() user: User,
-    @Param('programId', uuidParam('programId')) programId: string,
-    @Param('curriculumId', uuidParam('curriculumId')) curriculumId: string,
+    @UuidParam('programId') programId: string,
+    @UuidParam('curriculumId') curriculumId: string,
     @StrictBody() dto: ImportConfirmRequestDto,
   ): Promise<ImportResultDto> {
     return this.imports.confirmLinks(user.id, programId, curriculumId, dto);

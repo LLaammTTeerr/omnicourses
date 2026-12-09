@@ -163,6 +163,10 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `tiên quyết của ${r.course} đã được ghi nhận`;
         case 'own_terms':
           return `kỳ mở của ${r.course} đã được ghi nhận`;
+        case 'own_registration_rules':
+          return `điều kiện đăng ký của ${r.course} đã được ghi nhận`;
+        case 'group_option':
+          return `một phương án của nhóm có học phần ${r.course}`;
         case 'links':
           return `nhóm còn học phần ${r.course}`;
         case 'linked_in':
@@ -174,6 +178,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             offering_terms: `${r.count} dòng kỳ mở ghi học phần này`,
             transcript_rows: `${r.count} dòng bảng điểm ghi học phần này`,
             plans: `${r.count} vị trí trong lộ trình đã lưu đặt học phần này`,
+            registration_rules: `${r.count} dòng điều kiện đăng ký ghi học phần này`,
+            group_options: `${r.count} dòng phương án của nhóm ghi học phần này`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
@@ -284,6 +290,10 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `the prerequisites of ${r.course} are recorded`;
         case 'own_terms':
           return `the offering terms of ${r.course} are recorded`;
+        case 'own_registration_rules':
+          return `the registration rules of ${r.course} are recorded`;
+        case 'group_option':
+          return `an option of the group names the course ${r.course}`;
         case 'links':
           return `the group still has the course ${r.course}`;
         case 'linked_in':
@@ -295,6 +305,8 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             offering_terms: `${r.count} offering-term ${r.count === 1 ? 'row names' : 'rows name'} this course`,
             transcript_rows: `${r.count} transcript ${r.count === 1 ? 'row names' : 'rows name'} this course`,
             plans: `${r.count} ${r.count === 1 ? 'place in a saved plan holds' : 'places in saved plans hold'} this course`,
+            registration_rules: `${r.count} registration-rule ${r.count === 1 ? 'row names' : 'rows name'} this course`,
+            group_options: `${r.count} group-option ${r.count === 1 ? 'row names' : 'rows name'} this course`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'saved plans use this group' : `${r.count} ${r.count === 1 ? 'saved plan uses' : 'saved plans use'} this group`;

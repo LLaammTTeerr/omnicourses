@@ -72,42 +72,49 @@ describe('settings', () => {
     warn.mockRestore();
   });
 
-  it.each(['abc7', '-17', '1.57'])('falls back to the defaults when a number is %j, and warns with the setting name but never the value', (value) => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    vi.stubEnv('AI_TIMEOUT_MS', value);
-    vi.stubEnv('AI_DAILY_CALLS_PER_USER', value);
-    vi.stubEnv('PORT', value);
-    expect(aiConfig()).toMatchObject({ timeoutMs: 30_000, dailyCallsPerUser: 20 });
-    expect(port()).toBe(3000);
-    const warnings = warn.mock.calls.map(([message]) => String(message));
-    for (const name of ['AI_TIMEOUT_MS', 'AI_DAILY_CALLS_PER_USER', 'PORT']) expect(warnings.some((message) => message.includes(name))).toBe(true);
-    for (const message of warnings) expect(message).not.toContain(value);
-    warn.mockRestore();
+  const NUMBER_SETTINGS = {
+    AI_TIMEOUT_MS: () => aiConfig(),
+    AI_MAX_OUTPUT_TOKENS: () => aiConfig(),
+    AI_DAILY_CALLS_PER_USER: () => aiConfig(),
+    PORT: port,
+    SESSION_TTL_DAYS: sessionTtlDays,
+  };
+
+  const refused = (read: () => unknown) => {
+    try {
+      read();
+    } catch (error) {
+      return String((error as Error).message);
+    }
+    throw new Error('expected the setting to be refused');
+  };
+
+  it.each(['abc7', '-17', '1.57'])('refuses a number setting of %j, naming the setting but never the value (#28 item 8)', (value) => {
+    for (const [name, read] of Object.entries(NUMBER_SETTINGS)) {
+      vi.unstubAllEnvs();
+      vi.stubEnv(name, value);
+      const message = refused(read);
+      expect(message).toContain(name);
+      expect(message).not.toContain(value);
+    }
   });
 
-  it.each(['-0', '0.0', '0x0', '1e3', '0x10', '+5'])('takes only plain digits, so %j is a bad value that warns and keeps the default', (value) => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  it.each(['-0', '0.0', '0x0', '1e3', '0x10', '+5'])('takes only plain digits, so %j is refused (#28 item 8)', (value) => {
     vi.stubEnv('AI_DAILY_CALLS_PER_USER', value);
+    expect(refused(() => aiConfig())).toContain('AI_DAILY_CALLS_PER_USER');
+    vi.unstubAllEnvs();
     vi.stubEnv('AI_TIMEOUT_MS', value);
-    expect(aiConfig()).toMatchObject({ dailyCallsPerUser: 20, timeoutMs: 30_000 });
-    const warnings = warn.mock.calls.map(([message]) => String(message));
-    for (const name of ['AI_DAILY_CALLS_PER_USER', 'AI_TIMEOUT_MS']) expect(warnings.some((message) => message.includes(name))).toBe(true);
-    warn.mockRestore();
+    expect(refused(() => aiConfig())).toContain('AI_TIMEOUT_MS');
   });
 
-  it('reads AI_DAILY_CALLS_PER_USER=0 as no AI calls, and 0 elsewhere as a bad value', () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  it('reads AI_DAILY_CALLS_PER_USER=0 as no AI calls, and refuses 0 for every other number', () => {
     vi.stubEnv('AI_DAILY_CALLS_PER_USER', '0');
-    vi.stubEnv('AI_TIMEOUT_MS', '0');
-    vi.stubEnv('PORT', '0');
-    vi.stubEnv('SESSION_TTL_DAYS', '0');
-    expect(aiConfig()).toMatchObject({ dailyCallsPerUser: 0, timeoutMs: 30_000 });
-    expect(port()).toBe(3000);
-    expect(sessionTtlDays()).toBe(7);
-    const warnings = warn.mock.calls.map(([message]) => String(message));
-    expect(warnings.some((message) => message.includes('AI_DAILY_CALLS_PER_USER'))).toBe(false);
-    for (const name of ['AI_TIMEOUT_MS', 'PORT', 'SESSION_TTL_DAYS']) expect(warnings.some((message) => message.includes(name))).toBe(true);
-    warn.mockRestore();
+    expect(aiConfig()).toMatchObject({ dailyCallsPerUser: 0 });
+    for (const name of ['AI_TIMEOUT_MS', 'PORT', 'SESSION_TTL_DAYS'] as const) {
+      vi.unstubAllEnvs();
+      vi.stubEnv(name, '0');
+      expect(refused(NUMBER_SETTINGS[name])).toContain(name);
+    }
   });
 
   it.each([

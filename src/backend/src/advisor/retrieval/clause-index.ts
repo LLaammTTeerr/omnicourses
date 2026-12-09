@@ -1,5 +1,5 @@
-import type { HandbookDocument } from '../handbook/handbook.js';
-import type { RegulationDocument } from '../regulations/regulation.js';
+import type { HandbookDocument } from '../handbook/handbook-document.js';
+import type { RegulationDocument } from '../regulations/regulation-document.js';
 import { expandSynonyms } from './synonyms.js';
 import { type Term, termsOf, tokens } from './text.js';
 

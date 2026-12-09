@@ -21,7 +21,7 @@ import {
   type PlanTermLoad,
 } from './types.js';
 
-interface PlanCheckInput {
+export interface PlanCheckInput {
   planId: string;
   rules: CurriculumRules;
   transcript: readonly TranscriptEntry[];
@@ -337,7 +337,7 @@ export function projectedTranscript(input: PlanCheckInput, placed: ReadonlyMap<s
   return { entries, slotsByGroup };
 }
 
-function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): DegreeAudit {
+export function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): DegreeAudit {
   const { rules } = input;
   const { entries, slotsByGroup } = projectedTranscript(input, placed, terms);
   const withSlots: CurriculumRules = { ...rules, groups: rules.groups.map((g) => ({ ...g, courses: [...g.courses, ...(slotsByGroup.get(g.id) ?? [])] })) };

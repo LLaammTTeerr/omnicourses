@@ -1,4 +1,5 @@
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
+import { apcsRegistrationRules } from './apcs-registration-rules.js';
 import { bb, tc } from './rows.js';
 import type { CurriculumSeed } from './seed-types.js';
 
@@ -236,6 +237,7 @@ export const apcs2025: CurriculumSeed = {
         'sinh viên không hoàn thành CS469 sẽ không được tiếp tục thực hiện CS470.',
       page: 9,
       credits_pages: [5, 9],
+      options_are_rules: true,
       options: [
         { codes: ['CS468'], page: 9 },
         { codes: ['CS469', 'CS470'], page: 9 },
@@ -322,4 +324,5 @@ export const apcs2025: CurriculumSeed = {
   ],
   known_discrepancies: [],
   no_prerequisites: apcsNoPrerequisites,
+  registration_rules: apcsRegistrationRules,
 };

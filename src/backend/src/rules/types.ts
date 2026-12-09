@@ -20,6 +20,12 @@ export interface CourseCoverage {
   countedInGroupId: string | null;
 }
 
+export interface GroupOptionCoverage {
+  courseCodes: string[];
+  passed: boolean;
+  started: boolean;
+}
+
 export interface GroupCoverage {
   id: string;
   name: string;
@@ -32,6 +38,7 @@ export interface GroupCoverage {
   overflowToGroupId: string | null;
   remainingCredits: number | null;
   met: boolean;
+  options: GroupOptionCoverage[];
   courses: CourseCoverage[];
 }
 
@@ -265,24 +272,11 @@ export interface PlanTermLoad {
   caps: CreditCaps | null;
 }
 
-export interface PlanGroupCoverage {
-  id: string;
-  name: string;
-  kind: RequirementGroupKind;
-  requiredCredits: number | null;
+export type PlanGroupCoverage = Pick<GroupCoverage, 'id' | 'name' | 'kind' | 'requiredCredits' | 'remainingCredits' | 'met'> & {
   credits: number;
-  remainingCredits: number | null;
-  met: boolean;
-}
+};
 
-export interface PlanCombinedMinimumCoverage {
-  id: string;
-  name: string;
-  creditsMin: number;
-  credits: number;
-  remainingCredits: number;
-  met: boolean;
-}
+export type PlanCombinedMinimumCoverage = Pick<CombinedMinimumCoverage, 'id' | 'name' | 'creditsMin' | 'credits' | 'remainingCredits' | 'met'>;
 
 export interface PlanCoverage {
   groups: PlanGroupCoverage[];

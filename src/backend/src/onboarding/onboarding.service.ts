@@ -1,10 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { Term, toTerm } from '../terms/term.js';
-import { isOfferedCohort } from './onboarding-options.js';
+import { validationFailed } from '../common/api-errors.js';
+import { Clock } from '../config/clock.js';
+import { vietnamDate } from '../config/time.js';
+import { compareTerms, Term, toTerm } from '../terms/term.js';
+import { goalTermProblem, isInGoalTermWindow, isOfferedCohort } from './onboarding-options.js';
 import { OnboardingAnswers } from './onboarding-answers.entity.js';
 import { NO_INTERNSHIP, OnboardingDto } from './onboarding.dto.js';
+
+const GOAL_TERM_FIELDS = ['targetGraduationTerm', 'internshipTerm'] as const;
+
+type GoalTermAnswer = OnboardingDto[(typeof GOAL_TERM_FIELDS)[number]];
+
+const termOf = (answer: GoalTermAnswer): Term | null => (answer === null || answer === NO_INTERNSHIP ? null : answer);
 
 export interface StudentCohort {
   programCode: string;
@@ -16,6 +25,7 @@ export class OnboardingService {
   constructor(
     private readonly db: DataSource,
     @InjectRepository(OnboardingAnswers) private readonly answers: Repository<OnboardingAnswers>,
+    private readonly clock: Clock,
   ) {}
 
   offers(programCode: string, cohortYear: number): boolean {
@@ -47,6 +57,7 @@ export class OnboardingService {
   }
 
   async save(userId: string, dto: OnboardingDto): Promise<OnboardingDto> {
+    this.refuseNewGoalTermsOutsideWindow(dto, await this.answersFor(userId));
     const columns = toColumns(dto);
     await this.db.query(
       `INSERT INTO "onboarding_answers" AS a (
@@ -78,6 +89,17 @@ export class OnboardingService {
       ],
     );
     return this.answersFor(userId);
+  }
+
+  private refuseNewGoalTermsOutsideWindow(dto: OnboardingDto, saved: OnboardingDto): void {
+    const today = vietnamDate(this.clock.now());
+    const problems = GOAL_TERM_FIELDS.filter((field) => {
+      const term = termOf(dto[field]);
+      const savedTerm = termOf(saved[field]);
+      const unchanged = term !== null && savedTerm !== null && compareTerms(term, savedTerm) === 0;
+      return term !== null && !unchanged && !isInGoalTermWindow(term, today);
+    }).map((field) => goalTermProblem(field, today));
+    if (problems.length) throw validationFailed(problems);
   }
 }
 

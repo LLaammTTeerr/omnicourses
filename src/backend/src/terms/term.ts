@@ -37,3 +37,5 @@ export const copyTerm = (term: Term): Term => ({ year: term.year, number: term.n
 export const asTermNumber = (number: number): Term['number'] => number as Term['number'];
 
 export const toTerm = (year: number, number: number): Term => ({ year, number: asTermNumber(number) });
+
+export const nextTerm = (term: Term): Term => (term.number === LAST_TERM_NUMBER ? { year: term.year + 1, number: TERM_NUMBERS[0] } : toTerm(term.year, term.number + 1));

@@ -23,6 +23,7 @@ import {
   type GraduationConditionKind,
   type GraduationStatus,
   type GroupCoverage,
+  type GroupOptionCoverage,
   type TermAttempt,
   type TermCombinedMinimumCoverage,
   type TermCourseCoverage,
@@ -96,6 +97,17 @@ class CourseCoverageDto implements CourseCoverage {
   countedInGroupId!: string | null;
 }
 
+export class GroupOptionCoverageDto implements GroupOptionCoverage {
+  @ApiProperty({ type: [String], example: ['CS469', 'CS470'], description: 'The courses of the option, by code' })
+  courseCodes!: string[];
+
+  @ApiProperty({ description: 'Every course of the option is passed' })
+  passed!: boolean;
+
+  @ApiProperty({ description: 'A course of the option is passed or in progress' })
+  started!: boolean;
+}
+
 class GroupCoverageDto implements GroupCoverage {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -127,8 +139,21 @@ class GroupCoverageDto implements GroupCoverage {
   @ApiProperty({ type: Number, nullable: true, description: 'requiredCredits − passed − overflowIn − inProgress, at least 0; 0 once met' })
   remainingCredits!: number | null;
 
-  @ApiProperty({ description: 'Compulsory: every course passed. Elective: passed + overflowIn ≥ requiredCredits; true without one.' })
+  @ApiProperty({
+    description:
+      'Compulsory: every course passed. Elective: passed + overflowIn ≥ requiredCredits (true without one) and, for a group with options, every course of one option passed.',
+  })
   met!: boolean;
+
+  @ApiProperty({
+    type: [GroupOptionCoverageDto],
+    description:
+      'The ways the curriculum lets a student complete the group, as for the APCS graduation knowledge: CS468, or CS469 + CS470 (ADR 0022). [] for a group without options. ' +
+      'A passed course of an option counts toward passedCredits, the credit totals and the averages only once every course of one option holding it is passed. ' +
+      'While the rest of that option is in progress, it counts as inProgressCredits instead (CS469 while CS470 runs); otherwise it counts nowhere (CS469 without CS470). ' +
+      'When two options are passed, all their credits count.',
+  })
+  options!: GroupOptionCoverageDto[];
 
   @ApiProperty({ type: [CourseCoverageDto], description: 'Every course of the group, by code' })
   courses!: CourseCoverageDto[];

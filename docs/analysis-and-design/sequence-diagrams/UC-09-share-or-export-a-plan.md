@@ -21,7 +21,7 @@ sequenceDiagram
     Student->>Editor: presses Share on an open plan
     Editor->>Dialog: opens dialog for planId
     Dialog->>Api: GET /api/plans/{id}/share, Bearer token
-    Note over Api,Ctrl: ThrottlerGuard, AuthGuard set request.user, PlanId pipe checks UUID
+    Note over Api,Ctrl: AddressThrottlerGuard, AuthGuard set request.user, RequesterThrottlerGuard, PlanId pipe checks UUID
     Api->>Ctrl: state(user, id)
     Ctrl->>Svc: shareOf(user.id, id)
     Svc->>Plans: get(user.id, id)
@@ -59,7 +59,7 @@ sequenceDiagram
 ```
 
 - **Idempotent `PUT`:** `PUT /api/plans/{id}/share` creates a 43-character base64url token from 32 random bytes (`newShareToken`) when no `plan_shares` row exists, and keeps the existing token when one already exists. Choices omitted from the JSON body keep their current stored value (default `false` on creation).
-- **Alternate flows on owner routes:** a non-object body (`ShareBodyPipe`) or a non-boolean `showName` / `showTranscriptChecks` (`null` included) answers `400`; a missing plan, another student's plan, a malformed UUID (`PlanId` pipe) or an account waiting for deletion answers `404`; an expired session answers `401` (`useAuth` clears the session and redirects to `/sign-in`); exceeding 120 requests a minute per address answers `429`.
+- **Alternate flows on owner routes:** a non-object body (`ShareBodyPipe`) or a non-boolean `showName` / `showTranscriptChecks` (`null` included) answers `400`; a missing plan, another student's plan, a malformed UUID (`PlanId` pipe) or an account waiting for deletion answers `404`; an expired session answers `401` (`useAuth` clears the session and redirects to `/sign-in`); exceeding 120 requests a minute per route for the student, or 600 a minute per route for the address, answers `429`.
 
 ## Open a shared plan link and export or print PDF (UC-09 steps 6–8, A1, A8, A9 and UC-16)
 
