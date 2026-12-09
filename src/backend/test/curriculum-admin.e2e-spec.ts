@@ -50,6 +50,7 @@ describe('Curriculum administration API (e2e)', () => {
   let clc: string;
   let apcs2024: string;
   let apcs2025: string;
+  let apcs2026: string;
   let clcCurriculum: string;
   let clcCode: string;
   let group2024: string;
@@ -76,6 +77,7 @@ describe('Curriculum administration API (e2e)', () => {
     apcs = await id(`SELECT id FROM programs WHERE code = 'APCS'`, []);
     apcs2024 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2024', [apcs]);
     apcs2025 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2025', [apcs]);
+    apcs2026 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2026', [apcs]);
     [{ id: clc, code: clcCode }] = await db.query(`SELECT id, code FROM programs WHERE code LIKE 'CNTT-TCTA-%' ORDER BY code LIMIT 1`);
     clcCurriculum = await id('SELECT id FROM curriculums WHERE program_id = $1', [clc]);
 
@@ -166,6 +168,7 @@ describe('Curriculum administration API (e2e)', () => {
         curricula: [
           { id: apcs2024, code: 'APCS2024', cohortYear: 2024 },
           { id: apcs2025, code: 'APCS2025', cohortYear: 2025 },
+          { id: apcs2026, code: 'APCS2026', cohortYear: 2026 },
         ],
       },
     ]);
