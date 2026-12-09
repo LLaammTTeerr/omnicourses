@@ -62,6 +62,19 @@ async function assertRuleCourses(em: EntityManager, curriculumId: string, code: 
   if (directlyAfter !== null && !courses.has(directlyAfter)) {
     throw fieldProblemFailed(fieldProblem('directlyAfter', 'directlyAfterOutsideCurriculum', `directlyAfter: ${directlyAfter} not a course of this curriculum; link it to a group first`, { codes: [directlyAfter] }));
   }
+  if (directlyAfter !== null) await assertNoLoop(em, curriculumId, code, directlyAfter);
+}
+
+async function assertNoLoop(em: EntityManager, curriculumId: string, code: string, directlyAfter: string): Promise<void> {
+  const rows: { course_code: string; directly_after_course_code: string }[] = await em.query(
+    'SELECT "course_code", "directly_after_course_code" FROM "course_registration_rules" WHERE "curriculum_id" = $1 AND "directly_after_course_code" IS NOT NULL',
+    [curriculumId],
+  );
+  const follows = new Map(rows.map((row) => [row.course_code, row.directly_after_course_code]));
+  const chain = [code, directlyAfter];
+  for (let next = follows.get(directlyAfter); next !== undefined && !chain.includes(next); next = follows.get(next)) chain.push(next);
+  const last = follows.get(chain.at(-1)!);
+  if (last === code) throw fieldProblemFailed(fieldProblem('directlyAfter', 'directlyAfterLoop', `directlyAfter: ${[...chain, code].join(' → ')} would register each course right after another in a loop`, { codes: [...chain, code] }));
 }
 
 async function deleteRule(em: EntityManager, curriculumId: string, code: string): Promise<CourseRegistrationRuleDto> {
