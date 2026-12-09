@@ -2,7 +2,7 @@ import type { EntityManager } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import type { AdminWriteService } from '../admin-access/admin-write.service.js';
 import type { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
-import type { SetGroupOptionsDto } from './curriculum-admin.dto.js';
+import { MAX_OPTION_COURSES, type SetGroupOptionsDto } from './curriculum-admin.dto.js';
 import { RegistrationRulesAdminService } from './registration-rules-admin.service.js';
 
 const CALLER = 'caller';
@@ -168,6 +168,10 @@ describe('RegistrationRulesAdminService group options (ADR 0022)', () => {
     ]);
     expect(refusal([['ZZ101'], ['ZZ101', 'cs.1']])).toMatchObject([{ field: 'options.1.1', rule: 'isCourseCode', values: { value: 'cs.1' } }]);
     expect(refusal([['ZZ101', 7]])).toEqual([{ field: 'options.0.1', rule: 'isString', each: false, values: {}, message: 'options[0][1] must be a string' }]);
+    const tooMany = Array.from({ length: MAX_OPTION_COURSES + 1 }, (_, i) => `ZZ${1000 + i}`);
+    expect(refusal([['ZZ101'], tooMany])).toEqual([
+      { field: 'options.1', rule: 'arrayMaxSize', each: false, values: { max: MAX_OPTION_COURSES }, message: `options[1] must contain no more than ${MAX_OPTION_COURSES} elements` },
+    ]);
     expect(writesOf(query)).toEqual([]);
   });
 

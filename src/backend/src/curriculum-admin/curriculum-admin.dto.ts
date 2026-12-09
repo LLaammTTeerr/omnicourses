@@ -8,6 +8,7 @@ import { TERM_NUMBERS } from '../terms/term.js';
 
 const MAX_PREREQUISITES = 50;
 const MAX_GROUP_OPTIONS = 20;
+export const MAX_OPTION_COURSES = 50;
 export const OFFICIAL_NOTES_MAX_LENGTH = 2000;
 
 class AdminCurriculumDto {
@@ -161,7 +162,7 @@ export class CourseRegistrationRuleDto {
 export class SetGroupOptionsDto {
   @ApiProperty({
     type: 'array',
-    items: { type: 'array', items: { type: 'string' }, minItems: 1 },
+    items: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_OPTION_COURSES },
     maxItems: MAX_GROUP_OPTIONS,
     example: [['CS468'], ['CS469', 'CS470']],
     description:

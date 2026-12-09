@@ -11166,7 +11166,8 @@
               "items": {
                 "type": "string"
               },
-              "minItems": 1
+              "minItems": 1,
+              "maxItems": 50
             },
             "maxItems": 20,
             "example": [
