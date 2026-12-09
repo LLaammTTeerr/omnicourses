@@ -2,7 +2,7 @@ import { bb, tc } from './rows.js';
 import type { CurriculumSeed } from './seed-types.js';
 
 const FREE_ELECTIVES = 'Khoa học máy tính - Kiến thức tự chọn tự do';
-const OVERFLOW_TO_FREE_ELECTIVES = 'Số tín chỉ dư so với yêu cầu tối thiểu tại bảng trên được tính vào khối kiến thức tự chọn tự do tại điểm c mục 7.2.';
+const OVERFLOW_TO_FREE_ELECTIVES = 'Số tín chỉ dư so với yêu cầu tối thiểu tại bảng trên được tính vào khối kiến thức tự chọn tự do tại điểm c mục 7.2';
 const NOT_COUNTED = { counts_toward_total: false, counts_toward_gpa: false };
 
 export const apcs2026: CurriculumSeed = {
@@ -52,7 +52,7 @@ export const apcs2026: CurriculumSeed = {
       official_notes:
         'Khối kiến thức này gồm 91 tín chỉ, được tích lũy theo ba nhóm: Kiến thức bắt buộc (40 tín chỉ), ' +
         'Kiến thức tự chọn (tối thiểu 16 tín chỉ) và Kiến thức tự chọn tự do (tối thiểu 35 tín chỉ). ' +
-        'Kiến thức bắt buộc: Tích lũy 40 tín chỉ trong danh sách các học phần sau đây.',
+        'Kiến thức bắt buộc: Tích lũy 40 tín chỉ trong danh sách các học phần sau đây:',
       page: 6,
       credits_pages: [5, 6],
       rows: [
@@ -73,7 +73,7 @@ export const apcs2026: CurriculumSeed = {
       kind: 'elective',
       credits_total: null,
       credits_total_min: 16,
-      official_notes: `Kiến thức tự chọn: Tích lũy tối thiểu 16 tín chỉ trong danh sách các học phần sau đây. Ghi chú: ${OVERFLOW_TO_FREE_ELECTIVES}`,
+      official_notes: `Kiến thức tự chọn: Tích lũy tối thiểu 16 tín chỉ trong danh sách các học phần sau đây: Ghi chú: ${OVERFLOW_TO_FREE_ELECTIVES}`,
       page: 6,
       credits_pages: [5, 6],
       overflow_to: FREE_ELECTIVES,
@@ -84,14 +84,14 @@ export const apcs2026: CurriculumSeed = {
         tc('CS320', 'Nguyên lý các ngôn ngữ lập trình', 4, 40, 30, 0, 0, 6),
         tc('CS420', 'Trí tuệ nhân tạo', 4, 40, 30, 0, 0, 6),
       ],
-      needs_check: 'CS350 (p.6, STT 5) is left out until a person checks its appendix row (p.16), which has a line through it (#427).',
+      needs_check: 'CS350 (p.6, STT 5) is left out until a person checks its appendix row (p.16, STT 23), which a thin line crosses (#427).',
     },
     {
       name: FREE_ELECTIVES,
       kind: 'elective',
       credits_total: null,
       credits_total_min: 35,
-      official_notes: 'Kiến thức tự chọn tự do: Tích lũy tối thiểu 35 tín chỉ trong danh sách các học phần sau đây.',
+      official_notes: 'Kiến thức tự chọn tự do: Tích lũy tối thiểu 35 tín chỉ trong danh sách các học phần sau đây:',
       page: 6,
       credits_pages: [5, 6],
       rows: [
@@ -124,7 +124,7 @@ export const apcs2026: CurriculumSeed = {
         tc('CS436', 'Nhập môn học sâu', 4, 40, 30, 0, 0, 7),
         tc('CS437', 'Mô hình ngôn ngữ lớn', 4, 40, 30, 0, 0, 7),
       ],
-      needs_check: 'CS494 (p.7, STT 29) is left out until a person checks its appendix row (p.17), which has a line through it (#427).',
+      needs_check: 'CS494 (p.7, STT 29) is left out until a person checks its appendix row (p.17, STT 57), which a thin line crosses (#427).',
     },
     {
       name: 'Kiến thức ngoài Khoa học máy tính',
@@ -159,7 +159,7 @@ export const apcs2026: CurriculumSeed = {
       credits_total_min: null,
       official_notes:
         'Khối kiến thức này gồm 24 tín chỉ, được tích lũy theo hai nhóm: Kiến thức bắt buộc (16 tín chỉ) và Kiến thức tự chọn ' +
-        '(tối thiểu 08 tín chỉ). Kiến thức bắt buộc: Tích lũy 16 tín chỉ trong danh sách các học phần sau đây.',
+        '(tối thiểu 08 tín chỉ). Kiến thức bắt buộc: Tích lũy 16 tín chỉ trong danh sách các học phần sau đây:',
       page: 8,
       credits_pages: [5, 8],
       rows: [
@@ -174,7 +174,7 @@ export const apcs2026: CurriculumSeed = {
       kind: 'elective',
       credits_total: null,
       credits_total_min: 8,
-      official_notes: `Kiến thức tự chọn: Tích lũy tối thiểu 08 tín chỉ trong danh sách các học phần sau đây. Ghi chú: ${OVERFLOW_TO_FREE_ELECTIVES}`,
+      official_notes: `Kiến thức tự chọn: Tích lũy tối thiểu 08 tín chỉ trong danh sách các học phần sau đây: Ghi chú: ${OVERFLOW_TO_FREE_ELECTIVES}`,
       page: 8,
       credits_pages: [5, 8],
       overflow_to: FREE_ELECTIVES,
@@ -183,7 +183,7 @@ export const apcs2026: CurriculumSeed = {
         tc('MTH346', 'Lý thuyết số', 4, 40, 0, 30, 0, 8),
         tc('STAT452', 'Xác suất thống kê cho CNTT II', 4, 40, 0, 30, 0, 8),
       ],
-      needs_check: 'MTH253 (p.8, the first row, with no STT) is left out until a person checks it: its row has a line through it (#427).',
+      needs_check: 'MTH253 (p.8, STT 1) is left out until a person checks it: a thin line crosses its row (#427).',
     },
     {
       name: 'Vật lý',
@@ -285,10 +285,11 @@ export const apcs2026: CurriculumSeed = {
     {
       pages: [6, 7, 8, 16, 17],
       description:
-        'Three rows have a horizontal line through them in the published scan: MTH253 in the Toán học elective table (p.8, ' +
-        'with no STT), CS350 in the appendix (p.16, between STT 22 and 24) and CS494 in the appendix (p.17, between STT 56 ' +
-        'and 58). The same codes appear without a line elsewhere: CS350 at p.6 (STT 5), CS494 at p.7 (STT 29) and MTH253 ' +
-        'at p.17 (STT 61). The line may be a scanner artifact or a deletion.',
+        'A thin horizontal line crosses three rows of the published scan: MTH253 in the Toán học elective table (p.8, ' +
+        'STT 1), CS350 in the appendix (p.16, STT 23) and CS494 in the appendix (p.17, STT 57). The same codes appear ' +
+        'without a line elsewhere: CS350 at p.6 (STT 5), CS494 at p.7 (STT 29) and MTH253 at p.17 (STT 61). A line at ' +
+        'the same height, about 21.7 cm from the top, also crosses blank space on other pages and the heading of ' +
+        'section 7 on p.5, so it may be a scanner mark rather than a deletion.',
       resolution:
         'The three courses are left out of the seed until a person compares them with the published PDF (#427). ' +
         'Each group that loses one says so in needs_check; its printed minimum is still reachable without it.',

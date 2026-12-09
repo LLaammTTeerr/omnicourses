@@ -358,9 +358,11 @@ describe('APCS 2026 (#427)', () => {
       ['Khoa học máy tính - Kiến thức tự chọn', 'Khoa học máy tính - Kiến thức tự chọn tự do'],
       ['Toán học - Kiến thức tự chọn', 'Khoa học máy tính - Kiến thức tự chọn tự do'],
     ]);
-    for (const group of overflowing) {
-      expect(group.official_notes, group.name).toContain('Số tín chỉ dư so với yêu cầu tối thiểu tại bảng trên được tính vào khối kiến thức tự chọn tự do tại điểm c mục 7.2');
-    }
+    const PRINTED_NOTE = 'Ghi chú: Số tín chỉ dư so với yêu cầu tối thiểu tại bảng trên được tính vào khối kiến thức tự chọn tự do tại điểm c mục 7.2';
+    expect(overflowing.map((g) => g.official_notes)).toEqual([
+      `Kiến thức tự chọn: Tích lũy tối thiểu 16 tín chỉ trong danh sách các học phần sau đây: ${PRINTED_NOTE}`,
+      `Kiến thức tự chọn: Tích lũy tối thiểu 08 tín chỉ trong danh sách các học phần sau đây: ${PRINTED_NOTE}`,
+    ]);
     const notCounted = apcs2026.groups.flatMap((g) => g.rows).filter((r) => !r.counts_toward_total).map((r) => r.code);
     expect(notCounted).toEqual(['BAA00021', 'BAA00022', 'BAA00030']);
   });

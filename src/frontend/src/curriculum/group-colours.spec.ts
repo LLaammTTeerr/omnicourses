@@ -25,6 +25,13 @@ const SEEDED_COLOURS: [string, RequirementGroupKind, GroupId][] = [
   ['Kiến thức bắt buộc chuyên ngành', 'elective', 'elec'],
   ['Kiến thức tự chọn chuyên ngành', 'elective', 'elec'],
   ['Kiến thức tự chọn tự do', 'elective', 'elec'],
+  ['Khoa học máy tính - Kiến thức bắt buộc', 'compulsory', 'core'],
+  ['Khoa học máy tính - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Khoa học máy tính - Kiến thức tự chọn tự do', 'elective', 'elec'],
+  ['Kiến thức ngoài Khoa học máy tính', 'compulsory', 'gen'],
+  ['Toán học - Kiến thức bắt buộc', 'compulsory', 'math'],
+  ['Toán học - Kiến thức tự chọn', 'elective', 'math'],
+  ['Vật lý', 'compulsory', 'phys'],
 ];
 
 const keyOf = (name: string, kind: string): string => `${kind}: ${name}`;
