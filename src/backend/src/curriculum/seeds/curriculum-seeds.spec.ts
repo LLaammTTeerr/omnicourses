@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE_CODE_PATTERN, normalizePrintedCode } from '../../common/course-code.js';
+import { apcs2025 } from './apcs-2025.js';
+import { apcs2026 } from './apcs-2026.js';
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
 import { apcsRegistrationRules } from './apcs-registration-rules.js';
 import { buildCatalog, CatalogConflictError, rowToCourse, seedLabel } from './catalog.js';
@@ -305,7 +307,7 @@ describe.each(CURRICULUM_SEEDS.map((seed) => [seedLabel(seed), seed] as const))(
 });
 
 describe('APCS audit rules', () => {
-  it.each(CURRICULUM_SEEDS.filter((s) => s.program.code === 'APCS').map((s) => [s.curriculum.code, s] as const))(
+  it.each(CURRICULUM_SEEDS.filter((s) => s.program.code === 'APCS' && s.curriculum.cohort_year <= 2025).map((s) => [s.curriculum.code, s] as const))(
     '%s: (A) tự chọn overflows into (C), and (B) + (C) is at least 43 (p.5)',
     (_, seed) => {
       expect(seed.groups.filter((g) => g.overflow_to).map((g) => [g.name, g.overflow_to])).toEqual([
@@ -318,6 +320,56 @@ describe('APCS audit rules', () => {
       expect(notCounted).toEqual(['BAA00021', 'BAA00022', 'BAA00030']);
     },
   );
+});
+
+describe('APCS 2026 (#427)', () => {
+  const codes = (seed: CurriculumSeed) => seed.groups.flatMap((g) => g.rows.map((r) => r.code)).sort();
+  const HELD_FOR_A_PERSON = ['CS350', 'CS494', 'MTH253'];
+
+  it('has the 2025 course list with CS438 in place of CS421 and CS471 in place of CS469 and CS470, less the three rows a person must check', () => {
+    const expected = codes(apcs2025)
+      .filter((code) => !['CS421', 'CS469', 'CS470', ...HELD_FOR_A_PERSON].includes(code))
+      .concat('CS438', 'CS471')
+      .sort();
+    expect(codes(apcs2026)).toEqual(expected);
+    expect(codes(apcs2026)).toHaveLength(67);
+  });
+
+  it('names the three rows it holds back, and each group that lost one says so', () => {
+    expect(apcs2026.known_discrepancies).toHaveLength(1);
+    for (const code of HELD_FOR_A_PERSON) expect(apcs2026.known_discrepancies[0].description).toContain(code);
+    expect(apcs2026.groups.filter((g) => g.needs_check).map((g) => [g.name, HELD_FOR_A_PERSON.find((code) => g.needs_check!.includes(code))])).toEqual([
+      ['Khoa học máy tính - Kiến thức tự chọn', 'CS350'],
+      ['Khoa học máy tính - Kiến thức tự chọn tự do', 'CS494'],
+      ['Toán học - Kiến thức tự chọn', 'MTH253'],
+    ]);
+  });
+
+  it('prints five blocks that add up to 163, and the two elective groups overflow into the free electives as p.6 and p.8 print', () => {
+    expect(apcs2026.blocks.map((b) => [b.name, b.credits, b.at_least])).toEqual([
+      ['Khoa học máy tính', 91, false],
+      ['Kiến thức ngoài Khoa học máy tính', 26, false],
+      ['Toán học', 24, false],
+      ['Vật lý', 12, false],
+      ['Tốt nghiệp', 10, false],
+    ]);
+    const overflowing = apcs2026.groups.filter((g) => g.overflow_to);
+    expect(overflowing.map((g) => [g.name, g.overflow_to])).toEqual([
+      ['Khoa học máy tính - Kiến thức tự chọn', 'Khoa học máy tính - Kiến thức tự chọn tự do'],
+      ['Toán học - Kiến thức tự chọn', 'Khoa học máy tính - Kiến thức tự chọn tự do'],
+    ]);
+    for (const group of overflowing) {
+      expect(group.official_notes, group.name).toContain('Số tín chỉ dư so với yêu cầu tối thiểu tại bảng trên được tính vào khối kiến thức tự chọn tự do tại điểm c mục 7.2');
+    }
+    const notCounted = apcs2026.groups.flatMap((g) => g.rows).filter((r) => !r.counts_toward_total).map((r) => r.code);
+    expect(notCounted).toEqual(['BAA00021', 'BAA00022', 'BAA00030']);
+  });
+
+  it('is not offered to students, and carries no rule a person has not answered: no prerequisite, registration rule or graduation option', () => {
+    expect(apcs2026.offered).toBe(false);
+    expect([apcs2026.no_prerequisites, apcs2026.registration_rules]).toEqual([undefined, undefined]);
+    expect(apcs2026.groups.filter((g) => g.options || g.options_are_rules).map((g) => g.name)).toEqual([]);
+  });
 });
 
 describe('prerequisites', () => {

@@ -46,7 +46,7 @@ describe('Curriculum API (e2e)', () => {
       nameEn: null,
       faculty: null,
       trainingType: 'advanced',
-      cohortYears: [2024, 2025],
+      cohortYears: [2024, 2025, 2026],
       offeredCohortYears: [2024, 2025],
     });
     for (const seed of CURRICULUM_SEEDS) {

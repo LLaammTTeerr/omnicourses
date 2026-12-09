@@ -40,11 +40,18 @@ const EXPECTED_AUDIT_RULES = {
   ].sort((a, b) => (a.code < b.code ? -1 : 1)),
   notCounted: CURRICULUM_SEEDS.flatMap((s) => CLC_NOT_COUNTED.map((code) => ({ curriculum: s.curriculum.code, course_code: code })))
     .sort((a, b) => (a.curriculum !== b.curriculum ? (a.curriculum < b.curriculum ? -1 : 1) : a.course_code < b.course_code ? -1 : 1)),
-  overflows: ['APCS2024', 'APCS2025'].map((curriculum) => ({
-    curriculum,
-    from_group: 'Kiến thức Computer Science (A): tự chọn',
-    to_group: 'Tự chọn Computer Science (C)',
-  })),
+  overflows: [
+    ...['APCS2024', 'APCS2025'].map((curriculum) => ({
+      curriculum,
+      from_group: 'Kiến thức Computer Science (A): tự chọn',
+      to_group: 'Tự chọn Computer Science (C)',
+    })),
+    ...['Khoa học máy tính - Kiến thức tự chọn', 'Toán học - Kiến thức tự chọn'].map((from_group) => ({
+      curriculum: 'APCS2026',
+      from_group,
+      to_group: 'Khoa học máy tính - Kiến thức tự chọn tự do',
+    })),
+  ],
   minimums: ['APCS2024', 'APCS2025'].map((curriculum) => ({
     curriculum,
     name: 'Kiến thức tự chọn',
@@ -53,7 +60,7 @@ const EXPECTED_AUDIT_RULES = {
   })),
 };
 
-const APCS_SEEDS = CURRICULUM_SEEDS.filter((s) => s.program.code === 'APCS');
+const DECIDED_APCS_SEEDS = CURRICULUM_SEEDS.filter((s) => s.no_prerequisites);
 const APCS_OPTION_ROWS_PER_CURRICULUM = 3;
 const APCS_RULE_ROWS_PER_CURRICULUM = 4;
 
@@ -82,7 +89,7 @@ async function auditRules(dataSource: DataSource) {
     overflows: await dataSource.query(
       `SELECT c.code AS curriculum, f.name AS from_group, t.name AS to_group FROM requirement_group_overflows o
        JOIN requirement_groups f ON f.id = o.from_group_id JOIN requirement_groups t ON t.id = o.to_group_id
-       JOIN curriculums c ON c.id = f.curriculum_id WHERE c.code = ANY($1) ORDER BY c.code COLLATE "C"`,
+       JOIN curriculums c ON c.id = f.curriculum_id WHERE c.code = ANY($1) ORDER BY c.code COLLATE "C", f.name COLLATE "C"`,
       [curricula],
     ),
     minimums: await dataSource.query(
@@ -126,13 +133,14 @@ describe('db:seed', () => {
       combined_minimums: CURRICULUM_SEEDS.flatMap((s) => s.blocks.filter((b) => b.at_least)).length,
       combined_minimum_groups: CURRICULUM_SEEDS.flatMap((s) => s.blocks.filter((b) => b.at_least).flatMap((b) => b.groups)).length,
       requirement_group_overflows: groups.filter((g) => g.overflow_to !== undefined).length,
-      course_prerequisite_lists: APCS_SEEDS.flatMap((s) => [...new Set(s.groups.flatMap((g) => g.rows.map((r) => r.code)))]).length,
-      course_prerequisites: APCS_SEEDS.flatMap((s) => s.no_prerequisites!.except.flatMap((e) => e.requires)).length,
+      course_prerequisite_lists: DECIDED_APCS_SEEDS.flatMap((s) => [...new Set(s.groups.flatMap((g) => g.rows.map((r) => r.code)))]).length,
+      course_prerequisites: DECIDED_APCS_SEEDS.flatMap((s) => s.no_prerequisites!.except.flatMap((e) => e.requires)).length,
       course_offering_terms: 0,
-      requirement_group_option_courses: APCS_OPTION_ROWS_PER_CURRICULUM * APCS_SEEDS.length,
-      course_registration_rules: APCS_RULE_ROWS_PER_CURRICULUM * APCS_SEEDS.length,
+      requirement_group_option_courses: APCS_OPTION_ROWS_PER_CURRICULUM * DECIDED_APCS_SEEDS.length,
+      course_registration_rules: APCS_RULE_ROWS_PER_CURRICULUM * DECIDED_APCS_SEEDS.length,
     };
-    expect([expected.combined_minimums, expected.combined_minimum_groups, expected.requirement_group_overflows]).toEqual([2, 4, 2]);
+    expect(DECIDED_APCS_SEEDS.map((s) => s.curriculum.code)).toEqual(['APCS2024', 'APCS2025']);
+    expect([expected.combined_minimums, expected.combined_minimum_groups, expected.requirement_group_overflows]).toEqual([2, 4, 4]);
 
     const first = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     const afterFirst = await counts(dataSource);
@@ -199,6 +207,8 @@ describe('db:seed', () => {
   });
 
   it('migration 1794300000000 sets the same rules on rows seeded before it existed', async () => {
+    const SEEDED_AFTER_IT = ['APCS2026'];
+    await dataSource.query('DELETE FROM curriculums WHERE code = ANY($1)', [SEEDED_AFTER_IT]);
     const migration = new AddAuditRulesToCurriculum1794300000000();
     const runner = dataSource.createQueryRunner();
     try {
@@ -209,17 +219,17 @@ describe('db:seed', () => {
     }
     const rules = await auditRules(dataSource);
     expect(rules.programs).toEqual(EXPECTED_AUDIT_RULES.programs);
-    expect(rules.notCounted).toEqual(EXPECTED_AUDIT_RULES.notCounted);
+    expect(rules.notCounted).toEqual(EXPECTED_AUDIT_RULES.notCounted.filter((row) => !SEEDED_AFTER_IT.includes(row.curriculum)));
     expect(rules.overflows).toEqual([]);
     await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     expect(await auditRules(dataSource)).toEqual(EXPECTED_AUDIT_RULES);
   });
 
-  it('records the prerequisites of every APCS 2024 and 2025 course (none, or CS469 for CS470), and nothing for CLC', async () => {
+  it('records the prerequisites of every APCS 2024 and 2025 course (none, or CS469 for CS470), and nothing for APCS 2026 or CLC', async () => {
     const recorded = await recordedPrerequisiteLists(dataSource);
     for (const seed of CURRICULUM_SEEDS) {
       const courses = new Set(seed.groups.flatMap((g) => g.rows.map((r) => r.code))).size;
-      expect(recorded[seed.curriculum.code], seed.curriculum.code).toBe(seed.program.code === 'APCS' ? courses : 0);
+      expect(recorded[seed.curriculum.code], seed.curriculum.code).toBe(seed.no_prerequisites ? courses : 0);
     }
     expect(Object.keys(recorded).filter((code) => recorded[code] > 0).sort()).toEqual(['APCS2024', 'APCS2025']);
     const missing = await dataSource.query(
