@@ -644,6 +644,28 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
     expect(registrationIssues([at(term(2026, 2), course('ZZT3'))], passed).map((i) => i.requiredTerm)).toEqual([term(2025, 3)]);
     expect(registrationIssues([at(term(2026, 2), course('ZZT3'))])).toEqual([]);
   });
+
+  describe('a retake of both capstone courses after a failed capstone 2 (Thắng, 9 Dec 2026, #449 answer 1)', () => {
+    const NOW = term(2026, 1);
+    const firstTry = [graded('ZZT2', 5, 8, term(2025, 2)), graded('ZZT3', 5, 3, term(2025, 3))];
+    const retakeIssues = (terms: BoardTerm[], transcript: TranscriptEntry[]) =>
+      check(terms, { rules, transcript, currentTerm: NOW }).issues.filter((i) => i.code === 'not_directly_after');
+    const history = [at(term(2025, 2), course('ZZT2')), at(term(2025, 3), course('ZZT3'))];
+
+    it('accepts both retaken in consecutive terms, each capstone 2 after the latest capstone 1 before it', () => {
+      expect(retakeIssues([...history, at(term(2026, 2), course('ZZT2')), at(term(2026, 3), course('ZZT3'))], firstTry)).toEqual([]);
+    });
+
+    it('reports capstone 2 retaken alone, after the capstone 1 of the first try', () => {
+      expect(retakeIssues([...history, at(term(2026, 3), course('ZZT3'))], firstTry).map((i) => [i.term, i.requiredTerm])).toEqual([[term(2026, 3), term(2025, 3)]]);
+    });
+
+    it('reads the retaken capstone 1 from the transcript too, when the plan does not place it', () => {
+      const retaken = [...firstTry, ungraded('ZZT2', 5, 'in_progress', term(2026, 1))];
+      expect(retakeIssues([at(term(2026, 2), course('ZZT3'))], retaken)).toEqual([]);
+      expect(retakeIssues([at(term(2026, 3), course('ZZT3'))], firstTry).map((i) => i.requiredTerm)).toEqual([term(2025, 3)]);
+    });
+  });
 });
 
 describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () => {
@@ -705,5 +727,22 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
   it('checks each course with a minimum on its own, and none without one', () => {
     const issues = creditIssues([at(term(2025, 2), course('ZZT1'), course('ZZC1')), at(term(2025, 3), course('ZZT2'))]);
     expect(issues.map((i) => [i.courseCode, i.credits])).toEqual([['ZZT1', 12], ['ZZT2', 12]]);
+  });
+
+  it('registers capstone 2 in the term of capstone 1, counting what is finished by the term before, never capstone 1 (Thắng, 9 Dec 2026, answer 3)', () => {
+    const registrationRules = zzRegistrationRules();
+    for (const code of ['ZZT2', 'ZZT3']) registrationRules.set(code, { ...registrationRules.get(code)!, creditMinimum: { credits: MINIMUM, from: term(2024, 1) } });
+    const options = zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g));
+    const rules = zzCurriculum({ registrationRules, groups: options });
+    const capstones = [at(term(2025, 2), course('ZZT2')), at(term(2025, 3), course('ZZT3'))];
+    const below = creditIssues(capstones, TWELVE, rules).find((i) => i.courseCode === 'ZZT3');
+    expect(below).toMatchObject({
+      credits: 12,
+      limit: MINIMUM,
+      message: 'ZZT3 in 2025–2026 term 3 is registered in 2025–2026 term 2, which needs 16 accumulated credits finished by 2025–2026 term 1; the plan has 12.',
+    });
+    expect(creditIssues([at(term(2025, 1), course('ZZB1')), ...capstones], TWELVE, rules).map((i) => i.courseCode)).toEqual(['ZZT2']);
+    const passedCapstone1 = [...TWELVE, graded('ZZT2', 5, 8, term(2024, 2))];
+    expect(creditIssues([at(term(2025, 1), course('ZZT3'))], passedCapstone1, rules).map((i) => [i.courseCode, i.credits])).toEqual([['ZZT3', 12]]);
   });
 });

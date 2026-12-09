@@ -11,10 +11,11 @@ const COHORT = 'cohort';
 const GROUP = 'group';
 const COURSES_IN_COHORT = ['ZZ101', 'ZZ102', 'ZZ404'].map((course_code) => ({ course_code }));
 
-function rulesService(answers: { internship?: string; linked?: string[] } = {}) {
+function rulesService(answers: { internship?: string; linked?: string[]; follows?: Record<string, string> } = {}) {
   const query = vi.fn(async (sql: string) => {
     if (sql.includes('SELECT DISTINCT l."course_code"')) return COURSES_IN_COHORT;
     if (sql.includes('"is_internship" AND')) return answers.internship ? [{ course_code: answers.internship }] : [];
+    if (sql.includes('"directly_after_course_code" IS NOT NULL')) return Object.entries(answers.follows ?? {}).map(([course_code, directly_after_course_code]) => ({ course_code, directly_after_course_code }));
     if (sql.startsWith('SELECT "course_code" FROM "requirement_group_courses"')) return (answers.linked ?? []).map((course_code) => ({ course_code }));
     return [];
   });
@@ -101,6 +102,17 @@ describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
     });
     expect(() => service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('no way'))).toThrow(expect.objectContaining({ status: 400 }));
     expect(writesOf(query)).toEqual([]);
+  });
+
+  it('refuses a course registered right after a course that already follows it, directly or through a chain, with 400 directlyAfterLoop', async () => {
+    const after = (directlyAfter: string) => ({ ...THESIS, directlyAfter });
+    const direct = await failureOf(rulesService({ follows: { ZZ101: 'ZZ102' } }).service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('ZZ101')));
+    expect(direct?.getResponse()).toMatchObject({ fieldErrors: [{ field: 'directlyAfter', rule: 'directlyAfterLoop', values: { codes: ['ZZ102', 'ZZ101', 'ZZ102'] } }] });
+    const { service, query } = rulesService({ follows: { ZZ101: 'ZZ404', ZZ404: 'ZZ102' } });
+    const chained = await failureOf(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('ZZ101')));
+    expect(chained?.getResponse()).toMatchObject({ fieldErrors: [{ rule: 'directlyAfterLoop', values: { codes: ['ZZ102', 'ZZ101', 'ZZ404', 'ZZ102'] } }] });
+    expect(writesOf(query)).toEqual([]);
+    await expect(rulesService({ follows: { ZZ404: 'ZZ101' } }).service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', after('ZZ101'))).resolves.toMatchObject({ courseCode: 'ZZ102' });
   });
 
   it('clears the rule of a course, leaving it without one', async () => {

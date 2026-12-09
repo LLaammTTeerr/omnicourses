@@ -296,6 +296,8 @@ describe('Curriculum administration API (e2e)', () => {
     const afterC = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: C };
     expect((await as(admin.token).put(registration(B), { ...afterC, directlyAfter: C.toLowerCase() }).expect(200)).body).toEqual({ courseCode: B, registrationRule: afterC });
     expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toEqual(afterC);
+    const loop = await as(admin.token).put(registration(C), { ...afterC, directlyAfter: B }).expect(400);
+    expect(loop.body.fieldErrors).toMatchObject([{ field: 'directlyAfter', rule: 'directlyAfterLoop', values: { codes: [C, B, C] } }]);
 
     expect((await as(admin.token).delete(registration(B)).expect(200)).body).toEqual({ courseCode: B, registrationRule: null });
     expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toBeNull();

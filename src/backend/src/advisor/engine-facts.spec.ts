@@ -68,7 +68,7 @@ describe('engine facts', () => {
     prerequisites_not_recorded: 'ZZ101: chưa ghi nhận môn tiên quyết, nên chưa kiểm tra.',
     not_offered: 'ZZ101 không mở ở học kỳ 1; chỉ mở ở học kỳ 2, 3.',
     offering_terms_not_recorded: 'ZZ101: chưa ghi nhận học kỳ mở môn, nên chưa kiểm tra.',
-    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, dưới mức tối thiểu 24 tín chỉ. ${PETITION}`,
+    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 12 tín chỉ, dưới mức tối thiểu 14 tín chỉ. ${PETITION}`,
     load_above_maximum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, vượt mức tối đa 24 tín chỉ. ${PETITION}`,
     caps_not_checked: 'Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ của học kỳ 1 năm học 2025–2026.',
     load_not_checked: 'Có môn chưa rõ số tín chỉ, nên học kỳ 1 năm học 2025–2026 có ít nhất 26 tín chỉ; chưa kiểm tra giới hạn tín chỉ.',
@@ -77,11 +77,16 @@ describe('engine facts', () => {
     already_in_progress: 'ZZ101 đang học trước học kỳ 1 năm học 2025–2026 và kế hoạch coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.',
     not_in_curriculum: 'ZZ101 không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.',
     credits_not_recorded: 'ZZ101 không có trong danh mục học phần, nên chưa rõ số tín chỉ và không tính vào số tín chỉ của học kỳ 1 năm học 2025–2026.',
-    requirement_not_covered: 'Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu: 26/24 tín chỉ; chưa xếp ZZ100, ZZ099.',
+    requirement_not_covered: 'Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu: 20/24 tín chỉ; chưa xếp ZZ100, ZZ099.',
     past_term_no_attempt: 'ZZ101 xếp ở học kỳ 1 năm học 2025–2026, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.',
     before_earliest_term: 'ZZ101 chỉ được học từ học kỳ 2 năm học 2027–2028 trở đi đối với khóa của bạn, nên không xếp ở học kỳ 1 năm học 2025–2026.',
     not_directly_after: 'ZZ101 phải học ngay học kỳ sau ZZ100, tức học kỳ 2 năm học 2027–2028, không phải học kỳ 1 năm học 2025–2026.',
-    registration_credits_below_minimum: 'Để học ZZ101 ở học kỳ 1 năm học 2025–2026, khi đăng ký ở học kỳ trước đó bạn cần ít nhất 24 tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có 26 tín chỉ.',
+    registration_credits_below_minimum: 'Để học ZZ101 ở học kỳ 1 năm học 2025–2026, khi đăng ký ở học kỳ trước đó bạn cần ít nhất 140 tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có 120 tín chỉ.',
+  };
+  const FIGURES_BELOW_A_LIMIT: Partial<Record<PlanIssueCode, { credits: number; limit: number }>> = {
+    load_below_minimum: { credits: 12, limit: 14 },
+    requirement_not_covered: { credits: 20, limit: 24 },
+    registration_credits_below_minimum: { credits: 120, limit: 140 },
   };
   const issueOf = (code: PlanIssueCode) => ({
     code,
@@ -97,6 +102,7 @@ describe('engine facts', () => {
     afterCourseCode: 'ZZ100',
     requirementName: 'Khối kiến thức cơ sở',
     plans: [1],
+    ...FIGURES_BELOW_A_LIMIT[code],
   });
 
   it.each(PLAN_ISSUE_CODES)('renders the plan issue %s in Vietnamese from its fields, and in English as the engine wrote it', (code) => {

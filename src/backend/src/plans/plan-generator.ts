@@ -14,7 +14,7 @@ import {
   earliestTermOf,
   internshipCourseOf,
   registrationTermOf,
-  takenTermOf,
+  takenTermsOf,
 } from '../rules/registration.js';
 import { type BoardTerm, CITATIONS, type DegreeAudit, type Placement, type PlanIssuesReport } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
@@ -308,7 +308,7 @@ const offeredIn = (ctx: Context, code: string, term: Term): boolean => checkOffe
 interface TermState {
   term: Term;
   passed: ReadonlySet<string>;
-  takenIn: (code: string) => Term | null;
+  takenTerms: (code: string) => readonly Term[];
   unplaced: readonly PlannedItem[];
   registrationCredits: () => number;
 }
@@ -329,7 +329,7 @@ function allowedIn(ctx: Context, item: PlannedItem, state: TermState): boolean {
     checkPrerequisites(rules.prerequisites.get(code) ?? null, state.passed).status !== 'not_met' &&
     offeredIn(ctx, code, state.term) &&
     checkEarliestTerm(earliestTermOf(rules, code), state.term).status === 'allowed' &&
-    checkDirectlyAfter(rules, code, state.term, state.takenIn).status === 'allowed' &&
+    checkDirectlyAfter(rules, code, state.term, state.takenTerms).status === 'allowed' &&
     registrationCreditsReached(ctx, code, state)
   );
 }
@@ -344,7 +344,7 @@ function boundToTerm(ctx: Context, item: PlannedItem, state: TermState): boolean
   if (pinned !== null) return compareTerms(pinned, state.term) === 0;
   const code = item.placement.courseCode;
   const after = code === null ? null : directlyAfter(ctx, code);
-  return code !== null && after !== null && state.takenIn(after) !== null && checkDirectlyAfter(ctx.input.rules, code, state.term, state.takenIn).status === 'allowed';
+  return code !== null && after !== null && state.takenTerms(after).length > 0 && checkDirectlyAfter(ctx.input.rules, code, state.term, state.takenTerms).status === 'allowed';
 }
 
 interface Filled {
@@ -361,7 +361,7 @@ function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], l
   const state: TermState = {
     term,
     passed: passedOrAssumedBefore(ctx.records, plannedEarlier, term),
-    takenIn: (code) => plannedEarlier.get(code) ?? takenTermOf(ctx.records.get(code)),
+    takenTerms: (code) => [...(plannedEarlier.has(code) ? [plannedEarlier.get(code)!] : []), ...takenTermsOf(ctx.records.get(code))],
     unplaced: remaining,
     registrationCredits: () => (credits ??= creditsSoFar()),
   };

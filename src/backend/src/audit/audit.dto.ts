@@ -487,10 +487,13 @@ class CourseRegistrationStatusDto implements CourseRegistrationStatus {
   creditMinimumFrom!: TermDto | null;
 
   @ApiProperty({
+    type: Number,
+    nullable: true,
     example: 132,
-    description: 'The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed.',
+    description:
+      'The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed; null: no minimum.',
   })
-  credits!: number;
+  credits!: number | null;
 
   @ApiProperty({ enum: REGISTRATION_CREDIT_STATUSES, nullable: true, description: 'credits against creditMinimum in this audit, not judged against a registration term; null: no minimum.' })
   creditStatus!: RegistrationCreditStatus | null;

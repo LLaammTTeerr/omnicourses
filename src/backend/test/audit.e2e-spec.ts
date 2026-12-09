@@ -103,7 +103,7 @@ describe('Degree audit API (e2e)', () => {
 
     it('lists the registration rules of APCS 2024 in the terms of its calendar (#449, ADR 0022)', () => {
       const credits = audit.credits.towardTotal;
-      const none = { creditMinimum: null, creditMinimumFrom: null, credits, creditStatus: null };
+      const none = { creditMinimum: null, creditMinimumFrom: null, credits: null, creditStatus: null };
       const minimum = { creditMinimum: 140, creditMinimumFrom: { year: 2026, number: 1 }, credits, creditStatus: credits >= 140 ? 'met' : 'not_met' };
       expect(audit.registration).toEqual([
         { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, ...none, citation: 'ADR 0022' },

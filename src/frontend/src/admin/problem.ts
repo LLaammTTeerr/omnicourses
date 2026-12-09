@@ -34,6 +34,7 @@ const VALUES_OF_RULE: Partial<Record<FieldRule, (keyof FieldErrorValues)[]>> = {
   optionCourseRepeated: ['codes'],
   optionCourseOutsideGroup: ['codes'],
   directlyAfterOutsideCurriculum: ['codes'],
+  directlyAfterLoop: ['codes'],
   endsBeforeStart: ['value', 'against'],
   startsOutsideAcademicYear: ['value', 'academicYear'],
   toBeforeFrom: ['value', 'against'],

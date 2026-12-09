@@ -195,7 +195,7 @@ export interface CourseRegistrationStatus {
   directlyAfterCourseCode: string | null;
   creditMinimum: number | null;
   creditMinimumFrom: Term | null;
-  credits: number;
+  credits: number | null;
   creditStatus: RegistrationCreditStatus | null;
   citation: string;
 }
