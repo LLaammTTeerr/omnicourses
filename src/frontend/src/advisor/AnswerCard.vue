@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
+import { knownSegments, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
+import { ADVISOR_MESSAGES } from './messages.js';
+
+const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean }>();
+defineEmits<{ share: [] }>();
+const m = useMessages(ADVISOR_MESSAGES);
+
+const shown = computed(() => knownSegments(props.answer));
+
+const runs = computed(() =>
+  shown.value.reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
+    const last = all.at(-1);
+    if (last?.kind === segment.kind) last.segments.push(segment);
+    else all.push({ kind: segment.kind, segments: [segment] });
+    return all;
+  }, []),
+);
+
+const label = computed<Partial<Record<SegmentKind, string>>>(() => ({
+  engine: m.value.engineLabel,
+  passage: m.value.passageLabel,
+  explanation: m.value.explanationLabel,
+}));
+
+const leftOutUnsaid = computed(
+  () => shown.value.length < props.answer.segments.length || (props.answer.outcome === 'partial' && !shown.value.some((s) => s.kind === 'notice')),
+);
+</script>
+
+<template>
+  <div class="answer" data-test="answer" :data-outcome="answer.outcome">
+    <section v-for="(run, i) in runs" :key="i" :class="['run', run.kind]" :data-test="`run-${run.kind}`">
+      <h3 v-if="label[run.kind]" class="source">{{ label[run.kind] }}</h3>
+      <ul v-if="run.kind === 'engine'" class="facts">
+        <li v-for="(s, j) in run.segments" :key="j">{{ s.text }}</li>
+      </ul>
+      <template v-else-if="run.kind === 'passage'">
+        <figure v-for="(s, j) in run.segments" :key="j" class="quote">
+          <blockquote lang="vi">{{ s.text }}</blockquote>
+          <figcaption v-if="s.citation"><cite lang="vi" data-test="citation">{{ m.citation(s.citation) }}</cite></figcaption>
+        </figure>
+      </template>
+      <template v-else>
+        <p v-for="(s, j) in run.segments" :key="j">{{ s.text }}</p>
+      </template>
+    </section>
+    <p v-if="leftOutUnsaid" class="run notice" data-test="partial">{{ m.partial }}</p>
+    <p v-if="answer.outcome === 'needs_consent'">
+      <button class="btn sm primary" type="button" :disabled="sharing" data-test="share-from-answer" @click="$emit('share')">{{ m.shareRecord }}</button>
+    </p>
+    <p class="badge" data-test="badge"><Icon name="info" size="sm" />{{ answer.badge }}</p>
+  </div>
+</template>
+
+<style scoped>
+.answer { display: grid; gap: 14px; }
+.run { display: grid; gap: 8px; }
+.source { font-size: 12.5px; font-weight: 650; color: var(--ink-3); letter-spacing: 0; }
+.run p, .facts li, blockquote { overflow-wrap: anywhere; }
+
+.engine { padding-left: 14px; border-left: 3px solid var(--info); }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 550; }
+
+.quote { --c: var(--pol); margin: 0; position: relative; padding: 2px 0 2px 34px; }
+.quote::before {
+  content: '§'; position: absolute; left: 0; top: -6px;
+  font-size: 30px; font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--c) 78%, var(--ink));
+}
+blockquote { margin: 0; white-space: pre-line; font-size: 15.5px; line-height: 1.7; }
+figcaption { margin-top: 6px; font-size: 12.5px; font-weight: 650; color: color-mix(in oklab, var(--c) 70%, var(--ink)); }
+cite { font-style: normal; }
+
+.explanation { padding: 12px 14px; border: 1.5px dashed var(--edge-strong); border-radius: var(--r-sm); color: var(--ink-2); }
+.notice { padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink-2); }
+
+.badge { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--ink-3); }
+.badge .icon { margin-top: 2px; }
+</style>

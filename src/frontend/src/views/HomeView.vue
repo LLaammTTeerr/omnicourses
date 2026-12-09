@@ -16,7 +16,6 @@ interface Feature {
   glyph: string;
   title: string;
   text: string;
-  soon?: boolean;
 }
 
 const m = useMessages({
@@ -30,14 +29,13 @@ const m = useMessages({
     noPortal: 'Không cần mật khẩu cổng trường. Dữ liệu là do bạn nhập.',
     stage: `${GROUP_IDS.length} nhóm tín chỉ, mỗi nhóm một màu và một ký hiệu.`,
     featuresTitle: 'Mọi thứ về việc học, xếp gọn trong một màn hình.',
-    soon: 'Sắp có',
     features: [
       { group: 'phys', glyph: '↗', title: 'Hướng dẫn thủ tục', text: 'Đăng ký học phần, đóng học phí, tải bảng điểm. Link thẳng tới cổng, các bước, ngày kiểm tra gần nhất. Đọc được khi chưa đăng nhập.' },
       { group: 'gen', glyph: '≡', title: 'Bảng điểm của bạn', text: 'Nhập từng môn, duyệt từng dòng rồi lưu. Dòng chưa đủ thông tin không lưu được. Lưu lần sau thay toàn bộ lần trước.' },
       { group: 'thesis', glyph: '⇣', title: 'Dữ liệu là của bạn', text: 'Tải toàn bộ dữ liệu về một file JSON, hoặc xóa tài khoản bất cứ lúc nào.' },
       { group: 'core', glyph: '%', title: 'Xét tốt nghiệp theo từng nhóm', text: `${GROUP_IDS.length} nhóm tín chỉ, mỗi nhóm một màu. Đã đạt, đang học, còn thiếu, theo đúng quy chế.` },
       { group: 'elec', glyph: '⇄', title: 'Lộ trình kéo thả', text: 'Kéo môn vào học kỳ. Tiên quyết, kỳ mở môn và giới hạn tín chỉ được kiểm tra ngay khi thả.' },
-      { group: 'pol', glyph: '?', title: 'Trợ lý có trích dẫn', text: 'Mỗi câu trả lời kèm điều khoản. Việc liên quan hồ sơ của bạn do rule engine kiểm tra.', soon: true },
+      { group: 'pol', glyph: '?', title: 'Trợ lý có trích dẫn', text: 'Mỗi câu trả lời kèm điều khoản. Việc liên quan hồ sơ của bạn do rule engine kiểm tra.' },
     ] satisfies Feature[],
     promiseTitle: 'Ba điều không bao giờ làm.',
     promises: [
@@ -60,14 +58,13 @@ const m = useMessages({
     noPortal: 'No school portal password needed. You enter your own data.',
     stage: `${GROUP_IDS.length} credit groups, each with its own colour and glyph.`,
     featuresTitle: 'Everything about your studies, on one screen.',
-    soon: 'Coming soon',
     features: [
       { group: 'phys', glyph: '↗', title: 'School task guides', text: 'Register for courses, pay tuition, download your transcript. A direct link to the portal, the steps and the date they were last checked. Readable without an account.' },
       { group: 'gen', glyph: '≡', title: 'Your transcript', text: 'Enter each course, review every row, then save. An incomplete row cannot be saved. A later save replaces the earlier one.' },
       { group: 'thesis', glyph: '⇣', title: 'Your data is yours', text: 'Download everything as one JSON file, or delete your account at any time.' },
       { group: 'core', glyph: '%', title: 'Degree audit by group', text: `${GROUP_IDS.length} credit groups, one colour each. Passed, in progress and still needed, by the regulation.` },
       { group: 'elec', glyph: '⇄', title: 'Drag-and-drop roadmap', text: 'Drag a course into a term. Prerequisites, offering terms and credit caps are checked as you drop.' },
-      { group: 'pol', glyph: '?', title: 'An advisor that cites', text: 'Every answer cites its clause. Anything about your record is checked by the rule engine.', soon: true },
+      { group: 'pol', glyph: '?', title: 'An advisor that cites', text: 'Every answer cites its clause. Anything about your record is checked by the rule engine.' },
     ] satisfies Feature[],
     promiseTitle: 'Three things we never do.',
     promises: [
@@ -112,9 +109,9 @@ usePageTitle();
     <section class="l-section" aria-labelledby="f-title">
       <h2 id="f-title">{{ m.featuresTitle }}</h2>
       <div class="features">
-        <article v-for="feature in m.features" :key="feature.title" :class="['card', 'feature', groupClass(feature.group), { soon: feature.soon }]">
+        <article v-for="feature in m.features" :key="feature.title" :class="['card', 'feature', groupClass(feature.group)]">
           <span class="glyph" aria-hidden="true">{{ feature.glyph }}</span>
-          <h3>{{ feature.title }} <span v-if="feature.soon" class="chip">{{ m.soon }}</span></h3>
+          <h3>{{ feature.title }}</h3>
           <p>{{ feature.text }}</p>
         </article>
       </div>
@@ -166,7 +163,6 @@ usePageTitle();
 .feature { padding: 22px; display: grid; gap: 10px; align-content: start; }
 .feature h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .feature p { color: var(--ink-2); font-size: 14.5px; }
-.feature.soon { background: transparent; border-style: dashed; box-shadow: none; }
 .promise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .promise .box { padding: 20px; display: grid; gap: 8px; border: 1px solid var(--edge); background: var(--surface); }
 .l-final { display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 22px; }

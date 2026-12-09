@@ -7,13 +7,6 @@ const CONTRACT_IMPORT = 'testing/contract.js';
 const CHECKED_SCHEMA = /(?:contract\w+\(\s*'|\[\s*'(?=\w+',(?:(?!\n\s*\['|\]\)\()[\s\S])*?satisfies Shape))(\w+)'/g;
 
 const NOT_READ_BY_THE_SCREENS = [
-  'AdvisorAnswerDto',
-  'AdvisorCitationDto',
-  'AdvisorConsentDto',
-  'AdvisorMessageDto',
-  'AdvisorSegmentDto',
-  'AiUnavailableDto',
-  'AskDto',
   'NotificationNotFoundDto',
 ];
 
