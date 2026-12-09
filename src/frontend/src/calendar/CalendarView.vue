@@ -6,11 +6,10 @@ import ExternalLink from '../components/ExternalLink.vue';
 import { useLocale, useMessages, LANGUAGES } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import { termName, vietnamDate } from '../terms.js';
+import { academicYearOf, termName, vietnamDate } from '../terms.js';
 import { fetchAcademicCalendar, type CalendarEvent } from './api.js';
 import {
   academicYearMonths,
-  academicYearOf,
   addDays,
   DAYS_IN_WEEK,
   dayOfMonth,

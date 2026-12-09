@@ -1,16 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import { compareTerms, currentTerm, nextTerm, previousTerm, termLabel } from './term.js';
+import { compareTerms, currentTerm, DATED_TERM_STARTS, nextTerm, previousTerm, termLabel, termStarts } from './term.js';
 
-describe('currentTerm', () => {
+const MONDAY = 1;
+
+describe('the dated term starts (#426)', () => {
+  it('are the week-1 Mondays of the CTDA academic-year plans 2024–2025, 2025–2026 and 2026–2027 (provisional)', () => {
+    expect(DATED_TERM_STARTS).toEqual({
+      2024: ['2024-09-30', '2025-01-06', '2025-05-12'],
+      2025: ['2025-10-06', '2026-01-12', '2026-05-18'],
+      2026: ['2026-09-28', '2027-01-04', '2027-05-10'],
+    });
+    for (const day of Object.values(DATED_TERM_STARTS).flat()) expect(new Date(`${day}T00:00:00Z`).getUTCDay(), day).toBe(MONDAY);
+  });
+
+  it('gives a year without a calendar the day and month of the latest earlier year with one', () => {
+    expect(termStarts(2026)).toEqual(['2026-09-28', '2027-01-04', '2027-05-10']);
+    expect(termStarts(2027)).toEqual(['2027-09-28', '2028-01-04', '2028-05-10']);
+    expect(termStarts(2031)).toEqual(['2031-09-28', '2032-01-04', '2032-05-10']);
+  });
+
+  it('gives a year before every calendar the day and month of the first year with one', () => {
+    expect(termStarts(2023)).toEqual(['2023-09-30', '2024-01-06', '2024-05-12']);
+  });
+});
+
+describe('currentTerm: a term is current from its week 1 until the next term starts (#426)', () => {
   it.each([
-    ['2026-09-01', { year: 2026, number: 1 }],
-    ['2026-11-09', { year: 2026, number: 1 }],
+    ['2024-09-29', { year: 2023, number: 3 }],
+    ['2024-09-30', { year: 2024, number: 1 }],
+    ['2025-01-05', { year: 2024, number: 1 }],
+    ['2025-01-06', { year: 2024, number: 2 }],
+    ['2025-05-11', { year: 2024, number: 2 }],
+    ['2025-05-12', { year: 2024, number: 3 }],
+    ['2025-10-05', { year: 2024, number: 3 }],
+    ['2025-10-06', { year: 2025, number: 1 }],
+    ['2026-01-03', { year: 2025, number: 1 }],
+    ['2026-01-12', { year: 2025, number: 2 }],
+    ['2026-05-17', { year: 2025, number: 2 }],
+    ['2026-05-18', { year: 2025, number: 3 }],
+    ['2026-05-31', { year: 2025, number: 3 }],
+    ['2026-09-27', { year: 2025, number: 3 }],
+    ['2026-09-28', { year: 2026, number: 1 }],
     ['2026-12-31', { year: 2026, number: 1 }],
-    ['2027-01-01', { year: 2026, number: 2 }],
-    ['2027-05-31', { year: 2026, number: 2 }],
-    ['2027-06-01', { year: 2026, number: 3 }],
-    ['2027-08-31', { year: 2026, number: 3 }],
+    ['2027-01-04', { year: 2026, number: 2 }],
+    ['2027-05-10', { year: 2026, number: 3 }],
   ])('on %s is %j', (day, term) => {
+    expect(currentTerm(day)).toEqual(term);
+  });
+
+  it.each([
+    ['2027-09-27', { year: 2026, number: 3 }],
+    ['2027-09-28', { year: 2027, number: 1 }],
+    ['2028-01-03', { year: 2027, number: 1 }],
+    ['2028-01-04', { year: 2027, number: 2 }],
+    ['2028-05-10', { year: 2027, number: 3 }],
+  ])('on %s, in a year without a calendar, is %j', (day, term) => {
     expect(currentTerm(day)).toEqual(term);
   });
 
