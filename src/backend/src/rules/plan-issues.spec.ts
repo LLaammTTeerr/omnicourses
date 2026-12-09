@@ -225,6 +225,15 @@ describe('checkPlan', () => {
         expect(loadIssues(report)[0].message).toBe('The credits of ZZGONE are unknown, so 2025–2026 term 1 holds at least 8 credits and is not checked against the caps of 10–22.');
       });
 
+      it('cites letter 1856/KHTN-ĐT for the minimum and Điều 7.2 for the maximum when the letter lowers the minimum (#474)', () => {
+        const report = check([at(term(2026, 1), course('ZZA1'), course('ZZGONE'), course('ZZC1'))], options);
+        expect(report.terms[0]).toMatchObject({ credits: 8, caps: { min: 9, max: 22 } });
+        expect(loadIssues(report)).toEqual([
+          expect.objectContaining({ code: 'load_not_checked', credits: 8, citation: `CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a; ${CAP_CITATION}` }),
+        ]);
+        expect(loadIssues(report)[0].message).toContain('not checked against the caps of 9–22.');
+      });
+
       it('does not pass a known load under the maximum that the unknown credits may push over it', () => {
         const report = check([at(term(2025, 1), course('ZZT1'), course('ZZA1'), course('ZZA2'), course('ZZGONE'))], options);
         expect(loadIssues(report)).toMatchObject([{ code: 'load_not_checked', credits: 18 }]);

@@ -4,7 +4,7 @@ import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
 import { degreeAudit } from './audit.js';
-import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
+import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
 import {
@@ -354,7 +354,7 @@ function loadIssues(rules: CurriculumRules, term: Term, checked: TermLoadCheck, 
   const violations = unknownCredits.length ? checked.violations.filter((v) => v.rule === 'above_maximum') : checked.violations;
   return [
     checked.caps === null ? capsNotChecked(rules, term, checked) : null,
-    unknownCredits.length ? loadNotChecked(term, checked, unknownCredits, violations.length > 0) : null,
+    unknownCredits.length ? loadNotChecked(rules, term, checked, unknownCredits, violations.length > 0) : null,
     ...violations.map((v) => capViolationIssue(term, v)),
   ].filter((i): i is PlanIssue => i !== null);
 }
@@ -369,19 +369,20 @@ const capsNotChecked = (rules: CurriculumRules, term: Term, checked: TermLoadChe
     message: `The training type of ${rules.programCode} is not recorded, so the load of ${termLabel(term)} is not checked.`,
   });
 
-function loadNotChecked(term: Term, checked: TermLoadCheck, unknownCredits: readonly string[], aboveMaximum: boolean): PlanIssue | null {
+function loadNotChecked(rules: CurriculumRules, term: Term, checked: TermLoadCheck, unknownCredits: readonly string[], aboveMaximum: boolean): PlanIssue | null {
   if (checked.caps === null) return null;
   const { min, max } = checked.caps;
   const minOpen = checked.violations.some((v) => v.rule === 'below_minimum');
   const maxOpen = !aboveMaximum;
   if (!minOpen && !maxOpen) return null;
   const against = minOpen && maxOpen ? `the caps of ${min}–${max}` : minOpen ? `the minimum of ${min}` : `the maximum of ${max}`;
+  const citations = new Set([...(minOpen ? [minimumCitation(rules, term)] : []), ...(maxOpen ? [CITATIONS.creditCaps] : [])]);
   return issue({
     term,
     code: 'load_not_checked',
     kind: 'unknown',
     credits: checked.credits,
-    citation: CITATIONS.creditCaps,
+    citation: [...citations].join('; '),
     message: `The credits of ${unknownCredits.join(', ')} are unknown, so ${termLabel(term)} holds at least ${checked.credits} credits and is not checked against ${against}.`,
   });
 }
