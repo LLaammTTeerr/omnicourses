@@ -67,3 +67,11 @@ Thắng (advisor) answered the two questions left open in the review of #477, on
 
 Thắng confirmed this reading on 10 December 2026 (Discord, recorded on [#503](https://github.com/LLaammTTeerr/omnicourses/pull/503)): to "a term below the minimum is never passed silently, the final term included; the student sees a warning that written approval is needed", he answered "Yes." The audit screen words the route of each cap rule itself since #512 (`capRoutes`), so it carries the same warning in Vietnamese and English, and a spec ties its English sentence to the engine's.
 
+## Note of 10 December 2026: courses in progress count in the current term's load (#509)
+
+The end-to-end APCS 2026 pass on staging showed a current term whose row held three courses (11 credits: two in progress, one planned) while the plan check counted only the planned one and flagged 4 credits below the minimum. Coverage already counted the courses in progress. Thắng (academic questions) answered on Discord, 10 December 2026, to "do courses in progress count toward a term's minimum and maximum credits?": **"Count them."** (recorded on [#509](https://github.com/LLaammTTeerr/omnicourses/issues/509)).
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **The plan check adds the transcript's courses in progress in the current term to that term's load, for the minimum and the maximum**, with the transcript's credits, as the audit counts the same term. A course in progress that the plan also places in the current term counts once. | Leaving them out (the row and the check disagreed); counting the curriculum's credits instead of the transcript's (the audit would give another number) | Thắng's answer; `plan-issues.spec.ts`: an empty current term gets the audit's load for that term. |
+| **Only the current term.** A course the transcript still shows in progress in an earlier term stays out of every plan row; the plan generator already reports it as `in_progress_in_earlier_term`. | Counting it in its recorded term | The answer is about the current term; the planner shows courses in progress only in its row. |

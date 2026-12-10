@@ -47,6 +47,7 @@ interface PlanContext {
   placed: ReadonlyMap<string, CountedLink>;
   records: ReadonlyMap<string, CourseRecord>;
   exemptSittings: ReadonlySet<string>;
+  inProgressNow: readonly TranscriptEntry[];
   catalogCredits: ReadonlyMap<string, number>;
   takenTerms: (courseCode: string) => readonly Term[];
   registrationCreditsFor: (placementTerm: Term) => number;
@@ -101,6 +102,7 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
     placed,
     records,
     exemptSittings: exemptSittings(input.transcript),
+    inProgressNow: inProgressIn(input.transcript, input.currentTerm),
     catalogCredits: input.catalogCredits,
     takenTerms: (code) => [...(counted.get(code) ?? []), ...takenTermsOf(records.get(code))],
     registrationCreditsFor: memoizedByTerm((placementTerm) => projectedRegistrationCredits(input, placed, terms, placementTerm)),
@@ -165,12 +167,23 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
     placementIssues.push(...courseIssues(plan, tile, { credits, first, passed }));
   });
 
+  if (compareTerms(term, plan.currentTerm) === 0) load.push(...inProgressLoad(plan, new Set(courseCodesOf([{ term, placements: tiles }]))));
   const checked = checkTermLoad(plan.rules, term, load);
   return {
     load: { term: at, kind: checked.kind, credits: checked.credits, caps: checked.caps },
     issues: [...loadIssues(plan.rules, at, checked, unknownCredits), ...placementIssues],
   };
 }
+
+function inProgressIn(transcript: readonly TranscriptEntry[], term: Term): TranscriptEntry[] {
+  const rows = transcript.filter((e) => e.result === 'in_progress' && compareTerms(e.term, term) === 0);
+  return [...groupBy(rows, (e) => e.courseCode).values()].map((courseRows) => courseRows[0]!);
+}
+
+const inProgressLoad = (plan: Pick<PlanContext, 'inProgressNow' | 'placed'>, placedInTerm: ReadonlySet<string>): LoadCourse[] =>
+  plan.inProgressNow
+    .filter((e) => !placedInTerm.has(e.courseCode))
+    .map((e) => ({ credits: e.credits, excludedFromMinimum: plan.placed.get(e.courseCode)?.course.countsTowardTotal === false }));
 
 const countsInPlanLoad = (plan: Pick<PlanContext, 'exemptSittings'>, tile: CourseTile): boolean => !plan.exemptSittings.has(sitting(tile.courseCode, tile.term));
 

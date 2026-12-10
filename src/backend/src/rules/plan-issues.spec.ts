@@ -324,6 +324,39 @@ describe('checkPlan', () => {
         }
       });
     });
+    describe('with courses in progress in the current term (Thắng, 10 Dec 2026, #509)', () => {
+      const NOW = term(2025, 1);
+      const IN_PROGRESS = [ungraded('ZZA1', 4, 'in_progress', NOW), ungraded('ZZA2', 3, 'in_progress', NOW)];
+      const checkNow = (...terms: BoardTerm[]) => check(terms, { transcript: IN_PROGRESS, currentTerm: NOW });
+
+      it('counts them in the load of the current term beside the planned courses', () => {
+        const report = checkNow(at(NOW, course('ZZC1')));
+        expect(report.terms[0]).toMatchObject({ term: NOW, credits: 11, caps: { min: 10, max: 22 } });
+        expect(codes(termIssues(report.issues))).not.toContain('load_below_minimum');
+      });
+
+      it('gives an empty current term the load the audit gives that term', () => {
+        const report = checkNow(at(NOW));
+        const audited = degreeAudit(zzCurriculum(), IN_PROGRESS).terms.find((t) => t.term.year === NOW.year && t.term.number === NOW.number);
+        expect(audited?.loadCredits).toBe(7);
+        expect(report.terms[0].credits).toBe(audited?.loadCredits);
+        expect(termIssues(report.issues)).toMatchObject([{ code: 'load_below_minimum', term: NOW, credits: 7, limit: 10 }]);
+      });
+
+      it('counts a course in progress once when the plan also places it in the current term', () => {
+        expect(checkNow(at(NOW, course('ZZA1'), course('ZZC1'))).terms[0].credits).toBe(11);
+      });
+
+      it('leaves them out of every other term', () => {
+        const report = checkNow(at(NOW), at(term(2025, 2), course('ZZC1')));
+        expect(report.terms.map((t) => t.credits)).toEqual([7, 4]);
+      });
+
+      it('leaves out a course the transcript still shows in progress in an earlier term', () => {
+        const stale = [ungraded('ZZA1', 4, 'in_progress', term(2024, 3))];
+        expect(check([at(NOW, course('ZZC1'))], { transcript: stale, currentTerm: NOW }).terms[0].credits).toBe(4);
+      });
+    });
   });
 
   describe('repeats', () => {
