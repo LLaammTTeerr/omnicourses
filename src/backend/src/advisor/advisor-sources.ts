@@ -29,6 +29,7 @@ export interface PublishedGuideText {
   title: string;
   keywords: string[];
   version: number;
+  outOfDate: boolean;
 }
 
 export interface PublishedGuide {

@@ -122,7 +122,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat({ tool: 'find_guide', args: { query: 'pay tuition' } }, reply({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] }));
     const { advisor } = advisorFor({ llm, consented });
     const answer = await ask(advisor, 'en', q('How do I pay the tuition fee?'));
-    expect(answer.segments.at(-1)).toEqual({ kind: 'guide', text: SYNTHETIC_GUIDE.texts.en!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2 } });
+    expect(answer.segments.at(-1)).toEqual({ kind: 'guide', text: SYNTHETIC_GUIDE.texts.en!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2, outOfDate: false } });
     expect(answer.outcome).toBe('answered');
   });
 

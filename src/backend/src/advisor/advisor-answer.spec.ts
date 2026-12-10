@@ -102,7 +102,7 @@ describe('assembling the answer', () => {
 
 
 describe('a guide the model links (#418)', () => {
-  const VI_ONLY = { id: 'zz-vi-only', texts: { vi: { title: 'Hướng dẫn thử chỉ có tiếng Việt', keywords: [], version: 3 } } };
+  const VI_ONLY = { id: 'zz-vi-only', texts: { vi: { title: 'Hướng dẫn thử chỉ có tiếng Việt', keywords: [], version: 3, outOfDate: true } } };
 
   function withGuides(model: object, found = [SYNTHETIC_GUIDE, VI_ONLY], language: 'vi' | 'en' = 'en') {
     const evidence = new TurnEvidence();
@@ -116,12 +116,12 @@ describe('a guide the model links (#418)', () => {
     for (const language of ['vi', 'en'] as const) {
       const a = withGuides({ guideIds: [SYNTHETIC_GUIDE.id] }, undefined, language);
       expect(a.outcome).toBe('answered');
-      expect(a.segments).toEqual([{ kind: 'guide', text: SYNTHETIC_GUIDE.texts[language]!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2 } }]);
+      expect(a.segments).toEqual([{ kind: 'guide', text: SYNTHETIC_GUIDE.texts[language]!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2, outOfDate: false } }]);
     }
   });
 
-  it('shows a guide published in one language only by that language’s title', () => {
-    expect(withGuides({ guideIds: [VI_ONLY.id] }).segments).toEqual([{ kind: 'guide', text: VI_ONLY.texts.vi.title, citation: null, guide: { id: VI_ONLY.id, version: 3 } }]);
+  it('shows a guide published in one language only by that language’s title, and says when its check is out of date', () => {
+    expect(withGuides({ guideIds: [VI_ONLY.id] }).segments).toEqual([{ kind: 'guide', text: VI_ONLY.texts.vi.title, citation: null, guide: { id: VI_ONLY.id, version: 3, outOfDate: true } }]);
   });
 
   it('drops a guide id no find_guide result returned this turn, and the explanation with it', () => {
@@ -147,6 +147,12 @@ describe('a guide the model links (#418)', () => {
   it('says so when find_guide found no published guide', () => {
     const a = withGuides({ refusal: 'no_source' }, []);
     expect(a.segments.map((s) => s.text)).toEqual([FIXED_REPLIES.noSource.en, FIXED_REPLIES.noGuide.en]);
+  });
+
+  it.each(['off_topic', 'cannot_act', 'no_disclosure'] as const)('adds no such notice beside the %s refusal', (refusal) => {
+    const a = withGuides({ refusal }, []);
+    expect(a.segments.map((s) => s.kind)).toEqual(['notice']);
+    expect(a.segments[0].text).not.toBe(FIXED_REPLIES.noGuide.en);
   });
 
   it('adds no such notice when the model never looked for a guide', () => {

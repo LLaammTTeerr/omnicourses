@@ -47,6 +47,7 @@ export interface Citation {
 export interface GuideLink {
   id: string;
   version: number;
+  outOfDate: boolean;
 }
 
 export interface Segment {
@@ -93,7 +94,7 @@ export function passageSegment(c: IndexedClause): Segment {
 
 export function guideSegment(guide: PublishedGuide, language: AdvisorLanguage): Segment {
   const text = guide.texts[language] ?? Object.values(guide.texts).find((t) => t !== undefined)!;
-  return { kind: 'guide', text: text.title, citation: null, guide: { id: guide.id, version: text.version } };
+  return { kind: 'guide', text: text.title, citation: null, guide: { id: guide.id, version: text.version, outOfDate: text.outOfDate } };
 }
 
 export function answer(outcome: AdvisorOutcome, segments: Segment[], language: AdvisorLanguage, reasons: AnswerReason[] = []): AdvisorAnswer {
@@ -112,6 +113,8 @@ export interface AssembleInput {
   consented: boolean;
   toolLimit?: boolean;
 }
+
+const REFUSALS_WITHOUT_GUIDE_NOTICE: readonly Refusal[] = ['off_topic', 'cannot_act', 'no_disclosure'];
 
 export const isRecordFact = (f: EngineFact): boolean => f.kind !== 'course';
 const HEADLINE_IDS = ['audit:graduation', 'audit:unavailable'];
@@ -191,7 +194,7 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   for (const f of facts) segments.push({ kind: 'engine', text: renderFact(f, language), citation: null });
   for (const p of passages) segments.push(passageSegment(p));
   for (const g of guides) segments.push(guideSegment(g, language));
-  segments.push(...noGuide);
+  if (!refusal || !REFUSALS_WITHOUT_GUIDE_NOTICE.includes(refusal)) segments.push(...noGuide);
   if (explanation !== null) segments.push({ kind: 'explanation', text: explanation, citation: null });
 
   const shown = !!refusal || facts.length > 0 || passages.length > 0 || guides.length > 0;

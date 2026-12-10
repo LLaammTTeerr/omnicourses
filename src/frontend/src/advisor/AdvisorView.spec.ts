@@ -8,6 +8,7 @@ import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from 
 import { setup } from '../testing/signed-in.js';
 import AdvisorView from './AdvisorView.vue';
 import type { AdvisorAnswer, AdvisorSegment, AiUnavailable, AskBody } from './api.js';
+import { GUIDE_MESSAGES } from '../guides/messages.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 import { answerOf, BADGE_EN, CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
 
@@ -132,7 +133,8 @@ describe('AdvisorView (UC-08)', () => {
     it('links a guide segment to that guide’s page by its id, with the server’s title as plain text (#418)', async () => {
       const guided = answerOf([
         { kind: 'notice', text: 'no source', citation: null },
-        { kind: 'guide', text: 'Hướng dẫn thử <b>đóng học phí</b>', citation: null, guide: { id: 'zz-pay-tuition', version: 2 } },
+        { kind: 'guide', text: 'Hướng dẫn thử <b>đóng học phí</b>', citation: null, guide: { id: 'zz-pay-tuition', version: 2, outOfDate: false } },
+        { kind: 'guide', text: 'Hướng dẫn thử xem điểm', citation: null, guide: { id: 'zz-grades', version: 1, outOfDate: true } },
       ]);
       const { w } = await render({ 'POST /advisor/ask': answering(guided) });
       await askQuestion(w, 'Đóng học phí thế nào?');
@@ -142,6 +144,9 @@ describe('AdvisorView (UC-08)', () => {
       expect(link.attributes('href')).toBe('/guides/zz-pay-tuition');
       expect(link.text()).toBe('Hướng dẫn thử <b>đóng học phí</b>');
       expect(link.find('b').exists()).toBe(false);
+      const [fresh, stale] = run.findAll('li');
+      expect(fresh.find('[data-test="guide-out-of-date"]').exists()).toBe(false);
+      expect(stale.get('[data-test="guide-out-of-date"]').text()).toBe(GUIDE_MESSAGES.vi.outOfDateChip);
     });
 
     it('leaves a segment of a kind the screen does not know off the screen, the announcement and the history, and says so', async () => {

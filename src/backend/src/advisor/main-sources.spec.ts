@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
+import type { GuidesService } from '../guides/guides.service.js';
 import type { PlansService } from '../plans/plans.service.js';
 import type { RulesService } from '../rules/rules.service.js';
 import { degreeAudit } from '../rules/audit.js';
@@ -9,7 +10,7 @@ import type { AuditOutcome } from '../rules/types.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
 import { advisorTools, type ToolDeps, TurnEvidence } from './advisor-tools.js';
 import { auditFacts, planFacts, renderFact } from './engine-facts.js';
-import { DegreeAuditSource, PlanCheckSource } from './main-sources.js';
+import { DegreeAuditSource, PlanCheckSource, PublishedGuideSource } from './main-sources.js';
 import { advisorFor, ask, FixedAuditSource, FixedPlanIssuesSource, reply, summary, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const SYNTHETIC_AUDIT = {
@@ -200,5 +201,13 @@ describe('the rule results beside a record fact', () => {
       'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
       'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
     ]);
+  });
+});
+
+describe('PublishedGuideSource', () => {
+  it('passes on each published text’s title, keywords, version and out-of-date flag, and nothing else of the guide', async () => {
+    const text = { title: 'Xem điểm', keywords: ['bảng điểm'], portal: { name: 'Cổng thử', url: 'https://example.com' }, version: 2, lastCheckedOn: '2026-01-02', outOfDate: true };
+    const guides = { list: async () => [{ id: 'zz-grades', group: 'records-and-certificates', texts: { vi: text } }] } as unknown as GuidesService;
+    expect(await new PublishedGuideSource(guides).published()).toEqual([{ id: 'zz-grades', texts: { vi: { title: 'Xem điểm', keywords: ['bảng điểm'], version: 2, outOfDate: true } } }]);
   });
 });

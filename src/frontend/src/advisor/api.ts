@@ -20,6 +20,7 @@ export interface AdvisorCitation {
 export interface AdvisorGuideLink {
   id: string;
   version: number;
+  outOfDate: boolean;
 }
 
 export interface AdvisorSegment {

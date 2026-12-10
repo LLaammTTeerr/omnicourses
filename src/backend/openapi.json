@@ -6111,11 +6111,16 @@
             "type": "number",
             "example": 1,
             "description": "The published version the title comes from"
+          },
+          "outOfDate": {
+            "type": "boolean",
+            "description": "The guide was last checked on the portal more than six months ago; show the same warning the guide page shows"
           }
         },
         "required": [
           "id",
-          "version"
+          "version",
+          "outOfDate"
         ]
       },
       "AdvisorMessageDto": {

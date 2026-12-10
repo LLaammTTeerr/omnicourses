@@ -87,6 +87,9 @@ export class AdvisorGuideLinkDto {
 
   @ApiProperty({ example: 1, description: 'The published version the title comes from' })
   version!: number;
+
+  @ApiProperty({ description: 'The guide was last checked on the portal more than six months ago; show the same warning the guide page shows' })
+  outOfDate!: boolean;
 }
 
 export class AdvisorSegmentDto {

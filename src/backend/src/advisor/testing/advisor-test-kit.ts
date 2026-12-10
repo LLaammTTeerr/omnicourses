@@ -58,8 +58,8 @@ export class FixedCourseSource extends CourseSource {
 export const SYNTHETIC_GUIDE: PublishedGuide = {
   id: 'zz-pay-tuition',
   texts: {
-    vi: { title: 'Hướng dẫn thử: đóng học phí', keywords: ['đóng học phí', 'chuyển khoản'], version: 2 },
-    en: { title: 'Test guide: pay your tuition', keywords: ['tuition fee', 'bank transfer'], version: 2 },
+    vi: { title: 'Hướng dẫn thử: đóng học phí', keywords: ['đóng học phí', 'chuyển khoản'], version: 2, outOfDate: false },
+    en: { title: 'Test guide: pay your tuition', keywords: ['tuition fee', 'bank transfer'], version: 2, outOfDate: false },
   },
 };
 

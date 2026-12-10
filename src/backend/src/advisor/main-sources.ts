@@ -51,7 +51,7 @@ export class PublishedGuideSource extends GuideSource {
   async published(): Promise<PublishedGuide[]> {
     return (await this.guides.list()).map(({ id, texts }) => ({
       id,
-      texts: Object.fromEntries(Object.entries(texts).map(([lang, t]) => [lang, { title: t.title, keywords: t.keywords, version: t.version }])),
+      texts: Object.fromEntries(Object.entries(texts).map(([lang, t]) => [lang, { title: t.title, keywords: t.keywords, version: t.version, outOfDate: t.outOfDate }])),
     }));
   }
 }
