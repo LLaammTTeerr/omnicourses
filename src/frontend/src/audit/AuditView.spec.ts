@@ -194,7 +194,11 @@ describe('AuditView (F3, ADR 0013)', () => {
     const violation = row.get('[data-test="cap-violation"]').text();
     expect(violation).toContain('5 TC, dưới mức tối thiểu 10 TC');
     expect(violation).toContain('QĐ 1175/QĐ-KHTN Điều 7.2');
-    expect(violation).toContain('Allowed by a petition');
+    expect(row.get('[data-test="cap-route"]').text()).toBe('Được phép nếu có đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).');
+    expect(violation).not.toContain('Allowed by');
+    useLocale().set('en');
+    await flushPromises();
+    expect(row.get('[data-test="cap-route"]').text()).toBe(AUDIT_MESSAGES.en.capRoutes.below_minimum);
   });
 
   it('shows the load without exempt courses, with a note only on a term that has some (Điều 7.1.b; decision R2)', async () => {

@@ -243,7 +243,7 @@ usePageTitle(() => m.value.auditTitle);
                     <div v-for="v in t.capViolations" :key="v.rule" class="au-violation" data-test="cap-violation">
                       <span class="chip warn">{{ m.capRules[v.rule](v.credits, v.limit) }}</span>
                       <span class="cite">{{ v.citation }}</span>
-                      <span class="small t3">{{ v.petition }}</span>
+                      <span class="small t3" data-test="cap-route">{{ m.capRoutes[v.rule] }}</span>
                     </div>
                   </td>
                 </tr>
