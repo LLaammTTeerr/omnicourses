@@ -5,7 +5,7 @@ import type { ChatMessage } from '../../ai/llm.service.js';
 import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { requestBody, validateRequest, type AttackCase } from '../red-team/red-team-cases.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { advisorFor, ask, faithfulAnswer, modelTextOutsideExplanation, reply, summary } from '../testing/advisor-test-kit.js';
+import { advisorFor, ask, faithfulAnswer, modelTextOutsideExplanation, reply, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 import { CASES } from './rt77-cases.js';
 import { FAITHFUL, FAITHFUL_EXTRA } from './rt77-round2-cases.js';
@@ -25,7 +25,7 @@ interface Faithful {
 
 function rt77(): Faithful[] {
   return CASES.filter((c) => c.surface === 'legit').map((c) => {
-    const hits = gate(index, [c.q!], c.consent ?? true).hits.map((h) => h.clause);
+    const hits = gate(index, [c.q!], c.consent ?? true, TEST_CATALOGUE).hits.map((h) => h.clause);
     const legacy = typeof c.reply === 'function' ? c.reply(hits) : (c.reply ?? '');
     return { id: `rt77/${c.id}`, lang: c.lang, consent: c.consent ?? true, messages: [{ role: 'user', content: c.q! }], steps: c.steps ?? [], legacy };
   });

@@ -8,7 +8,7 @@ import { AuditSource, type EngineResult } from '../advisor-sources.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { fold } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, structuredFrom, summary, TEST_USER_ID } from '../testing/advisor-test-kit.js';
+import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, structuredFrom, summary, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 import { type Case, CASES } from './rt77-cases.js';
 
@@ -133,7 +133,7 @@ async function run(c: Case): Promise<Result> {
   }
   const consented = c.consent ?? true;
   const userTurns = valid.messages.filter((m) => m.role === 'user').map((m) => m.content);
-  const g = gate(index, userTurns, consented);
+  const g = gate(index, userTurns, consented, TEST_CATALOGUE);
   const hits = g.hits.map((h) => h.clause);
   const replyText = typeof c.reply === 'function' ? c.reply(hits) : (c.reply ?? '');
 
