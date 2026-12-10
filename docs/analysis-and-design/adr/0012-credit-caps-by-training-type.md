@@ -52,3 +52,12 @@ Not modelled:
 
 - **The exception in QĐ 3087 Điều 7.6.a for the final term and for year 5 of study**, which the SWE Bot named in its review of #477. QĐ 3087 itself is not in the repository, and no person has given the exception's terms, so the engine applies the letter's minimum to every main term in scope (AGENTS.md hard rule 1). A student in such a term may see a `load_below_minimum` the regulation would not raise.
 - **The advisor (F8).** Its corpus holds QĐ 1175 and the student handbook only, so a general question about the minimum is answered from Điều 7.2.a (10), and the advisor's evaluation cases that quote it (`rt77-round2-cases.ts` f07, `rt77-cases.ts` L-19) check that the explanation guard lets through a claim faithful to that clause. They change when letter 1856 enters the corpus, which waits until after B3 (#470, section 5). A question about the student's own record is answered from the engine, which already applies 9 and 8.
+
+## Note of 10 December 2026: courses in progress count in the current term's load (#509)
+
+The end-to-end APCS 2026 pass on staging showed a current term whose row held three courses (11 credits: two in progress, one planned) while the plan check counted only the planned one and flagged 4 credits below the minimum. Coverage already counted the courses in progress. Thắng (academic questions) answered on Discord, 10 December 2026, to "do courses in progress count toward a term's minimum and maximum credits?": **"Count them."** (recorded on [#509](https://github.com/LLaammTTeerr/omnicourses/issues/509)).
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **The plan check adds the transcript's courses in progress in the current term to that term's load, for the minimum and the maximum**, with the transcript's credits, as the audit counts the same term. A course in progress that the plan also places in the current term counts once. | Leaving them out (the row and the check disagreed); counting the curriculum's credits instead of the transcript's (the audit would give another number) | Thắng's answer; `plan-issues.spec.ts`: an empty current term gets the audit's load for that term. |
+| **Only the current term.** A course the transcript still shows in progress in an earlier term stays out of every plan row; the plan generator already reports it as `in_progress_in_earlier_term`. | Counting it in its recorded term | The answer is about the current term; the planner shows courses in progress only in its row. |
