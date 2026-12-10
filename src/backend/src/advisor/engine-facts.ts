@@ -70,7 +70,9 @@ export type EngineFact =
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
   | { kind: 'plan_issue'; issue: PlanIssueFact }
-  | { kind: 'plan_issues_cut'; count: number };
+  | { kind: 'plan_issues_cut'; count: number }
+  | { kind: 'graduation_summary'; status: 'done' | 'not_yet'; unmet: number; notChecked: number }
+  | { kind: 'plan_summary'; issues: number; plans: number[] };
 
 export interface IdentifiedFact {
   id: string;
@@ -133,6 +135,19 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   const cut = issues.length - shown.length;
   return cut > 0 ? [...shown, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: cut } }] : shown;
 }
+
+export function graduationSummary({ status, unmet, notChecked }: Extract<EngineFact, { kind: 'graduation' }>['graduation']): EngineFact {
+  return { kind: 'graduation_summary', status, unmet: unmet.length, notChecked: notChecked.length };
+}
+
+export function planSummary(facts: EngineFact[]): EngineFact | null {
+  const issues = facts.flatMap((f) => (f.kind === 'plan_issue' ? [f.issue] : []));
+  const cut = facts.reduce((sum, f) => sum + (f.kind === 'plan_issues_cut' ? f.count : 0), 0);
+  if (!issues.length && !cut) return null;
+  return { kind: 'plan_summary', issues: issues.length + cut, plans: [...new Set(issues.flatMap((i) => i.plans))].sort((a, b) => a - b) };
+}
+
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const grade = (value: number, language: AdvisorLanguage) => (language === 'vi' ? value.toFixed(1).replace('.', ',') : value.toFixed(1));
 const termLabel = (t: { year: number; number: number }, language: AdvisorLanguage) =>
@@ -287,6 +302,20 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       const text = vi ? PLAN_ISSUE_VI[i.code](i) : i.message;
       return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}${planLabel(i.plans, language)}: ${text}${i.citation ? ` (${i.citation})` : ''}`;
     }
+    case 'graduation_summary': {
+      if (fact.status === 'not_yet') {
+        return vi
+          ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất, ${fact.unmet} điều kiện chưa đạt: mở trang Xét tốt nghiệp để xem danh sách.`
+          : `Degree audit (rule engine): not complete, ${counted(fact.unmet, 'condition', 'conditions')} not met: open the degree audit for the list.`;
+      }
+      return vi
+        ? `Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt; nhà trường vẫn xét ${fact.notChecked} điều kiện bộ máy không kiểm tra được: mở trang Xét tốt nghiệp để xem danh sách.`
+        : `Degree audit (rule engine): every condition the engine can check is met; the school still checks ${counted(fact.notChecked, 'condition', 'conditions')} the engine cannot: open the degree audit for the list.`;
+    }
+    case 'plan_summary':
+      return vi
+        ? `Kiểm tra lộ trình (bộ máy quy tắc)${planLabel(fact.plans, language)}: ${fact.issues} vấn đề: mở trang Lộ trình để xem danh sách.`
+        : `Plan check (rule engine)${planLabel(fact.plans, language)}: ${counted(fact.issues, 'issue', 'issues')}: open the planner for the list.`;
     case 'plan_issues_cut':
       return vi
         ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} vấn đề khác: mở trang Lộ trình để xem tất cả.`

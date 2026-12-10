@@ -219,6 +219,14 @@ Not changed, as they behaved as designed: an extra or duplicate JSON key, fences
 
 ## Notes
 
+- 2026-12-10 (#465, Thắng's decision on the issue, option 1; written up by an agent): **the facts that answer the question come first, and the forced rule results become one short line each.** This amends round 3's J21/J22 fix.
+  - On staging, "What's my GPA?" showed fourteen engine lines, with the GPA second. The model had picked only `audit:gpa`; the server put the whole audit line in front of it (every unmet condition and every condition the engine cannot check) and every plan-check fact after it.
+  - The facts the model picked now come first, in its order. After them, with any fact from the record, the server still adds what round 3 forces, in short form:
+    - the audit's verdict with a count and a pointer, for example "Degree audit (rule engine): not complete, 8 conditions not met: open the degree audit for the list." or "…every condition the engine can check is met; the school still checks 2 conditions the engine cannot: …";
+    - "Plan check (rule engine), plan 1: 9 issues: open the planner for the list.", counting the issues past the cut of twenty too;
+    - an engine gap (`audit:unavailable`, `plan:unavailable`) as before, since it is already one line.
+  - The verdict is never dropped: the short audit line carries `not complete` or the `done` wording, whatever the model picked. A line the model picked itself is shown whole and not repeated: `audit:graduation` keeps every condition, and the plan line is left out only when the model picked every plan-check fact. Without a record fact, nothing is added, as before.
+  - Red-team expected failures are unchanged (84); `rt77-round3.spec.ts` item 3 pins the new order and the verdict.
 - 2026-12-10 (#418; written up by an agent): **the advisor links a guide by id.**
   - A read-only tool `find_guide(query)`, offered with and without consent (UC-08 A1), matches the query's content words against the titles and keywords of the published guides and returns at most three, each with its id and, per language, its title and version. Drafts never reach the guide tables and withdrawn texts are left out, so only a guide a person checked on the portal can be linked.
   - The model's JSON answer has a new required key, `guideIds` (at most two). As with passages and facts, an id must be one `find_guide` returned in this turn: an unknown id is dropped with the reason `unknown_guide`, and the explanation of that answer is withheld.
