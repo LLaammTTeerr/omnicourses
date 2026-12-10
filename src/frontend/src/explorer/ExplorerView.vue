@@ -23,7 +23,7 @@ import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
 import CourseDrawer from './CourseDrawer.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
-import { unlockedBy } from './readiness.js';
+import { inStandingOrder, unlockedBy } from './readiness.js';
 
 const onboarding = useOnboarding();
 const locale = useLocale();
@@ -100,7 +100,7 @@ const courseName = (course: Course) => nameIn(course, locale.lang);
 const shown = computed(() =>
   groups.value
     .filter(({ colour }) => !only.value || colour === only.value)
-    .map((entry) => ({ ...entry, courses: entry.group.courses.filter((course) => matches(query.value, course.code, course.nameVi, course.nameEn)) }))
+    .map((entry) => ({ ...entry, courses: inStandingOrder(entry.group.courses.filter((course) => matches(query.value, course.code, course.nameVi, course.nameEn)), standingOf) }))
     .filter((entry) => entry.courses.length > 0),
 );
 const courseCount = computed(() => new Set(groups.value.flatMap(({ group }) => group.courses.map((course) => course.code))).size);

@@ -207,6 +207,28 @@ describe('ExplorerView (F4)', () => {
     expect(w.get('[data-test="course-ZZ201"]').text()).toContain('Available');
   });
 
+  it('lists a group in the order of UC-04 step 3: in progress, available, locked, passed; a failed course by its readiness, curriculum order kept within a state (#375)', async () => {
+    const codes = ['ZZ301', 'ZZ302', 'ZZ303', 'ZZ304', 'ZZ305', 'ZZ306', 'ZZ307'];
+    const ordered: Curriculum = { ...CURRICULUM, requirementGroups: [group('0a10', 'Nhóm thứ tự thử', 'compulsory', codes.map((code) => ({ ...course(code, `Môn ${code}`), prerequisites: [] })))] };
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': ordered,
+      'GET /programs/APCS/curricula/2024/standing': {
+        courses: [
+          { code: 'ZZ301', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] },
+          { code: 'ZZ302', transcriptStatus: 'in_progress', readiness: 'locked', missingPrerequisites: ['ZZ999'] },
+          { code: 'ZZ303', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] },
+          { code: 'ZZ304', transcriptStatus: null, readiness: 'locked', missingPrerequisites: ['ZZ999'] },
+          { code: 'ZZ305', transcriptStatus: null, readiness: 'available', missingPrerequisites: [] },
+          { code: 'ZZ306', transcriptStatus: null, readiness: null, missingPrerequisites: [] },
+          { code: 'ZZ307', transcriptStatus: 'failed', readiness: 'locked', missingPrerequisites: ['ZZ999'] },
+        ],
+      },
+    });
+    expect(w.findAll('.ex-grid button.tile').map((tile) => tile.attributes('data-test'))).toEqual(
+      ['ZZ302', 'ZZ303', 'ZZ305', 'ZZ304', 'ZZ307', 'ZZ306', 'ZZ301'].map((code) => `course-${code}`),
+    );
+  });
+
   it('displays backend-computed locked vs available readiness and Unlocks downstream courses for CS469 -> CS470, with a link to the planner', async () => {
     const cs469: CurriculumCourse = { ...course('CS469', 'Đề cương khóa luận thử', 2, 'Thesis proposal (test)'), prerequisites: [] };
     const cs470: CurriculumCourse = { ...course('CS470', 'Khóa luận tốt nghiệp thử', 10, 'Graduation thesis (test)'), prerequisites: ['CS469'] };
