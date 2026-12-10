@@ -96,6 +96,6 @@ sequenceDiagram
     end
 ```
 
-- **Onboarding not finished:** in the app as built this branch is rarely reached. The router guard (`router.ts`, `onboardingFirst`) sends a signed-in student whose onboarding is unfinished to `/onboarding` before `/dashboard` or `/audit` opens, so `AuditGate`'s notice shows only when the guard could not load the onboarding answers and let the page open. Test case USER-01k expects the dashboard notice; the redirect is the difference tracked in issue #115.
+- **Onboarding not finished:** in the app as built this branch is rarely reached. The router guard (`router.ts`, `onboardingFirst`) sends a signed-in student whose onboarding is unfinished to `/onboarding` before `/dashboard` or `/audit` opens, so `AuditGate`'s notice shows only when the guard could not load the onboarding answers and let the page open. Test case USER-01k (B1 cases 0.13) expects the redirect, as recorded in the [design differences](../design-differences.md#uc-01-sign-up-and-onboard).
 - **A3, course outside the curriculum:** not a separate flow. `degreeAudit` returns such courses in `unmatchedCourses` and adds a `not_in_curriculum` warning; the audit page lists them.
 - **A4, graduation status reached:** `graduation.status` is `done` when every condition the data can check is met; the conditions the data cannot check are returned in `graduation.notChecked` and shown as still needing the school.

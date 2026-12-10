@@ -11,6 +11,11 @@ interface OnboardingMessages {
   programNote: (offeredPrograms: string) => string;
   noProgramOffered: string;
   otherPrograms: (n: number) => string;
+  programNotListed: string;
+  notListedNote: string;
+  guides: string;
+  settings: string;
+  signOut: string;
   cohortQuestion: string;
   cohortOption: (year: number) => string;
   cohortSub: (program: string, year: number) => string;
@@ -57,6 +62,11 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     programNote: (offered) => `Mỗi chương trình có CTĐT và quy định tín chỉ riêng. Bản này chỉ có ${offered}; chương trình khác sẽ có khi dữ liệu được kiểm tra xong.`,
     noProgramOffered: 'Bản này chưa mở chương trình nào; mỗi chương trình sẽ có khi dữ liệu được kiểm tra xong. Bạn có thể làm phần này sau.',
     otherPrograms: (n) => `${n} chương trình khác chưa hỗ trợ trong bản này`,
+    programNotListed: 'Chương trình của tôi không có trong danh sách',
+    notListedNote: 'Bản này chỉ hỗ trợ các chương trình có trong danh sách.',
+    guides: 'Hướng dẫn',
+    settings: 'Cài đặt',
+    signOut: 'Đăng xuất',
     cohortQuestion: 'Bạn vào trường năm nào?',
     cohortOption: (year) => `Khóa ${year}`,
     cohortSub: (program, year) => `CTĐT ${program} của khóa nhập học ${year}`,
@@ -87,6 +97,11 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     programNote: (offered) => `Each program has its own curriculum and credit rules. This release has ${offered} only; others come once their data is checked.`,
     noProgramOffered: 'No program is open in this release yet; each comes once its data is checked. You can finish this step later.',
     otherPrograms: (n) => `${n} other ${n === 1 ? 'program is' : 'programs are'} not in this release yet`,
+    programNotListed: 'My program isn’t listed',
+    notListedNote: 'Only the listed programs are supported in this release.',
+    guides: 'Guides',
+    settings: 'Settings',
+    signOut: 'Sign out',
     cohortQuestion: 'Which year did you start?',
     cohortOption: (year) => `Cohort ${year}`,
     cohortSub: (program, year) => `The ${program} curriculum of the ${year} intake`,
