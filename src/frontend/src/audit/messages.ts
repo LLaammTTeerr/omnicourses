@@ -97,6 +97,8 @@ interface AuditMessages {
 }
 
 const PETITION_ROUTE_VI = 'Được phép nếu có đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+const BELOW_MINIMUM_ROUTE_VI = 'Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+const BELOW_MINIMUM_ROUTE_EN = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 const PETITION_ROUTE_EN = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
 export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
@@ -181,7 +183,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       above_maximum: (credits, limit) => `${credits} TC, vượt mức tối đa ${limit} TC`,
     },
     capRoutes: {
-      below_minimum: PETITION_ROUTE_VI,
+      below_minimum: BELOW_MINIMUM_ROUTE_VI,
       above_maximum: PETITION_ROUTE_VI,
     },
     noViolation: 'Trong giới hạn',
@@ -291,7 +293,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       above_maximum: (load, limit) => `${credits(load)}, above the maximum of ${limit}`,
     },
     capRoutes: {
-      below_minimum: PETITION_ROUTE_EN,
+      below_minimum: BELOW_MINIMUM_ROUTE_EN,
       above_maximum: PETITION_ROUTE_EN,
     },
     noViolation: 'Within the caps',

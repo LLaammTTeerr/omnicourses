@@ -109,12 +109,13 @@ describe('engine facts', () => {
   });
 
   const PETITION = 'Được phép nếu có đơn được duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+  const BELOW_MINIMUM_WARNING = 'Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa ủng hộ và Hiệu trưởng duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
   const VI: Record<PlanIssueCode, string> = {
     prerequisite_not_met: 'ZZ101 cần học xong ZZ100, ZZ099 trước học kỳ 1 năm học 2025–2026.',
     prerequisites_not_recorded: 'ZZ101: chưa ghi nhận môn tiên quyết, nên chưa kiểm tra.',
     not_offered: 'ZZ101 không mở ở học kỳ 1; chỉ mở ở học kỳ 2, 3.',
     offering_terms_not_recorded: 'ZZ101: chưa ghi nhận học kỳ mở môn, nên chưa kiểm tra.',
-    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 12 tín chỉ, dưới mức tối thiểu 14 tín chỉ. ${PETITION}`,
+    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 12 tín chỉ, dưới mức tối thiểu 14 tín chỉ. ${BELOW_MINIMUM_WARNING}`,
     load_above_maximum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, vượt mức tối đa 24 tín chỉ. ${PETITION}`,
     caps_not_checked: 'Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ của học kỳ 1 năm học 2025–2026.',
     load_not_checked: 'Có môn chưa rõ số tín chỉ, nên học kỳ 1 năm học 2025–2026 có ít nhất 26 tín chỉ; chưa kiểm tra giới hạn tín chỉ.',

@@ -150,7 +150,7 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
             credits: 5,
             limit: 10,
             citation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
-            petition: 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).',
+            petition: 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).',
           },
         ],
         attempts: [

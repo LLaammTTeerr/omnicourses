@@ -264,7 +264,7 @@ class CapViolationDto implements CapViolation {
   @ApiProperty({ example: 'QĐ 1175/QĐ-KHTN Điều 7.2' })
   citation!: string;
 
-  @ApiProperty({ description: 'The petition route; a violation never blocks' })
+  @ApiProperty({ description: 'What the school requires for this load; a violation never blocks. below_minimum: a warning that registering below the minimum needs written approval from the school. above_maximum: the petition route.' })
   petition!: string;
 }
 

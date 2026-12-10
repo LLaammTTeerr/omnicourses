@@ -18,6 +18,7 @@ const PASSING_GRADE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 11.4';
 const EARLIEST_FIXTURE_TERM = term(2024, 1);
 const PLAN_MODEL_CITATION = 'ADR 0014';
 const PETITION_NOTE = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+const BELOW_MINIMUM_WARNING = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
 const course = (courseCode: string): Placement => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null });
 const slot = (requirementGroupId: string, credits: number): Placement => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
@@ -178,7 +179,8 @@ describe('checkPlan', () => {
         expect.objectContaining({ code: 'load_below_minimum', kind: 'flag', term: term(2025, 1), position: null, credits: 7, limit: 10, citation: CAP_CITATION }),
         expect.objectContaining({ code: 'load_above_maximum', kind: 'flag', term: term(2025, 2), position: null, credits: 24, limit: 22, citation: CAP_CITATION }),
       ]);
-      expect(report.issues[0].message).toBe(`2025–2026 term 1 holds 7 credits, below the minimum of 10. ${PETITION_NOTE}`);
+      expect(report.issues[0].message).toBe(`2025–2026 term 1 holds 7 credits, below the minimum of 10. ${BELOW_MINIMUM_WARNING}`);
+      expect(report.issues[1].message).toBe(`2025–2026 term 2 holds 24 credits, above the maximum of 22. ${PETITION_NOTE}`);
     });
 
     it('applies the đại trà caps: term 3 is a summer term of at most 12, and GDTC is left out of the minimum', () => {

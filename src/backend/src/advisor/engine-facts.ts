@@ -188,12 +188,13 @@ const planLabel = (plans: number[], language: AdvisorLanguage) =>
 const atTerm = (i: PlanIssueFact) => (i.term ? termLabel(i.term, 'vi') : 'học kỳ đó');
 const requiredTermVi = (i: PlanIssueFact) => (i.requiredTerm ? termLabel(i.requiredTerm, 'vi') : 'học kỳ được phép');
 const PETITION_VI = `Được phép nếu có đơn được duyệt (${CITATIONS.capPetition}).`;
+const BELOW_MINIMUM_WARNING_VI = `Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa ủng hộ và Hiệu trưởng duyệt (${CITATIONS.capPetition}).`;
 const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   prerequisite_not_met: (i) => `${i.courseCode} cần học xong ${i.missingCourseCodes.join(', ')} trước ${atTerm(i)}.`,
   prerequisites_not_recorded: (i) => `${i.courseCode}: chưa ghi nhận môn tiên quyết, nên chưa kiểm tra.`,
   not_offered: (i) => `${i.courseCode} không mở ở học kỳ ${i.term?.number ?? '?'}; chỉ mở ở học kỳ ${i.offeredTermNumbers.join(', ')}.`,
   offering_terms_not_recorded: (i) => `${i.courseCode}: chưa ghi nhận học kỳ mở môn, nên chưa kiểm tra.`,
-  load_below_minimum: (i) => `${atTerm(i)} có ${i.credits} tín chỉ, dưới mức tối thiểu ${i.limit} tín chỉ. ${PETITION_VI}`,
+  load_below_minimum: (i) => `${atTerm(i)} có ${i.credits} tín chỉ, dưới mức tối thiểu ${i.limit} tín chỉ. ${BELOW_MINIMUM_WARNING_VI}`,
   load_above_maximum: (i) => `${atTerm(i)} có ${i.credits} tín chỉ, vượt mức tối đa ${i.limit} tín chỉ. ${PETITION_VI}`,
   caps_not_checked: (i) => `Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ của ${atTerm(i)}.`,
   load_not_checked: (i) => `Có môn chưa rõ số tín chỉ, nên ${atTerm(i)} có ít nhất ${i.credits ?? 0} tín chỉ; chưa kiểm tra giới hạn tín chỉ.`,
