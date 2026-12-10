@@ -54,6 +54,52 @@ describe('engine facts', () => {
     );
   });
 
+  it('words every graduation condition in the answer language, from the names the audit holds (#466)', () => {
+    const condition = (kind: string, subjectId: string | null, description: string) => ({ id: kind, kind, subjectId, description, citation: 'x', status: 'not_met' });
+    const fixed = ['foreign_language_standard', 'it_standard', 'study_time_limit', 'defence_education_certificate', 'no_prosecution_or_suspension'];
+    const result = {
+      groups: [{ id: 'g1', name: 'Kiến thức Math' }],
+      combinedMinimums: [{ id: 'm1', name: 'Kiến thức tự chọn', creditsMin: 43 }],
+      credits: { towardTotal: 7, inProgressTowardTotal: 4, totalRequired: 163, remaining: 156 },
+      graduation: {
+        status: 'not_yet',
+        unmet: [
+          condition('requirement_group', 'g1', 'Requirement group "Kiến thức Math"'),
+          condition('combined_minimum', 'm1', '"Kiến thức tự chọn": at least 43 credits across its groups'),
+          condition('total_credits', null, 'At least 163 credits toward the cohort total'),
+        ],
+        notChecked: fixed.map((kind) => condition(kind, null, `English text of ${kind}`)),
+      },
+    };
+    const [graduation] = auditFacts(null, { engine: 'available', result });
+    expect(renderFact(graduation.fact, 'vi')).toBe(
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Nhóm học phần "Kiến thức Math"; "Kiến thức tự chọn": tối thiểu 43 tín chỉ; ' +
+        'Tích lũy tối thiểu 163 tín chỉ của khóa. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ của trường; Chuẩn tin học của chương trình; ' +
+        'Hoàn thành trong thời gian học tối đa; Chứng chỉ Giáo dục quốc phòng - An ninh; Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập.',
+    );
+    expect(renderFact(graduation.fact, 'en')).toBe(
+      'Degree audit (rule engine): not complete. Conditions not met: Requirement group "Kiến thức Math"; "Kiến thức tự chọn": at least 43 credits across its groups; ' +
+        `At least 163 credits toward the cohort total. Conditions the engine cannot check: ${fixed.map((kind) => `English text of ${kind}`).join('; ')}.`,
+    );
+  });
+
+  it('words a missing cohort total, and a condition it does not know, without inventing a name', () => {
+    const result = {
+      graduation: {
+        status: 'not_yet',
+        unmet: [
+          { id: 'total_credits', kind: 'total_credits', subjectId: null, description: 'The cohort total is not recorded', citation: 'x', status: 'not_checked' },
+          { id: 'group:gone', kind: 'requirement_group', subjectId: 'gone', description: 'Requirement group "Kiến thức Math"', citation: 'x', status: 'not_met' },
+          { id: 'new', kind: 'a_new_kind', subjectId: null, description: 'A condition added later', citation: 'x', status: 'not_met' },
+        ],
+        notChecked: [],
+      },
+    };
+    expect(renderFact(auditFacts(null, { engine: 'available', result })[0].fact, 'vi')).toBe(
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Tổng tín chỉ của khóa chưa được ghi nhận; Requirement group "Kiến thức Math"; A condition added later. Điều kiện bộ máy không kiểm tra được: không có.',
+    );
+  });
+
   it('renders a course and a transcript row in both languages', () => {
     const course = courseFacts(SYNTHETIC_COURSE)[0].fact;
     expect(renderFact(course, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: APCS cohort 2024: Core (compulsory).');

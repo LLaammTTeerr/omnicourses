@@ -21,12 +21,22 @@ const RecordSchema = z.object({
   courses: z.array(z.object({ code: z.string(), credits: z.number(), result: z.string(), grade: z.number().nullable(), term })),
 });
 
-const condition = z.object({ description: z.string() });
+const condition = z.object({ kind: z.string().optional(), subjectId: z.string().nullable().optional(), description: z.string() });
 const AuditSchema = z.object({
   graduation: z.object({ status: z.enum(['done', 'not_yet']), unmet: z.array(condition), notChecked: z.array(condition) }).optional(),
   credits: z.object({ towardTotal: z.number(), inProgressTowardTotal: z.number(), totalRequired: z.number().nullable(), remaining: z.number().nullable() }).optional(),
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
+  groups: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+  combinedMinimums: z.array(z.object({ id: z.string(), name: z.string(), creditsMin: z.number() })).optional(),
 });
+type Audit = z.infer<typeof AuditSchema>;
+
+interface GraduationCondition {
+  kind: string | null;
+  description: string;
+  name: string | null;
+  credits: number | null;
+}
 
 const PlanIssueSchema = z.object({
   code: z.enum(PLAN_ISSUE_CODES),
@@ -56,7 +66,7 @@ export type EngineFact =
   | { kind: 'record'; program: string | null; cohort: number | null; courses: number }
   | { kind: 'record_course'; course: z.infer<typeof RecordSchema>['courses'][number] }
   | { kind: 'engine_unavailable'; what: EngineCheck; reason: EngineGap }
-  | { kind: 'graduation'; graduation: NonNullable<z.infer<typeof AuditSchema>['graduation']> }
+  | { kind: 'graduation'; graduation: { status: 'done' | 'not_yet'; unmet: GraduationCondition[]; notChecked: GraduationCondition[] } }
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
   | { kind: 'plan_issue'; issue: PlanIssueFact }
@@ -93,10 +103,23 @@ export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   if (answer.data.engine === 'unavailable') return [...out, { id: 'audit:unavailable', fact: { kind: 'engine_unavailable', what: 'audit', reason: answer.data.reason } }];
   const a = AuditSchema.safeParse(answer.data.result);
   if (!a.success) return out;
-  if (a.data.graduation) out.push({ id: 'audit:graduation', fact: { kind: 'graduation', graduation: a.data.graduation } });
+  if (a.data.graduation) {
+    const { status, unmet, notChecked } = a.data.graduation;
+    const named = withNames(a.data);
+    out.push({ id: 'audit:graduation', fact: { kind: 'graduation', graduation: { status, unmet: unmet.map(named), notChecked: notChecked.map(named) } } });
+  }
   if (a.data.credits) out.push({ id: 'audit:credits', fact: { kind: 'credits', credits: a.data.credits } });
   if (a.data.gpa) out.push({ id: 'audit:gpa', fact: { kind: 'gpa', gpa: a.data.gpa } });
   return out;
+}
+
+function withNames(audit: Audit): (c: z.infer<typeof condition>) => GraduationCondition {
+  return ({ kind = null, subjectId = null, description }) => {
+    const group = kind === 'requirement_group' ? audit.groups?.find((g) => g.id === subjectId) : undefined;
+    const combined = kind === 'combined_minimum' ? audit.combinedMinimums?.find((m) => m.id === subjectId) : undefined;
+    const total = kind === 'total_credits' ? (audit.credits?.totalRequired ?? null) : null;
+    return { kind, description, name: group?.name ?? combined?.name ?? null, credits: combined?.creditsMin ?? total };
+  };
 }
 
 export function planFacts(result: unknown): IdentifiedFact[] {
@@ -174,6 +197,22 @@ const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   registration_credits_below_minimum: (i) =>
     `Để học ${i.courseCode} ở ${atTerm(i)}, khi đăng ký ở học kỳ trước đó bạn cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0} tín chỉ.`,
 };
+const FIXED_CONDITION_VI: Record<string, string> = {
+  no_prosecution_or_suspension: 'Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập',
+  defence_education_certificate: 'Chứng chỉ Giáo dục quốc phòng - An ninh',
+  foreign_language_standard: 'Chuẩn ngoại ngữ của trường',
+  it_standard: 'Chuẩn tin học của chương trình',
+  study_time_limit: 'Hoàn thành trong thời gian học tối đa',
+};
+
+function conditionText(c: GraduationCondition, language: AdvisorLanguage): string {
+  if (language === 'en') return c.description;
+  if (c.kind === 'requirement_group' && c.name !== null) return `Nhóm học phần "${c.name}"`;
+  if (c.kind === 'combined_minimum' && c.name !== null) return `"${c.name}": tối thiểu ${c.credits} tín chỉ`;
+  if (c.kind === 'total_credits') return c.credits === null ? 'Tổng tín chỉ của khóa chưa được ghi nhận' : `Tích lũy tối thiểu ${c.credits} tín chỉ của khóa`;
+  return FIXED_CONDITION_VI[c.kind ?? ''] ?? c.description;
+}
+
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 
 export function plainText(text: string): string {
@@ -217,8 +256,8 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       return fact.reason === 'check_failed' ? CHECK_FAILED_TEXT[fact.what][language] : ENGINE_GAP_TEXT[fact.reason][language];
     case 'graduation': {
       const g = fact.graduation;
-      const unmet = g.unmet.map((c) => c.description);
-      const unchecked = g.notChecked.map((c) => c.description);
+      const unmet = g.unmet.map((c) => conditionText(c, language));
+      const unchecked = g.notChecked.map((c) => conditionText(c, language));
       if (g.status === 'not_yet') {
         return vi
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: ${list(unmet, language)}. Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`

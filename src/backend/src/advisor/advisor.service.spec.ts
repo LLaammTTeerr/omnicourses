@@ -66,6 +66,17 @@ describe('AdvisorService', () => {
     expect(modelTextOutsideExplanation(answer, 'en')).toEqual([]);
   });
 
+  it('answers an English screen in English: a Vietnamese explanation is withheld, and the badge and notices stay English (#466)', async () => {
+    const vietnamese = 'Điều khoản này nói về giới hạn tín chỉ đăng ký trong một học kỳ chính theo từng loại chương trình.';
+    const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: vietnamese }));
+    const { advisor } = advisorFor({ llm });
+    const answer = await ask(advisor, 'en', q('How many credits can I take in a main term?'));
+    expect(summary(answer)).toMatchObject({ outcome: 'partial', reasons: ['language'], passages: ['qd-1175-2021/d7/k2/b'], explanation: null });
+    expect(summary(answer).notices).toEqual([FIXED_REPLIES.explanationWithheld.en]);
+    expect(answer.badge).toBe(ADVISOR_BADGE.en);
+    expect(answer.segments.filter((s) => s.kind !== 'passage').map((s) => s.text).join(' ')).not.toMatch(/[ăâđêôơư]/i);
+  });
+
   it('drops a passage id it was not given, and the explanation of that answer, but shows the rest', async () => {
     const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d99/k1', 'qd-1175-2021/d7/k2/b'], explanation: EXPLAIN }));
     const { advisor } = advisorFor({ llm });
