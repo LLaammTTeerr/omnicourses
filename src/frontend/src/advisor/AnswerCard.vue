@@ -4,11 +4,13 @@ import { RouterLink } from 'vue-router';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { knownSegments, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
+import { GUIDE_MESSAGES } from '../guides/messages.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
 const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean }>();
 defineEmits<{ share: [] }>();
 const m = useMessages(ADVISOR_MESSAGES);
+const guideM = useMessages(GUIDE_MESSAGES);
 
 const shown = computed(() => knownSegments(props.answer));
 
@@ -44,6 +46,7 @@ const leftOutUnsaid = computed(
         <li v-for="(s, j) in run.segments" :key="j">
           <RouterLink v-if="s.guide" class="link" :to="{ name: 'guide', params: { id: s.guide.id } }" data-test="guide-link">{{ s.text }}</RouterLink>
           <template v-else>{{ s.text }}</template>
+          <span v-if="s.guide?.outOfDate" class="chip warn" data-test="guide-out-of-date">{{ guideM.outOfDateChip }}</span>
         </li>
       </ul>
       <template v-else-if="run.kind === 'passage'">
@@ -73,6 +76,7 @@ const leftOutUnsaid = computed(
 .engine { padding-left: 14px; border-left: 3px solid var(--info); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 550; }
 .guides { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; }
+.guides .chip { margin-left: 8px; vertical-align: middle; }
 
 .quote { --c: var(--pol); margin: 0; position: relative; padding: 2px 0 2px 34px; }
 .quote::before {

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { PublishedGuide } from './advisor-sources.js';
 import { GUIDE_LIMIT, matchGuides } from './advisor-tools.js';
 
-const guide = (id: string, title: string, keywords: string[] = []): PublishedGuide => ({ id, texts: { en: { title, keywords, version: 1 } } });
+const guide = (id: string, title: string, keywords: string[] = []): PublishedGuide => ({ id, texts: { en: { title, keywords, version: 1, outOfDate: false } } });
 
 describe('matchGuides', () => {
   const PAY = guide('zz-pay', 'Pay your tuition', ['tuition fee', 'bank transfer']);
-  const GRADES = { id: 'zz-grades', texts: { vi: { title: 'Xem điểm', keywords: ['bảng điểm'], version: 1 } } };
+  const GRADES = { id: 'zz-grades', texts: { vi: { title: 'Xem điểm', keywords: ['bảng điểm'], version: 1, outOfDate: false } } };
 
   it('matches the title and the keywords, in either language and with or without marks', () => {
     expect(matchGuides('How do I pay the tuition fee?', [GRADES, PAY])).toEqual([PAY]);

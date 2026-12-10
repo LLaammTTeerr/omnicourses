@@ -106,7 +106,7 @@ describe('Advisor against PostgreSQL (e2e)', () => {
       const { auth } = await student();
       fake.replyChat({ tool: 'find_guide', args: { query: 'zz-draft zz-withdrawn zz-fresh' } }, reply({ refusal: 'no_source', guideIds: ['zz-withdrawn', 'zz-fresh'] }));
       const res = await http().post('/api/advisor/ask').set(auth).send(question('How do I pay the tuition fee?')).expect(200);
-      expect(res.body.segments.filter((s: { kind: string }) => s.kind === 'guide')).toEqual([{ kind: 'guide', text: 'Test guide zz-fresh', citation: null, guide: { id: 'zz-fresh', version: 1 } }]);
+      expect(res.body.segments.filter((s: { kind: string }) => s.kind === 'guide')).toEqual([{ kind: 'guide', text: 'Test guide zz-fresh', citation: null, guide: { id: 'zz-fresh', version: 1, outOfDate: expect.any(Boolean) } }]);
       expect(res.body.reasons).toEqual(['unknown_guide']);
     } finally {
       await seedGuides(db, GUIDE_FILES);
