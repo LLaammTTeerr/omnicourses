@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
-import { auditFacts, courseFacts, planFacts, renderFact } from './engine-facts.js';
+import { auditFacts, courseFacts, type EngineFact, graduationSummary, planFacts, planSummary, renderFact } from './engine-facts.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
@@ -163,5 +163,33 @@ describe('engine facts', () => {
       'Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
     expect(planFacts({ engine: 'available', result: { issues: [{ ...issueOf('placed_twice'), code: 'synthetic_issue' }] } })).toEqual([]);
+  });
+});
+
+describe('the short rule-result lines beside a picked record fact (#465)', () => {
+  const graduationOf = (status: 'done' | 'not_yet') => {
+    const fact = auditFacts(null, audit(status)).find((f) => f.id === 'audit:graduation')!.fact;
+    return graduationSummary((fact as Extract<EngineFact, { kind: 'graduation' }>).graduation);
+  };
+
+  it('keeps the audit verdict and counts the conditions, in both languages', () => {
+    expect(renderFact(graduationOf('not_yet'), 'vi')).toBe('Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất, 1 điều kiện chưa đạt: mở trang Xét tốt nghiệp để xem danh sách.');
+    expect(renderFact(graduationOf('done'), 'en')).toBe(
+      'Degree audit (rule engine): every condition the engine can check is met; the school still checks 1 condition the engine cannot: open the degree audit for the list.',
+    );
+    expect(renderFact(graduationOf('done'), 'vi')).toBe(
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt; nhà trường vẫn xét 1 điều kiện bộ máy không kiểm tra được: mở trang Xét tốt nghiệp để xem danh sách.',
+    );
+  });
+
+  it('counts every plan issue, the ones past the cut too, and names the plans they are in', () => {
+    const issues = Array.from({ length: 22 }, (_, i) => ({ code: 'not_in_curriculum', message: `Issue ${i + 1}.`, citation: null, plans: [i % 2 ? 2 : 1] }));
+    const summary = planSummary(planFacts({ engine: 'available', result: { issues } }).map((f) => f.fact))!;
+    expect(renderFact(summary, 'en')).toBe('Plan check (rule engine), plans 1, 2: 22 issues: open the planner for the list.');
+    expect(renderFact(summary, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1, 2: 22 vấn đề: mở trang Lộ trình để xem danh sách.');
+  });
+
+  it('has no plan line when the plans have no issue', () => {
+    expect(planSummary(planFacts({ engine: 'available', result: { issues: [] } }).map((f) => f.fact))).toBeNull();
   });
 });

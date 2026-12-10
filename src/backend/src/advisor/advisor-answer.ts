@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ADVISOR_BADGE, type AdvisorLanguage, FIXED_REPLIES, PROMPT_VERSION } from './advisor-prompt.js';
 import type { TurnEvidence } from './advisor-tools.js';
-import { type EngineFact, renderFact } from './engine-facts.js';
+import { type EngineFact, graduationSummary, planSummary, renderFact } from './engine-facts.js';
 import { type ExplanationReason, guardExplanation } from './explanation-guard.js';
 import type { ClauseIndex, IndexedClause } from './retrieval/clause-index.js';
 
@@ -99,8 +99,21 @@ export interface AssembleInput {
 }
 
 export const isRecordFact = (f: EngineFact): boolean => f.kind !== 'course';
-const HEADLINE_IDS = ['audit:graduation', 'audit:unavailable'];
 const PLAN_FACT_PREFIX = 'plan:';
+const GRADUATION_ID = 'audit:graduation';
+const ENGINE_GAP_IDS = ['audit:unavailable', 'plan:unavailable'];
+
+function ruleResultsBeside(evidence: TurnEvidence, picked: readonly string[]): EngineFact[] {
+  const graduation = evidence.facts.get(GRADUATION_ID);
+  const gaps = ENGINE_GAP_IDS.filter((id) => evidence.facts.has(id) && !picked.includes(id)).map((id) => evidence.facts.get(id)!);
+  const planIds = [...evidence.facts.keys()].filter((id) => id.startsWith(PLAN_FACT_PREFIX) && !ENGINE_GAP_IDS.includes(id));
+  const plans = planIds.every((id) => picked.includes(id)) ? null : planSummary(planIds.map((id) => evidence.facts.get(id)!));
+  return [
+    ...(graduation?.kind === 'graduation' && !picked.includes(GRADUATION_ID) ? [graduationSummary(graduation.graduation)] : []),
+    ...gaps,
+    ...(plans ? [plans] : []),
+  ];
+}
 
 export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   const { language, evidence } = input;
@@ -122,12 +135,8 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
     if (!evidence.facts.has(id)) reasons.add('unknown_fact');
     return evidence.facts.has(id);
   });
-  if (factIds.some((id) => isRecordFact(evidence.facts.get(id)!))) {
-    const headline = HEADLINE_IDS.find((id) => evidence.facts.has(id));
-    if (headline && !factIds.includes(headline)) factIds.unshift(headline);
-    for (const id of evidence.facts.keys()) if (id.startsWith(PLAN_FACT_PREFIX) && !factIds.includes(id)) factIds.push(id);
-  }
   let facts = factIds.map((id) => evidence.facts.get(id)!);
+  if (facts.some(isRecordFact)) facts = [...facts, ...ruleResultsBeside(evidence, factIds)];
   if (!input.consented && facts.some(isRecordFact)) {
     facts = facts.filter((f) => !isRecordFact(f));
     reasons.add('consent_withdrawn');
