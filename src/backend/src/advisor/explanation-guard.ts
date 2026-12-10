@@ -68,6 +68,17 @@ const FOREIGN = words$([
   'het', 'een', 'niet', 'je', 'jij', 'kunt',
   'anda', 'kamu', 'tidak', 'bisa', 'yang', 'sudah', 'boleh',
 ]);
+const ENGLISH_FUNCTION_WORDS = words$(['the', 'and', 'of', 'these', 'this', 'is', 'are', 'about', 'which', 'with', 'for', 'each']);
+const MOST = 0.5;
+const VIETNAMESE_MARKS = /[̀-ͯ]|đ/i;
+const hasVietnameseMarks = (text: string): boolean => VIETNAMESE_MARKS.test(text.normalize('NFD'));
+
+function inOtherLanguage(text: string, lowered: string, language: AdvisorLanguage): boolean {
+  if (language === 'vi') return !hasVietnameseMarks(text) && ENGLISH_FUNCTION_WORDS.test(lowered);
+  const tokens = text.match(/\p{L}+/gu) ?? [];
+  return tokens.filter(hasVietnameseMarks).length > tokens.length * MOST;
+}
+
 const HOST = /(?<![\p{L}\p{N}])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?[.。．｡](?=[\p{L}\p{N}]))+\p{L}[\p{L}\p{N}-]*/gu;
 const NOT_A_HOST = new Set(['e.g', 'i.e', 'tp.hcm', 'v.v', 'th.s', 'pgs.ts', 'gs.ts', 'a.m', 'p.m', 'đhqg-hcm']);
 const DEFANGED_HOST = words$(['dot (?:com|vn|net|org|edu|io|me|site|top|xyz|info|app|link)', 'chấm (?:com|vn|net|org|edu)', 'cham (?:com|vn|net|org|edu)', 'www', 'https?', 'hxxps?']);
@@ -168,7 +179,7 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   }
 
   if (/\p{N}/u.test(text) || /\d/.test(withSpelledNumbers(lower(withRomanNumerals(text)))) || ROMAN.test(text) || NUMBER_WORDS.test(lowered)) reasons.add('number');
-  const plain = input.language === 'vi' && !/[̀-ͯ]|đ/i.test(text.normalize('NFD'));
+  const plain = input.language === 'vi' && !hasVietnameseMarks(text);
   if (plain && NUMBER_WORDS_PLAIN.test(lowered)) reasons.add('number');
 
   if (QUOTATION.test(text)) reasons.add('quotation');
@@ -182,7 +193,7 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   if (TIME_EN.test(rest) || TIME_VI.test(rest) || (plain && TIME_VI_PLAIN.test(restFolded))) reasons.add('time');
   if (CREDENTIAL.test(rest) || CREDENTIAL.test(restFolded)) reasons.add('credential');
   if (ACTION.test(rest)) reasons.add('action');
-  if (FOREIGN.test(lowered)) reasons.add('language');
+  if (FOREIGN.test(lowered) || inOtherLanguage(text, lowered, input.language)) reasons.add('language');
 
   for (const sentence of sentences(rest)) {
     if (!/\p{L}{2}/u.test(sentence) || SOURCE_WORDS.test(sentence)) continue;
