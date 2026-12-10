@@ -329,7 +329,7 @@ test('a program administrator sees which CSV group link is refused', async ({ pa
 
   const errors = page.getByTestId('import-error');
   await expect(errors).toHaveCount(2);
-  await expect(errors.filter({ hasText: 'no requirement group of this cohort has this name' })).toHaveAttribute('data-field', 'requirement_group_name');
+  await expect(errors.filter({ hasText: 'No requirement group of this cohort is named “No such group”' })).toHaveAttribute('data-field', 'requirement_group_name');
   await expect(errors.filter({ hasText: 'PA5NOPE' })).toContainText('No catalog course has the code PA5NOPE');
   await expect(page.getByTestId('import-confirm')).toBeDisabled();
 });

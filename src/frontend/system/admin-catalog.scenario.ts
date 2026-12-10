@@ -211,7 +211,7 @@ test('a catalog maintainer sees a wrong CSV header refused at record 1', async (
 
   const error = page.getByTestId('import-error');
   await expect(error).toHaveAttribute('data-record', '1');
-  await expect(error).toContainText('the header must be exactly:');
+  await expect(error).toContainText('The header must be exactly:');
   await expect(page.getByTestId('import-confirm')).toBeDisabled();
 });
 
@@ -228,7 +228,7 @@ test('a catalog maintainer sees malformed CSV quoting refused with its record', 
 
   const error = page.getByTestId('import-error');
   await expect(error).toHaveAttribute('data-record', '2');
-  await expect(error).toContainText('text follows a closing quote');
+  await expect(error).toContainText('Text follows a closing quote');
   await expect(page.getByTestId('import-confirm')).toBeDisabled();
 });
 
