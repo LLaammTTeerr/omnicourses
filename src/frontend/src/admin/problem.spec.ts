@@ -211,10 +211,15 @@ describe('describeProblem: the row errors of a refused CSV file (#154)', () => {
   const file = (errors: ImportRowError[]): Problem => ({ outcome: 'refused', failure: { kind: 'file', details: ['The file has errors'], errors } });
   const CREDITS: ImportRowError = { record: 4, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' };
   const UNKNOWN_GROUP: ImportRowError = { record: 2, field: 'requirement_group_name', rule: 'unknownGroup', values: { value: 'Nhóm thử' }, message: 'no requirement group of this cohort has this name; a file does not create groups' };
+  const DUPLICATE_LINK: ImportRowError = { record: 3, field: 'course_code', rule: 'duplicateLink', values: { codes: ['ZZ101'], record: 2 }, message: 'this group and ZZ101 are in record 2 already; a file names a link once' };
 
   it('words each row error by its rule, in both languages, with no English of the server', () => {
-    const view = describeProblem(file([CREDITS, UNKNOWN_GROUP]), vi);
-    expect(view.items).toEqual(['Bản ghi 4, cột credits: credits phải từ 1 trở lên', 'Bản ghi 2, cột requirement_group_name: Khóa này không có nhóm yêu cầu nào tên “Nhóm thử”; tệp không tạo nhóm mới']);
+    const view = describeProblem(file([CREDITS, UNKNOWN_GROUP, DUPLICATE_LINK]), vi);
+    expect(view.items).toEqual([
+      'Bản ghi 4, cột credits: credits phải từ 1 trở lên',
+      'Bản ghi 2, cột requirement_group_name: Khóa này không có nhóm yêu cầu nào tên “Nhóm thử”; tệp không tạo nhóm mới',
+      'Bản ghi 3, cột course_code: Học phần ZZ101 đã được gắn vào nhóm này ở bản ghi 2. Mỗi cặp nhóm và học phần chỉ được ghi một lần trong tệp.',
+    ]);
     expect(view.serverText).toBe(false);
     expect(describeProblem(file([UNKNOWN_GROUP]), en).items).toEqual(['Record 2, column requirement_group_name: No requirement group of this cohort is named “Nhóm thử”; a file does not create groups']);
   });
