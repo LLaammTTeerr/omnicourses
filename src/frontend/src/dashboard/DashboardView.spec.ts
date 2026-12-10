@@ -317,6 +317,19 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('[data-test="credits-remaining"] + small').text()).toBe('cr');
   });
 
+  it.each([
+    ['advanced', 'HK3 2028–29Mục tiêu tốt nghiệp', 'T3 2028–29Target graduation', 'Học kỳ 3, 2028–29'],
+    ['standard', 'Hè 2028–29Mục tiêu tốt nghiệp', 'Summer 2028–29Target graduation', 'Học kỳ hè, 2028–29'],
+  ] as const)('names a term 3 target by the term kind of a %s program (#425)', async (trainingType, vi, en, title) => {
+    const target = { 'GET /users/me/onboarding': { ...NOT_STARTED, targetGraduationTerm: { year: 2028, number: 3 } } };
+    const { w } = await render({ ...dashboardAudit(), trainingType }, target);
+    expect(text(w, 'target-graduation')).toBe(vi);
+    expect(w.get('[data-test="target-graduation"]').attributes('title')).toBe(title);
+    useLocale().set('en');
+    await flushPromises();
+    expect(text(w, 'target-graduation')).toBe(en);
+  });
+
   it('hides the graduation target when onboarding has no target even if a plan exists', async () => {
     const { w } = await render(dashboardAudit(), { 'GET /users/me/onboarding': NOT_STARTED });
     expect(w.get('[data-test="row1"]').findAll('.db-stat')).toHaveLength(1);

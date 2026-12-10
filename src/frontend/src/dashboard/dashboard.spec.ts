@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { TRAINING_TYPES } from '../../../backend/src/curriculum/curriculum-rules.js';
+import { termKind } from '../../../backend/src/rules/credit-caps.js';
 import type { CalendarEvent } from '../calendar/api.js';
 import type { TermSummary } from '../audit/api.js';
-import { calendarEnd, Dashboard, segments, termShort } from './dashboard.js';
+import { calendarEnd, Dashboard, segments, termKindOf, termShort } from './dashboard.js';
 import { course, coverageToDate, degreeAudit, group, GROUP_A, GROUP_MATH } from '../audit/testing/fixtures.js';
 
 const t = (year: number, number: 1 | 2 | 3) => ({ year, number });
@@ -37,11 +39,22 @@ function dashboard() {
 }
 
 describe('dashboard model', () => {
-  it('writes short term labels in both languages', () => {
-    expect(termShort(t(2026, 1), 'vi')).toBe('HK1 26–27');
-    expect(termShort(t(2025, 3), 'vi')).toBe('Hè 25–26');
-    expect(termShort(t(2026, 2), 'en')).toBe('T2 26–27');
-    expect(termShort(t(2025, 3), 'en')).toBe('Summer 25–26');
+  it('writes short term labels in both languages, calling term 3 summer only when its kind is summer (#425)', () => {
+    expect(termShort(t(2026, 1), 'main', 'vi')).toBe('HK1 26–27');
+    expect(termShort(t(2025, 3), 'main', 'vi')).toBe('HK3 25–26');
+    expect(termShort(t(2025, 3), 'summer', 'vi')).toBe('Hè 25–26');
+    expect(termShort(t(2026, 2), 'main', 'en')).toBe('T2 26–27');
+    expect(termShort(t(2025, 3), 'main', 'en')).toBe('T3 25–26');
+    expect(termShort(t(2025, 3), 'summer', 'en')).toBe('Summer 25–26');
+    expect(termShort(t(2025, 3), null, 'en')).toBe('T3 25–26');
+  });
+
+  it('reads a term kind from the training type exactly as the credit caps do (#425)', () => {
+    for (const trainingType of [...TRAINING_TYPES, null]) {
+      for (const number of [1, 2, 3] as const) expect(termKindOf(trainingType, number), `${trainingType} ${number}`).toBe(termKind(trainingType, number));
+    }
+    expect(dashboard().kindOf(t(2025, 3))).toBe('main');
+    expect(new Dashboard({ audit: degreeAudit({ trainingType: 'standard' }), plan: null, today: t(2025, 1) }).kindOf(t(2025, 3))).toBe('summer');
   });
 
   it('reads the end month of a term from the calendar', () => {
