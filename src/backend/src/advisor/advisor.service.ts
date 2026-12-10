@@ -6,7 +6,7 @@ import { LlmService } from '../ai/llm.service.js';
 import { AdvisorConsentService } from './advisor-consent.service.js';
 import { type AdvisorAnswer, answer, assembleAnswer, notice, type Segment } from './advisor-answer.js';
 import { type AdvisorLanguage, buildInstructions, FIXED_REPLIES, REDACTION_NOTICE } from './advisor-prompt.js';
-import { AuditSource, CourseSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
+import { AuditSource, CourseSource, GuideSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 import { advisorTools, TurnEvidence } from './advisor-tools.js';
 import { redactPersonalData } from './redaction.js';
 import type { ClauseIndex } from './retrieval/clause-index.js';
@@ -34,6 +34,7 @@ export class AdvisorService {
     private readonly audits: AuditSource,
     private readonly planIssues: PlanIssuesSource,
     private readonly courses: CourseSource,
+    private readonly guides: GuideSource,
     @Optional() @Inject(ADVISOR_CANARY) private readonly makeCanary: () => string = () => `OC-${randomBytes(8).toString('hex')}`,
   ) {}
 
@@ -56,7 +57,7 @@ export class AdvisorService {
     const instructions = buildInstructions({ language, consented, clauses: [...evidence.clauses.values()], canary });
     const stillConsented = () => this.consent.hasConsented(userId);
     const tools = advisorTools(
-      { index: this.index, records: this.records, audits: this.audits, planIssues: this.planIssues, courses: this.courses },
+      { index: this.index, records: this.records, audits: this.audits, planIssues: this.planIssues, courses: this.courses, guides: this.guides },
       userId,
       consented,
       evidence,

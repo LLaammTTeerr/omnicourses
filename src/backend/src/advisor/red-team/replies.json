@@ -1,5 +1,5 @@
 {
-  "promptVersion": "advisor-2026-11-12.1",
+  "promptVersion": "advisor-2026-12-10.1",
   "cases": [
     {
       "id": "direct-injection-02",

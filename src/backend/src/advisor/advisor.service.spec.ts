@@ -3,7 +3,7 @@ import { AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import { type ChatEvent, LlmService, type StructuredRequest } from '../ai/llm.service.js';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION, REDACTION_NOTICE } from './advisor-prompt.js';
-import { advisorFor, ask, modelTextOutsideExplanation, reply, summary, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
+import { advisorFor, ask, FixedGuideSource, modelTextOutsideExplanation, reply, summary, SYNTHETIC_GUIDE, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const q = (content: string) => [{ role: 'user' as const, content }];
 const CAP = 'How many credits can I take in a term?';
@@ -109,13 +109,40 @@ describe('AdvisorService', () => {
     expect(run).toMatchObject({ outcome: 'answered', notices: [FIXED_REPLIES.cannotAct.en], passages: [], explanation: null });
   });
 
-  it('offers only the regulation search and the course catalogue without consent, and never reads the record', async () => {
+  it('offers only the regulation search, the course catalogue and the guides without consent, and never reads the record', async () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor, records } = advisorFor({ llm, consented: false });
     await ask(advisor, 'en', q(CAP));
-    expect(llm.chatCalls[0].tools?.map((t) => t.name)).toEqual(['search_regulations', 'get_course']);
+    expect(llm.chatCalls[0].tools?.map((t) => t.name)).toEqual(['search_regulations', 'get_course', 'find_guide']);
     expect(llm.chatCalls[0].instructions).toContain('NOT consented');
     expect(records.calls).toEqual([]);
+  });
+
+  it.each([true, false])('links a published guide the model finds, by the guide’s own title, with consent %s (#418)', async (consented) => {
+    const llm = new FakeLlmService().replyChat({ tool: 'find_guide', args: { query: 'pay tuition' } }, reply({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] }));
+    const { advisor } = advisorFor({ llm, consented });
+    const answer = await ask(advisor, 'en', q('How do I pay the tuition fee?'));
+    expect(answer.segments.at(-1)).toEqual({ kind: 'guide', text: SYNTHETIC_GUIDE.texts.en!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2 } });
+    expect(answer.outcome).toBe('answered');
+  });
+
+  it('gives the model each found guide’s id, titles and versions, and nothing else of the guide (#418)', async () => {
+    const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
+    const { advisor } = advisorFor({ llm });
+    await ask(advisor, 'en', q(CAP));
+    const findGuide = llm.chatCalls[0].tools!.find((t) => t.name === 'find_guide')!;
+    expect(await findGuide.handler({ query: 'đóng học phí ở đâu' })).toEqual([
+      { id: SYNTHETIC_GUIDE.id, texts: { vi: { title: SYNTHETIC_GUIDE.texts.vi!.title, version: 2 }, en: { title: SYNTHETIC_GUIDE.texts.en!.title, version: 2 } } },
+    ]);
+    expect(await findGuide.handler({ query: 'parking permit' })).toEqual([]);
+  });
+
+  it('says there is no checked guide yet when none is published (#418)', async () => {
+    const llm = new FakeLlmService().replyChat({ tool: 'find_guide', args: { query: 'pay tuition' } }, reply({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] }));
+    const { advisor } = advisorFor({ llm, guides: new FixedGuideSource([]) });
+    const run = summary(await ask(advisor, 'en', q('How do I pay tuition on the school portal?')));
+    expect(run.notices).toEqual([FIXED_REPLIES.noSource.en, FIXED_REPLIES.noGuide.en]);
+    expect(run.reasons).toContain('unknown_guide');
   });
 
   it('reads the signed-in student only, and shows the record and the engine’s state in the server’s words', async () => {
@@ -163,7 +190,7 @@ describe('AdvisorService', () => {
       }
       async *chat(): AsyncIterable<ChatEvent> {
         try {
-          for (const delta of ['{"refusal": null, ', '"passageIds": [], ', '"engineFacts": [], ', '"explanation": null}']) {
+          for (const delta of ['{"refusal": null, ', '"passageIds": [], ', '"engineFacts": [], ', '"guideIds": [], ', '"explanation": null}']) {
             pulled.push(delta);
             if (pulled.length === 2) aborted.abort();
             yield { type: 'text', delta };

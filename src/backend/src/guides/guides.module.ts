@@ -9,5 +9,6 @@ import { GuidesService } from './guides.service.js';
   imports: [TypeOrmModule.forFeature([Guide, GuideText])],
   controllers: [GuidesController],
   providers: [GuidesService],
+  exports: [GuidesService],
 })
 export class GuidesModule {}

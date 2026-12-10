@@ -12,8 +12,13 @@ import { reply } from '../src/advisor/testing/advisor-test-kit.js';
 import { corpusIndex } from '../src/advisor/retrieval/regulation-corpus.js';
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
+import { GUIDE_FILES } from '../src/guides/content/index.js';
+import { seedGuides } from '../src/guides/seed-guides.js';
+import { guideFixtures } from '../src/guides/testing/guide-fixtures.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
+
+const GUIDE_FIXTURES_CHECKED_ON = '2026-11-13';
 
 describe('Advisor against PostgreSQL (e2e)', () => {
   let app: INestApplication;
@@ -93,6 +98,19 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     const unknown = await http().post('/api/advisor/ask').set(auth).send(question('What is VS2022?')).expect(200);
     expect(unknown.body.outcome).toBe('off_topic');
     expect(fake.chatCalls.length).toBe(before + 1);
+  });
+
+  it('links a published guide from the guides table, never a withdrawn or draft one (#418)', async () => {
+    await seedGuides(db, [...GUIDE_FILES, ...guideFixtures(GUIDE_FIXTURES_CHECKED_ON)]);
+    try {
+      const { auth } = await student();
+      fake.replyChat({ tool: 'find_guide', args: { query: 'zz-draft zz-withdrawn zz-fresh' } }, reply({ refusal: 'no_source', guideIds: ['zz-withdrawn', 'zz-fresh'] }));
+      const res = await http().post('/api/advisor/ask').set(auth).send(question('How do I pay the tuition fee?')).expect(200);
+      expect(res.body.segments.filter((s: { kind: string }) => s.kind === 'guide')).toEqual([{ kind: 'guide', text: 'Test guide zz-fresh', citation: null, guide: { id: 'zz-fresh', version: 1 } }]);
+      expect(res.body.reasons).toEqual(['unknown_guide']);
+    } finally {
+      await seedGuides(db, GUIDE_FILES);
+    }
   });
 
   it('answers checked JSON segments with the badge, sends the signed-in student only, and stores no conversation content', async () => {

@@ -1,12 +1,20 @@
 import { z } from 'zod';
 import type { ChatTool } from '../ai/llm.service.js';
-import type { AuditSource, CourseSource, EngineResult, PlanIssuesSource, RecordSource } from './advisor-sources.js';
+import type { AuditSource, CourseSource, EngineResult, GuideSource, PlanIssuesSource, PublishedGuide, PublishedGuideText, RecordSource } from './advisor-sources.js';
 import { auditFacts, courseFacts, type EngineFact, type IdentifiedFact, planFacts } from './engine-facts.js';
 import { type ClauseIndex, type IndexedClause, placeOf } from './retrieval/clause-index.js';
+import { contentWords } from './retrieval/text.js';
 
 export class TurnEvidence {
   readonly clauses = new Map<string, IndexedClause>();
   readonly facts = new Map<string, EngineFact>();
+  readonly guides = new Map<string, PublishedGuide>();
+  searchedGuides = false;
+
+  addGuides(guides: PublishedGuide[]): void {
+    this.searchedGuides = true;
+    for (const g of guides) this.guides.set(g.id, g);
+  }
 
   addClauses(clauses: IndexedClause[]): void {
     for (const c of clauses) this.clauses.set(c.id, c);
@@ -24,9 +32,24 @@ export interface ToolDeps {
   audits: AuditSource;
   planIssues: PlanIssuesSource;
   courses: CourseSource;
+  guides: GuideSource;
 }
 
 const SEARCH_LIMIT = 5;
+export const GUIDE_LIMIT = 3;
+
+const guideTexts = (guide: PublishedGuide): PublishedGuideText[] => Object.values(guide.texts).filter((t) => t !== undefined);
+
+export function matchGuides(query: string, guides: readonly PublishedGuide[]): PublishedGuide[] {
+  const asked = new Set(contentWords(query));
+  const score = (guide: PublishedGuide) => [...new Set(guideTexts(guide).flatMap((t) => contentWords(`${t.title} ${t.keywords.join(' ')}`)))].filter((w) => asked.has(w)).length;
+  return guides
+    .map((guide) => ({ guide, score: score(guide) }))
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, GUIDE_LIMIT)
+    .map((m) => m.guide);
+}
 const CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
 
@@ -54,6 +77,16 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
         const course = await deps.courses.find(code.toUpperCase());
         if (!course) return { found: false, code: code.toUpperCase(), factIds: [] };
         return { found: true, course, factIds: evidence.addFacts(courseFacts(course)) };
+      },
+    ),
+    tool(
+      'find_guide',
+      'Find the OmniCourse step-by-step guides for a school task (paying tuition, registering for courses, viewing grades, portal accounts) and return the published ones that match, with their ids, titles and versions. Put the ids you want linked in "guideIds". An empty list means no checked guide covers the task yet.',
+      z.strictObject({ query: z.string().trim().min(1).max(200) }),
+      async ({ query }) => {
+        const guides = matchGuides(query, await deps.guides.published());
+        evidence.addGuides(guides);
+        return guides.map((g) => ({ id: g.id, texts: Object.fromEntries(Object.entries(g.texts).map(([lang, t]) => [lang, { title: t.title, version: t.version }])) }));
       },
     ),
   ];

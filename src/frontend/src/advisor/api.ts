@@ -2,7 +2,7 @@ import { HttpError } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import type { Lang } from '../locale.js';
 
-export const SEGMENT_KINDS = ['engine', 'passage', 'explanation', 'notice'] as const;
+export const SEGMENT_KINDS = ['engine', 'passage', 'guide', 'explanation', 'notice'] as const;
 export type SegmentKind = (typeof SEGMENT_KINDS)[number];
 
 export const ADVISOR_OUTCOMES = ['answered', 'partial', 'replaced', 'off_topic', 'needs_consent'] as const;
@@ -17,10 +17,16 @@ export interface AdvisorCitation {
   pages: number[];
 }
 
+export interface AdvisorGuideLink {
+  id: string;
+  version: number;
+}
+
 export interface AdvisorSegment {
   kind: SegmentKind;
   text: string;
   citation: AdvisorCitation | null;
+  guide?: AdvisorGuideLink;
 }
 
 export interface AdvisorAnswer {

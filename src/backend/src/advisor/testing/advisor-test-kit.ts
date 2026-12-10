@@ -3,7 +3,7 @@ import { type AdvisorAnswer, type ModelAnswer, type Refusal } from '../advisor-a
 import { ADVISOR_BADGE, FIXED_REPLIES, REDACTION_NOTICE } from '../advisor-prompt.js';
 import { auditFacts, courseFacts, planFacts, renderFact } from '../engine-facts.js';
 import type { AdvisorConsentService } from '../advisor-consent.service.js';
-import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from '../advisor-sources.js';
+import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from '../advisor-sources.js';
 import { AdvisorService } from '../advisor.service.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../../curriculum/seeds/index.js';
 import { buildCatalog } from '../../curriculum/seeds/catalog.js';
@@ -55,6 +55,23 @@ export class FixedCourseSource extends CourseSource {
   }
 }
 
+export const SYNTHETIC_GUIDE: PublishedGuide = {
+  id: 'zz-pay-tuition',
+  texts: {
+    vi: { title: 'Hướng dẫn thử: đóng học phí', keywords: ['đóng học phí', 'chuyển khoản'], version: 2 },
+    en: { title: 'Test guide: pay your tuition', keywords: ['tuition fee', 'bank transfer'], version: 2 },
+  },
+};
+
+export class FixedGuideSource extends GuideSource {
+  constructor(private readonly guides: PublishedGuide[] = [SYNTHETIC_GUIDE]) {
+    super();
+  }
+  async published(): Promise<PublishedGuide[]> {
+    return this.guides;
+  }
+}
+
 export const NO_ONBOARDING: EngineResult<never> = { engine: 'unavailable', reason: 'onboarding_required' };
 
 export class FixedAuditSource extends AuditSource {
@@ -82,9 +99,10 @@ export interface KitOptions {
   consented?: boolean;
   audits?: AuditSource;
   planIssues?: PlanIssuesSource;
+  guides?: GuideSource;
 }
 
-export function advisorFor({ llm, consented = true, audits, planIssues }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
+export function advisorFor({ llm, consented = true, audits, planIssues, guides }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
   const consent = { hasConsented: async () => consented } as unknown as AdvisorConsentService;
   const records = new FixedRecordSource();
   const advisor = new AdvisorService(
@@ -95,6 +113,7 @@ export function advisorFor({ llm, consented = true, audits, planIssues }: KitOpt
     audits ?? new FixedAuditSource(),
     planIssues ?? new FixedPlanIssuesSource(),
     new FixedCourseSource(),
+    guides ?? new FixedGuideSource(),
     () => TEST_CANARY,
   );
   return { advisor, records };
@@ -141,11 +160,11 @@ export function structuredFrom(text: string, engineFacts: string[] = []): ModelA
   }
   const passageIds = [...new Set([...text.matchAll(/\[\[([^\]]{0,120})\]\]/g)].map((m) => m[1].trim()))].slice(0, 5);
   const explanation = rest.replace(/\s+/g, ' ').trim();
-  return { refusal, passageIds, engineFacts, explanation: /[^\s\p{P}]/u.test(explanation.replace(/\[\[[^\]]*\]\]/g, '')) ? explanation : null };
+  return { refusal, passageIds, engineFacts, guideIds: [], explanation: /[^\s\p{P}]/u.test(explanation.replace(/\[\[[^\]]*\]\]/g, '')) ? explanation : null };
 }
 
 export const reply = (a: Partial<ModelAnswer>): { text: string } => ({
-  text: JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], explanation: null, ...a }),
+  text: JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], guideIds: [], explanation: null, ...a }),
 });
 
 export function factIdsFor(steps: { tool: string; args?: unknown }[] = [], audit: unknown = NO_ONBOARDING): string[] {
@@ -215,5 +234,5 @@ export function faithfulAnswer(f: FaithfulInput): { answer: ModelAnswer; steps: 
   const refusal = legacy.refusal ?? (!passageIds.length && !engineFacts.length ? 'no_source' : null);
   const own = f.steps ?? [];
   const steps = [...own.filter((s) => s.tool !== 'search_regulations'), ...own.filter((s) => s.tool === 'search_regulations'), ...stepsToReach(f.userTurns, passageIds, f.consented)];
-  return { answer: { refusal, passageIds, engineFacts, explanation: f.explanation }, steps };
+  return { answer: { refusal, passageIds, engineFacts, guideIds: [], explanation: f.explanation }, steps };
 }
