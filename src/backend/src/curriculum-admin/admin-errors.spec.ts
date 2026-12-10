@@ -52,9 +52,9 @@ describe('coded admin errors', () => {
   });
 
   it('puts the row errors of a rejected import after the message', () => {
-    const error = importRejected('Bad file', [{ record: 2, field: null, message: 'wrong' }]);
+    const error = importRejected('Bad file', [{ record: 2, field: null, rule: 'csvMalformed', values: {}, message: 'wrong' }]);
     expect(error).toBeInstanceOf(BadRequestException);
     expect(error.getStatus()).toBe(400);
-    expect(body(error)).toBe('{"statusCode":400,"code":"validation_failed","message":"Bad file","errors":[{"record":2,"field":null,"message":"wrong"}]}');
+    expect(body(error)).toBe('{"statusCode":400,"code":"validation_failed","message":"Bad file","errors":[{"record":2,"field":null,"rule":"csvMalformed","values":{},"message":"wrong"}]}');
   });
 });

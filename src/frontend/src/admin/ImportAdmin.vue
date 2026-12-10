@@ -23,7 +23,7 @@ import {
 import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
 import { readFailure, type Failure } from './errors.js';
 import { ADMIN_MESSAGES } from './messages.js';
-import { describeProblem } from './problem.js';
+import { describeProblem, wordedImportRowError } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 import { useAdminAccess } from './access.js';
 import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
@@ -166,6 +166,7 @@ async function previewDraft(): Promise<void> {
 
 const refusalView = computed(() => (refusal.value && refusal.value.kind !== 'file' ? describeProblem({ outcome: 'refused', failure: refusal.value }, m.value) : null));
 const errors = computed<ImportRowError[]>(() => (refusal.value?.kind === 'file' ? refusal.value.errors : (preview.value?.result.errors ?? [])));
+const errorTexts = computed(() => errors.value.map((error) => wordedImportRowError(error, m.value)));
 
 const writes = useWrites();
 let landedPreview: { target: Target; csv: string; result: ImportPreview } | null = null;
@@ -377,7 +378,7 @@ function pickCohort(curriculumId: string): void {
                 <tr v-for="(error, i) in errors" :key="i" data-test="import-error" :data-record="error.record" :data-field="error.field ?? ''">
                   <th scope="row">{{ text.errorColumns.record }} {{ error.record }}</th>
                   <td :data-label="text.errorColumns.field" :class="{ mono: error.field }">{{ error.field ?? text.wholeRecord }}</td>
-                  <td class="wide" lang="en" :data-label="text.errorColumns.message">{{ error.message }}</td>
+                  <td class="wide" :lang="errorTexts[i] === null ? 'en' : undefined" :data-label="text.errorColumns.message" data-test="import-error-message">{{ errorTexts[i] ?? error.message }}</td>
                 </tr>
               </tbody>
             </table>

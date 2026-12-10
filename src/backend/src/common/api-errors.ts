@@ -34,6 +34,15 @@ export class FieldErrorValuesDto {
 
   @ApiProperty({ required: false, example: 2026, description: 'The first calendar year of the academic year (rule `startsOutsideAcademicYear`)' })
   academicYear?: number;
+
+  @ApiProperty({ required: false, example: 2, description: 'The CSV record that already names the same course or link (import rules `duplicateCourse`, `duplicateLink`)' })
+  record?: number;
+
+  @ApiProperty({ required: false, example: 7, description: 'The number of fields the CSV record has (import rule `fieldCount`)' })
+  count?: number;
+
+  @ApiProperty({ required: false, example: 8, description: 'The number of fields the template has (import rule `fieldCount`)' })
+  expected?: number;
 }
 
 export class FieldErrorDto {

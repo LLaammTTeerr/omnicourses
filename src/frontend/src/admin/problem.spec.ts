@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FieldError } from './api.js';
+import type { FieldError, ImportRowError } from './api.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
 import type { Problem } from './write.js';
@@ -204,5 +204,26 @@ describe('describeProblem: each reason in words, in both languages', () => {
     const unknown = describeProblem({ outcome: 'unknown' }, vi);
     expect(unknown).toMatchObject({ code: 'unknown', tone: 'warn', reload: true });
     expect(unknown.text).toBe(ADMIN_MESSAGES.vi.problem.unknown);
+  });
+});
+
+describe('describeProblem: the row errors of a refused CSV file (#154)', () => {
+  const file = (errors: ImportRowError[]): Problem => ({ outcome: 'refused', failure: { kind: 'file', details: ['The file has errors'], errors } });
+  const CREDITS: ImportRowError = { record: 4, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' };
+  const UNKNOWN_GROUP: ImportRowError = { record: 2, field: 'requirement_group_name', rule: 'unknownGroup', values: { value: 'Nhóm thử' }, message: 'no requirement group of this cohort has this name; a file does not create groups' };
+
+  it('words each row error by its rule, in both languages, with no English of the server', () => {
+    const view = describeProblem(file([CREDITS, UNKNOWN_GROUP]), vi);
+    expect(view.items).toEqual(['Bản ghi 4, cột credits: credits phải từ 1 trở lên', 'Bản ghi 2, cột requirement_group_name: Khóa này không có nhóm yêu cầu nào tên “Nhóm thử”; tệp không tạo nhóm mới']);
+    expect(view.serverText).toBe(false);
+    expect(describeProblem(file([UNKNOWN_GROUP]), en).items).toEqual(['Record 2, column requirement_group_name: No requirement group of this cohort is named “Nhóm thử”; a file does not create groups']);
+  });
+
+  it('keeps the server’s sentence, marked as such, for a rule it does not know or a rule without its values', () => {
+    const later: ImportRowError = { record: 5, field: null, rule: 'aRuleFromALaterServer', values: {}, message: 'a later sentence' };
+    const bare: ImportRowError = { record: 6, field: null, rule: 'fieldCount', values: {}, message: 'has 3 fields; the template has 2' };
+    const view = describeProblem(file([later, bare]), vi);
+    expect(view.items).toEqual(['Bản ghi 5: a later sentence', 'Bản ghi 6: has 3 fields; the template has 2']);
+    expect(view.serverText).toBe(true);
   });
 });

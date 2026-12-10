@@ -1,7 +1,7 @@
 import { LANGUAGES, type Lang } from '../../locale.js';
 import { BYTES_PER_MIB, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, SIGNED_OUT_BODY_MAX_KIB } from '../api.js';
 import type { FieldErrorValues } from '../api.js';
-import type { ConflictCode, PatternField, Reference, WordedRule } from '../errors.js';
+import type { ConflictCode, ImportRowRule, PatternField, Reference, WordedRule } from '../errors.js';
 import type { PermissionKind } from '../grants.js';
 import type { AdminSection } from '../sections.js';
 
@@ -43,6 +43,7 @@ export interface SharedMessages {
   importRowError: (record: number, field: string | null, message: string) => string;
   eachValueOf: (label: string) => string;
   fieldRules: Record<WordedRule, RuleWording>;
+  importRules: Record<ImportRowRule, (values: FieldErrorValues) => string>;
   patterns: Record<PatternField, (subject: string) => string>;
   problem: {
     validation: string;
@@ -129,6 +130,18 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày bắt đầu (${against})`,
       startsOutsideAcademicYear: (subject, { value, academicYear }) => `${subject} (${value}) nằm ngoài năm học ${academicYearSpan(academicYear)}`,
       toBeforeFrom: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày đầu của khoảng lọc (${against})`,
+    },
+    importRules: {
+      csvHeader: ({ allowed }) => `Dòng tiêu đề phải đúng là: ${(allowed ?? []).join(',')}`,
+      csvClosingQuote: () => 'Có chữ đứng sau dấu ngoặc kép đóng; một trường trong ngoặc kép kết thúc ở dấu phẩy hoặc ở cuối dòng',
+      csvOpeningQuote: () => 'Có dấu ngoặc kép bên trong một trường không đặt trong ngoặc kép; hãy đặt cả trường trong ngoặc kép và viết mỗi dấu ngoặc kép bên trong thành hai dấu',
+      csvQuoteNotClosed: () => 'Một trường trong ngoặc kép của bản ghi này không được đóng; tệp kết thúc khi vẫn ở trong trường đó',
+      csvMalformed: () => 'Tệp CSV sai định dạng ở đây',
+      fieldCount: ({ count, expected }) => `Bản ghi có ${count} trường; mẫu có ${expected} trường`,
+      duplicateCourse: ({ codes, record }) => `${(codes ?? []).join(', ')} đã có ở bản ghi ${record}; mỗi học phần chỉ ghi một lần trong tệp`,
+      duplicateLink: ({ codes, record }) => `Nhóm này và ${(codes ?? []).join(', ')} đã có ở bản ghi ${record}; mỗi liên kết chỉ ghi một lần trong tệp`,
+      unknownGroup: ({ value }) => `Khóa này không có nhóm yêu cầu nào tên “${value}”; tệp không tạo nhóm mới`,
+      notInCatalog: ({ codes }) => `Danh mục chưa có học phần mã ${(codes ?? []).join(', ')}; người quản lý danh mục cần thêm trước`,
     },
     patterns: {
       code: (subject) => `${subject} chỉ gồm chữ A-Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)`,
@@ -267,6 +280,18 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) must not be before the first day (${against})`,
       startsOutsideAcademicYear: (subject, { value, academicYear }) => `${subject} (${value}) is outside the academic year ${academicYearSpan(academicYear)}`,
       toBeforeFrom: (subject, { value, against }) => `${subject} (${value}) must not be before the first day of the range (${against})`,
+    },
+    importRules: {
+      csvHeader: ({ allowed }) => `The header must be exactly: ${(allowed ?? []).join(',')}`,
+      csvClosingQuote: () => 'Text follows a closing quote; a quoted field ends at the comma or at the end of the line',
+      csvOpeningQuote: () => 'A quote appears inside an unquoted field; quote the whole field and double each quote inside it',
+      csvQuoteNotClosed: () => 'A quoted field of this record is never closed; the file ends inside it',
+      csvMalformed: () => 'The CSV is malformed here',
+      fieldCount: ({ count, expected }) => `Has ${count} fields; the template has ${expected}`,
+      duplicateCourse: ({ codes, record }) => `${(codes ?? []).join(', ')} is in record ${record} already; a file names a course once`,
+      duplicateLink: ({ codes, record }) => `This group and ${(codes ?? []).join(', ')} are in record ${record} already; a file names a link once`,
+      unknownGroup: ({ value }) => `No requirement group of this cohort is named “${value}”; a file does not create groups`,
+      notInCatalog: ({ codes }) => `No catalog course has the code ${(codes ?? []).join(', ')}; a catalog maintainer adds it first`,
     },
     patterns: {
       code: (subject) => `${subject} must be letters A-Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)`,
