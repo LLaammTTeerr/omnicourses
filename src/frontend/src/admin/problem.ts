@@ -91,7 +91,8 @@ function refusal<F extends string>(failure: Failure, m: AdminText, fields: reado
     case 'file': {
       const worded = failure.errors.map((error) => wordedImportRowError(error, m));
       const items = failure.errors.map((error, i) => m.importRowError(error.record, error.field, worded[i] ?? error.message));
-      return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.file, items, fields: {}, serverText: worded.includes(null) };
+      const english = items.filter((_, i) => worded[i] === null);
+      return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.file, items, fields: {}, english, serverText: english.length > 0 };
     }
     case 'review_changed':
       return { code: ADMIN.impactChanged, text: m.problem.reviewChanged, items: [], fields: {} };

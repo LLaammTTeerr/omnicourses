@@ -11,3 +11,5 @@ export const IMPORT_ROW_RULES = [
   'notInCatalog',
 ] as const;
 export type ImportRowRule = (typeof IMPORT_ROW_RULES)[number];
+export const IMPORT_COLUMN_RULES = ['isNotEmpty', 'isCourseCode'] as const;
+export type ImportColumnRule = (typeof IMPORT_COLUMN_RULES)[number];

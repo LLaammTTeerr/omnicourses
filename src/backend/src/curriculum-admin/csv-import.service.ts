@@ -5,8 +5,8 @@ import { fieldErrorsOf, validateStrict } from '../common/api-requests.js';
 import { logFailure } from '../common/failure-kind.js';
 import { Course } from '../curriculum/course.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
-import { AffectedCurriculumDto, importRejected, ImportRowErrorDto, rowError } from './admin-errors.js';
-import type { ImportRowRule } from './import-row-rules.js';
+import { AffectedCurriculumDto, columnError, importRejected, ImportRowErrorDto, rowError } from './admin-errors.js';
+import type { ImportColumnRule, ImportRowRule } from './import-row-rules.js';
 import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { CatalogAdminService, type CourseChange, courseChange, type CourseValues, courseValuesInOrder, newCourseValues, reviewHash } from './catalog-admin.service.js';
@@ -81,7 +81,7 @@ export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ cod
   const checked = await validateStrict(CreateCourseDto, catalogBody(row.values));
   const errors: RowError[] = [
     ...(code.error !== null ? [rowError(row.record, 'code', 'isCourseCode', code.error, { value: row.values.code })] : []),
-    ...fieldErrorsOf(checked.errors ?? []).map((failed) => rowError(row.record, columnOf(failed.field), failed.rule, withoutField(failed.message, failed.field), failed.values)),
+    ...fieldErrorsOf(checked.errors ?? []).map((failed) => columnError(row.record, columnOf(failed.field), failed, withoutField(failed.message, failed.field))),
   ];
   return { code: code.code, values: errors.length || !checked.value ? null : withBlankPeriodsKept(checked.value), errors };
 }
@@ -167,7 +167,7 @@ async function cohortLinks(em: EntityManager, curriculumId: string): Promise<Coh
   return { groupIdOf: new Map(groups.map((g) => [g.name, g.id])), linked: new Set(links.map((l) => `${l.requirement_group_id} ${l.course_code}`)) };
 }
 
-const linkError = (record: number, field: GroupLinkColumn, rule: string, message: string, values: ImportRowErrorDto['values'] = {}, reference?: true): RowError => ({
+const linkError = (record: number, field: GroupLinkColumn, rule: ImportRowRule | ImportColumnRule, message: string, values: ImportRowErrorDto['values'] = {}, reference?: true): RowError => ({
   ...rowError(record, field, rule, message, values),
   ...(reference && { reference }),
 });
