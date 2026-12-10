@@ -47,7 +47,7 @@ export class AdvisorService {
       .map((m, i) => ({ role: m.role, content: redacted[i].text }))
       .filter((m) => consented || m.role === 'user');
     const userTurns = messages.filter((m) => m.role === 'user').map((m) => m.content);
-    const decision = gate(this.index, userTurns, consented, await this.courses.inCatalogue(courseCodesAsked(userTurns)));
+    const decision = gate(this.index, userTurns, consented, await this.knownCourseCodes(userId, courseCodesAsked(userTurns), consented));
     if (decision.decision === 'off_topic') return answer('off_topic', [...lead, notice(FIXED_REPLIES.offTopic[language])], language);
     if (decision.decision === 'needs_consent') return answer('needs_consent', [...lead, notice(FIXED_REPLIES.needsConsent[language])], language);
 
@@ -94,5 +94,13 @@ export class AdvisorService {
     });
     if (result.reasons.length) this.logger.warn(`Advisor answer ${result.outcome}: ${result.reasons.join(',')}`);
     return result;
+  }
+
+  private async knownCourseCodes(userId: string, asked: readonly string[], consented: boolean): Promise<ReadonlySet<string>> {
+    const catalogued = await this.courses.inCatalogue(asked);
+    const unknown = asked.filter((code) => !catalogued.has(code));
+    if (!consented || !unknown.length) return catalogued;
+    const own = new Set((await this.records.recordFor(userId)).courses.map((c) => c.code));
+    return new Set([...catalogued, ...unknown.filter((code) => own.has(code))]);
   }
 }
