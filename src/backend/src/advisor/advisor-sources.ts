@@ -1,4 +1,5 @@
 import { AUDIT_UNAVAILABLE_CODES } from '../rules/types.js';
+import type { AdvisorLanguage } from './advisor-prompt.js';
 import type { Term } from '../terms/term.js';
 
 export interface AdvisorRecord {
@@ -24,6 +25,23 @@ export abstract class PlanIssuesSource {
   abstract issuesFor(userId: string): Promise<EngineResult<unknown>>;
 }
 
+export interface PublishedGuideText {
+  title: string;
+  keywords: string[];
+  version: number;
+  outOfDate: boolean;
+}
+
+export interface PublishedGuide {
+  id: string;
+  texts: Partial<Record<AdvisorLanguage, PublishedGuideText>>;
+}
+
+export abstract class GuideSource {
+  abstract published(): Promise<PublishedGuide[]>;
+}
+
 export abstract class CourseSource {
   abstract find(code: string): Promise<unknown | null>;
+  abstract inCatalogue(codes: readonly string[]): Promise<ReadonlySet<string>>;
 }

@@ -1,0 +1,47 @@
+2026-12-10T04:33:34.793Z Chrome 158.0.8127.88 (headless, playwright-core 1.64.1), profile {"offline":false,"latency":50,"downloadThroughput":1250000,"uploadThroughput":250000}
+  UI sign-in b2-s7@example.com → 200
+  GET /api/plans → 200
+  GET /api/plans/22345876-2a6d-48d5-9cf5-f39af795d2da → 200
+ok   PERF-01: C: before the series: GET /api/plans/{id} holds the fixture's terms and placements in order | observed: {"terms":11,"placements":46}
+2026-12-10T04:33:40.614Z board as saved: {"counts":"2 violations0 worth a look46 not recorded yet","violations":2,"flags":0}
+  C warm-up 1: 20.6 ms; server PUT 176.4; undo back to saved: true
+  C warm-up 2: 18.9 ms; server PUT 182.3; undo back to saved: true
+  C warm-up 3: 18.5 ms; server PUT 188.4; undo back to saved: true
+  C warm-up 4: 16.2 ms; server PUT 177.2; undo back to saved: true
+  C warm-up 5: 18.4 ms; server PUT 167.8; undo back to saved: true
+  C run 1: 18.2 ms; server PUT 178; undo back to saved: true
+  C run 2: 16.8 ms; server PUT 163.2; undo back to saved: true
+  C run 3: 16.9 ms; server PUT 270.7; undo back to saved: true
+  C run 4: 18.1 ms; server PUT 170.9; undo back to saved: true
+  C run 5: 17.2 ms; server PUT 180.5; undo back to saved: true
+  C run 6: 16.5 ms; server PUT 170.3; undo back to saved: true
+  C run 7: 21.6 ms; server PUT 241.1; undo back to saved: true
+  C run 8: 16.9 ms; server PUT 168.5; undo back to saved: true
+  C run 9: 17.2 ms; server n/a; undo back to saved: true
+  C run 10: 15.6 ms; server PUT 183.9; undo back to saved: true
+  C run 11: 15.9 ms; server PUT 177.3; undo back to saved: true
+  C run 12: 15.9 ms; server PUT 162.9; undo back to saved: true
+  C run 13: 17.4 ms; server PUT 252.2; undo back to saved: true
+  C run 14: 18.7 ms; server PUT 169.6; undo back to saved: true
+  C run 15: 22.1 ms; server PUT 243.3; undo back to saved: true
+  C run 16: 16.1 ms; server PUT 162.2; undo back to saved: true
+  C run 17: 16 ms; server PUT 169.8; undo back to saved: true
+  C run 18: 17.5 ms; server n/a; undo back to saved: true
+  C run 19: 17.3 ms; server PUT 177.3; undo back to saved: true
+  C run 20: 17 ms; server PUT 162.6; undo back to saved: true
+  C run 21: 17.9 ms; server PUT 169.1; undo back to saved: true
+  C run 22: 16.2 ms; server PUT 167.7; undo back to saved: true
+  C run 23: 17.6 ms; server PUT 176.7; undo back to saved: true
+  C run 24: 16.2 ms; server PUT 170.9; undo back to saved: true
+  C run 25: 18.1 ms; server PUT 165.4; undo back to saved: true
+  C run 26: 15.9 ms; server PUT 169.4; undo back to saved: true
+  C run 27: 20.5 ms; server PUT 167.5; undo back to saved: true
+  C run 28: 25.8 ms; server PUT 196.4; undo back to saved: true
+  C run 29: 15.7 ms; server PUT 175.9; undo back to saved: true
+  C run 30: 19.4 ms; server PUT 173; undo back to saved: true
+  GET /api/plans/22345876-2a6d-48d5-9cf5-f39af795d2da → 200
+ok   PERF-01: C: after the series: GET /api/plans/{id} holds the fixture's terms and placements in order | observed: {"terms":11,"placements":46}
+C: 30 measured runs, median 17.2 ms, p95 22.1 ms, max 25.8 ms, 0 at or over 300 ms
+ok   PERF-01 C: 30 measured runs, each under 300 ms with the expected result | observed: {"n":30,"median":17.2,"p95":22.1,"max":25.8,"atOrOver":0}
+2026-12-10T04:36:01.087Z saved a-perf-01-c-2026-12-10T04-36-01-087Z.json
+2026-12-10T04:36:01.088Z All checks ok

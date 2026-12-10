@@ -50,6 +50,9 @@ export class Curriculum {
   @Column({ name: 'total_credits_min', type: 'integer', nullable: true })
   totalCreditsMin!: number | null;
 
+  @Column({ type: 'boolean', default: false })
+  offered!: boolean;
+
   @OneToMany(() => RequirementGroup, (group) => group.curriculum)
   requirementGroups!: RequirementGroup[];
 

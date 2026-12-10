@@ -21,8 +21,6 @@ export const NOT_STARTED: Onboarding = {
   finished: false,
 };
 
-export const OFFERED_COHORTS: Readonly<Record<string, readonly number[]>> = { APCS: [2024, 2025] };
-
 export const fetchOnboarding = () => requestAsUser<Onboarding>('GET', '/users/me/onboarding');
 
 export const saveOnboarding = (answers: Onboarding) => requestAsUser<Onboarding>('PUT', '/users/me/onboarding', { body: answers });

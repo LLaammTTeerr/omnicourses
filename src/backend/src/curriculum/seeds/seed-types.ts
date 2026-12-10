@@ -25,6 +25,7 @@ export interface PrintedGroup {
   page: Page;
   credits_pages: Page[];
   options?: { codes: string[]; page: Page; at_least?: boolean }[];
+  options_are_rules?: true;
   outside_total?: boolean;
   overflow_to?: string;
   rows: PrintedRow[];
@@ -96,16 +97,34 @@ interface PrerequisiteException {
   date: string;
 }
 
+export interface StudyTermSeed {
+  year_of_study: number;
+  term_number: 1 | 2 | 3;
+}
+
+export interface RegistrationRuleSeed {
+  code: string;
+  earliest?: StudyTermSeed;
+  accumulated_credits_min?: { credits: number; from: { year: number; term_number: 1 | 2 | 3 } };
+  is_internship?: true;
+  directly_after?: string;
+  decided_by: string;
+  date: string;
+  source: string;
+}
+
 export interface CurriculumSeed {
   source: { file: string; pages: number; structure?: { file: string; pages: number } };
   program: SeedProgram;
   curriculum: SeedCurriculum;
+  offered: boolean;
   blocks: PrintedBlock[];
   subtotals?: PrintedSubtotal[];
   groups: PrintedGroup[];
   appendix: AppendixRow[];
   known_discrepancies: KnownDiscrepancy[];
   no_prerequisites?: NoPrerequisitesDecision;
+  registration_rules?: RegistrationRuleSeed[];
 }
 
 export interface CatalogCourse {

@@ -7,12 +7,16 @@ import { useToast } from '../shell/toast.js';
 import {
   clearOfferingTerms,
   clearPrerequisites,
+  clearRegistrationRule,
   createGroup,
   deleteGroup,
+  setGroupOptions,
   setOfferingTerms,
   setPrerequisites,
+  setRegistrationRule,
   unlinkCourse,
   updateGroup,
+  type RegistrationRuleBody,
 } from './api.js';
 import CohortDialog from './CohortDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
@@ -25,8 +29,12 @@ import {
   groupHas,
   groupMatches,
   newGroupBody,
+  OPTION_FIELDS,
   PREREQUISITE_FIELDS,
+  REGISTRATION_FIELDS,
   sameList,
+  sameOptions,
+  sameRule,
   storedPrerequisites,
   TERM_FIELDS,
   type GroupValues,
@@ -34,12 +42,14 @@ import {
 } from './forms.js';
 import GroupCourses from './GroupCourses.vue';
 import GroupDialog from './GroupDialog.vue';
+import GroupOptionsDialog from './GroupOptionsDialog.vue';
 import { ADMIN_MESSAGES } from './messages.js';
 import OfferingTermsDialog from './OfferingTermsDialog.vue';
 import PrerequisitesDialog from './PrerequisitesDialog.vue';
 import { describeProblem } from './problem.js';
 import { useProgramDialogs } from './program-dialogs.js';
 import ProgramDialog from './ProgramDialog.vue';
+import RegistrationRuleDialog from './RegistrationRuleDialog.vue';
 import RequirementGroups from './RequirementGroups.vue';
 import { useSavedDocument } from './saved-document.js';
 import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
@@ -78,7 +88,9 @@ type Ask =
   | { type: 'delete-group'; group: RequirementGroup }
   | { type: 'unlink'; group: RequirementGroup; course: CurriculumCourse }
   | { type: 'prerequisites'; course: CurriculumCourse }
-  | { type: 'terms'; course: CurriculumCourse };
+  | { type: 'terms'; course: CurriculumCourse }
+  | { type: 'registration'; course: CurriculumCourse }
+  | { type: 'options'; group: RequirementGroup };
 const notice = ref(false);
 const asking = useAdminDialog<Ask & { at: Scope }>({
   fallback: 'add-group',
@@ -197,6 +209,32 @@ async function saveTerms(terms: number[]): Promise<void> {
   await finish(result, terms.length ? text.value.termsSaved(code) : text.value.termsCleared(code));
 }
 
+async function saveRegistration(rule: RegistrationRuleBody | null): Promise<void> {
+  const current = dialog.value;
+  if (current?.type !== 'registration') return;
+  const { at } = current;
+  const { code } = current.course;
+  const result = await dialogWrites.send(
+    () => (rule ? setRegistrationRule(at.ref, code, rule) : clearRegistrationRule(at.ref, code)),
+    async () => {
+      const saved = courseIn(await readSaved(at), code);
+      return saved !== null && sameRule(saved.registrationRule, rule);
+    },
+  );
+  await finish(result, rule ? text.value.registrationSaved(code) : text.value.registrationCleared(code));
+}
+
+async function saveOptions(options: string[][]): Promise<void> {
+  const current = dialog.value;
+  if (current?.type !== 'options') return;
+  const { at, group } = current;
+  const result = await dialogWrites.send(
+    () => setGroupOptions(at.ref, group.id, options),
+    async () => sameOptions((await readSaved(at)).requirementGroups.find((saved) => saved.id === group.id)?.options, options),
+  );
+  await finish(result, options.length ? text.value.optionsSaved(group.name) : text.value.optionsCleared(group.name));
+}
+
 const {
   programDialog,
   programBusy,
@@ -218,6 +256,14 @@ const prerequisitesProblem = computed(() =>
   dialog.value?.type === 'prerequisites' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: m.value.curriculum.prerequisiteCodes }) : null,
 );
 const termsProblem = computed(() => (dialog.value?.type === 'terms' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: m.value.curriculum.termsLegend }) : null));
+const registrationProblem = computed(() =>
+  dialog.value?.type === 'registration' && dialogWrites.problem.value
+    ? describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel })
+    : null,
+);
+const optionsProblem = computed(() =>
+  dialog.value?.type === 'options' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsField }) : null,
+);
 const confirmProblem = computed(() =>
   (dialog.value?.type === 'delete-group' || dialog.value?.type === 'unlink') && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null,
 );
@@ -321,6 +367,8 @@ watch(openId, () => {
             @reload="recheckLink"
             @edit-prerequisites="(course, from) => open({ type: 'prerequisites', course }, from)"
             @edit-terms="(course, from) => open({ type: 'terms', course }, from)"
+            @edit-registration="(course, from) => open({ type: 'registration', course }, from)"
+            @edit-options="(group, from) => open({ type: 'options', group }, from)"
             @unlink="(group, course, from) => open({ type: 'unlink', group, course }, from)"
           />
         </RequirementGroups>
@@ -357,6 +405,16 @@ watch(openId, () => {
       @reload="recheckProgram"
     />
     <OfferingTermsDialog :open="dialog?.type === 'terms'" :course="dialog?.type === 'terms' ? dialog.course : null" :busy="busy" :problem="termsProblem" @close="cancel" @save="saveTerms" @reload="recheckDialog" />
+    <RegistrationRuleDialog
+      :open="dialog?.type === 'registration'"
+      :course="dialog?.type === 'registration' ? dialog.course : null"
+      :busy="busy"
+      :problem="registrationProblem"
+      @close="cancel"
+      @save="saveRegistration"
+      @reload="recheckDialog"
+    />
+    <GroupOptionsDialog :open="dialog?.type === 'options'" :group="dialog?.type === 'options' ? dialog.group : null" :busy="busy" :problem="optionsProblem" @close="cancel" @save="saveOptions" @reload="recheckDialog" />
     <ConfirmDialog
       :open="dialog?.type === 'delete-group' || dialog?.type === 'unlink'"
       :title="confirmText.title"

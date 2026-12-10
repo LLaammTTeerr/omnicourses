@@ -18,6 +18,8 @@ const emit = defineEmits<{
   reload: [];
   'edit-prerequisites': [course: CurriculumCourse, from: Event];
   'edit-terms': [course: CurriculumCourse, from: Event];
+  'edit-registration': [course: CurriculumCourse, from: Event];
+  'edit-options': [group: RequirementGroup, from: Event];
   unlink: [group: RequirementGroup, course: CurriculumCourse, from: Event];
 }>();
 const linkCode = defineModel<string>('linkCode', { required: true });
@@ -26,11 +28,39 @@ const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 
 const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites === null ? 'not-recorded' : course.prerequisites.length === 0 ? 'none' : 'recorded');
+
+function ruleChips({ registrationRule: rule }: CurriculumCourse): string[] {
+  if (!rule) return [];
+  return [
+    ...(rule.earliest ? [text.value.earliestChip(rule.earliest.yearOfStudy, rule.earliest.number)] : []),
+    ...(rule.creditMinimum ? [text.value.creditMinimumChip(rule.creditMinimum.credits, rule.creditMinimum.from.year, rule.creditMinimum.from.number)] : []),
+    ...(rule.isInternship ? [text.value.internshipChip] : []),
+    ...(rule.directlyAfter ? [text.value.directlyAfterChip(rule.directlyAfter)] : []),
+  ];
+}
 </script>
 
 <template>
   <div id="group-panel" :class="['group-panel', groupClass(groupColour(group))]" role="region" aria-labelledby="group-panel-title" data-test="group-panel" :data-group-id="group.id">
     <h3 id="group-panel-title">{{ text.coursesIn(group.name, group.courses.length) }}</h3>
+    <div class="options" data-test="group-options" :data-state="group.options.length ? 'recorded' : 'none'">
+      <span class="options-label">{{ text.optionsLabel }}</span>
+      <span v-if="group.options.length === 0" class="t2">{{ text.noOptions }}</span>
+      <template v-else>
+        <span v-for="(codes, i) in group.options" :key="i" class="chip mono" data-test="group-option">{{ text.option(i + 1, codes) }}</span>
+      </template>
+      <button
+        class="btn sm ghost icon-only"
+        type="button"
+        :disabled="stale"
+        :aria-label="text.editOptionsLabel(group.name)"
+        :title="text.editOptionsLabel(group.name)"
+        data-test="edit-options"
+        @click="emit('edit-options', group, $event)"
+      >
+        <Icon name="edit" size="sm" />
+      </button>
+    </div>
     <form class="link-form" novalidate @submit.prevent="emit('link')">
       <div class="field">
         <label for="link-code">{{ text.linkLabel }}</label>
@@ -62,6 +92,7 @@ const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites ==
             <th scope="col" class="r">{{ text.courseColumns.credits }}</th>
             <th scope="col">{{ text.courseColumns.prerequisites }}</th>
             <th scope="col">{{ text.courseColumns.terms }}</th>
+            <th scope="col">{{ text.courseColumns.registration }}</th>
             <th scope="col"><span class="sr-only">{{ text.courseColumns.actions }}</span></th>
           </tr>
         </thead>
@@ -105,6 +136,23 @@ const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites ==
                 </button>
               </div>
             </td>
+            <td data-test="registration-rule" :data-state="course.registrationRule === null ? 'none' : 'recorded'" :data-label="text.courseColumns.registration">
+              <div class="rule">
+                <span v-if="course.registrationRule === null" class="t2">{{ text.noRegistrationRule }}</span>
+                <span v-else class="codes"><span v-for="chip in ruleChips(course)" :key="chip" class="chip">{{ chip }}</span></span>
+                <button
+                  class="btn sm ghost icon-only"
+                  type="button"
+                  :disabled="stale"
+                  :aria-label="text.editRegistrationLabel(course.code)"
+                  :title="text.editRegistrationLabel(course.code)"
+                  data-test="edit-registration"
+                  @click="emit('edit-registration', course, $event)"
+                >
+                  <Icon name="edit" size="sm" />
+                </button>
+              </div>
+            </td>
             <td class="r acts">
               <button
                 class="btn sm ghost icon-only"
@@ -131,6 +179,8 @@ const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites ==
 .admin-courses td.name { min-width: 180px; overflow-wrap: anywhere; }
 .admin-courses .rule { display: flex; align-items: center; gap: 6px; }
 .admin-courses .codes { display: flex; flex-wrap: wrap; gap: 4px; }
+.group-panel .options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.group-panel .options-label { font-size: 12px; font-weight: 650; color: var(--ink-3); }
 @media (max-width: 620px) {
   .group-panel { padding: 16px; }
 }

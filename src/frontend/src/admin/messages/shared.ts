@@ -1,7 +1,7 @@
 import { LANGUAGES, type Lang } from '../../locale.js';
 import { BYTES_PER_MIB, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, SIGNED_OUT_BODY_MAX_KIB } from '../api.js';
 import type { FieldErrorValues } from '../api.js';
-import type { ConflictCode, PatternField, Reference, WordedRule } from '../errors.js';
+import type { ConflictCode, ImportRowRule, PatternField, Reference, WordedRule } from '../errors.js';
 import type { PermissionKind } from '../grants.js';
 import type { AdminSection } from '../sections.js';
 
@@ -43,6 +43,7 @@ export interface SharedMessages {
   importRowError: (record: number, field: string | null, message: string) => string;
   eachValueOf: (label: string) => string;
   fieldRules: Record<WordedRule, RuleWording>;
+  importRules: Record<ImportRowRule, (values: FieldErrorValues) => string>;
   patterns: Record<PatternField, (subject: string) => string>;
   problem: {
     validation: string;
@@ -119,11 +120,28 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isCourseCode: (subject, { value }) => `${subject}: “${value}” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)`,
       prerequisiteRepeated: (subject, { codes }) => `${subject} có học phần bị lặp lại: ${(codes ?? []).join(', ')}`,
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} có học phần không thuộc khóa này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào một nhóm trước`,
+      optionCourseRepeated: (subject, { codes }) => `${subject}: một phương án có học phần bị lặp lại: ${(codes ?? []).join(', ')}`,
+      optionCourseOutsideGroup: (subject, { codes }) => `${subject} có học phần chưa gắn vào nhóm này: ${(codes ?? []).join(', ')}. Hãy gắn học phần vào nhóm trước`,
+      directlyAfterItself: (subject) => `${subject}: một học phần không thể đăng ký ngay sau chính nó`,
+      directlyAfterOutsideCurriculum: (subject, { codes }) => `${subject}: ${(codes ?? []).join(', ')} không thuộc khóa này. Hãy gắn học phần vào một nhóm trước`,
+      directlyAfterLoop: (subject, { codes }) => `${subject}: ${(codes ?? []).join(' → ')} tạo thành vòng lặp, học phần nào cũng phải đăng ký ngay sau một học phần khác`,
       minimumOnCompulsoryGroup: (subject) => `Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên ${subject} phải để trống`,
       fixedTotalOnElectiveGroup: (subject) => `Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên ${subject} phải để trống`,
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày bắt đầu (${against})`,
       startsOutsideAcademicYear: (subject, { value, academicYear }) => `${subject} (${value}) nằm ngoài năm học ${academicYearSpan(academicYear)}`,
       toBeforeFrom: (subject, { value, against }) => `${subject} (${value}) không được sớm hơn ngày đầu của khoảng lọc (${against})`,
+    },
+    importRules: {
+      csvHeader: ({ allowed }) => `Dòng tiêu đề phải đúng là: ${(allowed ?? []).join(',')}`,
+      csvClosingQuote: () => 'Có ký tự đứng sau dấu ngoặc kép đóng; một trường trong ngoặc kép kết thúc ở dấu phẩy hoặc ở cuối dòng',
+      csvOpeningQuote: () => 'Có dấu ngoặc kép bên trong một trường không đặt trong ngoặc kép; hãy đặt cả trường trong ngoặc kép và viết mỗi dấu ngoặc kép bên trong thành hai dấu',
+      csvQuoteNotClosed: () => 'Một trường trong ngoặc kép của bản ghi này không được đóng; tệp kết thúc khi vẫn ở trong trường đó',
+      csvMalformed: () => 'Tệp CSV sai định dạng ở đây',
+      fieldCount: ({ count, expected }) => `Bản ghi có ${count} trường; mẫu có ${expected} trường`,
+      duplicateCourse: ({ codes, record }) => `${(codes ?? []).join(', ')} đã có ở bản ghi ${record}; mỗi học phần chỉ ghi một lần trong tệp`,
+      duplicateLink: ({ codes, record }) => `Nhóm này và ${(codes ?? []).join(', ')} đã có ở bản ghi ${record}; mỗi liên kết chỉ ghi một lần trong tệp`,
+      unknownGroup: ({ value }) => `Khóa này không có nhóm yêu cầu nào tên “${value}”; tệp không tạo nhóm mới`,
+      notInCatalog: ({ codes }) => `Danh mục chưa có học phần mã ${(codes ?? []).join(', ')}; người quản lý danh mục cần thêm trước`,
     },
     patterns: {
       code: (subject) => `${subject} chỉ gồm chữ A-Z và chữ số, các phần nối với nhau bằng một dấu gạch ngang (ví dụ ZZ-PROG-2024)`,
@@ -140,6 +158,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
         duplicate_name: 'Khóa này đã có một nhóm yêu cầu cùng tên. Chưa lưu gì.',
         duplicate_code: 'Danh mục đã có học phần mang mã này. Chưa lưu gì.',
         duplicate_cohort: 'Chương trình này đã có khóa của năm này. Chưa lưu gì.',
+        duplicate_internship: 'Khóa này đã ghi nhận một học phần thực tập khác. Mỗi khóa chỉ có một học phần thực tập. Chưa lưu gì. Bỏ đánh dấu ở học phần sau trước:',
         referenced_item: 'Chưa gỡ được vì còn chỗ đang dùng mục này. Chưa đổi gì. Gỡ các chỗ sau trước:',
         last_access_manager: 'Đây là người quản lý phân quyền cuối cùng còn hoạt động. Cấp quyền này cho người khác trước khi thu hồi. Chưa đổi gì.',
         recipient_deletion_pending: 'Tài khoản đó đang chờ xóa nên không nhận quyền được. Chưa cấp gì.',
@@ -163,6 +182,14 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `tiên quyết của ${r.course} đã được ghi nhận`;
         case 'own_terms':
           return `kỳ mở của ${r.course} đã được ghi nhận`;
+        case 'own_registration_rules':
+          return `điều kiện đăng ký của ${r.course} đã được ghi nhận`;
+        case 'group_option':
+          return `một phương án của nhóm có học phần ${r.course}`;
+        case 'followed_by':
+          return `${r.course} phải đăng ký ngay học kỳ sau ${r.after}`;
+        case 'internship':
+          return `${r.course} đang là học phần thực tập của khóa`;
         case 'links':
           return `nhóm còn học phần ${r.course}`;
         case 'linked_in':
@@ -174,6 +201,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             offering_terms: `${r.count} dòng kỳ mở ghi học phần này`,
             transcript_rows: `${r.count} dòng bảng điểm ghi học phần này`,
             plans: `${r.count} vị trí trong lộ trình đã lưu đặt học phần này`,
+            registration_rules: `${r.count} dòng điều kiện đăng ký ghi học phần này`,
+            group_options: `${r.count} dòng phương án của nhóm ghi học phần này`,
+            followed_by: `${r.count} điều kiện đăng ký yêu cầu một học phần ngay học kỳ sau học phần này`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
@@ -240,11 +270,28 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       isCourseCode: (subject, { value }) => `${subject}: “${value}” is not a course code (letters A-Z and digits, 2 to 20)`,
       prerequisiteRepeated: (subject, { codes }) => `${subject} lists a course more than once: ${(codes ?? []).join(', ')}`,
       prerequisiteOutsideCurriculum: (subject, { codes }) => `${subject} has courses that are not in this curriculum: ${(codes ?? []).join(', ')}. Link them to a group first`,
+      optionCourseRepeated: (subject, { codes }) => `${subject}: an option lists a course more than once: ${(codes ?? []).join(', ')}`,
+      optionCourseOutsideGroup: (subject, { codes }) => `${subject} has courses that this group does not link: ${(codes ?? []).join(', ')}. Link them to the group first`,
+      directlyAfterItself: (subject) => `${subject}: a course cannot be registered right after itself`,
+      directlyAfterOutsideCurriculum: (subject, { codes }) => `${subject}: ${(codes ?? []).join(', ')} is not a course of this cohort. Link it to a group first`,
+      directlyAfterLoop: (subject, { codes }) => `${subject}: ${(codes ?? []).join(' → ')} would make a loop, each course registered right after another`,
       minimumOnCompulsoryGroup: (subject) => `A compulsory group stores a fixed credit total, not a minimum, so ${subject} must stay empty`,
       fixedTotalOnElectiveGroup: (subject) => `An elective group stores a minimum of credits, not a fixed total, so ${subject} must stay empty`,
       endsBeforeStart: (subject, { value, against }) => `${subject} (${value}) must not be before the first day (${against})`,
       startsOutsideAcademicYear: (subject, { value, academicYear }) => `${subject} (${value}) is outside the academic year ${academicYearSpan(academicYear)}`,
       toBeforeFrom: (subject, { value, against }) => `${subject} (${value}) must not be before the first day of the range (${against})`,
+    },
+    importRules: {
+      csvHeader: ({ allowed }) => `The header must be exactly: ${(allowed ?? []).join(',')}`,
+      csvClosingQuote: () => 'Text follows a closing quote; a quoted field ends at the comma or at the end of the line',
+      csvOpeningQuote: () => 'A quote appears inside an unquoted field; quote the whole field and double each quote inside it',
+      csvQuoteNotClosed: () => 'A quoted field of this record is never closed; the file ends inside it',
+      csvMalformed: () => 'The CSV is malformed here',
+      fieldCount: ({ count, expected }) => `Has ${count} fields; the template has ${expected}`,
+      duplicateCourse: ({ codes, record }) => `${(codes ?? []).join(', ')} is in record ${record} already; a file names a course once`,
+      duplicateLink: ({ codes, record }) => `This group and ${(codes ?? []).join(', ')} are in record ${record} already; a file names a link once`,
+      unknownGroup: ({ value }) => `No requirement group of this cohort is named “${value}”; a file does not create groups`,
+      notInCatalog: ({ codes }) => `No catalog course has the code ${(codes ?? []).join(', ')}; a catalog maintainer adds it first`,
     },
     patterns: {
       code: (subject) => `${subject} must be letters A-Z and digits, in parts joined by single hyphens (for example ZZ-PROG-2024)`,
@@ -261,6 +308,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
         duplicate_name: 'This cohort already has a requirement group with this name. Nothing was saved.',
         duplicate_code: 'The catalog already has a course with this code. Nothing was saved.',
         duplicate_cohort: 'This program has a cohort of this year already. Nothing was saved.',
+        duplicate_internship: 'This cohort records another course as its internship, and a cohort has one at most. Nothing was saved. Clear the mark on this course first:',
         referenced_item: 'This cannot be removed while something still uses it. Nothing was changed. Clear these first:',
         last_access_manager: 'This is the last active access manager. Grant the permission to someone else before you revoke it. Nothing was changed.',
         recipient_deletion_pending: 'That account is waiting for deletion, so it cannot receive a permission. Nothing was granted.',
@@ -284,6 +332,14 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
           return `the prerequisites of ${r.course} are recorded`;
         case 'own_terms':
           return `the offering terms of ${r.course} are recorded`;
+        case 'own_registration_rules':
+          return `the registration rules of ${r.course} are recorded`;
+        case 'group_option':
+          return `an option of the group names the course ${r.course}`;
+        case 'followed_by':
+          return `${r.course} is registered in the term right after ${r.after}`;
+        case 'internship':
+          return `${r.course} is the internship of the cohort`;
         case 'links':
           return `the group still has the course ${r.course}`;
         case 'linked_in':
@@ -295,6 +351,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
             offering_terms: `${r.count} offering-term ${r.count === 1 ? 'row names' : 'rows name'} this course`,
             transcript_rows: `${r.count} transcript ${r.count === 1 ? 'row names' : 'rows name'} this course`,
             plans: `${r.count} ${r.count === 1 ? 'place in a saved plan holds' : 'places in saved plans hold'} this course`,
+            registration_rules: `${r.count} registration-rule ${r.count === 1 ? 'row names' : 'rows name'} this course`,
+            group_options: `${r.count} group-option ${r.count === 1 ? 'row names' : 'rows name'} this course`,
+            followed_by: `${r.count} registration ${r.count === 1 ? 'rule places' : 'rules place'} a course in the term right after this course`,
           }[r.what];
         case 'group_plans':
           return r.count === null ? 'saved plans use this group' : `${r.count} ${r.count === 1 ? 'saved plan uses' : 'saved plans use'} this group`;

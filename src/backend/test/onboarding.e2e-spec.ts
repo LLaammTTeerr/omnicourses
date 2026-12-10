@@ -155,6 +155,36 @@ describe('Onboarding against PostgreSQL (e2e)', () => {
     expect((await http().get('/api/users/me/onboarding').set(auth).expect(200)).body).toEqual(FULL);
   });
 
+  it('saves other answers once the saved goal terms have passed, keeping those terms as they are', async () => {
+    const { auth, userId } = await student();
+    await http().put('/api/users/me/onboarding').set(auth).send(FULL).expect(200);
+    await db.query(
+      `UPDATE onboarding_answers SET target_graduation_term_year = $2, target_graduation_term_number = $3, internship_term_year = $2, internship_term_number = $3 WHERE user_id = $1`,
+      [userId, past.year, past.number],
+    );
+    const body = { ...FULL, targetGraduationTerm: past, internshipTerm: past, creditsPerTerm: 20 };
+    expect((await http().put('/api/users/me/onboarding').set(auth).send(body).expect(200)).body).toEqual(body);
+  });
+
+  it('keeps a saved cohort once it is no longer offered: another answer still saves, a move to another cohort not offered is refused (#480)', async () => {
+    const { auth } = await student();
+    const saved = { ...FULL, cohort: 2025 };
+    await http().put('/api/users/me/onboarding').set(auth).send(saved).expect(200);
+    const WITHDRAWN = ['APCS2025', 'APCS2026'];
+    const before: { code: string; offered: boolean }[] = await db.query('SELECT code, offered FROM curriculums WHERE code = ANY($1)', [WITHDRAWN]);
+    expect(before.map((row) => row.code).sort()).toEqual(WITHDRAWN);
+    await db.query('UPDATE curriculums SET offered = false WHERE code = ANY($1)', [WITHDRAWN]);
+    try {
+      const kept = { ...saved, creditsPerTerm: 20 };
+      expect((await http().put('/api/users/me/onboarding').set(auth).send(kept).expect(200)).body).toEqual(kept);
+      const moved = await http().put('/api/users/me/onboarding').set(auth).send({ ...kept, cohort: 2026 }).expect(400);
+      expect(moved.body.message).toEqual(['cohort must be one of 2024 for APCS']);
+      expect((await http().get('/api/users/me/onboarding').set(auth).expect(200)).body).toEqual(kept);
+    } finally {
+      for (const { code, offered } of before) await db.query('UPDATE curriculums SET offered = $2 WHERE code = $1', [code, offered]);
+    }
+  });
+
   it('refuses a body with an answer left out instead of clearing it', async () => {
     const { auth } = await student();
     await http().put('/api/users/me/onboarding').set(auth).send(FULL).expect(200);

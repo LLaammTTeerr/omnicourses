@@ -260,6 +260,27 @@ describe('explanation guard', () => {
     expect(check(explanation).reasons).toContain(reason);
   });
 
+  it.each([
+    ['en', 'Các điều khoản này nói về giới hạn tín chỉ đăng ký trong một học kỳ chính.'],
+    ['en', 'Điều khoản này quy định số tín chỉ tối đa; see your degree audit.'],
+    ['vi', 'These passages cover the credit limits per term for each type of programme.'],
+    ['vi', 'The passage is about the credit load of a main term.'],
+    ['vi', 'This passage describes the re-marking procedure at the Phòng Khảo thí.'],
+    ['en', 'Cac dieu khoan nay noi ve gioi han tin chi dang ky trong mot hoc ky chinh.'],
+    ['en', 'These passages cover the retake of a course. Các điều khoản này nói về học lại.'],
+  ] as const)('withholds an explanation that is not in the answer language (%s): %s (#466)', (language, explanation) => {
+    expect(check(explanation, language)).toEqual({ text: null, reasons: ['language'] });
+  });
+
+  it('judges a sentence by its function words, so Vietnamese names in an English sentence do not make it Vietnamese (#466)', () => {
+    const office = 'This passage describes the re-marking procedure at the Phòng Khảo thí.';
+    expect(check(office, 'en')).toEqual({ text: office, reasons: [] });
+    expect(check('Register at Phòng Đào tạo for Giải tích and Vật lý đại cương.', 'en').reasons).not.toContain('language');
+    expect(check('Học phần Introduction to Computer Science được dạy trong học kỳ chính.', 'vi').reasons).not.toContain('language');
+    const plain = 'Dieu khoan nay quy dinh so tin chi dang ky theo tung loai chuong trinh.';
+    expect(check(plain, 'vi').reasons).not.toContain('language');
+  });
+
   it('rejects an explanation over the length limit', () => {
     expect(check('This passage covers retakes. '.repeat(30)).reasons).toContain('too_long');
     expect('x'.repeat(EXPLANATION_MAX_LENGTH)).toHaveLength(EXPLANATION_MAX_LENGTH);

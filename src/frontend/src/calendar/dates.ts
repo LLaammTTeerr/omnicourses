@@ -52,7 +52,6 @@ export function monthWeeks(first: string): string[] {
   return weeks;
 }
 
-export const academicYearOf = (iso: string): number => currentTerm(iso).year;
 export const academicYearMonths = (year: number): string[] => Array.from({ length: MONTHS_IN_YEAR }, (_, i) => monthStart(academicYearStart(year), i));
 
 export interface TermWeek {

@@ -7,6 +7,7 @@ const CONFLICT_CODES = [
   ADMIN.duplicateName,
   ADMIN.duplicateCode,
   ADMIN.duplicateCohort,
+  ADMIN.duplicateInternship,
   ADMIN.referencedItem,
   ADMIN.lastAccessManager,
   ADMIN.recipientDeletionPending,
@@ -35,6 +36,11 @@ export const FIELD_RULES = [
   'isCourseCode',
   'prerequisiteRepeated',
   'prerequisiteOutsideCurriculum',
+  'optionCourseRepeated',
+  'optionCourseOutsideGroup',
+  'directlyAfterItself',
+  'directlyAfterOutsideCurriculum',
+  'directlyAfterLoop',
   'minimumOnCompulsoryGroup',
   'fixedTotalOnElectiveGroup',
   'endsBeforeStart',
@@ -42,6 +48,19 @@ export const FIELD_RULES = [
   'toBeforeFrom',
 ] as const;
 export type FieldRule = (typeof FIELD_RULES)[number];
+export const IMPORT_ROW_RULES = [
+  'csvHeader',
+  'csvClosingQuote',
+  'csvOpeningQuote',
+  'csvQuoteNotClosed',
+  'csvMalformed',
+  'fieldCount',
+  'duplicateCourse',
+  'duplicateLink',
+  'unknownGroup',
+  'notInCatalog',
+] as const;
+export type ImportRowRule = (typeof IMPORT_ROW_RULES)[number];
 export type WordedRule = Exclude<FieldRule, 'matches'>;
 export const PATTERN_FIELDS = ['code', 'sourceUrl'] as const;
 export type PatternField = (typeof PATTERN_FIELDS)[number];
@@ -77,13 +96,19 @@ function affected(value: unknown): AffectedCurriculum[] | null {
 function rowErrors(value: unknown[]): ImportRowError[] {
   return value
     .filter((item): item is ImportRowError => typeof (item as ImportRowError)?.record === 'number' && typeof (item as ImportRowError).message === 'string')
-    .map((item) => ({ record: item.record, field: typeof item.field === 'string' ? item.field : null, message: item.message }));
+    .map((item) => ({
+      record: item.record,
+      field: typeof item.field === 'string' ? item.field : null,
+      rule: typeof item.rule === 'string' ? item.rule : '',
+      values: ruleValues(item.values),
+      message: item.message,
+    }));
 }
 
 const isValue = (item: unknown): item is string | number => typeof item === 'string' || typeof item === 'number';
 
 function ruleValues(value: unknown): FieldErrorValues {
-  const { min, max, allowed, value: sent, against, codes, academicYear } = (value ?? {}) as Record<string, unknown>;
+  const { min, max, allowed, value: sent, against, codes, academicYear, record, count, expected } = (value ?? {}) as Record<string, unknown>;
   return {
     ...(typeof min === 'number' && { min }),
     ...(typeof max === 'number' && { max }),
@@ -92,6 +117,9 @@ function ruleValues(value: unknown): FieldErrorValues {
     ...(typeof against === 'string' && { against }),
     ...(Array.isArray(codes) && { codes: codes.filter((code): code is string => typeof code === 'string') }),
     ...(typeof academicYear === 'number' && { academicYear }),
+    ...(typeof record === 'number' && { record }),
+    ...(typeof count === 'number' && { count }),
+    ...(typeof expected === 'number' && { expected }),
   };
 }
 
@@ -138,9 +166,13 @@ export type Reference =
   | { kind: 'requires'; course: string; needs: string }
   | { kind: 'own_prerequisites'; course: string }
   | { kind: 'own_terms'; course: string }
+  | { kind: 'own_registration_rules'; course: string }
+  | { kind: 'group_option'; course: string }
+  | { kind: 'followed_by'; course: string; after: string }
+  | { kind: 'internship'; course: string }
   | { kind: 'links'; course: string }
   | { kind: 'linked_in'; curriculum: string }
-  | { kind: 'count'; what: 'prerequisite_lists' | 'required_by' | 'offering_terms' | 'transcript_rows' | 'plans'; count: number }
+  | { kind: 'count'; what: 'prerequisite_lists' | 'required_by' | 'offering_terms' | 'transcript_rows' | 'plans' | 'registration_rules' | 'group_options' | 'followed_by'; count: number }
   | { kind: 'group_plans'; count: number | null }
   | { kind: 'group_overflows'; count: number | null }
   | { kind: 'group_combined_minimums'; count: number | null }
@@ -153,6 +185,9 @@ const COUNTED: Record<string, Extract<Reference, { kind: 'count' }>['what']> = {
   'offering-term rows name it': 'offering_terms',
   'transcript rows name it': 'transcript_rows',
   'saved plans place it': 'plans',
+  'registration-rule rows name it': 'registration_rules',
+  'group-option rows name it': 'group_options',
+  'registration rules place a course right after it': 'followed_by',
 };
 
 function optionalCount(digits: string | undefined): number | null {
@@ -166,6 +201,14 @@ export function readReference(text: string): Reference {
   if (match) return { kind: 'own_prerequisites', course: match[1]! };
   match = /^offering terms of (\S+) are recorded$/.exec(text);
   if (match) return { kind: 'own_terms', course: match[1]! };
+  match = /^registration rules of (\S+) are recorded$/.exec(text);
+  if (match) return { kind: 'own_registration_rules', course: match[1]! };
+  match = /^an option of the group names (\S+)$/.exec(text);
+  if (match) return { kind: 'group_option', course: match[1]! };
+  match = /^(\S+) is registered right after (\S+)$/.exec(text);
+  if (match) return { kind: 'followed_by', course: match[1]!, after: match[2]! };
+  match = /^(\S+) is the internship$/.exec(text);
+  if (match) return { kind: 'internship', course: match[1]! };
   match = /^links (\S+)$/.exec(text);
   if (match) return { kind: 'links', course: match[1]! };
   match = /^linked in (.+)$/.exec(text);

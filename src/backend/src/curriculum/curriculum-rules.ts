@@ -1,4 +1,4 @@
-import type { Term } from '../terms/term.js';
+import type { Term, TermNumber } from '../terms/term.js';
 
 export const TRAINING_TYPES = ['advanced', 'joint', 'high_quality', 'standard'] as const;
 export type TrainingType = (typeof TRAINING_TYPES)[number];
@@ -31,6 +31,7 @@ export interface CurriculumRuleGroup {
   creditsTotal: number | null;
   creditsTotalMin: number | null;
   overflowToGroupId: string | null;
+  options: string[][];
   courses: CurriculumRuleCourse[];
 }
 
@@ -42,9 +43,27 @@ export interface CurriculumRuleCombinedMinimum {
   groupIds: string[];
 }
 
+export interface StudyTerm {
+  yearOfStudy: number;
+  number: TermNumber;
+}
+
+export interface RegistrationCreditMinimum {
+  credits: number;
+  from: Term;
+}
+
+export interface CourseRegistrationRule {
+  earliest: StudyTerm | null;
+  creditMinimum: RegistrationCreditMinimum | null;
+  isInternship: boolean;
+  directlyAfter: string | null;
+}
+
 export interface CourseRules {
   prerequisites: Map<string, string[]>;
   offeringTerms: Map<string, Term['number'][]>;
+  registrationRules: Map<string, CourseRegistrationRule>;
 }
 
 export interface CurriculumRules extends CourseRules {

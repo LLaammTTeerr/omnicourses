@@ -24,6 +24,10 @@ const APPLIED_MIGRATION_SHA256: Readonly<Record<string, string>> = {
   '1795700000000-add-users-student-id-and-class-name.ts': '583798bf5ad5c7fe811a8bbe6ef15d1f30befddb70dd6525c67700aa6afa0cd2',
   '1795800000000-add-sessions-previous-token-hash.ts': '6eb826918597583309d19c1bae03fd3f63fe12ce8bdaf76c4ba2e9573c88cc23',
   '1795900000000-create-advisor-consents.ts': '3a1255efc2c17b351e9ce630829cc319ebd486262f2e5cad85cdc5d193e2583c',
+  '1796000000000-add-ai-usage-finished-at.ts': '834acb4f104d762e20bc1acf4741f390fdb0d090e4fb5c275c943b8ae3c3560c',
+  '1796100000000-add-course-registration-rules-and-group-options.ts': '6af1eb96db6eb4b4a9490649dbd074dd384c4233b0395799e918ad5105cf2f6a',
+  '1796200000000-add-course-registration-rule-directly-after.ts': '8ec2b8f7edbdc1009dcb288b2096fa2ced0946d50c534ab95c638d7e7be7de4c',
+  '1796300000000-add-curriculums-offered.ts': '0bee997c42b6fc1acf934afb0c5d6013cf11f423a93856d453c8d5b5902ecf10',
 };
 
 const migrationFiles = readdirSync(MIGRATIONS_FOLDER).filter((name) => MIGRATION_FILE_PATTERN.test(name));

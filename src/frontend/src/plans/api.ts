@@ -1,7 +1,8 @@
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
-import type { CreditCaps } from '../audit/api.js';
+import { AUDIT_UNAVAILABLE_CODES, type CreditCaps } from '../audit/api.js';
 import type { RequirementGroupKind, TrainingType } from '../curriculum/api.js';
+import type { Onboarding } from '../onboarding/api.js';
 import type { Term } from '../terms.js';
 
 export const PLACEMENT_KINDS = ['course', 'slot'] as const;
@@ -89,6 +90,9 @@ export const PLAN_ISSUE_CODES = [
   'credits_not_recorded',
   'requirement_not_covered',
   'past_term_no_attempt',
+  'before_earliest_term',
+  'not_directly_after',
+  'registration_credits_below_minimum',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 
@@ -107,6 +111,8 @@ export interface PlanIssue {
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
+  requiredTerm: Term | null;
+  afterCourseCode: string | null;
   citation: string;
   message: string;
 }
@@ -199,3 +205,65 @@ export const previewPlanDrops = (id: string, body: PlanDropPreview, signal?: Abo
 
 export const previewPlanIssues = (id: string, terms: PlanTerm[], signal?: AbortSignal) =>
   requestAsUser<PlanIssues>('POST', `${path(id)}/issues`, { body: { terms } satisfies PlanBoardBody, signal });
+
+export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
+export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
+export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'target_not_reachable', 'graduation_not_reached'] as const;
+export const GENERATOR_UNAVAILABLE_CODES = [...AUDIT_UNAVAILABLE_CODES, 'program_not_supported'] as const;
+export const MAX_GENERATOR_COURSES = 300;
+
+export type PlacementReasonCode = (typeof PLACEMENT_REASON_CODES)[number];
+export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
+export type GoalNotMetCode = (typeof GOAL_NOT_MET_CODES)[number];
+export type GeneratorUnavailableCode = (typeof GENERATOR_UNAVAILABLE_CODES)[number];
+
+export interface GeneratePlanBody extends Pick<Onboarding, 'targetGraduationTerm' | 'creditsPerTerm'> {
+  internshipTerm?: Onboarding['internshipTerm'];
+  coursesToTake: string[];
+  coursesToAvoid: string[];
+}
+
+export interface PlanReason<Code> {
+  code: Code;
+  courseCode: string | null;
+  term: Term | null;
+  requirementGroupId: string | null;
+}
+
+export interface GeneratedPlacement extends Placement {
+  reason: PlanReason<PlacementReasonCode>;
+}
+
+export interface GeneratedTerm {
+  term: Term;
+  placements: GeneratedPlacement[];
+}
+
+export interface LeftOut {
+  courseCode: string | null;
+  requirementGroupId: string | null;
+  reason: PlanReason<LeftOutReasonCode>;
+}
+
+export interface GoalNotMet {
+  code: GoalNotMetCode;
+  term: Term | null;
+  limit: number | null;
+  citation: string | null;
+  courseCodes: string[];
+}
+
+export type GeneratedPlanCheck = Omit<PlanIssues, 'planId'>;
+
+export interface GeneratedPlan {
+  programCode: string;
+  cohortYear: number;
+  terms: GeneratedTerm[];
+  check: GeneratedPlanCheck;
+  leftOut: LeftOut[];
+  estimatedGraduationTerm: Term | null;
+  goalNotMet: GoalNotMet[];
+}
+
+export const generatePlan = (body: GeneratePlanBody, signal?: AbortSignal) =>
+  requestAsUser<GeneratedPlan>('POST', '/plans/generate', { body, signal });

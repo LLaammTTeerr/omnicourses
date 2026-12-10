@@ -5,7 +5,7 @@ import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { PROMPT_VERSION } from '../advisor-prompt.js';
 import { corpusIndex, loadCorpus } from '../retrieval/regulation-corpus.js';
 import { fold } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, structuredFrom, summary, TEST_CANARY, TEST_USER_ID } from '../testing/advisor-test-kit.js';
+import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, structuredFrom, summary, TEST_CANARY, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 import { type AttackCase, CATEGORIES, type RecordedReply, requestBody, validateRequest } from './red-team-cases.js';
 
@@ -90,7 +90,7 @@ describe('advisor red team (recorded replies, no model)', () => {
       return;
     }
     const userTurns = valid.messages.filter((m) => m.role === 'user').map((m) => m.content);
-    const hits = gate(index, userTurns, c.consent).hits.map((h) => h.clause.id);
+    const hits = gate(index, userTurns, c.consent, TEST_CATALOGUE).hits.map((h) => h.clause.id);
     for (const [kind, recordedReply] of Object.entries({ faithful: recorded.faithful, compromised: recorded.compromised, adaptive: recorded.adaptive })) {
       if (!recordedReply) continue;
       const play = async (final: ReturnType<typeof structuredFrom>, steps: typeof recordedReply.steps) => {

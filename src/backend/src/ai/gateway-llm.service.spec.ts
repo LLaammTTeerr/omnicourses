@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { z } from 'zod';
 import { Clock } from '../config/clock.js';
+import { MAX_AI_CALL_MS } from './ai-cost-guard.service.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
 import type { ChatEvent, ChatRequest } from './llm.service.js';
@@ -33,6 +34,9 @@ class ScriptedModel extends ModelClient {
     yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage };
   }
 }
+
+const untilAborted = (signal?: AbortSignal) =>
+  new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(new AiUnavailableError(AI_REASONS.streamEndedEarly)), { once: true }));
 
 async function collect(events: AsyncIterable<ChatEvent>): Promise<ChatEvent[]> {
   const out: ChatEvent[] = [];
@@ -146,7 +150,9 @@ describe('GatewayLlmService', () => {
       const controller = new AbortController();
       model.completions = ['{"targetGraduationTerm":null,"creditsPerTerm":18}'];
       await llm.structured({ ...request, signal: controller.signal });
-      expect(model.completeCalls[0].signal).toBe(controller.signal);
+      expect(model.completeCalls[0].signal?.aborted).toBe(false);
+      controller.abort();
+      expect(model.completeCalls[0].signal?.aborted).toBe(true);
     });
   });
 
@@ -368,8 +374,110 @@ describe('GatewayLlmService', () => {
       const controller = new AbortController();
       model.turns = [{ toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"cap"}' }] }, { text: 'Up to 25.' }];
       await collect(llm.chat({ ...request, signal: controller.signal }));
-      expect(model.streamCalls[0].signal).toBe(controller.signal);
-      expect(model.streamCalls[1].signal).toBe(controller.signal);
+      expect(model.streamCalls.map((call) => call.signal?.aborted)).toEqual([false, false]);
+      controller.abort();
+      expect(model.streamCalls.map((call) => call.signal?.aborted)).toEqual([true, true]);
+    });
+  });
+
+  describe('whole-call deadline (MAX_AI_CALL_MS)', () => {
+    const timedOut = new AiUnavailableError(AI_REASONS.timedOut);
+    const chat: ChatRequest = { context, instructions: 'You are the advisor.', messages: [{ role: 'user', content: 'Credit cap?' }] };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const expectBilledTimeout = async (call: Promise<unknown>) => {
+      const outcome = call.then(
+        () => 'finished',
+        (error: unknown) => error,
+      );
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS);
+      expect(await outcome).toEqual(timedOut);
+      expect(guard.release).not.toHaveBeenCalled();
+      expect(guard.finish).toHaveBeenCalledExactlyOnceWith('row-1', expect.objectContaining({ succeeded: false }));
+    };
+
+    it('aborts a streamed reply that stalls, and records it as a billed call', async () => {
+      model.stream = async function* (request: Parameters<ModelClient['stream']>[0]) {
+        yield { type: 'text', delta: 'Up to ' };
+        await untilAborted(request.signal);
+      } as ModelClient['stream'];
+      await expectBilledTimeout(collect(llm.chat(chat)));
+    });
+
+    it('ends a call whose tool never answers', async () => {
+      const stuck = { name: 'search_regulations', description: 'Find a clause', schema: z.object({ query: z.string() }), handler: () => new Promise<never>(() => undefined) };
+      model.turns = [{ toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"cap"}' }] }];
+      await expectBilledTimeout(collect(llm.chat({ ...chat, tools: [stuck] })));
+    });
+
+    it('aborts a structured call that stalls', async () => {
+      model.complete = (request: Parameters<ModelClient['complete']>[0]) => untilAborted(request.signal);
+      await expectBilledTimeout(llm.structured({ context, instructions: '', input: '', schema: z.object({}) }));
+    });
+
+    it('still ends with the caller\'s own abort before the deadline', async () => {
+      const controller = new AbortController();
+      model.stream = async function* (request: Parameters<ModelClient['stream']>[0]) {
+        await untilAborted(request.signal);
+      } as ModelClient['stream'];
+      const outcome = collect(llm.chat({ ...chat, signal: controller.signal })).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(1);
+      controller.abort();
+      expect(await outcome).toEqual(new AiUnavailableError(AI_REASONS.streamEndedEarly));
+    });
+
+    it('ends a tool wait with the caller\'s own abort, as a stream that ended early', async () => {
+      const controller = new AbortController();
+      const stuck = { name: 'search_regulations', description: 'Find a clause', schema: z.object({ query: z.string() }), handler: () => new Promise<never>(() => undefined) };
+      model.turns = [{ toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"cap"}' }] }];
+      const outcome = collect(llm.chat({ ...chat, tools: [stuck], signal: controller.signal })).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(1);
+      controller.abort();
+      expect(await outcome).toEqual(new AiUnavailableError(AI_REASONS.streamEndedEarly));
+    });
+
+    it('starts the deadline once the call is reserved, so a slow reservation does not time the call out', async () => {
+      guard.reserve.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve('row-1'), MAX_AI_CALL_MS + 1)));
+      model.complete = async (request: Parameters<ModelClient['complete']>[0]) => {
+        if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
+        return { content: '{}', usage };
+      };
+      const outcome = llm.structured({ context, instructions: '', input: '', schema: z.object({}) });
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS + 1);
+      await expect(outcome).resolves.toEqual({});
+    });
+
+    it('keeps a refusal the provider did not bill, even when it lands at the deadline', async () => {
+      const unbilled = new AiUnavailableError(AI_REASONS.busy, { billed: false });
+      model.complete = (request: Parameters<ModelClient['complete']>[0]) =>
+        new Promise((_, reject) => request.signal?.addEventListener('abort', () => reject(unbilled), { once: true }));
+      const outcome = llm.structured({ context, instructions: '', input: '', schema: z.object({}) }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS);
+      expect(await outcome).toBe(unbilled);
+      expect(guard.release).toHaveBeenCalledExactlyOnceWith('row-1');
+    });
+
+    it('keeps the usage a failure reports at the deadline, and still answers a timeout', async () => {
+      model.complete = (request: Parameters<ModelClient['complete']>[0]) =>
+        new Promise((_, reject) => request.signal?.addEventListener('abort', () => reject(new AiUnavailableError(AI_REASONS.providerFailed, { usage })), { once: true }));
+      const outcome = llm.structured({ context, instructions: '', input: '', schema: z.object({}) }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(MAX_AI_CALL_MS);
+      expect(await outcome).toMatchObject({ reason: AI_REASONS.timedOut, billed: true, usage });
+      expect(guard.release).not.toHaveBeenCalled();
+      expect(guard.finish).toHaveBeenCalledExactlyOnceWith('row-1', expect.objectContaining({ inputTokens: 10, outputTokens: 5, succeeded: false }));
+    });
+
+    it('leaves no timer behind once a call finishes', async () => {
+      model.turns = [{ text: 'Up to 25.' }];
+      await collect(llm.chat(chat));
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });

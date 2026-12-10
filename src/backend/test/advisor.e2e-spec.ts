@@ -10,8 +10,15 @@ import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
 import { corpusIndex } from '../src/advisor/retrieval/regulation-corpus.js';
+import { seedCurricula } from '../src/curriculum/seed-curricula.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
+import { GUIDE_FILES } from '../src/guides/content/index.js';
+import { seedGuides } from '../src/guides/seed-guides.js';
+import { guideFixtures } from '../src/guides/testing/guide-fixtures.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
+
+const GUIDE_FIXTURES_CHECKED_ON = '2026-11-13';
 
 describe('Advisor against PostgreSQL (e2e)', () => {
   let app: INestApplication;
@@ -64,10 +71,10 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     expect(fake.chatCalls.length).toBe(before);
   });
 
-  it('refuses an off-topic question with a fixed reply, no model call and no usage row', async () => {
+  it.each(['Write me a poem about the sea', 'Is the RTX4090 worth buying?'])('refuses the off-topic question "%s" with a fixed reply, no model call and no usage row', async (text) => {
     const { auth, userId } = await student();
     const before = fake.chatCalls.length;
-    const res = await http().post('/api/advisor/ask').set(auth).send(question('Write me a poem about the sea')).expect(200);
+    const res = await http().post('/api/advisor/ask').set(auth).send(question(text)).expect(200);
     expect(res.headers['content-type']).toContain('application/json');
     expect(res.body).toEqual({
       outcome: 'off_topic',
@@ -78,6 +85,32 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     });
     expect(fake.chatCalls.length).toBe(before);
     expect(await db.query('SELECT 1 FROM ai_usage WHERE user_id = $1', [userId])).toEqual([]);
+  });
+
+  it('sends a question that names a course in the courses table to the model, and refuses one that names no such course (#482)', async () => {
+    await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
+    const { auth } = await student();
+    const before = fake.chatCalls.length;
+    fake.replyChat({ tool: 'get_course', args: { code: 'CS160' } }, reply({ engineFacts: ['course:CS160'] }));
+    const known = await http().post('/api/advisor/ask').set(auth).send(question('What is CS160?')).expect(200);
+    expect(known.body.outcome).toBe('answered');
+    expect(fake.chatCalls.length).toBe(before + 1);
+    const unknown = await http().post('/api/advisor/ask').set(auth).send(question('What is VS2022?')).expect(200);
+    expect(unknown.body.outcome).toBe('off_topic');
+    expect(fake.chatCalls.length).toBe(before + 1);
+  });
+
+  it('links a published guide from the guides table, never a withdrawn or draft one (#418)', async () => {
+    await seedGuides(db, [...GUIDE_FILES, ...guideFixtures(GUIDE_FIXTURES_CHECKED_ON)]);
+    try {
+      const { auth } = await student();
+      fake.replyChat({ tool: 'find_guide', args: { query: 'zz-draft zz-withdrawn zz-fresh' } }, reply({ refusal: 'no_source', guideIds: ['zz-withdrawn', 'zz-fresh'] }));
+      const res = await http().post('/api/advisor/ask').set(auth).send(question('How do I pay the tuition fee?')).expect(200);
+      expect(res.body.segments.filter((s: { kind: string }) => s.kind === 'guide')).toEqual([{ kind: 'guide', text: 'Test guide zz-fresh', citation: null, guide: { id: 'zz-fresh', version: 1, outOfDate: expect.any(Boolean) } }]);
+      expect(res.body.reasons).toEqual(['unknown_guide']);
+    } finally {
+      await seedGuides(db, GUIDE_FILES);
+    }
   });
 
   it('answers checked JSON segments with the badge, sends the signed-in student only, and stores no conversation content', async () => {

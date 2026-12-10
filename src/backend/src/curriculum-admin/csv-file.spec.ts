@@ -40,8 +40,8 @@ describe('readCsv', () => {
         [6, 'Gr\r\nou\r\np E', 'ZZ105'],
         [7, 'Group F', 'ZZ106'],
       ]);
-      expect(readCsv(`${csv}${eol}Group G`, GROUP_LINKS_HEADER).errors).toEqual([{ record: 8, field: null, message: 'has 1 fields; the template has 2' }]);
-      expect(refusal(() => readCsv(`${csv}${eol}Group G,"ZZ"107`, GROUP_LINKS_HEADER)).errors).toEqual([{ record: 8, field: null, message: expect.any(String) }]);
+      expect(readCsv(`${csv}${eol}Group G`, GROUP_LINKS_HEADER).errors).toEqual([{ record: 8, field: null, rule: 'fieldCount', values: { count: 1, expected: 2 }, message: 'has 1 fields; the template has 2' }]);
+      expect(refusal(() => readCsv(`${csv}${eol}Group G,"ZZ"107`, GROUP_LINKS_HEADER)).errors).toEqual([{ record: 8, field: null, rule: 'csvClosingQuote', values: {}, message: expect.any(String) }]);
     }
   });
 
@@ -74,10 +74,10 @@ describe('readCsv', () => {
     for (const header of wrong) {
       const answer = refusal(() => readCsv(`${header}\nGroup A,ZZ101\n`, GROUP_LINKS_HEADER));
       expect([header, answer.status, answer.code]).toEqual([header, 400, 'validation_failed']);
-      expect(answer.errors).toEqual([{ record: 1, field: null, message: `the header must be exactly: ${LINKS}` }]);
+      expect(answer.errors).toEqual([{ record: 1, field: null, rule: 'csvHeader', values: { allowed: [...GROUP_LINKS_HEADER] }, message: `the header must be exactly: ${LINKS}` }]);
     }
     for (const empty of ['', '\uFEFF', '\n\n']) {
-      expect(refusal(() => readCsv(empty, GROUP_LINKS_HEADER)).errors).toEqual([{ record: 1, field: null, message: `the header must be exactly: ${LINKS}` }]);
+      expect(refusal(() => readCsv(empty, GROUP_LINKS_HEADER)).errors).toEqual([{ record: 1, field: null, rule: 'csvHeader', values: { allowed: [...GROUP_LINKS_HEADER] }, message: `the header must be exactly: ${LINKS}` }]);
     }
     expect(refusal(() => readCsv(`${COURSES}\n`, GROUP_LINKS_HEADER)).status).toBe(400);
     expect(refusal(() => readCsv(`${LINKS}\n`, CATALOG_COURSES_HEADER)).status).toBe(400);
@@ -85,16 +85,16 @@ describe('readCsv', () => {
   });
 
   it('refuses malformed quoting with the record, and without repeating the content', () => {
-    const cases: [string, number][] = [
-      [`${LINKS}\nGroup A,ZZ101\nSECRETNAME,"ZZ"102\n`, 3],
-      [`${LINKS}\nSECRET"NAME,ZZ101\n`, 2],
-      [`${LINKS}\nGroup A, "SECRETNAME"\n`, 2],
-      [`${LINKS}\nGroup A,ZZ101\n"SECRETNAME,ZZ102\nGroup C,ZZ103\n`, 3],
+    const cases: [string, number, string][] = [
+      [`${LINKS}\nGroup A,ZZ101\nSECRETNAME,"ZZ"102\n`, 3, 'csvClosingQuote'],
+      [`${LINKS}\nSECRET"NAME,ZZ101\n`, 2, 'csvOpeningQuote'],
+      [`${LINKS}\nGroup A, "SECRETNAME"\n`, 2, 'csvOpeningQuote'],
+      [`${LINKS}\nGroup A,ZZ101\n"SECRETNAME,ZZ102\nGroup C,ZZ103\n`, 3, 'csvQuoteNotClosed'],
     ];
-    for (const [csv, record] of cases) {
+    for (const [csv, record, rule] of cases) {
       const answer = refusal(() => readCsv(csv, GROUP_LINKS_HEADER));
       expect([answer.status, answer.code]).toEqual([400, 'validation_failed']);
-      expect(answer.errors).toEqual([{ record, field: null, message: expect.any(String) }]);
+      expect(answer.errors).toEqual([{ record, field: null, rule, values: {}, message: expect.any(String) }]);
       expect(JSON.stringify(answer)).not.toContain('SECRET');
     }
   });
@@ -102,8 +102,8 @@ describe('readCsv', () => {
   it('reports every record with another field count as a row error, and reads the others', () => {
     const { rows, errors } = readCsv(`${LINKS}\nGroup A\nGroup B,ZZ102\nGroup C,ZZ103,2024\n`, GROUP_LINKS_HEADER);
     expect(errors).toEqual([
-      { record: 2, field: null, message: 'has 1 fields; the template has 2' },
-      { record: 4, field: null, message: 'has 3 fields; the template has 2' },
+      { record: 2, field: null, rule: 'fieldCount', values: { count: 1, expected: 2 }, message: 'has 1 fields; the template has 2' },
+      { record: 4, field: null, rule: 'fieldCount', values: { count: 3, expected: 2 }, message: 'has 3 fields; the template has 2' },
     ]);
     expect(rows.map((r) => r.record)).toEqual([3]);
   });

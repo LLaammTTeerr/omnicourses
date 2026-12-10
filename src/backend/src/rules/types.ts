@@ -20,6 +20,12 @@ export interface CourseCoverage {
   countedInGroupId: string | null;
 }
 
+export interface GroupOptionCoverage {
+  courseCodes: string[];
+  passed: boolean;
+  started: boolean;
+}
+
 export interface GroupCoverage {
   id: string;
   name: string;
@@ -32,6 +38,7 @@ export interface GroupCoverage {
   overflowToGroupId: string | null;
   remainingCredits: number | null;
   met: boolean;
+  options: GroupOptionCoverage[];
   courses: CourseCoverage[];
 }
 
@@ -176,7 +183,23 @@ export interface DegreeAudit {
   unmatchedCourses: UnmatchedCourse[];
   graduation: GraduationStatus;
   warnings: AuditWarning[];
+  registration: CourseRegistrationStatus[];
 }
+
+export interface CourseRegistrationStatus {
+  courseCode: string;
+  isInternship: boolean;
+  earliestTerm: Term | null;
+  directlyAfterCourseCode: string | null;
+  creditMinimum: number | null;
+  creditMinimumFrom: Term | null;
+  credits: number | null;
+  creditStatus: RegistrationCreditStatus | null;
+  citation: string;
+}
+
+export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const;
+export type RegistrationCreditStatus = (typeof REGISTRATION_CREDIT_STATUSES)[number];
 
 export type AuditOutcome =
   | { status: 'ok'; audit: DegreeAudit }
@@ -192,6 +215,7 @@ export const CITATIONS = {
   offering: `${REGULATION} Điều 6.5, 7.1.a`,
   termLoad: `${REGULATION} Điều 7.1.b`,
   creditCaps: `${REGULATION} Điều 7.2`,
+  letter1856TermMinimum: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a',
   capPetition: `${REGULATION} Điều 7.2.b`,
   passingGrade: `${REGULATION} Điều 11.4`,
   gradeImprovement: `${REGULATION} Điều 14.2`,
@@ -203,6 +227,8 @@ export const CITATIONS = {
   itStandard: `${REGULATION} Điều 17.3.e`,
   studyTimeLimit: `${REGULATION} Điều 2.7`,
   planModel: 'ADR 0014',
+  curriculumTerms: 'ADR 0022',
+  graduationProjectCredits: 'Thông báo CTĐA 19/11/2026',
 } as const;
 
 export const PLACEMENT_KINDS = ['course', 'slot'] as const;
@@ -236,6 +262,9 @@ export const PLAN_ISSUE_CODES = [
   'credits_not_recorded',
   'requirement_not_covered',
   'past_term_no_attempt',
+  'before_earliest_term',
+  'not_directly_after',
+  'registration_credits_below_minimum',
 ] as const;
 export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
 
@@ -254,6 +283,8 @@ export interface PlanIssue {
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
+  requiredTerm: Term | null;
+  afterCourseCode: string | null;
   citation: string;
   message: string;
 }
@@ -265,24 +296,11 @@ export interface PlanTermLoad {
   caps: CreditCaps | null;
 }
 
-export interface PlanGroupCoverage {
-  id: string;
-  name: string;
-  kind: RequirementGroupKind;
-  requiredCredits: number | null;
+export type PlanGroupCoverage = Pick<GroupCoverage, 'id' | 'name' | 'kind' | 'requiredCredits' | 'remainingCredits' | 'met'> & {
   credits: number;
-  remainingCredits: number | null;
-  met: boolean;
-}
+};
 
-export interface PlanCombinedMinimumCoverage {
-  id: string;
-  name: string;
-  creditsMin: number;
-  credits: number;
-  remainingCredits: number;
-  met: boolean;
-}
+export type PlanCombinedMinimumCoverage = Pick<CombinedMinimumCoverage, 'id' | 'name' | 'creditsMin' | 'credits' | 'remainingCredits' | 'met'>;
 
 export interface PlanCoverage {
   groups: PlanGroupCoverage[];

@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TermDto } from '../terms/term.dto.js';
 import { OnboardingDto } from './onboarding.dto.js';
 
@@ -24,15 +24,6 @@ const check = async (body: Record<string, unknown>) => validate(plainToInstance(
 const errorsFor = async (body: Record<string, unknown>) => flatten(await check(body));
 
 describe('OnboardingDto validation', () => {
-  beforeAll(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-09T03:00:00Z'));
-  });
-
-  afterAll(() => {
-    vi.useRealTimers();
-  });
-
   it('accepts every answer set (USER-01d)', async () => {
     expect(await errorsFor(answers())).toEqual([]);
   });
@@ -58,19 +49,26 @@ describe('OnboardingDto validation', () => {
     expect(await errorsFor(answers({ program: null, cohort: null, finished: false }))).toEqual([]);
   });
 
-  it.each([2024, 2025])('accepts APCS %i (USER-01b, USER-01i)', async (cohort) => {
+  it.each([2024, 2025, 2026])('accepts APCS %i in its shape, leaving whether it is offered to the service (USER-01b, #427)', async (cohort) => {
     expect(await errorsFor(answers({ cohort }))).toEqual([]);
   });
 
   it.each([
-    ['a program not offered (CLC)', { program: 'CLC', cohort: 2025 }, ['program:isIn']],
-    ['a cohort the curriculum data lacks (USER-01b)', { cohort: 2023 }, ['cohort:isOfferedCohort']],
-    ['a cohort sent as text', { cohort: '2024' }, ['cohort:isOfferedCohort']],
-    ['a cohort without a program', { program: null, cohort: 2024, finished: false }, ['cohort:isOfferedCohort']],
-    ['a program without a cohort', { cohort: null }, ['cohort:isOfferedCohort']],
+    ['a program sent as a number', { program: 2024 }, ['program:maxCodePoints', 'program:isString']],
+    ['a cohort sent as text', { cohort: '2024' }, ['cohort:isCohortOfProgram']],
+    ['a cohort without a program', { program: null, cohort: 2024, finished: false }, ['cohort:isCohortOfProgram']],
+    ['a program without a cohort', { cohort: null }, ['cohort:isCohortOfProgram']],
     ['finished without a program', { program: null, cohort: null }, ['finished:finishedNeedsProgram']],
   ])('refuses %s', async (_, overrides, errors) => {
     expect(await errorsFor(answers(overrides))).toEqual(errors);
+  });
+
+  it('refuses a program code longer than its column, and never repeats the program in a message (#480)', async () => {
+    const long = 'P'.repeat(51);
+    expect(await errorsFor(answers({ program: long }))).toEqual(['program:maxCodePoints']);
+    expect(await errorsFor(answers({ program: 'P'.repeat(50) }))).toEqual([]);
+    const errors = await check(answers({ program: long, cohort: '2024' }));
+    expect(messages(errors)).toEqual(['program must be shorter than or equal to 50 characters', 'cohort must be a year']);
   });
 
   it.each([
@@ -91,18 +89,6 @@ describe('OnboardingDto validation', () => {
 
   it.each([1, 13, 26, 40, 1000])('stores credits per term %i with no upper limit (USER-01e, USER-01g)', async (creditsPerTerm) => {
     expect(await errorsFor(answers({ creditsPerTerm }))).toEqual([]);
-  });
-
-  it.each(['targetGraduationTerm', 'internshipTerm'])('%s: accepts the current term and term 3 eight academic years ahead (B1 §6 item 4)', async (field) => {
-    expect(await errorsFor(answers({ [field]: { year: 2026, number: 1 } }))).toEqual([]);
-    expect(await errorsFor(answers({ [field]: { year: 2034, number: 3 } }))).toEqual([]);
-  });
-
-  it.each(['targetGraduationTerm', 'internshipTerm'])('%s: refuses a past term and one more than eight academic years ahead', async (field) => {
-    const past = await check(answers({ [field]: { year: 2025, number: 3 } }));
-    expect(flatten(past)).toEqual([`${field}:isGoalTerm`]);
-    expect(messages(past)).toEqual([`${field} must be from 2026–2027 term 1 (the current term) to 2034–2035 term 3`]);
-    expect(await errorsFor(answers({ [field]: { year: 2035, number: 1 } }))).toEqual([`${field}:isGoalTerm`]);
   });
 
   it.each(['targetGraduationTerm', 'internshipTerm'])('%s: refuses a malformed term with the term rules', async (field) => {

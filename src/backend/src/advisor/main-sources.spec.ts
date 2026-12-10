@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
+import type { GuidesService } from '../guides/guides.service.js';
 import type { PlansService } from '../plans/plans.service.js';
 import type { RulesService } from '../rules/rules.service.js';
 import { degreeAudit } from '../rules/audit.js';
@@ -9,7 +10,7 @@ import type { AuditOutcome } from '../rules/types.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
 import { advisorTools, type ToolDeps, TurnEvidence } from './advisor-tools.js';
 import { auditFacts, planFacts, renderFact } from './engine-facts.js';
-import { DegreeAuditSource, PlanCheckSource } from './main-sources.js';
+import { DegreeAuditSource, PlanCheckSource, PublishedGuideSource } from './main-sources.js';
 import { advisorFor, ask, FixedAuditSource, FixedPlanIssuesSource, reply, summary, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const SYNTHETIC_AUDIT = {
@@ -149,6 +150,8 @@ describe('real rule-engine output', () => {
 });
 
 describe('the rule results beside a record fact', () => {
+  const AUDIT_LINE = 'Degree audit (rule engine): not complete, 1 condition not met: open the degree audit for the list.';
+  const planLine = (count: number) => `Plan check (rule engine): ${count} issues: open the planner for the list.`;
   const TWO_ISSUES = new FixedPlanIssuesSource({ engine: 'available', result: { issues: [issue('First synthetic issue.'), issue('Second synthetic issue.')] } });
   const askWith = async (tool: string, engineFacts: string[], planIssues: PlanIssuesSource = TWO_ISSUES) => {
     const llm = new FakeLlmService().replyChat({ tool, args: {} }, reply({ engineFacts }));
@@ -156,19 +159,26 @@ describe('the rule results beside a record fact', () => {
     return summary(await ask(advisor, 'en', [{ role: 'user', content: 'How many credits do I still need to graduate?' }])).facts;
   };
 
-  it('shows the unmet conditions when the model reads only the plan check', async () => {
-    expect(await askWith('get_my_plan_issues', ['plan:issue:2'])).toEqual([
-      'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
-      'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
-      'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
+  it('shows the fact that answers first, then one short line each for the audit and the plan check (#465)', async () => {
+    const nine = new FixedPlanIssuesSource({ engine: 'available', result: { issues: Array.from({ length: 9 }, (_, i) => issue(`Synthetic issue ${i + 1}.`)) } });
+    expect(await askWith('get_my_audit', ['audit:gpa'], nine)).toEqual([
+      'Degree audit (rule engine): accumulated average 6.50 over 7 graded credits.',
+      AUDIT_LINE,
+      planLine(9),
     ]);
   });
 
-  it('always shows the unmet conditions and every plan issue, whatever the model picks', async () => {
-    const facts = await askWith('get_my_audit', ['record:CSC10001:2024-1']);
-    expect(facts).toEqual([
+  it('shows the picked plan issue first, then the audit’s status and the plan check’s count, when the model reads only the plan check', async () => {
+    expect(await askWith('get_my_plan_issues', ['plan:issue:2'])).toEqual(['Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)', AUDIT_LINE, planLine(2)]);
+  });
+
+  it('always shows the audit’s status and the plan issue count, whatever the model picks', async () => {
+    expect(await askWith('get_my_audit', ['record:CSC10001:2024-1'])).toEqual(['Your transcript: CSC10001, 4 credits, term 1 of 2024–2025, graded, grade 8.5.', AUDIT_LINE, planLine(2)]);
+  });
+
+  it('shows the whole audit line, and no short one, when the model picks the audit itself', async () => {
+    expect(await askWith('get_my_audit', ['audit:graduation', 'plan:issue:1', 'plan:issue:2'])).toEqual([
       'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
-      'Your transcript: CSC10001, 4 credits, term 1 of 2024–2025, graded, grade 8.5.',
       'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
       'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
     ]);
@@ -181,8 +191,8 @@ describe('the rule results beside a record fact', () => {
       }
     }
     expect(await askWith('get_my_audit', ['record:CSC10001:2024-1'], new FailingPlanCheck())).toEqual([
-      'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
       'Your transcript: CSC10001, 4 credits, term 1 of 2024–2025, graded, grade 8.5.',
+      AUDIT_LINE,
       'The rule engine could not check your plans this time: open the planner to see the check.',
     ]);
   });
@@ -196,9 +206,17 @@ describe('the rule results beside a record fact', () => {
     const llm = new FakeLlmService().replyChat({ tool: 'get_my_plan_issues', args: {} }, reply({ engineFacts: ['plan:issue:1'] }));
     const { advisor } = advisorFor({ llm, audits: new FailingAudit(), planIssues: TWO_ISSUES });
     expect(summary(await ask(advisor, 'en', [{ role: 'user', content: 'Does my plan break any rule?' }])).facts).toEqual([
-      'The rule engine could not run your degree audit this time: open the degree audit to see the check.',
       'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
-      'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
+      'The rule engine could not run your degree audit this time: open the degree audit to see the check.',
+      planLine(2),
     ]);
+  });
+});
+
+describe('PublishedGuideSource', () => {
+  it('passes on each published text’s title, keywords, version and out-of-date flag, and nothing else of the guide', async () => {
+    const text = { title: 'Xem điểm', keywords: ['bảng điểm'], portal: { name: 'Cổng thử', url: 'https://example.com' }, version: 2, lastCheckedOn: '2026-01-02', outOfDate: true };
+    const guides = { list: async () => [{ id: 'zz-grades', group: 'records-and-certificates', texts: { vi: text } }] } as unknown as GuidesService;
+    expect(await new PublishedGuideSource(guides).published()).toEqual([{ id: 'zz-grades', texts: { vi: { title: 'Xem điểm', keywords: ['bảng điểm'], version: 2, outOfDate: true } } }]);
   });
 });

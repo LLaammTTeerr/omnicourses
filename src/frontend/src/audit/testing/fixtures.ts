@@ -36,6 +36,7 @@ export function group(id: string, name: string, overrides: Partial<GroupCoverage
     overflowToGroupId: null,
     remainingCredits: 8,
     met: false,
+    options: [],
     courses: [],
     ...overrides,
   };
@@ -162,6 +163,7 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
     groups,
     combinedMinimums,
     unmatchedCourses: [{ code: 'ZZ999', name: 'Môn ngoài chương trình thử', credits: 3, result: 'graded', grade: 9, passed: true, inProgress: false }],
+    registration: [],
     graduation: {
       status: 'not_yet',
       met: [condition(`group:${GROUP_MATH}`, 'requirement_group', GROUP_MATH, 'Requirement group "Kiến thức Math"', 'met')],
@@ -199,6 +201,7 @@ export function emptyAudit(): DegreeAudit {
     ],
     combinedMinimums: [{ ...base.combinedMinimums[0]!, credits: 0, inProgressCredits: 0, remainingCredits: 12 }],
     unmatchedCourses: [],
+    registration: [],
     graduation: {
       status: 'not_yet',
       met: [],

@@ -1,11 +1,12 @@
-import { compareTerms, currentTerm, LAST_TERM_NUMBER, Term } from '../terms/term.js';
+import { compareTerms, currentTerm, LAST_TERM_NUMBER, Term, termLabel } from '../terms/term.js';
 
-export const OFFERED_COHORTS: Readonly<Record<string, readonly number[]>> = { APCS: [2024, 2025] };
+export type OfferedCohorts = ReadonlyMap<string, readonly number[]>;
 
-export const OFFERED_PROGRAMS = Object.keys(OFFERED_COHORTS);
-
-export function isOfferedCohort(program: string, cohort: unknown): boolean {
-  return Object.hasOwn(OFFERED_COHORTS, program) && OFFERED_COHORTS[program].includes(cohort as number);
+export function offeredCohortProblem(offered: OfferedCohorts, program: string, cohort: number): string | null {
+  const cohorts = offered.get(program);
+  if (offered.size === 0) return 'program must be null: no program has an offered cohort yet';
+  if (!cohorts) return `program must be one of: ${[...offered.keys()].join(', ')}, or null`;
+  return cohorts.includes(cohort) ? null : `cohort must be one of ${cohorts.join(', ')} for ${program}`;
 }
 
 export const YEARS_AHEAD = 8;
@@ -18,4 +19,9 @@ export function goalTermWindow(vietnamDay: string): { first: Term; last: Term } 
 export function isInGoalTermWindow(term: Term, vietnamDay: string): boolean {
   const { first, last } = goalTermWindow(vietnamDay);
   return compareTerms(term, first) >= 0 && compareTerms(term, last) <= 0;
+}
+
+export function goalTermProblem(field: string, vietnamDay: string): string {
+  const { first, last } = goalTermWindow(vietnamDay);
+  return `${field} must be from ${termLabel(first)} (the current term) to ${termLabel(last)}`;
 }

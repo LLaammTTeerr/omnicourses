@@ -1,0 +1,127 @@
+  POST /api/auth/sign-up (no token) → 409 {"statusCode":409,"code":"email_taken","message":"An account with this email already exists"}
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-17T04:39:36.545Z","user":{"id":"80450351-7d1f-4fd6-8069-736ef75807e7","email":"b3-s10@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-10T04:38:44.572Z"},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+2026-12-10T04:39:36.828Z b3-s10 existed; onboarded to APCS 2024
+  GET /api/users/me/transcript → 200
+ok   setup: b3-s10 has no transcript row | observed: 0
+  GET /api/programs/APCS/curricula/2024 → 200
+  GET /api/plans → 200
+2026-12-10T04:39:37.550Z courses: 9 credits = BAA00003,BAA00004,CS160 and BAA00101,BAA00102,CS163, 8 credits = CS201,CS202
+  POST /api/plans → 201
+  GET /api/plans/14d1419f-94c3-48c7-993c-c6317708f555/issues → 200
+2026-12-10T04:39:38.259Z B3 term minimum: 14 issues besides offering_terms_not_recorded
+2026-12-10T04:39:38.259Z   2025-3 - load_below_minimum credits=9 limit=10 required=- | QĐ 1175/QĐ-KHTN Điều 7.2 | 2025–2026 term 3 holds 9 credits, below the minimum of 10. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:38.259Z   2025-3 BAA00101 past_term_no_attempt credits=null limit=null required=- | QĐ 1175/QĐ-KHTN Điều 11.4 | BAA00101 is placed in 2025–2026 term 3, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.
+2026-12-10T04:39:38.260Z   2025-3 BAA00102 past_term_no_attempt credits=null limit=null required=- | QĐ 1175/QĐ-KHTN Điều 11.4 | BAA00102 is placed in 2025–2026 term 3, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.
+2026-12-10T04:39:38.260Z   2025-3 CS163 past_term_no_attempt credits=null limit=null required=- | QĐ 1175/QĐ-KHTN Điều 11.4 | CS163 is placed in 2025–2026 term 3, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.
+2026-12-10T04:39:38.260Z   2027-1 - load_below_minimum credits=8 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2027–2028 term 1 holds 8 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=28 limit=40 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): bắt buộc" still needs CS163, CS486, ECE341.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): tự chọn" has 0 of 16 credits.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Math" still needs MTH251, MTH252, MTH261, STAT451.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=5 limit=26 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Non Computer Science" still needs BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, CM102, SC203, WR227.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=0 limit=12 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Physics" still needs PH211, PH212, PH213.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=0 limit=10 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức tốt nghiệp" has 0 of 10 credits.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=0 limit=8 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Tự chọn Math (B)" has 0 of 8 credits.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=0 limit=43 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức tự chọn" has 0 of at least 43 credits.
+2026-12-10T04:39:38.260Z   plan - requirement_not_covered credits=33 limit=163 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, 33 of the 163 credits of the cohort total are covered.
+ok   #474 term minimum: APCS 2024, 2026–2027 term 2 with 9 credits: no load_below_minimum
+ok   #474 term minimum: APCS 2024, 2027–2028 term 1 with 8 credits: load_below_minimum, limit 9, letter 1856 cited | observed: [{"limit":9,"credits":8,"citation":"CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a"}]
+ok   #474 term minimum: a 2025–2026 term with 9 credits keeps the minimum of 10 | observed: [{"limit":10,"citation":"QĐ 1175/QĐ-KHTN Điều 7.2"}]
+ok   #484 current term: 2025–2026 term 3 (before the current 2026–2027 term 1), no transcript: past_term_no_attempt
+ok   #484 current term: 2026–2027 term 2 is not past: no past_term_no_attempt
+  POST /api/plans → 201
+  GET /api/plans/4c44f1f0-0a99-4811-b8cc-dc760414a8b1/issues → 200
+2026-12-10T04:39:38.653Z B3 capstone order: 13 issues besides offering_terms_not_recorded
+2026-12-10T04:39:38.653Z   2027-2 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2027–2028 term 2 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:38.653Z   2027-2 CS469 registration_credits_below_minimum credits=0 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS469 in 2027–2028 term 2 is registered in 2027–2028 term 1, which needs 140 accumulated credits finished by 2026–2027 term 3; the plan has 0.
+2026-12-10T04:39:38.653Z   2028-1 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2028–2029 term 1 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:38.653Z   2028-1 CS470 not_directly_after credits=null limit=null required=2027-3 | ADR 0022 | CS470 is registered in the term right after CS469, 2027–2028 term 3, not in 2028–2029 term 1.
+2026-12-10T04:39:38.654Z   2028-1 CS470 registration_credits_below_minimum credits=0 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS470 in 2028–2029 term 1 is registered in 2027–2028 term 3, which needs 140 accumulated credits finished by 2027–2028 term 2; the plan has 0.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=40 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): bắt buộc" still needs CS160, CS163, CS201, CS202, CS250, CS300, CS323, CS333, CS486, ECE341.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): tự chọn" has 0 of 16 credits.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Math" still needs MTH251, MTH252, MTH261, STAT451.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=26 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Non Computer Science" still needs BAA00003, BAA00004, BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, CM102, SC203, WR227.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=12 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Physics" still needs PH211, PH212, PH213.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=8 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Tự chọn Math (B)" has 0 of 8 credits.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=0 limit=43 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức tự chọn" has 0 of at least 43 credits.
+2026-12-10T04:39:38.654Z   plan - requirement_not_covered credits=10 limit=163 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, 10 of the 163 credits of the cohort total are covered.
+ok   #454 CS470 after CS469: CS469 2027–2028 term 2, CS470 2028–2029 term 1: CS470 not_directly_after, required 2027–2028 term 3 | observed: [{"term":{"year":2028,"number":1},"position":0,"courseCode":"CS470","requirementGroupId":null,"combinedMinimumId":null,"missingCourseCodes":[],"offeredTermNumbers":[],"credits":null,"limit":null,"requiredTerm":{"year":2027,"number":3},"afterCourseCode":"CS469","code":"not_directly_after","kind":"violation","citation":"ADR 0022","message":"CS470 is registered in the term right after CS469, 2027–2028 term 3, not in 2028–2029 term 1."}]
+ok   #454 earliest term: CS469 in year 4 term 2 (2027–2028 term 2): no before_earliest_term
+  POST /api/plans → 201
+  GET /api/plans/1f6fdc0a-504d-45af-a7d1-f680ae3d5403/issues → 200
+2026-12-10T04:39:38.950Z B3 capstone order ok: 12 issues besides offering_terms_not_recorded
+2026-12-10T04:39:38.950Z   2027-2 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2027–2028 term 2 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:38.950Z   2027-2 CS469 registration_credits_below_minimum credits=0 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS469 in 2027–2028 term 2 is registered in 2027–2028 term 1, which needs 140 accumulated credits finished by 2026–2027 term 3; the plan has 0.
+2026-12-10T04:39:38.950Z   2027-3 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2027–2028 term 3 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:38.950Z   2027-3 CS470 registration_credits_below_minimum credits=0 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS470 in 2027–2028 term 3 is registered in 2027–2028 term 2, which needs 140 accumulated credits finished by 2027–2028 term 1; the plan has 0.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=40 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): bắt buộc" still needs CS160, CS163, CS201, CS202, CS250, CS300, CS323, CS333, CS486, ECE341.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): tự chọn" has 0 of 16 credits.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Math" still needs MTH251, MTH252, MTH261, STAT451.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=26 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Non Computer Science" still needs BAA00003, BAA00004, BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, CM102, SC203, WR227.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=12 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Physics" still needs PH211, PH212, PH213.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=8 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Tự chọn Math (B)" has 0 of 8 credits.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=0 limit=43 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức tự chọn" has 0 of at least 43 credits.
+2026-12-10T04:39:38.950Z   plan - requirement_not_covered credits=10 limit=163 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, 10 of the 163 credits of the cohort total are covered.
+ok   #454 CS470 after CS469: CS470 in the term right after CS469: no not_directly_after
+  POST /api/plans → 201
+  GET /api/plans/428dd08d-51cf-4e4a-8257-05843b969a87/issues → 200
+2026-12-10T04:39:39.363Z B3 capstone before: 14 issues besides offering_terms_not_recorded
+2026-12-10T04:39:39.363Z   2027-3 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2027–2028 term 3 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:39.363Z   2027-3 CS470 prerequisite_not_met credits=null limit=null required=- | QĐ 1175/QĐ-KHTN Điều 3.1.c | CS470 needs CS469 passed before 2027–2028 term 3.
+2026-12-10T04:39:39.363Z   2027-3 CS470 not_directly_after credits=null limit=null required=2028-2 | ADR 0022 | CS470 is registered in the term right after CS469, 2028–2029 term 2, not in 2027–2028 term 3.
+2026-12-10T04:39:39.363Z   2027-3 CS470 registration_credits_below_minimum credits=0 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS470 in 2027–2028 term 3 is registered in 2027–2028 term 2, which needs 140 accumulated credits finished by 2027–2028 term 1; the plan has 0.
+2026-12-10T04:39:39.363Z   2028-1 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2028–2029 term 1 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:39.363Z   2028-1 CS469 registration_credits_below_minimum credits=0 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS469 in 2028–2029 term 1 is registered in 2027–2028 term 3, which needs 140 accumulated credits finished by 2027–2028 term 2; the plan has 0.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=40 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): bắt buộc" still needs CS160, CS163, CS201, CS202, CS250, CS300, CS323, CS333, CS486, ECE341.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): tự chọn" has 0 of 16 credits.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Math" still needs MTH251, MTH252, MTH261, STAT451.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=26 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Non Computer Science" still needs BAA00003, BAA00004, BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, CM102, SC203, WR227.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=12 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Physics" still needs PH211, PH212, PH213.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=8 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Tự chọn Math (B)" has 0 of 8 credits.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=0 limit=43 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức tự chọn" has 0 of at least 43 credits.
+2026-12-10T04:39:39.363Z   plan - requirement_not_covered credits=10 limit=163 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, 10 of the 163 credits of the cohort total are covered.
+ok   #454 CS470 after CS469: CS470 the term before CS469: CS470 is flagged | observed: ["prerequisite_not_met","not_directly_after","registration_credits_below_minimum"]
+  POST /api/plans → 201
+  GET /api/plans/a113a4c8-b7dd-40a1-84c5-c913d9d3968a/issues → 200
+2026-12-10T04:39:40.029Z B3 earliest: 14 issues besides offering_terms_not_recorded
+2026-12-10T04:39:40.029Z   2026-2 - load_below_minimum credits=4 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2026–2027 term 2 holds 4 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:40.029Z   2026-2 CS404 before_earliest_term credits=null limit=null required=2026-3 | ADR 0022 | CS404 is taken no earlier than 2026–2027 term 3 for the 2024 cohort, not in 2026–2027 term 2.
+2026-12-10T04:39:40.029Z   2027-1 CS468 before_earliest_term credits=null limit=null required=2027-2 | ADR 0022 | CS468 is taken no earlier than 2027–2028 term 2 for the 2024 cohort, not in 2027–2028 term 1.
+2026-12-10T04:39:40.029Z   2027-1 CS468 registration_credits_below_minimum credits=4 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS468 in 2027–2028 term 1 is registered in 2026–2027 term 3, which needs 140 accumulated credits finished by 2026–2027 term 2; the plan has 4.
+2026-12-10T04:39:40.029Z   2027-1 CS469 before_earliest_term credits=null limit=null required=2027-2 | ADR 0022 | CS469 is taken no earlier than 2027–2028 term 2 for the 2024 cohort, not in 2027–2028 term 1.
+2026-12-10T04:39:40.029Z   2027-1 CS469 registration_credits_below_minimum credits=4 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS469 in 2027–2028 term 1 is registered in 2026–2027 term 3, which needs 140 accumulated credits finished by 2026–2027 term 2; the plan has 4.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=0 limit=40 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): bắt buộc" still needs CS160, CS163, CS201, CS202, CS250, CS300, CS323, CS333, CS486, ECE341.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Computer Science (A): tự chọn" has 0 of 16 credits.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=0 limit=16 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Math" still needs MTH251, MTH252, MTH261, STAT451.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=0 limit=26 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Non Computer Science" still needs BAA00003, BAA00004, BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, CM102, SC203, WR227.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=0 limit=12 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức Physics" still needs PH211, PH212, PH213.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=0 limit=8 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Tự chọn Math (B)" has 0 of 8 credits.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=4 limit=43 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, "Kiến thức tự chọn" has 4 of at least 43 credits.
+2026-12-10T04:39:40.029Z   plan - requirement_not_covered credits=14 limit=163 required=- | QĐ 1175/QĐ-KHTN Điều 17.3.b | With the plan completed, 14 of the 163 credits of the cohort total are covered.
+ok   #454 earliest term: CS404 before 2026-3: before_earliest_term, required 2026-3 | observed: ["2026-3"]
+ok   #454 earliest term: CS468 before 2027-2: before_earliest_term, required 2027-2 | observed: ["2027-2"]
+ok   #454 earliest term: CS469 before 2027-2: before_earliest_term, required 2027-2 | observed: ["2027-2"]
+  POST /api/plans → 201
+  GET /api/plans/0eaa274d-a892-40c2-ae9b-82a441bedb20/issues → 200
+2026-12-10T04:39:40.388Z B3 140 credits: 2 issues besides offering_terms_not_recorded
+2026-12-10T04:39:40.388Z   2029-1 CS469 registration_credits_below_minimum credits=122 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS469 in 2029–2030 term 1 is registered in 2028–2029 term 3, which needs 140 accumulated credits finished by 2028–2029 term 2; the plan has 122.
+2026-12-10T04:39:40.388Z   2029-2 CS470 registration_credits_below_minimum credits=134 limit=140 required=- | Thông báo CTĐA 19/11/2026 | CS470 in 2029–2030 term 2 is registered in 2029–2030 term 1, which needs 140 accumulated credits finished by 2028–2029 term 3; the plan has 134.
+ok   #471 140 credits: PERF-01 board, CS469 in 2029–2030 term 1: below 140 with my own count of 122 (finished by 2028–2029 term 2, without BAA00021/22/30) | observed: [122]
+ok   #471 140 credits: same board, CS470 in 2029–2030 term 2: below 140 with my own count of 134 (finished by 2028–2029 term 3; CS469 earns none) | observed: [134]
+  POST /api/plans → 201
+  GET /api/plans/f17d7fab-9986-462d-a53d-4b474e7db1b9/issues → 200
+2026-12-10T04:39:40.805Z B3 140 credits met: 2 issues besides offering_terms_not_recorded
+2026-12-10T04:39:40.805Z   2030-2 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2030–2031 term 2 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+2026-12-10T04:39:40.805Z   2030-3 - load_below_minimum credits=5 limit=9 required=- | CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a | 2030–2031 term 3 holds 5 credits, below the minimum of 9. Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).
+ok   #471 140 credits: CS469 moved to 2030–2031 term 2 (my count 154 ≥ 140): no registration_credits_below_minimum | observed: {"own469late":154,"issues":[]}
+  GET /api/programs → 200
+2026-12-10T04:39:40.922Z CLC programs on staging: [{"code":"CNTT-TCTA-ATTT","cohorts":[2025]},{"code":"CNTT-TCTA-CNTTHUC","cohorts":[2025]},{"code":"CNTT-TCTA-CNTTIN","cohorts":[2025]},{"code":"CNTT-TCTA-HTTT","cohorts":[2025]},{"code":"CNTT-TCTA-KHDL","cohorts":[2025]},{"code":"CNTT-TCTA-KHMT","cohorts":[2025]},{"code":"CNTT-TCTA-KTPM","cohorts":[2025]},{"code":"CNTT-TCTA-MMT","cohorts":[2025]},{"code":"CNTT-TCTA-TGMT","cohorts":[2025]}]
+  GET /api/plans → 200
+  DELETE /api/plans/14d1419f-94c3-48c7-993c-c6317708f555 → 204
+  DELETE /api/plans/4c44f1f0-0a99-4811-b8cc-dc760414a8b1 → 204
+  DELETE /api/plans/1f6fdc0a-504d-45af-a7d1-f680ae3d5403 → 204
+  DELETE /api/plans/428dd08d-51cf-4e4a-8257-05843b969a87 → 204
+  DELETE /api/plans/a113a4c8-b7dd-40a1-84c5-c913d9d3968a → 204
+  DELETE /api/plans/0eaa274d-a892-40c2-ae9b-82a441bedb20 → 204
+  DELETE /api/plans/f17d7fab-9986-462d-a53d-4b474e7db1b9 → 204
+2026-12-10T04:39:41.808Z All checks ok

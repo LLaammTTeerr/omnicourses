@@ -14,6 +14,10 @@ const m = useMessages(PLANNER_MESSAGES);
 
 const name = ref(props.initial);
 const invalid = ref(false);
+const errorNotice = ref<HTMLElement | null>(null);
+watch(() => props.error, (error) => {
+  if (props.open && error) errorNotice.value?.focus();
+}, { flush: 'post' });
 watch(
   () => props.open,
   (open) => {
@@ -49,7 +53,7 @@ function save(): void {
         />
         <p v-if="invalid" id="plan-name-error" class="field-error">{{ m.nameRequired }}</p>
       </div>
-      <p v-if="error" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
+      <p v-if="error" ref="errorNotice" class="callout bad small" role="alert" tabindex="-1"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.cancel }}</button>
         <button class="btn primary" type="submit" :disabled="busy">{{ submit }}</button>

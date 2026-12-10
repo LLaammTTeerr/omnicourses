@@ -1,7 +1,7 @@
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
-import type { Curriculum } from '../curriculum/api.js';
+import type { Curriculum, Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -41,7 +41,15 @@ const lost = () => {
 const BOTH_PROGRAMS = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' }), programGrant()] });
 const ONLY_EMPTY_PROGRAM = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' })] });
 const NEW_COHORT_ID = '00000000-0000-4000-8000-0000000000c9';
-const PROGRAM_DETAILS = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024, 2025] };
+const PROGRAM_DETAILS = {
+  code: 'ZZPROG',
+  nameVi: 'Chương trình thử',
+  nameEn: null,
+  faculty: 'Khoa thử',
+  trainingType: null,
+  cohortYears: [2024, 2025],
+  offeredCohortYears: [2024],
+} satisfies Program;
 const cohortDetails = (overrides: Record<string, unknown> = {}) => ({
   id: CURRICULUM_ID,
   programId: PROGRAM_ID,
@@ -51,6 +59,7 @@ const cohortDetails = (overrides: Record<string, unknown> = {}) => ({
   nameEn: null,
   language: 'vi',
   totalCreditsMin: null,
+  offered: false,
   updatedAt: '2026-11-25T02:00:00.000Z',
   ...overrides,
 });
@@ -583,6 +592,168 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
   });
 
+  describe('registration rule of a course (#452, ADR 0022)', () => {
+    const RULE = (code: string) => `${COHORT}/courses/${code}/registration-rule`;
+    const THESIS = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null } as const;
+    const openFor = async (w: VueWrapper, code: string) => {
+      await get(courseRow(w, code), 'edit-registration').trigger('click');
+      await flushPromises();
+      return w.get('dialog[open]');
+    };
+    const withRule = (rule: unknown) => curriculum([{ ...BASE_GROUP, courses: [BASE_GROUP.courses[0]!, BASE_GROUP.courses[1]!, course('ZZ103', { registrationRule: rule as never })] }, ELECTIVE_GROUP]);
+
+    it('shows a course with no rule as “none”, and a recorded rule in words', async () => {
+      saved = withRule(THESIS);
+      const { w } = await render();
+      const cell = (code: string) => get(courseRow(w, code), 'registration-rule');
+      expect([cell('ZZ101').attributes('data-state'), cell('ZZ101').text()]).toEqual(['none', 'Không có']);
+      expect(cell('ZZ103').attributes('data-state')).toBe('recorded');
+      expect(cell('ZZ103').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Tối thiểu 140 TC tích lũy, từ HK1 2026–2027']);
+    });
+
+    it('opens on the recorded rule, sends the whole rule, and clears it when nothing is chosen', async () => {
+      saved = withRule(THESIS);
+      const { w, fetch } = await render({
+        [`PUT ${RULE('ZZ103')}`]: (init: RequestInit) => {
+          saved = withRule(sentBody(init));
+          return Response.json({ courseCode: 'ZZ103', registrationRule: sentBody(init) });
+        },
+        [`DELETE ${RULE('ZZ103')}`]: () => {
+          saved = curriculum();
+          return Response.json({ courseCode: 'ZZ103', registrationRule: null });
+        },
+      });
+      let dialog = await openFor(w, 'ZZ103');
+      expect((get(dialog, 'year-of-study').element as HTMLInputElement).value).toBe('4');
+      expect((get(dialog, 'from-year').element as HTMLInputElement).value).toBe('2026');
+      await get(dialog, 'has-credit-minimum').setValue(false);
+      await get(dialog, 'is-internship').setValue(true);
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Thực tập']);
+      expect(useToast().message).toBe('Đã lưu điều kiện đăng ký của ZZ103.');
+
+      dialog = await openFor(w, 'ZZ103');
+      await get(dialog, 'has-earliest').setValue(false);
+      await get(dialog, 'is-internship').setValue(false);
+      await submit(w);
+      expect(calls(fetch, 'DELETE').map(pathOf)).toEqual([RULE('ZZ103')]);
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').attributes('data-state')).toBe('none');
+      expect(useToast().message).toBe('ZZ103 không còn điều kiện đăng ký.');
+    });
+
+    it('shows and keeps the course a course is registered right after, and sends the code as typed (#449 PR 3)', async () => {
+      saved = withRule({ ...THESIS, earliest: null, creditMinimum: null, directlyAfter: 'ZZ102' });
+      const { w, fetch } = await render({
+        [`PUT ${RULE('ZZ103')}`]: (init: RequestInit) => Response.json({ courseCode: 'ZZ103', registrationRule: sentBody(init) }),
+      });
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Ngay sau ZZ102']);
+      let dialog = await openFor(w, 'ZZ103');
+      expect((get(dialog, 'directly-after').element as HTMLInputElement).value).toBe('ZZ102');
+      await get(dialog, 'is-internship').setValue(true);
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: null, creditMinimum: null, isInternship: true, directlyAfter: 'ZZ102' });
+
+      dialog = await openFor(w, 'ZZ103');
+      await get(dialog, 'directly-after').setValue(' zz101 ');
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toMatchObject({ directlyAfter: 'zz101' });
+    });
+
+    it('sends a typed year as it is, and names a second internship the API refuses (409 duplicate_internship)', async () => {
+      const { w, fetch } = await render({
+        [`PUT ${RULE('ZZ101')}`]:
+          status(409, { statusCode: 409, code: 'duplicate_internship', message: 'x', references: ['ZZ404 is the internship'] }),
+      });
+      const dialog = await openFor(w, 'ZZ101');
+      await get(dialog, 'has-earliest').setValue(true);
+      await get(dialog, 'year-of-study').setValue('bốn');
+      await get(dialog, 'is-internship').setValue(true);
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+      expect(problem(w).attributes('data-code')).toBe('duplicate_internship');
+      expect(problem(w).text()).toContain('Khóa này đã ghi nhận một học phần thực tập khác.');
+      expect(problem(w).text()).toContain('ZZ404 đang là học phần thực tập của khóa');
+    });
+
+    it('shows a field error the API names under the part of the rule it is about', async () => {
+      const { w } = await render({
+        [`PUT ${RULE('ZZ101')}`]:
+          status(400, {
+            statusCode: 400,
+            code: 'validation_failed',
+            message: ['creditMinimum.from.year must not be less than 2000'],
+            fieldErrors: [{ field: 'creditMinimum.from.year', rule: 'min', each: false, values: { min: 2000 }, message: 'creditMinimum.from.year must not be less than 2000' }],
+          }),
+      });
+      const dialog = await openFor(w, 'ZZ101');
+      await get(dialog, 'has-credit-minimum').setValue(true);
+      await get(dialog, 'credits').setValue('140');
+      await get(dialog, 'from-year').setValue('1999');
+      await submit(w);
+      expect(w.get('#registration-creditMinimum-error').text()).toBe('Tín chỉ tích lũy tối thiểu (số tín chỉ, năm học và học kỳ áp dụng) phải từ 2000 trở lên');
+      expect(get(w.get('dialog[open]'), 'has-credit-minimum').attributes('aria-describedby')).toBe('registration-creditMinimum-error');
+    });
+  });
+
+  describe('options of a group (#452, ADR 0022)', () => {
+    const OPTIONS = `${GROUPS}/${GROUP_BASE_ID}/options`;
+    const withOptions = (options: string[][]) => curriculum([{ ...BASE_GROUP, options }, ELECTIVE_GROUP]);
+    const openOptions = async (w: VueWrapper) => {
+      await get(w, 'edit-options').trigger('click');
+      await flushPromises();
+      return w.get('dialog[open]');
+    };
+
+    it('shows the recorded options, one line each in the dialog, and sends the lines typed as options', async () => {
+      saved = withOptions([['ZZ101']]);
+      const { w, fetch } = await render({
+        [`PUT ${OPTIONS}`]: (init: RequestInit) => {
+          const { options } = sentBody(init) as { options: string[][] };
+          saved = withOptions(options.map((codes) => codes.map((code) => code.toUpperCase()).sort()));
+          return Response.json({ requirementGroupId: GROUP_BASE_ID, options });
+        },
+      });
+      expect(w.findAll('[data-test="group-option"]').map((chip) => chip.text())).toEqual(['1: ZZ101']);
+      const dialog = await openOptions(w);
+      expect((get(dialog, 'options-codes').element as HTMLTextAreaElement).value).toBe('ZZ101');
+      await get(dialog, 'options-codes').setValue('ZZ101\n\nzz103 + ZZ102, \n');
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ options: [['ZZ101'], ['zz103', 'ZZ102']] });
+      expect(w.findAll('[data-test="group-option"]').map((chip) => chip.text())).toEqual(['1: ZZ101', '2: ZZ102 + ZZ103']);
+      expect(useToast().message).toBe(`Đã lưu các phương án của nhóm ${BASE_GROUP.name}.`);
+    });
+
+    it('records no options for an empty box, and shows the API’s refusal of a course outside the group under the box', async () => {
+      saved = withOptions([['ZZ101']]);
+      let refuse = true;
+      const { w, fetch } = await render({
+        [`PUT ${OPTIONS}`]: () => {
+          if (refuse) {
+            return status(400, {
+              statusCode: 400,
+              code: 'validation_failed',
+              message: 'options: ZZ999 not a course of this group; link it to the group first',
+              fieldErrors: [{ field: 'options', rule: 'optionCourseOutsideGroup', each: false, values: { codes: ['ZZ999'] }, message: 'x' }],
+            })();
+          }
+          saved = withOptions([]);
+          return Response.json({ requirementGroupId: GROUP_BASE_ID, options: [] });
+        },
+      });
+      const dialog = await openOptions(w);
+      await get(dialog, 'options-codes').setValue('ZZ999');
+      await submit(w);
+      expect(w.get('#options-error').text()).toBe('Các phương án, mỗi dòng một phương án có học phần chưa gắn vào nhóm này: ZZ999. Hãy gắn học phần vào nhóm trước');
+      refuse = false;
+      await get(w.get('dialog[open]'), 'options-codes').setValue('');
+      await submit(w);
+      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toEqual({ options: [] });
+      expect([get(w, 'group-options').attributes('data-state'), get(w, 'group-options').text()]).toEqual(['none', 'Phương ánKhông có phương án']);
+      expect(useToast().message).toBe(`Nhóm ${BASE_GROUP.name} không còn phương án nào.`);
+    });
+  });
+
   describe('a write whose answer is lost (UC-11 A7)', () => {
     const editElective = async (w: VueWrapper, name: string) => {
       await get(groupRow(w, ELECTIVE_GROUP.name), 'group-edit').trigger('click');
@@ -980,7 +1151,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
       await flushPromises();
       expect(get(w, 'curriculum-stale').text()).toContain('Những gì đang hiện có thể đã cũ.');
-      for (const control of ['add-group', 'group-edit', 'group-delete', 'edit-prerequisites', 'edit-terms', 'unlink-course']) expect(get(w, control).attributes('disabled'), control).toBeDefined();
+      for (const control of ['add-group', 'group-edit', 'group-delete', 'edit-prerequisites', 'edit-terms', 'edit-registration', 'edit-options', 'unlink-course']) expect(get(w, control).attributes('disabled'), control).toBeDefined();
       await get(w, 'link-code').setValue('ZZ104');
       expect(get(w, 'link-submit').attributes('disabled')).toBeDefined();
 
@@ -1179,7 +1350,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     expect(calls(fetch, 'GET').filter((call) => pathOf(call) === '/admin/programs')).toHaveLength(2);
   });
 
-  it('adds a cohort, then opens it empty; the cohort box takes no credit total', async () => {
+  it('adds a cohort, offered to students when ticked, then opens it empty; the cohort box takes no credit total (#427)', async () => {
     let listed = adminPrograms();
     const { w, fetch } = await render({
       'GET /admin/programs': () => Response.json(listed),
@@ -1193,12 +1364,14 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     await flushPromises();
     const dialog = w.get('dialog[open]');
     expect(dialog.get('h2').text()).toBe('Khóa mới của ZZPROG');
-    expect(dialog.findAll('input').map((field) => field.attributes('id'))).toEqual(['cohort-cohortYear', 'cohort-code', 'cohort-nameVi', 'cohort-nameEn', 'cohort-language']);
+    expect(dialog.findAll('input').map((field) => field.attributes('id'))).toEqual(['cohort-cohortYear', 'cohort-code', 'cohort-nameVi', 'cohort-nameEn', 'cohort-language', 'cohort-offered']);
+    expect((get(dialog, 'cohort-offered').element as HTMLInputElement).checked).toBe(false);
     await get(dialog, 'cohort-cohortYear').setValue(' 2026 ');
     await get(dialog, 'cohort-code').setValue('zz-prog-2026');
     await get(dialog, 'cohort-nameVi').setValue('Khóa thử 2026');
+    await get(dialog, 'cohort-offered').setValue(true);
     await submit(w);
-    expect(writes(fetch).map((call) => sentBody(call[1]))).toEqual([{ cohortYear: 2026, code: 'zz-prog-2026', nameVi: 'Khóa thử 2026', nameEn: null, language: null }]);
+    expect(writes(fetch).map((call) => sentBody(call[1]))).toEqual([{ cohortYear: 2026, code: 'zz-prog-2026', nameVi: 'Khóa thử 2026', nameEn: null, language: null, offered: true }]);
     expect(useToast().message).toBe('Đã thêm khóa 2026. Khóa này chưa có nhóm yêu cầu nào.');
     expect(optionsOf(get(w, 'admin-cohort'))).toEqual(['Khóa 2024', 'Khóa 2025', 'Khóa 2026']);
     expect(get(w, 'curriculum-summary').text()).toContain('Khóa thử 2026 · ZZ-PROG-2026');

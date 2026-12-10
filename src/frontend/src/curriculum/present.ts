@@ -16,7 +16,7 @@ export function matches(query: string, ...texts: (string | null)[]): boolean {
 type Heading = Pick<RequirementGroup, 'name' | 'kind'>;
 
 const COLOUR_RULES: [RegExp, GroupId | ((group: Heading) => GroupId)][] = [
-  [/non computer science/, 'gen'],
+  [/non computer science|ngoai khoa hoc may tinh/, 'gen'],
   [/tot nghiep|graduation|thesis|khoa luan/, 'thesis'],
   [/physics|vat ly/, 'phys'],
   [/math|toan/, 'math'],

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
+import type { Program } from '../curriculum/api.js';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
 import { SESSION_STORAGE_KEY } from '../auth/store.js';
@@ -120,13 +121,13 @@ describe('the administration screens at a phone width and on a desktop', () => {
     const link = page.getByRole('complementary').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
     await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
-    await expect.element(link).toHaveClass(/router-link-active/);
+    await expect.element(link).toHaveAttribute('aria-current', 'page');
     close();
 
     await page.viewport(400, 800);
     await open('/admin/catalog');
     const more = page.getByRole('navigation', { name: 'Điều hướng nhanh' }).getByRole('button', { name: 'Thêm' });
-    await expect.element(more).toHaveClass(/router-link-active/);
+    await expect.element(more).toHaveAttribute('aria-current', 'page');
     await more.click();
     await expect.element(page.getByRole('dialog').getByRole('link', { name: 'Quản trị' })).toBeVisible();
     close();
@@ -400,8 +401,8 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
     ],
     affectedCurricula: [AFFECTED],
   };
-  const PROGRAM = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024] };
-  const COHORT_DETAILS = { id: CURRICULUM_ID, programId: PROGRAM_ID, cohortYear: 2024, code: 'ZZPROG2024', nameVi: 'CTĐT thử khóa 2024', nameEn: null, language: 'vi', totalCreditsMin: null, updatedAt: '2026-11-25T02:00:00.000Z' };
+  const PROGRAM = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024], offeredCohortYears: [2024] } satisfies Program;
+  const COHORT_DETAILS = { id: CURRICULUM_ID, programId: PROGRAM_ID, cohortYear: 2024, code: 'ZZPROG2024', nameVi: 'CTĐT thử khóa 2024', nameEn: null, language: 'vi', totalCreditsMin: null, offered: true, updatedAt: '2026-11-25T02:00:00.000Z' };
   const routes = { 'POST /admin/catalog/imports/preview': PREVIEW, 'GET /programs': { programs: [PROGRAM] }, [`GET ${COHORT}`]: COHORT_DETAILS };
   const q = (test: string) => document.querySelector<HTMLElement>(`[data-test="${test}"]`);
 

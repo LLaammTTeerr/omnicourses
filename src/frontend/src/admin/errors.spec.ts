@@ -33,7 +33,7 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
   });
 
   it('still reads a refused CSV file as a file failure, with its rows', () => {
-    const errors = [{ record: 3, field: 'credits', message: 'must be an integer number' }];
+    const errors = [{ record: 3, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' }];
     expect(readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: 'The file has errors', errors }))).toEqual({ kind: 'file', details: ['The file has errors'], errors });
   });
 
@@ -73,7 +73,7 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
     expect(readFailure(answer(404, { statusCode: 404, message: 'No course has this code', error: 'Not Found' }))).toEqual({ kind: 'not_found' });
   });
 
-  it.each(['duplicate_name', 'duplicate_code', 'last_access_manager', 'recipient_deletion_pending'] as const)('reads the 409 reason %s', (code) => {
+  it.each(['duplicate_name', 'duplicate_code', 'duplicate_internship', 'last_access_manager', 'recipient_deletion_pending'] as const)('reads the 409 reason %s', (code) => {
     expect(readFailure(answer(409, { statusCode: 409, code, message: 'x' }))).toEqual({ kind: 'conflict', code, references: [] });
   });
 
@@ -141,6 +141,10 @@ describe('readReference', () => {
     ['ZZ102 requires ZZ101', { kind: 'requires', course: 'ZZ102', needs: 'ZZ101' }],
     ['prerequisites of ZZ101 are recorded', { kind: 'own_prerequisites', course: 'ZZ101' }],
     ['offering terms of ZZ101 are recorded', { kind: 'own_terms', course: 'ZZ101' }],
+    ['registration rules of ZZ101 are recorded', { kind: 'own_registration_rules', course: 'ZZ101' }],
+    ['an option of the group names ZZ101', { kind: 'group_option', course: 'ZZ101' }],
+    ['ZZ202 is registered right after ZZ101', { kind: 'followed_by', course: 'ZZ202', after: 'ZZ101' }],
+    ['ZZ404 is the internship', { kind: 'internship', course: 'ZZ404' }],
     ['links ZZ101', { kind: 'links', course: 'ZZ101' }],
     ['linked in ZZPROG2024', { kind: 'linked_in', curriculum: 'ZZPROG2024' }],
     ['2 curricula record its prerequisites', { kind: 'count', what: 'prerequisite_lists', count: 2 }],
@@ -148,6 +152,9 @@ describe('readReference', () => {
     ['3 offering-term rows name it', { kind: 'count', what: 'offering_terms', count: 3 }],
     ['4 transcript rows name it', { kind: 'count', what: 'transcript_rows', count: 4 }],
     ['1 saved plans place it', { kind: 'count', what: 'plans', count: 1 }],
+    ['2 registration-rule rows name it', { kind: 'count', what: 'registration_rules', count: 2 }],
+    ['1 group-option rows name it', { kind: 'count', what: 'group_options', count: 1 }],
+    ['2 registration rules place a course right after it', { kind: 'count', what: 'followed_by', count: 2 }],
     ['2 saved plans use it', { kind: 'group_plans', count: 2 }],
     ['saved plans use it', { kind: 'group_plans', count: null }],
     ['2 overflow rules name it', { kind: 'group_overflows', count: 2 }],
@@ -176,6 +183,12 @@ describe('readReference', () => {
     expect(say('vi', 'saved plans use it')).toBe('có lộ trình đã lưu đang dùng nhóm này');
   });
 
+  it('words the course that is already the internship in both languages (#452)', () => {
+    const say = (lang: 'vi' | 'en') => ADMIN_MESSAGES[lang].reference(readReference('ZZ404 is the internship'));
+    expect(say('en')).toBe('ZZ404 is the internship of the cohort');
+    expect(say('vi')).toBe('ZZ404 đang là học phần thực tập của khóa');
+  });
+
   it('words the rules that name a group and the counting rule of a course in both languages', () => {
     const say = (lang: 'vi' | 'en', text: string) => ADMIN_MESSAGES[lang].reference(readReference(text));
     expect(say('en', '2 overflow rules name it')).toBe('2 overflow rules name this group');
@@ -190,14 +203,33 @@ describe('readReference', () => {
     expect(say('vi', 'counting_rule:ZZ101')).toBe('học phần ZZ101 có quy tắc tính điểm hoặc tín chỉ riêng');
   });
 
+  it('words the registration rules and group options that name a course in both languages (#449)', () => {
+    const say = (lang: 'vi' | 'en', text: string) => ADMIN_MESSAGES[lang].reference(readReference(text));
+    expect(say('en', 'registration rules of ZZ101 are recorded')).toBe('the registration rules of ZZ101 are recorded');
+    expect(say('en', 'an option of the group names ZZ101')).toBe('an option of the group names the course ZZ101');
+    expect(say('en', '1 registration-rule rows name it')).toBe('1 registration-rule row names this course');
+    expect(say('en', '3 group-option rows name it')).toBe('3 group-option rows name this course');
+    expect(say('vi', 'registration rules of ZZ101 are recorded')).toBe('điều kiện đăng ký của ZZ101 đã được ghi nhận');
+    expect(say('vi', 'an option of the group names ZZ101')).toBe('một phương án của nhóm có học phần ZZ101');
+    expect(say('vi', '2 registration-rule rows name it')).toBe('2 dòng điều kiện đăng ký ghi học phần này');
+    expect(say('vi', '2 group-option rows name it')).toBe('2 dòng phương án của nhóm ghi học phần này');
+  });
+
 });
 
 describe('readFailure for the CSV import and the program routes (UC-11 A1, A2, A9)', () => {
   it('keeps the record-numbered errors of a file the API could not read', () => {
     const failure = readFailure(
-      answer(400, { statusCode: 400, code: 'validation_failed', message: 'The CSV does not have the header of this template', errors: [{ record: 1, field: null, message: 'the header must be exactly: a,b' }, { record: 'x' }] }),
+      answer(400, { statusCode: 400, code: 'validation_failed', message: 'The CSV does not have the header of this template', errors: [{ record: 1, field: null, rule: 'csvHeader', values: { allowed: ['a', 'b'], extra: 1 }, message: 'the header must be exactly: a,b' }, { record: 'x' }, { record: 2, field: null, message: 'from an older server' }] }),
     );
-    expect(failure).toEqual({ kind: 'file', details: ['The CSV does not have the header of this template'], errors: [{ record: 1, field: null, message: 'the header must be exactly: a,b' }] });
+    expect(failure).toEqual({
+      kind: 'file',
+      details: ['The CSV does not have the header of this template'],
+      errors: [
+        { record: 1, field: null, rule: 'csvHeader', values: { allowed: ['a', 'b'] }, message: 'the header must be exactly: a,b' },
+        { record: 2, field: null, rule: '', values: {}, message: 'from an older server' },
+      ],
+    });
   });
 
   it('reads a 409 impact_changed without a new review as a changed import, to preview again', () => {

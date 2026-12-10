@@ -30,6 +30,8 @@ const SAMPLE_PLAN_ISSUE: PlanIssue = {
   offeredTermNumbers: [1],
   credits: 3,
   limit: 12,
+  requiredTerm: null,
+  afterCourseCode: null,
   citation: 'Reg. 2021',
   message: 'Prerequisite not met',
 };
@@ -43,8 +45,11 @@ const SAMPLE_ARGUMENTS: unknown[][] = [
   [['ZZ101'], ['ZZ102']],
   [[1, 3]],
   [{ year: 2026, number: 1 }],
+  [{ day: '2026-09-28', estimated: false }],
   [SAMPLE_PLAN_ISSUE, { requirementName: () => 'ZZ-Group' }],
   [readReference('ZZ101')],
+  [{ document: 'ZZ-Doc', label: 'ZZ-Label', pages: [1] }],
+  [{ requested: 1, term: 'ZZ-Term', limit: 1, courses: ['ZZ101'] }],
 ];
 
 function sayAnything(message: (...args: unknown[]) => unknown): string | undefined {

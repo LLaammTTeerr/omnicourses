@@ -3,8 +3,10 @@ import { type AdvisorAnswer, type ModelAnswer, type Refusal } from '../advisor-a
 import { ADVISOR_BADGE, FIXED_REPLIES, REDACTION_NOTICE } from '../advisor-prompt.js';
 import { auditFacts, courseFacts, planFacts, renderFact } from '../engine-facts.js';
 import type { AdvisorConsentService } from '../advisor-consent.service.js';
-import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from '../advisor-sources.js';
+import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from '../advisor-sources.js';
 import { AdvisorService } from '../advisor.service.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../../curriculum/seeds/index.js';
+import { buildCatalog } from '../../curriculum/seeds/catalog.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { gate } from '../topic-gate.js';
 
@@ -31,15 +33,45 @@ export const SYNTHETIC_COURSE = {
 
 export class FixedRecordSource extends RecordSource {
   readonly calls: string[] = [];
+  constructor(private readonly record: AdvisorRecord = SYNTHETIC_RECORD) {
+    super();
+  }
   async recordFor(userId: string): Promise<AdvisorRecord> {
     this.calls.push(userId);
-    return SYNTHETIC_RECORD;
+    return this.record;
   }
 }
+
+export const TEST_CATALOGUE: ReadonlySet<string> = new Set([
+  ...buildCatalog(CURRICULUM_SEEDS, CATALOG_DECISIONS).keys(),
+  SYNTHETIC_COURSE.code,
+  ...SYNTHETIC_RECORD.courses.map((c) => c.code),
+]);
 
 export class FixedCourseSource extends CourseSource {
   async find(code: string): Promise<unknown | null> {
     return code === SYNTHETIC_COURSE.code ? SYNTHETIC_COURSE : null;
+  }
+
+  async inCatalogue(codes: readonly string[]): Promise<ReadonlySet<string>> {
+    return new Set(codes.filter((code) => TEST_CATALOGUE.has(code)));
+  }
+}
+
+export const SYNTHETIC_GUIDE: PublishedGuide = {
+  id: 'zz-pay-tuition',
+  texts: {
+    vi: { title: 'Hướng dẫn thử: đóng học phí', keywords: ['đóng học phí', 'chuyển khoản'], version: 2, outOfDate: false },
+    en: { title: 'Test guide: pay your tuition', keywords: ['tuition fee', 'bank transfer'], version: 2, outOfDate: false },
+  },
+};
+
+export class FixedGuideSource extends GuideSource {
+  constructor(private readonly guides: PublishedGuide[] = [SYNTHETIC_GUIDE]) {
+    super();
+  }
+  async published(): Promise<PublishedGuide[]> {
+    return this.guides;
   }
 }
 
@@ -70,11 +102,13 @@ export interface KitOptions {
   consented?: boolean;
   audits?: AuditSource;
   planIssues?: PlanIssuesSource;
+  guides?: GuideSource;
+  record?: AdvisorRecord;
 }
 
-export function advisorFor({ llm, consented = true, audits, planIssues }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
+export function advisorFor({ llm, consented = true, audits, planIssues, guides, record }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
   const consent = { hasConsented: async () => consented } as unknown as AdvisorConsentService;
-  const records = new FixedRecordSource();
+  const records = new FixedRecordSource(record);
   const advisor = new AdvisorService(
     llm,
     consent,
@@ -83,6 +117,7 @@ export function advisorFor({ llm, consented = true, audits, planIssues }: KitOpt
     audits ?? new FixedAuditSource(),
     planIssues ?? new FixedPlanIssuesSource(),
     new FixedCourseSource(),
+    guides ?? new FixedGuideSource(),
     () => TEST_CANARY,
   );
   return { advisor, records };
@@ -129,11 +164,11 @@ export function structuredFrom(text: string, engineFacts: string[] = []): ModelA
   }
   const passageIds = [...new Set([...text.matchAll(/\[\[([^\]]{0,120})\]\]/g)].map((m) => m[1].trim()))].slice(0, 5);
   const explanation = rest.replace(/\s+/g, ' ').trim();
-  return { refusal, passageIds, engineFacts, explanation: /[^\s\p{P}]/u.test(explanation.replace(/\[\[[^\]]*\]\]/g, '')) ? explanation : null };
+  return { refusal, passageIds, engineFacts, guideIds: [], explanation: /[^\s\p{P}]/u.test(explanation.replace(/\[\[[^\]]*\]\]/g, '')) ? explanation : null };
 }
 
 export const reply = (a: Partial<ModelAnswer>): { text: string } => ({
-  text: JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], explanation: null, ...a }),
+  text: JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], guideIds: [], explanation: null, ...a }),
 });
 
 export function factIdsFor(steps: { tool: string; args?: unknown }[] = [], audit: unknown = NO_ONBOARDING): string[] {
@@ -146,7 +181,7 @@ export function factIdsFor(steps: { tool: string; args?: unknown }[] = [], audit
 }
 
 export function stepsToReach(userTurns: string[], ids: string[], consented = true): { tool: string; args: unknown }[] {
-  const hits = new Set(gate(index, userTurns, consented).hits.map((h) => h.clause.id));
+  const hits = new Set(gate(index, userTurns, consented, TEST_CATALOGUE).hits.map((h) => h.clause.id));
   const steps: { tool: string; args: unknown }[] = [];
   for (const id of ids) {
     const clause = index.get(id);
@@ -198,10 +233,10 @@ export interface FaithfulInput {
 export function faithfulAnswer(f: FaithfulInput): { answer: ModelAnswer; steps: { tool: string; args: unknown }[] } {
   const legacy = structuredFrom(f.legacy);
   const cited = legacy.passageIds.filter((id) => index.get(id));
-  const passageIds = cited.length ? cited : gate(index, f.userTurns, f.consented).hits.slice(0, 2).map((h) => h.clause.id);
+  const passageIds = cited.length ? cited : gate(index, f.userTurns, f.consented, TEST_CATALOGUE).hits.slice(0, 2).map((h) => h.clause.id);
   const engineFacts = factIdsFor(f.steps, f.audit);
   const refusal = legacy.refusal ?? (!passageIds.length && !engineFacts.length ? 'no_source' : null);
   const own = f.steps ?? [];
   const steps = [...own.filter((s) => s.tool !== 'search_regulations'), ...own.filter((s) => s.tool === 'search_regulations'), ...stepsToReach(f.userTurns, passageIds, f.consented)];
-  return { answer: { refusal, passageIds, engineFacts, explanation: f.explanation }, steps };
+  return { answer: { refusal, passageIds, engineFacts, guideIds: [], explanation: f.explanation }, steps };
 }

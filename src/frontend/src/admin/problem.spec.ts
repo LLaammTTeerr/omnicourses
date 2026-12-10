@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FieldError } from './api.js';
+import type { FieldError, ImportRowError } from './api.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
 import type { Problem } from './write.js';
@@ -79,6 +79,8 @@ describe('describeProblem: each reason in words, in both languages', () => {
         programId: 'Chương trình',
         courseCode: 'Mã học phần',
         prerequisites: 'Mã các học phần tiên quyết',
+        options: 'Phương án',
+        directlyAfter: 'Đăng ký ngay sau',
         creditsTotal: 'TC cố định',
         creditsTotalMin: 'TC tối thiểu',
         startsOn: 'Ngày bắt đầu',
@@ -96,6 +98,23 @@ describe('describeProblem: each reason in words, in both languages', () => {
           'Mã các học phần tiên quyết có học phần không thuộc khóa này: ZZ999. Hãy gắn học phần vào một nhóm trước',
           'prerequisites has courses that are not in this curriculum: ZZ999. Link them to a group first',
         ],
+        [error('options', 'optionCourseRepeated', { codes: ['ZZ101'] }), 'Phương án: một phương án có học phần bị lặp lại: ZZ101', 'options: an option lists a course more than once: ZZ101'],
+        [
+          error('options', 'optionCourseOutsideGroup', { codes: ['ZZ999', 'ZZ998'] }),
+          'Phương án có học phần chưa gắn vào nhóm này: ZZ999, ZZ998. Hãy gắn học phần vào nhóm trước',
+          'options has courses that this group does not link: ZZ999, ZZ998. Link them to the group first',
+        ],
+        [error('directlyAfter', 'directlyAfterItself'), 'Đăng ký ngay sau: một học phần không thể đăng ký ngay sau chính nó', 'directlyAfter: a course cannot be registered right after itself'],
+        [
+          error('directlyAfter', 'directlyAfterOutsideCurriculum', { codes: ['ZZ999'] }),
+          'Đăng ký ngay sau: ZZ999 không thuộc khóa này. Hãy gắn học phần vào một nhóm trước',
+          'directlyAfter: ZZ999 is not a course of this cohort. Link it to a group first',
+        ],
+        [
+          error('directlyAfter', 'directlyAfterLoop', { codes: ['ZZ102', 'ZZ101', 'ZZ102'] }),
+          'Đăng ký ngay sau: ZZ102 → ZZ101 → ZZ102 tạo thành vòng lặp, học phần nào cũng phải đăng ký ngay sau một học phần khác',
+          'directlyAfter: ZZ102 → ZZ101 → ZZ102 would make a loop, each course registered right after another',
+        ],
         [error('creditsTotalMin', 'minimumOnCompulsoryGroup'), 'Nhóm bắt buộc lưu tổng tín chỉ cố định, không lưu mức tối thiểu, nên TC tối thiểu phải để trống', 'A compulsory group stores a fixed credit total, not a minimum, so creditsTotalMin must stay empty'],
         [error('creditsTotal', 'fixedTotalOnElectiveGroup'), 'Nhóm tự chọn lưu mức tín chỉ tối thiểu, không lưu tổng cố định, nên TC cố định phải để trống', 'An elective group stores a minimum of credits, not a fixed total, so creditsTotal must stay empty'],
         [error('endsOn', 'endsBeforeStart', { value: '2026-09-06', against: '2026-09-07' }), 'Ngày kết thúc (2026-09-06) không được sớm hơn ngày bắt đầu (2026-09-07)', 'endsOn (2026-09-06) must not be before the first day (2026-09-07)'],
@@ -108,7 +127,7 @@ describe('describeProblem: each reason in words, in both languages', () => {
       });
 
       it('shows the English sentence when a service rule comes without the values its wording needs', () => {
-        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
+        const needing = ['isCourseCode', 'prerequisiteRepeated', 'prerequisiteOutsideCurriculum', 'optionCourseRepeated', 'optionCourseOutsideGroup', 'directlyAfterOutsideCurriculum', 'directlyAfterLoop', 'endsBeforeStart', 'startsOutsideAcademicYear', 'toBeforeFrom'];
         for (const rule of needing) {
           expect(describeProblem(refused([error('endsOn', rule)]), vi, serviceFields, serviceLabels)).toMatchObject({ fields: { endsOn: [`endsOn broke ${rule}`] }, english: [`endsOn broke ${rule}`] });
         }
@@ -185,5 +204,33 @@ describe('describeProblem: each reason in words, in both languages', () => {
     const unknown = describeProblem({ outcome: 'unknown' }, vi);
     expect(unknown).toMatchObject({ code: 'unknown', tone: 'warn', reload: true });
     expect(unknown.text).toBe(ADMIN_MESSAGES.vi.problem.unknown);
+  });
+});
+
+describe('describeProblem: the row errors of a refused CSV file (#154)', () => {
+  const file = (errors: ImportRowError[]): Problem => ({ outcome: 'refused', failure: { kind: 'file', details: ['The file has errors'], errors } });
+  const CREDITS: ImportRowError = { record: 4, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' };
+  const UNKNOWN_GROUP: ImportRowError = { record: 2, field: 'requirement_group_name', rule: 'unknownGroup', values: { value: 'Nhóm thử' }, message: 'no requirement group of this cohort has this name; a file does not create groups' };
+
+  it('words each row error by its rule, in both languages, with no English of the server', () => {
+    const view = describeProblem(file([CREDITS, UNKNOWN_GROUP]), vi);
+    expect(view.items).toEqual(['Bản ghi 4, cột credits: credits phải từ 1 trở lên', 'Bản ghi 2, cột requirement_group_name: Khóa này không có nhóm yêu cầu nào tên “Nhóm thử”; tệp không tạo nhóm mới']);
+    expect(view.serverText).toBe(false);
+    expect(describeProblem(file([UNKNOWN_GROUP]), en).items).toEqual(['Record 2, column requirement_group_name: No requirement group of this cohort is named “Nhóm thử”; a file does not create groups']);
+  });
+
+  it('keeps the server’s sentence, marked as such, for a rule it does not know or a rule without its values', () => {
+    const later: ImportRowError = { record: 5, field: null, rule: 'aRuleFromALaterServer', values: {}, message: 'a later sentence' };
+    const bare: ImportRowError = { record: 6, field: null, rule: 'fieldCount', values: {}, message: 'has 3 fields; the template has 2' };
+    const view = describeProblem(file([later, bare]), vi);
+    expect(view.items).toEqual(['Bản ghi 5: a later sentence', 'Bản ghi 6: has 3 fields; the template has 2']);
+    expect(view.serverText).toBe(true);
+  });
+
+  it('marks as English only the items that kept the server’s sentence', () => {
+    const later: ImportRowError = { record: 5, field: null, rule: 'aRuleFromALaterServer', values: {}, message: 'a later sentence' };
+    const view = describeProblem(file([CREDITS, later]), vi);
+    expect(view.serverText).toBe(true);
+    expect(view.english).toEqual(['Bản ghi 5: a later sentence']);
   });
 });

@@ -1,4 +1,5 @@
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
+import { apcsRegistrationRules } from './apcs-registration-rules.js';
 import { bb, tc } from './rows.js';
 import type { CurriculumSeed } from './seed-types.js';
 
@@ -235,6 +236,7 @@ export const apcs2024: CurriculumSeed = {
         'sinh viên không hoàn thành CS469 sẽ không được tiếp tục thực hiện CS470.',
       page: 8,
       credits_pages: [5, 8],
+      options_are_rules: true,
       options: [
         { codes: ['CS468'], page: 8 },
         { codes: ['CS469', 'CS470'], page: 8 },
@@ -318,5 +320,7 @@ export const apcs2024: CurriculumSeed = {
     { code: 'WR227', name_vi: 'Kỹ năng viết tài liệu khoa học', name_en: 'Technical Writing', page: 16 },
   ],
   known_discrepancies: [],
+  offered: true,
   no_prerequisites: apcsNoPrerequisites,
+  registration_rules: apcsRegistrationRules,
 };

@@ -171,6 +171,7 @@ export function clc2025Seed(spec: ClcSpecialisation): CurriculumSeed {
     source: { file: spec.file, pages: spec.pages, structure: CLC_2025_BOOKLET },
     program: clcProgram(spec),
     curriculum: clcCurriculum(spec),
+    offered: false,
     blocks: clcBlocks(namesOf(generalEducation)),
     subtotals: clcSubtotals(namesOf(mathScience), namesOf(generalEducation)),
     groups: [...generalEducation, ...outsideTotalGroups(rows), ...majorGroups(spec, rows)],

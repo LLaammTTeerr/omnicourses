@@ -6,7 +6,7 @@ import { courseName, groupColour, orderGroups } from '../curriculum/present.js';
 import { groupClass, groupShort, type GroupId } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { useTranscriptCodes } from '../transcript/codes.js';
-import { currentTermNow, termKey, termName, type Term } from '../terms.js';
+import { currentTermNow, termKey, termName, type Term, weekOneOf } from '../terms.js';
 import type { Plan, PlanIssue, PlanIssueCode, PlanIssueKind, PlanTermLoad } from './api.js';
 import { compareTerms, findTile, isHome, type AttachedIssues, type Board, type Moving, type Row, type Tile } from './board.js';
 import { BAR_CODES, capOf, meter, toneOf, type CapState, type Meter } from './issue-view.js';
@@ -66,6 +66,15 @@ export function commonestCredits(group: RequirementGroup): number {
   return [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]![0];
 }
 
+export function courseMap(groups: readonly RequirementGroup[]): Map<string, CourseInfo> {
+  const courses = new Map<string, CourseInfo>();
+  for (const group of orderGroups(groups)) {
+    const colour = groupColour(group);
+    for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour });
+  }
+  return courses;
+}
+
 export function usePlanCourses(plan: Ref<Plan | null>) {
   const locale = useLocale();
   const m = useMessages(PLANNER_MESSAGES);
@@ -80,14 +89,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     () => plan.value?.curriculum.id ?? null,
   );
   const requirementGroups = computed<readonly RequirementGroup[]>(() => curriculum.data.value?.requirementGroups ?? []);
-  const catalog = computed(() => {
-    const courses = new Map<string, CourseInfo>();
-    for (const group of orderGroups(requirementGroups.value)) {
-      const colour = groupColour(group);
-      for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour });
-    }
-    return courses;
-  });
+  const catalog = computed(() => courseMap(requirementGroups.value));
   const groupNames = computed(() => new Map(requirementGroups.value.map((g) => [g.id, g])));
   const colourOf = (code: string): GroupId => catalog.value.get(code)?.colour ?? 'core';
   const slotOffers = computed(() =>
@@ -289,7 +291,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       name,
       summer: load?.kind === 'summer',
       now: compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0,
-      when: m.value.termMonths(row.term),
+      when: m.value.termWeekOne(weekOneOf(row.term)),
       load: load && {
         atLeast: rowIssues.some((i) => i.code === 'load_not_checked'),
         caps: load.caps ? m.value.caps(load.caps.min, load.caps.max) : m.value.capsUnknown,

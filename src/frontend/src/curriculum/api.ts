@@ -1,5 +1,6 @@
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
+import type { Term } from '../terms.js';
 
 export const TRAINING_TYPES = ['advanced', 'joint', 'high_quality', 'standard'] as const;
 export type TrainingType = (typeof TRAINING_TYPES)[number];
@@ -14,6 +15,7 @@ export interface ProgramSummary {
 
 export interface Program extends ProgramSummary {
   cohortYears: number[];
+  offeredCohortYears: number[];
 }
 
 export interface ProgramList {
@@ -31,9 +33,27 @@ export interface Course {
   projectPeriods: number | null;
 }
 
+export interface StudyTerm {
+  yearOfStudy: number;
+  number: Term['number'];
+}
+
+export interface RegistrationCreditMinimum {
+  credits: number;
+  from: Term;
+}
+
+export interface RegistrationRule {
+  earliest: StudyTerm | null;
+  creditMinimum: RegistrationCreditMinimum | null;
+  isInternship: boolean;
+  directlyAfter: string | null;
+}
+
 export interface CurriculumCourse extends Course {
   prerequisites: string[] | null;
   offeringTerms: number[] | null;
+  registrationRule: RegistrationRule | null;
 }
 
 export const REQUIREMENT_GROUP_KINDS = ['compulsory', 'elective'] as const;
@@ -46,6 +66,7 @@ export interface RequirementGroup {
   creditsTotal: number | null;
   creditsTotalMin: number | null;
   officialNotes: string | null;
+  options: string[][];
   courses: CurriculumCourse[];
 }
 

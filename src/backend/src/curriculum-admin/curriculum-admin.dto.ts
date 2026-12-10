@@ -3,9 +3,12 @@ import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsStrin
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
 import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
+import { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { TERM_NUMBERS } from '../terms/term.js';
 
 const MAX_PREREQUISITES = 50;
+const MAX_GROUP_OPTIONS = 20;
+export const MAX_OPTION_COURSES = 50;
 export const OFFICIAL_NOTES_MAX_LENGTH = 2000;
 
 class AdminCurriculumDto {
@@ -146,4 +149,35 @@ export class OfferingTermsDto {
 
   @ApiProperty({ type: [Number], nullable: true, description: 'Ascending; null once cleared (not recorded)' })
   terms!: number[] | null;
+}
+
+export class CourseRegistrationRuleDto {
+  @ApiProperty({ example: 'CS468' })
+  courseCode!: string;
+
+  @ApiProperty({ type: RegistrationRuleDto, nullable: true, description: 'The recorded rule; null once cleared (no rule)' })
+  registrationRule!: RegistrationRuleDto | null;
+}
+
+export class SetGroupOptionsDto {
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_OPTION_COURSES },
+    maxItems: MAX_GROUP_OPTIONS,
+    example: [['CS468'], ['CS469', 'CS470']],
+    description:
+      'Every option of the group, in order, each the courses that together meet it (ADR 0022); replaces the recorded options. [] records none. Codes are trimmed and upper-cased, each once in an option, and must be courses the group links.',
+  })
+  @IsArray()
+  @ArrayMaxSize(MAX_GROUP_OPTIONS)
+  @ArrayNotEmpty({ each: true })
+  options!: unknown[][];
+}
+
+export class GroupOptionsDto {
+  @ApiProperty({ format: 'uuid' })
+  requirementGroupId!: string;
+
+  @ApiProperty({ type: 'array', items: { type: 'array', items: { type: 'string' } }, example: [['CS468'], ['CS469', 'CS470']], description: 'In order; the codes of each option sorted' })
+  options!: string[][];
 }

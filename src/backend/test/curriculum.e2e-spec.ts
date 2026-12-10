@@ -16,6 +16,7 @@ interface Group {
   creditsTotalMin: number | null;
   officialNotes: string | null;
   courses: { code: string; credits: number }[];
+  options: string[][];
 }
 
 const FIRST_MATH_COURSE = { code: 'MTH251', credits: 4 };
@@ -36,11 +37,23 @@ describe('Curriculum API (e2e)', () => {
     await app?.close();
   });
 
-  it('lists every seeded program with its cohorts', async () => {
+  it('lists every seeded program with its cohorts, and the ones offered to students (#427)', async () => {
     const { body } = await get('/api/programs').expect(200);
-    const byCode = Object.fromEntries((body.programs as { code: string; cohortYears: number[] }[]).map((p) => [p.code, p]));
-    expect(byCode.APCS).toEqual({ code: 'APCS', nameVi: apcs2024.program.name_vi, nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025] });
-    for (const seed of CURRICULUM_SEEDS) expect(byCode[seed.program.code].cohortYears).toContain(seed.curriculum.cohort_year);
+    const byCode = Object.fromEntries((body.programs as { code: string; cohortYears: number[]; offeredCohortYears: number[] }[]).map((p) => [p.code, p]));
+    expect(byCode.APCS).toEqual({
+      code: 'APCS',
+      nameVi: apcs2024.program.name_vi,
+      nameEn: null,
+      faculty: null,
+      trainingType: 'advanced',
+      cohortYears: [2024, 2025, 2026],
+      offeredCohortYears: [2024, 2025],
+    });
+    for (const seed of CURRICULUM_SEEDS) {
+      const { cohortYears, offeredCohortYears } = byCode[seed.program.code];
+      expect(cohortYears).toContain(seed.curriculum.cohort_year);
+      expect([seed.program.code, offeredCohortYears.includes(seed.curriculum.cohort_year)]).toEqual([seed.program.code, seed.offered]);
+    }
   });
 
   it('returns the APCS 2024 curriculum with every group and course of the seed', async () => {
@@ -62,6 +75,7 @@ describe('Curriculum API (e2e)', () => {
         creditsTotalMin: g.credits_total_min,
         officialNotes: g.official_notes,
         courses: g.rows.map((r) => r.code).sort(),
+        options: g.options_are_rules ? (g.options ?? []).map((o) => [...o.codes].sort()) : [],
       }))
       .sort((a, b) => (a.name < b.name ? -1 : 1));
     expect(groups.every((g) => /^[0-9a-f-]{36}$/.test(g.id))).toBe(true);

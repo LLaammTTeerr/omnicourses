@@ -11,6 +11,7 @@ import {
 } from 'vue-router';
 import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
+import { advisorRoutes } from './advisor/routes.js';
 import { auditRoutes } from './audit/routes.js';
 import { afterSignIn, HOME_SIGNED_IN } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
@@ -39,6 +40,7 @@ export const routes: RouteRecordRaw[] = [
   ...transcriptRoutes,
   ...explorerRoutes,
   ...planRoutes,
+  ...advisorRoutes,
   ...guideRoutes,
   ...sharingRoutes,
   ...privacyRoutes,

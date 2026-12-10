@@ -64,6 +64,7 @@ export class ProgramAdminService {
         nameEn: trimmedOrNull(dto.nameEn),
         language: trimmedOrNull(dto.language),
         totalCreditsMin: dto.totalCreditsMin ?? null,
+        offered: dto.offered ?? false,
       });
       return cohortDto(await curriculums.findOneByOrFail({ id: identifiers[0].id as string }));
     });
@@ -94,6 +95,7 @@ function cohortDto(curriculum: Curriculum): CohortDetailsDto {
     nameEn: curriculum.nameEn,
     language: curriculum.language,
     totalCreditsMin: curriculum.totalCreditsMin,
+    offered: curriculum.offered,
     updatedAt: curriculum.updatedAt,
   };
 }

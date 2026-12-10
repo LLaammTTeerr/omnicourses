@@ -21,12 +21,22 @@ const RecordSchema = z.object({
   courses: z.array(z.object({ code: z.string(), credits: z.number(), result: z.string(), grade: z.number().nullable(), term })),
 });
 
-const condition = z.object({ description: z.string() });
+const condition = z.object({ kind: z.string().optional(), subjectId: z.string().nullable().optional(), description: z.string() });
 const AuditSchema = z.object({
   graduation: z.object({ status: z.enum(['done', 'not_yet']), unmet: z.array(condition), notChecked: z.array(condition) }).optional(),
   credits: z.object({ towardTotal: z.number(), inProgressTowardTotal: z.number(), totalRequired: z.number().nullable(), remaining: z.number().nullable() }).optional(),
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
+  groups: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+  combinedMinimums: z.array(z.object({ id: z.string(), name: z.string(), creditsMin: z.number() })).optional(),
 });
+type Audit = z.infer<typeof AuditSchema>;
+
+interface GraduationCondition {
+  kind: string | null;
+  description: string;
+  name: string | null;
+  credits: number | null;
+}
 
 const PlanIssueSchema = z.object({
   code: z.enum(PLAN_ISSUE_CODES),
@@ -38,6 +48,8 @@ const PlanIssueSchema = z.object({
   offeredTermNumbers: z.array(z.number().int()).default([]),
   credits: z.number().nullable().default(null),
   limit: z.number().nullable().default(null),
+  requiredTerm: term.nullable().default(null),
+  afterCourseCode: z.string().nullable().default(null),
   requirementName: z.string().nullable().default(null),
   plans: z.array(z.number().int().positive()).default([]),
 });
@@ -54,11 +66,13 @@ export type EngineFact =
   | { kind: 'record'; program: string | null; cohort: number | null; courses: number }
   | { kind: 'record_course'; course: z.infer<typeof RecordSchema>['courses'][number] }
   | { kind: 'engine_unavailable'; what: EngineCheck; reason: EngineGap }
-  | { kind: 'graduation'; graduation: NonNullable<z.infer<typeof AuditSchema>['graduation']> }
+  | { kind: 'graduation'; graduation: { status: 'done' | 'not_yet'; unmet: GraduationCondition[]; notChecked: GraduationCondition[] } }
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
   | { kind: 'plan_issue'; issue: PlanIssueFact }
-  | { kind: 'plan_issues_cut'; count: number };
+  | { kind: 'plan_issues_cut'; count: number }
+  | { kind: 'graduation_summary'; status: 'done' | 'not_yet'; unmet: number; notChecked: number }
+  | { kind: 'plan_summary'; issues: number; plans: number[] };
 
 export interface IdentifiedFact {
   id: string;
@@ -91,10 +105,23 @@ export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   if (answer.data.engine === 'unavailable') return [...out, { id: 'audit:unavailable', fact: { kind: 'engine_unavailable', what: 'audit', reason: answer.data.reason } }];
   const a = AuditSchema.safeParse(answer.data.result);
   if (!a.success) return out;
-  if (a.data.graduation) out.push({ id: 'audit:graduation', fact: { kind: 'graduation', graduation: a.data.graduation } });
+  if (a.data.graduation) {
+    const { status, unmet, notChecked } = a.data.graduation;
+    const named = withNames(a.data);
+    out.push({ id: 'audit:graduation', fact: { kind: 'graduation', graduation: { status, unmet: unmet.map(named), notChecked: notChecked.map(named) } } });
+  }
   if (a.data.credits) out.push({ id: 'audit:credits', fact: { kind: 'credits', credits: a.data.credits } });
   if (a.data.gpa) out.push({ id: 'audit:gpa', fact: { kind: 'gpa', gpa: a.data.gpa } });
   return out;
+}
+
+function withNames(audit: Audit): (c: z.infer<typeof condition>) => GraduationCondition {
+  return ({ kind = null, subjectId = null, description }) => {
+    const group = kind === 'requirement_group' ? audit.groups?.find((g) => g.id === subjectId) : undefined;
+    const combined = kind === 'combined_minimum' ? audit.combinedMinimums?.find((m) => m.id === subjectId) : undefined;
+    const total = kind === 'total_credits' ? (audit.credits?.totalRequired ?? null) : null;
+    return { kind, description, name: group?.name ?? combined?.name ?? null, credits: combined?.creditsMin ?? total };
+  };
 }
 
 export function planFacts(result: unknown): IdentifiedFact[] {
@@ -108,6 +135,19 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   const cut = issues.length - shown.length;
   return cut > 0 ? [...shown, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: cut } }] : shown;
 }
+
+export function graduationSummary({ status, unmet, notChecked }: Extract<EngineFact, { kind: 'graduation' }>['graduation']): EngineFact {
+  return { kind: 'graduation_summary', status, unmet: unmet.length, notChecked: notChecked.length };
+}
+
+export function planSummary(facts: EngineFact[]): EngineFact | null {
+  const issues = facts.flatMap((f) => (f.kind === 'plan_issue' ? [f.issue] : []));
+  const cut = facts.reduce((sum, f) => sum + (f.kind === 'plan_issues_cut' ? f.count : 0), 0);
+  if (!issues.length && !cut) return null;
+  return { kind: 'plan_summary', issues: issues.length + cut, plans: [...new Set(issues.flatMap((i) => i.plans))].sort((a, b) => a - b) };
+}
+
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const grade = (value: number, language: AdvisorLanguage) => (language === 'vi' ? value.toFixed(1).replace('.', ',') : value.toFixed(1));
 const termLabel = (t: { year: number; number: number }, language: AdvisorLanguage) =>
@@ -146,6 +186,7 @@ const CHECK_FAILED_TEXT: Record<EngineCheck, Record<AdvisorLanguage, string>> = 
 const planLabel = (plans: number[], language: AdvisorLanguage) =>
   !plans.length ? '' : language === 'vi' ? `, kế hoạch ${plans.join(', ')}` : `, ${plans.length === 1 ? 'plan' : 'plans'} ${plans.join(', ')}`;
 const atTerm = (i: PlanIssueFact) => (i.term ? termLabel(i.term, 'vi') : 'học kỳ đó');
+const requiredTermVi = (i: PlanIssueFact) => (i.requiredTerm ? termLabel(i.requiredTerm, 'vi') : 'học kỳ được phép');
 const PETITION_VI = `Được phép nếu có đơn được duyệt (${CITATIONS.capPetition}).`;
 const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   prerequisite_not_met: (i) => `${i.courseCode} cần học xong ${i.missingCourseCodes.join(', ')} trước ${atTerm(i)}.`,
@@ -166,7 +207,27 @@ const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
     (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
     (i.missingCourseCodes.length ? `; chưa xếp ${i.missingCourseCodes.join(', ')}.` : '.'),
   past_term_no_attempt: (i) => `${i.courseCode} xếp ở ${atTerm(i)}, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
+  before_earliest_term: (i) => `${i.courseCode} chỉ được học từ ${requiredTermVi(i)} trở đi đối với khóa của bạn, nên không xếp ở ${atTerm(i)}.`,
+  not_directly_after: (i) => `${i.courseCode} phải học ngay học kỳ sau ${i.afterCourseCode}, tức ${requiredTermVi(i)}, không phải ${atTerm(i)}.`,
+  registration_credits_below_minimum: (i) =>
+    `Để học ${i.courseCode} ở ${atTerm(i)}, khi đăng ký ở học kỳ trước đó bạn cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0} tín chỉ.`,
 };
+export const FIXED_CONDITION_VI: Record<string, string> = {
+  no_prosecution_or_suspension: 'Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập',
+  defence_education_certificate: 'Chứng chỉ Giáo dục quốc phòng - An ninh',
+  foreign_language_standard: 'Chuẩn ngoại ngữ của trường',
+  it_standard: 'Chuẩn tin học của chương trình',
+  study_time_limit: 'Hoàn thành trong thời gian học tối đa',
+};
+
+function conditionText(c: GraduationCondition, language: AdvisorLanguage): string {
+  if (language === 'en') return c.description;
+  if (c.kind === 'requirement_group' && c.name !== null) return `Nhóm học phần "${c.name}"`;
+  if (c.kind === 'combined_minimum' && c.name !== null) return `"${c.name}": tối thiểu ${c.credits} tín chỉ`;
+  if (c.kind === 'total_credits') return c.credits === null ? 'Tổng tín chỉ của khóa chưa được ghi nhận' : `Tích lũy tối thiểu ${c.credits} tín chỉ của khóa`;
+  return FIXED_CONDITION_VI[c.kind ?? ''] ?? c.description;
+}
+
 const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
 
 export function plainText(text: string): string {
@@ -210,8 +271,8 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       return fact.reason === 'check_failed' ? CHECK_FAILED_TEXT[fact.what][language] : ENGINE_GAP_TEXT[fact.reason][language];
     case 'graduation': {
       const g = fact.graduation;
-      const unmet = g.unmet.map((c) => c.description);
-      const unchecked = g.notChecked.map((c) => c.description);
+      const unmet = g.unmet.map((c) => conditionText(c, language));
+      const unchecked = g.notChecked.map((c) => conditionText(c, language));
       if (g.status === 'not_yet') {
         return vi
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: ${list(unmet, language)}. Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`
@@ -241,6 +302,20 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       const text = vi ? PLAN_ISSUE_VI[i.code](i) : i.message;
       return `${vi ? 'Kiểm tra lộ trình (bộ máy quy tắc)' : 'Plan check (rule engine)'}${planLabel(i.plans, language)}: ${text}${i.citation ? ` (${i.citation})` : ''}`;
     }
+    case 'graduation_summary': {
+      if (fact.status === 'not_yet') {
+        return vi
+          ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất, ${fact.unmet} điều kiện chưa đạt: mở trang Xét tốt nghiệp để xem danh sách.`
+          : `Degree audit (rule engine): not complete, ${counted(fact.unmet, 'condition', 'conditions')} not met: open the degree audit for the list.`;
+      }
+      return vi
+        ? `Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt; nhà trường vẫn xét ${fact.notChecked} điều kiện bộ máy không kiểm tra được: mở trang Xét tốt nghiệp để xem danh sách.`
+        : `Degree audit (rule engine): every condition the engine can check is met; the school still checks ${counted(fact.notChecked, 'condition', 'conditions')} the engine cannot: open the degree audit for the list.`;
+    }
+    case 'plan_summary':
+      return vi
+        ? `Kiểm tra lộ trình (bộ máy quy tắc)${planLabel(fact.plans, language)}: ${fact.issues} vấn đề: mở trang Lộ trình để xem danh sách.`
+        : `Plan check (rule engine)${planLabel(fact.plans, language)}: ${counted(fact.issues, 'issue', 'issues')}: open the planner for the list.`;
     case 'plan_issues_cut':
       return vi
         ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} vấn đề khác: mở trang Lộ trình để xem tất cả.`

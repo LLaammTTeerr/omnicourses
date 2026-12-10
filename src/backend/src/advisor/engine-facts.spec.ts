@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
-import { auditFacts, courseFacts, planFacts, renderFact } from './engine-facts.js';
+import { auditFacts, courseFacts, type EngineFact, graduationSummary, planFacts, planSummary, renderFact } from './engine-facts.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
@@ -54,6 +54,52 @@ describe('engine facts', () => {
     );
   });
 
+  it('words every graduation condition in the answer language, from the names the audit holds (#466)', () => {
+    const condition = (kind: string, subjectId: string | null, description: string) => ({ id: kind, kind, subjectId, description, citation: 'x', status: 'not_met' });
+    const fixed = ['foreign_language_standard', 'it_standard', 'study_time_limit', 'defence_education_certificate', 'no_prosecution_or_suspension'];
+    const result = {
+      groups: [{ id: 'g1', name: 'Kiến thức Math' }],
+      combinedMinimums: [{ id: 'm1', name: 'Kiến thức tự chọn', creditsMin: 43 }],
+      credits: { towardTotal: 7, inProgressTowardTotal: 4, totalRequired: 163, remaining: 156 },
+      graduation: {
+        status: 'not_yet',
+        unmet: [
+          condition('requirement_group', 'g1', 'Requirement group "Kiến thức Math"'),
+          condition('combined_minimum', 'm1', '"Kiến thức tự chọn": at least 43 credits across its groups'),
+          condition('total_credits', null, 'At least 163 credits toward the cohort total'),
+        ],
+        notChecked: fixed.map((kind) => condition(kind, null, `English text of ${kind}`)),
+      },
+    };
+    const [graduation] = auditFacts(null, { engine: 'available', result });
+    expect(renderFact(graduation.fact, 'vi')).toBe(
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Nhóm học phần "Kiến thức Math"; "Kiến thức tự chọn": tối thiểu 43 tín chỉ; ' +
+        'Tích lũy tối thiểu 163 tín chỉ của khóa. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ của trường; Chuẩn tin học của chương trình; ' +
+        'Hoàn thành trong thời gian học tối đa; Chứng chỉ Giáo dục quốc phòng - An ninh; Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập.',
+    );
+    expect(renderFact(graduation.fact, 'en')).toBe(
+      'Degree audit (rule engine): not complete. Conditions not met: Requirement group "Kiến thức Math"; "Kiến thức tự chọn": at least 43 credits across its groups; ' +
+        `At least 163 credits toward the cohort total. Conditions the engine cannot check: ${fixed.map((kind) => `English text of ${kind}`).join('; ')}.`,
+    );
+  });
+
+  it('words a missing cohort total, and a condition it does not know, without inventing a name', () => {
+    const result = {
+      graduation: {
+        status: 'not_yet',
+        unmet: [
+          { id: 'total_credits', kind: 'total_credits', subjectId: null, description: 'The cohort total is not recorded', citation: 'x', status: 'not_checked' },
+          { id: 'group:gone', kind: 'requirement_group', subjectId: 'gone', description: 'Requirement group "Kiến thức Math"', citation: 'x', status: 'not_met' },
+          { id: 'new', kind: 'a_new_kind', subjectId: null, description: 'A condition added later', citation: 'x', status: 'not_met' },
+        ],
+        notChecked: [],
+      },
+    };
+    expect(renderFact(auditFacts(null, { engine: 'available', result })[0].fact, 'vi')).toBe(
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Tổng tín chỉ của khóa chưa được ghi nhận; Requirement group "Kiến thức Math"; A condition added later. Điều kiện bộ máy không kiểm tra được: không có.',
+    );
+  });
+
   it('renders a course and a transcript row in both languages', () => {
     const course = courseFacts(SYNTHETIC_COURSE)[0].fact;
     expect(renderFact(course, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: APCS cohort 2024: Core (compulsory).');
@@ -68,7 +114,7 @@ describe('engine facts', () => {
     prerequisites_not_recorded: 'ZZ101: chưa ghi nhận môn tiên quyết, nên chưa kiểm tra.',
     not_offered: 'ZZ101 không mở ở học kỳ 1; chỉ mở ở học kỳ 2, 3.',
     offering_terms_not_recorded: 'ZZ101: chưa ghi nhận học kỳ mở môn, nên chưa kiểm tra.',
-    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, dưới mức tối thiểu 24 tín chỉ. ${PETITION}`,
+    load_below_minimum: `học kỳ 1 năm học 2025–2026 có 12 tín chỉ, dưới mức tối thiểu 14 tín chỉ. ${PETITION}`,
     load_above_maximum: `học kỳ 1 năm học 2025–2026 có 26 tín chỉ, vượt mức tối đa 24 tín chỉ. ${PETITION}`,
     caps_not_checked: 'Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ của học kỳ 1 năm học 2025–2026.',
     load_not_checked: 'Có môn chưa rõ số tín chỉ, nên học kỳ 1 năm học 2025–2026 có ít nhất 26 tín chỉ; chưa kiểm tra giới hạn tín chỉ.',
@@ -77,8 +123,16 @@ describe('engine facts', () => {
     already_in_progress: 'ZZ101 đang học trước học kỳ 1 năm học 2025–2026 và kế hoạch coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.',
     not_in_curriculum: 'ZZ101 không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.',
     credits_not_recorded: 'ZZ101 không có trong danh mục học phần, nên chưa rõ số tín chỉ và không tính vào số tín chỉ của học kỳ 1 năm học 2025–2026.',
-    requirement_not_covered: 'Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu: 26/24 tín chỉ; chưa xếp ZZ100, ZZ099.',
+    requirement_not_covered: 'Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu: 20/24 tín chỉ; chưa xếp ZZ100, ZZ099.',
     past_term_no_attempt: 'ZZ101 xếp ở học kỳ 1 năm học 2025–2026, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.',
+    before_earliest_term: 'ZZ101 chỉ được học từ học kỳ 2 năm học 2027–2028 trở đi đối với khóa của bạn, nên không xếp ở học kỳ 1 năm học 2025–2026.',
+    not_directly_after: 'ZZ101 phải học ngay học kỳ sau ZZ100, tức học kỳ 2 năm học 2027–2028, không phải học kỳ 1 năm học 2025–2026.',
+    registration_credits_below_minimum: 'Để học ZZ101 ở học kỳ 1 năm học 2025–2026, khi đăng ký ở học kỳ trước đó bạn cần ít nhất 140 tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có 120 tín chỉ.',
+  };
+  const FIGURES_BELOW_A_LIMIT: Partial<Record<PlanIssueCode, { credits: number; limit: number }>> = {
+    load_below_minimum: { credits: 12, limit: 14 },
+    requirement_not_covered: { credits: 20, limit: 24 },
+    registration_credits_below_minimum: { credits: 120, limit: 140 },
   };
   const issueOf = (code: PlanIssueCode) => ({
     code,
@@ -90,8 +144,11 @@ describe('engine facts', () => {
     offeredTermNumbers: [2, 3],
     credits: 26,
     limit: 24,
+    requiredTerm: { year: 2027, number: 2 },
+    afterCourseCode: 'ZZ100',
     requirementName: 'Khối kiến thức cơ sở',
     plans: [1],
+    ...FIGURES_BELOW_A_LIMIT[code],
   });
 
   it.each(PLAN_ISSUE_CODES)('renders the plan issue %s in Vietnamese from its fields, and in English as the engine wrote it', (code) => {
@@ -106,5 +163,33 @@ describe('engine facts', () => {
       'Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
     expect(planFacts({ engine: 'available', result: { issues: [{ ...issueOf('placed_twice'), code: 'synthetic_issue' }] } })).toEqual([]);
+  });
+});
+
+describe('the short rule-result lines beside a picked record fact (#465)', () => {
+  const graduationOf = (status: 'done' | 'not_yet') => {
+    const fact = auditFacts(null, audit(status)).find((f) => f.id === 'audit:graduation')!.fact;
+    return graduationSummary((fact as Extract<EngineFact, { kind: 'graduation' }>).graduation);
+  };
+
+  it('keeps the audit verdict and counts the conditions, in both languages', () => {
+    expect(renderFact(graduationOf('not_yet'), 'vi')).toBe('Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất, 1 điều kiện chưa đạt: mở trang Xét tốt nghiệp để xem danh sách.');
+    expect(renderFact(graduationOf('done'), 'en')).toBe(
+      'Degree audit (rule engine): every condition the engine can check is met; the school still checks 1 condition the engine cannot: open the degree audit for the list.',
+    );
+    expect(renderFact(graduationOf('done'), 'vi')).toBe(
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt; nhà trường vẫn xét 1 điều kiện bộ máy không kiểm tra được: mở trang Xét tốt nghiệp để xem danh sách.',
+    );
+  });
+
+  it('counts every plan issue, the ones past the cut too, and names the plans they are in', () => {
+    const issues = Array.from({ length: 22 }, (_, i) => ({ code: 'not_in_curriculum', message: `Issue ${i + 1}.`, citation: null, plans: [i % 2 ? 2 : 1] }));
+    const summary = planSummary(planFacts({ engine: 'available', result: { issues } }).map((f) => f.fact))!;
+    expect(renderFact(summary, 'en')).toBe('Plan check (rule engine), plans 1, 2: 22 issues: open the planner for the list.');
+    expect(renderFact(summary, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1, 2: 22 vấn đề: mở trang Lộ trình để xem danh sách.');
+  });
+
+  it('has no plan line when the plans have no issue', () => {
+    expect(planSummary(planFacts({ engine: 'available', result: { issues: [] } }).map((f) => f.fact))).toBeNull();
   });
 });

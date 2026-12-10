@@ -18,6 +18,7 @@ export const backendEdges = [
   'advisor -> auth',
   'advisor -> common',
   'advisor -> curriculum',
+  'advisor -> guides',
   'advisor -> onboarding',
   'advisor -> plans',
   'advisor -> rules',
@@ -71,10 +72,12 @@ export const backendEdges = [
   'onboarding -> users',
   'plans -> auth',
   'plans -> common',
+  'plans -> config',
   'plans -> curriculum',
   'plans -> onboarding',
   'plans -> rules',
   'plans -> terms',
+  'plans -> transcript',
   'plans -> users',
   'rules -> common',
   'rules -> config',
@@ -148,6 +151,7 @@ export const frontendComposition = [
 export const frontendLayerExceptions = [];
 export const frontendFeatureEdges = [
   'account -> onboarding',
+  'advisor -> guides',
   'admin -> calendar',
   'admin -> curriculum',
   'audit -> curriculum',

@@ -101,6 +101,19 @@ describe('Degree audit API (e2e)', () => {
       expect(audit).toMatchObject({ programCode: 'APCS', trainingType: 'advanced', cohortYear: 2024, curriculumCode: 'APCS2024' });
     });
 
+    it('lists the registration rules of APCS 2024 in the terms of its calendar (#449, ADR 0022)', () => {
+      const credits = audit.credits.towardTotal;
+      const none = { creditMinimum: null, creditMinimumFrom: null, credits: null, creditStatus: null };
+      const minimum = { creditMinimum: 140, creditMinimumFrom: { year: 2026, number: 1 }, credits, creditStatus: credits >= 140 ? 'met' : 'not_met' };
+      expect(audit.registration).toEqual([
+        { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, ...none, citation: 'ADR 0022' },
+        { courseCode: 'CS468', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'ADR 0022' },
+        { courseCode: 'CS469', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'ADR 0022' },
+        { courseCode: 'CS470', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'CS469', ...minimum, citation: 'ADR 0022' },
+      ]);
+      expect(minimum.creditStatus).toBe('not_met');
+    });
+
     it('covers every requirement group, with (A) tự chọn overflowing into (C)', () => {
       const rows = (audit.groups as Record<string, any>[]).map((g) => [
         g.name,
@@ -233,6 +246,14 @@ describe('Degree audit API (e2e)', () => {
       const courses = (audit.groups as { courses: { code: string; status: string }[] }[]).flatMap((g) => g.courses);
       expect(courses.filter((c) => ['BAA00021', 'BAA00022', 'BAA00030'].includes(c.code)).map((c) => c.status)).toEqual(['passed', 'passed', 'passed']);
       expect(audit.combinedMinimums).toEqual([expect.objectContaining({ name: 'Kiến thức tự chọn', creditsMin: 43, credits: 8 + 36, remainingCredits: 0, met: true })]);
+    });
+
+    it('meets "Kiến thức tốt nghiệp" through the thesis, one of its two options (#449)', () => {
+      const graduationGroup = (audit.groups as Record<string, any>[]).find((g) => g.name === 'Kiến thức tốt nghiệp')!;
+      expect(graduationGroup.options).toEqual([
+        { courseCodes: ['CS468'], passed: true, started: true },
+        { courseCodes: ['CS469', 'CS470'], passed: false, started: false },
+      ]);
     });
 
     it('counts 164 credits toward the 163', () => {

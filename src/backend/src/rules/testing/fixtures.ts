@@ -1,4 +1,4 @@
-import type { CurriculumRuleCourse, CurriculumRuleGroup, CurriculumRules } from '../../curriculum/curriculum-rules.js';
+import type { CourseRegistrationRule, CurriculumRuleCourse, CurriculumRuleGroup, CurriculumRules } from '../../curriculum/curriculum-rules.js';
 import type { Term } from '../../terms/term.js';
 import type { TranscriptEntry, TranscriptResult } from '../../transcript/transcript-entry.js';
 
@@ -20,8 +20,21 @@ export function group(
     creditsTotal: kind === 'compulsory' ? required : null,
     creditsTotalMin: kind === 'elective' ? required : null,
     overflowToGroupId,
+    options: [],
     courses,
   };
+}
+
+const registrationRule = (fields: Partial<CourseRegistrationRule>): CourseRegistrationRule => ({ earliest: null, creditMinimum: null, isInternship: false, directlyAfter: null, ...fields });
+
+export function zzRegistrationRules(): Map<string, CourseRegistrationRule> {
+  const graduationProject = { earliest: { yearOfStudy: 2, number: 2 } } as const;
+  return new Map([
+    ['ZZB2', registrationRule({ earliest: { yearOfStudy: 1, number: 3 }, isInternship: true })],
+    ['ZZT1', registrationRule(graduationProject)],
+    ['ZZT2', registrationRule(graduationProject)],
+    ['ZZT3', registrationRule({ directlyAfter: 'ZZT2' })],
+  ]);
 }
 
 export function zzCurriculum(overrides: Partial<CurriculumRules> = {}): CurriculumRules {
@@ -42,6 +55,7 @@ export function zzCurriculum(overrides: Partial<CurriculumRules> = {}): Curricul
     combinedMinimums: [{ id: 'bc', name: 'B + C', creditsMin: 12, officialNotes: null, groupIds: ['b', 'c'] }],
     prerequisites: new Map(),
     offeringTerms: new Map(),
+    registrationRules: new Map(),
     ...overrides,
   };
 }

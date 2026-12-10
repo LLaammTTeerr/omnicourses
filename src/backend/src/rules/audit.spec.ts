@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { degreeAudit } from './audit.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
-import { course, EXPECTED_NOT_CHECKED_CONDITIONS, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
+import type { TranscriptEntry } from '../transcript/transcript-entry.js';
+import { course, EXPECTED_NOT_CHECKED_CONDITIONS, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from './testing/fixtures.js';
 
 const groupOf = (audit: DegreeAudit, id: string): GroupCoverage => audit.groups.find((g) => g.id === id)!;
 const statusOf = (audit: DegreeAudit, groupId: string, code: string) => groupOf(audit, groupId).courses.find((c) => c.code === code)!.status;
@@ -567,5 +568,46 @@ describe('degree audit', () => {
       expect(audit.terms.map((t) => t.passedCredits)).toEqual([4, 0]);
       expect(audit.credits.accumulated).toBe(0);
     });
+  });
+});
+
+describe('degree audit: registration rules (#449, ADR 0022)', () => {
+  const NO_MINIMUM = { creditMinimum: null, creditMinimumFrom: null, credits: null, creditStatus: null };
+
+  it('lists each course with a rule, by code, with its earliest term turned into a term of the cohort', () => {
+    expect(degreeAudit(zzCurriculum({ registrationRules: zzRegistrationRules() }), []).registration).toEqual([
+      { courseCode: 'ZZB2', isInternship: true, earliestTerm: term(2024, 3), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'ADR 0022' },
+      { courseCode: 'ZZT1', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'ADR 0022' },
+      { courseCode: 'ZZT2', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'ADR 0022' },
+      { courseCode: 'ZZT3', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'ZZT2', ...NO_MINIMUM, citation: 'ADR 0022' },
+    ]);
+  });
+
+  it('gives the credits that count toward a minimum, from the audit’s own credits toward the total, and whether they reach it', () => {
+    const registrationRules = zzRegistrationRules();
+    registrationRules.set('ZZT1', { ...registrationRules.get('ZZT1')!, creditMinimum: { credits: 38, from: term(2026, 1) } });
+    const rules = zzCurriculum({ registrationRules });
+    const ofT1 = (transcript: TranscriptEntry[]) => degreeAudit(rules, transcript).registration.find((r) => r.courseCode === 'ZZT1')!;
+    const graduating = degreeAudit(rules, zzGraduatingTranscript());
+    expect(ofT1(zzGraduatingTranscript())).toEqual({
+      courseCode: 'ZZT1',
+      isInternship: false,
+      earliestTerm: term(2025, 2),
+      directlyAfterCourseCode: null,
+      creditMinimum: 38,
+      creditMinimumFrom: term(2026, 1),
+      credits: graduating.credits.towardTotal,
+      creditStatus: 'met',
+      citation: 'ADR 0022',
+    });
+    expect(graduating.credits.towardTotal).toBe(38);
+    const short = zzGraduatingTranscript().filter((e) => e.courseCode !== 'ZZC2');
+    expect([ofT1(short).credits, ofT1(short).creditStatus]).toEqual([34, 'not_met']);
+    expect(degreeAudit(rules, zzGraduatingTranscript()).registration.find((r) => r.courseCode === 'ZZB2')).toMatchObject({ creditMinimum: null, credits: null, creditStatus: null });
+  });
+
+  it('lists nothing for a curriculum without rules, and does not change the graduation status', () => {
+    expect(degreeAudit(zzCurriculum(), zzGraduatingTranscript()).registration).toEqual([]);
+    expect(degreeAudit(zzCurriculum({ registrationRules: zzRegistrationRules() }), zzGraduatingTranscript()).graduation).toEqual(degreeAudit(zzCurriculum(), zzGraduatingTranscript()).graduation);
   });
 });

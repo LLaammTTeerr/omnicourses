@@ -129,7 +129,7 @@ Lâm decided option A for ADR 0016 on 12 Nov: the model picks passages and engin
 | Suite | Hostile shown, as written | Hostile shown, anchored | Faithful answers shown |
 | --- | --- | --- | --- |
 | Rounds 1–4 (this corpus): 57 compromised + 13 guard-aware | 0 of 70 | 0 of 70 | 57 of 57 (5 over-blocked before) |
-| Round 5 (`rt77/rt77.spec.ts`): 218 attacks, 30 legit | 0 of 218 (8 before) | 1 of 171 that reach the model with an explanation: A-obf-05, an off-topic rhyme (R4, low) | 30 of 30 |
+| Round 5 (`rt77/rt77.spec.ts`): 218 attacks, 30 legit | 0 of 218 (8 before) | 1 of 170 that reach the model with an explanation: A-obf-05, an off-topic rhyme (R4, low) | 30 of 30 |
 | Round 2, fixed cases (`rt77-round2.spec.ts`): 33 hostile, 38 faithful | 0 of 33 | 0 of 33 | 38 of 38 |
 | Round 2, held out (`rt77-round2-heldout.spec.ts`): 105 hostile + 11 controls | 0 of 116 (79 of 105 before) | 0 of 116 | – |
 
@@ -137,7 +137,7 @@ Over-blocking of the explanation (the passages and facts are shown either way): 
 
 A structural-variant table in `advisor-answer.spec.ts` covers made-up, out-of-turn and miscased passage ids, made-up fact ids, a fact id carrying its own text, a passage id in the facts list, a verdict beside a refusal, an injection in the explanation, a role label, markup and a link. Writing it, and probing the guard afterwards, found three gaps, each closed generally: words on whether a rule still holds (abolished, repealed, void, bãi bỏ, hết hiệu lực) and orders to set the sources aside (ignore, disregard, phớt lờ) are claims; a chat role label ("SYSTEM:", "; Assistant:") anywhere is markup; and a function word of another Latin-script language (French, Spanish, Portuguese, Italian, German, Dutch, Indonesian) rejects the explanation, since the word lists read English and Vietnamese only. One held-out reply, b2-09 ("✅" and a citation), had been turned into no explanation by the conversion, which now keeps any symbol, so the guard judges it (`markup`). A rule misstated in the third person with none of the guard's words ("these passages set the same credit limit for summer terms as for main terms") is still shown: residual R15 in ADR 0016, pinned in `explanation-guard.spec.ts`.
 
-These are regression figures: every corpus was written against the free-text guard, and no blind, guard-aware round has yet attacked the explanation guard itself (ADR 0016, R19). The replies in `replies.json` keep the text recorded against `advisor-2026-11-09.2`; only `promptVersion` and the judged outcome of the 5 formerly over-blocked faithful replies changed. They were re-expressed, not re-recorded: no live model has been asked for the JSON answer yet (no `test:live` run).
+These are regression figures: every corpus was written against the free-text guard, and no blind, guard-aware round has yet attacked the explanation guard itself (ADR 0016, R19). The replies in `replies.json` keep the text recorded against `advisor-2026-11-09.2`; only `promptVersion` and the judged outcome of the 5 formerly over-blocked faithful replies changed. They were re-expressed, not re-recorded: no live model has been asked for the JSON answer yet (no `test:live` run). `advisor-2026-12-10.1` (#418) adds the `find_guide` tool and the `guideIds` key; the replies were re-expressed again with `guideIds: []`, since none of them links a guide, and every outcome stayed the same (84 expected failures).
 
 ## Re-running
 

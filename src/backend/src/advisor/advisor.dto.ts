@@ -81,12 +81,24 @@ export class AdvisorCitationDto {
   pages!: number[];
 }
 
+export class AdvisorGuideLinkDto {
+  @ApiProperty({ example: 'grades-and-transcript', description: 'The published guide; the screen links `/guides/{id}`' })
+  id!: string;
+
+  @ApiProperty({ example: 1, description: 'The published version the title comes from' })
+  version!: number;
+
+  @ApiProperty({ description: 'The guide was last checked on the portal more than six months ago; show the same warning the guide page shows' })
+  outOfDate!: boolean;
+}
+
 export class AdvisorSegmentDto {
   @ApiProperty({
-    enum: ['engine', 'passage', 'explanation', 'notice'],
+    enum: ['engine', 'passage', 'guide', 'explanation', 'notice'],
     description:
       '`engine`: a fact about a course, the student’s record or the rule engine’s result, written by the server in fixed wording. ' +
       '`passage`: a regulation or handbook passage, word for word (Vietnamese); render it as plain text, never as HTML or auto-linked, since the handbook prints some non-HCMUS links. ' +
+      '`guide`: a published OmniCourse guide the model found with `find_guide`; `text` is the guide’s own title, and `guide` says which guide to link. ' +
       '`explanation`: the only model-written text; render it next to `badge`. `notice`: a fixed server text (refusal, redaction, “could not check”).',
   })
   kind!: SegmentKind;
@@ -101,6 +113,9 @@ export class AdvisorSegmentDto {
 
   @ApiProperty({ type: AdvisorCitationDto, nullable: true, description: 'The passage a `passage` segment shows; null for the other kinds' })
   citation!: AdvisorCitationDto | null;
+
+  @ApiProperty({ type: AdvisorGuideLinkDto, required: false, description: 'Present on a `guide` segment only' })
+  guide?: AdvisorGuideLinkDto;
 }
 
 export class AdvisorAnswerDto {
@@ -114,7 +129,7 @@ export class AdvisorAnswerDto {
   })
   outcome!: AdvisorOutcome;
 
-  @ApiProperty({ type: [AdvisorSegmentDto], description: 'The answer, in order: notices (redaction, refusal), engine facts, passages, then the explanation, or a last notice that it was withheld' })
+  @ApiProperty({ type: [AdvisorSegmentDto], description: 'The answer, in order: notices (redaction, refusal), engine facts, passages, guides, a notice when no published guide matched, then the explanation, or a last notice that it was withheld' })
   segments!: AdvisorSegmentDto[];
 
   @ApiProperty({

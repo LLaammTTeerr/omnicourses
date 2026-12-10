@@ -26,6 +26,7 @@ const catalogCourse = (code: string, nameVi: string, credits: number): Curriculu
   projectPeriods: null,
   prerequisites: null,
   offeringTerms: null,
+  registrationRule: null,
 });
 
 const CURRICULUM: Curriculum = {
@@ -45,6 +46,7 @@ const CURRICULUM: Curriculum = {
       creditsTotal: 11,
       creditsTotalMin: null,
       officialNotes: null,
+      options: [],
       courses: [catalogCourse('ZZ101', 'Môn thử một', 4), catalogCourse('ZZ102', 'Môn thử hai', 3), catalogCourse('ZZ104', 'Môn tự động điền', 4)],
     },
   ],

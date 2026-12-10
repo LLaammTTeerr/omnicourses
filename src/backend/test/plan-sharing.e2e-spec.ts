@@ -8,7 +8,6 @@ import { TranscriptService } from '../src/transcript/transcript.service.js';
 import { Clock } from '../src/config/clock.js';
 import { bootApp } from './support/app.js';
 import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
-import { offerAlso } from './support/offer.js';
 import { PASSWORD as password, signedInUser } from './support/users.js';
 
 const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -26,7 +25,7 @@ const KEYS = {
   program: ['code', 'nameEn', 'nameVi'],
   term: ['caps', 'credits', 'kind', 'placements', 'term'],
   placement: ['courseCode', 'credits', 'kind', 'nameEn', 'nameVi', 'requirementGroupName'],
-  issue: ['citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'term'],
+  issue: ['afterCourseCode', 'citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'requiredTerm', 'term'],
 };
 const keys = (value: object) => Object.keys(value).sort();
 
@@ -71,11 +70,10 @@ describe('Plan sharing API (e2e)', () => {
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
-    offerAlso(app, program, [2030]);
     db = app.get(DataSource);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi, name_en, training_type) VALUES ($1, 'Chương trình thử', 'Test program', 'advanced') RETURNING id`, [program]);
     [{ id: curriculumId }] = await db.query(
-      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, total_credits_min) VALUES ($1, 2030, $2, 'CTĐT thử', 16) RETURNING id`,
+      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, total_credits_min, offered) VALUES ($1, 2030, $2, 'CTĐT thử', 16, true) RETURNING id`,
       [programId, `${program}2030`],
     );
     for (const n of [1, 2, 3, 4, 5, 6]) await db.query(`INSERT INTO courses (code, name_vi, name_en, credits) VALUES ($1, $2, $3, 4)`, [code(n), `Học phần thử ${n}`, n === 1 ? 'Test course 1' : null]);
@@ -243,7 +241,7 @@ describe('Plan sharing API (e2e)', () => {
         ownerName: null,
         curriculum: { code: `${program}2030`, cohortYear: 2030, nameVi: 'CTĐT thử', nameEn: null, program: { code: program, nameVi: 'Chương trình thử', nameEn: 'Test program' } },
         updatedAt: saved.updatedAt,
-        issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'],
+        issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'],
       });
       const tile = (n: number) => ({ kind: 'course', courseCode: code(n), nameVi: `Học phần thử ${n}`, nameEn: n === 1 ? 'Test course 1' : null, credits: 4, requirementGroupName: null });
       expect(body.terms).toEqual([
@@ -269,7 +267,7 @@ describe('Plan sharing API (e2e)', () => {
       const own = (await http().get(`/api/plans/${plan.id}/issues`).set(owner.auth).expect(200)).body;
       const { body } = await read(token).expect(200);
 
-      const hidden = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'];
+      const hidden = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'];
       expect(own.issues.map((i: { code: string }) => i.code)).toEqual(expect.arrayContaining(['prerequisite_not_met', 'not_offered', 'not_in_curriculum']));
       const expected = own.issues
         .filter((i: { code: string }) => !hidden.includes(i.code))
@@ -412,7 +410,8 @@ describe('Plan sharing API (e2e)', () => {
       const token = await share(owner.auth, plan.id);
       const off = (await read(token).expect(200)).body;
       expect(keys(off)).toEqual(KEYS.plan);
-      expect(off.issueCodesNotShown).toHaveLength(5);
+      expect(off.issueCodesNotShown).toHaveLength(7);
+      expect(off.issueCodesNotShown).toEqual(expect.arrayContaining(['not_directly_after', 'registration_credits_below_minimum']));
       const ownReport = (await http().get(`/api/plans/${plan.id}/issues`).set(owner.auth).expect(200)).body;
       const planOnly = ownReport.issues
         .filter((i: { code: string }) => !off.issueCodesNotShown.includes(i.code))

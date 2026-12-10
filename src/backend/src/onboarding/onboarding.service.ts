@@ -1,10 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { Term, toTerm } from '../terms/term.js';
-import { isOfferedCohort } from './onboarding-options.js';
+import { validationFailed } from '../common/api-errors.js';
+import { Clock } from '../config/clock.js';
+import { vietnamDate } from '../config/time.js';
+import { compareTerms, Term, toTerm } from '../terms/term.js';
+import { goalTermProblem, isInGoalTermWindow, type OfferedCohorts, offeredCohortProblem } from './onboarding-options.js';
 import { OnboardingAnswers } from './onboarding-answers.entity.js';
 import { NO_INTERNSHIP, OnboardingDto } from './onboarding.dto.js';
+
+const GOAL_TERM_FIELDS = ['targetGraduationTerm', 'internshipTerm'] as const;
+
+type GoalTermAnswer = OnboardingDto[(typeof GOAL_TERM_FIELDS)[number]];
+
+const termOf = (answer: GoalTermAnswer): Term | null => (answer === null || answer === NO_INTERNSHIP ? null : answer);
 
 export interface StudentCohort {
   programCode: string;
@@ -16,10 +25,20 @@ export class OnboardingService {
   constructor(
     private readonly db: DataSource,
     @InjectRepository(OnboardingAnswers) private readonly answers: Repository<OnboardingAnswers>,
+    private readonly clock: Clock,
   ) {}
 
-  offers(programCode: string, cohortYear: number): boolean {
-    return isOfferedCohort(programCode, cohortYear);
+  async offeredCohorts(): Promise<OfferedCohorts> {
+    const rows: { code: string; cohort_year: number }[] = await this.db.query(
+      'SELECT p."code", c."cohort_year" FROM "curriculums" c JOIN "programs" p ON p."id" = c."program_id" WHERE c."offered" ORDER BY p."code", c."cohort_year"',
+    );
+    const offered = new Map<string, number[]>();
+    for (const { code, cohort_year } of rows) offered.set(code, [...(offered.get(code) ?? []), cohort_year]);
+    return offered;
+  }
+
+  async offers(programCode: string, cohortYear: number): Promise<boolean> {
+    return (await this.offeredCohorts()).get(programCode)?.includes(cohortYear) ?? false;
   }
 
   async answersFor(userId: string): Promise<OnboardingDto> {
@@ -47,6 +66,9 @@ export class OnboardingService {
   }
 
   async save(userId: string, dto: OnboardingDto): Promise<OnboardingDto> {
+    const saved = await this.answersFor(userId);
+    const problems = [...(await this.newCohortProblems(dto, saved)), ...this.newGoalTermProblems(dto, saved)];
+    if (problems.length) throw validationFailed(problems);
     const columns = toColumns(dto);
     await this.db.query(
       `INSERT INTO "onboarding_answers" AS a (
@@ -78,6 +100,22 @@ export class OnboardingService {
       ],
     );
     return this.answersFor(userId);
+  }
+
+  private async newCohortProblems({ program, cohort }: OnboardingDto, saved: OnboardingDto): Promise<string[]> {
+    if (program === null || cohort === null || (program === saved.program && cohort === saved.cohort)) return [];
+    const problem = offeredCohortProblem(await this.offeredCohorts(), program, cohort);
+    return problem ? [problem] : [];
+  }
+
+  private newGoalTermProblems(dto: OnboardingDto, saved: OnboardingDto): string[] {
+    const today = vietnamDate(this.clock.now());
+    return GOAL_TERM_FIELDS.filter((field) => {
+      const term = termOf(dto[field]);
+      const savedTerm = termOf(saved[field]);
+      const unchanged = term !== null && savedTerm !== null && compareTerms(term, savedTerm) === 0;
+      return term !== null && !unchanged && !isInGoalTermWindow(term, today);
+    }).map((field) => goalTermProblem(field, today));
   }
 }
 

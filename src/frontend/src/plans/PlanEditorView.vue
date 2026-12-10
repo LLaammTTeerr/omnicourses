@@ -76,7 +76,7 @@ const session = usePlanSession(() => props.id, {
     lifted.value = null;
   },
 });
-const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, saveState, saveError, busy, save, loaded } = session;
+const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, saveError, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview(session);
 
 const courses = usePlanCourses(plan);
@@ -276,9 +276,13 @@ function pickRow(tile: Tile, from: number, step: -1 | 1): void {
 
 function dropLiftedOn(tile: Tile, target: number, rowIndex: number): void {
   const to = board.value[target]!.term;
+  const previewed = previews.value.get(termKey(to))?.attached ?? null;
   dropLifted();
   if (target === rowIndex) announce(m.value.liftCancelled(tileTitle(tile)));
-  else change(moveTile(board.value, tile.key, to), m.value.moved(tileTitle(tile), nameOf(to)));
+  else {
+    change(moveTile(board.value, tile.key, to), m.value.moved(tileTitle(tile), nameOf(to)));
+    showPreviewed(previewed);
+  }
   void focusTile(tile.key);
 }
 
@@ -348,10 +352,11 @@ const drag = pointerDrag<Moving>({
     return !target.startsWith('row:') || !isHome(board.value, what, target.slice(4));
   },
   drop(what, target, from) {
-    const verdict = target.startsWith('row:') ? (previews.value.get(target.slice(4))?.verdict ?? null) : null;
+    const preview = target.startsWith('row:') ? previews.value.get(target.slice(4)) : undefined;
     endDrag();
     const key = dropOn(what, target, from);
-    if (key !== null && verdict?.kind === 'violation') shakeOnceLanded(key);
+    showPreviewed(preview?.attached ?? null);
+    if (key !== null && preview?.verdict?.kind === 'violation') shakeOnceLanded(key);
   },
   cancel() {
     endDrag();
@@ -758,7 +763,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .planner-page .page-head h1 { overflow-wrap: anywhere; }
 .planner-page .page-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
 .planner-page .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.planner-page .kbd-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .planner-layout { --rail: 340px; display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); gap: 18px; align-items: start; transition: grid-template-columns 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .planner-layout.rail-mini { --rail: 60px; }
 .planner-main { display: grid; gap: 14px; min-width: 0; }
@@ -965,7 +969,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 @media (max-width: 620px) {
   .tiles, .tray-list { grid-template-columns: 1fr; }
   .tray-tools .add-to { flex: 1 1 100%; }
-  .planner-page .kbd-hint { white-space: normal; }
   .drop-bin { bottom: 16px; }
 }
 </style>

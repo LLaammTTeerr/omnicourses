@@ -35,7 +35,7 @@ For each seed-only rule, the question was whether a correct APCS result needs it
 
 Not stored, with the reason:
 
-- **Graduation alternatives** (APCS: CS468, or CS469 and CS470). For APCS, the elective minimum of 10 gives the same answer as the alternatives in every case: CS468 (10), CS469 + CS470 (10), and CS469 alone (5) fails both. CLC's alternatives differ (three 4-credit courses reach 10 without CSC10204) and stay a gap.
+- **Graduation alternatives**: CLC only. CLC's alternatives differ (three 4-credit courses reach 10 without CSC10204) and stay a gap. The APCS alternatives (CS468, or CS469 and CS470) are stored and checked since #449: see [ADR 0022](0022-registration-rules-and-graduation-options.md) (note of 8 December 2026).
 - **Subtotals** (APCS (A) = 56): the two seeded halves' own totals (40 + 16) add up to it.
 - **Teaching plans**: they place courses in semesters for the planner; the audit does not read them.
 - **Equivalences**: the APCS list maps legacy codes (2023 and earlier) with open questions (dotted codes, a set in one cell). A course they would match is listed as unmatched, with a warning; it is never counted by guess.
@@ -92,7 +92,7 @@ Not stored, with the reason:
 - **Open data gaps**, each reported, never guessed:
   - Equivalences (APCS and CLC lists) are not loaded; legacy codes show as unmatched.
   - CLC: the graduation alternatives, the overflow from 7.2.2.x.1 into 7.2.2.x.2, and the free electives drawn from other specialisations are not stored, so a CLC audit can under-report. CLC is not offered in onboarding (B1 §6 item 1).
-  - Offering terms are entered through F12 (ADR 0011 amendment); none is seeded, so a plan reports them as unknown until they are. Prerequisites are the same for CLC. APCS 2024 and 2025 courses are seeded as having no prerequisite, except CS469 before CS470 (ADR 0011, amendment of 15 November 2026). Not verified: whether CS468 and CS404 have a credit or year gate. Not stored: rule (ii) of the note under APCS 7.3, which gives no credit for CS469 when CS470 is not taken; the audit still counts a passed CS469.
+  - Offering terms are entered through F12 (ADR 0011 amendment); none is seeded, so a plan reports them as unknown until they are. Prerequisites are the same for CLC. APCS 2024 and 2025 courses are seeded as having no prerequisite, except CS469 before CS470 (ADR 0011, amendment of 15 November 2026). Their registration gates are stored since #449 ([ADR 0022](0022-registration-rules-and-graduation-options.md)): an earliest term for CS404, CS468 and CS469, CS470 in the term right after CS469, and 140 credits for CS468, CS469 and CS470. Rule (ii) of the note under APCS 7.3, which gives no credit for CS469 when CS470 is not taken, is applied since #449 ([ADR 0022](0022-registration-rules-and-graduation-options.md)): a passed CS469 earns no credit and no grade until CS470 is passed.
   - Which courses are general foreign language (the đại trà minimum) and which are Tin học cơ sở (the GPA) is not recorded; no seeded curriculum has one.
   - The estimated graduation term is a planner output (GLOSSARY), not the audit's.
 
@@ -139,3 +139,12 @@ Not stored, with the reason:
 | Decision | Alternatives rejected | Evidence |
 | --- | --- | --- |
 | **A term summary's `passedCredits` counts the term's own passing rows (after the term's row deduplication) whose course the curriculum places in a group, each at the smaller of its transcript and curriculum credits**, as `credits.accumulated` counts a course. A course outside the curriculum adds 0. Thể dục and GDQP count, as they do in `accumulated`. No group caps it. A passed improvement counts in its own term too, and a failed improvement adds 0, so the figure is never negative; the terms then add up to more than `credits.accumulated`, and they add up to it when no course is sat again after a pass. `credits`, `loadCredits`, the attempts, the averages, the caps and every `cumulative*` field are unchanged. | Every passing row at its transcript credits (the rule before); reading (i), the increase of `cumulativeAccumulatedCredits` over the previous term, which adds up to the total but shows 0 for a passed improvement and a negative figure after a failed one; counting against `towardTotal`, which leaves out Thể dục and GDQP; capping credits above a group's minimum, which would change `accumulated` and graduation and needs its own decision | Decision R3 ("R3: B": follow the curriculum's rules, as the accumulated credits do) and the answers on #310 (reading (ii), against `accumulated`, no cap). `audit.spec.ts`, "passed credits of a term"; `audit.e2e-spec.ts`, term 2024-1 of the API transcript, 19 → 16 (ZZ101 outside the curriculum). |
+
+## Amendment, 9 December 2026: registration rules in the plan check and the audit (#449)
+
+*Decided with the #449 pull requests; the rules are Thắng's, 8 December 2026, and the decisions are in [ADR 0022](0022-registration-rules-and-graduation-options.md).*
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **Three plan issues, each a violation:** `before_earliest_term`, `not_directly_after` and `registration_credits_below_minimum`. The last reads the transcript, so a shared plan withholds it with the other transcript checks. | Flags | A placement that breaks a registration rule is not allowed (AGENTS.md hard rule 1; ADR 0022). |
+| **The audit adds `registration`**: each course with a rule, its earliest term in the cohort's calendar, the course it follows, and its credit minimum with the audit's own `towardTotal` against it; `credits` and `creditStatus` are null without a minimum. | Judging today's registration | The audit has no clock (ADR 0022, notes of PRs 3 and 4). |

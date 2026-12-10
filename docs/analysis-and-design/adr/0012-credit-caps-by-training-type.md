@@ -36,3 +36,19 @@ APCS is the Advanced Program (Chương trình Tiên tiến), and the seeded CLC 
 - The đại trà minimum leaves out Giáo dục quốc phòng, Giáo dục thể chất and general foreign language, so the engine needs to know which courses those are before it checks a đại trà minimum.
 - `terms/term.ts`, `terms/term.dto.ts` and `openapi.json` still describe number 3 as the summer term. They change with the rule engine, not in this documentation change.
 - Vision §4 and the PA1 Project Plan, under `report/`, keep the old caps: they are submitted assignments. This ADR supersedes that assumption.
+
+## Note of 9 December 2026: the term minimum of letter 1856/KHTN-ĐT (#474)
+
+Letter 1856/KHTN-ĐT of 4 December 2026 applies regulation QĐ 3087/QĐ-KHTN Điều 7.6.a to cohorts 2025 and earlier: the minimum per main term is 9 for Tiên tiến and 8 for Việt-Pháp, Chất lượng cao and TCTA; the maximum stays 22 ([#470](https://github.com/LLaammTTeerr/omnicourses/issues/470), row 3). Thắng, 9 December 2026: it applies from term 1 of 2026–2027 ([answer 1](https://github.com/LLaammTTeerr/omnicourses/issues/470#issuecomment-7554746041)).
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **From term 1 of 2026–2027, a cohort of 2025 or earlier has a minimum of 9 for `advanced` and 8 for `high_quality`.** A term before it keeps 10. The maximum, `joint`, `standard` and cohorts after 2025 do not change. | 9 or 8 for every past term too; the same minimum for both training types | The letter, row 3; Thắng's answer 1. Whether Liên kết counts with Việt-Pháp, the đại trà figures and cohort 2026 are open on #470 and #427, so the engine does not decide them (AGENTS.md hard rule 1). |
+| **A minimum lowered by the letter cites `CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a`**, in a plan issue and in the generator's `credits_per_term_below_minimum`. The maximum and the minimum of 10 still cite Điều 7.2. | Changing the one `REGULATION` constant | Every other engine rule still comes from QĐ 1175; one more entry in `CITATIONS` is the smallest change that cites the rule's own source. |
+| **The caps are read from the cohort and the term**, not from the training type alone (`creditCaps(scope, term)`, `checkTermLoad(scope, term, …)`). | A second table keyed by date | The scope is the curriculum's own training type and cohort, which every caller already holds. |
+| **A load whose credits are partly unknown (`load_not_checked`) cites each open cap's own source**: the letter for a minimum it lowers, Điều 7.2 for the maximum, joined by "; " when both are open. | Citing Điều 7.2 for both | Review of #477: the minimum not checked is the letter's. |
+
+Not modelled:
+
+- **The exception in QĐ 3087 Điều 7.6.a for the final term and for year 5 of study**, which the SWE Bot named in its review of #477. QĐ 3087 itself is not in the repository, and no person has given the exception's terms, so the engine applies the letter's minimum to every main term in scope (AGENTS.md hard rule 1). A student in such a term may see a `load_below_minimum` the regulation would not raise.
+- **The advisor (F8).** Its corpus holds QĐ 1175 and the student handbook only, so a general question about the minimum is answered from Điều 7.2.a (10), and the advisor's evaluation cases that quote it (`rt77-round2-cases.ts` f07, `rt77-cases.ts` L-19) check that the explanation guard lets through a claim faithful to that clause. They change when letter 1856 enters the corpus, which waits until after B3 (#470, section 5). A question about the student's own record is answered from the engine, which already applies 9 and 8.

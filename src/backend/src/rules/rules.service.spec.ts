@@ -12,8 +12,8 @@ import { zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
 
 const ANSWERS: StudentCohort = { programCode: 'ZZPROG', cohortYear: 2024 };
 const DURING_TERM_2026_1 = new Date('2026-11-29T05:00:00Z');
-const VIETNAM_NEW_YEAR_2027 = new Date('2026-12-31T17:00:00Z');
-const UTC_ONE_MINUTE_EARLIER = new Date('2026-12-31T16:59:00Z');
+const TERM_2_2026_STARTS_IN_VIETNAM = new Date('2027-01-03T17:00:00Z');
+const UTC_ONE_MINUTE_EARLIER = new Date('2027-01-03T16:59:00Z');
 
 const curriculumId = (programCode: string, cohortYear: number) => `${programCode}-${cohortYear}`;
 
@@ -63,6 +63,18 @@ describe('RulesService.auditFor', () => {
   });
 });
 
+describe('RulesService.planningFor', () => {
+  it('gives the planner the curriculum, the transcript and the current term in Vietnam', async () => {
+    const outcome = await service(ANSWERS, undefined, TERM_2_2026_STARTS_IN_VIETNAM).rules.planningFor('user-1');
+    expect(outcome.status === 'ok' && [outcome.rules.curriculumCode, outcome.transcript.length, outcome.currentTerm]).toEqual(['ZZPROG2024', zzGraduatingTranscript().length, { year: 2026, number: 2 }]);
+  });
+
+  it('answers as the audit does without onboarding or a curriculum', async () => {
+    expect(await service(null).rules.planningFor('u')).toEqual({ status: 'onboarding_required' });
+    expect(await service({ ...ANSWERS, cohortYear: 2030 }).rules.planningFor('u')).toEqual({ status: 'curriculum_not_found', programCode: 'ZZPROG', cohortYear: 2030 });
+  });
+});
+
 const plan = (programCode: string, cohortYear: number): PlanDto => ({
   id: 'plan-1',
   name: 'Main plan',
@@ -99,7 +111,7 @@ describe('RulesService.issuesFor', () => {
     const report = await rules.issuesFor(plan('ZZPROG', 2024), 'user-1');
     expect(reads.sort()).toEqual(['catalog:ZZB1,ZZX9', 'rules:ZZPROG-2024']);
     expect(report.planId).toBe('plan-1');
-    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 10, max: 22 } }]);
+    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 9, max: 22 } }]);
     expect(report.issues.map((i) => `${i.code}:${i.courseCode}`)).toEqual([
       'load_below_minimum:null',
       'already_passed:ZZB1',
@@ -116,7 +128,7 @@ describe('RulesService.issuesFor', () => {
     const pastFlags = async (now: Date) =>
       (await service(ANSWERS, undefined, now).rules.issuesFor(plan('ZZPROG', 2024), 'user-1')).issues.filter((i) => i.code === 'past_term_no_attempt').map((i) => i.courseCode);
     expect(await pastFlags(UTC_ONE_MINUTE_EARLIER)).toEqual([]);
-    expect(await pastFlags(VIETNAM_NEW_YEAR_2027)).toEqual(['ZZB1', 'ZZX9']);
+    expect(await pastFlags(TERM_2_2026_STARTS_IN_VIETNAM)).toEqual(['ZZB1', 'ZZX9']);
   });
 
   it('fails loudly when the plan’s curriculum is gone, which ON DELETE RESTRICT forbids', async () => {
@@ -125,7 +137,7 @@ describe('RulesService.issuesFor', () => {
 });
 
 describe('RulesService.issuesFor without a student', () => {
-  const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'];
+  const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'];
 
   it('checks the plan against its own curriculum and never reads a transcript', async () => {
     const { rules, reads, transcriptReads } = service({ programCode: 'OTHER', cohortYear: 2030 });
@@ -133,7 +145,7 @@ describe('RulesService.issuesFor without a student', () => {
     expect(transcriptReads).toEqual([]);
     expect(reads.sort()).toEqual(['catalog:ZZB1,ZZX9', 'rules:ZZPROG-2024']);
     expect(report.planId).toBe('plan-1');
-    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 10, max: 22 } }]);
+    expect(report.terms).toEqual([{ term: { year: 2026, number: 1 }, kind: 'main', credits: 7, caps: { min: 9, max: 22 } }]);
     expect(report.issues.map((i) => i.code)).not.toContain('already_passed');
     expect(report.coverage.graduation).toBe('not_yet');
   });

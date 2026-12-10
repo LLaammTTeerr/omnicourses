@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RulesService } from '../rules/rules.service.js';
 import { User } from '../users/user.entity.js';
+import { PlanGeneratorService } from './plan-generator.service.js';
 import type { PlanBoardDto, PlanDropPreviewDto, PlanDto } from './plans.dto.js';
 import { PlansController } from './plans.controller.js';
 import { PlansService } from './plans.service.js';
@@ -24,7 +25,7 @@ function setup() {
     delete: vi.fn().mockResolvedValue(undefined),
   };
   const rules = { issuesFor: vi.fn().mockResolvedValue(issues), issuesForBoards: vi.fn().mockResolvedValue([{ id: 'first' }, { id: 'second' }]) };
-  return { plans, rules, controller: new PlansController(plans as unknown as PlansService, rules as unknown as RulesService) };
+  return { plans, rules, controller: new PlansController(plans as unknown as PlansService, rules as unknown as RulesService, {} as PlanGeneratorService) };
 }
 
 describe('PlansController', () => {

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessAdminService, bootstrapAccessManager } from '../src/curriculum-admin/access-admin.service.js';
+import { MAX_OPTION_COURSES } from '../src/curriculum-admin/curriculum-admin.dto.js';
 import { SINGLE_KEY_LOCKS } from '../src/common/advisory-locks.js';
 import { AdminWriteService } from '../src/admin-access/admin-write.service.js';
 import { GLOBAL_PERMISSIONS } from '../src/admin-access/admin-grant.entities.js';
@@ -20,10 +21,12 @@ interface ReadCourse {
   credits: number;
   prerequisites: string[] | null;
   offeringTerms: number[] | null;
+  registrationRule: object | null;
 }
 interface ReadGroup {
   id: string;
   name: string;
+  options: string[][];
   courses: ReadCourse[];
 }
 
@@ -47,6 +50,7 @@ describe('Curriculum administration API (e2e)', () => {
   let clc: string;
   let apcs2024: string;
   let apcs2025: string;
+  let apcs2026: string;
   let clcCurriculum: string;
   let clcCode: string;
   let group2024: string;
@@ -55,6 +59,9 @@ describe('Curriculum administration API (e2e)', () => {
   const groupPath = () => `${cohort(apcs, apcs2024)}/requirement-groups/${group2024}`;
   const prereqs = (code: string) => `${cohort(apcs, apcs2024)}/courses/${code}/prerequisites`;
   const offerings = (code: string) => `${cohort(apcs, apcs2024)}/courses/${code}/offering-terms`;
+  const registration = (code: string) => `${cohort(apcs, apcs2024)}/courses/${code}/registration-rule`;
+  const options = () => `${groupPath()}/options`;
+  const THESIS_RULE = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null };
   const readGroup = async (program: string, year: number, name: string): Promise<ReadGroup> => {
     const { body } = await as(admin.token).get(`/api/programs/${program}/curricula/${year}`).expect(200);
     return (body.requirementGroups as ReadGroup[]).find((g) => g.name === name)!;
@@ -70,6 +77,7 @@ describe('Curriculum administration API (e2e)', () => {
     apcs = await id(`SELECT id FROM programs WHERE code = 'APCS'`, []);
     apcs2024 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2024', [apcs]);
     apcs2025 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2025', [apcs]);
+    apcs2026 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2026', [apcs]);
     [{ id: clc, code: clcCode }] = await db.query(`SELECT id, code FROM programs WHERE code LIKE 'CNTT-TCTA-%' ORDER BY code LIMIT 1`);
     clcCurriculum = await id('SELECT id FROM curriculums WHERE program_id = $1', [clc]);
 
@@ -88,6 +96,8 @@ describe('Curriculum administration API (e2e)', () => {
       const codes = [A, B, C, D, E, F];
       await db.query('DELETE FROM course_prerequisite_lists WHERE course_code = ANY($1)', [codes]);
       await db.query('DELETE FROM course_offering_terms WHERE course_code = ANY($1)', [codes]);
+      await db.query('DELETE FROM course_registration_rules WHERE course_code = ANY($1)', [codes]);
+      await db.query('DELETE FROM requirement_group_option_courses WHERE course_code = ANY($1)', [codes]);
       await db.query('DELETE FROM requirement_groups WHERE name = ANY($1)', [[groupName, `${groupName} slot`, `${groupName} totals`, `${groupName} totals 2`]]);
       await db.query('DELETE FROM courses WHERE code = ANY($1)', [codes]);
       await db.query('DELETE FROM program_admin_grants WHERE user_id = ANY($1)', [[admin, stranger, manager, maintainer].map((u) => u.userId)]);
@@ -99,6 +109,9 @@ describe('Curriculum administration API (e2e)', () => {
   it('refuses the admin routes without a token', async () => {
     await http().get('/api/admin/programs').expect(401);
     await http().put(prereqs(A)).send({ prerequisites: [] }).expect(401);
+    await http().put(registration(A)).send(THESIS_RULE).expect(401);
+    await http().delete(registration(A)).expect(401);
+    await http().put(options()).send({ options: [] }).expect(401);
     await http().post('/api/admin/catalog/courses').send({}).expect(401);
   });
 
@@ -109,6 +122,9 @@ describe('Curriculum administration API (e2e)', () => {
       await s.post(`${cohort(apcs, apcs2024)}/requirement-groups`, { name: `${groupName} x`, kind: 'elective' }),
       await s.put(prereqs(B), { prerequisites: [] }),
       await s.put(offerings(B), { terms: [1] }),
+      await s.put(registration(B), THESIS_RULE),
+      await s.delete(registration(B)),
+      await s.put(options(), { options: [[A]] }),
       await s.put(`${groupPath()}/courses/${E}`),
       await s.delete(groupPath()),
     ];
@@ -152,6 +168,7 @@ describe('Curriculum administration API (e2e)', () => {
         curricula: [
           { id: apcs2024, code: 'APCS2024', cohortYear: 2024 },
           { id: apcs2025, code: 'APCS2025', cohortYear: 2025 },
+          { id: apcs2026, code: 'APCS2026', cohortYear: 2026 },
         ],
       },
     ]);
@@ -270,6 +287,95 @@ describe('Curriculum administration API (e2e)', () => {
     }
     expect(await terms()).toEqual([1, 2]);
     await as(admin.token).delete(offerings(D)).expect(200);
+  });
+
+  it('records, serves and clears a registration rule of a course of the cohort (#452, ADR 0022)', async () => {
+    expect((await as(admin.token).put(registration(B.toLowerCase()), THESIS_RULE).expect(200)).body).toEqual({ courseCode: B, registrationRule: THESIS_RULE });
+    expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toEqual(THESIS_RULE);
+    const onlyEarliest = { earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: false, directlyAfter: null };
+    await as(admin.token).put(registration(B), onlyEarliest).expect(200);
+    expect(await db.query('SELECT earliest_year_of_study, accumulated_credits_min, credits_min_from_year FROM course_registration_rules WHERE curriculum_id = $1 AND course_code = $2', [apcs2024, B])).toEqual([
+      { earliest_year_of_study: 3, accumulated_credits_min: null, credits_min_from_year: null },
+    ]);
+    const nothing = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: null };
+    expect((await as(admin.token).put(registration(B), nothing).expect(200)).body).toEqual({ courseCode: B, registrationRule: null });
+    expect(await db.query('SELECT 1 FROM course_registration_rules WHERE curriculum_id = $1 AND course_code = $2', [apcs2024, B])).toEqual([]);
+    expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toBeNull();
+    await as(admin.token).put(registration(B), onlyEarliest).expect(200);
+    const afterC = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: C };
+    expect((await as(admin.token).put(registration(B), { ...afterC, directlyAfter: C.toLowerCase() }).expect(200)).body).toEqual({ courseCode: B, registrationRule: afterC });
+    expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toEqual(afterC);
+    const loop = await as(admin.token).put(registration(C), { ...afterC, directlyAfter: B }).expect(400);
+    expect(loop.body.fieldErrors).toMatchObject([{ field: 'directlyAfter', rule: 'directlyAfterLoop', values: { codes: [C, B, C] } }]);
+
+    expect((await as(admin.token).delete(registration(B)).expect(200)).body).toEqual({ courseCode: B, registrationRule: null });
+    expect((await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === B)!.registrationRule).toBeNull();
+    await as(admin.token).delete(registration(B)).expect(200);
+  });
+
+  it('refuses what the database refuses, as 4xx answers with a code, saving nothing (#452)', async () => {
+    const [{ course_code: internship }] = await db.query('SELECT course_code FROM course_registration_rules WHERE curriculum_id = $1 AND is_internship', [apcs2024]);
+    const second = await as(admin.token).put(registration(C), { ...THESIS_RULE, isInternship: true }).expect(409);
+    expect(second.body).toEqual({
+      statusCode: 409,
+      code: 'duplicate_internship',
+      message: `${internship} is already the internship of this curriculum; clear that first`,
+      references: [`${internship} is the internship`],
+    });
+    const invalid = [
+      { ...THESIS_RULE, earliest: { yearOfStudy: 0, number: 1 } },
+      { ...THESIS_RULE, earliest: { yearOfStudy: 4 } },
+      { ...THESIS_RULE, creditMinimum: { credits: 0, from: { year: 2026, number: 1 } } },
+      { ...THESIS_RULE, creditMinimum: { credits: 140, from: { year: 1999, number: 1 } } },
+      { ...THESIS_RULE, creditMinimum: { credits: 140, from: { year: 2026, number: 4 } } },
+      { ...THESIS_RULE, creditMinimum: { credits: 140 } },
+      { earliest: null, creditMinimum: null },
+      { earliest: null, creditMinimum: null, isInternship: false },
+      { ...THESIS_RULE, directlyAfter: 7 },
+      { ...THESIS_RULE, directlyAfter: C },
+      { ...THESIS_RULE, directlyAfter: E },
+      { ...THESIS_RULE, curriculumId: clcCurriculum },
+    ];
+    for (const body of invalid) expect([body, (await as(admin.token).put(registration(C), body)).body.code]).toEqual([body, 'validation_failed']);
+    expect((await as(admin.token).put(registration(E), THESIS_RULE).expect(404)).body.code).toBe('not_found');
+    await as(admin.token).put(`${cohort(apcs, clcCurriculum)}/courses/${C}/registration-rule`, THESIS_RULE).expect(404);
+    expect((await as(admin.token).put(`${cohort(clc, clcCurriculum)}/courses/${C}/registration-rule`, THESIS_RULE).expect(403)).body.code).toBe('permission_required');
+    expect(await db.query('SELECT 1 FROM course_registration_rules WHERE course_code = ANY($1)', [[C, E]])).toEqual([]);
+  });
+
+  it("replaces a group's options, serves them, guards the unlink, and records none for []", async () => {
+    const saved = await as(admin.token).put(options(), { options: [[` ${A.toLowerCase()} `], [C, B]] }).expect(200);
+    expect(saved.body).toEqual({ requirementGroupId: group2024, options: [[A], [B, C]] });
+    expect((await readGroup('APCS', 2024, groupName)).options).toEqual([[A], [B, C]]);
+    const unlink = await as(admin.token).delete(`${groupPath()}/courses/${A}`).expect(409);
+    expect(unlink.body).toMatchObject({ code: 'referenced_item', references: [`an option of the group names ${A}`] });
+
+    const outside = await as(admin.token).put(options(), { options: [[A, E]] }).expect(400);
+    expect(outside.body.fieldErrors).toEqual([
+      { field: 'options', rule: 'optionCourseOutsideGroup', each: false, values: { codes: [E] }, message: `options: ${E} not a course of this group; link it to the group first` },
+    ]);
+    const tooMany = Array.from({ length: MAX_OPTION_COURSES + 1 }, (_, i) => `ZZ${1000 + i}`);
+    expect((await as(admin.token).put(options(), { options: [[A], tooMany] }).expect(400)).body.fieldErrors).toMatchObject([{ field: 'options.1', rule: 'arrayMaxSize', values: { max: MAX_OPTION_COURSES } }]);
+    const repeated = await as(admin.token).put(options(), { options: [[A], [B, B.toLowerCase()]] }).expect(400);
+    expect(repeated.body.fieldErrors).toEqual([{ field: 'options.1', rule: 'optionCourseRepeated', each: false, values: { codes: [B] }, message: `options[1]: ${B} listed more than once` }]);
+    for (const body of [{ options: [[]] }, { options: [A] }, { options: [[7]] }, { options: [['cs.1']] }, {}]) {
+      expect([body, (await as(admin.token).put(options(), body)).body.code]).toEqual([body, 'validation_failed']);
+    }
+    await as(admin.token).put(`${cohort(apcs, apcs2024)}/requirement-groups/${randomUUID()}/options`, { options: [] }).expect(404);
+    expect((await readGroup('APCS', 2024, groupName)).options).toEqual([[A], [B, C]]);
+
+    expect((await as(admin.token).put(options(), { options: [] }).expect(200)).body).toEqual({ requirementGroupId: group2024, options: [] });
+    expect((await readGroup('APCS', 2024, groupName)).options).toEqual([]);
+  });
+
+  it('serves the seeded graduation options and registration rules of APCS 2024 on the read API', async () => {
+    const { body } = await as(stranger.token).get('/api/programs/APCS/curricula/2024').expect(200);
+    const groups = body.requirementGroups as ReadGroup[];
+    expect(groups.find((g) => g.options.length)?.options).toEqual([['CS468'], ['CS469', 'CS470']]);
+    const rules = Object.fromEntries(groups.flatMap((g) => g.courses).filter((c) => c.registrationRule).map((c) => [c.code, c.registrationRule]));
+    expect(rules.CS468).toEqual(THESIS_RULE);
+    expect(rules.CS404).toEqual({ earliest: { yearOfStudy: 3, number: 3 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+    expect(rules.CS470).toMatchObject({ directlyAfter: 'CS469' });
   });
 
   it('keeps an untouched curriculum at not recorded, and another cohort of the same program as the seed left it', async () => {

@@ -336,6 +336,46 @@ describe('CurriculumAdminService links', () => {
     expect(writesOf(query)).toEqual([]);
   });
 
+  it('refuses to unlink a course an option of the group names, even when another group links it, deleting nothing (#449)', async () => {
+    const rows = (sql: string) => {
+      if (sql.includes('"counts_toward_total"')) return [{ counts_toward_total: true, counts_toward_gpa: true }];
+      if (sql.includes('FROM "requirement_group_option_courses"')) return [{}];
+      if (sql.includes('l."requirement_group_id" <> $3')) return [{}];
+      return undefined;
+    };
+    const { service, query } = adminService({ rows });
+    const failure = await service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 409 });
+    expect((failure as { getResponse(): { references: string[] } }).getResponse().references).toEqual(['an option of the group names ZZ101']);
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('refuses to unlink the last link of a course whose registration rules are recorded (#449)', async () => {
+    const rows = (sql: string) => {
+      if (sql.includes('"counts_toward_total"')) return [{ counts_toward_total: true, counts_toward_gpa: true }];
+      if (sql.includes('FROM "course_registration_rules"') && sql.includes('AND "course_code" = $2')) return [{}];
+      return undefined;
+    };
+    const { service, query } = adminService({ rows });
+    const failure = await service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 409 });
+    expect((failure as { getResponse(): { references: string[] } }).getResponse().references).toEqual(['registration rules of ZZ101 are recorded']);
+    expect(writesOf(query)).toEqual([]);
+  });
+
+  it('refuses to unlink the last link of a course another course is registered right after (#449)', async () => {
+    const rows = (sql: string) => {
+      if (sql.includes('"counts_toward_total"')) return [{ counts_toward_total: true, counts_toward_gpa: true }];
+      if (sql.includes('"directly_after_course_code" = $2')) return [{ course_code: 'ZZ102' }];
+      return undefined;
+    };
+    const { service, query } = adminService({ rows });
+    const failure = await service.unlinkCourse(CALLER, PROGRAM, COHORT, GROUP, 'ZZ101').catch((error: unknown) => error);
+    expect(failure).toMatchObject({ status: 409 });
+    expect((failure as { getResponse(): { references: string[] } }).getResponse().references).toEqual(['ZZ102 is registered right after ZZ101']);
+    expect(writesOf(query)).toEqual([]);
+  });
+
   it('unlinks a course the cohort rules name when another group still links it', async () => {
     const rows = (sql: string) => {
       if (sql.includes('"counts_toward_total"')) return [{ counts_toward_total: true, counts_toward_gpa: true }];

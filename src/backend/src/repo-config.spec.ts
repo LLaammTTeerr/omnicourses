@@ -206,6 +206,25 @@ describe('AGENTS.md stack line', () => {
   });
 });
 
+describe('GitHub workflows', () => {
+  const WORKFLOW_FOLDER = '.github/workflows';
+  const ACTION_USE = /^\s*(?:-\s+)?uses:\s*(.+?)\s*$/gm;
+  const PINNED_BY_COMMIT = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+){0,2}$/;
+  const workflowFiles = readdirSync(join(ROOT, WORKFLOW_FOLDER)).filter((file) => /\.ya?ml$/.test(file));
+
+  it('uses at least one action, or the pin check below checks nothing', () => {
+    const uses = workflowFiles.flatMap((file) => [...read(join(WORKFLOW_FOLDER, file)).matchAll(ACTION_USE)]);
+    expect(uses.length).toBeGreaterThan(0);
+  });
+
+  it('pins every action to a full commit SHA with its release tag as a trailing comment, because a tag can be moved', () => {
+    const pinnedByTag = workflowFiles.flatMap((file) =>
+      [...read(join(WORKFLOW_FOLDER, file)).matchAll(ACTION_USE)].map((m) => m[1]!).filter((use) => !PINNED_BY_COMMIT.test(use)).map((use) => `${file}: ${use}`),
+    );
+    expect(pinnedByTag).toEqual([]);
+  });
+});
+
 describe('package.json', () => {
   it('pins every dependency to an exact x.y.z version', () => {
     const unpinned = PACKAGE_FILES.flatMap((file) => {

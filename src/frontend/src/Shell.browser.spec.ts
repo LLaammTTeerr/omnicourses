@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
+import type { ProgramList } from './curriculum/api.js';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from './app.js';
 import { course as auditCourse, degreeAudit, group as auditGroup } from './audit/testing/fixtures.js';
@@ -37,7 +38,9 @@ const CURRICULUM = {
     { id: '00000000-0000-4000-8000-000000000a02', name: LONG_GROUP, kind: 'elective', creditsTotal: null, creditsTotalMin: 12, officialNotes: LONG_GROUP, courses: [course('ZZ414', 'Học máy thử')] },
   ],
 };
-const PROGRAMS = { programs: [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, cohortYears: [2024, 2025] }] };
+const PROGRAMS = {
+  programs: [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }],
+} satisfies ProgramList;
 const BASE_AUDIT = degreeAudit();
 const LONG_GROUP_ID = '00000000-0000-4000-8000-000000000a09';
 const AUDIT = degreeAudit({
@@ -155,7 +158,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     await page.viewport(400, 800);
     await open('/settings');
     const tabs = page.getByRole('navigation', { name: 'Điều hướng nhanh' });
-    await expect.element(tabs.getByRole('button', { name: 'Thêm' })).toHaveClass(/router-link-active/);
+    await expect.element(tabs.getByRole('button', { name: 'Thêm' })).toHaveAttribute('aria-current', 'page');
     const items = [...(tabs.element() as HTMLElement).children] as HTMLElement[];
     expect(items.map((item) => item.textContent?.trim())).toEqual(['Tổng quan', 'Lộ trình', 'Tốt nghiệp', 'Chương trình', 'Thêm']);
     expect(new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size).toBe(1);
@@ -242,7 +245,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     await sheet.getByRole('link', { name: 'Hướng dẫn' }).click();
     await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thủ tục' })).toBeVisible();
     await expect.poll(() => dialog.open).toBe(false);
-    await expect.element(button).toHaveClass(/router-link-active/);
+    await expect.element(button).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([360, 1280, 1440])('keeps the transcript counts clear of its actions at %i px', async (width) => {

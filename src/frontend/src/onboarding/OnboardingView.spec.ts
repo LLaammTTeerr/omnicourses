@@ -11,8 +11,8 @@ import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, ONBOARDING_MESSAGES } from './messages.js';
 
 const PROGRAMS: Program[] = [
-  { code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: 'Advanced Program (test)', faculty: null, trainingType: 'advanced', cohortYears: [2023, 2024, 2025] },
-  { code: 'ZZCLC', nameVi: 'Chương trình thử chưa hỗ trợ', nameEn: null, faculty: null, trainingType: null, cohortYears: [2025] },
+  { code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: 'Advanced Program (test)', faculty: null, trainingType: 'advanced', cohortYears: [2023, 2024, 2025], offeredCohortYears: [2024, 2025] },
+  { code: 'ZZCLC', nameVi: 'Chương trình thử chưa hỗ trợ', nameEn: null, faculty: null, trainingType: null, cohortYears: [2025], offeredCohortYears: [] },
 ];
 
 let wrapper: VueWrapper | undefined;
@@ -65,6 +65,18 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     await next(w);
     expect(w.get('[role="alert"]').text()).toBe(ONBOARDING_MESSAGES.vi.pickProgram);
     expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');
+  });
+
+  it('says no program is open yet when no cohort is offered at all, instead of an empty list (#480)', async () => {
+    const { w } = await render(NOT_STARTED, { 'GET /programs': { programs: [PROGRAMS[1]] } });
+    expect(w.findAll('button[data-test^="program-"]')).toEqual([]);
+    expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.noProgramOffered);
+    expect(w.get('[data-test="not-offered"]').text()).toContain('Chương trình thử chưa hỗ trợ · ZZCLC');
+  });
+
+  it('names the offered programs in the note when there are some', async () => {
+    const { w } = await render();
+    expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.programNote('APCS'));
   });
 
   it('saves the whole object after each step, then finishes and opens the page asked for', async () => {

@@ -214,10 +214,12 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(disabled(w, 'import-confirm')).toBe(false);
   });
 
-  it('lists every error by its record number, never a line, and offers no confirmation', async () => {
+  it('lists every error by its record number, never a line, worded by its rule, and offers no confirmation', async () => {
     const errors = [
-      { record: 3, field: 'credits', message: 'credits must be an integer number' },
-      { record: 5, field: null, message: 'has 3 fields; the template has 8' },
+      { record: 3, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' },
+      { record: 5, field: null, rule: 'fieldCount', values: { count: 3, expected: 8 }, message: 'has 3 fields; the template has 8' },
+      { record: 6, field: 'code', rule: 'duplicateCourse', values: { codes: ['ZZ300'], record: 2 }, message: 'ZZ300 is in record 2 already; a file names a course once' },
+      { record: 7, field: 'code', rule: 'aRuleFromALaterServer', values: {}, message: 'a sentence the screen cannot word' },
     ];
     const { w } = await render('/admin/import?type=catalog_courses', {
       [`POST ${CATALOG}/preview`]: catalogPreview({ errors, reviewVersion: null, summary: { inserts: 1, updates: 0, noOps: 0 }, rows: [catalogPreview().rows[0]!], affectedCurricula: [] }),
@@ -225,16 +227,25 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     await choose(w, CATALOG_CSV);
     await previewFile(w);
     const list = get(w, 'import-errors');
-    expect(list.text()).toContain('Tệp có 2 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.');
+    expect(list.text()).toContain('Tệp có 4 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.');
     expect(w.findAll('[data-test="import-error"]').map((row) => row.findAll('th, td').map((cell) => cell.text()))).toEqual([
-      ['Bản ghi 3', 'credits', 'credits must be an integer number'],
-      ['Bản ghi 5', 'Cả bản ghi', 'has 3 fields; the template has 8'],
+      ['Bản ghi 3', 'credits', 'credits phải là số nguyên'],
+      ['Bản ghi 5', 'Cả bản ghi', 'Bản ghi có 3 trường; mẫu có 8 trường'],
+      ['Bản ghi 6', 'code', 'ZZ300 đã có ở bản ghi 2; mỗi học phần chỉ ghi một lần trong tệp'],
+      ['Bản ghi 7', 'code', 'a sentence the screen cannot word'],
     ]);
+    expect(w.findAll('[data-test="import-error-message"]').map((cell) => cell.attributes('lang') ?? null)).toEqual([null, null, null, 'en']);
     expect(list.text()).not.toMatch(/dòng \d/i);
     expect(disabled(w, 'import-confirm')).toBe(true);
     useLocale().set('en');
     await flushPromises();
-    expect(w.findAll('[data-test="import-error"]').map((row) => row.get('th').text())).toEqual(['Record 3', 'Record 5']);
+    expect(w.findAll('[data-test="import-error"]').map((row) => row.get('th').text())).toEqual(['Record 3', 'Record 5', 'Record 6', 'Record 7']);
+    expect(w.findAll('[data-test="import-error-message"]').map((cell) => cell.text())).toEqual([
+      'credits must be a whole number',
+      'Has 3 fields; the template has 8',
+      'ZZ300 is in record 2 already; a file names a course once',
+      'a sentence the screen cannot word',
+    ]);
   });
 
   it('confirms the same text with the review version, says what was saved, and drops the file', async () => {
@@ -290,13 +301,22 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
         statusCode: 400,
         code: 'validation_failed',
         message: 'The CSV does not have the header of this template',
-        errors: [{ record: 1, field: null, message: 'the header must be exactly: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods' }],
+        errors: [
+          {
+            record: 1,
+            field: null,
+            rule: 'csvHeader',
+            values: { allowed: ['code', 'name_vi', 'name_en', 'credits', 'theory_periods', 'lab_periods', 'exercise_periods', 'project_periods'] },
+            message: 'the header must be exactly: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods',
+          },
+        ],
       }),
     });
     await choose(w, 'code,name\nZZ300,x\n');
     await previewFile(w);
     expect(get(w, 'import-errors').text()).toContain('Máy chủ không đọc được tệp này. Chưa lưu gì.');
     expect(w.findAll('[data-test="import-error"]').map((row) => row.attributes('data-record'))).toEqual(['1']);
+    expect(get(w, 'import-error-message').text()).toBe('Dòng tiêu đề phải đúng là: code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods');
     expect(disabled(w, 'import-confirm')).toBe(true);
   });
 

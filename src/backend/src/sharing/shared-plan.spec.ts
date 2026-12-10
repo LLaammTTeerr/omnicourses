@@ -60,13 +60,13 @@ const RICH_TRANSCRIPT = [
 ];
 
 describe('the issue codes a reader sees', () => {
-  it('classifies every code of the rule engine, and withholds exactly the five the transcript decides', () => {
+  it('classifies every code of the rule engine, and withholds exactly the seven the transcript decides', () => {
     expect([...SHARED_ISSUE_CODES, ...WITHHELD_ISSUE_CODES].sort()).toEqual([...PLAN_ISSUE_CODES].sort());
-    expect([...WITHHELD_ISSUE_CODES].sort()).toEqual(['already_in_progress', 'already_passed', 'past_term_no_attempt', 'prerequisite_not_met', 'requirement_not_covered']);
+    expect([...WITHHELD_ISSUE_CODES].sort()).toEqual(['already_in_progress', 'already_passed', 'not_directly_after', 'past_term_no_attempt', 'prerequisite_not_met', 'registration_credits_below_minimum', 'requirement_not_covered']);
     expect(new Set(SHARED_ISSUE_CODES).size).toBe(SHARED_ISSUE_CODES.length);
   });
 
-  it('lists the five transcript codes one by one, so every code is in exactly one of the two lists', () => {
+  it('lists the seven transcript codes one by one, so every code is in exactly one of the two lists', () => {
     expect([...TRANSCRIPT_ISSUE_CODES].sort()).toEqual([...WITHHELD_ISSUE_CODES].sort());
     expect([...SHARED_ISSUE_CODES, ...TRANSCRIPT_ISSUE_CODES].sort()).toEqual([...PLAN_ISSUE_CODES].sort());
     expect(new Set([...SHARED_ISSUE_CODES, ...TRANSCRIPT_ISSUE_CODES]).size).toBe(PLAN_ISSUE_CODES.length);
@@ -104,7 +104,7 @@ describe('sharedPlan', () => {
         },
       ],
       issues: expect.any(Array),
-      issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt'],
+      issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'],
     });
     expect(body.issues.map((i) => [i.code, i.kind, i.courseCode, i.term && `${i.term.year}-${i.term.number}`, i.position])).toEqual([
       ['load_below_minimum', 'flag', null, '2025-1', null],
@@ -126,6 +126,8 @@ describe('sharedPlan', () => {
       offeredTermNumbers: [],
       credits: 4,
       limit: 10,
+      requiredTerm: null,
+      afterCourseCode: null,
       citation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
       message: expect.stringContaining('below the minimum of 10'),
     });
@@ -157,7 +159,7 @@ describe('sharedPlan', () => {
       expect(Object.keys(t).sort()).toEqual(['caps', 'credits', 'kind', 'placements', 'term']);
       for (const p of t.placements) expect(Object.keys(p).sort()).toEqual(['courseCode', 'credits', 'kind', 'nameEn', 'nameVi', 'requirementGroupName']);
     }
-    for (const i of body.issues) expect(Object.keys(i).sort()).toEqual(['citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'term']);
+    for (const i of body.issues) expect(Object.keys(i).sort()).toEqual(['afterCourseCode', 'citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'requiredTerm', 'term']);
     const text = JSON.stringify(body);
     expect(text).not.toContain(plan.id);
     expect(text).not.toContain(plan.curriculum.id);
@@ -239,7 +241,7 @@ describe('sharedPlan when the owner shows the checks that come from their transc
     expect(Object.keys(body).sort()).toEqual(['coverage', 'curriculum', 'issueCodesNotShown', 'issues', 'name', 'ownerName', 'terms', 'updatedAt']);
     expect(body.issues.length).toBeGreaterThan(0);
     for (const i of body.issues) {
-      expect(Object.keys(i).sort()).toEqual(['citation', 'code', 'combinedMinimumName', 'courseCode', 'credits', 'kind', 'limit', 'message', 'missingCourseCodes', 'offeredTermNumbers', 'position', 'requirementGroupName', 'term']);
+      expect(Object.keys(i).sort()).toEqual(['afterCourseCode', 'citation', 'code', 'combinedMinimumName', 'courseCode', 'credits', 'kind', 'limit', 'message', 'missingCourseCodes', 'offeredTermNumbers', 'position', 'requiredTerm', 'requirementGroupName', 'term']);
     }
     expect(Object.keys(body.coverage!).sort()).toEqual(['combinedMinimums', 'graduation', 'groups', 'totalCredits', 'totalRemaining', 'totalRequired']);
     for (const g of body.coverage!.groups) expect(Object.keys(g).sort()).toEqual(['credits', 'kind', 'met', 'name', 'remainingCredits', 'requiredCredits']);

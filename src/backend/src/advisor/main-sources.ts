@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
+import { GuidesService } from '../guides/guides.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
 import { RulesService } from '../rules/rules.service.js';
 import type { PlanIssue, PlanIssuesReport } from '../rules/types.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
-import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from './advisor-sources.js';
+import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from './advisor-sources.js';
 
 @Injectable()
 export class StudentRecordSource extends RecordSource {
@@ -34,6 +35,24 @@ export class CatalogCourseSource extends CourseSource {
 
   find(code: string): Promise<unknown | null> {
     return this.curriculum.findCourse(code);
+  }
+
+  async inCatalogue(codes: readonly string[]): Promise<ReadonlySet<string>> {
+    return new Set((await this.curriculum.catalogCourses(codes)).keys());
+  }
+}
+
+@Injectable()
+export class PublishedGuideSource extends GuideSource {
+  constructor(private readonly guides: GuidesService) {
+    super();
+  }
+
+  async published(): Promise<PublishedGuide[]> {
+    return (await this.guides.list()).map(({ id, texts }) => ({
+      id,
+      texts: Object.fromEntries(Object.entries(texts).map(([lang, t]) => [lang, { title: t.title, keywords: t.keywords, version: t.version, outOfDate: t.outOfDate }])),
+    }));
   }
 }
 

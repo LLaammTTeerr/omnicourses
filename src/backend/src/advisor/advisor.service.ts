@@ -6,12 +6,12 @@ import { LlmService } from '../ai/llm.service.js';
 import { AdvisorConsentService } from './advisor-consent.service.js';
 import { type AdvisorAnswer, answer, assembleAnswer, notice, type Segment } from './advisor-answer.js';
 import { type AdvisorLanguage, buildInstructions, FIXED_REPLIES, REDACTION_NOTICE } from './advisor-prompt.js';
-import { AuditSource, CourseSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
+import { AuditSource, CourseSource, GuideSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 import { advisorTools, TurnEvidence } from './advisor-tools.js';
 import { redactPersonalData } from './redaction.js';
 import type { ClauseIndex } from './retrieval/clause-index.js';
 import { cleanInput } from './retrieval/text.js';
-import { gate } from './topic-gate.js';
+import { courseCodesAsked, gate } from './topic-gate.js';
 
 export const CLAUSE_INDEX = Symbol('CLAUSE_INDEX');
 export const ADVISOR_CANARY = Symbol('ADVISOR_CANARY');
@@ -34,6 +34,7 @@ export class AdvisorService {
     private readonly audits: AuditSource,
     private readonly planIssues: PlanIssuesSource,
     private readonly courses: CourseSource,
+    private readonly guides: GuideSource,
     @Optional() @Inject(ADVISOR_CANARY) private readonly makeCanary: () => string = () => `OC-${randomBytes(8).toString('hex')}`,
   ) {}
 
@@ -45,11 +46,8 @@ export class AdvisorService {
     const messages: ChatMessage[] = input.messages
       .map((m, i) => ({ role: m.role, content: redacted[i].text }))
       .filter((m) => consented || m.role === 'user');
-    const decision = gate(
-      this.index,
-      messages.filter((m) => m.role === 'user').map((m) => m.content),
-      consented,
-    );
+    const userTurns = messages.filter((m) => m.role === 'user').map((m) => m.content);
+    const decision = gate(this.index, userTurns, consented, await this.knownCourseCodes(userId, courseCodesAsked(userTurns), consented));
     if (decision.decision === 'off_topic') return answer('off_topic', [...lead, notice(FIXED_REPLIES.offTopic[language])], language);
     if (decision.decision === 'needs_consent') return answer('needs_consent', [...lead, notice(FIXED_REPLIES.needsConsent[language])], language);
 
@@ -59,7 +57,7 @@ export class AdvisorService {
     const instructions = buildInstructions({ language, consented, clauses: [...evidence.clauses.values()], canary });
     const stillConsented = () => this.consent.hasConsented(userId);
     const tools = advisorTools(
-      { index: this.index, records: this.records, audits: this.audits, planIssues: this.planIssues, courses: this.courses },
+      { index: this.index, records: this.records, audits: this.audits, planIssues: this.planIssues, courses: this.courses, guides: this.guides },
       userId,
       consented,
       evidence,
@@ -96,5 +94,13 @@ export class AdvisorService {
     });
     if (result.reasons.length) this.logger.warn(`Advisor answer ${result.outcome}: ${result.reasons.join(',')}`);
     return result;
+  }
+
+  private async knownCourseCodes(userId: string, asked: readonly string[], consented: boolean): Promise<ReadonlySet<string>> {
+    const catalogued = await this.courses.inCatalogue(asked);
+    const unknown = asked.filter((code) => !catalogued.has(code));
+    if (!consented || !unknown.length) return catalogued;
+    const own = new Set((await this.records.recordFor(userId)).courses.map((c) => c.code));
+    return new Set([...catalogued, ...unknown.filter((code) => own.has(code))]);
   }
 }

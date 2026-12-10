@@ -9,12 +9,14 @@ import {
   COURSE_STATUSES,
   GRADUATION_CONDITION_KINDS,
   GRADUATION_STATUSES,
+  REGISTRATION_CREDIT_STATUSES,
   type GraduationVerdict,
   type AuditWarning,
   type AuditWarningCode,
   type CombinedMinimumCoverage,
   type ConditionStatus,
   type CourseCoverage,
+  type CourseRegistrationStatus,
   type CourseStatus,
   type CreditSummary,
   type DegreeAudit,
@@ -23,6 +25,8 @@ import {
   type GraduationConditionKind,
   type GraduationStatus,
   type GroupCoverage,
+  type GroupOptionCoverage,
+  type RegistrationCreditStatus,
   type TermAttempt,
   type TermCombinedMinimumCoverage,
   type TermCourseCoverage,
@@ -96,6 +100,17 @@ class CourseCoverageDto implements CourseCoverage {
   countedInGroupId!: string | null;
 }
 
+export class GroupOptionCoverageDto implements GroupOptionCoverage {
+  @ApiProperty({ type: [String], example: ['CS469', 'CS470'], description: 'The courses of the option, by code' })
+  courseCodes!: string[];
+
+  @ApiProperty({ description: 'Every course of the option is passed' })
+  passed!: boolean;
+
+  @ApiProperty({ description: 'A course of the option is passed or in progress' })
+  started!: boolean;
+}
+
 class GroupCoverageDto implements GroupCoverage {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -127,8 +142,21 @@ class GroupCoverageDto implements GroupCoverage {
   @ApiProperty({ type: Number, nullable: true, description: 'requiredCredits − passed − overflowIn − inProgress, at least 0; 0 once met' })
   remainingCredits!: number | null;
 
-  @ApiProperty({ description: 'Compulsory: every course passed. Elective: passed + overflowIn ≥ requiredCredits; true without one.' })
+  @ApiProperty({
+    description:
+      'Compulsory: every course passed. Elective: passed + overflowIn ≥ requiredCredits (true without one) and, for a group with options, every course of one option passed.',
+  })
   met!: boolean;
+
+  @ApiProperty({
+    type: [GroupOptionCoverageDto],
+    description:
+      'The ways the curriculum lets a student complete the group, as for the APCS graduation knowledge: CS468, or CS469 + CS470 (ADR 0022). [] for a group without options. ' +
+      'A passed course of an option counts toward passedCredits, the credit totals and the averages only once every course of one option holding it is passed. ' +
+      'While the rest of that option is in progress, it counts as inProgressCredits instead (CS469 while CS470 runs); otherwise it counts nowhere (CS469 without CS470). ' +
+      'When two options are passed, all their credits count.',
+  })
+  options!: GroupOptionCoverageDto[];
 
   @ApiProperty({ type: [CourseCoverageDto], description: 'Every course of the group, by code' })
   courses!: CourseCoverageDto[];
@@ -439,6 +467,41 @@ class AuditWarningDto implements AuditWarning {
   curriculumCredits!: number | null;
 }
 
+class CourseRegistrationStatusDto implements CourseRegistrationStatus {
+  @ApiProperty({ example: 'CS468' })
+  courseCode!: string;
+
+  @ApiProperty({ description: 'The internship course of the curriculum (at most one).' })
+  isInternship!: boolean;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The earliest term the course may be taken in, for this cohort (year Y of the cohort is the academic year cohortYear + Y − 1); null: no earliest term.' })
+  earliestTerm!: TermDto | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'CS469', description: 'The course this one is registered in the term right after; null: none.' })
+  directlyAfterCourseCode!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, example: 140, description: 'The accumulated credits needed to register the course; null: no minimum.' })
+  creditMinimum!: number | null;
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The first registration term the minimum applies to; null: no minimum.' })
+  creditMinimumFrom!: TermDto | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 132,
+    description:
+      'The credits that count toward the minimum in this audit: passed courses of the curriculum that count toward the total (credits.towardTotal), so not courses outside the curriculum, not those that count toward no total, and not CS469 before CS470 is passed; null: no minimum.',
+  })
+  credits!: number | null;
+
+  @ApiProperty({ enum: REGISTRATION_CREDIT_STATUSES, nullable: true, description: 'credits against creditMinimum in this audit, not judged against a registration term; null: no minimum.' })
+  creditStatus!: RegistrationCreditStatus | null;
+
+  @ApiProperty({ example: 'ADR 0022' })
+  citation!: string;
+}
+
 export class DegreeAuditDto implements DegreeAudit {
   @ApiProperty({ example: 'APCS' })
   programCode!: string;
@@ -478,6 +541,12 @@ export class DegreeAuditDto implements DegreeAudit {
 
   @ApiProperty({ type: [AuditWarningDto] })
   warnings!: AuditWarningDto[];
+
+  @ApiProperty({
+    type: [CourseRegistrationStatusDto],
+    description: 'The registration rules of the curriculum, by course code: facts, not judged against today. A plan check reports a placement that breaks one.',
+  })
+  registration!: CourseRegistrationStatusDto[];
 }
 
 export class AuditUnavailableDto {

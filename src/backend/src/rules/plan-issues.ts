@@ -4,9 +4,20 @@ import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
 import { degreeAudit } from './audit.js';
-import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
+import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
+import {
+  checkDirectlyAfter,
+  checkEarliestTerm,
+  checkRegistrationCredits,
+  creditMinimumOf,
+  creditsFinishedBy,
+  earliestTermOf,
+  registrationCredits,
+  registrationTermOf,
+  takenTermsOf,
+} from './registration.js';
 import {
   type BoardTerm,
   CITATIONS,
@@ -21,7 +32,7 @@ import {
   type PlanTermLoad,
 } from './types.js';
 
-interface PlanCheckInput {
+export interface PlanCheckInput {
   planId: string;
   rules: CurriculumRules;
   transcript: readonly TranscriptEntry[];
@@ -37,6 +48,8 @@ interface PlanContext {
   records: ReadonlyMap<string, CourseRecord>;
   exemptSittings: ReadonlySet<string>;
   catalogCredits: ReadonlyMap<string, number>;
+  takenTerms: (courseCode: string) => readonly Term[];
+  registrationCreditsFor: (placementTerm: Term) => number;
 }
 
 interface CourseTile {
@@ -55,6 +68,8 @@ const issue = (fields: Pick<PlanIssue, 'code' | 'kind' | 'citation' | 'message'>
   offeredTermNumbers: [],
   credits: null,
   limit: null,
+  requiredTerm: null,
+  afterCourseCode: null,
   ...fields,
 });
 
@@ -75,7 +90,21 @@ const isUnrecordedPast = (plan: Pick<PlanContext, 'records' | 'currentTerm'>, ti
 
 export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const terms = [...input.terms].sort((a, b) => compareTerms(a.term, b.term));
-  const plan: PlanContext = { rules: input.rules, currentTerm: input.currentTerm, placed: placements(input.rules), records: courseRecords(input.transcript), exemptSittings: exemptSittings(input.transcript), catalogCredits: input.catalogCredits };
+  const records = courseRecords(input.transcript);
+  const recorded = { records, currentTerm: input.currentTerm };
+  const counted = countedPlacements(recorded, terms);
+  const planned = firstOf(counted);
+  const placed = placements(input.rules);
+  const plan: PlanContext = {
+    rules: input.rules,
+    currentTerm: input.currentTerm,
+    placed,
+    records,
+    exemptSittings: exemptSittings(input.transcript),
+    catalogCredits: input.catalogCredits,
+    takenTerms: (code) => [...(counted.get(code) ?? []), ...takenTermsOf(records.get(code))],
+    registrationCreditsFor: memoizedByTerm((placementTerm) => projectedRegistrationCredits(input, placed, terms, placementTerm)),
+  };
   const issues: PlanIssue[] = [];
   const loads: PlanTermLoad[] = [];
   const firstPlacedIn = new Map<string, Term>();
@@ -85,15 +114,34 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
     const checked = checkTerm(plan, board, firstPlacedIn, plannedEarlier);
     loads.push(checked.load);
     issues.push(...checked.issues);
-    for (const p of board.placements) {
-      if (p.kind === 'course' && p.courseCode !== null && !plannedEarlier.has(p.courseCode) && !isUnrecordedPast(plan, { term: board.term, courseCode: p.courseCode })) plannedEarlier.set(p.courseCode, copyTerm(board.term));
-    }
+    for (const [code, term] of firstOf(countedPlacements(recorded, [board]))) if (!plannedEarlier.has(code)) plannedEarlier.set(code, term);
   }
 
   const coverage = projectedCoverage(input, plan.placed, terms);
   issues.push(...coverage.issues);
   return { planId: input.planId, trainingType: input.rules.trainingType, terms: loads, issues, coverage: coverage.coverage };
 }
+
+function memoizedByTerm<T>(compute: (term: Term) => T): (term: Term) => T {
+  const known = new Map<string, T>();
+  return (term) => {
+    const key = termKey(term);
+    if (!known.has(key)) known.set(key, compute(term));
+    return known.get(key)!;
+  };
+}
+
+function countedPlacements(recorded: Pick<PlanContext, 'records' | 'currentTerm'>, terms: readonly BoardTerm[]): Map<string, Term[]> {
+  const counted = new Map<string, Term[]>();
+  for (const { term, placements: tiles } of terms) {
+    for (const p of tiles) {
+      if (p.kind === 'course' && p.courseCode !== null && !isUnrecordedPast(recorded, { term, courseCode: p.courseCode })) counted.set(p.courseCode, [...(counted.get(p.courseCode) ?? []), copyTerm(term)]);
+    }
+  }
+  return counted;
+}
+
+const firstOf = (counted: ReadonlyMap<string, readonly Term[]>): Map<string, Term> => new Map([...counted].map(([code, list]) => [code, list[0]!]));
 
 function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, firstPlacedIn: Map<string, Term>, plannedEarlier: ReadonlyMap<string, Term>) {
   const at = copyTerm(term);
@@ -117,7 +165,7 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
     placementIssues.push(...courseIssues(plan, tile, { credits, first, passed }));
   });
 
-  const checked = checkTermLoad(plan.rules.trainingType, term.number, load);
+  const checked = checkTermLoad(plan.rules, term, load);
   return {
     load: { term: at, kind: checked.kind, credits: checked.credits, caps: checked.caps },
     issues: [...loadIssues(plan.rules, at, checked, unknownCredits), ...placementIssues],
@@ -152,6 +200,9 @@ function courseIssues(plan: PlanContext, tile: CourseTile, facts: CourseFacts): 
     isUnrecordedPast(plan, tile) ? pastTermNoAttempt(tile) : null,
     prerequisiteIssue(plan.rules, tile, facts.passed),
     offeringIssue(plan.rules, tile),
+    earliestTermIssue(plan.rules, tile),
+    directlyAfterIssue(plan, tile),
+    registrationCreditsIssue(plan, tile),
   ].filter((i): i is PlanIssue => i !== null);
 }
 
@@ -255,11 +306,55 @@ function offeringIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue | nu
   return null;
 }
 
+function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue | null {
+  const check = checkEarliestTerm(earliestTermOf(rules, tile.courseCode), tile.term);
+  if (check.status === 'allowed') return null;
+  return issue({
+    ...tile,
+    code: 'before_earliest_term',
+    kind: 'violation',
+    requiredTerm: check.earliest,
+    citation: CITATIONS.curriculumTerms,
+    message: `${tile.courseCode} is taken no earlier than ${termLabel(check.earliest)} for the ${rules.cohortYear} cohort, not in ${termLabel(tile.term)}.`,
+  });
+}
+
+function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
+  const check = checkDirectlyAfter(plan.rules, tile.courseCode, tile.term, plan.takenTerms);
+  if (check.status === 'allowed') return null;
+  return issue({
+    ...tile,
+    code: 'not_directly_after',
+    kind: 'violation',
+    requiredTerm: check.requiredTerm,
+    afterCourseCode: check.after,
+    citation: CITATIONS.curriculumTerms,
+    message: `${tile.courseCode} is registered in the term right after ${check.after}, ${termLabel(check.requiredTerm)}, not in ${termLabel(tile.term)}.`,
+  });
+}
+
+function registrationCreditsIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
+  const minimum = creditMinimumOf(plan.rules, tile.courseCode);
+  if (minimum === null) return null;
+  const registrationTerm = registrationTermOf(tile.term);
+  const check = checkRegistrationCredits(minimum, registrationTerm, plan.registrationCreditsFor(tile.term));
+  if (check.status !== 'not_met') return null;
+  return issue({
+    ...tile,
+    code: 'registration_credits_below_minimum',
+    kind: 'violation',
+    credits: check.credits,
+    limit: check.limit,
+    citation: CITATIONS.graduationProjectCredits,
+    message: `${tile.courseCode} in ${termLabel(tile.term)} is registered in ${termLabel(registrationTerm)}, which needs ${check.limit} accumulated credits finished by ${termLabel(creditsFinishedBy(registrationTerm))}; the plan has ${check.credits}.`,
+  });
+}
+
 function loadIssues(rules: CurriculumRules, term: Term, checked: TermLoadCheck, unknownCredits: readonly string[]): PlanIssue[] {
   const violations = unknownCredits.length ? checked.violations.filter((v) => v.rule === 'above_maximum') : checked.violations;
   return [
     checked.caps === null ? capsNotChecked(rules, term, checked) : null,
-    unknownCredits.length ? loadNotChecked(term, checked, unknownCredits, violations.length > 0) : null,
+    unknownCredits.length ? loadNotChecked(rules, term, checked, unknownCredits, violations.length > 0) : null,
     ...violations.map((v) => capViolationIssue(term, v)),
   ].filter((i): i is PlanIssue => i !== null);
 }
@@ -274,19 +369,20 @@ const capsNotChecked = (rules: CurriculumRules, term: Term, checked: TermLoadChe
     message: `The training type of ${rules.programCode} is not recorded, so the load of ${termLabel(term)} is not checked.`,
   });
 
-function loadNotChecked(term: Term, checked: TermLoadCheck, unknownCredits: readonly string[], aboveMaximum: boolean): PlanIssue | null {
+function loadNotChecked(rules: CurriculumRules, term: Term, checked: TermLoadCheck, unknownCredits: readonly string[], aboveMaximum: boolean): PlanIssue | null {
   if (checked.caps === null) return null;
   const { min, max } = checked.caps;
   const minOpen = checked.violations.some((v) => v.rule === 'below_minimum');
   const maxOpen = !aboveMaximum;
   if (!minOpen && !maxOpen) return null;
   const against = minOpen && maxOpen ? `the caps of ${min}–${max}` : minOpen ? `the minimum of ${min}` : `the maximum of ${max}`;
+  const citations = new Set([...(minOpen ? [minimumCitation(rules, term)] : []), ...(maxOpen ? [CITATIONS.creditCaps] : [])]);
   return issue({
     term,
     code: 'load_not_checked',
     kind: 'unknown',
     credits: checked.credits,
-    citation: CITATIONS.creditCaps,
+    citation: [...citations].join('; '),
     message: `The credits of ${unknownCredits.join(', ')} are unknown, so ${termLabel(term)} holds at least ${checked.credits} credits and is not checked against ${against}.`,
   });
 }
@@ -337,12 +433,15 @@ export function projectedTranscript(input: PlanCheckInput, placed: ReadonlyMap<s
   return { entries, slotsByGroup };
 }
 
-function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): DegreeAudit {
+export function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], asOf: Term | null = null): DegreeAudit {
   const { rules } = input;
   const { entries, slotsByGroup } = projectedTranscript(input, placed, terms);
   const withSlots: CurriculumRules = { ...rules, groups: rules.groups.map((g) => ({ ...g, courses: [...g.courses, ...(slotsByGroup.get(g.id) ?? [])] })) };
-  return degreeAudit(withSlots, entries);
+  return degreeAudit(withSlots, entries, asOf);
 }
+
+export const projectedRegistrationCredits = (input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], placementTerm: Term): number =>
+  registrationCredits(projectedAudit(input, placed, terms, creditsFinishedBy(registrationTermOf(placementTerm))).credits);
 
 const projectedCredits = (g: GroupCoverage): number => g.passedCredits + g.overflowInCredits;
 

@@ -22,7 +22,7 @@ sequenceDiagram
     View->>Auth: authed(exportAccount)
     Auth->>Api: exportAccount(token)
     Api->>Ctrl: GET /api/users/me/export, Bearer token
-    Note over Api,Ctrl: ThrottlerGuard, then AuthGuard set request.user
+    Note over Api,Ctrl: AddressThrottlerGuard, AuthGuard set request.user, RequesterThrottlerGuard
     Ctrl->>Svc: export(user.id)
     Svc->>DB: BEGIN ISOLATION LEVEL REPEATABLE READ, then SET TRANSACTION READ ONLY
     Svc->>Exp: findUserColumns(tx)
@@ -57,7 +57,7 @@ sequenceDiagram
     participant Dialog as DeleteAccountDialog
     participant Auth as useAuth store
     participant Api as account/api.ts
-    participant Throttle as ThrottlerGuard
+    participant Throttle as AddressThrottlerGuard
     participant Ctrl as AccountController
     participant Svc as AccountService
     participant AuthSvc as AuthService
@@ -69,7 +69,7 @@ sequenceDiagram
     Auth->>Api: deleteAccount(token, { password })
     Api->>Throttle: DELETE /api/users/me { password }
     Throttle->>Throttle: count for this address and route (PASSWORD_LIMIT, 10 a minute)
-    Throttle->>Ctrl: allowed, AuthGuard set request.user
+    Throttle->>Ctrl: allowed, AuthGuard set request.user, RequesterThrottlerGuard counted the student
     Ctrl->>Svc: requestDeletion(user, dto.password)
     Svc->>AuthSvc: verifyPassword(user, password)
     AuthSvc->>AuthSvc: argon2 verify(user.passwordHash, password)
@@ -99,7 +99,7 @@ sequenceDiagram
 **Alternate flows:**
 
 - **403, not 401, on a wrong password:** the client treats every 401 as "signed out", and a mistyped password must not sign the student out.
-- **429:** the route takes a password, so it has the brute-force limit of 10 requests a minute per address. `ThrottlerGuard` answers 429 before any controller code, and the dialog says to wait and try again. There is no automatic retry.
+- **429:** the route takes a password, so it has the brute-force limit of 10 requests a minute per address. `AddressThrottlerGuard` answers 429 before the session lookup and any controller code, and the dialog says to wait and try again. There is no automatic retry.
 - **400:** a missing password fails `DeleteAccountDto`; the dialog's button is off while the box is empty, so the app does not send one.
 - **401:** the session ended elsewhere; the dialog says nothing and `App.vue` opens sign-in.
 - **No answer within 30 s:** the dialog says the request may have gone through (every session may already be revoked), instead of "failed".

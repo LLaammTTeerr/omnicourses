@@ -4,7 +4,7 @@ One file per use case, named like its specification. Each is drawn from the code
 
 | Use case | Feature | Diagrams |
 | --- | --- | --- |
-| [UC-01 Sign up and onboard](UC-01-sign-up-and-onboard.md) | F1 | Sign up; sign in; every signed-in request (`ThrottlerGuard`, `AuthGuard`); token rotation; signing out and revoking a session |
+| [UC-01 Sign up and onboard](UC-01-sign-up-and-onboard.md) | F1 | Sign up; sign in; every signed-in request (`AddressThrottlerGuard`, `AuthGuard`, `RequesterThrottlerGuard`); token rotation; signing out and revoking a session |
 | [UC-02 Import transcript](UC-02-import-transcript.md) | F2 | Open the transcript; enter or paste rows, review and save; alternate flows of the save |
 | [UC-03 View degree audit](UC-03-view-degree-audit.md) | F3 | The audit through the rule engine; alternate flows (409 `onboarding_required`, 409 `curriculum_not_found`, no transcript) |
 | [UC-04 Explore curriculum](UC-04-explore-curriculum.md) | F4 | Read the curriculum; search and open a course; alternate flows |

@@ -66,18 +66,33 @@ describe('AI gateway against PostgreSQL (e2e)', () => {
     await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
     const rows = await usage.find({ where: { userId }, order: { createdAt: 'ASC' } });
     expect(rows).toEqual([
-      expect.objectContaining({ feature: 'e2e', model: 'any-model', inputTokens: 1, outputTokens: 1, succeeded: true }),
-      expect.objectContaining({ inputTokens: 0, outputTokens: 0, succeeded: false }),
+      expect.objectContaining({ feature: 'e2e', model: 'any-model', inputTokens: 1, outputTokens: 1, succeeded: true, finishedAt: expect.any(Date) }),
+      expect.objectContaining({ inputTokens: 0, outputTokens: 0, succeeded: false, finishedAt: expect.any(Date) }),
     ]);
   });
 
   it('counts only the calls of the last 24 hours', async () => {
     const userId = await storedUser(app);
     await usage.query(
-      `INSERT INTO ai_usage (user_id, feature, model, created_at)
-       VALUES ($1, 'e2e', 'any-model', now() - interval '25 hours'), ($1, 'e2e', 'any-model', now() - interval '23 hours')`,
+      `INSERT INTO ai_usage (user_id, feature, model, created_at, finished_at)
+       VALUES ($1, 'e2e', 'any-model', now() - interval '25 hours', now() - interval '25 hours'), ($1, 'e2e', 'any-model', now() - interval '23 hours', now() - interval '23 hours')`,
       [userId],
     );
+    await structured(userId);
+    await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
+  });
+
+  it('stops counting a reservation that was never finished or released once it is stale', async () => {
+    const userId = await storedUser(app);
+    await usage.query(`INSERT INTO ai_usage (user_id, feature, model, created_at) VALUES ($1, 'e2e', 'any-model', now() - interval '2 hours')`, [userId]);
+    await structured(userId);
+    await structured(userId);
+    await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
+  });
+
+  it('keeps counting a reservation that is still in flight', async () => {
+    const userId = await storedUser(app);
+    await usage.query(`INSERT INTO ai_usage (user_id, feature, model, created_at) VALUES ($1, 'e2e', 'any-model', now() - interval '1 minute')`, [userId]);
     await structured(userId);
     await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
   });

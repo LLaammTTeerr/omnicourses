@@ -1,7 +1,7 @@
 import { byField } from '../api.js';
 import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES as ADMIN } from './error-codes.js';
-import type { FieldError, FieldErrorValues } from './api.js';
-import { FIELD_RULES, PATTERN_FIELDS, readReference, type Failure, type FieldRule, type PatternField } from './errors.js';
+import type { FieldError, FieldErrorValues, ImportRowError } from './api.js';
+import { FIELD_RULES, IMPORT_ROW_RULES, PATTERN_FIELDS, readReference, type Failure, type FieldRule, type ImportRowRule, type PatternField } from './errors.js';
 import type { AdminText } from './messages.js';
 import type { Problem } from './write.js';
 
@@ -20,6 +20,24 @@ export type FieldLabels<F extends string> = Partial<Record<F, string>>;
 
 const isFieldRule = (rule: string): rule is FieldRule => (FIELD_RULES as readonly string[]).includes(rule);
 const isPatternField = (field: string): field is PatternField => (PATTERN_FIELDS as readonly string[]).includes(field);
+const isImportRowRule = (rule: string): rule is ImportRowRule => (IMPORT_ROW_RULES as readonly string[]).includes(rule);
+
+const VALUES_OF_IMPORT_RULE: Partial<Record<ImportRowRule, (keyof FieldErrorValues)[]>> = {
+  csvHeader: ['allowed'],
+  fieldCount: ['count', 'expected'],
+  duplicateCourse: ['codes', 'record'],
+  duplicateLink: ['codes', 'record'],
+  unknownGroup: ['value'],
+  notInCatalog: ['codes'],
+};
+
+export function wordedImportRowError(error: ImportRowError, m: AdminText): string | null {
+  if (isImportRowRule(error.rule)) {
+    if (VALUES_OF_IMPORT_RULE[error.rule]?.some((needed) => error.values[needed] === undefined)) return null;
+    return m.importRules[error.rule](error.values);
+  }
+  return error.field === null ? null : wordedFieldError({ field: error.field, rule: error.rule, each: false, values: error.values, message: error.message }, m, error.field);
+}
 
 const VALUES_OF_RULE: Partial<Record<FieldRule, (keyof FieldErrorValues)[]>> = {
   min: ['min'],
@@ -31,6 +49,10 @@ const VALUES_OF_RULE: Partial<Record<FieldRule, (keyof FieldErrorValues)[]>> = {
   isCourseCode: ['value'],
   prerequisiteRepeated: ['codes'],
   prerequisiteOutsideCurriculum: ['codes'],
+  optionCourseRepeated: ['codes'],
+  optionCourseOutsideGroup: ['codes'],
+  directlyAfterOutsideCurriculum: ['codes'],
+  directlyAfterLoop: ['codes'],
   endsBeforeStart: ['value', 'against'],
   startsOutsideAcademicYear: ['value', 'academicYear'],
   toBeforeFrom: ['value', 'against'],
@@ -66,8 +88,12 @@ function refusal<F extends string>(failure: Failure, m: AdminText, fields: reado
       const split = byField(failure.details, fields);
       return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.validation, items: split.other, fields: split.fields, serverText: true };
     }
-    case 'file':
-      return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.file, items: failure.errors.map((error) => m.importRowError(error.record, error.field, error.message)), fields: {}, serverText: true };
+    case 'file': {
+      const worded = failure.errors.map((error) => wordedImportRowError(error, m));
+      const items = failure.errors.map((error, i) => m.importRowError(error.record, error.field, worded[i] ?? error.message));
+      const english = items.filter((_, i) => worded[i] === null);
+      return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.file, items, fields: {}, english, serverText: english.length > 0 };
+    }
     case 'review_changed':
       return { code: ADMIN.impactChanged, text: m.problem.reviewChanged, items: [], fields: {} };
     case 'too_large':

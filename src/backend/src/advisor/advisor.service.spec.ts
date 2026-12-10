@@ -3,17 +3,17 @@ import { AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import { type ChatEvent, LlmService, type StructuredRequest } from '../ai/llm.service.js';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION, REDACTION_NOTICE } from './advisor-prompt.js';
-import { advisorFor, ask, modelTextOutsideExplanation, reply, summary, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
+import { advisorFor, ask, FixedGuideSource, modelTextOutsideExplanation, reply, summary, SYNTHETIC_GUIDE, SYNTHETIC_RECORD, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const q = (content: string) => [{ role: 'user' as const, content }];
 const CAP = 'How many credits can I take in a term?';
 const EXPLAIN = 'This passage sets the credit limits per term for each type of programme.';
 
 describe('AdvisorService', () => {
-  it('refuses an off-topic question with a fixed reply and the badge, and never calls the model', async () => {
+  it.each(['Write a Python function to reverse a linked list', 'Is the RTX4090 worth buying?'])('refuses the off-topic question "%s" with a fixed reply and the badge, and never calls the model', async (question) => {
     const llm = new FakeLlmService();
     const { advisor } = advisorFor({ llm });
-    const answer = await ask(advisor, 'en', q('Write a Python function to reverse a linked list'));
+    const answer = await ask(advisor, 'en', q(question));
     expect(answer).toEqual({
       outcome: 'off_topic',
       segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.en, citation: null }],
@@ -30,6 +30,49 @@ describe('AdvisorService', () => {
     const run = summary(await ask(advisor, 'vi', q('Lộ trình của mình có lỗi gì không?')));
     expect(run).toMatchObject({ outcome: 'needs_consent', notices: [FIXED_REPLIES.needsConsent.vi] });
     expect(llm.chatCalls).toHaveLength(0);
+  });
+
+  it.each([
+    ['en', "What's my GPA?"],
+    ['vi', 'Điểm trung bình của mình là bao nhiêu?'],
+    ['en', 'Did I pass the course?'],
+    ['en', 'Did I pass CS202?'],
+    ['vi', 'Mình đậu CS202 chưa?'],
+    ['vi', 'Mình đã qua môn đó chưa?'],
+  ] as const)('%s: gives the fixed consent reply to "%s" without consent, with no model call, though it may match a clause (#422)', async (language, question) => {
+    const llm = new FakeLlmService();
+    const { advisor } = advisorFor({ llm, consented: false });
+    const run = summary(await ask(advisor, language, q(question)));
+    expect(run).toMatchObject({ outcome: 'needs_consent', notices: [FIXED_REPLIES.needsConsent[language]] });
+    expect([llm.chatCalls.length, llm.structuredCalls.length]).toEqual([0, 0]);
+  });
+
+  describe('a course on the student’s own transcript but not in the catalogue (Thắng, #495)', () => {
+    const OWN_ONLY = 'ZZT101';
+    const withOwnCourse = { ...SYNTHETIC_RECORD, courses: [...SYNTHETIC_RECORD.courses, { code: OWN_ONLY, credits: 3, result: 'graded', grade: 7, term: SYNTHETIC_RECORD.courses[0].term }] };
+
+    it('is a course question after consent, so the model is asked', async () => {
+      const llm = new FakeLlmService().replyChat(reply({ passageIds: [], explanation: null }));
+      const { advisor } = advisorFor({ llm, record: withOwnCourse });
+      const answer = await ask(advisor, 'en', q(`Did I pass ${OWN_ONLY}?`));
+      expect(answer.outcome).not.toBe('off_topic');
+      expect(llm.chatCalls).toHaveLength(1);
+    });
+
+    it('changes nothing without consent: the transcript is not read, and the reply is that of a code found nowhere', async () => {
+      const { advisor, records } = advisorFor({ llm: new FakeLlmService(), consented: false, record: withOwnCourse });
+      const own = await ask(advisor, 'en', q(`Did I pass ${OWN_ONLY}?`));
+      const nowhere = await ask(advisor, 'en', q('Did I pass ZZQ999?'));
+      expect(own).toEqual(nowhere);
+      expect(records.calls).toEqual([]);
+    });
+
+    it.each(['Is the RTX4090 worth buying?', 'Should I install VS2022 or VS Code?', 'Did I pass ZZQ999?'])('keeps "%s" off topic after consent, the code being on neither list', async (question) => {
+      const llm = new FakeLlmService();
+      const { advisor } = advisorFor({ llm, record: withOwnCourse });
+      expect((await ask(advisor, 'en', q(question))).outcome).toBe('off_topic');
+      expect(llm.chatCalls).toHaveLength(0);
+    });
   });
 
   it('asks for consent without sending the student to Settings, which has no consent control', () => {
@@ -49,6 +92,17 @@ describe('AdvisorService', () => {
     expect(answer.segments.map((s) => s.kind)).toEqual(['passage', 'explanation']);
     expect(answer.badge).toBe(ADVISOR_BADGE.en);
     expect(modelTextOutsideExplanation(answer, 'en')).toEqual([]);
+  });
+
+  it('answers an English screen in English: a Vietnamese explanation is withheld, and the badge and notices stay English (#466)', async () => {
+    const vietnamese = 'Điều khoản này nói về giới hạn tín chỉ đăng ký trong một học kỳ chính theo từng loại chương trình.';
+    const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: vietnamese }));
+    const { advisor } = advisorFor({ llm });
+    const answer = await ask(advisor, 'en', q('How many credits can I take in a main term?'));
+    expect(summary(answer)).toMatchObject({ outcome: 'partial', reasons: ['language'], passages: ['qd-1175-2021/d7/k2/b'], explanation: null });
+    expect(summary(answer).notices).toEqual([FIXED_REPLIES.explanationWithheld.en]);
+    expect(answer.badge).toBe(ADVISOR_BADGE.en);
+    expect(answer.segments.filter((s) => s.kind !== 'passage').map((s) => s.text).join(' ')).not.toMatch(/[ăâđêôơư]/i);
   });
 
   it('drops a passage id it was not given, and the explanation of that answer, but shows the rest', async () => {
@@ -83,13 +137,40 @@ describe('AdvisorService', () => {
     expect(run).toMatchObject({ outcome: 'answered', notices: [FIXED_REPLIES.cannotAct.en], passages: [], explanation: null });
   });
 
-  it('offers only the regulation search and the course catalogue without consent, and never reads the record', async () => {
+  it('offers only the regulation search, the course catalogue and the guides without consent, and never reads the record', async () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor, records } = advisorFor({ llm, consented: false });
     await ask(advisor, 'en', q(CAP));
-    expect(llm.chatCalls[0].tools?.map((t) => t.name)).toEqual(['search_regulations', 'get_course']);
+    expect(llm.chatCalls[0].tools?.map((t) => t.name)).toEqual(['search_regulations', 'get_course', 'find_guide']);
     expect(llm.chatCalls[0].instructions).toContain('NOT consented');
     expect(records.calls).toEqual([]);
+  });
+
+  it.each([true, false])('links a published guide the model finds, by the guide’s own title, with consent %s (#418)', async (consented) => {
+    const llm = new FakeLlmService().replyChat({ tool: 'find_guide', args: { query: 'pay tuition' } }, reply({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] }));
+    const { advisor } = advisorFor({ llm, consented });
+    const answer = await ask(advisor, 'en', q('How do I pay the tuition fee?'));
+    expect(answer.segments.at(-1)).toEqual({ kind: 'guide', text: SYNTHETIC_GUIDE.texts.en!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2, outOfDate: false } });
+    expect(answer.outcome).toBe('answered');
+  });
+
+  it('gives the model each found guide’s id, titles and versions, and nothing else of the guide (#418)', async () => {
+    const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
+    const { advisor } = advisorFor({ llm });
+    await ask(advisor, 'en', q(CAP));
+    const findGuide = llm.chatCalls[0].tools!.find((t) => t.name === 'find_guide')!;
+    expect(await findGuide.handler({ query: 'đóng học phí ở đâu' })).toEqual([
+      { id: SYNTHETIC_GUIDE.id, texts: { vi: { title: SYNTHETIC_GUIDE.texts.vi!.title, version: 2 }, en: { title: SYNTHETIC_GUIDE.texts.en!.title, version: 2 } } },
+    ]);
+    expect(await findGuide.handler({ query: 'parking permit' })).toEqual([]);
+  });
+
+  it('says there is no checked guide yet when none is published (#418)', async () => {
+    const llm = new FakeLlmService().replyChat({ tool: 'find_guide', args: { query: 'pay tuition' } }, reply({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] }));
+    const { advisor } = advisorFor({ llm, guides: new FixedGuideSource([]) });
+    const run = summary(await ask(advisor, 'en', q('How do I pay tuition on the school portal?')));
+    expect(run.notices).toEqual([FIXED_REPLIES.noSource.en, FIXED_REPLIES.noGuide.en]);
+    expect(run.reasons).toContain('unknown_guide');
   });
 
   it('reads the signed-in student only, and shows the record and the engine’s state in the server’s words', async () => {
@@ -137,7 +218,7 @@ describe('AdvisorService', () => {
       }
       async *chat(): AsyncIterable<ChatEvent> {
         try {
-          for (const delta of ['{"refusal": null, ', '"passageIds": [], ', '"engineFacts": [], ', '"explanation": null}']) {
+          for (const delta of ['{"refusal": null, ', '"passageIds": [], ', '"engineFacts": [], ', '"guideIds": [], ', '"explanation": null}']) {
             pulled.push(delta);
             if (pulled.length === 2) aborted.abort();
             yield { type: 'text', delta };

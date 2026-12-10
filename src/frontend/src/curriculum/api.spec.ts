@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL } from '../api.js';
 import { contractEnum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
 import { signedInPinia } from '../testing/signed-in.js';
+import { TERM_NUMBERS } from '../terms.js';
 import {
   COURSE_READINESS_STATES,
   fetchCourse,
@@ -20,7 +21,10 @@ import {
   type Program,
   type ProgramList,
   type ProgramSummary,
+  type RegistrationCreditMinimum,
+  type RegistrationRule,
   type RequirementGroup,
+  type StudyTerm,
 } from './api.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
@@ -39,7 +43,8 @@ const NULLABLE: Record<string, string[]> = {
   ProgramSummaryDto: nullableKeys<ProgramSummary>({ faculty: true, nameEn: true, trainingType: true }),
   ProgramDto: nullableKeys<Program>({ faculty: true, nameEn: true, trainingType: true }),
   CourseDto: nullableKeys<Course>({ exercisePeriods: true, labPeriods: true, nameEn: true, projectPeriods: true, theoryPeriods: true }),
-  CurriculumCourseDto: nullableKeys<CurriculumCourse>({ exercisePeriods: true, labPeriods: true, nameEn: true, offeringTerms: true, prerequisites: true, projectPeriods: true, theoryPeriods: true }),
+  CurriculumCourseDto: nullableKeys<CurriculumCourse>({ exercisePeriods: true, labPeriods: true, nameEn: true, offeringTerms: true, prerequisites: true, projectPeriods: true, registrationRule: true, theoryPeriods: true }),
+  RegistrationRuleDto: nullableKeys<RegistrationRule>({ creditMinimum: true, directlyAfter: true, earliest: true }),
   CourseDetailDto: nullableKeys<CourseDetail>({ exercisePeriods: true, labPeriods: true, nameEn: true, projectPeriods: true, theoryPeriods: true }),
   RequirementGroupDto: nullableKeys<RequirementGroup>({ creditsTotal: true, creditsTotalMin: true, officialNotes: true }),
   CurriculumDto: nullableKeys<Curriculum>({ language: true, nameEn: true, totalCreditsMin: true }),
@@ -54,11 +59,14 @@ describe('curriculum types against the contract (F4, ADR 0005)', () => {
     ],
     [
       'ProgramDto',
-      { code: 'required', nameVi: 'required', nameEn: 'required', faculty: 'required', trainingType: 'required', cohortYears: 'required' } satisfies Shape<Program>,
+      { code: 'required', nameVi: 'required', nameEn: 'required', faculty: 'required', trainingType: 'required', cohortYears: 'required', offeredCohortYears: 'required' } satisfies Shape<Program>,
     ],
     ['ProgramListDto', { programs: 'required' } satisfies Shape<ProgramList>],
     ['CourseDto', course satisfies Shape<Course>],
-    ['CurriculumCourseDto', { ...course, prerequisites: 'required', offeringTerms: 'required' } satisfies Shape<CurriculumCourse>],
+    ['CurriculumCourseDto', { ...course, prerequisites: 'required', offeringTerms: 'required', registrationRule: 'required' } satisfies Shape<CurriculumCourse>],
+    ['StudyTermDto', { yearOfStudy: 'required', number: 'required' } satisfies Shape<StudyTerm>],
+    ['RegistrationCreditMinimumDto', { credits: 'required', from: 'required' } satisfies Shape<RegistrationCreditMinimum>],
+    ['RegistrationRuleDto', { earliest: 'required', creditMinimum: 'required', isInternship: 'required', directlyAfter: 'required' } satisfies Shape<RegistrationRule>],
     ['CourseDetailDto', { ...course, memberships: 'required' } satisfies Shape<CourseDetail>],
     [
       'CourseMembershipDto',
@@ -80,6 +88,7 @@ describe('curriculum types against the contract (F4, ADR 0005)', () => {
         creditsTotal: 'required',
         creditsTotalMin: 'required',
         officialNotes: 'required',
+        options: 'required',
         courses: 'required',
       } satisfies Shape<RequirementGroup>,
     ],
@@ -110,6 +119,10 @@ describe('curriculum types against the contract (F4, ADR 0005)', () => {
   ])('has the fields of %s', (schema, shape) => {
     expect(contractShape(schema)).toEqual(shape);
     expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
+  });
+
+  it('has the term numbers of a term of study in the contract', () => {
+    expect([...TERM_NUMBERS].sort()).toEqual(contractEnum('StudyTermDto', 'number'));
   });
 
   it('has the group kinds of the contract', () => {
