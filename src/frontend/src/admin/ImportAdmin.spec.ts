@@ -230,7 +230,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(list.text()).toContain('Tệp có 4 lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.');
     expect(w.findAll('[data-test="import-error"]').map((row) => row.findAll('th, td').map((cell) => cell.text()))).toEqual([
       ['Bản ghi 3', 'credits', 'credits phải là số nguyên'],
-      ['Bản ghi 5', 'Cả bản ghi', 'Bản ghi có 3 trường; mẫu có 8 trường'],
+      ['Bản ghi 5', 'Cả bản ghi', 'Bản ghi có 3 cột, nhưng mẫu yêu cầu 8 cột.'],
       ['Bản ghi 6', 'code', 'ZZ300 đã có ở bản ghi 2; mỗi học phần chỉ ghi một lần trong tệp'],
       ['Bản ghi 7', 'code', 'a sentence the screen cannot word'],
     ]);
