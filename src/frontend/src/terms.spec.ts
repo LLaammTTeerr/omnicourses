@@ -1,27 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import * as backendTerms from '../../backend/src/terms/term.js';
-import { currentTerm, goalTerms, parseTermKey, sameTerm, TERM_1_FIRST_MONTH, TERM_2_FIRST_MONTH, TERM_3_FIRST_MONTH, TERM_NUMBERS, termKey, termName, vietnamDate } from './terms.js';
+import { currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate } from './terms.js';
+
+const DAY_MS = 86_400_000;
+
+function daysFrom(first: string, last: string): string[] {
+  const days: string[] = [];
+  for (let t = Date.parse(`${first}T00:00:00Z`); t <= Date.parse(`${last}T00:00:00Z`); t += DAY_MS) days.push(new Date(t).toISOString().slice(0, 10));
+  return days;
+}
 
 describe('the term table of ADR 0009 the server writes', () => {
-  it('has the same first months and term numbers', () => {
-    expect({ TERM_1_FIRST_MONTH, TERM_2_FIRST_MONTH, TERM_3_FIRST_MONTH, TERM_NUMBERS }).toEqual({
-      TERM_1_FIRST_MONTH: backendTerms.TERM_1_FIRST_MONTH,
-      TERM_2_FIRST_MONTH: backendTerms.TERM_2_FIRST_MONTH,
-      TERM_3_FIRST_MONTH: backendTerms.TERM_3_FIRST_MONTH,
-      TERM_NUMBERS: backendTerms.TERM_NUMBERS,
-    });
+  it('has the same dated term starts and term numbers (#426)', () => {
+    expect({ DATED_TERM_STARTS, TERM_NUMBERS }).toEqual({ DATED_TERM_STARTS: backendTerms.DATED_TERM_STARTS, TERM_NUMBERS: backendTerms.TERM_NUMBERS });
+  });
+
+  it('finds the same current term as the server on every day, the years without a calendar included', () => {
+    const disagree = daysFrom('2023-09-01', '2028-09-30').filter((day) => !sameTerm(currentTerm(day), backendTerms.currentTerm(day)));
+    expect(disagree).toEqual([]);
   });
 });
 
 describe('currentTerm', () => {
   it.each([
-    ['2026-09-01', { year: 2026, number: 1 }],
-    ['2026-12-31', { year: 2026, number: 1 }],
-    ['2027-01-01', { year: 2026, number: 2 }],
-    ['2027-05-31', { year: 2026, number: 2 }],
-    ['2027-06-01', { year: 2026, number: 3 }],
-    ['2027-08-31', { year: 2026, number: 3 }],
-  ])('on %s is %j', (day, term) => {
+    ['2026-05-17', { year: 2025, number: 2 }],
+    ['2026-05-18', { year: 2025, number: 3 }],
+    ['2026-09-27', { year: 2025, number: 3 }],
+    ['2026-09-28', { year: 2026, number: 1 }],
+    ['2027-01-03', { year: 2026, number: 1 }],
+    ['2027-01-04', { year: 2026, number: 2 }],
+  ])('on %s is %j (#426)', (day, term) => {
     expect(currentTerm(day)).toEqual(term);
   });
 });

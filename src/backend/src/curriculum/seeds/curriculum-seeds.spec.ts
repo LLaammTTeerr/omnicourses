@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COURSE_CODE_PATTERN, normalizePrintedCode } from '../../common/course-code.js';
+import { TERM_CALENDAR_TRAINING_TYPES } from '../../terms/term.js';
 import { apcs2025 } from './apcs-2025.js';
 import { apcs2026 } from './apcs-2026.js';
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
@@ -285,6 +286,10 @@ describe('normalizePrintedCode', () => {
 describe.each(CURRICULUM_SEEDS.map((seed) => [seedLabel(seed), seed] as const))('%s audit rules in the seed', (_, seed) => {
   it('has the training type of its program (ADR 0012)', () => {
     expect(seed.program.training_type).toBe(seed.program.code === 'APCS' ? 'advanced' : 'high_quality');
+  });
+
+  it('follows the dated term calendar of terms/term.ts, which covers only its training types (#426, ADR 0009)', () => {
+    expect(TERM_CALENDAR_TRAINING_TYPES).toContain(seed.program.training_type);
   });
 
   it('leaves out of the GPA exactly the rows it leaves out of the cohort total (Điều 15.1.c, as printed)', () => {

@@ -17,11 +17,13 @@ const brief = (issues: { code: string; courseCode: string | null; term: { year: 
   issues.map((i) => [i.code, i.courseCode, i.term ? `${i.term.year}-${i.term.number}` : null].join(' '));
 
 const CLOCK_BEFORE_THE_2030_BOARDS = new Date('2029-06-01T05:00:00Z');
+const NOON_IN_VIETNAM = 'T05:00:00Z';
 
 describe('Plan issues API (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
   let electives: string;
+  let now = CLOCK_BEFORE_THE_2030_BOARDS;
   const http = () => request(app.getHttpServer());
 
   async function student() {
@@ -34,7 +36,7 @@ describe('Plan issues API (e2e)', () => {
   }
 
   beforeAll(async () => {
-    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
+    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => now }));
     db = app.get(DataSource);
     const [{ id: programId }] = await db.query(`INSERT INTO programs (code, name_vi, training_type) VALUES ($1, 'Chương trình thử', 'advanced') RETURNING id`, [program]);
     const [{ id: curriculumId }] = await db.query(
@@ -61,6 +63,22 @@ describe('Plan issues API (e2e)', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('takes term 3 as current from its dated week 1 in May, so a term 2 course with no attempt is flagged (#426)', async () => {
+    const auth = await student();
+    const plan = await newPlan(auth, [{ term: { year: 2025, number: 2 }, placements: [course(code(3))] }]);
+    const issuesOn = async (day: string) => {
+      now = new Date(`${day}${NOON_IN_VIETNAM}`);
+      return brief((await http().get(`/api/plans/${plan.id}/issues`).set(auth).expect(200)).body.issues);
+    };
+    try {
+      expect(await issuesOn('2026-05-17')).not.toContain(`past_term_no_attempt ${code(3)} 2025-2`);
+      expect(await issuesOn('2026-05-18')).toContain(`past_term_no_attempt ${code(3)} 2025-2`);
+      expect(await issuesOn('2026-05-31')).toContain(`past_term_no_attempt ${code(3)} 2025-2`);
+    } finally {
+      now = CLOCK_BEFORE_THE_2030_BOARDS;
+    }
   });
 
   it("reports the owner's plan per term and placement, unrecorded data as unknown, and the coverage", async () => {

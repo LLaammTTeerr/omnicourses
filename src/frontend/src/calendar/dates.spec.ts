@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { academicYearMonths, academicYearOf, addDays, eventsByDay, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekday } from './dates.js';
+import { academicYearOf } from '../terms.js';
+import { academicYearMonths, addDays, eventsByDay, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekday } from './dates.js';
 import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_START } from './testing/fixtures.js';
 
 const events = calendar().events;

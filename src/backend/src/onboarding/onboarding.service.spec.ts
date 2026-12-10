@@ -184,6 +184,23 @@ describe('OnboardingService.save', () => {
       }
     });
 
+    it('refuses term 2 as a new goal once term 3 has started in May, and accepts term 3 (#426)', async () => {
+      const lateMay = { now: () => new Date('2026-05-20T03:00:00Z') };
+      const onLateMay = () => {
+        const query = vi.fn().mockResolvedValue(undefined);
+        const findOneBy = vi.fn().mockResolvedValue(null);
+        return { query, service: new OnboardingService(databaseWith(query), { findOneBy } as unknown as Repository<OnboardingAnswers>, lateMay) };
+      };
+      const refused = onLateMay();
+      await expect(refused.service.save('u1', { ...dto, targetGraduationTerm: { year: 2025, number: 2 } })).rejects.toMatchObject({
+        response: { statusCode: 400, message: ['targetGraduationTerm must be from 2025–2026 term 3 (the current term) to 2033–2034 term 3'] },
+      });
+      expect(refused.query).not.toHaveBeenCalled();
+      const accepted = onLateMay();
+      await accepted.service.save('u1', { ...dto, targetGraduationTerm: { year: 2025, number: 3 } });
+      expect(accepted.query).toHaveBeenCalledOnce();
+    });
+
     it('keeps saved terms the date has passed, so another answer can still change (#428)', async () => {
       const passed: OnboardingDto = { ...dto, targetGraduationTerm: { year: 2025, number: 3 }, internshipTerm: { year: 2025, number: 2 } };
       const { query, service } = saving(passed);

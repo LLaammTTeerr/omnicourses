@@ -1,6 +1,6 @@
 import { codePoints } from '../api.js';
 import { COURSE_CODE_PATTERN } from '../course-code.js';
-import { currentTerm, vietnamDate } from '../terms.js';
+import { academicYearOf, vietnamDate } from '../terms.js';
 import { TERM_NUMBERS, TRANSCRIPT_RESULTS, type Term, type TranscriptResult, type TranscriptRow } from './api.js';
 
 export const MAX_ROWS = 300;
@@ -78,7 +78,7 @@ export function fromRow(row: TranscriptRow, key: number): DraftRow {
 
 export function blankRow(key: number, rows: readonly DraftRow[], today = new Date()): DraftRow {
   const last = rows.at(-1);
-  const year = last?.year ?? currentTerm(vietnamDate(today)).year;
+  const year = last?.year ?? academicYearOf(vietnamDate(today));
   return { key, year, number: last?.number ?? 1, courseCode: '', courseName: '', credits: '', result: '', grade: '' };
 }
 
