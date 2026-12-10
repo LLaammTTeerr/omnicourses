@@ -1,5 +1,33 @@
 # @omnicourse/frontend
 
+## 0.13.0
+
+### Minor Changes
+
+- [#494](https://github.com/LLaammTTeerr/omnicourses/pull/494) [`581e498`](https://github.com/LLaammTTeerr/omnicourses/commit/581e49822e51f6525d378058513e3b18590d12cf) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The advisor can link a published OmniCourse guide when a student asks how to do a school task. The model finds guides with a read-only `find_guide` tool and picks one by id; the server shows the guide's own title and the screen links its page, so no link text comes from the model. When no checked guide covers the task yet, the answer says so.
+
+- [#514](https://github.com/LLaammTTeerr/omnicourses/pull/514) [`aca27e5`](https://github.com/LLaammTTeerr/omnicourses/commit/aca27e5a0c398ed2779576d0be6ea9f1cd581ae0) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - At the program question of onboarding, a student whose program is not offered can choose "My program isn't listed". The app says only the listed programs are supported in this release, saves nothing, and offers Guides, Settings and sign out; the student can still pick a listed program afterwards.
+
+### Patch Changes
+
+- [#500](https://github.com/LLaammTTeerr/omnicourses/pull/500) [`424dcea`](https://github.com/LLaammTTeerr/omnicourses/commit/424dcea1b789a6ef76776f9159451564111da5b5) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - A guide the advisor links shows the Guides page's "May be out of date" chip when its last check on the portal is more than six months old, and the "no checked guide yet" notice no longer appears beside an off-topic, cannot-act or no-disclosure refusal.
+
+- [#512](https://github.com/LLaammTTeerr/omnicourses/pull/512) [`46732fe`](https://github.com/LLaammTTeerr/omnicourses/commit/46732fea12cf9d3e1a055e3ba863d987853d716e) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The audit words the petition route of a term load violation in the student's language. The Vietnamese page showed the engine's English sentence.
+
+- [#503](https://github.com/LLaammTTeerr/omnicourses/pull/503) [`3ee78d7`](https://github.com/LLaammTTeerr/omnicourses/commit/3ee78d7574be5f92eb65fb3e95b83c374b2e7b7f) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - A term below the credit minimum now warns that registering below the minimum needs written approval from the school, in the engine, the planner and the advisor, instead of saying a petition allows it. A load above the maximum keeps the petition note.
+
+- [#486](https://github.com/LLaammTTeerr/omnicourses/pull/486) [`d40930b`](https://github.com/LLaammTTeerr/omnicourses/commit/d40930bf7d4a43d11807f4d24f70208c12cd993a) Thanks [@rakun68](https://github.com/rakun68)! - Clarify course timing, registration credit requirements, and internship messages in Vietnamese and English.
+
+- [#506](https://github.com/LLaammTTeerr/omnicourses/pull/506) [`1198589`](https://github.com/LLaammTTeerr/omnicourses/commit/1198589806ea2c7a8a0f6e0631a81330c2ee60f3) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The curriculum explorer lists each group's courses in the order of UC-04: in progress, available, locked, then passed. A failed course goes by its readiness.
+
+- [#502](https://github.com/LLaammTTeerr/omnicourses/pull/502) [`9b0ae5f`](https://github.com/LLaammTTeerr/omnicourses/commit/9b0ae5fbfc3e2ad7c920ca6fd4c915ff4ca46487) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The refusal note of a CSV import marks as English only the row errors that kept the server's sentence, and the closing-quote message reads "ký tự".
+
+- [#501](https://github.com/LLaammTTeerr/omnicourses/pull/501) [`ff3f019`](https://github.com/LLaammTTeerr/omnicourses/commit/ff3f01924d0086b8e81acc1b9509b3f12cca456a) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Each CSV import row error carries a stable `rule` and its `values` beside the English `message`, and the import screen words every row error in the page's language. A column that breaks two rules is now two row errors, one sentence each.
+
+- [#507](https://github.com/LLaammTTeerr/omnicourses/pull/507) [`b2a352c`](https://github.com/LLaammTTeerr/omnicourses/commit/b2a352cbe1ed609e2092493253260084c186b265) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - In the planner's issues panel, a violation count of 0 no longer keeps the "checking" chip's status role, so a screen reader does not announce it as a status.
+
+- [#508](https://github.com/LLaammTTeerr/omnicourses/pull/508) [`276ae3b`](https://github.com/LLaammTTeerr/omnicourses/commit/276ae3beea9188a82013a2129fc4c69d2b0109ed) Thanks [@rakun68](https://github.com/rakun68)! - Clarify two Vietnamese CSV import errors for column counts and duplicate course links.
+
 ## 0.12.0
 
 ### Minor Changes

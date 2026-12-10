@@ -1,5 +1,25 @@
 # @omnicourse/backend
 
+## 0.13.0
+
+### Minor Changes
+
+- [#494](https://github.com/LLaammTTeerr/omnicourses/pull/494) [`581e498`](https://github.com/LLaammTTeerr/omnicourses/commit/581e49822e51f6525d378058513e3b18590d12cf) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The advisor can link a published OmniCourse guide when a student asks how to do a school task. The model finds guides with a read-only `find_guide` tool and picks one by id; the server shows the guide's own title and the screen links its page, so no link text comes from the model. When no checked guide covers the task yet, the answer says so.
+
+- [#501](https://github.com/LLaammTTeerr/omnicourses/pull/501) [`ff3f019`](https://github.com/LLaammTTeerr/omnicourses/commit/ff3f01924d0086b8e81acc1b9509b3f12cca456a) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - Each CSV import row error carries a stable `rule` and its `values` beside the English `message`, and the import screen words every row error in the page's language. A column that breaks two rules is now two row errors, one sentence each.
+
+### Patch Changes
+
+- [#504](https://github.com/LLaammTTeerr/omnicourses/pull/504) [`64d4b80`](https://github.com/LLaammTTeerr/omnicourses/commit/64d4b80cb742635802bf5cff4fbe5c27c2b1a787) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - After consent, the advisor treats a course on the student's own transcript as a course question even when the catalogue does not hold it, so "Did I pass XYZ123?" is answered instead of refused as off topic.
+
+- [#500](https://github.com/LLaammTTeerr/omnicourses/pull/500) [`424dcea`](https://github.com/LLaammTTeerr/omnicourses/commit/424dcea1b789a6ef76776f9159451564111da5b5) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - A guide the advisor links shows the Guides page's "May be out of date" chip when its last check on the portal is more than six months old, and the "no checked guide yet" notice no longer appears beside an off-topic, cannot-act or no-disclosure refusal.
+
+- [#497](https://github.com/LLaammTTeerr/omnicourses/pull/497) [`a27e0bf`](https://github.com/LLaammTTeerr/omnicourses/commit/a27e0bfcc9f92159fad6270013c2f8b8671da0aa) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - An advisor answer about the student's record shows the facts that answer the question first. The degree audit's verdict and the plan check still come with it, but as one short line each, with a count and a pointer to the screen, instead of every condition and every plan issue.
+
+- [#503](https://github.com/LLaammTTeerr/omnicourses/pull/503) [`3ee78d7`](https://github.com/LLaammTTeerr/omnicourses/commit/3ee78d7574be5f92eb65fb3e95b83c374b2e7b7f) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - A term below the credit minimum now warns that registering below the minimum needs written approval from the school, in the engine, the planner and the advisor, instead of saying a petition allows it. A load above the maximum keeps the petition note.
+
+- [#513](https://github.com/LLaammTTeerr/omnicourses/pull/513) [`91f9c9e`](https://github.com/LLaammTTeerr/omnicourses/commit/91f9c9e27a6e77699b9c3a1515f207494e96b774) Thanks [@Anhdung1478](https://github.com/Anhdung1478)! - The plan check counts the courses in progress of the current term in that term's load, so the row, the check and the audit give the same number.
+
 ## 0.12.0
 
 ### Minor Changes
