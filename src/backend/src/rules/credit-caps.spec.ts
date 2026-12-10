@@ -6,6 +6,7 @@ import { term } from './testing/fixtures.js';
 
 const CAP_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2';
 const PETITION_NOTE = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+const BELOW_MINIMUM_WARNING = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
 const load = (...credits: number[]) => credits.map((c) => ({ credits: c }));
 const BEFORE_LETTER_1856 = term(2025, 1);
@@ -43,11 +44,16 @@ describe('credit caps (Điều 7.2)', () => {
     expect(checkTermLoad(cohort2024('advanced'), term(2025, number), load(4, 4, 2)).violations).toEqual([]);
     expect(checkTermLoad(cohort2024('advanced'), term(2025, number), load(4, 4, 4, 4, 4, 2)).violations).toEqual([]);
     expect(checkTermLoad(cohort2024('advanced'), term(2025, number), load(4, 4, 1)).violations).toEqual([
-      { rule: 'below_minimum', credits: 9, limit: 10, citation: CAP_CITATION, petition: PETITION_NOTE },
+      { rule: 'below_minimum', credits: 9, limit: 10, citation: CAP_CITATION, petition: BELOW_MINIMUM_WARNING },
     ]);
     expect(checkTermLoad(cohort2024('advanced'), term(2025, number), load(4, 4, 4, 4, 4, 3)).violations).toEqual([
       { rule: 'above_maximum', credits: 23, limit: 22, citation: CAP_CITATION, petition: PETITION_NOTE },
     ]);
+  });
+
+  it('warns that a load below the minimum needs written approval from the school, in every main term in scope, with no final-term exemption (Thắng, #496)', () => {
+    const lateMainTerm = checkTermLoad({ trainingType: 'advanced', cohortYear: 2025 }, term(2028, 3), load(4)).violations;
+    expect(lateMainTerm.map((v) => [v.rule, v.petition])).toEqual([['below_minimum', BELOW_MINIMUM_WARNING]]);
   });
 
   it('cites Điều 7.2 and the petition route', () => {
@@ -72,7 +78,7 @@ describe('credit caps (Điều 7.2)', () => {
   it('leaves GDQP, GDTC and general foreign language out of the đại trà minimum only', () => {
     const courses = [{ credits: 4 }, { credits: 4 }, { credits: 4 }, { credits: 4, excludedFromMinimum: true }];
     expect(checkTermLoad(cohort2024('standard'), term(2025, 1), courses).violations).toEqual([
-      { rule: 'below_minimum', credits: 12, limit: 14, citation: CAP_CITATION, petition: PETITION_NOTE },
+      { rule: 'below_minimum', credits: 12, limit: 14, citation: CAP_CITATION, petition: BELOW_MINIMUM_WARNING },
     ]);
     expect(checkTermLoad(cohort2024('advanced'), term(2025, 1), courses).violations).toEqual([]);
   });
@@ -99,7 +105,7 @@ describe('the term minimum of letter 1856/KHTN-ĐT for cohorts 2025 and earlier 
   it('APCS in a main term of 2026–2027: 9 credits are allowed, 8 a violation citing the letter', () => {
     expect(checkTermLoad(rules('advanced', 2024), FIRST_TERM, load(4, 4, 1)).violations).toEqual([]);
     expect(checkTermLoad(rules('advanced', 2024), term(2026, 3), load(4, 4)).violations).toEqual([
-      { rule: 'below_minimum', credits: 8, limit: 9, citation: LETTER_1856_CITATION, petition: PETITION_NOTE },
+      { rule: 'below_minimum', credits: 8, limit: 9, citation: LETTER_1856_CITATION, petition: BELOW_MINIMUM_WARNING },
     ]);
   });
 

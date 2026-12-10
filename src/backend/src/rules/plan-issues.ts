@@ -4,7 +4,7 @@ import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
 import { degreeAudit } from './audit.js';
-import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, PETITION_NOTE, type TermLoadCheck } from './credit-caps.js';
+import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
 import {
@@ -409,7 +409,7 @@ function capViolationIssue(term: Term, violation: CapViolation): PlanIssue {
     credits: violation.credits,
     limit: violation.limit,
     citation: violation.citation,
-    message: `${termLabel(term)} holds ${violation.credits} credits, ${below ? 'below the minimum' : 'above the maximum'} of ${violation.limit}. ${PETITION_NOTE}`,
+    message: `${termLabel(term)} holds ${violation.credits} credits, ${below ? 'below the minimum' : 'above the maximum'} of ${violation.limit}. ${violation.petition}`,
   });
 }
 

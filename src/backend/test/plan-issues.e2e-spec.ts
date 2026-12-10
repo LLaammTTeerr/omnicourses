@@ -132,7 +132,8 @@ describe('Plan issues API (e2e)', () => {
       expect.objectContaining({ code: 'load_below_minimum', kind: 'flag', term: { year: 2031, number: 1 }, position: null, credits: 4, limit: 10, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2' }),
       expect.objectContaining({ code: 'load_above_maximum', kind: 'flag', term: { year: 2031, number: 2 }, position: null, credits: 24, limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2' }),
     ]);
-    expect(body.issues[0].message).toContain('petition');
+    expect(body.issues[0].message).toContain('needs written approval from the school');
+    expect(body.issues[1].message).toContain('Allowed by a petition');
     expect(body.issues.some((i: { code: string }) => i.code === 'requirement_not_covered')).toBe(false);
 
     await http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: [{ term: { year: 2031, number: 1 }, placements: [course(code(1))] }] }).expect(200);

@@ -64,6 +64,8 @@ export const CAP_RULES = ['below_minimum', 'above_maximum'] as const;
 export type CapRule = (typeof CAP_RULES)[number];
 
 export const PETITION_NOTE = `Allowed by a petition that the faculty supports and the Rector approves (${CITATIONS.capPetition}).`;
+export const BELOW_MINIMUM_WARNING = `Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (${CITATIONS.capPetition}).`;
+const ROUTE_OF_RULE: Record<CapRule, string> = { below_minimum: BELOW_MINIMUM_WARNING, above_maximum: PETITION_NOTE };
 
 export interface CapViolation {
   rule: CapRule;
@@ -87,7 +89,7 @@ const capViolation = (rule: CapRule, credits: number, limit: number, citation: s
   credits,
   limit,
   citation,
-  petition: PETITION_NOTE,
+  petition: ROUTE_OF_RULE[rule],
 });
 
 export function checkTermLoad(scope: CapScope, term: Term, courses: readonly LoadCourse[]): TermLoadCheck {

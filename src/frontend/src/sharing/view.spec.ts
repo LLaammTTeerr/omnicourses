@@ -178,20 +178,20 @@ describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
 
   it('names the earliest term of a course placed too early, in both languages', () => {
     const early = sharedIssue({ code: 'before_earliest_term', courseCode: 'ZZ468', requiredTerm: required });
-    expect(wordIssue(PLANNER_MESSAGES.vi, early)).toBe('ZZ468 chỉ được học từ HK2 2027–2028 trở đi đối với khóa của bạn.');
-    expect(wordIssue(PLANNER_MESSAGES.en, early)).toBe('ZZ468 is taken no earlier than Term 2 2027–2028 for your cohort.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, early)).toBe('Bạn có thể học ZZ468 sớm nhất vào HK2 2027–2028.');
+    expect(wordIssue(PLANNER_MESSAGES.en, early)).toBe('The earliest you can take ZZ468 is Term 2 2027–2028.');
   });
 
   it('names the course it follows and the term right after it, in both languages', () => {
     const late = sharedIssue({ code: 'not_directly_after', courseCode: 'ZZ470', requiredTerm: required, afterCourseCode: 'ZZ469' });
-    expect(wordIssue(PLANNER_MESSAGES.vi, late)).toBe('ZZ470 phải học ngay học kỳ sau ZZ469, tức HK2 2027–2028.');
-    expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('ZZ470 is taken in the term right after ZZ469, Term 2 2027–2028.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, late)).toBe('Xếp ZZ470 vào HK2 2027–2028, ngay sau học kỳ học ZZ469.');
+    expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('Schedule ZZ470 for Term 2 2027–2028, the term immediately after you take ZZ469.');
   });
 
-  it('names the minimum and the credits the plan gives, in both languages', () => {
+  it('names the credit minimum and the projected credits before the registration term in both languages', () => {
     const short = sharedIssue({ code: 'registration_credits_below_minimum', courseCode: 'ZZ468', credits: 132, limit: 140 });
-    expect(wordIssue(PLANNER_MESSAGES.vi, short)).toBe('Đăng ký ZZ468 ở học kỳ trước đó cần ít nhất 140 tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có 132.');
-    expect(wordIssue(PLANNER_MESSAGES.en, short)).toBe('Registering ZZ468 in the term before needs at least 140 accumulated credits finished; the plan gives you 132.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, short)).toBe('Bạn đăng ký ZZ468 vào học kỳ liền trước học kỳ dự kiến học môn này. Theo lộ trình, trước khi kỳ đăng ký bắt đầu, bạn có 132 tín chỉ tính vào tổng tín chỉ tốt nghiệp. Bạn cần ít nhất 140 tín chỉ.');
+    expect(wordIssue(PLANNER_MESSAGES.en, short)).toBe('You register for ZZ468 one term before taking it. Your plan shows 132 of the 140 credits you need to have earned before the registration term begins.');
   });
 });
 

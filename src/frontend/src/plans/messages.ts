@@ -374,7 +374,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       prerequisites_not_recorded: (i) => `${code(i)}: chưa ghi nhận môn tiên quyết.`,
       not_offered: (i) => `${code(i)} không mở ở HK${i.term?.number ?? '?'}; chỉ mở HK${list(i.offeredTermNumbers)}.`,
       offering_terms_not_recorded: (i) => `${code(i)}: chưa ghi nhận học kỳ mở môn.`,
-      load_below_minimum: (i) => `${i.credits} TC, dưới mức tối thiểu ${i.limit} TC. Được phép nếu có đơn được duyệt.`,
+      load_below_minimum: (i) => `${i.credits} TC, dưới mức tối thiểu ${i.limit} TC. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường.`,
       load_above_maximum: (i) => `${i.credits} TC, vượt mức tối đa ${i.limit} TC. Được phép nếu có đơn được duyệt.`,
       caps_not_checked: () => 'Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ.',
       load_not_checked: (i) => `Có môn chưa rõ số tín chỉ, nên học kỳ này có ít nhất ${i.credits ?? 0} TC; chưa kiểm tra giới hạn tín chỉ.`,
@@ -388,9 +388,9 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
         (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
         (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
       past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
-      before_earliest_term: (i) => `${code(i)} chỉ được học từ ${required(i, 'vi')} trở đi đối với khóa của bạn.`,
-      not_directly_after: (i) => `${code(i)} phải học ngay học kỳ sau ${after(i)}, tức ${required(i, 'vi')}.`,
-      registration_credits_below_minimum: (i) => `Đăng ký ${code(i)} ở học kỳ trước đó cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0}.`,
+      before_earliest_term: (i) => `Bạn có thể học ${code(i)} sớm nhất vào ${required(i, 'vi')}.`,
+      not_directly_after: (i) => `Xếp ${code(i)} vào ${required(i, 'vi')}, ngay sau học kỳ học ${after(i)}.`,
+      registration_credits_below_minimum: (i) => `Bạn đăng ký ${code(i)} vào học kỳ liền trước học kỳ dự kiến học môn này. Theo lộ trình, trước khi kỳ đăng ký bắt đầu, bạn có ${i.credits ?? 0} tín chỉ tính vào tổng tín chỉ tốt nghiệp. Bạn cần ít nhất ${i.limit} tín chỉ.`,
     },
   },
   en: {
@@ -587,7 +587,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       prerequisites_not_recorded: (i) => `${code(i)}: prerequisites not recorded yet.`,
       not_offered: (i) => `${code(i)} is not taught in term ${i.term?.number ?? '?'}; it is taught in term ${list(i.offeredTermNumbers)}.`,
       offering_terms_not_recorded: (i) => `${code(i)}: offering terms not recorded yet.`,
-      load_below_minimum: (i) => `${i.credits} credits, below the minimum of ${i.limit}. A petition can allow it.`,
+      load_below_minimum: (i) => `${i.credits} credits, below the minimum of ${i.limit}. Registering below the minimum needs the school’s written approval.`,
       load_above_maximum: (i) => `${i.credits} credits, above the maximum of ${i.limit}. A petition can allow it.`,
       caps_not_checked: () => 'The program’s training type is not recorded yet, so the credit caps are not checked.',
       load_not_checked: (i) => `A course’s credits are unknown, so this term holds at least ${i.credits ?? 0} credits; the credit caps are not checked.`,
@@ -601,9 +601,9 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
         (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
         (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),
       past_term_no_attempt: (i) => `${code(i)} is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
-      before_earliest_term: (i) => `${code(i)} is taken no earlier than ${required(i, 'en')} for your cohort.`,
-      not_directly_after: (i) => `${code(i)} is taken in the term right after ${after(i)}, ${required(i, 'en')}.`,
-      registration_credits_below_minimum: (i) => `Registering ${code(i)} in the term before needs at least ${i.limit} accumulated credits finished; the plan gives you ${i.credits ?? 0}.`,
+      before_earliest_term: (i) => `The earliest you can take ${code(i)} is ${required(i, 'en')}.`,
+      not_directly_after: (i) => `Schedule ${code(i)} for ${required(i, 'en')}, the term immediately after you take ${after(i)}.`,
+      registration_credits_below_minimum: (i) => `You register for ${code(i)} one term before taking it. Your plan shows ${i.credits ?? 0} of the ${i.limit} credits you need to have earned before the registration term begins.`,
     },
   },
 };

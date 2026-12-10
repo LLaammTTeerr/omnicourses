@@ -23,16 +23,23 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
 
   it('words every exclusion, including a slot with no course code', () => {
     expect(Object.keys(leftOut).sort()).toEqual([...LEFT_OUT_REASON_CODES].sort());
-    for (const part of [course, term]) {
-      expect(leftOut.internship_before_earliest_term(reason)).toContain(part);
-      expect(leftOut.internship_term_not_allowed(reason)).toContain(part);
-    }
-    expect(leftOut.internship_not_recorded(reason)).toContain(term);
     expect(leftOut.in_progress_in_earlier_term(reason)).toContain(term);
     for (const code of ['in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const) {
       expect(leftOut[code](reason)).toContain(course);
     }
     expect(leftOut.no_term_found({ ...reason, course: null })).toContain(group);
+  });
+
+  it('explains why the internship was left out of the chosen term', () => {
+    expect(leftOut.internship_before_earliest_term(reason)).toBe(lang === 'vi'
+      ? `Bạn có thể học môn thực tập ${course} sớm nhất vào ${term}.`
+      : `The earliest you can take the internship course ${course} is ${term}.`);
+    expect(leftOut.internship_term_not_allowed(reason)).toBe(lang === 'vi'
+      ? `Không thể xếp ${course} vào ${term}. Hãy chọn một học kỳ sắp tới có trong lộ trình và có mở môn này.`
+      : `${course} can’t be scheduled for ${term}. Choose a future term in your plan when this course is offered.`);
+    expect(leftOut.internship_not_recorded(reason)).toBe(lang === 'vi'
+      ? `OmniCourse chưa có thông tin về môn thực tập của chương trình bạn học, nên chưa thể xếp môn này vào ${term}.`
+      : `OmniCourse is missing the internship course details for your program, so it couldn’t schedule an internship for ${term}.`);
   });
 
   it('uses the goal, the load limit and the late courses, with readable wording for a missing limit', () => {

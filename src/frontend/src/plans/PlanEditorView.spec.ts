@@ -168,7 +168,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(term.get('[data-test="load"]').text()).toBe('8 / 22 TC · 10–22 TC');
     expect(term.get('[data-test="when"]').text()).toBe('Tuần 1: 28/09/2026');
     expect(term.get('[data-test="row-issue-flag"]').classes()).toContain('sr-only');
-    expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 TC, dưới mức tối thiểu 10 TC. Được phép nếu có đơn được duyệt. QĐ 1175/QĐ-KHTN Điều 7.2.a');
+    expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 TC, dưới mức tối thiểu 10 TC. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường. QĐ 1175/QĐ-KHTN Điều 7.2.a');
 
     const panel = w.get('.issues-panel');
     expect(panel.get('[data-test="issue-counts"]').text()).toBe('1 vi phạm1 cần xem lại1 chưa ghi nhận');

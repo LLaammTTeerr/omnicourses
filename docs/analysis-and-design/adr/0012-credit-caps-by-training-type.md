@@ -53,6 +53,20 @@ Not modelled:
 - **The exception in QĐ 3087 Điều 7.6.a for the final term and for year 5 of study**, which the SWE Bot named in its review of #477. QĐ 3087 itself is not in the repository, and no person has given the exception's terms, so the engine applies the letter's minimum to every main term in scope (AGENTS.md hard rule 1). A student in such a term may see a `load_below_minimum` the regulation would not raise.
 - **The advisor (F8).** Its corpus holds QĐ 1175 and the student handbook only, so a general question about the minimum is answered from Điều 7.2.a (10), and the advisor's evaluation cases that quote it (`rt77-round2-cases.ts` f07, `rt77-cases.ts` L-19) check that the explanation guard lets through a claim faithful to that clause. They change when letter 1856 enters the corpus, which waits until after B3 (#470, section 5). A question about the student's own record is answered from the engine, which already applies 9 and 8.
 
+## Note of 10 December 2026: a load below the minimum is a warning that written approval is needed (#496)
+
+Thắng (advisor) answered the two questions left open in the review of #477, on Discord, 10 December 2026 11:12 ICT ([#496](https://github.com/LLaammTTeerr/omnicourses/issues/496)):
+
+1. The final-term exception to the minimum, for cohorts 2025 and earlier: "Yes, since it now approves to all programs and it does not say on the 2025 instruction guidelines."
+2. The petition note on the below-minimum message: "Below minimum REQUIRES written approval from the school, due to the fact that they might either have 1 classes left in their curriculum or no classes at all. So the note should WARN, not NOTE."
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **A term below the minimum stays a `below_minimum` violation and a `load_below_minimum` flag in every main term in scope, the final term included.** Its sentence is a warning that registering below the minimum needs written approval from the school, through the petition of Điều 7.2.b: in the engine (`BELOW_MINIMUM_WARNING`, the audit's `petition` and the plan issue's message), the planner (vi, en) and the advisor's Vietnamese fact. The flag keeps its warning tone. | Exempting the final term from the check; keeping "Allowed by a petition…" | Answer 2: the load is not passed silently, and the note warns. Answer 1 extends the exception to cohorts 2025 and earlier, but no person has defined "final term" (the SWE Bot's reading, 10 December 2026, to be confirmed by Thắng on the PR), so the engine raises the warning there too rather than invent a definition (AGENTS.md hard rule 1). |
+| **A load above the maximum keeps "Allowed by a petition…".** | The same warning for both caps | Thắng's answers are about the minimum only. |
+
+Thắng confirmed this reading on 10 December 2026 (Discord, recorded on [#503](https://github.com/LLaammTTeerr/omnicourses/pull/503)): to "a term below the minimum is never passed silently, the final term included; the student sees a warning that written approval is needed", he answered "Yes." The audit screen words the route of each cap rule itself since #512 (`capRoutes`), so it carries the same warning in Vietnamese and English, and a spec ties its English sentence to the engine's.
+
 ## Note of 10 December 2026: courses in progress count in the current term's load (#509)
 
 The end-to-end APCS 2026 pass on staging showed a current term whose row held three courses (11 credits: two in progress, one planned) while the plan check counted only the planned one and flagged 4 credits below the minimum. Coverage already counted the courses in progress. Thắng (academic questions) answered on Discord, 10 December 2026, to "do courses in progress count toward a term's minimum and maximum credits?": **"Count them."** (recorded on [#509](https://github.com/LLaammTTeerr/omnicourses/issues/509)).

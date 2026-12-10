@@ -6436,7 +6436,7 @@
           },
           "petition": {
             "type": "string",
-            "description": "The petition route; a violation never blocks"
+            "description": "What the school requires for this load; a violation never blocks. below_minimum: a warning that registering below the minimum needs written approval from the school. above_maximum: the petition route."
           }
         },
         "required": [
