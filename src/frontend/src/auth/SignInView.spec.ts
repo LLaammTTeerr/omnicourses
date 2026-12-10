@@ -1,11 +1,12 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApi, sentBody, status, restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import SignInView from './SignInView.vue';
 import { useAuth } from './store.js';
 import { authResult } from './testing/fixtures.js';
 import { AUTH_MESSAGES } from './messages.js';
+import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 
@@ -21,6 +22,8 @@ async function fill(w: VueWrapper, email: string, password: string) {
   await w.get('form').trigger('submit');
   await flushPromises();
 }
+
+beforeAll(() => warmRoutes('dashboard', 'settings'));
 
 describe('SignInView (F1, issue #13)', () => {
   beforeEach(() => {

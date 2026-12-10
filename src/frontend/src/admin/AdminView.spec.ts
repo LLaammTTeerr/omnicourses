@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -7,6 +7,7 @@ import { setup } from '../testing/signed-in.js';
 import { useAdminAccess } from './access.js';
 import { ACCESS_MANAGER, EVERY_GRANT, NO_GRANTS, PROGRAM_ADMIN } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
+import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 let router: Router;
@@ -21,6 +22,8 @@ async function render(path: string, routes: Record<string, unknown>) {
 }
 
 const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
+
+beforeAll(() => warmRoutes('admin-curriculum'));
 
 describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)', () => {
   beforeEach(() => {

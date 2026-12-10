@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Router } from 'vue-router';
 import { useAdminAccess } from '../admin/access.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
@@ -7,6 +7,7 @@ import { useLocale } from '../locale.js';
 import { setup } from '../testing/signed-in.js';
 import { useUnread } from '../notifications/store.js';
 import MobileBars from './MobileBars.vue';
+import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 let router: Router;
@@ -22,6 +23,8 @@ async function render(path: string, part: 'top' | 'tabs' = 'tabs') {
 const tabs = (w: VueWrapper) => w.findAll('.tabbar > *').map((tab) => tab.text());
 const more = (w: VueWrapper) => w.get('[data-test="more"]');
 const sheet = (w: VueWrapper) => w.get('dialog#more-sheet');
+
+beforeAll(() => warmRoutes('guides'));
 
 describe('the phone tab bar', () => {
   beforeEach(() => {

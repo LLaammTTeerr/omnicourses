@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import type { Program } from '../curriculum/api.js';
 import { useToast } from '../shell/toast.js';
@@ -9,6 +9,7 @@ import { NOT_STARTED, type Onboarding } from './api.js';
 import { onboarding } from './testing/fixtures.js';
 import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, ONBOARDING_MESSAGES } from './messages.js';
+import { warmRoutes } from '../testing/routes.js';
 
 const PROGRAMS: Program[] = [
   { code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: 'Advanced Program (test)', faculty: null, trainingType: 'advanced', cohortYears: [2023, 2024, 2025], offeredCohortYears: [2024, 2025] },
@@ -38,6 +39,8 @@ const next = async (w: VueWrapper) => {
   await flushPromises();
 };
 const puts = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([, init]) => sentBody(init));
+
+beforeAll(() => warmRoutes('transcript'));
 
 describe('OnboardingView (UC-01 steps 6–9)', () => {
   beforeEach(() => {

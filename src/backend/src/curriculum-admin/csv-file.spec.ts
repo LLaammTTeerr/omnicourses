@@ -121,11 +121,12 @@ describe('readCsv', () => {
     expect(readCsv(`${LINKS}\nGroup 😀,ZZ101\n`, GROUP_LINKS_HEADER).rows).toHaveLength(1);
   });
 
-  it('takes exactly 1 MiB of UTF-8 and refuses one byte more with 413', () => {
+  it('lets exactly 1 MiB of UTF-8 past the size limit and refuses one byte more with 413; the e2e reads a whole 1 MiB file', () => {
     const head = `${LINKS}\nNhóm A,ZZ101\n`;
-    const padded = (bytes: number) => head + '\n'.repeat(bytes - Buffer.byteLength(head, 'utf8'));
+    const padded = (bytes: number) => head + '\n'.repeat(bytes - Buffer.byteLength(head, 'utf8') - 1) + '\u0000';
     expect(Buffer.byteLength(padded(CSV_MAX_BYTES), 'utf8')).toBe(1024 * 1024);
-    expect(readCsv(padded(CSV_MAX_BYTES), GROUP_LINKS_HEADER).rows).toHaveLength(1);
+    const atTheLimit = refusal(() => readCsv(padded(CSV_MAX_BYTES), GROUP_LINKS_HEADER));
+    expect([atTheLimit.status, atTheLimit.message]).toEqual([400, 'The CSV is not UTF-8 text']);
     const answer = refusal(() => readCsv(padded(CSV_MAX_BYTES + 1), GROUP_LINKS_HEADER));
     expect([answer.status, answer.code]).toEqual([413, 'payload_too_large']);
     expect(refusal(() => readCsv(`${LINKS}\n${'ó'.repeat(600_000)},ZZ101\n`, GROUP_LINKS_HEADER)).status).toBe(413);
