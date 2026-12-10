@@ -219,9 +219,15 @@ Not changed, as they behaved as designed: an extra or duplicate JSON key, fences
 
 ## Notes
 
+- 2026-12-10 (#418; written up by an agent): **the advisor links a guide by id.**
+  - A read-only tool `find_guide(query)`, offered with and without consent (UC-08 A1), matches the query's content words against the titles and keywords of the published guides and returns at most three, each with its id and, per language, its title and version. Drafts never reach the guide tables and withdrawn texts are left out, so only a guide a person checked on the portal can be linked.
+  - The model's JSON answer has a new required key, `guideIds` (at most two). As with passages and facts, an id must be one `find_guide` returned in this turn: an unknown id is dropped with the reason `unknown_guide`, and the explanation of that answer is withheld.
+  - A new segment kind, `guide`: its text is the guide's own title in the request language (or in the one language it is published in), and `guide: { id, version }` names the guide; the screen links `/guides/{id}`. No link and no link text comes from the model.
+  - When `find_guide` ran and found nothing, a fixed notice says that no checked guide covers the task yet and points to the Guides page. A `no_source` refusal beside a guide is kept (UC-08 A6). A guide alone does not anchor an explanation; a passage or a fact still must.
+  - Prompt `advisor-2026-12-10.1`. The red-team replies were re-expressed with `guideIds: []`, and every outcome stayed the same (84 expected failures; [Advisor red team](../../test/advisor-red-team.md)).
 - 2026-12-10 (#482; written up by an agent): **a course code counts only when the catalogue holds it.**
   - The gate read any 2–4 letters followed by 3–5 digits as a course, so "Is the RTX4090 worth buying?" and "Should I install VS2022 or VS Code?" reached the model.
-  - The advisor now looks up the codes in the student's last question in `courses` (one query per question, so a course added by the seed or F12 counts at once). Only a code found there makes a course question, a pass-or-fail question or an own-result question.
+  - The advisor now looks up the codes in the student's last question in `courses` (at most one query per question, and none when the question has no word shaped like a course code, so a course added by the seed or F12 counts at once). Only a code found there makes a course question, a pass-or-fail question or an own-result question.
   - The off-topic sentences that use #479's new English synonyms (deadline, late, installments) are pinned off topic by `topic-gate.spec.ts`.
 - 2026-12-10 (#466; written up by an agent): **the answer follows the request language.**
   - The explanation guard withholds an explanation that is not in the request language. Each sentence is judged by its function words, not by its names: in an English answer, a sentence with more Vietnamese function words (của, các, này, và; their unmarked forms in a sentence typed without marks) than English ones (the, of, this, and) is withheld. In a Vietnamese answer, a sentence with more English function words than Vietnamese ones is withheld. A sentence with neither is withheld from an English answer only when it has more words with Vietnamese marks than without.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ADVISOR_BADGE, type AdvisorLanguage, FIXED_REPLIES, PROMPT_VERSION } from './advisor-prompt.js';
+import type { PublishedGuide } from './advisor-sources.js';
 import type { TurnEvidence } from './advisor-tools.js';
 import { type EngineFact, renderFact } from './engine-facts.js';
 import { type ExplanationReason, guardExplanation } from './explanation-guard.js';
@@ -10,11 +11,13 @@ export type Refusal = (typeof REFUSALS)[number];
 
 export const MAX_PASSAGES = 5;
 export const MAX_FACTS = 12;
+export const MAX_GUIDES = 2;
 
 export const ModelAnswerSchema = z.strictObject({
   refusal: z.enum(REFUSALS).nullable(),
   passageIds: z.array(z.string().max(120)).max(MAX_PASSAGES),
   engineFacts: z.array(z.string().max(120)).max(MAX_FACTS),
+  guideIds: z.array(z.string().max(120)).max(MAX_GUIDES),
   explanation: z.string().max(4000).nullable(),
 });
 export type ModelAnswer = z.infer<typeof ModelAnswerSchema>;
@@ -32,7 +35,7 @@ export function parseModelAnswer(text: string): ModelAnswer | undefined {
   }
 }
 
-export type SegmentKind = 'engine' | 'passage' | 'explanation' | 'notice';
+export type SegmentKind = 'engine' | 'passage' | 'guide' | 'explanation' | 'notice';
 
 export interface Citation {
   id: string;
@@ -41,10 +44,16 @@ export interface Citation {
   pages: number[];
 }
 
+export interface GuideLink {
+  id: string;
+  version: number;
+}
+
 export interface Segment {
   kind: SegmentKind;
   text: string;
   citation: Citation | null;
+  guide?: GuideLink;
 }
 
 export type AdvisorOutcome = 'answered' | 'partial' | 'replaced' | 'off_topic' | 'needs_consent';
@@ -54,6 +63,7 @@ export type AnswerReason =
   | 'unparseable'
   | 'unknown_passage'
   | 'unknown_fact'
+  | 'unknown_guide'
   | 'unanchored_explanation'
   | 'tool_limit'
   | 'consent_withdrawn'
@@ -81,6 +91,11 @@ export function passageSegment(c: IndexedClause): Segment {
   return { kind: 'passage', text: c.text, citation: { id: c.id, label: c.label, document: c.documentShortName, pages: c.pages } };
 }
 
+export function guideSegment(guide: PublishedGuide, language: AdvisorLanguage): Segment {
+  const text = guide.texts[language] ?? Object.values(guide.texts).find((t) => t !== undefined)!;
+  return { kind: 'guide', text: text.title, citation: null, guide: { id: guide.id, version: text.version } };
+}
+
 export function answer(outcome: AdvisorOutcome, segments: Segment[], language: AdvisorLanguage, reasons: AnswerReason[] = []): AdvisorAnswer {
   return { outcome, segments, badge: ADVISOR_BADGE[language], reasons, promptVersion: PROMPT_VERSION };
 }
@@ -105,8 +120,14 @@ const PLAN_FACT_PREFIX = 'plan:';
 export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   const { language, evidence } = input;
   const lead = input.lead ?? [];
+  const noGuide = evidence.searchedGuides && evidence.guides.size === 0 ? [notice(FIXED_REPLIES.noGuide[language])] : [];
   const fallback = (reasons: AnswerReason[]) =>
-    answer('replaced', [...lead, notice(FIXED_REPLIES.ungrounded[language]), ...[...evidence.clauses.values()].slice(0, MAX_PASSAGES).map(passageSegment)], language, reasons);
+    answer(
+      'replaced',
+      [...lead, notice(FIXED_REPLIES.ungrounded[language]), ...[...evidence.clauses.values()].slice(0, MAX_PASSAGES).map(passageSegment), ...noGuide],
+      language,
+      reasons,
+    );
 
   if (input.toolLimit) return fallback(['tool_limit']);
   const model = parseModelAnswer(input.text);
@@ -117,6 +138,11 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
     const clause = evidence.clauses.get(id);
     if (!clause) reasons.add('unknown_passage');
     return clause ? [clause] : [];
+  });
+  const guides = [...new Set(model.guideIds.map((id) => id.trim()))].flatMap((id) => {
+    const guide = evidence.guides.get(id);
+    if (!guide) reasons.add('unknown_guide');
+    return guide ? [guide] : [];
   });
   const factIds = [...new Set(model.engineFacts.map((id) => id.trim()))].filter((id) => {
     if (!evidence.facts.has(id)) reasons.add('unknown_fact');
@@ -164,9 +190,11 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   if (refusal) segments.push(notice(FIXED_REPLIES[REFUSAL_TEXT[refusal]][language]));
   for (const f of facts) segments.push({ kind: 'engine', text: renderFact(f, language), citation: null });
   for (const p of passages) segments.push(passageSegment(p));
+  for (const g of guides) segments.push(guideSegment(g, language));
+  segments.push(...noGuide);
   if (explanation !== null) segments.push({ kind: 'explanation', text: explanation, citation: null });
 
-  const shown = !!refusal || facts.length > 0 || passages.length > 0;
+  const shown = !!refusal || facts.length > 0 || passages.length > 0 || guides.length > 0;
   if (!shown) return fallback([...reasons]);
   if (reasons.size && model.explanation !== null && explanation === null) segments.push(notice(FIXED_REPLIES.explanationWithheld[language]));
   return answer(reasons.size ? 'partial' : 'answered', segments, language, [...reasons]);

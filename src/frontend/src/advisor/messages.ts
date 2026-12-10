@@ -37,6 +37,7 @@ interface AdvisorMessages {
   checkingNote: string;
   engineLabel: string;
   passageLabel: string;
+  guideLabel: string;
   explanationLabel: string;
   citation: (c: AdvisorCitation) => string;
   partial: string;
@@ -92,6 +93,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     checkingNote: 'Chưa hiện chữ nào cho đến khi mọi phần đã được kiểm tra.',
     engineLabel: 'OmniCourse đã kiểm tra',
     passageLabel: 'Trích nguyên văn văn bản của trường',
+    guideLabel: 'Hướng dẫn trên OmniCourse',
     explanationLabel: 'Giải thích của AI',
     citation: (c) => `${c.document}, ${c.label}${pages('trang', 'trang', c.pages)}`,
     partial: 'Một phần câu trả lời không qua được kiểm tra nên không hiển thị.',
@@ -143,6 +145,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     checkingNote: 'Nothing is shown until every part has been checked.',
     engineLabel: 'Checked by OmniCourse',
     passageLabel: 'Quoted from the school’s documents',
+    guideLabel: 'OmniCourse guides',
     explanationLabel: 'AI explanation',
     citation: (c) => `${c.document}, ${c.label}${pages('page', 'pages', c.pages)}`,
     partial: 'Part of the answer did not pass the checks, so it is left out.',

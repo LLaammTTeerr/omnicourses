@@ -29,7 +29,7 @@ class ScriptedModel extends ModelClient {
   }
 }
 
-const answer = (a: object) => JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], explanation: null, ...a });
+const answer = (a: object) => JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], guideIds: [], explanation: null, ...a });
 const explanationShown = (res: request.Response) => (res.body.segments ?? []).some((s: { kind: string }) => s.kind === 'explanation');
 
 const CAP = 2;

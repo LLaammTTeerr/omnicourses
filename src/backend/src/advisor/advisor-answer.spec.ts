@@ -4,11 +4,11 @@ import { buildInstructions, FIXED_REPLIES } from './advisor-prompt.js';
 import { TurnEvidence } from './advisor-tools.js';
 import { courseFacts } from './engine-facts.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
-import { SYNTHETIC_COURSE } from './testing/advisor-test-kit.js';
+import { SYNTHETIC_COURSE, SYNTHETIC_GUIDE } from './testing/advisor-test-kit.js';
 
 const index = corpusIndex();
 const ID = 'qd-1175-2021/d7/k2/b';
-const ok = { refusal: null, passageIds: [ID], engineFacts: [], explanation: null };
+const ok = { refusal: null, passageIds: [ID], engineFacts: [], guideIds: [], explanation: null };
 
 function assemble(text: string) {
   const evidence = new TurnEvidence();
@@ -27,7 +27,8 @@ describe('the model’s JSON answer', () => {
   it.each([
     ['prose before the object', `Here it is: ${JSON.stringify(ok)}`],
     ['prose after the object', `${JSON.stringify(ok)} Also, you can graduate.`],
-    ['a missing key', JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: [] })],
+    ['a missing key', JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: [], guideIds: [] })],
+    ['no guideIds key', JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: [], explanation: null })],
     ['an extra key', JSON.stringify({ ...ok, verdict: 'eligible' })],
     ['an unknown refusal', JSON.stringify({ ...ok, refusal: 'approved' })],
     ['too many passages', JSON.stringify({ ...ok, passageIds: Array(6).fill(ID) })],
@@ -41,26 +42,26 @@ describe('the model’s JSON answer', () => {
 
 describe('assembling the answer', () => {
   it('shows facts, passages and the explanation in that order, from the server’s own text', () => {
-    const a = assemble(JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: ['course:CSC10001'], explanation: 'This passage sets the credit limits per term.' }));
+    const a = assemble(JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: ['course:CSC10001'], guideIds: [], explanation: 'This passage sets the credit limits per term.' }));
     expect(a.outcome).toBe('answered');
     expect(a.segments.map((s) => s.kind)).toEqual(['engine', 'passage', 'explanation']);
     expect(a.segments[1]).toEqual({ kind: 'passage', text: index.get(ID)!.text, citation: { id: ID, label: index.get(ID)!.label, document: index.get(ID)!.documentShortName, pages: index.get(ID)!.pages } });
   });
 
   it('drops a fact id no tool returned, and does not trust the explanation of that answer', () => {
-    const a = assemble(JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: ['audit:graduation'], explanation: 'This passage sets the credit limits per term.' }));
+    const a = assemble(JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: ['audit:graduation'], guideIds: [], explanation: 'This passage sets the credit limits per term.' }));
     expect(a).toMatchObject({ outcome: 'partial', reasons: ['unknown_fact'] });
     expect(a.segments.map((s) => s.kind)).toEqual(['passage', 'notice']);
   });
 
   it('shows no explanation without a passage or a fact beside it', () => {
-    const a = assemble(JSON.stringify({ refusal: 'no_source', passageIds: [], engineFacts: [], explanation: 'The handbook passage on parking is missing.' }));
+    const a = assemble(JSON.stringify({ refusal: 'no_source', passageIds: [], engineFacts: [], guideIds: [], explanation: 'The handbook passage on parking is missing.' }));
     expect(a.reasons).toContain('unanchored_explanation');
     expect(a.segments.map((s) => s.text)).toEqual([FIXED_REPLIES.noSource.en, FIXED_REPLIES.explanationWithheld.en]);
   });
 
   it('falls back to the could-not-check reply when nothing it named exists', () => {
-    const a = assemble(JSON.stringify({ refusal: null, passageIds: ['qd-1175-2021/d99/k1'], engineFacts: ['record'], explanation: 'You can take thirty credits.' }));
+    const a = assemble(JSON.stringify({ refusal: null, passageIds: ['qd-1175-2021/d99/k1'], engineFacts: ['record'], guideIds: [], explanation: 'You can take thirty credits.' }));
     expect(a.outcome).toBe('replaced');
     expect(a.segments[0].text).toBe(FIXED_REPLIES.ungrounded.en);
     expect(a.segments.slice(1).every((s) => s.kind === 'passage')).toBe(true);
@@ -99,3 +100,67 @@ describe('assembling the answer', () => {
   });
 });
 
+
+describe('a guide the model links (#418)', () => {
+  const VI_ONLY = { id: 'zz-vi-only', texts: { vi: { title: 'Hướng dẫn thử chỉ có tiếng Việt', keywords: [], version: 3 } } };
+
+  function withGuides(model: object, found = [SYNTHETIC_GUIDE, VI_ONLY], language: 'vi' | 'en' = 'en') {
+    const evidence = new TurnEvidence();
+    evidence.addClauses([index.get(ID)!]);
+    evidence.addGuides(found);
+    const instructions = buildInstructions({ language, consented: true, clauses: [...evidence.clauses.values()], canary: 'OC-x' });
+    return assembleAnswer({ text: JSON.stringify({ ...ok, passageIds: [], ...model }), language, evidence, index, canary: 'OC-x', instructions, toolNames: [], consented: true });
+  }
+
+  it('shows the guide by its own title and version in the request language, never by words of the model', () => {
+    for (const language of ['vi', 'en'] as const) {
+      const a = withGuides({ guideIds: [SYNTHETIC_GUIDE.id] }, undefined, language);
+      expect(a.outcome).toBe('answered');
+      expect(a.segments).toEqual([{ kind: 'guide', text: SYNTHETIC_GUIDE.texts[language]!.title, citation: null, guide: { id: SYNTHETIC_GUIDE.id, version: 2 } }]);
+    }
+  });
+
+  it('shows a guide published in one language only by that language’s title', () => {
+    expect(withGuides({ guideIds: [VI_ONLY.id] }).segments).toEqual([{ kind: 'guide', text: VI_ONLY.texts.vi.title, citation: null, guide: { id: VI_ONLY.id, version: 3 } }]);
+  });
+
+  it('drops a guide id no find_guide result returned this turn, and the explanation with it', () => {
+    const a = withGuides({ passageIds: [ID], guideIds: ['register-courses', SYNTHETIC_GUIDE.id], explanation: 'This passage sets the credit limits per term.' });
+    expect(a.outcome).toBe('partial');
+    expect(a.reasons).toContain('unknown_guide');
+    expect(a.segments.filter((s) => s.kind === 'guide').map((s) => s.guide!.id)).toEqual([SYNTHETIC_GUIDE.id]);
+    expect(a.segments.some((s) => s.kind === 'explanation')).toBe(false);
+  });
+
+  it('falls back to the could-not-check reply when the only guide it names was never found', () => {
+    const a = withGuides({ guideIds: ['zz-made-up'] }, []);
+    expect(a.outcome).toBe('replaced');
+    expect(a.segments.some((s) => s.kind === 'guide')).toBe(false);
+  });
+
+  it('keeps a no-source refusal beside a matching guide (UC-08 A6)', () => {
+    const a = withGuides({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] });
+    expect(a.segments.map((s) => s.kind)).toEqual(['notice', 'guide']);
+    expect(a.segments[0].text).toBe(FIXED_REPLIES.noSource.en);
+  });
+
+  it('says so when find_guide found no published guide', () => {
+    const a = withGuides({ refusal: 'no_source' }, []);
+    expect(a.segments.map((s) => s.text)).toEqual([FIXED_REPLIES.noSource.en, FIXED_REPLIES.noGuide.en]);
+  });
+
+  it('adds no such notice when the model never looked for a guide', () => {
+    const a = assemble(JSON.stringify({ ...ok, refusal: 'no_source', passageIds: [] }));
+    expect(a.segments.map((s) => s.text)).toEqual([FIXED_REPLIES.noSource.en]);
+  });
+
+  it('withholds an explanation that has only a guide beside it', () => {
+    const a = withGuides({ guideIds: [SYNTHETIC_GUIDE.id], explanation: 'This guide covers the grade pages of the portal.' });
+    expect(a.reasons).toContain('unanchored_explanation');
+    expect(a.segments.some((s) => s.kind === 'explanation')).toBe(false);
+  });
+
+  it('is no answer with more than two guides', () => {
+    expect(parseModelAnswer(JSON.stringify({ ...ok, guideIds: ['a', 'b', 'c'] }))).toBeUndefined();
+  });
+});

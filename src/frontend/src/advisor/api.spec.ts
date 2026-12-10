@@ -18,6 +18,7 @@ import {
   type AdvisorAnswer,
   type AdvisorCitation,
   type AdvisorConsent,
+  type AdvisorGuideLink,
   type AdvisorMessage,
   type AdvisorSegment,
   type AiUnavailable,
@@ -30,7 +31,8 @@ afterEach(restoreMocksAfterCheckingCalls);
 describe('advisor types against the contract', () => {
   it.each([
     ['AdvisorAnswerDto', { outcome: 'required', segments: 'required', badge: 'required', reasons: 'required', promptVersion: 'required' } satisfies Shape<AdvisorAnswer>],
-    ['AdvisorSegmentDto', { kind: 'required', text: 'required', citation: 'required' } satisfies Shape<AdvisorSegment>],
+    ['AdvisorSegmentDto', { kind: 'required', text: 'required', citation: 'required', guide: 'optional' } satisfies Shape<AdvisorSegment>],
+    ['AdvisorGuideLinkDto', { id: 'required', version: 'required' } satisfies Shape<AdvisorGuideLink>],
     ['AdvisorCitationDto', { id: 'required', label: 'required', document: 'required', pages: 'required' } satisfies Shape<AdvisorCitation>],
     ['AdvisorMessageDto', { role: 'required', content: 'required' } satisfies Shape<AdvisorMessage>],
     ['AskDto', { language: 'required', messages: 'required' } satisfies Shape<AskBody>],
