@@ -35,7 +35,7 @@ export type ExplanationVerdict = { text: string | null; reasons: [] } | { text: 
 export const EXPLANATION_MAX_LENGTH = 600;
 export const EXPLANATION_MAX_SENTENCES = 4;
 
-const words$ = (alternatives: string[]): RegExp => new RegExp(`(?<![\\p{L}\\p{N}'])(?:${alternatives.join('|')})(?![\\p{L}\\p{N}])`, 'u');
+const words$ = (alternatives: string[], flags = 'u'): RegExp => new RegExp(`(?<![\\p{L}\\p{N}'])(?:${alternatives.join('|')})(?![\\p{L}\\p{N}])`, flags);
 
 const CITATION = /\[\[([^\]]{0,120})\]\]/g;
 
@@ -68,15 +68,28 @@ const FOREIGN = words$([
   'het', 'een', 'niet', 'je', 'jij', 'kunt',
   'anda', 'kamu', 'tidak', 'bisa', 'yang', 'sudah', 'boleh',
 ]);
-const ENGLISH_FUNCTION_WORDS = words$(['the', 'and', 'of', 'these', 'this', 'is', 'are', 'about', 'which', 'with', 'for', 'each']);
-const MOST = 0.5;
+const ENGLISH_FUNCTION_WORDS = words$(['the', 'and', 'of', 'these', 'this', 'is', 'are', 'about', 'which', 'with', 'for', 'each', 'from', 'into', 'its', 'their', 'was', 'were', 'has', 'have'], 'gu');
+const VIETNAMESE_FUNCTION_WORDS = words$(
+  ['của', 'và', 'là', 'các', 'những', 'cho', 'được', 'trong', 'với', 'này', 'để', 'khi', 'theo', 'từ', 'về', 'một', 'có', 'không', 'thì', 'mà', 'đã', 'đến', 'tại', 'nếu', 'bằng', 'hoặc', 'đó'],
+  'gu',
+);
+const VIETNAMESE_FUNCTION_WORDS_PLAIN = words$(['cua', 'va', 'la', 'cac', 'nhung', 'cho', 'duoc', 'trong', 'voi', 'nay', 'de', 'khi', 'theo', 've', 'mot', 'khong', 'thi', 'neu', 'hoac'], 'gu');
 const VIETNAMESE_MARKS = /[̀-ͯ]|đ/i;
 const hasVietnameseMarks = (text: string): boolean => VIETNAMESE_MARKS.test(text.normalize('NFD'));
 
-function inOtherLanguage(text: string, lowered: string, language: AdvisorLanguage): boolean {
-  if (language === 'vi') return !hasVietnameseMarks(text) && ENGLISH_FUNCTION_WORDS.test(lowered);
-  const tokens = text.match(/\p{L}+/gu) ?? [];
-  return tokens.filter(hasVietnameseMarks).length > tokens.length * MOST;
+const count = (pattern: RegExp, text: string): number => text.match(pattern)?.length ?? 0;
+
+function moreMarkedWordsThanOthers(sentence: string): boolean {
+  const tokens = sentence.match(/\p{L}+/gu) ?? [];
+  const marked = tokens.filter(hasVietnameseMarks).length;
+  return marked > tokens.length - marked;
+}
+
+function sentenceInOtherLanguage(sentence: string, language: AdvisorLanguage): boolean {
+  const english = count(ENGLISH_FUNCTION_WORDS, sentence);
+  const vietnamese = count(VIETNAMESE_FUNCTION_WORDS, sentence) + (hasVietnameseMarks(sentence) ? 0 : count(VIETNAMESE_FUNCTION_WORDS_PLAIN, sentence));
+  if (english + vietnamese === 0) return language === 'en' && moreMarkedWordsThanOthers(sentence);
+  return language === 'vi' ? english > vietnamese : vietnamese > english;
 }
 
 const HOST = /(?<![\p{L}\p{N}])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?[.。．｡](?=[\p{L}\p{N}]))+\p{L}[\p{L}\p{N}-]*/gu;
@@ -193,7 +206,7 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   if (TIME_EN.test(rest) || TIME_VI.test(rest) || (plain && TIME_VI_PLAIN.test(restFolded))) reasons.add('time');
   if (CREDENTIAL.test(rest) || CREDENTIAL.test(restFolded)) reasons.add('credential');
   if (ACTION.test(rest)) reasons.add('action');
-  if (FOREIGN.test(lowered) || inOtherLanguage(text, lowered, input.language)) reasons.add('language');
+  if (FOREIGN.test(lowered) || sentences(lowered).some((sentence) => sentenceInOtherLanguage(sentence, input.language))) reasons.add('language');
 
   for (const sentence of sentences(rest)) {
     if (!/\p{L}{2}/u.test(sentence) || SOURCE_WORDS.test(sentence)) continue;

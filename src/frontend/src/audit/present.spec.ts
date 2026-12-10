@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FIXED_CONDITION_VI } from '../../../backend/src/advisor/engine-facts.js';
 import type { GraduationCondition } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
 import { conditionAnchor, conditionFor, conditionLabel, hasPassedCreditsLeftOut, withoutOwnCondition } from './present.js';
@@ -44,6 +45,12 @@ describe('graduation conditions read by kind and subject, never by id (#266)', (
     expect(conditionFor(audit, 'combined_minimum', GROUP_MATH)).toBeNull();
     expect(withoutOwnCondition(audit, audit.groups.find((g) => g.id === GROUP_C)!)).toBe(true);
     expect(withoutOwnCondition(audit, audit.groups.find((g) => g.id === GROUP_A)!)).toBe(false);
+  });
+});
+
+describe('the conditions the engine cannot check', () => {
+  it('read the same in a Vietnamese advisor answer as on the audit screen (#466)', () => {
+    expect(FIXED_CONDITION_VI).toEqual(AUDIT_MESSAGES.vi.conditions);
   });
 });
 

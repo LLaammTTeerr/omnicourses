@@ -197,7 +197,7 @@ const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   registration_credits_below_minimum: (i) =>
     `Để học ${i.courseCode} ở ${atTerm(i)}, khi đăng ký ở học kỳ trước đó bạn cần ít nhất ${i.limit} tín chỉ tích lũy đã hoàn thành; theo kế hoạch bạn mới có ${i.credits ?? 0} tín chỉ.`,
 };
-const FIXED_CONDITION_VI: Record<string, string> = {
+export const FIXED_CONDITION_VI: Record<string, string> = {
   no_prosecution_or_suspension: 'Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập',
   defence_education_certificate: 'Chứng chỉ Giáo dục quốc phòng - An ninh',
   foreign_language_standard: 'Chuẩn ngoại ngữ của trường',
