@@ -1,13 +1,10 @@
-import type { RouteRecordRaw } from 'vue-router';
-import { routes } from '../router.js';
+import { createMemoryHistory } from 'vue-router';
+import { createAppRouter } from '../router.js';
 
-function chunksOf(records: readonly RouteRecordRaw[]): Promise<unknown>[] {
-  return records.flatMap((record) => [
-    ...(typeof record.component === 'function' ? [(record.component as () => Promise<unknown>)()] : []),
-    ...chunksOf(record.children ?? []),
-  ]);
-}
+type LazyComponent = () => Promise<unknown>;
 
-export async function warmRoutes(): Promise<void> {
-  await Promise.all(chunksOf(routes));
+export async function warmRoutes(...names: string[]): Promise<void> {
+  const router = createAppRouter(createMemoryHistory());
+  const lazy = names.flatMap((name) => router.resolve({ name }).matched.flatMap((record) => Object.values(record.components ?? {})));
+  await Promise.all(lazy.filter((component): component is LazyComponent => typeof component === 'function').map((load) => load()));
 }

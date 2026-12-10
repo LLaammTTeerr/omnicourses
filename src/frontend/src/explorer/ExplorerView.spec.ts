@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CourseDetail, Curriculum, CurriculumCourse, Program, RequirementGroup } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -7,6 +7,7 @@ import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import ExplorerView from './ExplorerView.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
+import { warmRoutes } from '../testing/routes.js';
 
 const course = (code: string, nameVi: string, credits = 4, nameEn: string | null = null): CurriculumCourse => ({
   code,
@@ -99,6 +100,8 @@ async function render(routes: Record<string, unknown> = {}, path = '/explorer') 
 const headings = (w: VueWrapper) => w.findAll('[data-test="group"] h2').map((h) => h.text());
 const drawerNote = (w: VueWrapper) => w.get('dialog[open] [data-test="no-prerequisites"]').text();
 const codes = (w: VueWrapper) => w.findAll('.tile .k').map((k) => k.text());
+
+beforeAll(() => warmRoutes('plans'));
 
 describe('ExplorerView (F4)', () => {
   beforeEach(() => {

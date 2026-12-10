@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { useLocale } from '../locale.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -8,6 +8,7 @@ import SignUpView from './SignUpView.vue';
 import { useAuth } from './store.js';
 import { authResult } from './testing/fixtures.js';
 import { AUTH_MESSAGES } from './messages.js';
+import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 
@@ -28,6 +29,8 @@ async function submit(w: VueWrapper) {
   await w.get('form').trigger('submit');
   await flushPromises();
 }
+
+beforeAll(() => warmRoutes('dashboard'));
 
 describe('SignUpView (F1, issue #13)', () => {
   beforeEach(() => {
