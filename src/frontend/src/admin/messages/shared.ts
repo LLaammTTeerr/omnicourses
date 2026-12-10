@@ -133,7 +133,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     },
     importRules: {
       csvHeader: ({ allowed }) => `Dòng tiêu đề phải đúng là: ${(allowed ?? []).join(',')}`,
-      csvClosingQuote: () => 'Có chữ đứng sau dấu ngoặc kép đóng; một trường trong ngoặc kép kết thúc ở dấu phẩy hoặc ở cuối dòng',
+      csvClosingQuote: () => 'Có ký tự đứng sau dấu ngoặc kép đóng; một trường trong ngoặc kép kết thúc ở dấu phẩy hoặc ở cuối dòng',
       csvOpeningQuote: () => 'Có dấu ngoặc kép bên trong một trường không đặt trong ngoặc kép; hãy đặt cả trường trong ngoặc kép và viết mỗi dấu ngoặc kép bên trong thành hai dấu',
       csvQuoteNotClosed: () => 'Một trường trong ngoặc kép của bản ghi này không được đóng; tệp kết thúc khi vẫn ở trong trường đó',
       csvMalformed: () => 'Tệp CSV sai định dạng ở đây',

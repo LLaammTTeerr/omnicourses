@@ -1,8 +1,9 @@
 import { BadRequestException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { ApiErrorDto, codedError, conflict, FieldErrorValuesDto, ValidationFailedDto } from '../common/api-errors.js';
+import { ApiErrorDto, codedError, conflict, type FieldErrorDto, FieldErrorValuesDto, ValidationFailedDto } from '../common/api-errors.js';
 import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
+import type { ImportColumnRule, ImportRowRule } from './import-row-rules.js';
 import { REFERENCES } from './references.js';
 
 export class PrerequisiteCycleDto extends ValidationFailedDto {
@@ -59,7 +60,15 @@ export class ImportRowErrorDto {
   message!: string;
 }
 
-export const rowError = (record: number, field: string | null, rule: string, message: string, values: FieldErrorValuesDto = {}): ImportRowErrorDto => ({ record, field, rule, values, message });
+export const rowError = (record: number, field: string | null, rule: ImportRowRule | ImportColumnRule, message: string, values: FieldErrorValuesDto = {}): ImportRowErrorDto => ({
+  record,
+  field,
+  rule,
+  values,
+  message,
+});
+
+export const columnError = (record: number, field: string, failed: FieldErrorDto, message: string): ImportRowErrorDto => ({ record, field, rule: failed.rule, values: failed.values, message });
 
 export class ImportRejectedDto extends ValidationFailedDto {
   @ApiProperty({ type: [ImportRowErrorDto], required: false, description: 'Present when a CSV file is refused: where it is wrong. Absent for a malformed request body.' })

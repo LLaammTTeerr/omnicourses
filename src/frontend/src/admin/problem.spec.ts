@@ -226,4 +226,11 @@ describe('describeProblem: the row errors of a refused CSV file (#154)', () => {
     expect(view.items).toEqual(['Bản ghi 5: a later sentence', 'Bản ghi 6: has 3 fields; the template has 2']);
     expect(view.serverText).toBe(true);
   });
+
+  it('marks as English only the items that kept the server’s sentence', () => {
+    const later: ImportRowError = { record: 5, field: null, rule: 'aRuleFromALaterServer', values: {}, message: 'a later sentence' };
+    const view = describeProblem(file([CREDITS, later]), vi);
+    expect(view.serverText).toBe(true);
+    expect(view.english).toEqual(['Bản ghi 5: a later sentence']);
+  });
 });
