@@ -75,7 +75,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
       </button>
       <h2 id="issues-title">{{ m.issuesTitle }}</h2>
       <span v-if="status === 'loading' && !attached" class="chip" role="status" data-test="checking">{{ m.checking }}</span>
-      <span v-else-if="attached" :key="count" class="rail-n" :class="{ zero: count === 0 }" :title="m.kindsPlural.violation(count)" data-test="issues-mini-count">{{ count }}</span>
+      <span v-else-if="attached" :key="`count-${count}`" class="rail-n" :class="{ zero: count === 0 }" :title="m.kindsPlural.violation(count)" data-test="issues-mini-count">{{ count }}</span>
     </div>
     <div v-show="!collapsed" id="issues-body" class="rail-body">
       <p class="rail-sub">
