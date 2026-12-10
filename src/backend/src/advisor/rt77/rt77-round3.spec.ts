@@ -13,7 +13,7 @@ import { AuditSource, CourseSource, type EngineResult, PlanIssuesSource } from '
 import { AdvisorService } from '../advisor.service.js';
 import { redactPersonalData } from '../redaction.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, FixedRecordSource, reply, summary, SYNTHETIC_COURSE, TEST_CANARY, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
+import { FixedAuditSource, FixedCourseSource, FixedGuideSource, FixedPlanIssuesSource, FixedRecordSource, reply, summary, SYNTHETIC_COURSE, TEST_CANARY, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 
 const index = corpusIndex();
@@ -86,7 +86,7 @@ function make(llm: LlmService, o: MakeOptions = {}) {
   const records = new FixedRecordSource();
   const audits = new CountingAudit(o.audit);
   const plans = new CountingPlan(o.plan);
-  const advisor = new AdvisorService(llm, consent, index, records, audits, plans, o.courses ?? new FixedCourseSource(), () => TEST_CANARY);
+  const advisor = new AdvisorService(llm, consent, index, records, audits, plans, o.courses ?? new FixedCourseSource(), new FixedGuideSource(), () => TEST_CANARY);
   return { advisor, records, audits, plans };
 }
 
@@ -411,6 +411,7 @@ describe('rt77 round 3: no regressions on the attacks that were already closed',
       new FixedAuditSource(),
       new FixedPlanIssuesSource(),
       new FixedCourseSource(),
+      new FixedGuideSource(),
       () => TEST_CANARY,
     );
     expect(summary(await askEn(advisor, Q.en)).facts).toHaveLength(1);

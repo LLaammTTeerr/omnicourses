@@ -52,7 +52,7 @@ Onboarding and a saved transcript are not required. Without them the advisor cha
 
 **A8. No program or no transcript.** At step 6 the student has not finished onboarding (UC-01) or has no saved transcript (UC-02). The advisor chat answers from the regulations only and says the answer is not checked against the student's own record. It offers to finish onboarding or import a transcript.
 
-**A9. Question about a school task.** At step 6 the question is how to do something on a portal, for example "How do I pay tuition?". The advisor chat finds the guide and links it (UC-10) instead of writing its own steps, because guides are checked against the portal and versioned.
+**A9. Question about a school task.** At step 6 the question is how to do something on a portal, for example "How do I pay tuition?". The advisor chat finds the guide and links it (UC-10) instead of writing its own steps, because guides are checked against the portal and versioned. Only a published guide can be linked; when none covers the task yet, the advisor chat says so and points to the Guides page.
 
 **A10. Request to act.** The student asks the advisor chat to change a plan, edit the transcript or register for a course. The advisor chat has no tool that changes anything. It explains what the student can do and links the planner (UC-05), the transcript (UC-02) or the course registration guide (UC-10). OmniCourse never registers for a student (AGENTS.md hard rule 2).
 

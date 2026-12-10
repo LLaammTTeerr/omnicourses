@@ -129,6 +129,21 @@ describe('AdvisorView (UC-08)', () => {
       expect(answer.text()).toContain('<img src=x onerror=alert(1)>');
     });
 
+    it('links a guide segment to that guide’s page by its id, with the server’s title as plain text (#418)', async () => {
+      const guided = answerOf([
+        { kind: 'notice', text: 'no source', citation: null },
+        { kind: 'guide', text: 'Hướng dẫn thử <b>đóng học phí</b>', citation: null, guide: { id: 'zz-pay-tuition', version: 2 } },
+      ]);
+      const { w } = await render({ 'POST /advisor/ask': answering(guided) });
+      await askQuestion(w, 'Đóng học phí thế nào?');
+      const run = w.get('[data-test="run-guide"]');
+      expect(run.get('h3').text()).toBe(vi_.guideLabel);
+      const link = run.get('[data-test="guide-link"]');
+      expect(link.attributes('href')).toBe('/guides/zz-pay-tuition');
+      expect(link.text()).toBe('Hướng dẫn thử <b>đóng học phí</b>');
+      expect(link.find('b').exists()).toBe(false);
+    });
+
     it('leaves a segment of a kind the screen does not know off the screen, the announcement and the history, and says so', async () => {
       const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
       const { w, fetch } = await render({ 'POST /advisor/ask': answering(answerOf([unknown, { kind: 'engine', text: 'fact', citation: null }])) });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { knownSegments, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
@@ -23,6 +24,7 @@ const runs = computed(() =>
 const label = computed<Partial<Record<SegmentKind, string>>>(() => ({
   engine: m.value.engineLabel,
   passage: m.value.passageLabel,
+  guide: m.value.guideLabel,
   explanation: m.value.explanationLabel,
 }));
 
@@ -37,6 +39,12 @@ const leftOutUnsaid = computed(
       <h3 v-if="label[run.kind]" class="source">{{ label[run.kind] }}</h3>
       <ul v-if="run.kind === 'engine'" class="facts">
         <li v-for="(s, j) in run.segments" :key="j">{{ s.text }}</li>
+      </ul>
+      <ul v-else-if="run.kind === 'guide'" class="guides">
+        <li v-for="(s, j) in run.segments" :key="j">
+          <RouterLink v-if="s.guide" class="link" :to="{ name: 'guide', params: { id: s.guide.id } }" data-test="guide-link">{{ s.text }}</RouterLink>
+          <template v-else>{{ s.text }}</template>
+        </li>
       </ul>
       <template v-else-if="run.kind === 'passage'">
         <figure v-for="(s, j) in run.segments" :key="j" class="quote">
@@ -64,6 +72,7 @@ const leftOutUnsaid = computed(
 
 .engine { padding-left: 14px; border-left: 3px solid var(--info); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 550; }
+.guides { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; }
 
 .quote { --c: var(--pol); margin: 0; position: relative; padding: 2px 0 2px 34px; }
 .quote::before {

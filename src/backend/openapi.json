@@ -6014,7 +6014,7 @@
             "description": "`answered`: everything the model picked was checked and is shown. `partial`: something was dropped (an unknown id, the explanation, a refusal notice that contradicted what is shown, or facts from the record after consent was withdrawn), the rest is shown. `replaced`: nothing could be checked, or the model called too many tools; a fixed notice and the passages retrieved for the question are shown. `off_topic`, `needs_consent`: a fixed reply without a model call."
           },
           "segments": {
-            "description": "The answer, in order: notices (redaction, refusal), engine facts, passages, then the explanation, or a last notice that it was withheld",
+            "description": "The answer, in order: notices (redaction, refusal), engine facts, passages, guides, a notice when no published guide matched, then the explanation, or a last notice that it was withheld",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdvisorSegmentDto"
@@ -6034,7 +6034,7 @@
           },
           "promptVersion": {
             "type": "string",
-            "example": "advisor-2026-11-12.1",
+            "example": "advisor-2026-12-10.1",
             "description": "The system prompt the answer ran against"
           }
         },
@@ -6099,6 +6099,25 @@
           "consentedAt"
         ]
       },
+      "AdvisorGuideLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "grades-and-transcript",
+            "description": "The published guide; the screen links `/guides/{id}`"
+          },
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "The published version the title comes from"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
       "AdvisorMessageDto": {
         "type": "object",
         "properties": {
@@ -6128,10 +6147,11 @@
             "enum": [
               "engine",
               "passage",
+              "guide",
               "explanation",
               "notice"
             ],
-            "description": "`engine`: a fact about a course, the student’s record or the rule engine’s result, written by the server in fixed wording. `passage`: a regulation or handbook passage, word for word (Vietnamese); render it as plain text, never as HTML or auto-linked, since the handbook prints some non-HCMUS links. `explanation`: the only model-written text; render it next to `badge`. `notice`: a fixed server text (refusal, redaction, “could not check”)."
+            "description": "`engine`: a fact about a course, the student’s record or the rule engine’s result, written by the server in fixed wording. `passage`: a regulation or handbook passage, word for word (Vietnamese); render it as plain text, never as HTML or auto-linked, since the handbook prints some non-HCMUS links. `guide`: a published OmniCourse guide the model found with `find_guide`; `text` is the guide’s own title, and `guide` says which guide to link. `explanation`: the only model-written text; render it next to `badge`. `notice`: a fixed server text (refusal, redaction, “could not check”)."
           },
           "text": {
             "type": "string",
@@ -6145,6 +6165,14 @@
               },
               {
                 "type": "null"
+              }
+            ]
+          },
+          "guide": {
+            "description": "Present on a `guide` segment only",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorGuideLinkDto"
               }
             ]
           }
