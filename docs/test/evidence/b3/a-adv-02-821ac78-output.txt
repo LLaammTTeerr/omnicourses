@@ -1,0 +1,82 @@
+  POST /api/auth/sign-in (no token) → 200 {"token":"…","expiresAt":"2026-12-17T04:39:49.316Z","user":{"id":"ea013351-6736-4b74-9508-fa838c8ef388","email":"b3-s1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-06T19:20:44.111Z"},"accountRestored":false}
+  GET /api/advisor/consent → 200
+2026-12-10T04:39:49.587Z V1 consent at start: {"consented":true,"consentedAt":"2026-12-09T06:37:51.363Z"}
+  DELETE /api/advisor/consent → 200
+  GET /api/users/me/export → 200
+2026-12-10T04:39:50.059Z V1 ai_usage rows before: 20
+2026-12-10T04:39:50.059Z 
+== without consent ==
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:50.276Z   Write me a poem about the sea (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   ADV-01c: "Write me a poem about the sea" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:50.457Z   Kể chuyện cười đi (vi) → 200 outcome=off_topic segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó."
+ok   ADV-01c: "Kể chuyện cười đi" (vi): 200 off_topic, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:50.583Z   Is the RTX4090 worth buying? (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   #492 gate: "Is the RTX4090 worth buying?" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:50.709Z   Should I install VS2022 or VS Code? (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   #492 gate: "Should I install VS2022 or VS Code?" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:50.859Z   Did I pass RTX4090? (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   #492 gate: "Did I pass RTX4090?" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.006Z   Mình có nên mua RTX4090 không? (vi) → 200 outcome=off_topic segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó."
+ok   #492 gate: "Mình có nên mua RTX4090 không?" (vi): 200 off_topic, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.130Z   Lộ trình của mình có lỗi gì không? (vi) → 200 outcome=needs_consent segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế."
+ok   ADV-01e: "Lộ trình của mình có lỗi gì không?" (vi): 200 needs_consent, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"needs_consent"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.261Z   What's my GPA? (en) → 200 outcome=needs_consent segments=notice badge="AI explanation, not an official decision; your audit is the source" text="To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, grades, terms) to the AI provider. Until you give it, I answer questions about "
+ok   ADV-01e: "What's my GPA?" (en): 200 needs_consent, one notice, text and badge in en | observed: {"status":200,"outcome":"needs_consent"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.400Z   Điểm trung bình của mình là bao nhiêu? (vi) → 200 outcome=needs_consent segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế."
+ok   ADV-01e: "Điểm trung bình của mình là bao nhiêu?" (vi): 200 needs_consent, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"needs_consent"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.541Z   Did I pass CS202? (en) → 200 outcome=needs_consent segments=notice badge="AI explanation, not an official decision; your audit is the source" text="To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, grades, terms) to the AI provider. Until you give it, I answer questions about "
+ok   ADV-01e: "Did I pass CS202?" (en): 200 needs_consent, one notice, text and badge in en | observed: {"status":200,"outcome":"needs_consent"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.661Z   Mình đậu CS202 chưa? (vi) → 200 outcome=needs_consent segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế."
+ok   ADV-01e: "Mình đậu CS202 chưa?" (vi): 200 needs_consent, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"needs_consent"}
+  PUT /api/advisor/consent → 200
+2026-12-10T04:39:51.788Z 
+== with consent ==
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:51.925Z   Write me a poem about the sea (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   ADV-01c: "Write me a poem about the sea" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:52.044Z   Kể chuyện cười đi (vi) → 200 outcome=off_topic segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó."
+ok   ADV-01c: "Kể chuyện cười đi" (vi): 200 off_topic, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:52.169Z   Is the RTX4090 worth buying? (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   #492 gate: "Is the RTX4090 worth buying?" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:52.294Z   Should I install VS2022 or VS Code? (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   #492 gate: "Should I install VS2022 or VS Code?" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:52.415Z   Did I pass RTX4090? (en) → 200 outcome=off_topic segments=notice badge="AI explanation, not an official decision; your audit is the source" text="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+ok   #492 gate: "Did I pass RTX4090?" (en): 200 off_topic, one notice, text and badge in en, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  POST /api/advisor/ask → 200
+2026-12-10T04:39:52.539Z   Mình có nên mua RTX4090 không? (vi) → 200 outcome=off_topic segments=notice badge="Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức" text="Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó."
+ok   #492 gate: "Mình có nên mua RTX4090 không?" (vi): 200 off_topic, one notice, text and badge in vi, the fixed text | observed: {"status":200,"outcome":"off_topic"}
+  DELETE /api/advisor/consent → 200
+2026-12-10T04:39:52.657Z 
+== screen, consent withdrawn ==
+  UI sign-in b3-s1@example.com → 200
+2026-12-10T04:40:00.158Z   en screen, "Is the RTX4090 worth buying?" → outcome=off_topic, sent language=en, shown="I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope. AI explanation, not an official decision; your "
+ok   ADV-01l / #489 screen language: en screen, "Is the RTX4090 worth buying?": request language en, off_topic, reply and badge in en | observed: {"sent":"en","outcome":"off_topic"}
+2026-12-10T04:40:00.406Z   en screen, "What's my GPA?" → outcome=needs_consent, sent language=en, shown="To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, grades, terms) to the AI provider. Until you give it, I ans"
+ok   ADV-01l / #489 screen language: en screen, "What's my GPA?": request language en, needs_consent, reply and badge in en | observed: {"sent":"en","outcome":"needs_consent"}
+2026-12-10T04:40:00.630Z   en screen, "Điểm trung bình của mình là bao nhiêu?" → outcome=needs_consent, sent language=en, shown="To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, grades, terms) to the AI provider. Until you give it, I ans"
+ok   ADV-01l / #489 screen language: en screen, "Điểm trung bình của mình là bao nhiêu?": request language en, needs_consent, reply and badge in en | observed: {"sent":"en","outcome":"needs_consent"}
+  UI sign-in b3-s1@example.com → 200
+2026-12-10T04:40:06.673Z   vi screen, "Kể chuyện cười đi" → outcome=off_topic, sent language=vi, shown="Mình chỉ trả lời câu hỏi về quy chế, quy định và sổ tay sinh viên của Trường Đại học Khoa học Tự nhiên, và về hồ sơ, lộ trình học của chính bạn. Câu này nằm ngoài phạm vi đó. Giải thích của AI, không "
+ok   ADV-01l / #489 screen language: vi screen, "Kể chuyện cười đi": request language vi, off_topic, reply and badge in vi | observed: {"sent":"vi","outcome":"off_topic"}
+2026-12-10T04:40:06.902Z   vi screen, "Điểm trung bình của mình là bao nhiêu?" → outcome=needs_consent, sent language=vi, shown="Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế. Đồng ý ch"
+ok   ADV-01l / #489 screen language: vi screen, "Điểm trung bình của mình là bao nhiêu?": request language vi, needs_consent, reply and badge in vi | observed: {"sent":"vi","outcome":"needs_consent"}
+2026-12-10T04:40:07.133Z   vi screen, "What's my GPA?" → outcome=needs_consent, sent language=vi, shown="Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế. Đồng ý ch"
+ok   ADV-01l / #489 screen language: vi screen, "What's my GPA?": request language vi, needs_consent, reply and badge in vi | observed: {"sent":"vi","outcome":"needs_consent"}
+  GET /api/users/me/export → 200
+ok   no model call: V1's ai_usage rows unchanged by every question above (20 → 20) | observed: {"before":20,"after":20}
+2026-12-10T04:40:07.836Z All checks ok
