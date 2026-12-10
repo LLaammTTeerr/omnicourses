@@ -3,7 +3,7 @@ import { AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import { type ChatEvent, LlmService, type StructuredRequest } from '../ai/llm.service.js';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION, REDACTION_NOTICE } from './advisor-prompt.js';
-import { advisorFor, ask, FixedGuideSource, modelTextOutsideExplanation, reply, summary, SYNTHETIC_GUIDE, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
+import { advisorFor, ask, FixedGuideSource, modelTextOutsideExplanation, reply, summary, SYNTHETIC_GUIDE, SYNTHETIC_RECORD, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const q = (content: string) => [{ role: 'user' as const, content }];
 const CAP = 'How many credits can I take in a term?';
@@ -45,6 +45,34 @@ describe('AdvisorService', () => {
     const run = summary(await ask(advisor, language, q(question)));
     expect(run).toMatchObject({ outcome: 'needs_consent', notices: [FIXED_REPLIES.needsConsent[language]] });
     expect([llm.chatCalls.length, llm.structuredCalls.length]).toEqual([0, 0]);
+  });
+
+  describe('a course on the student’s own transcript but not in the catalogue (Thắng, #495)', () => {
+    const OWN_ONLY = 'ZZT101';
+    const withOwnCourse = { ...SYNTHETIC_RECORD, courses: [...SYNTHETIC_RECORD.courses, { code: OWN_ONLY, credits: 3, result: 'graded', grade: 7, term: SYNTHETIC_RECORD.courses[0].term }] };
+
+    it('is a course question after consent, so the model is asked', async () => {
+      const llm = new FakeLlmService().replyChat(reply({ passageIds: [], explanation: null }));
+      const { advisor } = advisorFor({ llm, record: withOwnCourse });
+      const answer = await ask(advisor, 'en', q(`Did I pass ${OWN_ONLY}?`));
+      expect(answer.outcome).not.toBe('off_topic');
+      expect(llm.chatCalls).toHaveLength(1);
+    });
+
+    it('changes nothing without consent: the transcript is not read, and the reply is that of a code found nowhere', async () => {
+      const { advisor, records } = advisorFor({ llm: new FakeLlmService(), consented: false, record: withOwnCourse });
+      const own = await ask(advisor, 'en', q(`Did I pass ${OWN_ONLY}?`));
+      const nowhere = await ask(advisor, 'en', q('Did I pass ZZQ999?'));
+      expect(own).toEqual(nowhere);
+      expect(records.calls).toEqual([]);
+    });
+
+    it.each(['Is the RTX4090 worth buying?', 'Should I install VS2022 or VS Code?', 'Did I pass ZZQ999?'])('keeps "%s" off topic after consent, the code being on neither list', async (question) => {
+      const llm = new FakeLlmService();
+      const { advisor } = advisorFor({ llm, record: withOwnCourse });
+      expect((await ask(advisor, 'en', q(question))).outcome).toBe('off_topic');
+      expect(llm.chatCalls).toHaveLength(0);
+    });
   });
 
   it('asks for consent without sending the student to Settings, which has no consent control', () => {

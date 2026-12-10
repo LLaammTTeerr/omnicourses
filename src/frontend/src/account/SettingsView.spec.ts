@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
@@ -11,6 +11,7 @@ import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch
 import { setup } from '../testing/signed-in.js';
 import SettingsView from './SettingsView.vue';
 import { SETTINGS_MESSAGES } from './messages.js';
+import { warmRoutes } from '../testing/routes.js';
 
 const PHONE = session({
   id: '00000000-0000-4000-8000-0000000000b2',
@@ -33,6 +34,8 @@ async function render(routes: Record<string, unknown> = {}, { routed = false } =
 }
 
 const rows = (w: VueWrapper) => w.findAll('[data-test="sessions"] tbody tr');
+
+beforeAll(() => warmRoutes('home'));
 
 describe('SettingsView', () => {
   beforeEach(() => {

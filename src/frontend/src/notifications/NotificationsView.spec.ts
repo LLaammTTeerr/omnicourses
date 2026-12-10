@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { hang, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
@@ -7,6 +7,7 @@ import { setup } from '../testing/signed-in.js';
 import NotificationsView from './NotificationsView.vue';
 import { useUnread } from './store.js';
 import { list, notification, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
+import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 
@@ -22,6 +23,8 @@ async function render(routes: Record<string, unknown>) {
 const items = (w: VueWrapper) => w.findAll('[data-test="notification"]');
 const calls = (fetch: ReturnType<typeof mockApi>, method: string, path: string) =>
   fetch.mock.calls.filter(([url, init]) => String(url).includes(path) && (init?.method ?? 'GET') === method);
+
+beforeAll(() => warmRoutes('calendar', 'audit'));
 
 describe('NotificationsView (F10, UC-12)', () => {
   beforeEach(() => {

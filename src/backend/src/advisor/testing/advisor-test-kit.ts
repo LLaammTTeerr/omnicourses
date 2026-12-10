@@ -33,9 +33,12 @@ export const SYNTHETIC_COURSE = {
 
 export class FixedRecordSource extends RecordSource {
   readonly calls: string[] = [];
+  constructor(private readonly record: AdvisorRecord = SYNTHETIC_RECORD) {
+    super();
+  }
   async recordFor(userId: string): Promise<AdvisorRecord> {
     this.calls.push(userId);
-    return SYNTHETIC_RECORD;
+    return this.record;
   }
 }
 
@@ -100,11 +103,12 @@ export interface KitOptions {
   audits?: AuditSource;
   planIssues?: PlanIssuesSource;
   guides?: GuideSource;
+  record?: AdvisorRecord;
 }
 
-export function advisorFor({ llm, consented = true, audits, planIssues, guides }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
+export function advisorFor({ llm, consented = true, audits, planIssues, guides, record }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
   const consent = { hasConsented: async () => consented } as unknown as AdvisorConsentService;
-  const records = new FixedRecordSource();
+  const records = new FixedRecordSource(record);
   const advisor = new AdvisorService(
     llm,
     consent,
