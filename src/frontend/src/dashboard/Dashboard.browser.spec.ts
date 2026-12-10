@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { API_URL } from '../api.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { NOT_STARTED } from '../onboarding/api.js';
@@ -18,6 +18,15 @@ const TEXT_CONTRAST_MIN = 4.5;
 const DESKTOP = 1280;
 const HEIGHT = 800;
 const CHIP_DRAWN_TIMEOUT_MS = 10_000;
+const PARKING_SPOT_PX = 4;
+
+async function parkPointerInTheBottomRightCorner(): Promise<void> {
+  const spot = document.createElement('div');
+  Object.assign(spot.style, { position: 'fixed', right: '0', bottom: '0', width: `${PARKING_SPOT_PX}px`, height: `${PARKING_SPOT_PX}px` });
+  document.body.append(spot);
+  await userEvent.hover(spot);
+  spot.remove();
+}
 
 let wrapper: VueWrapper | undefined;
 
@@ -61,6 +70,7 @@ describe('DashboardView in a real browser', () => {
   beforeEach(async () => {
     sessionStorage.setItem(INTRO_KEY, '1');
     await page.viewport(DESKTOP, HEIGHT);
+    await parkPointerInTheBottomRightCorner();
   });
   afterEach(() => {
     wrapper?.unmount();
