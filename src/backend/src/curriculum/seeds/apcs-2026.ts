@@ -82,9 +82,9 @@ export const apcs2026: CurriculumSeed = {
         tc('CS252', 'Tư duy tính toán', 4, 40, 30, 0, 0, 6),
         tc('CS311', 'Cấu trúc tính toán', 4, 40, 30, 0, 0, 6),
         tc('CS320', 'Nguyên lý các ngôn ngữ lập trình', 4, 40, 30, 0, 0, 6),
+        tc('CS350', 'Thuật toán và độ phức tạp', 4, 40, 30, 0, 0, 6),
         tc('CS420', 'Trí tuệ nhân tạo', 4, 40, 30, 0, 0, 6),
       ],
-      needs_check: 'CS350 (p.6, STT 5) is left out until a person checks its appendix row (p.16, STT 23), which a thin line crosses (#427).',
     },
     {
       name: FREE_ELECTIVES,
@@ -123,8 +123,8 @@ export const apcs2026: CurriculumSeed = {
         tc('CS435', 'Nhập môn phân tích dữ liệu lớn', 4, 40, 30, 0, 0, 7),
         tc('CS436', 'Nhập môn học sâu', 4, 40, 30, 0, 0, 7),
         tc('CS437', 'Mô hình ngôn ngữ lớn', 4, 40, 30, 0, 0, 7),
+        tc('CS494', 'Các giao thức liên mạng', 4, 40, 30, 0, 0, 7),
       ],
-      needs_check: 'CS494 (p.7, STT 29) is left out until a person checks its appendix row (p.17, STT 57), which a thin line crosses (#427).',
     },
     {
       name: 'Kiến thức ngoài Khoa học máy tính',
@@ -179,11 +179,11 @@ export const apcs2026: CurriculumSeed = {
       credits_pages: [5, 8],
       overflow_to: FREE_ELECTIVES,
       rows: [
+        tc('MTH253', 'Vi tích phân III', 4, 40, 0, 30, 0, 8),
         tc('MTH344', 'Lý thuyết nhóm', 4, 40, 0, 30, 0, 8),
         tc('MTH346', 'Lý thuyết số', 4, 40, 0, 30, 0, 8),
         tc('STAT452', 'Xác suất thống kê cho CNTT II', 4, 40, 0, 30, 0, 8),
       ],
-      needs_check: 'MTH253 (p.8, STT 1) is left out until a person checks it: a thin line crosses its row (#427).',
     },
     {
       name: 'Vật lý',
@@ -235,6 +235,7 @@ export const apcs2026: CurriculumSeed = {
     { code: 'CS320', name_vi: 'Nguyên lý các ngôn ngữ lập trình', name_en: 'Principles of Programming Languages', page: 16 },
     { code: 'CS323', name_vi: 'Đạo đức khoa học', name_en: 'Social, Ethical, and Legal Issues', page: 16 },
     { code: 'CS333', name_vi: 'Nhập môn Hệ điều hành', name_en: 'Introduction to Operating Systems', page: 16 },
+    { code: 'CS350', name_vi: 'Thuật toán và độ phức tạp', name_en: 'Algorithms and Complexity', page: 16 },
     { code: 'CS404', name_vi: 'Thực tập thực tế', name_en: 'Internship', page: 16 },
     { code: 'CS405', name_vi: 'Kinh tế mở, khởi nghiệp và giáo dục', name_en: 'Open Economy, Entrepreneurship and Education', page: 16 },
     { code: 'CS407', name_vi: 'Kỹ năng sáng tạo và lãnh đạo', name_en: 'Technology Innovation and Leadership', page: 16 },
@@ -267,9 +268,11 @@ export const apcs2026: CurriculumSeed = {
     { code: 'CS468', name_vi: 'Khóa luận tốt nghiệp', name_en: 'Undergraduate Thesis', page: 17 },
     { code: 'CS471', name_vi: 'Đồ án tốt nghiệp thực tế', name_en: 'Capstone Project', page: 17 },
     { code: 'CS486', name_vi: 'Nhập môn các hệ cơ sở dữ liệu', name_en: 'Introduction to Database Systems', page: 17 },
+    { code: 'CS494', name_vi: 'Các giao thức liên mạng', name_en: 'Internetworking Protocols', page: 17 },
     { code: 'ECE341', name_vi: 'Phần cứng máy tính', name_en: 'Computer Hardware', page: 17 },
     { code: 'MTH251', name_vi: 'Vi tích phân I', name_en: 'Calculus I', page: 17 },
     { code: 'MTH252', name_vi: 'Vi tích phân II', name_en: 'Calculus II', page: 17 },
+    { code: 'MTH253', name_vi: 'Vi tích phân III', name_en: 'Calculus III', page: 17 },
     { code: 'MTH261', name_vi: 'Đại số tuyến tính', name_en: 'Introduction to Linear Algebra', page: 17 },
     { code: 'MTH344', name_vi: 'Lý thuyết nhóm', name_en: 'Group Theory', page: 17 },
     { code: 'MTH346', name_vi: 'Lý thuyết số', name_en: 'Number Theory', page: 17 },
@@ -289,10 +292,10 @@ export const apcs2026: CurriculumSeed = {
         'STT 1), CS350 in the appendix (p.16, STT 23) and CS494 in the appendix (p.17, STT 57). The same codes appear ' +
         'without a line elsewhere: CS350 at p.6 (STT 5), CS494 at p.7 (STT 29) and MTH253 at p.17 (STT 61). A line at ' +
         'the same height, about 21.7 cm from the top, also crosses blank space on other pages and the heading of ' +
-        'section 7 on p.5, so it may be a scanner mark rather than a deletion.',
+        'section 7 on p.5.',
       resolution:
-        'The three courses are left out of the seed until a person compares them with the published PDF (#427). ' +
-        'Each group that loses one says so in needs_check; its printed minimum is still reachable without it.',
+        'Thắng checked the published PDF and answered on #427 (10 December 2026) that the line is a scan mark, not a ' +
+        'deletion. The three courses are seeded as printed, in their groups and in the appendix.',
     },
   ],
 };

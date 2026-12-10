@@ -324,25 +324,35 @@ describe('APCS audit rules', () => {
 
 describe('APCS 2026 (#427)', () => {
   const codes = (seed: CurriculumSeed) => seed.groups.flatMap((g) => g.rows.map((r) => r.code)).sort();
-  const HELD_FOR_A_PERSON = ['CS350', 'CS494', 'MTH253'];
+  const CROSSED_BY_A_SCAN_MARK = ['CS350', 'CS494', 'MTH253'];
 
-  it('has the 2025 course list with CS438 in place of CS421 and CS471 in place of CS469 and CS470, less the three rows a person must check', () => {
+  it('has the 2025 course list with CS438 in place of CS421 and CS471 in place of CS469 and CS470', () => {
     const expected = codes(apcs2025)
-      .filter((code) => !['CS421', 'CS469', 'CS470', ...HELD_FOR_A_PERSON].includes(code))
+      .filter((code) => !['CS421', 'CS469', 'CS470'].includes(code))
       .concat('CS438', 'CS471')
       .sort();
     expect(codes(apcs2026)).toEqual(expected);
-    expect(codes(apcs2026)).toHaveLength(67);
+    expect(codes(apcs2026)).toHaveLength(70);
   });
 
-  it('names the three rows it holds back, and each group that lost one says so', () => {
-    expect(apcs2026.known_discrepancies).toHaveLength(1);
-    for (const code of HELD_FOR_A_PERSON) expect(apcs2026.known_discrepancies[0].description).toContain(code);
-    expect(apcs2026.groups.filter((g) => g.needs_check).map((g) => [g.name, HELD_FOR_A_PERSON.find((code) => g.needs_check!.includes(code))])).toEqual([
-      ['Khoa học máy tính - Kiến thức tự chọn', 'CS350'],
-      ['Khoa học máy tính - Kiến thức tự chọn tự do', 'CS494'],
-      ['Toán học - Kiến thức tự chọn', 'MTH253'],
+  it('seeds the three rows a scan mark crosses as printed, as Thắng confirmed on #427', () => {
+    const row = (code: string) => {
+      const group = apcs2026.groups.find((g) => g.rows.some((r) => r.code === code))!;
+      const { name_vi, credits, theory_periods, lab_periods, exercise_periods, project_periods, type, page } = group.rows.find((r) => r.code === code)!;
+      return [group.name, name_vi, credits, [theory_periods, lab_periods, exercise_periods, project_periods], type, page];
+    };
+    expect(CROSSED_BY_A_SCAN_MARK.map(row)).toEqual([
+      ['Khoa học máy tính - Kiến thức tự chọn', 'Thuật toán và độ phức tạp', 4, [40, 30, 0, 0], 'TC', 6],
+      ['Khoa học máy tính - Kiến thức tự chọn tự do', 'Các giao thức liên mạng', 4, [40, 30, 0, 0], 'TC', 7],
+      ['Toán học - Kiến thức tự chọn', 'Vi tích phân III', 4, [40, 0, 30, 0], 'TC', 8],
     ]);
+    expect(CROSSED_BY_A_SCAN_MARK.map((code) => apcs2026.appendix.find((c) => c.code === code)?.name_en)).toEqual([
+      'Algorithms and Complexity',
+      'Internetworking Protocols',
+      'Calculus III',
+    ]);
+    expect(apcs2026.groups.filter((g) => g.needs_check).map((g) => g.name)).toEqual([]);
+    expect(apcs2026.known_discrepancies.map((d) => d.resolution)).toEqual([expect.stringContaining('scan mark')]);
   });
 
   it('prints five blocks that add up to 163, and the two elective groups overflow into the free electives as p.6 and p.8 print', () => {

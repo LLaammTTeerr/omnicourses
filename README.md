@@ -37,7 +37,7 @@ The exact routes and their fields are in the OpenAPI contract, [`src/backend/ope
 
 **Prerequisites:** every APCS 2024 and 2025 course is recorded as having no prerequisite, except CS470, which needs CS469. That one rule is printed in the APCS curriculum PDFs (p. 8 for 2024, p. 9 for 2025), and the Project Lead decided on 24 November 2026 to keep it; for the other courses the Project Lead's decision of 15 November 2026 is the source. The planner checks them against these records.
 
-**APCS 2026** is seeded from its published curriculum (decision 3118/QĐ-KHTN, 30 September 2026), with its course list and blocks only. No prerequisite, registration rule or graduation option is recorded for it until a person answers. Three rows (MTH253, CS350, CS494) wait for a check against the PDF, and the cohort is not offered to students until they are in ([#427](https://github.com/LLaammTTeerr/omnicourses/issues/427)).
+**APCS 2026** is seeded from its published curriculum (decision 3118/QĐ-KHTN, 30 September 2026), with its course list and blocks only. No prerequisite, registration rule or graduation option is recorded for it until a person answers. A thin line crosses three of its rows (MTH253, CS350, CS494) on the scan; Thắng confirmed it is a scan mark, so they are seeded as printed. The cohort is offered to students once a program administrator ticks "Offered to students" in curriculum administration ([#427](https://github.com/LLaammTTeerr/omnicourses/issues/427)).
 
 **Known gap:** no offering terms are recorded yet, so the planner's check for them shows *Not recorded yet* instead of passing or failing a course.
 
