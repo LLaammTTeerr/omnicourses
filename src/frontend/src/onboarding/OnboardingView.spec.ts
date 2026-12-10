@@ -1,7 +1,9 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import type { Program } from '../curriculum/api.js';
+import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
@@ -40,7 +42,7 @@ const next = async (w: VueWrapper) => {
 };
 const puts = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([, init]) => sentBody(init));
 
-beforeAll(() => warmRoutes('transcript'));
+beforeAll(() => warmRoutes('transcript', 'home'));
 
 describe('OnboardingView (UC-01 steps 6–9)', () => {
   beforeEach(() => {
@@ -80,6 +82,51 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
   it('names the offered programs in the note when there are some', async () => {
     const { w } = await render();
     expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.programNote('APCS'));
+  });
+
+  it('offers "My program isn’t listed" as one more option of the program question, in both languages (#115)', async () => {
+    const { w } = await render();
+    const choice = w.get('[role="group"] button[data-test="not-listed-choice"]');
+    expect(choice.text()).toBe(ONBOARDING_MESSAGES.vi.programNotListed);
+    expect(choice.attributes('aria-pressed')).toBe('false');
+    useLocale().set('en');
+    await nextTick();
+    expect(choice.text()).toBe('My program isn’t listed');
+  });
+
+  it('says only the listed programs are supported, gives a way out and saves nothing when the program is not listed (A7, #115)', async () => {
+    const { w, fetch } = await render();
+    await w.get('[data-test="not-listed-choice"]').trigger('click');
+    expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('true');
+    const wayOut = w.get('[data-test="not-listed"]');
+    expect(wayOut.attributes('role')).toBe('status');
+    expect(wayOut.get('p').text()).toBe(ONBOARDING_MESSAGES.vi.notListedNote);
+    expect(wayOut.findAll('a').map((a) => a.attributes('href'))).toEqual(['/guides', '/settings']);
+    expect(wayOut.get('button[data-test="sign-out"]').text()).toBe(ONBOARDING_MESSAGES.vi.signOut);
+    expect(w.find('button[type="submit"]').exists()).toBe(false);
+    expect(puts(fetch)).toEqual([]);
+    expect(router.currentRoute.value.name).toBe('onboarding');
+  });
+
+  it('signs the student out from the way out (#115)', async () => {
+    const { w, fetch } = await render(NOT_STARTED, { 'POST /auth/sign-out': status(204) });
+    await w.get('[data-test="not-listed-choice"]').trigger('click');
+    await w.get('[data-test="sign-out"]').trigger('click');
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/auth/sign-out'), expect.objectContaining({ method: 'POST' }));
+    expect(router.currentRoute.value.name).toBe('home');
+  });
+
+  it('goes on as usual when a listed program is picked after "not listed" (#115)', async () => {
+    const { w, fetch } = await render();
+    await w.get('[data-test="not-listed-choice"]').trigger('click');
+    await w.get('[data-test="program-APCS"]').trigger('click');
+    expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('false');
+    expect(w.find('[data-test="not-listed"]').exists()).toBe(false);
+    await next(w);
+    await w.get('[data-test="cohort-2024"]').trigger('click');
+    await next(w);
+    expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2024 }]);
   });
 
   it('saves the whole object after each step, then finishes and opens the page asked for', async () => {

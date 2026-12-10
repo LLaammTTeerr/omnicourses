@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { afterSignIn } from '../auth/redirect.js';
+import { useAuth } from '../auth/store.js';
 import { groupClass } from '../groups.js';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -28,10 +29,25 @@ const { status, reload, program, cohort, goal, choices, cohorts, programName, sa
 const offered = computed(() => choices.value.filter((choice) => choice.offered));
 const notOffered = computed(() => choices.value.filter((choice) => !choice.offered));
 
+const notListed = ref(false);
+
 function pickProgram(code: string): void {
   program.value = code;
+  notListed.value = false;
   if (cohort.value !== null && !cohorts.value.includes(cohort.value)) cohort.value = null;
   missing.value = null;
+}
+
+function pickNotListed(): void {
+  program.value = null;
+  notListed.value = true;
+  missing.value = null;
+}
+
+const auth = useAuth();
+async function signOut(): Promise<void> {
+  await router.push({ name: 'home' });
+  await auth.signOut();
 }
 
 const missing = ref<'program' | 'cohort' | null>(null);
@@ -115,6 +131,18 @@ usePageTitle(() => m.value.title);
               <b>{{ programName(choice) }}</b>
               <small>{{ choice.code }}</small>
             </button>
+            <button type="button" class="opt" :aria-pressed="notListed" data-test="not-listed-choice" @click="pickNotListed">
+              <b>{{ m.programNotListed }}</b>
+            </button>
+          </div>
+          <div v-if="notListed" class="callout info" role="status" data-test="not-listed">
+            <Icon name="info" />
+            <div class="way-out">
+              <p>{{ m.notListedNote }}</p>
+              <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
+              <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
+              <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+            </div>
           </div>
           <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
             <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
@@ -167,7 +195,7 @@ usePageTitle(() => m.value.title);
         <div class="wizard-nav">
           <button v-if="step > 0" class="btn" type="button" @click="show(step - 1)"><Icon name="left" size="sm" />{{ m.back }}</button>
           <span v-else />
-          <button class="btn primary" type="submit" :disabled="saving">
+          <button v-if="!notListed" class="btn primary" type="submit" :disabled="saving">
             {{ saving ? m.saving : step === STEPS - 1 ? m.finish : m.next }}<Icon name="right" size="sm" />
           </button>
         </div>
@@ -204,6 +232,8 @@ usePageTitle(() => m.value.title);
 .not-offered { font-size: 14px; color: var(--ink-2); }
 .not-offered summary { cursor: pointer; font-weight: 600; }
 .not-offered ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.way-out { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.way-out p { flex-basis: 100%; }
 .wizard-nav { display: flex; justify-content: space-between; gap: 12px; }
 .wizard-nav .btn.primary { min-width: 140px; justify-content: center; }
 @media (max-width: 420px) {
