@@ -1,4 +1,5 @@
 import type { Lang } from '../locale.js';
+import type { TermKind } from '../audit/api.js';
 import type { Term } from '../terms.js';
 
 const years = (term: Term) => `${term.year}–${String(term.year + 1).slice(2)}`;
@@ -27,7 +28,7 @@ interface DashboardMessages {
   cr: (n: number) => string;
   cumulativeGpa: string;
   targetGraduation: string;
-  targetTerm: (term: Term) => string;
+  targetTerm: (term: Term, kind: TermKind | null) => string;
   termGpa: string;
   leftToGraduate: string;
   inProgressCredits: (n: number) => string;
@@ -36,7 +37,7 @@ interface DashboardMessages {
   groupsTitle: string;
   barLabel: (d: number, c: number, left: number | null, required: number) => string;
   failed: string;
-  termSection: (term: Term) => string;
+  termSection: (term: Term, kind: TermKind | null) => string;
   notInPlan: string;
   dragMore: (group: string, required: number) => string;
   grade: (grade: string) => string;
@@ -90,7 +91,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     cr: (n) => `${n} TC`,
     cumulativeGpa: 'GPA tích lũy',
     targetGraduation: 'Mục tiêu tốt nghiệp',
-    targetTerm: (term) => `${term.number === 3 ? 'Hè' : `HK${term.number}`} ${years(term)}`,
+    targetTerm: (term, kind) => `${kind === 'summer' ? 'Hè' : `HK${term.number}`} ${years(term)}`,
     termGpa: 'ĐTB học kỳ',
     leftToGraduate: 'Cần để tốt nghiệp',
     inProgressCredits: (n) => `${n} TC đang học`,
@@ -99,7 +100,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     groupsTitle: 'Nhóm yêu cầu',
     barLabel: (d, c, left, required) => `Đã đạt ${d}, đang học ${c}, còn lại ${left ?? '—'} trên ${required} tín chỉ`,
     failed: 'Chưa đạt',
-    termSection: (term) => (term.number === 3 ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
+    termSection: (term, kind) => (kind === 'summer' ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
     notInPlan: 'Chưa xếp vào lộ trình',
     dragMore: (group, required) => `Kéo thêm học phần ${group.toLowerCase()} vào lộ trình để đủ ${required} tín chỉ.`,
     grade: (grade) => `Điểm ${grade}`,
@@ -151,7 +152,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     cr: (n) => `${n} cr`,
     cumulativeGpa: 'Cumulative GPA',
     targetGraduation: 'Target graduation',
-    targetTerm: (term) => `${term.number === 3 ? 'Summer' : `T${term.number}`} ${years(term)}`,
+    targetTerm: (term, kind) => `${kind === 'summer' ? 'Summer' : `T${term.number}`} ${years(term)}`,
     termGpa: 'Term GPA',
     leftToGraduate: 'Left to graduate',
     inProgressCredits: (n) => `${n} cr in progress`,
@@ -160,7 +161,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     groupsTitle: 'Requirement groups',
     barLabel: (d, c, left, required) => `Passed ${d}, in progress ${c}, remaining ${left ?? '—'} of ${required} credits`,
     failed: 'Failed',
-    termSection: (term) => (term.number === 3 ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
+    termSection: (term, kind) => (kind === 'summer' ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
     notInPlan: 'Not in the plan yet',
     dragMore: (group, required) => `Drag more ${group} courses into the plan to reach ${required} credits.`,
     grade: (grade) => `Grade ${grade}`,

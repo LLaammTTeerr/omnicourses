@@ -13,9 +13,10 @@ import { reducedMotion } from '../plans/flip.js';
 import { readLastPlan } from '../plans/last-plan.js';
 import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
-import { currentTermNow } from '../terms.js';
+import { currentTermNow, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
+import type { TermKind } from '../audit/api.js';
 import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type RowState } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
@@ -105,6 +106,8 @@ watch(
 );
 
 const lang = computed(() => locale.lang);
+const kindOf = (term: Term): TermKind | null => dash.value?.kindOf(term) ?? null;
+const short = (term: Term): string => termShort(term, kindOf(term), locale.lang);
 const snap = computed(() => dash.value?.snapshot(Math.min(view.value, dash.value.nowIndex), lang.value) ?? null);
 const segs = computed(() => (snap.value ? segments(snap.value.rows) : []));
 const strip = computed(() => dash.value?.strip(lang.value) ?? []);
@@ -387,7 +390,7 @@ onBeforeUnmount(() => {
       <div v-if="dash && snap" class="db-scrub-wrap">
         <button v-if="sel !== nowIndex" class="btn sm ghost" type="button" data-test="back-to-now" @click="pick(nowIndex)"><Icon name="undo" />{{ m.backToNow }}</button>
         <div class="db-scrub" role="group" :aria-label="m.viewTerm" @keydown="onScrubberKey">
-          <span class="sr-only" role="status">{{ termShort(snap.term, locale.lang) }}{{ snap.live ? m.now : '' }}</span>
+          <span class="sr-only" role="status">{{ short(snap.term) }}{{ snap.live ? m.now : '' }}</span>
           <button type="button" :aria-label="m.previousTerm" :disabled="sel === 0" data-test="previous-term" @click="pick(sel - 1)"><Icon name="left" /></button>
           <span class="db-tpick-wrap">
             <button
@@ -400,7 +403,7 @@ onBeforeUnmount(() => {
               data-test="term-label"
               @click="setPicker(!pickerOpen)"
             >
-              {{ termShort(snap.term, locale.lang) }}{{ snap.live ? m.now : '' }}<small v-if="view !== sel">{{ m.preview }}</small>
+              {{ short(snap.term) }}{{ snap.live ? m.now : '' }}<small v-if="view !== sel">{{ m.preview }}</small>
             </button>
             <span
               id="db-tpick"
@@ -415,7 +418,7 @@ onBeforeUnmount(() => {
             >
               <template v-if="pickerOpen">
                 <button v-for="{ i, h } in pickerItems" :key="i" type="button" role="option" :data-pick="i" :aria-selected="i === sel">
-                  <b>{{ termShort(dash.termAt(i), locale.lang) }}</b>
+                  <b>{{ short(dash.termAt(i)) }}</b>
                   <span>{{ h ? (h.average !== null ? m.gpaOf(score(h.average)) : '—') : m.inProgressShort }}</span>
                   <em v-if="!h">{{ m.current }}</em>
                   <span v-else class="t3">{{ m.cr(h.cumulativeTowardTotal) }}</span>
@@ -470,7 +473,7 @@ onBeforeUnmount(() => {
                     <div class="k">{{ m.cumulativeGpa }}</div>
                   </div>
                   <div class="end">
-                    <span v-if="delta" :class="['delta', delta.change >= 0 ? 'up' : 'down']" :title="m.comparedWith(termShort(delta.since, locale.lang))" data-test="gpa-change">
+                    <span v-if="delta" :class="['delta', delta.change >= 0 ? 'up' : 'down']" :title="m.comparedWith(short(delta.since))" data-test="gpa-change">
                       {{ delta.change >= 0 ? '▲ ' : '▼ ' }}{{ score(Math.abs(delta.change)) }}
                     </span>
                     <svg
@@ -489,9 +492,9 @@ onBeforeUnmount(() => {
                     </svg>
                   </div>
                 </div>
-                <div v-if="snap.live && target" class="db-stat" :title="m.termSection(target)" data-test="target-graduation">
+                <div v-if="snap.live && target" class="db-stat" :title="m.termSection(target, kindOf(target))" data-test="target-graduation">
                   <div>
-                    <div class="v">{{ m.targetTerm(target) }}</div>
+                    <div class="v">{{ m.targetTerm(target, kindOf(target)) }}</div>
                     <div class="k">{{ m.targetGraduation }}</div>
                   </div>
                   <div v-if="targetEnd" class="end"><span class="small t3">{{ targetEnd }}</span></div>
@@ -575,7 +578,7 @@ onBeforeUnmount(() => {
                       </div>
                     </div>
                     <div v-for="t in x.todo" :key="`${t.term.year}-${t.term.number}`" class="db-sec">
-                      <h4><span>{{ m.termSection(t.term) }}</span><span>{{ m.credits(t.credits) }}</span></h4>
+                      <h4><span>{{ m.termSection(t.term, kindOf(t.term)) }}</span><span>{{ m.credits(t.credits) }}</span></h4>
                       <template v-for="(c, n) in t.lines" :key="n">
                         <div v-if="'slot' in c" class="db-item"><span class="sq todo"></span><span class="n t3">{{ m.slot }}</span><span class="cd">—</span><span class="r">{{ m.cr(c.credits) }}</span></div>
                         <div v-else class="db-item">
@@ -601,7 +604,7 @@ onBeforeUnmount(() => {
             <div class="db-aside">
               <section class="card" aria-labelledby="db-term-title" data-test="term-card">
                 <div class="db-sec-head">
-                  <h2 id="db-term-title">{{ m.termSection(snap.term) }}</h2>
+                  <h2 id="db-term-title">{{ m.termSection(snap.term, kindOf(snap.term)) }}</h2>
                   <span class="meta">{{ snap.live ? m.inProgressCredits(a.credits.inProgressTowardTotal) : m.termMeta(snap.summary?.average == null ? '—' : score(snap.summary.average), snap.summary?.credits ?? 0) }}</span>
                 </div>
                 <div class="db-cur">
@@ -648,14 +651,14 @@ onBeforeUnmount(() => {
                   :class="['db-term', { now: t.now, sel: t.index !== null && t.index === view }]"
                   :to="plannerTo"
                   :data-hi="t.index ?? undefined"
-                  :aria-label="m.termAria(termShort(t.term, locale.lang), t.credits)"
+                  :aria-label="m.termAria(short(t.term), t.credits)"
                 >
                   <span class="cells">
                     <template v-for="(c, n) in t.cells" :key="n">
                       <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
                     </template>
                   </span>
-                  <span class="lb">{{ termShort(t.term, locale.lang) }}{{ t.now ? m.now : '' }}</span>
+                  <span class="lb">{{ short(t.term) }}{{ t.now ? m.now : '' }}</span>
                 </RouterLink>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>

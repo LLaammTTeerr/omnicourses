@@ -3,7 +3,7 @@ import { GROUP_IDS, type GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { Plan } from '../plans/api.js';
 import { sameTerm, termKey, type Term } from '../terms.js';
-import type { DegreeAudit, TermAttempt, TermCombinedMinimumCoverage, TermCourseCoverage, TermGroupCoverage, TermSummary } from '../audit/api.js';
+import type { DegreeAudit, TermAttempt, TermCombinedMinimumCoverage, TermCourseCoverage, TermGroupCoverage, TermKind, TermSummary } from '../audit/api.js';
 import { shownGroups } from '../audit/present.js';
 
 export type Colour = GroupId | 'none';
@@ -97,6 +97,13 @@ export interface DashboardInput {
 }
 
 const compare = (a: Term, b: Term) => a.year - b.year || a.number - b.number;
+
+const STANDARD_SUMMER_TERM_NUMBER = 3;
+
+export function termKindOf(trainingType: DegreeAudit['trainingType'], number: Term['number']): TermKind | null {
+  if (trainingType === null) return null;
+  return trainingType === 'standard' && number === STANDARD_SUMMER_TERM_NUMBER ? 'summer' : 'main';
+}
 const sum = (list: readonly { credits: number }[]) => list.reduce((total, x) => total + x.credits, 0);
 
 export class Dashboard {
@@ -116,6 +123,10 @@ export class Dashboard {
 
   get nowIndex(): number {
     return this.history.length;
+  }
+
+  kindOf(term: Term): TermKind | null {
+    return termKindOf(this.input.audit.trainingType, term.number);
   }
 
   termAt(index: number): Term {
@@ -352,5 +363,5 @@ export function sparkPoints(values: readonly number[], lo: number, hi: number): 
   return values.map((v, i) => ({ x: values.length > 1 ? i * step : SPARK.width / 2, y: y(v) }));
 }
 
-export const termShort = (term: Term, lang: Lang) =>
-  `${term.number === 3 ? (lang === 'vi' ? 'Hè ' : 'Summer ') : `${lang === 'vi' ? 'HK' : 'T'}${term.number} `}${String(term.year).slice(2)}–${String(term.year + 1).slice(2)}`;
+export const termShort = (term: Term, kind: TermKind | null, lang: Lang) =>
+  `${kind === 'summer' ? (lang === 'vi' ? 'Hè ' : 'Summer ') : `${lang === 'vi' ? 'HK' : 'T'}${term.number} `}${String(term.year).slice(2)}–${String(term.year + 1).slice(2)}`;
