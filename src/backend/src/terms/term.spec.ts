@@ -4,10 +4,9 @@ import { compareTerms, currentTerm, DATED_TERM_STARTS, nextTerm, previousTerm, t
 
 const MONDAY = 1;
 const DAY_MS = 86_400_000;
-const CALENDAR_LEAD_DAYS = 60;
-const ACADEMIC_YEAR_FIRST_MONTH = 9;
+const TERM_1_LEAD_DAYS = 30;
 
-const academicYearOf = (day: string): number => (Number(day.slice(5, 7)) >= ACADEMIC_YEAR_FIRST_MONTH ? Number(day.slice(0, 4)) : Number(day.slice(0, 4)) - 1);
+const academicYearDueBy = (now: Date): number => currentTerm(vietnamDate(new Date(now.getTime() + TERM_1_LEAD_DAYS * DAY_MS))).year;
 
 describe('the dated term starts (#426)', () => {
   it('are the week-1 Mondays of the CTDA academic-year plans 2024–2025, 2025–2026 and 2026–2027 (provisional)', () => {
@@ -36,9 +35,13 @@ describe('the dated term starts (#426)', () => {
     }
   });
 
-  it(`has the dated starts of every academic year that begins within ${CALENDAR_LEAD_DAYS} days, so the estimate is never used unnoticed (#426)`, () => {
-    const soon = vietnamDate(new Date(Date.now() + CALENDAR_LEAD_DAYS * DAY_MS));
-    const year = academicYearOf(soon);
+  it(`asks for a year's dates from ${TERM_1_LEAD_DAYS} days before its estimated week 1, in Vietnam time: 2027–2028 from 28/08/2027`, () => {
+    expect(academicYearDueBy(new Date('2027-08-27T16:59:00Z'))).toBe(2026);
+    expect(academicYearDueBy(new Date('2027-08-27T17:00:00Z'))).toBe(2027);
+  });
+
+  it(`has the dated starts of the academic year whose week 1 is at most ${TERM_1_LEAD_DAYS} days away, so the estimate is never used unnoticed (#426)`, () => {
+    const year = academicYearDueBy(new Date());
     expect(DATED_TERM_STARTS[year], `Add the CTDA plan for ${year}–${year + 1} to DATED_TERM_STARTS in src/backend/src/terms/term.ts and src/frontend/src/terms.ts (ADR 0009, amendment of 10 December 2026)`).toBeDefined();
   });
 });
