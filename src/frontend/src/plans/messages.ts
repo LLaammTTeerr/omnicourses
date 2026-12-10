@@ -1,5 +1,5 @@
 import type { Lang } from '../locale.js';
-import { termName } from '../terms.js';
+import { termName, type WeekOne } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind } from './api.js';
 
 export type WordedIssue = Pick<PlanIssue, 'code' | 'term' | 'courseCode' | 'offeredTermNumbers' | 'credits' | 'limit'> &
@@ -91,7 +91,7 @@ interface PlannerMessages {
   credits: (n: number) => string;
   ofCap: (max: number | null) => string;
   atLeast: string;
-  termMonths: (term: { year: number; number: 1 | 2 | 3 }) => string;
+  termWeekOne: (start: WeekOne) => string;
   caps: (min: number | null, max: number) => string;
   capsUnknown: string;
   summer: string;
@@ -182,6 +182,8 @@ const UNKNOWN_WHAT: Record<Lang, Partial<Record<PlanIssueCode, string>>> = {
   en: { prerequisites_not_recorded: 'prerequisites', offering_terms_not_recorded: 'offering terms', credits_not_recorded: 'credits', caps_not_checked: 'credit caps', load_not_checked: 'term load' },
 };
 
+const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
   vi: {
     title: 'Lộ trình học tập',
@@ -263,7 +265,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     credits: (n) => `${n} TC`,
     ofCap: (max) => (max === null ? ' TC' : ` / ${max} TC`),
     atLeast: 'Ít nhất',
-    termMonths: ({ year, number }) => (number === 1 ? `Tháng 9 – 12/${year}` : number === 2 ? `Tháng 1 – 5/${year + 1}` : `Tháng 6 – 8/${year + 1}`),
+    termWeekOne: ({ day, estimated }) => `Tuần 1: ${estimated ? 'khoảng ' : ''}${day.split('-').reverse().join('/')}`,
     caps: (min, max) => (min === null ? `tối đa ${max} TC` : `${min}–${max} TC`),
     capsUnknown: 'chưa ghi nhận giới hạn TC',
     summer: 'Học kỳ hè',
@@ -471,7 +473,10 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     credits: (n) => `${n} cr`,
     ofCap: (max) => (max === null ? ' credits' : ` / ${max} credits`),
     atLeast: 'At least',
-    termMonths: ({ year, number }) => (number === 1 ? `Sep – Dec ${year}` : number === 2 ? `Jan – May ${year + 1}` : `Jun – Aug ${year + 1}`),
+    termWeekOne: ({ day, estimated }) => {
+      const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+      return `Week 1: ${estimated ? 'about ' : ''}${date} ${EN_MONTHS_SHORT[month - 1]} ${year}`;
+    },
     caps: (min, max) => (min === null ? `at most ${max}` : `${min}–${max}`),
     capsUnknown: 'credit caps not recorded',
     summer: 'Summer term',

@@ -45,6 +45,7 @@ const SAMPLE_ARGUMENTS: unknown[][] = [
   [['ZZ101'], ['ZZ102']],
   [[1, 3]],
   [{ year: 2026, number: 1 }],
+  [{ day: '2026-09-28', estimated: false }],
   [SAMPLE_PLAN_ISSUE, { requirementName: () => 'ZZ-Group' }],
   [readReference('ZZ101')],
   [{ document: 'ZZ-Doc', label: 'ZZ-Label', pages: [1] }],

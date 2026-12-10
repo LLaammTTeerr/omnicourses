@@ -53,6 +53,13 @@ function termStarts(academicYear: number): TermStarts {
   return [estimate(first), estimate(second), estimate(third)];
 }
 
+export interface WeekOne {
+  day: string;
+  estimated: boolean;
+}
+
+export const weekOneOf = ({ year, number }: Term): WeekOne => ({ day: termStarts(year)[number - 1]!, estimated: DATED_TERM_STARTS[year] === undefined });
+
 const startsOf = (academicYear: number): [Term, string][] => termStarts(academicYear).map((day, i) => [{ year: academicYear, number: TERM_NUMBERS[i]! }, day]);
 
 export function currentTerm(vietnamDay: string): Term {

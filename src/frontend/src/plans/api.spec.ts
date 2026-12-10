@@ -157,6 +157,13 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     expect(PLAN_NAME_MAX_CODE_POINTS).toBe(contractMaxLength(schema, 'name'));
   });
 
+  it('words a term row by its week 1, marking an estimate, in both languages (#426)', () => {
+    const dated = { day: '2026-05-18', estimated: false };
+    const estimate = { day: '2027-09-27', estimated: true };
+    expect([dated, estimate].map(PLANNER_MESSAGES.vi.termWeekOne)).toEqual(['Tuần 1: 18/05/2026', 'Tuần 1: khoảng 27/09/2027']);
+    expect([dated, estimate].map(PLANNER_MESSAGES.en.termWeekOne)).toEqual(['Week 1: 18 May 2026', 'Week 1: about 27 Sep 2027']);
+  });
+
   it('words the change a drag preview would make to the violations, in both languages', () => {
     expect([0, 1, 2, -1, -3].map(PLANNER_MESSAGES.vi.previewDelta)).toEqual(['số vi phạm không đổi', 'thêm 1 vi phạm', 'thêm 2 vi phạm', 'bớt 1 vi phạm', 'bớt 3 vi phạm']);
     expect([0, 1, 2, -1, -3].map(PLANNER_MESSAGES.en.previewDelta)).toEqual([

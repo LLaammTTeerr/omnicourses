@@ -40,3 +40,4 @@ The current term no longer comes from fixed months (term 1 from September, term 
 
 - The screens keep a copy of the dated starts (`src/frontend/src/terms.ts`). `terms.spec.ts` checks that the copy equals the server's, and that both find the same current term on every day from September 2023 to September 2028.
 - A new academic year's plan is added by Thắng as one row of `DATED_TERM_STARTS` in both files, citing the plan here.
+- The planner and the shared plan label each term row with its week-1 Monday (`weekOneOf`): "Tuần 1: 18/05/2026", with "khoảng" / "about" when the date is an estimate. They no longer print fixed month ranges, which put term 3 in June to August (staging pass of 10 December 2026).
