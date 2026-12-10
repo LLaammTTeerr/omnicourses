@@ -1,44 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { makeAdmin } from './admin-journeys.ts';
-import { API_URL } from './environment.mjs';
+import { createCatalogCourse, deleteCatalogCourse, makeAdmin } from './admin-journeys.ts';
 import { expect, test } from './fixtures.ts';
 import { signUpAndOnboard } from './journeys.ts';
 
 const CATALOG = '/admin/catalog';
-const SESSION_STORAGE_KEY = 'omnicourse.session';
 const ONE_MIB = 1024 * 1024;
 
-async function sessionToken(page: Page): Promise<string> {
-  const token = await page.evaluate((key) => sessionStorage.getItem(key), SESSION_STORAGE_KEY);
-  expect(token).toBeTruthy();
-  return token!;
-}
-
-async function changeCourseByApi(page: Page, code: string, nameVi: string): Promise<void> {
-  const response = await page.request.patch(`${API_URL}/admin/catalog/courses/${code}`, {
-    headers: { Authorization: `Bearer ${await sessionToken(page)}` },
-    data: { nameVi },
-  });
-  expect(response.ok()).toBe(true);
-}
-
-async function deleteCourseByApi(page: Page, code: string): Promise<void> {
-  const response = await page.request.delete(`${API_URL}/admin/catalog/courses/${code}`, {
-    headers: { Authorization: `Bearer ${await sessionToken(page)}` },
-  });
-  expect(response.ok()).toBe(true);
-}
-
-async function createCatalogCourse(page: Page): Promise<string> {
-  const code = `PA5${randomUUID().slice(0, 8).toUpperCase()}`;
-  await page.getByRole('button', { name: 'Add course', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Course code').fill(code);
-  await page.getByLabel('Vietnamese name').fill('Synthetic PA5 course');
-  await page.getByRole('dialog').getByLabel('Credits', { exact: true }).fill('3');
+async function renameCourse(page: Page, code: string, nameVi: string): Promise<void> {
+  await page.goto(CATALOG);
+  await page.getByLabel('Course code').fill(code);
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
+  await page.getByRole('button', { name: `Edit the course ${code}` }).click();
+  await page.getByRole('dialog').getByLabel('Vietnamese name').fill(nameVi);
   await page.getByTestId('dialog-save').click();
-  await expect(page.getByTestId('catalog-course')).toContainText(code);
-  return code;
+  await expect(page.getByTestId('catalog-name')).toHaveText(nameVi);
 }
 
 test('a catalog maintainer adds a course and finds it by code after reloading', async ({ page }) => {
@@ -171,11 +147,14 @@ test('a catalog maintainer cannot delete a course a curriculum still uses', asyn
   await expect(page.getByTestId('catalog-course')).toContainText('CS251');
 });
 
-test('a catalog maintainer sees a stale preview replaced after the course changed', async ({ page }) => {
+test('a catalog maintainer sees a stale preview replaced after the course changed', async ({ page, browser }) => {
   await makeAdmin(page, 'catalog_maintainer');
   await page.goto(CATALOG);
   const code = await createCatalogCourse(page);
+  const other = await browser.newContext({ baseURL: new URL(page.url()).origin });
   try {
+    const otherMaintainer = await other.newPage();
+    await makeAdmin(otherMaintainer, 'catalog_maintainer');
     await page.goto('/admin/import?type=catalog_courses');
     const header = await page.getByTestId('import-header').inputValue();
     await page.getByTestId('import-file').setInputFiles({
@@ -187,7 +166,7 @@ test('a catalog maintainer sees a stale preview replaced after the course change
     await expect(page.getByTestId('import-row')).toHaveAttribute('data-action', 'update');
     await expect(page.getByTestId('import-summary')).toContainText('1 changed');
 
-    await changeCourseByApi(page, code, 'Synthetic name changed after the preview');
+    await renameCourse(otherMaintainer, code, 'Synthetic name changed after the preview');
 
     await page.getByTestId('import-confirm').click();
     await expect(page.getByTestId('import-changed')).toContainText(
@@ -195,7 +174,8 @@ test('a catalog maintainer sees a stale preview replaced after the course change
     );
     await expect(page.getByTestId('import-row')).toHaveAttribute('data-action', 'update');
   } finally {
-    await deleteCourseByApi(page, code);
+    await other.close();
+    await deleteCatalogCourse(page, code);
   }
 });
 

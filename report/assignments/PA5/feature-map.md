@@ -45,6 +45,9 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `planner.scenario.ts` › a student can retry adding a course after a failed save rolls it back | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student collapses the issue panel and jumps from a prerequisite issue to its course | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student creates a plan from the editor tabs and switches back to their original plan | UC-05 Build and edit a plan | F5 |
+| `planner-issues.scenario.ts` › a student sees a course placed in a term where it is not taught | UC-05 Build and edit a plan, UC-19 Evaluate academic rules | F5 |
+| `planner-issues.scenario.ts` › a student sees a term above the credit cap | UC-05 Build and edit a plan, UC-19 Evaluate academic rules | F5 |
+| `planner-issues.scenario.ts` › a student sees that a course is already passed before the term it is planned in | UC-05 Build and edit a plan, UC-19 Evaluate academic rules | F5 |
 | `plan-sharing.scenario.ts` › a student creates a share link with the owner name hidden by default | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student revokes a share link from the share dialog | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student sends the shared plan to the browser print command | UC-09 Share or export a plan | F9 |
@@ -69,6 +72,14 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `admin-curriculum.scenario.ts` › a program administrator is refused when adding an unknown course to a group | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator can inspect the recorded prerequisites of a course | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator previews a CSV course link and removes it after confirming | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator saves offering terms and returns them to not recorded | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator saves and clears the prerequisites of a course | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator sees repeated and unknown prerequisite codes refused | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator sees a prerequisite cycle refused | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator links a course to a synthetic group and cannot delete the group until it is removed | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator saves the program and cohort details instead of cancelling | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator sees which CSV group link is refused | UC-11 Maintain curriculum | F12 |
+| `admin-curriculum.scenario.ts` › a program administrator sees a group link that is already saved as unchanged | UC-11 Maintain curriculum | F12 |
 | `notifications.scenario.ts` › a student sees one unread notification after saving a transcript | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student opens the inbox and reads why they received a notification | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student marks a notification read and the change persists | UC-12 Receive notifications | F10 |
@@ -76,11 +87,14 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `notifications.scenario.ts` › a student follows a transcript notification to the degree audit | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student marks every unread notification as read at once | UC-12 Receive notifications | F10 |
 | `notifications.scenario.ts` › a student can reload the inbox after a temporary connection failure | UC-12 Receive notifications | F10 |
+| `academic-calendar.scenario.ts` › a program administrator adds, edits and deletes a school date | UC-12 Receive notifications | F10 |
+| `academic-calendar.scenario.ts` › a program administrator sees why a school date's dates are refused | UC-12 Receive notifications | F10 |
 | `sign-in.scenario.ts` › a student signs in with valid credentials | UC-13 Sign in | F1 |
 | `sign-in.scenario.ts` › a student sees a refusal after entering the wrong password | UC-13 Sign in | F1 |
 | `sign-in.scenario.ts` › a visitor sees the same refusal for an unknown email | UC-13 Sign in | F1 |
 | `sign-in.scenario.ts` › a student signs out and is asked to sign in before opening the audit | UC-13 Sign in | F1 |
 | `sign-in.scenario.ts` › a student signs in with an uppercase email and returns to the requested page | UC-13 Sign in | F1 |
+| `sign-in.scenario.ts` › a student is locked out after ten wrong passwords and the right password is refused | UC-13 Sign in | F1 |
 | `account-and-privacy.scenario.ts` › a student saves their class in the account profile | UC-14 Manage account and privacy | F1 |
 | `account-and-privacy.scenario.ts` › a student downloads the account data as JSON | UC-14 Manage account and privacy | F1 |
 | `account-and-privacy.scenario.ts` › a student revokes a second session from settings | UC-14 Manage account and privacy | F1 |
@@ -105,6 +119,11 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `admin-catalog.scenario.ts` › a catalog maintainer previews and confirms a CSV of new synthetic courses | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer sees which CSV record has invalid credits | UC-17 Maintain the course catalog | F12 |
 | `admin-catalog.scenario.ts` › a catalog maintainer corrects multiple fields after validation refuses a new course | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer cannot delete a course a curriculum still uses | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer sees a stale preview replaced after the course changed | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer sees a wrong CSV header refused at record 1 | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer sees malformed CSV quoting refused with its record | UC-17 Maintain the course catalog | F12 |
+| `admin-catalog.scenario.ts` › a catalog maintainer is warned that a CSV is over the size limit before it is sent | UC-17 Maintain the course catalog | F12 |
 | `admin-access.scenario.ts` › an access manager finds their own account after recovering an abandoned bootstrap grant | UC-18 Manage administration access | F12 |
 | `admin-access.scenario.ts` › an access manager grants a student administration of APCS | UC-18 Manage administration access | F12 |
 | `admin-access.scenario.ts` › an access manager revokes a previously granted catalog permission | UC-18 Manage administration access | F12 |
@@ -145,4 +164,4 @@ The verified Linux run on 4 December 2026 passed all 105 scenarios in Chromium, 
 
 See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026).
 
-The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its six scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake), and each also counts for its own screen's use case.
+The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its nine scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, a course planned in a term it is not taught, a term above the credit cap, a course planned after it was passed, the official attempt after a retake), and each also counts for its own screen's use case.
