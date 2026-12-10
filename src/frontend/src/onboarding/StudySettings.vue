@@ -14,11 +14,26 @@ const toast = useToast();
 const m = useMessages(STUDY_MESSAGES);
 
 const { status, reload, program, cohort, goal, choices: allChoices, cohorts, programName, saving, saveFailed, goalErrors, otherErrors, save: saveAnswers } = useAnswerForm();
-const choices = computed(() => allChoices.value.filter((choice) => choice.offered));
+const saved = computed(() => onboarding.answers);
+
+const programOptions = computed(() => {
+  const options = allChoices.value.filter((choice) => choice.offered).map((choice) => ({ value: choice.code, label: programName(choice) }));
+  const kept = allChoices.value.find((choice) => choice.code === saved.value?.program && !choice.offered);
+  return kept ? [...options, { value: kept.code, label: m.value.notOffered(programName(kept)), disabled: true }] : options;
+});
+
+const cohortOptions = computed(() => {
+  const options = cohorts.value.map((year) => ({ value: year, label: m.value.cohortOption(year) }));
+  const keptYear = program.value === saved.value?.program ? saved.value.cohort : null;
+  if (keptYear === null || cohorts.value.includes(keptYear)) return options;
+  const kept = { value: keptYear, label: m.value.notOffered(m.value.cohortOption(keptYear)), disabled: true };
+  return [...options, kept].sort((a, b) => a.value - b.value);
+});
 
 function pickProgram(code: string): void {
   program.value = code;
-  if (cohort.value === null || !cohorts.value.includes(cohort.value)) cohort.value = cohorts.value[0] ?? null;
+  if (code === saved.value?.program) cohort.value = saved.value.cohort;
+  else if (cohort.value === null || !cohorts.value.includes(cohort.value)) cohort.value = cohorts.value[0] ?? null;
 }
 
 async function save(): Promise<void> {
@@ -44,11 +59,11 @@ async function save(): Promise<void> {
       <div class="study-program">
         <div class="field">
           <span class="label">{{ m.program }}</span>
-          <SelectMenu :model-value="program" :aria-label="m.program" :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))" @update:model-value="pickProgram" />
+          <SelectMenu :model-value="program" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
         </div>
         <div class="field">
           <span class="label">{{ m.cohort }}</span>
-          <SelectMenu v-model="cohort" :aria-label="m.cohort" :options="cohorts.map((year) => ({ value: year, label: m.cohortOption(year) }))" />
+          <SelectMenu v-model="cohort" :aria-label="m.cohort" :options="cohortOptions" />
         </div>
       </div>
       <GoalFields v-model:graduation="goal.graduation" v-model:credits="goal.credits" v-model:internship="goal.internship" id-prefix="study" :errors="goalErrors" />

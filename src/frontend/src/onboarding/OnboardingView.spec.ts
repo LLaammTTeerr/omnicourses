@@ -67,6 +67,18 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');
   });
 
+  it('says no program is open yet when no cohort is offered at all, instead of an empty list (#480)', async () => {
+    const { w } = await render(NOT_STARTED, { 'GET /programs': { programs: [PROGRAMS[1]] } });
+    expect(w.findAll('button[data-test^="program-"]')).toEqual([]);
+    expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.noProgramOffered);
+    expect(w.get('[data-test="not-offered"]').text()).toContain('Chương trình thử chưa hỗ trợ · ZZCLC');
+  });
+
+  it('names the offered programs in the note when there are some', async () => {
+    const { w } = await render();
+    expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.programNote('APCS'));
+  });
+
   it('saves the whole object after each step, then finishes and opens the page asked for', async () => {
     const { w, fetch } = await render();
     await w.get('[data-test="program-APCS"]').trigger('click');

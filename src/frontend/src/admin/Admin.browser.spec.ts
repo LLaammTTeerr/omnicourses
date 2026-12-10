@@ -121,13 +121,13 @@ describe('the administration screens at a phone width and on a desktop', () => {
     const link = page.getByRole('complementary').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
     await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
-    await expect.element(link).toHaveClass(/router-link-active/);
+    await expect.element(link).toHaveAttribute('aria-current', 'page');
     close();
 
     await page.viewport(400, 800);
     await open('/admin/catalog');
     const more = page.getByRole('navigation', { name: 'Điều hướng nhanh' }).getByRole('button', { name: 'Thêm' });
-    await expect.element(more).toHaveClass(/router-link-active/);
+    await expect.element(more).toHaveAttribute('aria-current', 'page');
     await more.click();
     await expect.element(page.getByRole('dialog').getByRole('link', { name: 'Quản trị' })).toBeVisible();
     close();

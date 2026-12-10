@@ -11,7 +11,7 @@ import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
-import { listed, NAV } from './nav.js';
+import { listed, NAV, useCurrentNav } from './nav.js';
 import { isSidebarKey, useSidebar } from './sidebar.js';
 import { useTheme } from './theme.js';
 import ThemeButton from './ThemeButton.vue';
@@ -24,6 +24,7 @@ const theme = useTheme();
 const m = useMessages(SHELL_MESSAGES);
 
 const nav = computed(() => listed(NAV, access.any));
+const currentNav = useCurrentNav();
 const main = computed(() => nav.value.filter((item) => item.section === 'main'));
 const account = computed(() => nav.value.filter((item) => item.section === 'account'));
 const initials = computed(() =>
@@ -49,11 +50,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   <aside class="side">
     <BrandLink :to="HOME_SIGNED_IN" />
     <nav class="nav" :aria-label="m.nav">
-      <RouterLink v-for="item in main" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
+      <RouterLink v-for="item in main" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
         <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span><UnreadBadge v-if="item.unreadBadge" />
       </RouterLink>
       <span class="nav-label" aria-hidden="true"><span class="tx">{{ m.account }}</span></span>
-      <RouterLink v-for="item in account" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
+      <RouterLink v-for="item in account" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
         <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
       </RouterLink>
     </nav>
@@ -86,9 +87,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 }
 .side-toggle { border: 0; background: none; cursor: pointer; text-align: left; width: 100%; color: var(--ink-3); }
 .nav a:hover, .side-toggle:hover { background: var(--surface-2); color: var(--ink); }
-.nav a.router-link-active { background: var(--surface-3); color: var(--ink); font-weight: 650; }
+.nav a[aria-current='page'] { background: var(--surface-3); color: var(--ink); font-weight: 650; }
 .side :deep(.ico) { width: 20px; height: 20px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
-.nav a.router-link-active .ico { color: var(--c); }
+.nav a[aria-current='page'] .ico { color: var(--c); }
 .side :deep(.ico .icon) { width: 18px; height: 18px; }
 .side :deep(.tx) { white-space: nowrap; overflow: hidden; transition: opacity 0.2s 0.08s; }
 .side-toggle kbd { margin-left: auto; font: 600 11px var(--mono); padding: 1px 6px; border-radius: 5px; background: var(--surface-3); color: var(--ink-3); }

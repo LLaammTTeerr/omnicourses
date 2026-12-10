@@ -158,7 +158,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     await page.viewport(400, 800);
     await open('/settings');
     const tabs = page.getByRole('navigation', { name: 'Điều hướng nhanh' });
-    await expect.element(tabs.getByRole('button', { name: 'Thêm' })).toHaveClass(/router-link-active/);
+    await expect.element(tabs.getByRole('button', { name: 'Thêm' })).toHaveAttribute('aria-current', 'page');
     const items = [...(tabs.element() as HTMLElement).children] as HTMLElement[];
     expect(items.map((item) => item.textContent?.trim())).toEqual(['Tổng quan', 'Lộ trình', 'Tốt nghiệp', 'Chương trình', 'Thêm']);
     expect(new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size).toBe(1);
@@ -245,7 +245,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     await sheet.getByRole('link', { name: 'Hướng dẫn' }).click();
     await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thủ tục' })).toBeVisible();
     await expect.poll(() => dialog.open).toBe(false);
-    await expect.element(button).toHaveClass(/router-link-active/);
+    await expect.element(button).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([360, 1280, 1440])('keeps the transcript counts clear of its actions at %i px', async (width) => {

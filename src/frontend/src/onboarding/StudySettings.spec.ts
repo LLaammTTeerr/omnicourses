@@ -7,7 +7,7 @@ import { setup } from '../testing/signed-in.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
 import StudySettings from './StudySettings.vue';
 import { onboarding } from './testing/fixtures.js';
-import { chooseOption } from '../testing/select.js';
+import { chooseOption, optionsOf } from '../testing/select.js';
 import { GOAL_MESSAGES, STUDY_MESSAGES } from './messages.js';
 
 const PROGRAMS: Program[] = [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }];
@@ -58,6 +58,46 @@ describe('StudySettings (UC-01 A9)', () => {
     await flushPromises();
     expect(sentBody(fetch.mock.calls.find(([, init]) => init?.method === 'PUT')![1])).toEqual(onboarding({ cohort: 2025, creditsPerTerm: null }));
     expect(useToast().message).toBe(STUDY_MESSAGES.vi.saved);
+  });
+
+  describe('a saved program or cohort that is no longer offered (#480)', () => {
+    const OTHER: Program = { code: 'ZZP', nameVi: 'Chương trình thử khác', nameEn: null, faculty: null, trainingType: null, cohortYears: [2030], offeredCohortYears: [2030] };
+    const withdrawn = (text: string) => STUDY_MESSAGES.vi.notOffered(text);
+    const disabledOptions = (trigger: Parameters<typeof optionsOf>[0]) =>
+      [...trigger.element.closest('.ui-select')!.querySelectorAll('[role="option"][aria-disabled="true"]')].map((o) => o.textContent?.trim());
+
+    it('shows the saved cohort, unselectable, and saves it unchanged', async () => {
+      const { w, fetch } = await render(onboarding({ cohort: 2023 }));
+      const [, cohort] = w.findAll('.study-program [role="combobox"]');
+      expect(cohort!.text()).toBe(withdrawn('Khóa 2023'));
+      await cohort!.trigger('click');
+      expect(optionsOf(cohort!)).toEqual([withdrawn('Khóa 2023'), 'Khóa 2024', 'Khóa 2025']);
+      expect(disabledOptions(cohort!)).toEqual([withdrawn('Khóa 2023')]);
+      await w.get('form').trigger('submit');
+      await flushPromises();
+      expect(sentBody(fetch.mock.calls.find(([, init]) => init?.method === 'PUT')![1])).toEqual(onboarding({ cohort: 2023 }));
+    });
+
+    it('gives the saved cohort back when the student returns to the saved program', async () => {
+      const { w } = await render(onboarding({ cohort: 2023 }), { 'GET /programs': { programs: [...PROGRAMS, OTHER] } });
+      const [program, cohort] = w.findAll('.study-program [role="combobox"]');
+      await chooseOption(program!, 'Chương trình thử khác');
+      expect(cohort!.text()).toBe('Khóa 2030');
+      expect(optionsOf(cohort!)).toEqual(['Khóa 2030']);
+      await chooseOption(program!, 'Chương trình Tiên tiến thử');
+      expect(cohort!.text()).toBe(withdrawn('Khóa 2023'));
+    });
+
+    it('shows a saved program with no offered cohort left, unselectable', async () => {
+      const closed: Program = { ...PROGRAMS[0]!, offeredCohortYears: [] };
+      const { w } = await render(onboarding(), { 'GET /programs': { programs: [closed, OTHER] } });
+      const [program, cohort] = w.findAll('.study-program [role="combobox"]');
+      expect(program!.text()).toBe(withdrawn('Chương trình Tiên tiến thử'));
+      expect(cohort!.text()).toBe(withdrawn('Khóa 2024'));
+      await program!.trigger('click');
+      expect(optionsOf(program!)).toEqual(['Chương trình thử khác', withdrawn('Chương trình Tiên tiến thử')]);
+      expect(disabledOptions(program!)).toEqual([withdrawn('Chương trình Tiên tiến thử')]);
+    });
   });
 
   it('does not send credits that are not a whole number of 1 or more', async () => {

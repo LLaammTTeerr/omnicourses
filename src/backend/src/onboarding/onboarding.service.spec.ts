@@ -191,6 +191,14 @@ describe('OnboardingService.save', () => {
       expect(query).toHaveBeenCalledOnce();
     });
 
+    it('names a cohort that is not offered and a goal term outside the window in one refusal (#480)', async () => {
+      const { query, service } = saving(null);
+      await expect(service.save('u1', { ...dto, cohort: 2026, targetGraduationTerm: { year: 2035, number: 1 } })).rejects.toMatchObject({
+        response: { statusCode: 400, code: 'validation_failed', message: ['cohort must be one of 2024, 2025 for APCS', refusal(['targetGraduationTerm']).response.message[0]] },
+      });
+      expect(query).not.toHaveBeenCalled();
+    });
+
     it('refuses a past term that differs from the saved one, and names every such field', async () => {
       const passed: OnboardingDto = { ...dto, targetGraduationTerm: { year: 2025, number: 3 }, internshipTerm: { year: 2025, number: 2 } };
       const { service } = saving(passed);

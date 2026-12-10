@@ -54,13 +54,21 @@ describe('OnboardingDto validation', () => {
   });
 
   it.each([
-    ['a program sent as a number', { program: 2024 }, ['program:isString']],
+    ['a program sent as a number', { program: 2024 }, ['program:maxCodePoints', 'program:isString']],
     ['a cohort sent as text', { cohort: '2024' }, ['cohort:isCohortOfProgram']],
     ['a cohort without a program', { program: null, cohort: 2024, finished: false }, ['cohort:isCohortOfProgram']],
     ['a program without a cohort', { cohort: null }, ['cohort:isCohortOfProgram']],
     ['finished without a program', { program: null, cohort: null }, ['finished:finishedNeedsProgram']],
   ])('refuses %s', async (_, overrides, errors) => {
     expect(await errorsFor(answers(overrides))).toEqual(errors);
+  });
+
+  it('refuses a program code longer than its column, and never repeats the program in a message (#480)', async () => {
+    const long = 'P'.repeat(51);
+    expect(await errorsFor(answers({ program: long }))).toEqual(['program:maxCodePoints']);
+    expect(await errorsFor(answers({ program: 'P'.repeat(50) }))).toEqual([]);
+    const errors = await check(answers({ program: long, cohort: '2024' }));
+    expect(messages(errors)).toEqual(['program must be shorter than or equal to 50 characters', 'cohort must be a year']);
   });
 
   it.each([

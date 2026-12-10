@@ -1,7 +1,8 @@
 import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsObject, IsString, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
-import { MAX_INTEGER } from '../common/column-limits.js';
+import { CODE_MAX_LENGTH, MAX_INTEGER } from '../common/column-limits.js';
+import { MaxCodePoints } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { YEARS_AHEAD } from './onboarding-options.js';
 
@@ -13,11 +14,13 @@ export class OnboardingDto {
   @ApiProperty({
     type: String,
     nullable: true,
+    maxLength: CODE_MAX_LENGTH,
     example: 'APCS',
     description: 'Program code: a program with an offered cohort (offeredCohortYears of GET /programs); null until the student picks one (UC-01 A7).',
   })
   @ValidateIf((dto: OnboardingDto) => dto.program !== null)
   @IsString()
+  @MaxCodePoints(CODE_MAX_LENGTH)
   program!: string | null;
 
   @ApiProperty({
@@ -34,10 +37,7 @@ export class OnboardingDto {
         const { program } = args?.object as OnboardingDto;
         return program === null ? cohort === null : Number.isInteger(cohort);
       },
-      defaultMessage: (args) => {
-        const { program } = args?.object as OnboardingDto;
-        return program === null ? 'cohort must be null when program is null' : `cohort must be a year for ${program}`;
-      },
+      defaultMessage: (args) => ((args?.object as OnboardingDto).program === null ? 'cohort must be null when program is null' : 'cohort must be a year'),
     },
   })
   cohort!: number | null;
