@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { vietnamDate } from '../config/time.js';
 import { compareTerms, currentTerm, DATED_TERM_STARTS, nextTerm, previousTerm, termLabel, termStarts } from './term.js';
 
 const MONDAY = 1;
+const DAY_MS = 86_400_000;
+const CALENDAR_LEAD_DAYS = 60;
+const ACADEMIC_YEAR_FIRST_MONTH = 9;
+
+const academicYearOf = (day: string): number => (Number(day.slice(5, 7)) >= ACADEMIC_YEAR_FIRST_MONTH ? Number(day.slice(0, 4)) : Number(day.slice(0, 4)) - 1);
 
 describe('the dated term starts (#426)', () => {
   it('are the week-1 Mondays of the CTDA academic-year plans 2024–2025, 2025–2026 and 2026–2027 (provisional)', () => {
@@ -13,14 +19,27 @@ describe('the dated term starts (#426)', () => {
     for (const day of Object.values(DATED_TERM_STARTS).flat()) expect(new Date(`${day}T00:00:00Z`).getUTCDay(), day).toBe(MONDAY);
   });
 
-  it('gives a year without a calendar the day and month of the latest earlier year with one', () => {
+  it('estimates a year without a calendar from the latest earlier year with one: same day and month, moved to the nearest Monday', () => {
     expect(termStarts(2026)).toEqual(['2026-09-28', '2027-01-04', '2027-05-10']);
-    expect(termStarts(2027)).toEqual(['2027-09-28', '2028-01-04', '2028-05-10']);
-    expect(termStarts(2031)).toEqual(['2031-09-28', '2032-01-04', '2032-05-10']);
+    expect(termStarts(2027)).toEqual(['2027-09-27', '2028-01-03', '2028-05-08']);
+    expect(termStarts(2028)).toEqual(['2028-09-25', '2029-01-01', '2029-05-07']);
+    expect(termStarts(2031)).toEqual(['2031-09-29', '2032-01-05', '2032-05-10']);
   });
 
-  it('gives a year before every calendar the day and month of the first year with one', () => {
-    expect(termStarts(2023)).toEqual(['2023-09-30', '2024-01-06', '2024-05-12']);
+  it('estimates a year before every calendar from the first year with one', () => {
+    expect(termStarts(2023)).toEqual(['2023-10-02', '2024-01-08', '2024-05-13']);
+  });
+
+  it('estimates only Mondays, as the plans start every term', () => {
+    for (let year = 2015; year <= 2040; year++) {
+      for (const day of termStarts(year)) expect(new Date(`${day}T00:00:00Z`).getUTCDay(), day).toBe(MONDAY);
+    }
+  });
+
+  it(`has the dated starts of every academic year that begins within ${CALENDAR_LEAD_DAYS} days, so the estimate is never used unnoticed (#426)`, () => {
+    const soon = vietnamDate(new Date(Date.now() + CALENDAR_LEAD_DAYS * DAY_MS));
+    const year = academicYearOf(soon);
+    expect(DATED_TERM_STARTS[year], `Add the CTDA plan for ${year}–${year + 1} to DATED_TERM_STARTS in src/backend/src/terms/term.ts and src/frontend/src/terms.ts (ADR 0009, amendment of 10 December 2026)`).toBeDefined();
   });
 });
 
@@ -49,11 +68,12 @@ describe('currentTerm: a term is current from its week 1 until the next term sta
   });
 
   it.each([
-    ['2027-09-27', { year: 2026, number: 3 }],
-    ['2027-09-28', { year: 2027, number: 1 }],
-    ['2028-01-03', { year: 2027, number: 1 }],
-    ['2028-01-04', { year: 2027, number: 2 }],
-    ['2028-05-10', { year: 2027, number: 3 }],
+    ['2027-09-26', { year: 2026, number: 3 }],
+    ['2027-09-27', { year: 2027, number: 1 }],
+    ['2028-01-02', { year: 2027, number: 1 }],
+    ['2028-01-03', { year: 2027, number: 2 }],
+    ['2028-05-07', { year: 2027, number: 2 }],
+    ['2028-05-08', { year: 2027, number: 3 }],
   ])('on %s, in a year without a calendar, is %j', (day, term) => {
     expect(currentTerm(day)).toEqual(term);
   });

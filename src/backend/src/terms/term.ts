@@ -24,14 +24,26 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const shiftYears = (day: string, years: number): string => `${Number(day.slice(0, 4)) + years}${day.slice(4)}`;
 
+const DAY_MS = 86_400_000;
+const DAYS_IN_WEEK = 7;
+const MONDAY = 1;
+
+function nearestMonday(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  const sinceMonday = (date.getUTCDay() - MONDAY + DAYS_IN_WEEK) % DAYS_IN_WEEK;
+  const shift = sinceMonday < DAYS_IN_WEEK / 2 ? -sinceMonday : DAYS_IN_WEEK - sinceMonday;
+  return new Date(date.getTime() + shift * DAY_MS).toISOString().slice(0, 10);
+}
+
 export function termStarts(academicYear: number): TermStarts {
   const dated = DATED_TERM_STARTS[academicYear];
   if (dated) return dated;
   const years = Object.keys(DATED_TERM_STARTS).map(Number);
   const earlier = years.filter((year) => year < academicYear);
   const source = earlier.length ? Math.max(...earlier) : Math.min(...years);
-  const [first, second, third] = DATED_TERM_STARTS[source].map((day) => shiftYears(day, academicYear - source));
-  return [first, second, third];
+  const estimate = (day: string): string => nearestMonday(shiftYears(day, academicYear - source));
+  const [first, second, third] = DATED_TERM_STARTS[source];
+  return [estimate(first), estimate(second), estimate(third)];
 }
 
 const startsOf = (academicYear: number): [Term, string][] => termStarts(academicYear).map((day, i) => [toTerm(academicYear, TERM_NUMBERS[i]), day]);
