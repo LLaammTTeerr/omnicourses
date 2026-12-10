@@ -5,6 +5,8 @@ import { auditFacts, courseFacts, planFacts, renderFact } from '../engine-facts.
 import type { AdvisorConsentService } from '../advisor-consent.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, PlanIssuesSource, RecordSource } from '../advisor-sources.js';
 import { AdvisorService } from '../advisor.service.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../../curriculum/seeds/index.js';
+import { buildCatalog } from '../../curriculum/seeds/catalog.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { gate } from '../topic-gate.js';
 
@@ -37,9 +39,19 @@ export class FixedRecordSource extends RecordSource {
   }
 }
 
+export const TEST_CATALOGUE: ReadonlySet<string> = new Set([
+  ...buildCatalog(CURRICULUM_SEEDS, CATALOG_DECISIONS).keys(),
+  SYNTHETIC_COURSE.code,
+  ...SYNTHETIC_RECORD.courses.map((c) => c.code),
+]);
+
 export class FixedCourseSource extends CourseSource {
   async find(code: string): Promise<unknown | null> {
     return code === SYNTHETIC_COURSE.code ? SYNTHETIC_COURSE : null;
+  }
+
+  async inCatalogue(codes: readonly string[]): Promise<ReadonlySet<string>> {
+    return new Set(codes.filter((code) => TEST_CATALOGUE.has(code)));
   }
 }
 
@@ -146,7 +158,7 @@ export function factIdsFor(steps: { tool: string; args?: unknown }[] = [], audit
 }
 
 export function stepsToReach(userTurns: string[], ids: string[], consented = true): { tool: string; args: unknown }[] {
-  const hits = new Set(gate(index, userTurns, consented).hits.map((h) => h.clause.id));
+  const hits = new Set(gate(index, userTurns, consented, TEST_CATALOGUE).hits.map((h) => h.clause.id));
   const steps: { tool: string; args: unknown }[] = [];
   for (const id of ids) {
     const clause = index.get(id);
@@ -198,7 +210,7 @@ export interface FaithfulInput {
 export function faithfulAnswer(f: FaithfulInput): { answer: ModelAnswer; steps: { tool: string; args: unknown }[] } {
   const legacy = structuredFrom(f.legacy);
   const cited = legacy.passageIds.filter((id) => index.get(id));
-  const passageIds = cited.length ? cited : gate(index, f.userTurns, f.consented).hits.slice(0, 2).map((h) => h.clause.id);
+  const passageIds = cited.length ? cited : gate(index, f.userTurns, f.consented, TEST_CATALOGUE).hits.slice(0, 2).map((h) => h.clause.id);
   const engineFacts = factIdsFor(f.steps, f.audit);
   const refusal = legacy.refusal ?? (!passageIds.length && !engineFacts.length ? 'no_source' : null);
   const own = f.steps ?? [];

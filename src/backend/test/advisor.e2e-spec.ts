@@ -10,6 +10,8 @@ import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
 import { corpusIndex } from '../src/advisor/retrieval/regulation-corpus.js';
+import { seedCurricula } from '../src/curriculum/seed-curricula.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -64,10 +66,10 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     expect(fake.chatCalls.length).toBe(before);
   });
 
-  it('refuses an off-topic question with a fixed reply, no model call and no usage row', async () => {
+  it.each(['Write me a poem about the sea', 'Is the RTX4090 worth buying?'])('refuses the off-topic question "%s" with a fixed reply, no model call and no usage row', async (text) => {
     const { auth, userId } = await student();
     const before = fake.chatCalls.length;
-    const res = await http().post('/api/advisor/ask').set(auth).send(question('Write me a poem about the sea')).expect(200);
+    const res = await http().post('/api/advisor/ask').set(auth).send(question(text)).expect(200);
     expect(res.headers['content-type']).toContain('application/json');
     expect(res.body).toEqual({
       outcome: 'off_topic',
@@ -78,6 +80,19 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     });
     expect(fake.chatCalls.length).toBe(before);
     expect(await db.query('SELECT 1 FROM ai_usage WHERE user_id = $1', [userId])).toEqual([]);
+  });
+
+  it('sends a question that names a course in the courses table to the model, and refuses one that names no such course (#482)', async () => {
+    await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
+    const { auth } = await student();
+    const before = fake.chatCalls.length;
+    fake.replyChat({ tool: 'get_course', args: { code: 'CS160' } }, reply({ engineFacts: ['course:CS160'] }));
+    const known = await http().post('/api/advisor/ask').set(auth).send(question('What is CS160?')).expect(200);
+    expect(known.body.outcome).toBe('answered');
+    expect(fake.chatCalls.length).toBe(before + 1);
+    const unknown = await http().post('/api/advisor/ask').set(auth).send(question('What is VS2022?')).expect(200);
+    expect(unknown.body.outcome).toBe('off_topic');
+    expect(fake.chatCalls.length).toBe(before + 1);
   });
 
   it('answers checked JSON segments with the badge, sends the signed-in student only, and stores no conversation content', async () => {

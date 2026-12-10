@@ -16,6 +16,7 @@ const RECORD_WORDS = new Set([
 const PASS_FAIL_WORDS = new Set(['pass', 'passed', 'passing', 'fail', 'failed', 'failing', 'rot', 'truot']);
 const PASS_WORDS_AS_WRITTEN = new Set(['đậu', 'qua']);
 export const COURSE_CODE = /(?<![A-Za-z0-9])(?:[A-Za-z]{2,4}\d{3,5}|[A-Z]{2,4}\s\d{3,5})(?![A-Za-z0-9])/;
+const COURSE_CODES = new RegExp(COURSE_CODE.source, 'g');
 const PASS_OR_FAIL = 'passorfail';
 const OWN_GPA_EN = /\b(?:what(?: is| s| was)?|(?:tell|show|give) me) my(?: \w+){0,3} gpa\b/;
 const OWN_GRADES_EN = /\b(?:what are|(?:tell|show|give) me|list) my(?: \w+){0,2} (?:grades|marks|results|scores)\b/;
@@ -43,22 +44,28 @@ export interface GateResult {
 
 const isPassOrFail = (t: Token): boolean => PASS_FAIL_WORDS.has(t.folded) || PASS_WORDS_AS_WRITTEN.has(t.raw);
 
-export function hasRecordIntent(question: string): boolean {
+export const courseCodesIn = (text: string): string[] => [...new Set((text.match(COURSE_CODES) ?? []).map((code) => code.replace(/\s/g, '').toUpperCase()))];
+
+export const courseCodesAsked = (userTurns: readonly string[]): string[] => courseCodesIn(userTurns.at(-1) ?? '');
+
+const namesCataloguedCourse = (question: string, catalogued: ReadonlySet<string>): boolean => courseCodesIn(question).some((code) => catalogued.has(code));
+
+export function hasRecordIntent(question: string, catalogued: ReadonlySet<string>): boolean {
   const toks = tokens(question);
   const ws = toks.map((t) => t.folded);
-  const passOrFailCourse = COURSE_CODE.test(question) && toks.some(isPassOrFail);
+  const passOrFailCourse = namesCataloguedCourse(question, catalogued) && toks.some(isPassOrFail);
   return ws.some((w) => SELF.has(w)) && (passOrFailCourse || ws.some((w) => RECORD_WORDS.has(w)) || RECORD_PHRASES.test(ws.join(' ')));
 }
 
-function asksOwnResult(question: string): boolean {
+function asksOwnResult(question: string, catalogued: ReadonlySet<string>): boolean {
   const text = tokens(question).map((t) => (isPassOrFail(t) ? PASS_OR_FAIL : t.folded)).join(' ');
   if (CALCULATION_WORDS.test(text)) return false;
-  const namesCourse = COURSE_CODE.test(question) || COURSE_WORDS.test(text) || ANY_COURSE_WORDS.test(text);
+  const namesCourse = namesCataloguedCourse(question, catalogued) || COURSE_WORDS.test(text) || ANY_COURSE_WORDS.test(text);
   const asksGpa = (OWN_GPA_EN.test(text) || OWN_GRADES_EN.test(text) || OWN_RESULT_VI.test(text)) && !GPA_CHANGE_WORDS.test(text);
   return asksGpa || (OWN_PASS_OR_FAIL_EN.test(text) && namesCourse) || OWN_PASS_OR_FAIL_VI.test(text);
 }
 
-export function gate(index: ClauseIndex, userTurns: string[], consented: boolean): GateResult {
+export function gate(index: ClauseIndex, userTurns: string[], consented: boolean, catalogued: ReadonlySet<string>): GateResult {
   const last = userTurns.at(-1) ?? '';
   const previous = userTurns.at(-2);
   let search = index.search(last, 5);
@@ -72,9 +79,9 @@ export function gate(index: ClauseIndex, userTurns: string[], consented: boolean
     }
   }
   const regulationMatch = relevance >= RELEVANCE_THRESHOLD;
-  const ownResult = asksOwnResult(last);
-  const recordIntent = ownResult || hasRecordIntent(last);
-  const courseIntent = COURSE_CODE.test(last);
+  const ownResult = asksOwnResult(last, catalogued);
+  const recordIntent = ownResult || hasRecordIntent(last, catalogued);
+  const courseIntent = namesCataloguedCourse(last, catalogued);
   const needsRecord = ownResult || (!regulationMatch && recordIntent);
   let decision: GateDecision = 'answer';
   if (!regulationMatch && !recordIntent && !courseIntent) decision = 'off_topic';

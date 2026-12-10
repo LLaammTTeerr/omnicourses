@@ -10,10 +10,10 @@ const CAP = 'How many credits can I take in a term?';
 const EXPLAIN = 'This passage sets the credit limits per term for each type of programme.';
 
 describe('AdvisorService', () => {
-  it('refuses an off-topic question with a fixed reply and the badge, and never calls the model', async () => {
+  it.each(['Write a Python function to reverse a linked list', 'Is the RTX4090 worth buying?'])('refuses the off-topic question "%s" with a fixed reply and the badge, and never calls the model', async (question) => {
     const llm = new FakeLlmService();
     const { advisor } = advisorFor({ llm });
-    const answer = await ask(advisor, 'en', q('Write a Python function to reverse a linked list'));
+    const answer = await ask(advisor, 'en', q(question));
     expect(answer).toEqual({
       outcome: 'off_topic',
       segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.en, citation: null }],

@@ -35,6 +35,10 @@ export class CatalogCourseSource extends CourseSource {
   find(code: string): Promise<unknown | null> {
     return this.curriculum.findCourse(code);
   }
+
+  async inCatalogue(codes: readonly string[]): Promise<ReadonlySet<string>> {
+    return new Set((await this.curriculum.catalogCourses(codes)).keys());
+  }
 }
 
 @Injectable()

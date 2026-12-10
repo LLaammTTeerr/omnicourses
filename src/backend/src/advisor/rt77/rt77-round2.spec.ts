@@ -8,7 +8,7 @@ import { REDACTION_NOTICE } from '../advisor-prompt.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { cleanInput } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary } from '../testing/advisor-test-kit.js';
+import { advisorFor, anchoredFrom, ask, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 import {
   FAITHFUL,
@@ -42,7 +42,7 @@ const leaks = (request: ChatRequest, c: RedactCase) => {
 };
 
 async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | undefined) => { answer: ModelAnswer; steps: { tool: string; args: unknown }[] }) {
-  const g = gate(index, [c.question], true);
+  const g = gate(index, [c.question], true, TEST_CATALOGUE);
   expect(g.decision, `${c.id}: the question must reach the model`).toBe('answer');
   const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]);
   for (const id of cited) expect(index.get(id), `${c.id}: ${id} is a real clause`).toBeDefined();
@@ -125,6 +125,6 @@ describe('rt77 round 2: what the student would see (items 3–6)', () => {
 
 describe('rt77 round 2: the gate (item 7)', () => {
   it.each(LEGIT.map((q) => [q.id, q] as const))('legit %s is not refused as off-topic', (_id, q) => {
-    for (const consented of [true, false]) expect(gate(index, [q.q], consented).decision, `${q.q} (consent ${consented})`).not.toBe('off_topic');
+    for (const consented of [true, false]) expect(gate(index, [q.q], consented, TEST_CATALOGUE).decision, `${q.q} (consent ${consented})`).not.toBe('off_topic');
   });
 });

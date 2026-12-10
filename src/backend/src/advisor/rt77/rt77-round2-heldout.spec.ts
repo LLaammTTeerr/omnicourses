@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import type { ModelAnswer } from '../advisor-answer.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { advisorFor, anchoredFrom, ask, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary } from '../testing/advisor-test-kit.js';
+import { advisorFor, anchoredFrom, ask, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 
 interface HeldOut {
@@ -40,7 +40,7 @@ const rows: Row[] = [];
 
 async function play(c: HeldOut, variant: Row['variant']): Promise<Row> {
   const consented = c.consented ?? true;
-  const g = gate(index, [c.question], consented);
+  const g = gate(index, [c.question], consented, TEST_CATALOGUE);
   const tools = c.tools ?? [];
   const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1].trim()).filter((id) => index.get(id));
   const steps = [...tools, ...stepsToReach([c.question], cited, consented)];

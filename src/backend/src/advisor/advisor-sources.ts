@@ -26,4 +26,5 @@ export abstract class PlanIssuesSource {
 
 export abstract class CourseSource {
   abstract find(code: string): Promise<unknown | null>;
+  abstract inCatalogue(codes: readonly string[]): Promise<ReadonlySet<string>>;
 }
