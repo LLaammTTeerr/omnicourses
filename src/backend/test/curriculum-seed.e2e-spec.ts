@@ -338,6 +338,28 @@ describe('db:seed', () => {
     expect((await dataSource.query(`SELECT * FROM requirement_group_option_courses ORDER BY 1, 2, 3`)).length).toBe(before.options.length);
   });
 
+  it('adds the three APCS 2026 rows a scan mark crosses to a database seeded without them (the next deploy, #427)', async () => {
+    const CROSSED_BY_A_SCAN_MARK = ['CS350', 'CS494', 'MTH253'];
+    const LINKS = `SELECT g.name, l.course_code, l.counts_toward_total, l.counts_toward_gpa FROM requirement_group_courses l
+       JOIN requirement_groups g ON g.id = l.requirement_group_id JOIN curriculums c ON c.id = g.curriculum_id
+       WHERE c.code = 'APCS2026' AND l.course_code = ANY($1) ORDER BY l.course_code COLLATE "C"`;
+    const seeded = await dataSource.query(LINKS, [CROSSED_BY_A_SCAN_MARK]);
+    await dataSource.query(
+      `DELETE FROM requirement_group_courses l USING requirement_groups g, curriculums c
+       WHERE g.id = l.requirement_group_id AND c.id = g.curriculum_id AND c.code = 'APCS2026' AND l.course_code = ANY($1)`,
+      [CROSSED_BY_A_SCAN_MARK],
+    );
+
+    const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
+    expect([report.inserted.links, report.inserted.courses, report.inserted.requirement_groups]).toEqual([3, 0, 0]);
+    expect(seeded).toEqual([
+      { name: 'Khoa học máy tính - Kiến thức tự chọn', course_code: 'CS350', counts_toward_total: true, counts_toward_gpa: true },
+      { name: 'Khoa học máy tính - Kiến thức tự chọn tự do', course_code: 'CS494', counts_toward_total: true, counts_toward_gpa: true },
+      { name: 'Toán học - Kiến thức tự chọn', course_code: 'MTH253', counts_toward_total: true, counts_toward_gpa: true },
+    ]);
+    expect(await dataSource.query(LINKS, [CROSSED_BY_A_SCAN_MARK])).toEqual(seeded);
+  });
+
   it('fills the records in on a database seeded before they existed (the next deploy), and keeps what an administrator entered', async () => {
     const before = await recordedPrerequisiteLists(dataSource);
     await dataSource.query(`DELETE FROM course_prerequisite_lists`);
