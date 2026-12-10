@@ -81,6 +81,7 @@ interface AuditMessages {
   cumulative: string;
   caps: (min: number | null, max: number) => string;
   capRules: Record<CapRule, (credits: number, limit: number) => string>;
+  capRoutes: Record<CapRule, string>;
   noViolation: string;
   unmatchedTitle: string;
   unmatchedText: string;
@@ -94,6 +95,9 @@ interface AuditMessages {
   openPlanner: string;
   engineNote: string;
 }
+
+const PETITION_ROUTE_VI = 'Được phép nếu có đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+const PETITION_ROUTE_EN = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
 export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
   vi: {
@@ -175,6 +179,10 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     capRules: {
       below_minimum: (credits, limit) => `${credits} TC, dưới mức tối thiểu ${limit} TC`,
       above_maximum: (credits, limit) => `${credits} TC, vượt mức tối đa ${limit} TC`,
+    },
+    capRoutes: {
+      below_minimum: PETITION_ROUTE_VI,
+      above_maximum: PETITION_ROUTE_VI,
     },
     noViolation: 'Trong giới hạn',
     unmatchedTitle: 'Học phần không được tính',
@@ -281,6 +289,10 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     capRules: {
       below_minimum: (load, limit) => `${credits(load)}, below the minimum of ${limit}`,
       above_maximum: (load, limit) => `${credits(load)}, above the maximum of ${limit}`,
+    },
+    capRoutes: {
+      below_minimum: PETITION_ROUTE_EN,
+      above_maximum: PETITION_ROUTE_EN,
     },
     noViolation: 'Within the caps',
     unmatchedTitle: 'Courses not counted',

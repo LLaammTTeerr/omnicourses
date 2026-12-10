@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXED_CONDITION_VI } from '../../../backend/src/advisor/engine-facts.js';
+import { CAP_RULES, checkTermLoad } from '../../../backend/src/rules/credit-caps.js';
 import type { GraduationCondition } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
 import { conditionAnchor, conditionFor, conditionLabel, hasPassedCreditsLeftOut, withoutOwnCondition } from './present.js';
@@ -51,6 +52,23 @@ describe('graduation conditions read by kind and subject, never by id (#266)', (
 describe('the conditions the engine cannot check', () => {
   it('read the same in a Vietnamese advisor answer as on the audit screen (#466)', () => {
     expect(FIXED_CONDITION_VI).toEqual(AUDIT_MESSAGES.vi.conditions);
+  });
+});
+
+describe('the route of a cap violation (#510)', () => {
+  const ADVANCED_2024 = { trainingType: 'advanced' as const, cohortYear: 2024 };
+  const MAIN_TERM = { year: 2025, number: 1 as const };
+  const LOADS = { below_minimum: [4], above_maximum: [4, 4, 4, 4, 4, 4] } as const;
+
+  it.each(CAP_RULES)('words %s in English exactly as the engine does', (rule) => {
+    const [violation] = checkTermLoad(ADVANCED_2024, MAIN_TERM, LOADS[rule].map((credits) => ({ credits }))).violations;
+    expect(violation?.rule).toBe(rule);
+    expect(AUDIT_MESSAGES.en.capRoutes[rule]).toBe(violation?.petition);
+  });
+
+  it.each(CAP_RULES)('words %s in Vietnamese without an English sentence', (rule) => {
+    expect(AUDIT_MESSAGES.vi.capRoutes[rule]).not.toMatch(/\b(Allowed|petition|approves)\b/);
+    expect(AUDIT_MESSAGES.vi.capRoutes[rule]).toContain('QĐ 1175/QĐ-KHTN Điều 7.2.b');
   });
 });
 
