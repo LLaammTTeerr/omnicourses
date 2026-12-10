@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as backendTerms from '../../backend/src/terms/term.js';
-import { currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate } from './terms.js';
+import { currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate, weekOneOf } from './terms.js';
 
 const DAY_MS = 86_400_000;
 
@@ -31,6 +31,16 @@ describe('currentTerm', () => {
     ['2027-01-04', { year: 2026, number: 2 }],
   ])('on %s is %j (#426)', (day, term) => {
     expect(currentTerm(day)).toEqual(term);
+  });
+});
+
+describe('weekOneOf', () => {
+  it('gives the Monday a term becomes current on, and says when it is an estimate (#426)', () => {
+    expect(weekOneOf({ year: 2025, number: 3 })).toEqual({ day: '2026-05-18', estimated: false });
+    expect(weekOneOf({ year: 2027, number: 1 })).toEqual({ day: '2027-09-27', estimated: true });
+    for (const term of [{ year: 2025, number: 3 }, { year: 2026, number: 2 }, { year: 2027, number: 3 }] as const) {
+      expect(currentTerm(weekOneOf(term).day)).toEqual(term);
+    }
   });
 });
 

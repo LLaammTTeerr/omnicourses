@@ -4,7 +4,7 @@ import type { Lang } from '../locale.js';
 import type { PlanIssueKind } from '../plans/api.js';
 import { capOf, ISSUE_KINDS_SHOWN, meter, toneOf, type CapState, type Meter } from '../plans/issue-view.js';
 import type { PLANNER_MESSAGES } from '../plans/messages.js';
-import { termKey, termName } from '../terms.js';
+import { termKey, termName, weekOneOf } from '../terms.js';
 import type { SharedCurriculum, SharedGroupCoverage, SharedPlacement, SharedPlan, SharedPlanCoverage, SharedPlanIssue, SharedPlanTerm } from './api.js';
 import type { SHARING_MESSAGES } from './messages.js';
 
@@ -79,7 +79,7 @@ function buildRowView(termEntry: SharedPlanTerm, allIssues: readonly SharedPlanI
   return {
     key,
     name: termName(termEntry.term, lang),
-    when: planner.termMonths(termEntry.term),
+    when: planner.termWeekOne(weekOneOf(termEntry.term)),
     summer: termEntry.kind === 'summer',
     credits: termEntry.credits,
     atLeast: wholeTerm.some((i) => i.code === 'load_not_checked'),

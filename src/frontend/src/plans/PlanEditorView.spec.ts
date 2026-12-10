@@ -146,6 +146,14 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="save-state"]').text()).toBe('Đã lưu');
   });
 
+  it('labels each row with its dated week 1, so in May the current term 3 reads 18/05/2026, not June (#426)', async () => {
+    vi.setSystemTime(new Date('2026-05-20T03:00:00Z'));
+    const { w } = await render();
+    expect(rowCodes(w)[0]).toBe('HK3 2025–2026:');
+    expect(row(w, '2025-3').get('[data-test="when"]').text()).toBe('Tuần 1: 18/05/2026');
+    expect(row(w, '2026-1').get('[data-test="when"]').text()).toBe('Tuần 1: 28/09/2026');
+  });
+
   it('shows each issue on its course and term, with its citation, as the rule engine reported it', async () => {
     const { w } = await render();
     const zz102 = tile(w, 'ZZ102');
@@ -158,7 +166,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const term = row(w, '2026-1');
     expect(term.classes()).toContain('has-flag');
     expect(term.get('[data-test="load"]').text()).toBe('8 / 22 TC · 10–22 TC');
-    expect(term.get('[data-test="when"]').text()).toBe('Tháng 9 – 12/2026');
+    expect(term.get('[data-test="when"]').text()).toBe('Tuần 1: 28/09/2026');
     expect(term.get('[data-test="row-issue-flag"]').classes()).toContain('sr-only');
     expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 TC, dưới mức tối thiểu 10 TC. Được phép nếu có đơn được duyệt. QĐ 1175/QĐ-KHTN Điều 7.2.a');
 
