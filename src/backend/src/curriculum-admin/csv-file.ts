@@ -1,5 +1,6 @@
 import { type Options, parse } from 'csv-parse/sync';
-import { importRejected, type ImportRowErrorDto, payloadTooLarge } from './admin-errors.js';
+import { importRejected, type ImportRowErrorDto, payloadTooLarge, rowError } from './admin-errors.js';
+import type { ImportRowRule } from './import-row-rules.js';
 import type { CourseField } from './catalog-admin.dto.js';
 
 export const MIB = 1024 * 1024;
@@ -49,11 +50,12 @@ const PARSER_OPTIONS: Options = {
   info: true,
 };
 
-const PARSE_ERRORS: Record<string, string> = {
-  CSV_INVALID_CLOSING_QUOTE: 'text follows a closing quote; a quoted field ends at the comma or at the end of the line',
-  INVALID_OPENING_QUOTE: 'a quote appears inside an unquoted field; quote the whole field and double each quote inside it',
-  CSV_QUOTE_NOT_CLOSED: 'a quoted field of this record is never closed; the file ends inside it',
+const PARSE_ERRORS: Record<string, { rule: ImportRowRule; message: string }> = {
+  CSV_INVALID_CLOSING_QUOTE: { rule: 'csvClosingQuote', message: 'text follows a closing quote; a quoted field ends at the comma or at the end of the line' },
+  INVALID_OPENING_QUOTE: { rule: 'csvOpeningQuote', message: 'a quote appears inside an unquoted field; quote the whole field and double each quote inside it' },
+  CSV_QUOTE_NOT_CLOSED: { rule: 'csvQuoteNotClosed', message: 'a quoted field of this record is never closed; the file ends inside it' },
 };
+const MALFORMED = { rule: 'csvMalformed', message: 'the CSV is malformed here' } as const;
 
 const LONE_SURROGATE = /[\uD800-\uDFFF]/u;
 
@@ -68,7 +70,7 @@ export function readCsv<C extends string>(csv: string, header: readonly C[]): Cs
   const first = records[0];
   if (!first || first.raw.length !== header.length || first.raw.some((cell, i) => cell !== header[i])) {
     const message = `the header must be exactly: ${header.join(',')}`;
-    throw importRejected('The CSV does not have the header of this template', [{ record: 1, field: null, message }]);
+    throw importRejected('The CSV does not have the header of this template', [rowError(1, null, 'csvHeader', message, { allowed: [...header] })]);
   }
   return rowsOf(dataRecords, header);
 }
@@ -78,8 +80,8 @@ function parseRecords(csv: string): { record: string[] }[] {
     return parse(csv, PARSER_OPTIONS) as unknown as { record: string[] }[];
   } catch (error) {
     const { code, records } = error as { code?: string; records?: number };
-    const at: ImportRowErrorDto = { record: (records ?? 0) + 1, field: null, message: PARSE_ERRORS[code ?? ''] ?? 'the CSV is malformed here' };
-    throw importRejected('The CSV is malformed; nothing was read from it', [at]);
+    const { rule, message } = PARSE_ERRORS[code ?? ''] ?? MALFORMED;
+    throw importRejected('The CSV is malformed; nothing was read from it', [rowError((records ?? 0) + 1, null, rule, message)]);
   }
 }
 
@@ -87,7 +89,7 @@ function rowsOf<C extends string>(dataRecords: { record: number; cells: string[]
   const file: CsvFile<C> = { rows: [], errors: [] };
   for (const { record, cells } of dataRecords) {
     if (cells.length !== header.length) {
-      file.errors.push({ record, field: null, message: `has ${cells.length} fields; the template has ${header.length}` });
+      file.errors.push(rowError(record, null, 'fieldCount', `has ${cells.length} fields; the template has ${header.length}`, { count: cells.length, expected: header.length }));
     } else {
       file.rows.push({ record, values: Object.fromEntries(header.map((column, i) => [column, cells[i]])) as Record<C, string> });
     }

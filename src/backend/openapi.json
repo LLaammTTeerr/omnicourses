@@ -7991,6 +7991,21 @@
             "type": "number",
             "example": 2026,
             "description": "The first calendar year of the academic year (rule `startsOutsideAcademicYear`)"
+          },
+          "record": {
+            "type": "number",
+            "example": 2,
+            "description": "The CSV record that already names the same course or link (import rules `duplicateCourse`, `duplicateLink`)"
+          },
+          "count": {
+            "type": "number",
+            "example": 7,
+            "description": "The number of fields the CSV record has (import rule `fieldCount`)"
+          },
+          "expected": {
+            "type": "number",
+            "example": 8,
+            "description": "The number of fields the template has (import rule `fieldCount`)"
           }
         }
       },
@@ -9311,14 +9326,30 @@
             "example": "credits",
             "description": "The CSV column, or null when the whole record is wrong"
           },
+          "rule": {
+            "type": "string",
+            "example": "min",
+            "description": "The name of the rule that failed, stable for a screen to word: a field rule of `fieldErrors` (`isNotEmpty`, `isInt`, `min`, `storableInteger`, `maxCodePoints`, `isCourseCode`…) or one only the import has: `csvHeader`, `csvClosingQuote`, `csvOpeningQuote`, `csvQuoteNotClosed`, `csvMalformed`, `fieldCount`, `duplicateCourse`, `duplicateLink`, `unknownGroup`, `notInCatalog`"
+          },
+          "values": {
+            "description": "The values the rule names; empty for a rule with none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldErrorValuesDto"
+              }
+            ]
+          },
           "message": {
             "type": "string",
-            "example": "must be an integer number"
+            "example": "must be an integer number",
+            "description": "The English sentence, for a client that does not word the rule"
           }
         },
         "required": [
           "record",
           "field",
+          "rule",
+          "values",
           "message"
         ]
       },

@@ -16,6 +16,7 @@ const row = (values: Partial<Record<CatalogColumn, string>>): CsvRow<CatalogColu
   values: { code: 'ZZ101', name_vi: 'Học phần thử', name_en: '', credits: '4', theory_periods: '', lab_periods: '', exercise_periods: '', project_periods: '', ...values },
 });
 const errorsOf = async (values: Partial<Record<CatalogColumn, string>>) => (await checkCatalogRow(row(values))).errors.map((e) => [e.field, e.message]);
+const rulesOf = async (values: Partial<Record<CatalogColumn, string>>) => (await checkCatalogRow(row(values))).errors.map((e) => [e.rule, e.values]);
 
 describe('wholeNumberOrText', () => {
   it('turns digits into a number and leaves everything else as text for the validator to refuse', () => {
@@ -45,10 +46,21 @@ describe('checkCatalogRow', () => {
 
   it('refuses a number that is not a whole number, in the words of manual entry', async () => {
     for (const credits of ['3.0', '1e2', '+3', '0x10', 'four', '-2']) {
-      expect(await errorsOf({ credits })).toEqual([['credits', 'must not be less than 1; must be an integer number']]);
+      expect(await errorsOf({ credits })).toEqual([
+        ['credits', 'must not be less than 1'],
+        ['credits', 'must be an integer number'],
+      ]);
+      expect(await rulesOf({ credits })).toEqual([
+        ['min', { min: 1 }],
+        ['isInt', {}],
+      ]);
     }
     expect(await errorsOf({ credits: '0' })).toEqual([['credits', 'must not be less than 1']]);
-    expect(await errorsOf({ lab_periods: '1.5' })).toEqual([['lab_periods', 'must not be less than 0; must be an integer number']]);
+    expect(await errorsOf({ lab_periods: '1.5' })).toEqual([
+      ['lab_periods', 'must not be less than 0'],
+      ['lab_periods', 'must be an integer number'],
+    ]);
+    expect(await rulesOf({ project_periods: String(MAX_INTEGER + 1) })).toEqual([['storableInteger', { max: MAX_INTEGER }]]);
     expect(await errorsOf({ project_periods: String(MAX_INTEGER + 1) })).toEqual([['project_periods', `must not be greater than ${MAX_INTEGER}`]]);
     expect(await errorsOf({ credits: '9'.repeat(30) })).toEqual([['credits', `must not be greater than ${MAX_INTEGER}`]]);
     expect(await errorsOf({ credits: '9'.repeat(400) })).toEqual([['credits', 'must be an integer number']]);
@@ -59,7 +71,12 @@ describe('checkCatalogRow', () => {
     expect(await errorsOf({ code: '', name_vi: '', credits: '' })).toEqual([
       ['code', '"" is not a course code (letters A-Z and digits, 2 to 20)'],
       ['name_vi', 'should not be empty'],
-      ['credits', 'must not be less than 1; must be an integer number'],
+      ['credits', 'must not be less than 1'],
+      ['credits', 'must be an integer number'],
+    ]);
+    expect(await rulesOf({ code: '', name_vi: '' })).toEqual([
+      ['isCourseCode', { value: '' }],
+      ['isNotEmpty', {}],
     ]);
   });
 
@@ -254,7 +271,7 @@ describe('CsvImportService group link import', () => {
   it('names a link twice in a file as an error on the second record', async () => {
     const { service } = importService();
     const result = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Core,ZZ101', 'Core,zz101')));
-    expect(result.errors).toEqual([{ record: 3, field: 'course_code', message: expect.stringContaining('record 2') }]);
+    expect(result.errors).toEqual([{ record: 3, field: 'course_code', rule: 'duplicateLink', values: { codes: ['ZZ101'], record: 2 }, message: expect.stringContaining('record 2') }]);
   });
 
   it('confirms by inserting only the new links', async () => {

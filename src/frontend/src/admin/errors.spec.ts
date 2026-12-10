@@ -33,7 +33,7 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
   });
 
   it('still reads a refused CSV file as a file failure, with its rows', () => {
-    const errors = [{ record: 3, field: 'credits', message: 'must be an integer number' }];
+    const errors = [{ record: 3, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' }];
     expect(readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: 'The file has errors', errors }))).toEqual({ kind: 'file', details: ['The file has errors'], errors });
   });
 
@@ -220,9 +220,16 @@ describe('readReference', () => {
 describe('readFailure for the CSV import and the program routes (UC-11 A1, A2, A9)', () => {
   it('keeps the record-numbered errors of a file the API could not read', () => {
     const failure = readFailure(
-      answer(400, { statusCode: 400, code: 'validation_failed', message: 'The CSV does not have the header of this template', errors: [{ record: 1, field: null, message: 'the header must be exactly: a,b' }, { record: 'x' }] }),
+      answer(400, { statusCode: 400, code: 'validation_failed', message: 'The CSV does not have the header of this template', errors: [{ record: 1, field: null, rule: 'csvHeader', values: { allowed: ['a', 'b'], extra: 1 }, message: 'the header must be exactly: a,b' }, { record: 'x' }, { record: 2, field: null, message: 'from an older server' }] }),
     );
-    expect(failure).toEqual({ kind: 'file', details: ['The CSV does not have the header of this template'], errors: [{ record: 1, field: null, message: 'the header must be exactly: a,b' }] });
+    expect(failure).toEqual({
+      kind: 'file',
+      details: ['The CSV does not have the header of this template'],
+      errors: [
+        { record: 1, field: null, rule: 'csvHeader', values: { allowed: ['a', 'b'] }, message: 'the header must be exactly: a,b' },
+        { record: 2, field: null, rule: '', values: {}, message: 'from an older server' },
+      ],
+    });
   });
 
   it('reads a 409 impact_changed without a new review as a changed import, to preview again', () => {

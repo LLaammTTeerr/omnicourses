@@ -154,7 +154,7 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
     ['CohortListDto', { cohorts: 'required' } satisfies Shape<CohortList>],
     ['ImportPreviewRequestDto', { csv: 'required' } satisfies Shape<ImportPreviewBody>],
     ['ImportConfirmRequestDto', { csv: 'required', reviewVersion: 'required' } satisfies Shape<ImportConfirmBody>],
-    ['ImportRowErrorDto', { record: 'required', field: 'required', message: 'required' } satisfies Shape<ImportRowError>],
+    ['ImportRowErrorDto', { record: 'required', field: 'required', rule: 'required', values: 'required', message: 'required' } satisfies Shape<ImportRowError>],
     ['ImportSummaryDto', { inserts: 'required', updates: 'required', noOps: 'required' } satisfies Shape<ImportSummary>],
     [
       'CatalogImportRowDto',
@@ -200,7 +200,7 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
     ['PrerequisiteCycleDto', { ...error, fieldErrors: 'optional', cycle: 'required' } satisfies Shape<PrerequisiteCycleBody>],
     ['ValidationFailedDto', { ...error, fieldErrors: 'optional' } satisfies Shape<ValidationFailedBody>],
     ['FieldErrorDto', { field: 'required', rule: 'required', each: 'required', values: 'required', message: 'required' } satisfies Shape<FieldError>],
-    ['FieldErrorValuesDto', { min: 'optional', max: 'optional', allowed: 'optional', value: 'optional', against: 'optional', codes: 'optional', academicYear: 'optional' } satisfies Shape<FieldErrorValues>],
+    ['FieldErrorValuesDto', { min: 'optional', max: 'optional', allowed: 'optional', value: 'optional', against: 'optional', codes: 'optional', academicYear: 'optional', record: 'optional', count: 'optional', expected: 'optional' } satisfies Shape<FieldErrorValues>],
     ['ReferencedItemDto', { ...error, references: 'required' } satisfies Shape<ReferencedItemBody>],
     ['AffectedCurriculumDto', { curriculumId: 'required', curriculumCode: 'required', programCode: 'required', cohortYear: 'required' } satisfies Shape<AffectedCurriculum>],
     ['ImpactConfirmationDto', { ...error, affectedCurricula: 'required', reviewVersion: 'required' } satisfies Shape<ImpactConfirmationBody>],

@@ -216,6 +216,8 @@ export interface ImportConfirmBody {
 export interface ImportRowError {
   record: number;
   field: string | null;
+  rule: string;
+  values: FieldErrorValues;
   message: string;
 }
 
@@ -281,6 +283,9 @@ export interface FieldErrorValues {
   against?: string;
   codes?: string[];
   academicYear?: number;
+  record?: number;
+  count?: number;
+  expected?: number;
 }
 
 export interface FieldError {

@@ -206,14 +206,18 @@ describe('CSV import of catalog courses (e2e)', () => {
     ].join('\n');
     const { body } = await preview(bad).expect(200);
     expect(body.errors).toEqual([
-      { record: 2, field: 'name_vi', message: 'should not be empty' },
-      { record: 3, field: 'code', message: '"zz.bad" is not a course code (letters A-Z and digits, 2 to 20)' },
-      { record: 4, field: 'credits', message: 'must not be less than 1; must be an integer number' },
-      { record: 5, field: 'credits', message: 'must not be less than 1; must be an integer number' },
-      { record: 5, field: 'theory_periods', message: 'must not be less than 0; must be an integer number' },
-      { record: 7, field: 'code', message: `${P}E5 is in record 6 already; a file names a course once` },
-      { record: 8, field: null, message: 'has 7 fields; the template has 8' },
-      { record: 9, field: 'credits', message: 'must not be less than 1; must be an integer number' },
+      { record: 2, field: 'name_vi', rule: 'isNotEmpty', values: {}, message: 'should not be empty' },
+      { record: 3, field: 'code', rule: 'isCourseCode', values: { value: 'zz.bad' }, message: '"zz.bad" is not a course code (letters A-Z and digits, 2 to 20)' },
+      { record: 4, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' },
+      { record: 4, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' },
+      { record: 5, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' },
+      { record: 5, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' },
+      { record: 5, field: 'theory_periods', rule: 'min', values: { min: 0 }, message: 'must not be less than 0' },
+      { record: 5, field: 'theory_periods', rule: 'isInt', values: {}, message: 'must be an integer number' },
+      { record: 7, field: 'code', rule: 'duplicateCourse', values: { codes: [`${P}E5`], record: 6 }, message: `${P}E5 is in record 6 already; a file names a course once` },
+      { record: 8, field: null, rule: 'fieldCount', values: { count: 7, expected: 8 }, message: 'has 7 fields; the template has 8' },
+      { record: 9, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' },
+      { record: 9, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' },
     ]);
     expect(body.reviewVersion).toBeNull();
     expect(body.rows.map((r: { code: string; action: string }) => [r.code, r.action])).toEqual([[`${P}E5`, 'insert']]);
@@ -223,7 +227,7 @@ describe('CSV import of catalog courses (e2e)', () => {
 
     const oneBad = [COURSES_HEADER, `${P}G1,Tên,,3,,,,`, `${P}G2,Tên,,3,,,,`, `${P}G3,Tên,,0,,,,`, `${P}G4,Tên,,3,,,,`].join('\n');
     const one = await preview(oneBad).expect(200);
-    expect([one.body.errors, one.body.reviewVersion, one.body.summary]).toEqual([[{ record: 4, field: 'credits', message: 'must not be less than 1' }], null, { inserts: 3, updates: 0, noOps: 0 }]);
+    expect([one.body.errors, one.body.reviewVersion, one.body.summary]).toEqual([[{ record: 4, field: 'credits', rule: 'min', values: { min: 1 }, message: 'must not be less than 1' }], null, { inserts: 3, updates: 0, noOps: 0 }]);
     expect((await confirm(oneBad, reviewed).expect(400)).body.code).toBe('validation_failed');
     expect((await savedCourses()).map((c) => c.code)).toEqual([`${P}K`, `${P}O`, `${P}S`, `${P}U`]);
   });
@@ -461,7 +465,7 @@ describe('CSV import of catalog courses (e2e)', () => {
       expect([response.status, response.body.code]).toEqual([400, 'validation_failed']);
     }
     const { body } = await preview(`${COURSES_HEADER}\n${P}X1,Tên,,${tooLarge},,,,`).expect(200);
-    expect(body.errors).toEqual([{ record: 2, field: 'credits', message: 'must not be greater than 2147483647' }]);
+    expect(body.errors).toEqual([{ record: 2, field: 'credits', rule: 'storableInteger', values: { max: 2147483647 }, message: 'must not be greater than 2147483647' }]);
   });
 });
 
@@ -563,15 +567,15 @@ describe('CSV import of group links (e2e)', () => {
     const { body } = await preview(bad).expect(200);
     const noGroup = 'no requirement group of this cohort has this name; a file does not create groups';
     expect(body.errors).toEqual([
-      { record: 2, field: 'requirement_group_name', message: noGroup },
-      { record: 3, field: 'course_code', message: `No catalog course has the code ${L}ZZ; a catalog maintainer adds it first` },
-      { record: 5, field: 'course_code', message: `this group and ${L}C are in record 4 already; a file names a link once` },
-      { record: 6, field: 'requirement_group_name', message: 'a value is required' },
-      { record: 7, field: 'course_code', message: '"" is not a course code (letters A-Z and digits, 2 to 20)' },
-      { record: 8, field: 'course_code', message: '"zl-1" is not a course code (letters A-Z and digits, 2 to 20)' },
-      { record: 9, field: 'requirement_group_name', message: noGroup },
-      { record: 9, field: 'course_code', message: `No catalog course has the code ${L}ZY; a catalog maintainer adds it first` },
-      { record: 10, field: null, message: 'has 3 fields; the template has 2' },
+      { record: 2, field: 'requirement_group_name', rule: 'unknownGroup', values: { value: clcOnly }, message: noGroup },
+      { record: 3, field: 'course_code', rule: 'notInCatalog', values: { codes: [`${L}ZZ`] }, message: `No catalog course has the code ${L}ZZ; a catalog maintainer adds it first` },
+      { record: 5, field: 'course_code', rule: 'duplicateLink', values: { codes: [`${L}C`], record: 4 }, message: `this group and ${L}C are in record 4 already; a file names a link once` },
+      { record: 6, field: 'requirement_group_name', rule: 'isNotEmpty', values: {}, message: 'a value is required' },
+      { record: 7, field: 'course_code', rule: 'isCourseCode', values: { value: '' }, message: '"" is not a course code (letters A-Z and digits, 2 to 20)' },
+      { record: 8, field: 'course_code', rule: 'isCourseCode', values: { value: 'zl-1' }, message: '"zl-1" is not a course code (letters A-Z and digits, 2 to 20)' },
+      { record: 9, field: 'requirement_group_name', rule: 'unknownGroup', values: { value: `zz-links ${suffix} missing` }, message: noGroup },
+      { record: 9, field: 'course_code', rule: 'notInCatalog', values: { codes: [`${L}ZY`] }, message: `No catalog course has the code ${L}ZY; a catalog maintainer adds it first` },
+      { record: 10, field: null, rule: 'fieldCount', values: { count: 3, expected: 2 }, message: 'has 3 fields; the template has 2' },
     ]);
     expect([body.reviewVersion, body.summary]).toEqual([null, { inserts: 1, updates: 0, noOps: 0 }]);
     expect((await confirm(bad, reviewed).expect(400)).body).toMatchObject({ code: 'validation_failed', errors: body.errors });

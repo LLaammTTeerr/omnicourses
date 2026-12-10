@@ -1,12 +1,12 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { EntityManager, In } from 'typeorm';
-import type { ValidationError } from 'class-validator';
 import { conflict } from '../common/api-errors.js';
-import { validateStrict } from '../common/api-requests.js';
+import { fieldErrorsOf, validateStrict } from '../common/api-requests.js';
 import { logFailure } from '../common/failure-kind.js';
 import { Course } from '../curriculum/course.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
-import { AffectedCurriculumDto, importRejected, ImportRowErrorDto } from './admin-errors.js';
+import { AffectedCurriculumDto, importRejected, ImportRowErrorDto, rowError } from './admin-errors.js';
+import type { ImportRowRule } from './import-row-rules.js';
 import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { CatalogAdminService, type CourseChange, courseChange, type CourseValues, courseValuesInOrder, newCourseValues, reviewHash } from './catalog-admin.service.js';
@@ -77,10 +77,12 @@ interface ImportFlow<C extends string, Row extends { action: Action }> {
   save: (em: EntityManager, row: Row) => Promise<void>;
 }
 export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ code: string | null; values: CourseValues | null; errors: RowError[] }> {
-  const at = (field: string, message: string): RowError => ({ record: row.record, field, message });
   const code = parseCourseCode(row.values.code);
   const checked = await validateStrict(CreateCourseDto, catalogBody(row.values));
-  const errors: RowError[] = [...(code.error !== null ? [at('code', code.error)] : []), ...(checked.errors ?? []).map((failed) => at(columnOf(failed.property), messagesOf(failed)))];
+  const errors: RowError[] = [
+    ...(code.error !== null ? [rowError(row.record, 'code', 'isCourseCode', code.error, { value: row.values.code })] : []),
+    ...fieldErrorsOf(checked.errors ?? []).map((failed) => rowError(row.record, columnOf(failed.field), failed.rule, withoutField(failed.message, failed.field), failed.values)),
+  ];
   return { code: code.code, values: errors.length || !checked.value ? null : withBlankPeriodsKept(checked.value), errors };
 }
 
@@ -109,10 +111,8 @@ function withBlankPeriodsKept(dto: CreateCourseDto): CourseValues {
 
 const columnOf = (property: string): string => CATALOG_COLUMNS[property as 'code' | CourseField] ?? property;
 
-const messagesOf = (failed: ValidationError): string =>
-  Object.values(failed.constraints ?? {})
-    .map((m) => (m.startsWith(`${failed.property} `) ? m.slice(failed.property.length + 1) : m))
-    .join('; ');
+const withoutField = (message: string, field: string): string =>
+  [`${field}: `, `${field} `].reduce((text, prefix) => (text.startsWith(prefix) ? text.slice(prefix.length) : text), message);
 
 export const catalogReviewVersion = (revision: string, rows: Pick<CatalogPlanRow, 'code' | 'values' | 'action' | 'impactVersion'>[]): string =>
   reviewHash(revision, CATALOG_FILE, rows.map((row) => [row.code, courseValuesInOrder(row.values), row.action, row.impactVersion]));
@@ -120,7 +120,7 @@ export const catalogReviewVersion = (revision: string, rows: Pick<CatalogPlanRow
 export const linksReviewVersion = (revision: string, programId: string, curriculumId: string, rows: Omit<LinkPlanRow, 'record'>[]): string =>
   reviewHash(revision, GROUP_LINKS_FILE, programId, curriculumId, rows.map((row) => [row.groupName, row.groupId, row.code, row.action]));
 
-const publicErrors = (errors: RowError[]): ImportRowErrorDto[] => errors.map(({ record, field, message }) => ({ record, field, message }));
+const publicErrors = (errors: RowError[]): ImportRowErrorDto[] => errors.map(({ record, field, rule, values, message }) => ({ record, field, rule, values, message }));
 
 function inFileOrder(errors: RowError[], header: readonly string[]): RowError[] {
   const column = (e: RowError) => (e.field === null ? -1 : header.indexOf(e.field));
@@ -148,7 +148,7 @@ async function checkedCatalogRows(file: CsvFile<CatalogColumn>, errors: RowError
     if (checked.code === null) continue;
     const first = firstRecord.get(checked.code);
     if (first !== undefined) {
-      errors.push({ record: row.record, field: 'code', message: `${checked.code} is in record ${first} already; a file names a course once` });
+      errors.push(rowError(row.record, 'code', 'duplicateCourse', `${checked.code} is in record ${first} already; a file names a course once`, { codes: [checked.code], record: first }));
       continue;
     }
     firstRecord.set(checked.code, row.record);
@@ -167,7 +167,11 @@ async function cohortLinks(em: EntityManager, curriculumId: string): Promise<Coh
   return { groupIdOf: new Map(groups.map((g) => [g.name, g.id])), linked: new Set(links.map((l) => `${l.requirement_group_id} ${l.course_code}`)) };
 }
 
-const linkError = (record: number, field: GroupLinkColumn, message: string, reference?: true): RowError => ({ record, field, message, ...(reference && { reference }) });
+const linkError = (record: number, field: GroupLinkColumn, rule: string, message: string, values: ImportRowErrorDto['values'] = {}, reference?: true): RowError => ({
+  ...rowError(record, field, rule, message, values),
+  ...(reference && { reference }),
+});
+const referenceError = (record: number, field: GroupLinkColumn, rule: ImportRowRule, message: string, values: ImportRowErrorDto['values']): RowError => linkError(record, field, rule, message, values, true);
 
 function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: RowError[]): CheckedLink[] {
   const rows: CheckedLink[] = [];
@@ -176,8 +180,8 @@ function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: RowError[]): Ch
     const groupName = values.requirement_group_name;
     const code = parseCourseCode(values.course_code);
     const shape = [
-      ...(groupName === '' ? [linkError(record, 'requirement_group_name', 'a value is required')] : []),
-      ...(code.error !== null ? [linkError(record, 'course_code', code.error)] : []),
+      ...(groupName === '' ? [linkError(record, 'requirement_group_name', 'isNotEmpty', 'a value is required')] : []),
+      ...(code.error !== null ? [linkError(record, 'course_code', 'isCourseCode', code.error, { value: values.course_code })] : []),
     ];
     if (shape.length || code.code === null) {
       errors.push(...shape);
@@ -186,7 +190,7 @@ function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: RowError[]): Ch
     const pair = JSON.stringify([groupName, code.code]);
     const first = firstRecord.get(pair);
     if (first !== undefined) {
-      errors.push(linkError(record, 'course_code', `this group and ${code.code} are in record ${first} already; a file names a link once`));
+      errors.push(linkError(record, 'course_code', 'duplicateLink', `this group and ${code.code} are in record ${first} already; a file names a link once`, { codes: [code.code], record: first }));
       continue;
     }
     firstRecord.set(pair, record);
@@ -328,8 +332,10 @@ export class CsvImportService {
 function resolveLink(link: CheckedLink, cohort: CohortLinks, inCatalog: boolean): LinkPlanRow | { errors: RowError[] } {
   const groupId = cohort.groupIdOf.get(link.groupName);
   const references = [
-    ...(groupId === undefined ? [linkError(link.record, 'requirement_group_name', 'no requirement group of this cohort has this name; a file does not create groups', true)] : []),
-    ...(inCatalog ? [] : [linkError(link.record, 'course_code', noCatalogCourse(link.code), true)]),
+    ...(groupId === undefined
+      ? [referenceError(link.record, 'requirement_group_name', 'unknownGroup', 'no requirement group of this cohort has this name; a file does not create groups', { value: link.groupName })]
+      : []),
+    ...(inCatalog ? [] : [referenceError(link.record, 'course_code', 'notInCatalog', noCatalogCourse(link.code), { codes: [link.code] })]),
   ];
   if (references.length || groupId === undefined) return { errors: references };
   return { ...link, groupId, action: cohort.linked.has(`${groupId} ${link.code}`) ? 'no_op' : 'insert' };
