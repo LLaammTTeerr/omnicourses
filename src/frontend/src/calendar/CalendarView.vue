@@ -277,7 +277,7 @@ usePageTitle(() => m.value.title);
           </div>
         </div>
 
-        <div ref="scroller" class="cal-scroll">
+        <div ref="scroller" class="cal-scroll" role="region" tabindex="0" :aria-label="m.grid">
           <div v-if="mode === 'week'" class="cal-week" data-test="week">
             <div v-for="(day, i) in weekDays" :key="day" class="cal-dh" :class="{ today: day === today }">
               <span aria-hidden="true">{{ m.weekdays[i] }}</span><span class="sr-only">{{ m.spokenWeekdays[i] }}</span><b>{{ dayOfMonth(day) }}</b>

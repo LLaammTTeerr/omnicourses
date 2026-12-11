@@ -4,6 +4,7 @@ import { weekday } from './dates.js';
 
 interface CalendarMessages {
   title: string;
+  grid: string;
   view: string;
   week: string;
   month: string;
@@ -66,6 +67,7 @@ const enLongDay = (iso: string) => `${EN_WEEKDAYS[weekday(iso)]}, ${Number(parts
 export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
   vi: {
     title: 'Lịch',
+    grid: 'Lưới lịch',
     view: 'Kiểu xem',
     week: 'Tuần',
     month: 'Tháng',
@@ -120,6 +122,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
   },
   en: {
     title: 'Calendar',
+    grid: 'Calendar grid',
     view: 'View',
     week: 'Week',
     month: 'Month',

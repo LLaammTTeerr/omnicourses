@@ -37,7 +37,7 @@ it('boots the app entry and renders the home route inside the app shell', async 
   await expect.element(main.getByRole('heading', { level: 1, name: 'Biết chính xác còn thiếu gì để tốt nghiệp.' })).toBeVisible();
   await expect.element(main.getByText('API ok · database up')).toBeVisible();
 
-  await banner.getByRole('button', { name: 'English', exact: true }).click();
+  await banner.getByRole('button', { name: 'EN', exact: true }).click();
   await expect.element(banner.getByRole('link', { name: 'Guides', exact: true })).toHaveAttribute('href', '/guides');
-  await expect.element(banner.getByRole('button', { name: 'Tiếng Việt', exact: true })).toBeVisible();
+  await expect.element(banner.getByRole('button', { name: 'VI', exact: true })).toBeVisible();
 });
