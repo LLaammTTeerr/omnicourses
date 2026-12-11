@@ -162,6 +162,10 @@ function isProductionFile(relPath) {
   return !TEST_FILE_PATTERN.test(relPath) && !TESTING_FOLDER_PATTERN.test(relPath);
 }
 
+const NETWORK_API_PATTERN =
+  /(?<![\w$])(?<!\bfunction\s+)(fetch|XMLHttpRequest|EventSource|sendBeacon)(?![\w$])(?=\s*[^\s\w$])/g;
+const COMPUTED_DYNAMIC_IMPORT_PATTERN = /(?<![\w$.])import\s*\((?!\s*(['"])[^'"\n]*\1\s*\))/g;
+
 function checkFetchOutsideApi(rootDir, frontendFiles, addError) {
   for (const fullPath of frontendFiles) {
     const relPath = toPosix(path.relative(rootDir, fullPath));
@@ -169,12 +173,31 @@ function checkFetchOutsideApi(rootDir, frontendFiles, addError) {
     const raw = fs.readFileSync(fullPath, 'utf8');
     const isVue = relPath.endsWith('.vue');
     const code = maskComments(isVue ? maskTagBlocks(raw, 'style') : raw, { html: isVue });
-    for (const match of code.matchAll(/(?<!\bfunction\s+)(?<![\w$])fetch\s*\(/g)) {
+    for (const match of code.matchAll(NETWORK_API_PATTERN)) {
       addError(
         relPath,
         lineAt(raw, match.index),
         'no-fetch-outside-api',
-        'Move HTTP calls to `src/frontend/src/api.ts` instead of calling `fetch(` in another frontend file (AGENTS.md)',
+        `Move HTTP calls to \`src/frontend/src/api.ts\` instead of using \`${match[1]}\` in another frontend file (AGENTS.md)`,
+      );
+    }
+  }
+}
+
+function checkComputedDynamicImports(rootDir, files, addError) {
+  for (const fullPath of files) {
+    const relPath = toPosix(path.relative(rootDir, fullPath));
+    if (!isProductionFile(relPath)) continue;
+    const raw = fs.readFileSync(fullPath, 'utf8');
+    const isVue = relPath.endsWith('.vue');
+    const masked = maskComments(raw, { html: isVue });
+    const code = isVue ? keepOnlyScriptBlocks(masked) : masked;
+    for (const match of code.matchAll(COMPUTED_DYNAMIC_IMPORT_PATTERN)) {
+      addError(
+        relPath,
+        lineAt(raw, match.index),
+        'no-computed-dynamic-import',
+        `Give \`import(\` a plain string path so lint can check it against ${LAYERS_FILE} (AGENTS.md)`,
       );
     }
   }
@@ -707,6 +730,7 @@ export function lintWorkspace(rootDir = ROOT, layers = defaultLayers) {
   checkTsSuppressionsAndDebugger(rootDir, [...backendFiles, ...backendTestFiles, ...frontendFiles], addError);
   checkDirectProcessEnv(rootDir, [...backendFiles, ...backendTestFiles], addError);
   checkFetchOutsideApi(rootDir, frontendFiles, addError);
+  checkComputedDynamicImports(rootDir, [...backendFiles, ...frontendFiles], addError);
   checkVueSfcRules(rootDir, frontendFiles, addError);
   checkBackendImportDirection(rootDir, backendFiles, layers, addError);
   checkIdentifierHomes(rootDir, backendFiles, layers, addError);
