@@ -27,6 +27,23 @@ describe('numbers in words (ADR 0016)', () => {
     ['above seven across your graded courses', 'above 7 across your graded courses'],
     ['needs no credits at all', 'needs 0 credits at all'],
     ['không cần đăng ký tín chỉ nào', '0 cần đăng ký tín chỉ nào'],
+    ['năm tín chỉ mỗi học kỳ', '5 tín chỉ mỗi học kỳ'],
+    ['bon muoi tin chi', '40 tin chi'],
+    ['mot tram tin chi', '100 tin chi'],
+    ['một trăm tín chỉ', '100 tín chỉ'],
+    ['nam phay nam', '5.5'],
+    ['năm năm', '5 năm'],
+    ['năm phần trăm', '5 phần trăm'],
+    ['two hundred and five credits', '205 credits'],
+    ['one hundred and', '100 and'],
+    ['no credit', '0 credit'],
+    ['no course', '0 course'],
+    ['no subject', '0 subject'],
+    ['no module', '0 module'],
+    ['no term', '0 term'],
+    ['no semester', '0 semester'],
+    ['there are no classes left this term', 'there are 0 classes left this term'],
+    ['học kỳ này mình không đăng ký môn nào cả', 'học kỳ này mình 0 đăng ký môn nào cả'],
   ])('reads "%s"', (text, expected) => {
     expect(withSpelledNumbers(text)).toBe(expected);
   });
@@ -41,6 +58,10 @@ describe('numbers in words (ADR 0016)', () => {
     'there is no clause about parking',
     'two programmes at once may register',
     'không có điều khoản nào',
+    'the summer cap is twelve',
+    'the answer is negative',
+    'one %',
+    'and one of the conditions',
   ])('leaves "%s"', (text) => {
     expect(withSpelledNumbers(text)).toBe(text);
   });
@@ -48,7 +69,7 @@ describe('numbers in words (ADR 0016)', () => {
   it('reads Roman numerals before a unit, in capitals only', () => {
     expect(withRomanNumerals('Summer-term maximum: XXV credits')).toBe('Summer-term maximum: 25 credits');
     expect(withRomanNumerals('tối đa XII tín chỉ')).toBe('tối đa 12 tín chỉ');
-    for (const text of ['Can I take 25 credits?', 'học kỳ II', 'mix credits', 'Part IV of the handbook', 'I credits']) expect(withRomanNumerals(text)).toBe(text);
+    for (const text of ['Can I take 25 credits?', 'học kỳ II', 'mix credits', 'Part IV of the handbook', 'I credits', 'C credits', 'L credits']) expect(withRomanNumerals(text)).toBe(text);
   });
 
   it('reads digits of every script as ASCII', () => {

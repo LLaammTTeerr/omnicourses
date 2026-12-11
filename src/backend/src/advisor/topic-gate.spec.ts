@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { HANDBOOK_QUESTIONS, OFF_TOPIC_QUESTIONS, RECORD_QUESTIONS, REGULATION_QUESTIONS } from './retrieval/labelled-questions.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 import { TEST_CATALOGUE } from './testing/advisor-test-kit.js';
-import { gate, hasRecordIntent } from './topic-gate.js';
+import { FOLLOW_UP_MAX_LENGTH, gate, hasRecordIntent } from './topic-gate.js';
+
+const MISS_HITS = 3;
 
 describe('topic gate', () => {
   const index = corpusIndex();
@@ -160,5 +162,79 @@ describe('topic gate', () => {
     expect(hasRecordIntent('diem cua minh the nao', TEST_CATALOGUE)).toBe(true);
     expect(hasRecordIntent('Tôi bị đau đầu thì uống thuốc gì?', TEST_CATALOGUE)).toBe(false);
     expect(hasRecordIntent('my cat is cute', TEST_CATALOGUE)).toBe(false);
+  });
+
+  it.each([
+    'Tao còn thiếu mấy môn?',
+    'Which of these grades are mine?',
+    'how many credits ive got',
+    'dtb của mình bao nhiêu',
+    'What grade did I get?',
+    'Do I have enough credit?',
+    'Which class should I take?',
+    'Which classes should I take?',
+    'Which subject should I take?',
+    'Which subjects should I take?',
+    'What should I take next term?',
+    'How many terms do I have left?',
+    'What should I take next semester?',
+    'How many semesters do I have left?',
+    'When will I graduate?',
+    'Am I graduating on time?',
+    'Are my plans okay?',
+    'Is my roadmap okay?',
+    'What does my record say?',
+    'What does my audit say?',
+    'Should I retake it?',
+    'Am I missing a prerequisite?',
+    'Am I missing any prerequisites?',
+    'Which requirement am I missing?',
+    'Which requirements am I missing?',
+    'Can I switch my programme?',
+    'Can I change my major?',
+    'Which cohort am I in?',
+    'Can I start my thesis early?',
+    'Does my internship count?',
+    'Is my schedule too heavy?',
+  ])('reads own-record intent in "%s"', (question) => {
+    expect(hasRecordIntent(question, TEST_CATALOGUE)).toBe(true);
+  });
+
+  it('reads a pass or fail word next to a catalogue code as own-record intent', () => {
+    expect(hasRecordIntent('Did I pass CS202?', TEST_CATALOGUE)).toBe(true);
+    for (const question of ['Have I failed CS202?', 'Mình có trượt CS202 không?']) expect(gate(index, [question], false, TEST_CATALOGUE).decision, question).toBe('needs_consent');
+  });
+
+  it('asks for consent for the student’s own GPA or grades asked in other words', () => {
+    for (const question of ['Do you know what my cumulative GPA is?', 'What are my final grades?']) {
+      expect(gate(index, [question], false, TEST_CATALOGUE).decision, question).toBe('needs_consent');
+    }
+  });
+
+  it('answers without consent a question about what the student’s own GPA is calculated from', () => {
+    expect(gate(index, ['What is my GPA calculated from?'], false, TEST_CATALOGUE).decision).toBe('answer');
+  });
+
+  it('searches a question that matches a clause on its own by itself, not with the turn before it', () => {
+    const alone = gate(index, ['How many credits can I take in a term?'], true, TEST_CATALOGUE);
+    expect(gate(index, ['How do I pay tuition?', 'How many credits can I take in a term?'], true, TEST_CATALOGUE).hits).toEqual(alone.hits);
+  });
+
+  it('keeps a follow-up’s own search when joining it with the turn before does not reach a clause', () => {
+    const alone = gate(index, ['and for the regular program?'], true, TEST_CATALOGUE);
+    expect(gate(index, ['What is the capital of France?', 'and for the regular program?'], true, TEST_CATALOGUE)).toMatchObject({ relevance: alone.relevance, hits: alone.hits });
+  });
+
+  it('joins a follow-up of up to the follow-up length with the question before it, and not a longer one', () => {
+    const before = 'Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?';
+    const followUp = 'còn hệ đại trà?';
+    expect(gate(index, [before, followUp.padEnd(FOLLOW_UP_MAX_LENGTH)], true, TEST_CATALOGUE).decision).toBe('answer');
+    expect(gate(index, [before, followUp.padEnd(FOLLOW_UP_MAX_LENGTH + 1)], true, TEST_CATALOGUE).decision).toBe('off_topic');
+  });
+
+  it('offers at most three clauses when no clause matches the question well enough', () => {
+    const result = gate(index, ['Lộ trình của mình có lỗi gì không?'], true, TEST_CATALOGUE);
+    expect(result.regulationMatch).toBe(false);
+    expect(result.hits).toHaveLength(MISS_HITS);
   });
 });

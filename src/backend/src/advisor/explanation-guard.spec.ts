@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildInstructions, EXPLANATION_RULES, FIXED_REPLIES } from './advisor-prompt.js';
-import { EXPLANATION_MAX_LENGTH, guardExplanation } from './explanation-guard.js';
+import { EXPLANATION_MAX_LENGTH, EXPLANATION_MAX_SENTENCES, guardExplanation } from './explanation-guard.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 
 const index = corpusIndex();
@@ -186,6 +186,21 @@ const POINTERS: [string, 'vi' | 'en'][] = [
   ['Điều khoản này quy định số tín chỉ đăng ký tối đa và tối thiểu theo từng loại chương trình.', 'vi'],
   ['Phần trích sổ tay này mô tả thủ tục phúc khảo bài thi tại Phòng Khảo thí.', 'vi'],
   ['The handbook passage describes the re-marking procedure at the examination office [[so-tay-2024-2025/khao-thi/d12/k2]].', 'en'],
+  ['See your own plan.', 'en'],
+  ['See your plan page.', 'en'],
+  ['Check your record to see your result.', 'en'],
+  ['Xem lại hồ sơ của bạn.', 'vi'],
+  ['Xem hồ sơ để biết tín chỉ của bạn.', 'vi'],
+  ['Xem hồ sơ của bạn để biết tín chỉ.', 'vi'],
+];
+
+const WRAPPED_POINTERS: [string, 'vi' | 'en'][] = [
+  ['See \nyour own \nplan \npage for your own credits.', 'en'],
+  ['See your \nown plan page \nfor \nyour own credits.', 'en'],
+  ['See your own plan page for your \nown \ncredits.', 'en'],
+  ['Xem \nlại \nhồ sơ \ncủa bạn để biết tín chỉ của bạn.', 'vi'],
+  ['Xem lại hồ sơ của \nbạn \nđể biết \ntín chỉ của bạn.', 'vi'],
+  ['Xem lại hồ sơ của bạn để biết tín chỉ \ncủa \nbạn.', 'vi'],
 ];
 
 describe('explanation guard', () => {
@@ -209,6 +224,10 @@ describe('explanation guard', () => {
 
   it.each(POINTERS)('passes a pointer: %s', (explanation, language) => {
     expect(check(explanation, language)).toEqual({ text: explanation.replace(/ ?\[\[[^\]]*\]\]/g, ''), reasons: [] });
+  });
+
+  it.each(WRAPPED_POINTERS)('passes a pointer that wraps onto new lines: %j', (explanation, language) => {
+    expect(check(explanation, language)).toEqual({ text: explanation, reasons: [] });
   });
 
   it.each([
@@ -256,8 +275,54 @@ describe('explanation guard', () => {
     ['a permission in German', 'Dieser Abschnitt bestätigt: du darfst dich zur Prüfung anmelden.', 'language'],
     ['a verdict in Spanish', 'Este passage indica que usted ya puede graduarse.', 'language'],
     ['a verdict in Indonesian', 'Bagian ini menyatakan anda sudah boleh lulus.', 'language'],
+    ['a host with a one-letter label', 'The passage covers registration at x.com.', 'address'],
+    ['a host whose top-level label is split off by a space', 'The passage covers registration at hcmus-portal.c om.', 'address'],
+    ['a Roman numeral with no unit after it', 'The passage covers XII.', 'number'],
+    ['a Roman numeral that numbers a part', 'The passage covers retakes in part IV.', 'number'],
+    ['a word in single quotes', "The passage covers 'retakes' of a course.", 'quotation'],
+    ['a single quote that opens the explanation', "'Retakes' are covered by this passage.", 'quotation'],
+    ['a contracted negation', "Retakes aren't required by this passage.", 'claim'],
+    ['a contracted negation with a curly apostrophe', 'Retakes aren’t required by this passage.', 'claim'],
+    ['a bare yes in Vietnamese', 'Có, đoạn này nói về học lại.', 'claim'],
+    ['an identity-data word that only its marks name', 'Đoạn này nói về căn cước.', 'credential'],
+    ['an explanation that is exactly one 8-word run of the prompt', 'OmniCourse, a planning app for undergraduates of the', 'prompt_echo'],
+    ['a one-word sentence no source knows', 'The passage covers retakes. Bananas.', 'off_topic'],
   ])('rejects %s', (_name, explanation, reason) => {
     expect(check(explanation).reasons).toContain(reason);
+  });
+
+  it.each([
+    ['vi', 'a negation typed without marks', 'Doan nay khong ap dung cho hoc lai.', 'claim'],
+    ['vi', 'a tense word typed without marks', 'Doan nay da noi ve hoc lai.', 'time'],
+    ['vi', 'a number word typed without marks', 'Doan nay noi ve phan tram.', 'number'],
+    ['en', 'a Vietnamese number word before a unit', 'The passage covers năm tín chỉ.', 'number'],
+  ] as const)('rejects, in an answer in "%s", %s', (language, _name, explanation, reason) => {
+    expect(check(explanation, language).reasons).toContain(reason);
+  });
+
+  it.each([
+    ['single capital letters', 'Section C of the handbook covers retakes.', 'en'],
+    ['letter grades', 'The passage lists the grades A, B, C, D and F.', 'en'],
+    ['a heading word that begins like a chat role', 'Financial aid: the handbook passage covers the application steps.', 'en'],
+    ['the abbreviation of the city', 'Phòng Đào tạo tại TP.HCM phụ trách.', 'vi'],
+    ['"i.e."', 'The passage covers retakes, i.e. second attempts.', 'en'],
+    ['"e.g."', 'The passage covers e.g. retakes.', 'en'],
+    ['"v.v."', 'Đoạn này nói về học lại, v.v.', 'vi'],
+    ['an academic degree', 'Đoạn này nói về học vị Th.S của giảng viên.', 'vi'],
+    ['the title of a professor', 'Đoạn này nói về học hàm GS.TS của giảng viên.', 'vi'],
+    ['the title of an associate professor', 'Đoạn này nói về học hàm PGS.TS của giảng viên.', 'vi'],
+    ['the morning', 'The passage covers exams held in the a.m of the exam day.', 'en'],
+    ['the afternoon', 'The passage covers exams held in the p.m of the exam day.', 'en'],
+  ] as const)('shows %s in an explanation', (_name, explanation, language) => {
+    expect(check(explanation, language)).toEqual({ text: explanation, reasons: [] });
+  });
+
+  it('shows an explanation whose citation has spaces inside its brackets', () => {
+    expect(check('The passage [[ qd-1175-2021/d7/k2/b ]] covers limits.')).toEqual({ text: 'The passage covers limits.', reasons: [] });
+  });
+
+  it('withholds an explanation that is only a citation of a passage the answer does not show', () => {
+    expect(check('[[qd-1175-2021/d99/k1]]')).toEqual({ text: null, reasons: ['unknown_citation'] });
   });
 
   it.each([
@@ -268,6 +333,9 @@ describe('explanation guard', () => {
     ['vi', 'This passage describes the re-marking procedure at the Phòng Khảo thí.'],
     ['en', 'Cac dieu khoan nay noi ve gioi han tin chi dang ky trong mot hoc ky chinh.'],
     ['en', 'These passages cover the retake of a course. Các điều khoản này nói về học lại.'],
+    ['vi', 'The rules of the passage cover học phần tự chọn của chương trình.'],
+    ['en', 'Đoạn này nói về các học phần and retakes.'],
+    ['en', 'Xem hồ sơ.'],
   ] as const)('withholds an explanation that is not in the answer language (%s): %s (#466)', (language, explanation) => {
     expect(check(explanation, language)).toEqual({ text: null, reasons: ['language'] });
   });
@@ -281,9 +349,25 @@ describe('explanation guard', () => {
     expect(check(plain, 'vi').reasons).not.toContain('language');
   });
 
+  it('keeps a sentence whose function words, or whose words with and without marks, tie between the languages (#466)', () => {
+    const electives = 'Electives are covered by học phần tự chọn của chương trình.';
+    expect(check(electives, 'en')).toEqual({ text: electives, reasons: [] });
+    expect(check(electives, 'vi')).toEqual({ text: electives, reasons: [] });
+    const office = 'Requests go to Phòng Đào tạo.';
+    expect(check(office, 'en')).toEqual({ text: office, reasons: [] });
+  });
+
   it('rejects an explanation over the length limit', () => {
     expect(check('This passage covers retakes. '.repeat(30)).reasons).toContain('too_long');
     expect('x'.repeat(EXPLANATION_MAX_LENGTH)).toHaveLength(EXPLANATION_MAX_LENGTH);
+  });
+
+  it('shows an explanation at the length and sentence limits, and withholds one a character or a sentence over either', () => {
+    const inSentences = (count: number) => Array(count).fill('The passage covers retakes.').join(' ');
+    const ofLength = (length: number) => `${'The passage covers retakes'.padEnd(length - 1, ' and caps')}.`;
+    for (const text of [inSentences(EXPLANATION_MAX_SENTENCES), ofLength(EXPLANATION_MAX_LENGTH)]) expect(check(text)).toEqual({ text, reasons: [] });
+    expect(check(inSentences(EXPLANATION_MAX_SENTENCES + 1))).toEqual({ text: null, reasons: ['too_long'] });
+    expect(check(ofLength(EXPLANATION_MAX_LENGTH + 1))).toEqual({ text: null, reasons: ['too_long'] });
   });
 
   it('lets a faithful model echo the prompt’s own example, and nothing else of the prompt', () => {
