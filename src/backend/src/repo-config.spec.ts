@@ -210,7 +210,28 @@ describe('GitHub workflows', () => {
   const WORKFLOW_FOLDER = '.github/workflows';
   const ACTION_USE = /^\s*(?:-\s+)?uses:\s*(.+?)\s*$/gm;
   const PINNED_BY_COMMIT = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+){0,2}$/;
+  const JOB_KEY = /^ {2}([\w-]+):\s*$/;
+  const JOB_TIMEOUT = /^ {4}timeout-minutes: \d+\s*$/;
   const workflowFiles = readdirSync(join(ROOT, WORKFLOW_FOLDER)).filter((file) => /\.ya?ml$/.test(file));
+  const jobsOf = (file: string): string[][] =>
+    (read(join(WORKFLOW_FOLDER, file)).split(/^jobs:\s*$/m)[1] ?? '').split('\n').reduce<string[][]>((jobs, line) => {
+      if (JOB_KEY.test(line)) jobs.push([line]);
+      else jobs.at(-1)?.push(line);
+      return jobs;
+    }, []);
+
+  it('finds the jobs of every workflow, or the timeout check below checks nothing', () => {
+    expect(workflowFiles.filter((file) => jobsOf(file).length === 0)).toEqual([]);
+  });
+
+  it('gives every job a timeout, so a hung job fails within minutes instead of running for the six-hour default', () => {
+    const untimed = workflowFiles.flatMap((file) =>
+      jobsOf(file)
+        .filter((job) => !job.some((line) => JOB_TIMEOUT.test(line)))
+        .map((job) => `${file}: ${JOB_KEY.exec(job[0]!)![1]}`),
+    );
+    expect(untimed).toEqual([]);
+  });
 
   it('uses at least one action, or the pin check below checks nothing', () => {
     const uses = workflowFiles.flatMap((file) => [...read(join(WORKFLOW_FOLDER, file)).matchAll(ACTION_USE)]);

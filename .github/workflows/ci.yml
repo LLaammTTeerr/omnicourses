@@ -22,6 +22,7 @@ env:
 jobs:
   changeset:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,6 +56,7 @@ jobs:
   # alone would let unsigned branch commits through. Check every PR commit.
   signed-commits:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Every commit in this PR is signed and verified
         env:
@@ -79,6 +81,7 @@ jobs:
   # Any other file in its diff, or any other branch, runs them as usual.
   scope:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
@@ -110,6 +113,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18.6
@@ -140,6 +144,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
