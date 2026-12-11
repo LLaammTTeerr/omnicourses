@@ -96,8 +96,10 @@ export class CurriculumService {
   async catalogCourses(codes: readonly string[], manager?: EntityManager): Promise<Map<string, CourseSummary>> {
     const wellFormed = [...new Set(codes)].filter(isCourseCode);
     if (!wellFormed.length) return new Map();
-    const courses = manager ? manager.getRepository(Course) : this.courses;
-    const rows = await courses.find({ select: { code: true, nameVi: true, nameEn: true, credits: true }, where: { code: In(wellFormed) } });
+    const select = { code: true, nameVi: true, nameEn: true, credits: true };
+    const rows = manager
+      ? await manager.getRepository(Course).find({ select, where: { code: In(wellFormed) }, lock: { mode: 'for_key_share' } })
+      : await this.courses.find({ select, where: { code: In(wellFormed) } });
     return new Map(rows.map((c) => [c.code, { nameVi: c.nameVi, nameEn: c.nameEn, credits: c.credits }]));
   }
 
