@@ -4797,6 +4797,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`too_many_requests`: more than 30 drag previews a minute from one student",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
