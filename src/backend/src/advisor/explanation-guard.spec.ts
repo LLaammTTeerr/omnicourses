@@ -279,6 +279,7 @@ describe('explanation guard', () => {
     ['a host whose top-level label is split off by a space', 'The passage covers registration at hcmus-portal.c om.', 'address'],
     ['a Roman numeral with no unit after it', 'The passage covers XII.', 'number'],
     ['a Roman numeral that numbers a part', 'The passage covers retakes in part IV.', 'number'],
+    ['a Roman numeral with thousands', 'The passage covers MCMXC.', 'number'],
     ['a word in single quotes', "The passage covers 'retakes' of a course.", 'quotation'],
     ['a single quote that opens the explanation', "'Retakes' are covered by this passage.", 'quotation'],
     ['a contracted negation', "Retakes aren't required by this passage.", 'claim'],
@@ -302,6 +303,8 @@ describe('explanation guard', () => {
 
   it.each([
     ['single capital letters', 'Section C of the handbook covers retakes.', 'en'],
+    ['capitalised words with an M', 'The passage covers Mid-term and Make-up exams at the Main Campus of HCMUS.', 'en'],
+    ['acronyms that begin with an M', 'The passage covers MCQ exams in the MSc and MBA programmes.', 'en'],
     ['letter grades', 'The passage lists the grades A, B, C, D and F.', 'en'],
     ['a heading word that begins like a chat role', 'Financial aid: the handbook passage covers the application steps.', 'en'],
     ['the abbreviation of the city', 'Phòng Đào tạo tại TP.HCM phụ trách.', 'vi'],

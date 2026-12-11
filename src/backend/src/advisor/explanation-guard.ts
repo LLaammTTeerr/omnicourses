@@ -54,7 +54,7 @@ const NUMBER_WORDS = words$([
   'hai', 'ba', 'bốn', 'sáu', 'bảy', 'bẩy', 'tám', 'chín', 'mười', 'mươi', 'trăm', 'nghìn', 'ngàn', 'triệu', 'chục', 'rưỡi', 'nửa', 'lăm', 'mốt', 'phần trăm', 'gấp đôi', 'gấp ba',
 ]);
 const NUMBER_WORDS_PLAIN = words$(['hai', 'muoi', 'tram', 'nghin', 'chuc', 'ruoi', 'phan tram']);
-const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLC]{2})C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/u;
+const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLCM]{2})M{0,3}(?:CM|C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/u;
 
 const QUOTATION = /["“”„«»「」『』‹›＂‘‚]|(?:^|[\s(])'(?=\p{L})/u;
 const MARKUP = /[^\p{L}\p{M}\p{N}\s.,;:!?()'’\-–—]/u;
