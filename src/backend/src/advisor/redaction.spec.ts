@@ -42,6 +42,37 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   });
 
   it.each([
+    ['a message with a password and an e-mail', 'Mật khẩu Synth3tic!Pass và email synthetic.student@example.com nhé', `Mật khẩu ${PLACEHOLDERS.password} và email ${PLACEHOLDERS.email} nhé`],
+    [
+      'a message with a phone, a student ID, a password and a birth date',
+      'phone 0900000000, MSSV 99999001, password: Synth3tic!Pass, born 01/01/2005',
+      `phone ${PLACEHOLDERS.phone}, MSSV ${PLACEHOLDERS.studentId}, password: ${PLACEHOLDERS.password}, born ${PLACEHOLDERS.dateOfBirth}`,
+    ],
+    ['a message whose password holds a phone number','Mật khẩu: synth0900000000!, đăng ký môn sao?', `Mật khẩu: ${PLACEHOLDERS.password}!, đăng ký môn sao?`],
+    ['an e-mail and a phone typed with no space between them', 'Liên hệ synthetic.student@example.com+84900000000 nhé', `Liên hệ ${PLACEHOLDERS.email}${PLACEHOLDERS.phone} nhé`],
+    ['an ID number typed in groups of four', 'gửi 1234 5678 9012 nhé', `gửi ${PLACEHOLDERS.nationalId} nhé`],
+    ['a 9-digit number typed in groups of three', 'Số của em 123 456 789, xem điểm giúp em', `Số của em ${PLACEHOLDERS.studentId}, xem điểm giúp em`],
+    ['a student ID typed one digit at a time', 'gửi 9 9 9 9 9 0 0 1 2 nhé', `gửi ${PLACEHOLDERS.studentId} nhé`],
+    ['a password of letters only', 'password: Synthetica', `password: ${PLACEHOLDERS.password}`],
+    ['a password of four letters', 'Mật khẩu: qwer nhé', `Mật khẩu: ${PLACEHOLDERS.password} nhé`],
+    ['a password of three digits', 'my password is 123', `my password is ${PLACEHOLDERS.password}`],
+    ['a four-character password after "pass"', 'pass: abc1', `pass: ${PLACEHOLDERS.password}`],
+    ['a password after a login name with no full stop', 'login: synthuser Synth3tic!Pass', `login: synthuser ${PLACEHOLDERS.password}`],
+    ['a six-character password ending a sentence after a login name', 'login synthuser Ab1!xy.', `login synthuser ${PLACEHOLDERS.password}.`],
+    ['a password typed right after "login:"', 'login:Synth3tic!Pass', `login:${PLACEHOLDERS.password}`],
+    ['an address with a letter after the house number', 'Địa chỉ 12A đường Synthetic, Phường 4; em có được miễn học phí không?', `Địa chỉ ${PLACEHOLDERS.address}; em có được miễn học phí không?`],
+    ['an address with an alley number', 'Địa chỉ 12/34 đường Synthetic, Quận 1; học phí có giảm không?', `Địa chỉ ${PLACEHOLDERS.address}; học phí có giảm không?`],
+    ['an address with two spaces after the house number', 'Địa chỉ 12  đường Synthetic, Quận 1.', `Địa chỉ ${PLACEHOLDERS.address}.`],
+    ['an address that starts with "số"', 'Địa chỉ số 5 đường Synthetic, Quận 1.', `Địa chỉ ${PLACEHOLDERS.address}.`],
+    ['an address with two spaces after "số"', 'Địa chỉ số  5 đường Synthetic, Quận 1.', `Địa chỉ ${PLACEHOLDERS.address}.`],
+    ['an address after "là"', 'Địa chỉ là 12 Hẻm Synthetic, Phường 4.', `Địa chỉ là ${PLACEHOLDERS.address}.`],
+    ['an address after a colon', 'Địa chỉ: 12 Hẻm Synthetic, Phường 4, Quận 5.', `Địa chỉ: ${PLACEHOLDERS.address}.`],
+    ['an e-mail written with "(at)" and "(dot)"', 'Reach me at an.synthetic(at)example(dot)com.', `Reach me at ${PLACEHOLDERS.email}.`],
+  ])('replaces exactly the personal data in %s', (_name, text, expected) => {
+    expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
+  });
+
+  it.each([
     ['a study question', 'How many credits can I take in a main term?'],
     ['course codes, grades and years', 'I got 8.5 in CSC10001 and 4,5 in MTH00003 in 2024; can I take CSC10002?'],
     ['"mk" as teen code for "mình"', 'mk là sinh viên năm 2, mk muốn hỏi về học bổng'],
@@ -57,6 +88,17 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['grades with decimals', 'Điểm của em 8.5 4.5 7.0 6.0 9.0 thì xếp loại gì?'],
     ['a password reset question', 'How do I do a password-reset on the portal?'],
     ['a sign-in question', 'What is the OTP for when I sign in to the portal?'],
+    ['three school years typed with spaces', 'Các năm học 2024 2025 2026 có đổi quy chế không?'],
+    ['a school year followed by a score', 'Điểm rèn luyện năm học 2023 2024 85 thì được học bổng không?'],
+    ['grades out of ten typed with spaces', 'Điểm 7 môn của em: 10 9 8 10 9 8 10, xếp loại gì?'],
+    ['credits typed with spaces', 'Ba môn 4 3 3 tín chỉ thì tổng bao nhiêu?'],
+    ['a grouped number with a decimal part', 'Quỹ học bổng 123 456 789,5 nghìn đồng chia thế nào?'],
+    ['a short word after "mật khẩu:"', 'Quên mật khẩu: làm sao lấy lại?'],
+    ['a pass mark after "pass:"', 'Điểm pass: 5.0 phải không?'],
+    ['a time range after a login cue', 'Đăng nhập lúc 7h-8h có bị nghẽn không?'],
+    ['clock times after a login cue', 'Đăng nhập lúc 7:30-8:00 có bị nghẽn không?'],
+    ['an error code in the sentence after a login cue', 'Mình quên mật khẩu đăng nhập. ERR-401 là lỗi gì?'],
+    ['a question about changing an address', 'Where do I change my address?'],
   ])('keeps %s', (_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
