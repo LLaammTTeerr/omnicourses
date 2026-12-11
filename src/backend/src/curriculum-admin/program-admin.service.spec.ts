@@ -139,7 +139,8 @@ describe('ProgramAdminService cohorts', () => {
 
   it('stores no minimum when none is sent', async () => {
     const { service, repo } = programService();
-    await service.createCohort(CALLER, PROGRAM_ID, { ...create, totalCreditsMin: undefined });
+    const { totalCreditsMin: _sent, ...withoutMinimum } = create;
+    await service.createCohort(CALLER, PROGRAM_ID, withoutMinimum);
     expect(repo.insert).toHaveBeenCalledWith(expect.objectContaining({ totalCreditsMin: null }));
   });
 

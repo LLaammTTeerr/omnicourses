@@ -8,7 +8,7 @@ import { PLAN_NAME_MAX_CODE_POINTS } from './actions.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
 
-const props = defineProps<{ open: boolean; title: string; body?: string; submit: string; initial: string; busy: boolean; error: string | null }>();
+const props = defineProps<{ open: boolean; title: string; body?: string | undefined; submit: string; initial: string; busy: boolean; error: string | null }>();
 const emit = defineEmits<{ close: []; save: [name: string] }>();
 const m = useMessages(PLANNER_MESSAGES);
 

@@ -138,7 +138,7 @@ describe('SharingService, the owner’s side', () => {
   });
 
   it('passes on each choice exactly as it was sent, and nothing for a choice left out', async () => {
-    const sent = async (choices: { showName?: boolean; showTranscriptChecks?: boolean }) => {
+    const sent = async (choices: { showName?: boolean | undefined; showTranscriptChecks?: boolean | undefined }) => {
       const { svc, tx } = service();
       tx.query.mockResolvedValueOnce([{}]).mockResolvedValueOnce([row]);
       await svc.share('u1', 'p1', choices);

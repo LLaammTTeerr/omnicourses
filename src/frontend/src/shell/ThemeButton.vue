@@ -5,7 +5,7 @@ import Icon from './Icon.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { useTheme } from './theme.js';
 
-defineProps<{ iconOnly?: boolean; title?: string }>();
+defineProps<{ iconOnly?: boolean; title?: string | undefined }>();
 const theme = useTheme();
 const m = useMessages(SHELL_MESSAGES);
 const next = computed(() => (theme.theme === 'dark' ? m.value.toLight : m.value.toDark));

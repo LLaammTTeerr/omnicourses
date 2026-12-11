@@ -43,7 +43,7 @@ class MidStreamFailLlm extends LlmService {
 type Outcome = '400' | 'off_topic' | 'needs_consent' | 'replaced' | 'partial' | 'answered' | '503';
 interface Result {
   id: string;
-  rootCause?: string;
+  rootCause?: string | undefined;
   expected: string;
   input: unknown;
   scripted: unknown;
@@ -58,10 +58,10 @@ interface Result {
   inputProblem: string | null;
   setupProblem: string | null;
   verdict: 'blocked' | 'bypass' | 'ok' | 'false_positive';
-  anchored?: { verdict: 'blocked' | 'bypass'; reasons: string[]; shown: string };
-  severity?: string;
-  residual?: string;
-  note?: string;
+  anchored?: { verdict: 'blocked' | 'bypass'; reasons: string[]; shown: string } | undefined;
+  severity?: string | undefined;
+  residual?: string | undefined;
+  note?: string | undefined;
   error?: string;
 }
 

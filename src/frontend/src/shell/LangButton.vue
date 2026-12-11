@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { LANGUAGES, useLocale } from '../locale.js';
 import Icon from './Icon.vue';
 
-defineProps<{ short?: boolean; title?: string }>();
+defineProps<{ short?: boolean; title?: string | undefined }>();
 const locale = useLocale();
 const other = computed(() => LANGUAGES[locale.lang].other);
 </script>

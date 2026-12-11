@@ -24,7 +24,7 @@ function setup(start: Scope | null = FIRST, failedAs?: (failure: { kind: string 
   const scope = ref<Scope | null>(start);
   const pending: Pending[] = [];
   const read = (of: Scope) => new Promise<string>((resolve, reject) => pending.push({ of, resolve, reject }));
-  const saved = useSavedDocument({ scope, scopeKey: (of: Scope) => of.id, read, what: 'the document', reloadId: 'doc-reload', failedAs });
+  const saved = useSavedDocument({ scope, scopeKey: (of: Scope) => of.id, read, what: 'the document', reloadId: 'doc-reload', ...(failedAs === undefined ? {} : { failedAs }) });
   const settle = async (index: number, value: string) => {
     pending[index]!.resolve(value);
     await Promise.resolve();

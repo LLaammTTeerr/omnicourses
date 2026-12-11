@@ -11,7 +11,7 @@ const at = (type: string, x: number, y: number, { button = 0, pointerType = 'mou
 
 function setup(accepts?: (what: string, target: DropTarget) => boolean) {
   return pointerDrag<string>({
-    accepts,
+    ...(accepts === undefined ? {} : { accepts }),
     begin: (what) => calls.push(`begin ${what}`),
     over: (target: DropTarget | null) => calls.push(`over ${target ?? '-'}`),
     drop: (what, target) => calls.push(`drop ${what} ${target}`),
