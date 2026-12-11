@@ -84,7 +84,8 @@ function shares(first: number | undefined, second: number | undefined): [number,
 }
 
 function mixOklab(args: string, vars: Declarations): Rgb {
-  const [[, colourA, shareA], [, colourB, shareB]] = splitTopLevel(args).map((stop) => MIX_STOP.exec(stop)!);
+  const [stopA, stopB] = splitTopLevel(args).map((stop) => MIX_STOP.exec(stop)!);
+  const [[, colourA, shareA], [, colourB, shareB]] = [stopA!, stopB!];
   const [wa, wb] = shares(shareA === undefined ? undefined : Number(shareA), shareB === undefined ? undefined : Number(shareB));
   const [a, b] = [toOklab(resolveColour(colourA!, vars)), toOklab(resolveColour(colourB!, vars))];
   return fromOklab([0, 1, 2].map((i) => a[i]! * wa + b[i]! * wb) as unknown as Oklab);
