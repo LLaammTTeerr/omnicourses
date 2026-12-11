@@ -11,6 +11,7 @@ function catalogService(options: { course?: unknown; exists?: boolean; affected?
   const course = options.course === undefined ? { code: 'ZZ101', ...stored } : options.course;
   const repo = {
     existsBy: vi.fn().mockResolvedValue(options.exists ?? false),
+    findOne: vi.fn().mockResolvedValue(options.exists ? { code: 'ZZ101' } : null),
     findOneBy: vi.fn().mockResolvedValue(course),
     findOneByOrFail: vi.fn().mockResolvedValue({ code: 'ZZ101', ...stored }),
     insert: vi.fn().mockResolvedValue(undefined),
@@ -98,6 +99,12 @@ describe('CatalogAdminService.deleteCourse', () => {
     const { service, repo } = catalogService({ exists: true });
     await expect(service.deleteCourse(CALLER, 'zz101')).resolves.toBeUndefined();
     expect(repo.delete).toHaveBeenCalledWith({ code: 'ZZ101' });
+  });
+
+  it('locks the course row before counting what names it, so a plan save checking the catalog waits or is waited for', async () => {
+    const { service, repo } = catalogService({ exists: true });
+    await service.deleteCourse(CALLER, 'zz101');
+    expect(repo.findOne).toHaveBeenCalledWith(expect.objectContaining({ where: { code: 'ZZ101' }, lock: { mode: 'pessimistic_write' } }));
   });
 
   it('answers 404 for a course the catalog does not have', async () => {

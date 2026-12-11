@@ -220,7 +220,7 @@ describe('CurriculumService bulk reads for plans', () => {
     expect(await bulk({ curriculum: null }).svc.requirementGroupIds('c9')).toEqual(new Set());
   });
 
-  it('uses the transaction EntityManager when given to catalogCourses and requirementGroupIds', async () => {
+  it('uses the transaction EntityManager when given to catalogCourses and requirementGroupIds, holding the courses it finds against a delete', async () => {
     const { svc, find, findOne } = bulk();
     const txFind = vi.fn().mockResolvedValue([course('ZZ001', 4)]);
     const txFindOne = vi.fn().mockResolvedValue({ id: 'c1', requirementGroups: [{ id: 'g9' }] });
@@ -233,6 +233,7 @@ describe('CurriculumService bulk reads for plans', () => {
     expect(find).not.toHaveBeenCalled();
     expect(findOne).not.toHaveBeenCalled();
     expect(txFind).toHaveBeenCalledOnce();
+    expect(txFind).toHaveBeenCalledWith(expect.objectContaining({ lock: { mode: 'for_key_share' } }));
     expect(txFindOne).toHaveBeenCalledOnce();
   });
 });

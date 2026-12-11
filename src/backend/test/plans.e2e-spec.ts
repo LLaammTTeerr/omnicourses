@@ -5,7 +5,9 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { Clock } from '../src/config/clock.js';
+import { grantGlobal } from './support/admin.js';
 import { bootApp } from './support/app.js';
+import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
 import { PASSWORD as password, signedInUser } from './support/users.js';
 
 const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -55,7 +57,7 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     const group = async (curriculumId: string) =>
       (await db.query(`INSERT INTO requirement_groups (curriculum_id, name, kind, credits_total_min) VALUES ($1, 'Electives', 'elective', 8) RETURNING id`, [curriculumId]))[0].id;
     catalog = { group2030: await group(await curriculum(2030)), group2031: await group(await curriculum(2031)) };
-    for (const n of [1, 2, 3, 4]) await db.query(`INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Học phần thử', 4)`, [code(n)]);
+    for (const n of [1, 2, 3, 4, 5]) await db.query(`INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Học phần thử', 4)`, [code(n)]);
   });
 
   afterAll(async () => {
@@ -250,5 +252,30 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     await newPlan(auth, { terms: board() });
     await expect(db.query('DELETE FROM requirement_groups WHERE id = $1', [catalog.group2030])).rejects.toThrow(/plan_placements_requirement_group_id_fkey/);
     await expect(db.query('DELETE FROM curriculums WHERE code = $1', [`${program}2030`])).rejects.toThrow(/plans_curriculum_id_fkey|plan_placements_requirement_group_id_fkey/);
+  });
+
+  it('keeps a catalog delete from passing a board save that has checked the course, so the delete answers 409', async () => {
+    const admin = await signedInUser(app);
+    await grantGlobal(db, admin.userId, 'catalog_maintainer');
+    const { auth } = await student();
+    const term = { year: 2030, number: 1 };
+    const plan = await newPlan(auth, { terms: [{ term, placements: [course(code(1))] }] });
+
+    const holder = db.createQueryRunner();
+    await holder.startTransaction();
+    try {
+      await holder.query('SELECT 1 FROM plan_placements WHERE plan_id = $1 FOR UPDATE', [plan.id]);
+      const save = Promise.resolve(http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: [{ term, placements: [course(code(1)), course(code(5))] }] }));
+      await waitUntilConnectionsQueuedBehind(db, await backendPid(holder));
+      const deletion = Promise.resolve(http().delete(`/api/admin/catalog/courses/${code(5)}`).set('Authorization', `Bearer ${admin.token}`));
+      await waitUntilConnectionsQueuedBehind(db, await backendPid(holder), 2);
+      await holder.commitTransaction();
+      expect((await save).status).toBe(200);
+      expect((await deletion).status).toBe(409);
+    } finally {
+      if (holder.isTransactionActive) await holder.rollbackTransaction();
+      await holder.release();
+    }
+    expect(await db.query('SELECT 1 FROM courses WHERE code = $1', [code(5)])).toHaveLength(1);
   });
 });
