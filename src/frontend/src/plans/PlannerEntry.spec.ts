@@ -66,4 +66,68 @@ describe('PlannerEntry (F5)', () => {
     expect(w.get('[data-test="entry-failed"]').text()).toContain('Danh sách kế hoạch');
     expect(router.currentRoute.value.name).toBe('plans');
   });
+
+  describe('after the student has left the page', () => {
+    const later = () => {
+      let answer!: (r: Response) => void;
+      const response = new Promise<Response>((resolve) => (answer = resolve));
+      return { response, answer };
+    };
+
+    async function enter(routes: Record<string, unknown>) {
+      mockApi({ 'GET /guides': { guides: [] }, ...routes });
+      const app = await setup('/guides');
+      router = app.router;
+      wrapper = mount(RouterView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
+    }
+
+    async function go(path: string) {
+      await router.push(path);
+      await flushPromises();
+    }
+
+    it('does not pull the student back to the planner when the plans arrive late', async () => {
+      const plans = later();
+      await enter({ 'GET /plans': () => plans.response, ...opened(PLAN_ID) });
+      await go('/plans');
+      await go('/privacy');
+      plans.answer(Response.json({ plans: [listItem()] }));
+      await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe('/privacy');
+    });
+
+    it('makes one default plan when the student comes back before the plans arrive', async () => {
+      const answers: ((r: Response) => void)[] = [];
+      let posts = 0;
+      await enter({
+        'GET /plans': () => new Promise<Response>((resolve) => answers.push(resolve)),
+        'POST /plans': () => (posts++, Response.json(plan([], { id: OTHER_ID }), { status: 201 })),
+        ...opened(OTHER_ID),
+      });
+      await go('/plans');
+      await go('/privacy');
+      await go('/plans');
+      for (const answer of answers) answer(Response.json({ plans: [] }));
+      await flushPromises();
+      expect(posts).toBe(1);
+      expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
+    });
+
+    it('makes one default plan when the student comes back while it is being made', async () => {
+      const made = later();
+      let posts = 0;
+      await enter({
+        'GET /plans': { plans: [] },
+        'POST /plans': () => (posts++, made.response),
+        ...opened(OTHER_ID),
+      });
+      await go('/plans');
+      await go('/privacy');
+      await go('/plans');
+      made.answer(Response.json(plan([], { id: OTHER_ID }), { status: 201 }));
+      await flushPromises();
+      expect(posts).toBe(1);
+      expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
+    });
+  });
 });
