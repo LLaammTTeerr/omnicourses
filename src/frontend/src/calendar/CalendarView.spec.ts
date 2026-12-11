@@ -96,6 +96,20 @@ describe('CalendarView (F10 school dates)', () => {
     expect(text(w, 'range')).toBe('16/11 – 22/11');
   });
 
+  it('names each day of the month by the number it shows, with no leading zero, in each language', async () => {
+    const { w, pinia } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(cell(w, '2026-12-01').get('.n').attributes('aria-label')).toBe('thứ Ba, 1/12/2026');
+    for (const lang of ['vi', 'en'] as const) {
+      useLocale(pinia).set(lang);
+      await flushPromises();
+      for (const day of w.findAll('.cal-md .n')) expect(day.attributes('aria-label')!.split(/[\s,/]+/), day.text()).toContain(day.text());
+    }
+    useLocale(pinia).set('vi');
+    await w.get('[data-test="next"]').trigger('click');
+    expect(cell(w, '2027-01-01').get('.n').attributes('aria-label')).toBe('thứ Sáu, 1/1/2027');
+  });
+
   it('spells the hidden day in the label for a screen reader, in each language and number', async () => {
     const extra = (n: number) => Array.from({ length: n }, (_, i) => event({ id: `x${i}`, kind: 'other', startsOn: '2026-11-20', title: `Mốc ${i}` }));
     const one = await render(calendar([REGISTRATION, HOLIDAY, ...extra(2)]));
