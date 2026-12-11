@@ -143,6 +143,7 @@ watch(
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView?.({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     el.focus({ preventScroll: true });
+    if (calm) return;
     el.classList.remove('flash');
     void el.offsetWidth;
     el.classList.add('flash');
