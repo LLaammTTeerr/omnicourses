@@ -443,6 +443,7 @@ usePageTitle(() => m.value.title);
 .cal-ev:hover { background: color-mix(in oklab, var(--c) 22%, var(--surface)); }
 .cal-ev.on { box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 35%, transparent); }
 .cal-ev .code { display: flex; align-items: center; gap: 6px; font: 700 11.5px var(--font); color: var(--c-ink); min-width: 0; }
+:root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .cal-ev .code span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
@@ -458,9 +459,10 @@ usePageTitle(() => m.value.title);
 .cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 480px; }
 .cal-mh { font-size: 13px; font-weight: 650; color: var(--ink-3); padding: 2px 6px 4px; }
 .cal-md { min-height: 108px; border-radius: 12px; background: var(--surface-2); padding: 6px; display: grid; align-content: start; gap: 3px; min-width: 0; }
-.cal-md.out { opacity: 0.45; }
+.cal-md.out { background: transparent; }
 .cal-md .n { justify-self: start; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; font: 650 14px var(--display); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
 .cal-md .n:hover { background: var(--surface-3); }
+.cal-md.out .n { color: var(--ink-3); }
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {
   display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
