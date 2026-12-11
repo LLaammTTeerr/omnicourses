@@ -27,6 +27,7 @@ const ADDRESS_CUE =
   'dia chi|nha (?:minh|toi|em|tui|tao) (?:o|tai)|(?:minh|toi|em|tui) (?:dang )?(?:song|o|tro) (?:o |tai )?|i live (?:at|in|on)|i stay at|live at|my (?:home )?address(?: is)?|home address(?: is)?|address(?: is)?';
 
 const filler = (n: number) => `(?:[\\s,]+(?!(?:la|is|was|are|=)(?!${L}))[^\\s:="'“”‘’.!?;]+){0,${n}}?`;
+const WORDS_BEFORE_SEPARATOR = 10;
 const SEPARATOR = `\\s*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
 const ID_SEPARATOR = `\\s*(?:(?:la|is|was|are)(?!${L})|[:=#-])\\s*`;
 const QUOTED = `["'“‘]([^"'”’\\n]{1,64})["'”’]`;
@@ -67,7 +68,7 @@ const PASSWORD_SHAPE = (token: string) => /\p{L}/u.test(token) && /\d/.test(toke
 
 const RULES: Rule[] = [
   { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED}|\\s+(\\d{4,8})(?!\\d))`), accept: strongSecret },
-  { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(10)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED})`), accept: strongSecret },
+  { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(WORDS_BEFORE_SEPARATOR)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED})`), accept: strongSecret },
   { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(3)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED})`), accept: weakSecret },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*[\\[({<]\\s*at\\s*[\\])}>]\\s*${LABEL}(?:${DOT}${LABEL})+)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s+at\\s+${LABEL}(?:${DOT}${LABEL})*${DOT_WORD}${LABEL}(?:${DOT}${LABEL})*)`) },
@@ -86,6 +87,9 @@ const DIGIT_GROUPS = /(?<![\d.,/-])\d{1,4}(?:[ -]\d{1,4}){2,}(?![\d]|[.,]\d)/g;
 const ADDRESS_START = g(cue(ADDRESS_CUE));
 const ADDRESS_PART =
   /^\s*(?:\d+[a-z]?(?:\/\d+)*\s+\S|so\s+\d|(?:duong|pho|phuong|quan|huyen|xa|thi xa|thi tran|tinh|thanh pho|tp|hem|ngo|ngach|kiet|ap|khu pho|kp|chung cu|toa|street|st|road|rd|avenue|ave|lane|alley|ward|district|dist|city|province|village|block|apartment|apt)(?![\p{L}]))/u;
+const ADDRESS_SEPARATOR = `\\s*(?:(?:la|is)(?!${L})|:)`;
+const SEPARATOR_RIGHT_AFTER_CUE = new RegExp(`^(?:${ADDRESS_SEPARATOR})?\\s*`, 'u');
+const WORDS_THEN_SEPARATOR = new RegExp(`^${filler(WORDS_BEFORE_SEPARATOR)}${ADDRESS_SEPARATOR}\\s*`, 'u');
 
 type Span = [start: number, end: number, kind: Kind];
 
@@ -98,6 +102,19 @@ function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [n
     return [start, start + secret.length || end];
   }
   return undefined;
+}
+
+function addressEnd(view: string, start: number): number {
+  let at = start;
+  let end = start;
+  for (const part of view.slice(start).split(/(?=[,;.!?\n])/u)) {
+    const body = part.replace(/^,/, '');
+    if (/^[;.!?\n]/.test(part) || !ADDRESS_PART.test(body)) break;
+    end = at + part.length;
+    at = end;
+  }
+  while (end > start && /\s/.test(view[end - 1])) end--;
+  return end;
 }
 
 function spansOf(text: string, view: string): Span[] {
@@ -124,19 +141,15 @@ function spansOf(text: string, view: string): Span[] {
     }
   }
   for (const m of view.matchAll(ADDRESS_START)) {
-    let at = m.index + m[0].length;
-    const sep = /^\s*(?:(?:la|is)(?!\p{L})|:)?\s*/u.exec(view.slice(at))!;
-    at += sep[0].length;
-    const start = at;
-    let end = at;
-    for (const part of view.slice(at).split(/(?=[,;.!?\n])/u)) {
-      const body = part.replace(/^,/, '');
-      if (/^[;.!?\n]/.test(part) || !ADDRESS_PART.test(body)) break;
-      end = at + part.length;
-      at = end;
+    const cueEnd = m.index + m[0].length;
+    for (const lead of [SEPARATOR_RIGHT_AFTER_CUE, WORDS_THEN_SEPARATOR]) {
+      const skipped = lead.exec(view.slice(cueEnd));
+      if (!skipped) continue;
+      const start = cueEnd + skipped[0].length;
+      const end = addressEnd(view, start);
+      take(start, end, 'address');
+      if (end > start) break;
     }
-    while (end > start && /\s/.test(view[end - 1])) end--;
-    take(start, end, 'address');
   }
   for (const m of view.matchAll(DIGIT_GROUPS)) {
     const groups = m[0].split(/[ -]/);

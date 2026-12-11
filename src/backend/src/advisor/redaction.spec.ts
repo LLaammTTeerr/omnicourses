@@ -69,6 +69,11 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['an address after a colon', 'Địa chỉ: 12 Hẻm Synthetic, Phường 4, Quận 5.', `Địa chỉ: ${PLACEHOLDERS.address}.`],
     ['an address typed right after "địa chỉ:"', 'Địa chỉ:Phường 4, Quận 5.', `Địa chỉ:${PLACEHOLDERS.address}.`],
     ['an address that starts with "Lane"', 'Home address Lane 5, Ward 4.', `Home address ${PLACEHOLDERS.address}.`],
+    ['an address after words that follow the cue', 'Địa chỉ của mình là 12 Hẻm Synthetic, Phường 4, Quận 5.', `Địa chỉ của mình là ${PLACEHOLDERS.address}.`],
+    ['an address after a form label', 'Địa chỉ thường trú: 12 Hẻm Synthetic, Phường 4, Quận 5.', `Địa chỉ thường trú: ${PLACEHOLDERS.address}.`],
+    ['an English address after words that follow the cue', 'My address in Vietnam is 12 Synthetic Street, Ward 4, District 5.', `My address in Vietnam is ${PLACEHOLDERS.address}.`],
+    ['an address after a word that starts like "là"', 'Địa chỉ trọ lần này là 12 Hẻm Synthetic, Phường 4.', `Địa chỉ trọ lần này là ${PLACEHOLDERS.address}.`],
+    ['an address right after the cue, with a hometown after "là"', 'Địa chỉ 12 Hẻm Synthetic, Phường 4, quê là TP Huế.', `Địa chỉ ${PLACEHOLDERS.address}, quê là TP Huế.`],
     ['an e-mail written with "(at)" and "(dot)"', 'Reach me at an.synthetic(at)example(dot)com.', `Reach me at ${PLACEHOLDERS.email}.`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
@@ -86,6 +91,7 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a school year typed with spaces', 'Học kỳ 1 năm học 2024 2025 được đăng ký tối đa bao nhiêu tín chỉ?'],
     ['citations in a history turn', 'Theo [[qd-1175-2021/d7/k2/b]] và [[so-tay-2024-2025/hoc-bong/d2/k1]], đúng không?'],
     ['an office address question', 'Địa chỉ phòng đào tạo ở đâu?'],
+    ['an office address question with "là"', 'Địa chỉ của phòng đào tạo là gì?'],
     ['the dormitory', 'Mình ở ký túc xá, phí nội trú tính thế nào?'],
     ['grades with decimals', 'Điểm của em 8.5 4.5 7.0 6.0 9.0 thì xếp loại gì?'],
     ['a password reset question', 'How do I do a password-reset on the portal?'],
