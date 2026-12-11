@@ -14,7 +14,7 @@ export const CLASS_NAME_MAX_LENGTH = 32;
 @Check('ck_users_deletion_pending', `("deletion_requested_at" IS NULL) = ("purge_after" IS NULL)`)
 @Check('ck_users_student_id', `"student_id" ~ '^[0-9]{8}$'`)
 export class User {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'users_pkey' })
   id!: string;
 
   @Column({ type: 'varchar', length: EMAIL_MAX_LENGTH })

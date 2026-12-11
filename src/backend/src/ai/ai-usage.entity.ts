@@ -4,7 +4,7 @@ import { User } from '../users/user.entity.js';
 @Entity({ name: 'ai_usage' })
 @Index('ix_ai_usage_user_id_created_at', ['userId', 'createdAt'])
 export class AiUsage {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'ai_usage_pkey' })
   id!: string;
 
   @Column({ name: 'user_id', type: 'uuid' })
