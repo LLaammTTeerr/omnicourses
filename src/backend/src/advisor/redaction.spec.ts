@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { REDACTION_NOTICE } from './advisor-prompt.js';
+import { ADVISOR_LIMITS } from './advisor.dto.js';
 import { PLACEHOLDERS, redactPersonalData } from './redaction.js';
+
+const SCAN_BUDGET_MS = 1_000;
+const REQUEST_SCAN_BUDGET_MS = 250;
+const SLOW_SCAN_TIMEOUT_MS = 60_000;
+const MESSAGE_LENGTH = ADVISOR_LIMITS.assistantMessageLength;
+const MESSAGES_PER_REQUEST = ADVISOR_LIMITS.totalLength / MESSAGE_LENGTH;
+const THIRD_OF_A_MESSAGE = Math.floor(MESSAGE_LENGTH / 3);
+
+const longestMessage = (head: string, unit: string, tail = '') =>
+  head + unit.repeat(Math.floor((MESSAGE_LENGTH - head.length - tail.length) / unit.length)) + tail;
 
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
@@ -75,6 +86,22 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['an address after a word that starts like "là"', 'Địa chỉ trọ lần này là 12 Hẻm Synthetic, Phường 4.', `Địa chỉ trọ lần này là ${PLACEHOLDERS.address}.`],
     ['an address right after the cue, with a hometown after "là"', 'Địa chỉ 12 Hẻm Synthetic, Phường 4, quê là TP Huế.', `Địa chỉ ${PLACEHOLDERS.address}, quê là TP Huế.`],
     ['an e-mail written with "(at)" and "(dot)"', 'Reach me at an.synthetic(at)example(dot)com.', `Reach me at ${PLACEHOLDERS.email}.`],
+    ['a verification code after a comma and "là"', 'Mã OTP của mình, là 482913', `Mã OTP của mình, là ${PLACEHOLDERS.code}`],
+    ['a verification code after a comma', 'Mã OTP của mình, 482913', `Mã OTP của mình, ${PLACEHOLDERS.code}`],
+    ['a password after commas and "is"', 'My password, by the way, is Synthetica', `My password, by the way, is ${PLACEHOLDERS.password}`],
+    ['a password after a comma and "là"', 'Mật khẩu của mình, là Synthetica', `Mật khẩu của mình, là ${PLACEHOLDERS.password}`],
+    ['a quoted password after a comma', 'Mật khẩu của mình, "Synthetica"', `Mật khẩu của mình, "${PLACEHOLDERS.password}"`],
+    ['a PIN after a comma and "là"', 'Mã PIN thẻ của mình, là 2580', `Mã PIN thẻ của mình, là ${PLACEHOLDERS.password}`],
+    ['an ID card number after a comma', 'CMND của mình, 123456789', `CMND của mình, ${PLACEHOLDERS.nationalId}`],
+    ['an ID card number spelled out after a comma', 'CMND của mình, một hai ba bốn năm sáu bảy tám chín', `CMND của mình, ${PLACEHOLDERS.nationalId}`],
+    ['a student ID spelled out after a comma', 'MSSV của mình, chín chín chín chín chín không không một', `MSSV của mình, ${PLACEHOLDERS.studentId}`],
+    ['an address after a comma and "là"', 'Địa chỉ của mình, là 12 Hẻm Synthetic, Phường 4, Quận 5.', `Địa chỉ của mình, là ${PLACEHOLDERS.address}.`],
+    ['a verification code right after the cue and a comma', 'Mã OTP, 482913', `Mã OTP, ${PLACEHOLDERS.code}`],
+    ['an ID card number right after the cue and a comma', 'CMND, 123456789', `CMND, ${PLACEHOLDERS.nationalId}`],
+    ['an address right after the cue, a comma and "là"', 'Địa chỉ, là 12 Hẻm Synthetic, Phường 4.', `Địa chỉ, là ${PLACEHOLDERS.address}.`],
+    ['an address right after the cue and a comma, with no space', 'Địa chỉ,12 Hẻm Synthetic, Phường 4.', `Địa chỉ${PLACEHOLDERS.address}.`],
+    ['a short student ID after "của mình" and a comma', 'MSSV của mình, 2112700', `MSSV của mình, ${PLACEHOLDERS.studentId}`],
+    ['an address with a space before its full stop', 'Địa chỉ: 12 Hẻm Synthetic, Phường 4 . Cảm ơn', `Địa chỉ: ${PLACEHOLDERS.address} . Cảm ơn`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -110,6 +137,49 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   ])('keeps %s', (_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
+
+  it.each([
+    ['the verification code cue', 60, 'Mã OTP '],
+    ['the password cue', 32, 'Mật khẩu '],
+    ['the short password cue', 999, 'Pass '],
+    ['the ID card cue', 176, 'CCCD '],
+    ['the student ID cue', 192, 'MSSV '],
+    ['the address cue', 32, 'Địa chỉ '],
+  ])(
+    'finishes %s followed by %i comma-joined words in under a second',
+    (_name, words, cue) => {
+      const text = `${cue}${'a,'.repeat(words)}a`;
+      const start = performance.now();
+      const result = redactPersonalData(text);
+      expect(performance.now() - start).toBeLessThan(SCAN_BUDGET_MS);
+      expect(result).toEqual({ text, redacted: false });
+    },
+    SLOW_SCAN_TIMEOUT_MS,
+  );
+
+  it.each([
+    ['"MSSV", blanks, "-" and blanks', longestMessage(`MSSV${' '.repeat(THIRD_OF_A_MESSAGE)}-`, ' ', 'x')],
+    ['"SV", blanks, ":" and blanks', longestMessage(`SV${' '.repeat(THIRD_OF_A_MESSAGE)}:`, ' ', 'x')],
+    ['"student id", tabs, "is" and tabs', longestMessage(`student id${'\t'.repeat(THIRD_OF_A_MESSAGE)}is`, '\t', 'x')],
+    ['"MSSV", newlines, "#" and newlines', longestMessage(`MSSV${'\n'.repeat(THIRD_OF_A_MESSAGE)}#`, '\n', '?')],
+    ['"MSSV" and blanks', longestMessage('MSSV', ' ', 'x')],
+    ['"CCCD:" and blanks', longestMessage('CCCD:', ' ', 'x')],
+    ['"CCCD MSSV ngày sinh:" and blanks', longestMessage('CCCD MSSV ngày sinh:', ' ', 'x')],
+    ['"CCCD MSSV DOB:" and newlines', longestMessage('CCCD MSSV DOB:', '\n', '?')],
+    ['"DOB" and blanks', longestMessage('DOB', ' ', 'x')],
+    ['an e-mail address with a run of dots', longestMessage('a', '.', '@b.co')],
+    ['spelled-out digits split by commas after two ID cues', longestMessage('CCCD MSSV một', ',', ' hai ba bốn năm sáu bảy tám')],
+    ['"Em ở" and a house number, over and over', longestMessage('Em ở', ',1 Em ở')],
+    ['"Em ở" and commas, over and over', longestMessage('', 'Em ở,,,,,')],
+  ])(
+    'finishes a whole request of %s in under 250 ms',
+    (_shape, message) => {
+      const start = performance.now();
+      for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
+      expect(performance.now() - start).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
+    },
+    SLOW_SCAN_TIMEOUT_MS,
+  );
 
   it('has a notice in both languages with no digits', () => {
     for (const text of Object.values(REDACTION_NOTICE)) expect(text).not.toMatch(/\d/);

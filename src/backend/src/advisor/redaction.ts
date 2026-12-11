@@ -26,10 +26,12 @@ const DOB_CUE = 'ngay sinh|sinh ngay|sinh nam|sinh vao|date of birth|dob|birthda
 const ADDRESS_CUE =
   'dia chi|nha (?:minh|toi|em|tui|tao) (?:o|tai)|(?:minh|toi|em|tui) (?:dang )?(?:song|o|tro) (?:o |tai )?|i live (?:at|in|on)|i stay at|live at|my (?:home )?address(?: is)?|home address(?: is)?|address(?: is)?';
 
-const filler = (n: number) => `(?:[\\s,]+(?!(?:la|is|was|are|=)(?!${L}))[^\\s:="'“”‘’.!?;]+){0,${n}}?`;
+const SPACE_OR_COMMA = '[\\s,]';
+const filler = (n: number) => `(?:${SPACE_OR_COMMA}+(?!(?:la|is|was|are|=)(?!${L}))[^\\s,:="'“”‘’.!?;]+){0,${n}}?`;
 const WORDS_BEFORE_SEPARATOR = 10;
-const SEPARATOR = `\\s*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
-const ID_SEPARATOR = `\\s*(?:(?:la|is|was|are)(?!${L})|[:=#-])\\s*`;
+const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
+const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
+const WORD_AND_ITS_COMMAS = '[^\\s,]+,*(?!,)';
 const QUOTED = `["'“‘]([^"'”’\\n]{1,64})["'”’]`;
 const BARE = `([^\\s"'“”‘’]{1,64})`;
 const DIGITS = (min: number, max: number) => `(\\d(?:[\\s.\\-/]?\\d){${min - 1},${max - 1}})(?![\\d]|[.,]\\d)`;
@@ -55,7 +57,8 @@ interface Rule {
 }
 
 const NOT_A_SECRET = /^(?:gi|what|bao|nhieu|sai|wrong|dung|correct|the|my|your|of|for|to|a|an|de|cua|cong|portal|account|tai|khoan|moi|new|old|cu|bi|khoa|locked|expired|het|han|forgotten|quen)$/u;
-const trimEnd = (s: string) => s.replace(/[.,;:!?)\]}]+$/u, '');
+const TRAILING_PUNCTUATION_RUN = /(?<![.,;:!?)\]}])[.,;:!?)\]}]+$/u;
+const trimEnd = (s: string) => s.replace(TRAILING_PUNCTUATION_RUN, '');
 const strongSecret = (s: string) => {
   const token = trimEnd(s);
   return !!token && !NOT_A_SECRET.test(foldKeepingLength(token)) && (token.length >= 4 || /[\d\W]/u.test(token));
@@ -67,17 +70,17 @@ const weakSecret = (s: string) => {
 const PASSWORD_SHAPE = (token: string) => /\p{L}/u.test(token) && /\d/.test(token) && /[!@#$%^&*_+=?~-]/.test(token) && token.length >= 6 && !/[[\]/]/.test(token);
 
 const RULES: Rule[] = [
-  { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED}|\\s+(\\d{4,8})(?!\\d))`), accept: strongSecret },
-  { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(WORDS_BEFORE_SEPARATOR)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED})`), accept: strongSecret },
-  { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(3)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED})`), accept: weakSecret },
+  { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED}|${SPACE_OR_COMMA}+(\\d{4,8})(?!\\d))`), accept: strongSecret },
+  { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(WORDS_BEFORE_SEPARATOR)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: strongSecret },
+  { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(3)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: weakSecret },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*[\\[({<]\\s*at\\s*[\\])}>]\\s*${LABEL}(?:${DOT}${LABEL})+)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s+at\\s+${LABEL}(?:${DOT}${LABEL})*${DOT_WORD}${LABEL}(?:${DOT}${LABEL})*)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*@\\s*${LABEL}(?:\\.${LABEL})+)`) },
-  { kind: 'dateOfBirth', pattern: g(`${cue(DOB_CUE)}(?:\\s+(?:la|is|on|in|vao|ngay|nam|:)(?!${L}))?\\s*:?\\s*(${DATE})(?![\\d])`) },
-  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?\\s*${DIGITS(9, 12)}`) },
-  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}\\s*(?:(?:cua)\\s+\\S+\\s*)?(?:${ID_SEPARATOR})?\\s*${DIGITS(5, 12)}`) },
-  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?\\s*${SPELLED_DIGITS}`) },
-  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?\\s*${SPELLED_DIGITS}`) },
+  { kind: 'dateOfBirth', pattern: g(`${cue(DOB_CUE)}(?:\\s+(?:la|is|on|in|vao|ngay|nam|:)(?!${L}))?(?:\\s*:)?\\s*(${DATE})(?![\\d])`) },
+  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${DIGITS(9, 12)}`) },
+  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua\\s+${WORD_AND_ITS_COMMAS})?(?:${ID_SEPARATOR})?\\s*${DIGITS(5, 12)}`) },
+  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
+  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'phone', pattern: g(`(?<![\\d.,])((?:\\(\\s*\\+?84\\s*\\)|\\+?84|0)(?:[\\s./-]?\\d){9,10})(?![\\d]|[.,]\\d)`) },
   { kind: 'nationalId', pattern: g(`(?<![\\d.,/-])(\\d{12})(?![\\d]|[.,]\\d)`) },
   { kind: 'studentId', pattern: g(`(?<![\\d.,/-])(\\d{8,10})(?![\\d]|[.,]\\d)`) },
@@ -87,7 +90,8 @@ const DIGIT_GROUPS = /(?<![\d.,/-])\d{1,4}(?:[ -]\d{1,4}){2,}(?![\d]|[.,]\d)/g;
 const ADDRESS_START = g(cue(ADDRESS_CUE));
 const ADDRESS_PART =
   /^\s*(?:\d+[a-z]?(?:\/\d+)*\s+\S|so\s+\d|(?:duong|pho|phuong|quan|huyen|xa|thi xa|thi tran|tinh|thanh pho|tp|hem|ngo|ngach|kiet|ap|khu pho|kp|chung cu|toa|street|st|road|rd|avenue|ave|lane|alley|ward|district|dist|city|province|village|block|apartment|apt)(?![\p{L}]))/u;
-const ADDRESS_SEPARATOR = `\\s*(?:(?:la|is)(?!${L})|:)`;
+const ADDRESS_PART_BREAK = /[,;.!?\n]/gu;
+const ADDRESS_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is)(?!${L})|:)`;
 const SEPARATOR_RIGHT_AFTER_CUE = new RegExp(`^(?:${ADDRESS_SEPARATOR})?\\s*`, 'u');
 const WORDS_THEN_SEPARATOR = new RegExp(`^${filler(WORDS_BEFORE_SEPARATOR)}${ADDRESS_SEPARATOR}\\s*`, 'u');
 
@@ -104,17 +108,30 @@ function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [n
   return undefined;
 }
 
-function addressEnd(view: string, start: number): number {
-  let at = start;
-  let end = start;
-  for (const part of view.slice(start).split(/(?=[,;.!?\n])/u)) {
-    const body = part.replace(/^,/, '');
-    if (/^[;.!?\n]/.test(part) || !ADDRESS_PART.test(body)) break;
-    end = at + part.length;
-    at = end;
+const continuesAddress = (part: string) => !/^[;.!?\n]/.test(part) && ADDRESS_PART.test(part.replace(/^,/, ''));
+
+function firstAbove(sorted: number[], value: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (sorted[middle] > value) high = middle;
+    else low = middle + 1;
   }
-  while (end > start && /\s/.test(view[end - 1])) end--;
-  return end;
+  return low;
+}
+
+function addressEnds(view: string): (start: number) => number {
+  const boundaries = [...Array.from(view.matchAll(ADDRESS_PART_BREAK), (m) => m.index), view.length];
+  const runEnds: number[] = [];
+  for (let i = boundaries.length - 1; i >= 0; i--)
+    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1] : boundaries[i];
+  return (start) => {
+    const next = firstAbove(boundaries, start);
+    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next] : start;
+    while (end > start && /\s/.test(view[end - 1])) end--;
+    return end;
+  };
 }
 
 function spansOf(text: string, view: string): Span[] {
@@ -140,13 +157,14 @@ function spansOf(text: string, view: string): Span[] {
       }
     }
   }
+  const addressEnd = addressEnds(view);
   for (const m of view.matchAll(ADDRESS_START)) {
     const cueEnd = m.index + m[0].length;
     for (const lead of [SEPARATOR_RIGHT_AFTER_CUE, WORDS_THEN_SEPARATOR]) {
       const skipped = lead.exec(view.slice(cueEnd));
       if (!skipped) continue;
       const start = cueEnd + skipped[0].length;
-      const end = addressEnd(view, start);
+      const end = addressEnd(start);
       take(start, end, 'address');
       if (end > start) break;
     }
