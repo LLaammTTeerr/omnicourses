@@ -146,8 +146,10 @@ describe('JSON body limits', () => {
     }
     expect(asked).toEqual([]);
     expect((await post(CATALOG_ROUTES[0], bodyOf(200), MAINTAINER).set('Content-Encoding', 'identity').expect(200)).body).toEqual({ characters: 190 });
-    expect((await post('/api/admin/catalog/courses', small).set('Content-Encoding', 'gzip').expect(200)).body).toEqual({ characters: 190 });
-    await post('/api/admin/catalog/courses', bomb).set('Content-Encoding', 'gzip').expect(413);
+    for (const body of [small, bomb]) {
+      const refused = await post('/api/admin/catalog/courses', body).set('Content-Encoding', 'gzip').expect(415);
+      expect(refused.body).toEqual({ statusCode: 415, code: 'unsupported_content_encoding', message: 'The server does not accept a compressed request body' });
+    }
   }, LONG_LOOP_TIMEOUT_MS);
 
   it('keeps the 100 KiB limit on every other route, which still gets its body parsed, whoever calls', async () => {
