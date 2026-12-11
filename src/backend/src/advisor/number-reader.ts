@@ -22,7 +22,7 @@ function cjkValue(text: string): number {
   let total = 0;
   let digit = 0;
   for (const ch of text) {
-    if (ch in CJK_DIGITS) digit = digit * 10 + CJK_DIGITS[ch];
+    if (ch in CJK_DIGITS) digit = digit * 10 + CJK_DIGITS[ch]!;
     else {
       const unit = ch === '十' ? 10 : ch === '百' ? 100 : 1000;
       total += (digit || 1) * unit;
@@ -37,8 +37,8 @@ const ROMAN_VALUES: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 
 function romanValue(numeral: string): number {
   let value = 0;
   for (let k = 0; k < numeral.length; k++) {
-    const v = ROMAN_VALUES[numeral[k]];
-    value += v < (ROMAN_VALUES[numeral[k + 1]] ?? 0) ? -v : v;
+    const v = ROMAN_VALUES[numeral.charAt(k)]!;
+    value += v < (ROMAN_VALUES[numeral.charAt(k + 1)] ?? 0) ? -v : v;
   }
   return value;
 }
@@ -54,14 +54,14 @@ export function withRomanNumerals(text: string): string {
 type Role = { kind: 'digit'; value: number; loose: boolean } | { kind: 'ten' } | { kind: 'tens'; loose: boolean } | { kind: 'hundred' };
 
 function viRole(w: string): Role | undefined {
-  if (w in VI_DIGITS) return { kind: 'digit', value: VI_DIGITS[w], loose: false };
+  if (w in VI_DIGITS) return { kind: 'digit', value: VI_DIGITS[w]!, loose: false };
   if (w === 'mười') return { kind: 'ten' };
   if (w === 'mươi') return { kind: 'tens', loose: false };
   if (w === 'muoi') return { kind: 'tens', loose: true };
   if (w === 'chục') return { kind: 'tens', loose: false };
   if (w === 'chuc') return { kind: 'tens', loose: true };
   if (w === 'trăm' || w === 'tram') return { kind: 'hundred' };
-  if (w in VI_FOLDED_DIGITS) return { kind: 'digit', value: VI_FOLDED_DIGITS[w], loose: true };
+  if (w in VI_FOLDED_DIGITS) return { kind: 'digit', value: VI_FOLDED_DIGITS[w]!, loose: true };
   return undefined;
 }
 
@@ -73,16 +73,17 @@ function readVietnamese(ws: { w: string }[], i: number, after: (j: number) => st
   let previous: Role['kind'] | undefined;
   let half = false;
   for (; j < ws.length; j++) {
-    const role = viRole(ws[j].w);
+    const { w } = ws[j]!;
+    const role = viRole(w);
     if (!role) {
-      if (ZERO_WORDS.includes(ws[j].w) && (previous === 'hundred' || previous === 'tens')) continue;
-      if (ws[j].w === 'rưỡi' && previous !== undefined && previous !== 'hundred') {
+      if (ZERO_WORDS.includes(w) && (previous === 'hundred' || previous === 'tens')) continue;
+      if (w === 'rưỡi' && previous !== undefined && previous !== 'hundred') {
         half = true;
         j++;
       }
       break;
     }
-    if (role.kind === 'tens' && previous === undefined && ws[j].w === 'chục') {
+    if (role.kind === 'tens' && previous === undefined && w === 'chục') {
       current = 10;
       compound = true;
       previous = 'ten';
@@ -90,7 +91,7 @@ function readVietnamese(ws: { w: string }[], i: number, after: (j: number) => st
     }
     if (role.kind === 'digit') {
       if (previous === 'digit') break;
-      if (previous === undefined && ws[j].w === 'mốt') break;
+      if (previous === undefined && w === 'mốt') break;
       current += role.value;
     } else if (role.kind === 'ten') {
       if (previous === 'digit' || previous === 'ten') break;
@@ -112,14 +113,14 @@ function readVietnamese(ws: { w: string }[], i: number, after: (j: number) => st
   const words = ws.slice(i, j);
   const value = total + current + (half ? 0.5 : 0);
   if ((compound || half) && length >= 2) return { value, length };
-  if (length === 1 && previous === 'digit' && !(viRole(words[0].w) as { loose: boolean }).loose && words[0].w !== 'một' && VI_UNIT.test(after(j))) return { value, length };
-  if (length === 1 && previous === 'ten' && (VI_UNIT.test(after(j)) || words[0].w === 'chục')) return { value, length };
+  if (length === 1 && previous === 'digit' && !(viRole(words[0]!.w) as { loose: boolean }).loose && words[0]!.w !== 'một' && VI_UNIT.test(after(j))) return { value, length };
+  if (length === 1 && previous === 'ten' && (VI_UNIT.test(after(j)) || words[0]!.w === 'chục')) return { value, length };
   return undefined;
 }
 
 function readEnglish(ws: { w: string }[], i: number, after: (j: number) => string): { value: number; length: number } | undefined {
-  if ((ws[i].w === 'negative' || ws[i].w === 'minus') && i + 1 < ws.length) {
-    const rest = readEnglish(ws, i + 1, after) ?? (ws[i + 1].w === 'one' ? { value: 1, length: 1 } : undefined);
+  if ((ws[i]!.w === 'negative' || ws[i]!.w === 'minus') && i + 1 < ws.length) {
+    const rest = readEnglish(ws, i + 1, after) ?? (ws[i + 1]!.w === 'one' ? { value: 1, length: 1 } : undefined);
     return rest && { value: -rest.value, length: rest.length + 1 };
   }
   let total = 0;
@@ -127,7 +128,7 @@ function readEnglish(ws: { w: string }[], i: number, after: (j: number) => strin
   let j = i;
   let previous: 'unit' | 'tens' | 'hundred' | 'dozen' | undefined;
   for (; j < ws.length; j++) {
-    const w = ws[j].w;
+    const { w } = ws[j]!;
     if (w === 'dozen') {
       if (previous !== 'unit') break;
       current *= 12;
@@ -140,15 +141,15 @@ function readEnglish(ws: { w: string }[], i: number, after: (j: number) => strin
     } else if (w === 'a' && previous === undefined && ws[j + 1]?.w === 'hundred') {
       current = 1;
       previous = 'unit';
-    } else if (w === 'and' && previous === 'hundred' && (ws[j + 1]?.w in EN_UNITS || ws[j + 1]?.w in EN_TENS)) {
+    } else if (w === 'and' && previous === 'hundred' && ((ws[j + 1]?.w ?? '') in EN_UNITS || (ws[j + 1]?.w ?? '') in EN_TENS)) {
       continue;
     } else if (w in EN_TENS) {
       if (previous === 'unit' || previous === 'tens') break;
-      current += EN_TENS[w];
+      current += EN_TENS[w]!;
       previous = 'tens';
     } else if (w in EN_UNITS) {
-      if (previous === 'unit' || (previous === 'tens' && EN_UNITS[w] >= 10)) break;
-      current += EN_UNITS[w];
+      if (previous === 'unit' || (previous === 'tens' && EN_UNITS[w]! >= 10)) break;
+      current += EN_UNITS[w]!;
       previous = 'unit';
     } else if (w === 'hundred') {
       if (previous === 'hundred') break;
@@ -158,7 +159,7 @@ function readEnglish(ws: { w: string }[], i: number, after: (j: number) => strin
     } else break;
   }
   const length = j - i;
-  if (length === 0 || (length === 1 && (ws[i].w === 'one' || ws[i].w === 'a'))) return undefined;
+  if (length === 0 || (length === 1 && (ws[i]!.w === 'one' || ws[i]!.w === 'a'))) return undefined;
   if (length === 1 && !EN_UNIT.test(after(j)) && !NEAR_EN_UNIT.test(after(j))) return undefined;
   return { value: total + current, length };
 }
@@ -178,7 +179,7 @@ export function withSpelledNumbers(lowered: string): string {
     .replace(NO_UNIT_VI, '0')
     .replace(DECIMAL, (m) => {
     const [a, , b] = m.split(/\s+/);
-    return `${DECIMAL_DIGIT[a]}.${DECIMAL_DIGIT[b]}`;
+    return `${DECIMAL_DIGIT[a!]}.${DECIMAL_DIGIT[b!]}`;
   });
   const ws = [...text.matchAll(/\p{L}+/gu)].map((m) => ({ w: m[0], at: m.index, end: m.index + m[0].length }));
   const runs: { w: string; at: number; end: number }[][] = [];
@@ -190,13 +191,13 @@ export function withSpelledNumbers(lowered: string): string {
   const out: { at: number; end: number; value: number }[] = [];
   for (const run of runs) {
     for (let i = 0; i < run.length; ) {
-      const after = (j: number) => text.slice(run[j - 1].end);
+      const after = (j: number) => text.slice(run[j - 1]!.end);
       const found = readEnglish(run, i, after) ?? readVietnamese(run, i, after);
       if (!found) {
         i++;
         continue;
       }
-      out.push({ at: run[i].at, end: run[i + found.length - 1].end, value: found.value });
+      out.push({ at: run[i]!.at, end: run[i + found.length - 1]!.end, value: found.value });
       i += found.length;
     }
   }

@@ -44,7 +44,7 @@ export class AdvisorService {
     const lead: Segment[] = redacted.some((r) => r.redacted) ? [notice(REDACTION_NOTICE[language])] : [];
     const consented = await this.consent.hasConsented(userId);
     const messages: ChatMessage[] = input.messages
-      .map((m, i) => ({ role: m.role, content: redacted[i].text }))
+      .map((m, i) => ({ role: m.role, content: redacted[i]!.text }))
       .filter((m) => consented || m.role === 'user');
     const userTurns = messages.filter((m) => m.role === 'user').map((m) => m.content);
     const decision = gate(this.index, userTurns, consented, await this.knownCourseCodes(userId, courseCodesAsked(userTurns), consented));

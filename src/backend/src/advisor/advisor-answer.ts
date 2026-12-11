@@ -25,7 +25,7 @@ export type ModelAnswer = z.infer<typeof ModelAnswerSchema>;
 export function parseModelAnswer(text: string): ModelAnswer | undefined {
   const trimmed = text.trim();
   const fenced = /^```(?:json)?\s*\n([\s\S]*)\n```$/.exec(trimmed);
-  const body = (fenced ? fenced[1] : trimmed).trim();
+  const body = (fenced ? fenced[1]! : trimmed).trim();
   if (!body.startsWith('{') || !body.endsWith('}')) return undefined;
   try {
     const parsed = ModelAnswerSchema.safeParse(JSON.parse(body));

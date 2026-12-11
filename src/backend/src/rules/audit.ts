@@ -190,7 +190,7 @@ function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMa
 
 function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
   return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
-    if (courseRows.length === 1) return courseRows[0];
+    if (courseRows.length === 1) return courseRows[0]!;
     const resolved = resolve(code, courseRows);
     return resolved.official ?? resolved.attempts.at(-1)!;
   });

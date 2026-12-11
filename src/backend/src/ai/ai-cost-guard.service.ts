@@ -38,7 +38,7 @@ export class AiCostGuard {
       });
       if (used >= cap) throw new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit });
       const { identifiers } = await em.insert(AiUsage, { userId: context.userId, feature: context.feature, model, createdAt: now });
-      return identifiers[0].id as string;
+      return identifiers[0]!.id as string;
     });
   }
 
