@@ -187,12 +187,49 @@ describe('CsvImportService catalog import', () => {
     expect(result.affectedCurricula.map((c) => c.curriculumId)).toEqual(['c1', 'c2']);
   });
 
+  it('sorts the curricula an update reaches by program code, then cohort year, whatever their order and ids', async () => {
+    const reached = [
+      { curriculumId: 'c1', curriculumCode: 'B2024', programCode: 'B', cohortYear: 2024 },
+      { curriculumId: 'c2', curriculumCode: 'A2025', programCode: 'A', cohortYear: 2025 },
+      { curriculumId: 'c3', curriculumCode: 'A2024', programCode: 'A', cohortYear: 2024 },
+    ];
+    const { service } = importService({ saved: [SAVED], affected: reached });
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ102,Học phần đổi,,3,0,0,0,0\n`));
+    expect(result.affectedCurricula.map((c) => c.curriculumCode)).toEqual(['A2024', 'A2025', 'B2024']);
+  });
+
   it('lists a row error with no review version, and names a course twice in a file as an error', async () => {
     const { service } = importService();
     const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ101,Một,,4,,,,\nZZ101,Hai,,4,,,,\nBAD CODE,Ba,,x,,,,\n`));
     expect(result.reviewVersion).toBeNull();
     expect(result.errors.map((e) => [e.record, e.field])).toEqual(expect.arrayContaining([[3, 'code'], [4, 'code'], [4, 'credits']]));
     expect(result.errors.map((e) => e.record)).toEqual([...result.errors.map((e) => e.record)].sort((a, b) => a - b));
+  });
+
+  it('lists the errors of one record in the order of its columns, a repeated code before a bad credit count', async () => {
+    const { service } = importService();
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ101,Một,,4,,,,\nZZ101,Hai,,x,,,,\n`));
+    expect(result.errors.map((e) => [e.record, e.field, e.rule])).toEqual([
+      [3, 'code', 'duplicateCourse'],
+      [3, 'credits', 'min'],
+      [3, 'credits', 'isInt'],
+    ]);
+  });
+
+  it('reports each unreadable code as its own error, not as one course named twice', async () => {
+    const { service } = importService();
+    const result = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nzz.101,Một,,4,,,,\nzz.102,Hai,,4,,,,\n`));
+    expect(result.errors.map((e) => [e.record, e.field, e.rule])).toEqual([
+      [2, 'code', 'isCourseCode'],
+      [3, 'code', 'isCourseCode'],
+    ]);
+  });
+
+  it('versions a review with revision f12-structural-1 of the checks, so a file previewed before a deploy still confirms after it', async () => {
+    const { service } = importService();
+    const { reviewVersion } = await service.previewCatalog(CALLER, preview(`${COURSES_HEADER}\nZZ101,Học phần mới,,4,,,,\n`));
+    const values = { nameVi: 'Học phần mới', nameEn: null, credits: 4, theoryPeriods: null, labPeriods: null, exercisePeriods: null, projectPeriods: null };
+    expect(reviewVersion).toBe(catalogReviewVersion('f12-structural-1', [{ code: 'ZZ101', values, action: 'insert', impactVersion: null }]));
   });
 
   it('refuses a file with another header', async () => {
@@ -228,6 +265,16 @@ describe('CsvImportService catalog import', () => {
     const { service, catalog } = importService();
     await expect(service.confirmCatalog(CALLER, confirm(`${COURSES_HEADER}\nBAD CODE,x,,1,,,,\n`, 'any'))).rejects.toMatchObject({ status: 400 });
     expect(catalog.insertCourse).not.toHaveBeenCalled();
+  });
+
+  it('says why it refuses a confirmation: a file to correct, or a preview to repeat', async () => {
+    const { service } = importService();
+    await expect(service.confirmCatalog(CALLER, confirm(`${COURSES_HEADER}\nBAD CODE,x,,1,,,,\n`, 'any'))).rejects.toMatchObject({
+      response: { message: 'The file has errors; correct it and preview it again' },
+    });
+    await expect(service.confirmCatalog(CALLER, confirm(NEW_AND_CHANGED, 'stale'))).rejects.toMatchObject({
+      response: { message: 'The file, or the saved data it touches, changed since the preview; preview it again' },
+    });
   });
 
   it('answers 500 without the cause when something unexpected fails, and logs only the kind', async () => {
