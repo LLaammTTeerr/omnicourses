@@ -28,6 +28,7 @@ describe('course code parsing', () => {
       } catch (error) {
         return error as { getResponse(): unknown };
       }
+      return undefined;
     })();
     const body = JSON.stringify(failure!.getResponse());
     expect(body).toContain('rows.0.code');
