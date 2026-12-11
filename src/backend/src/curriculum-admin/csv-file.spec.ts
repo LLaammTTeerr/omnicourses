@@ -99,6 +99,18 @@ describe('readCsv', () => {
     }
   });
 
+  it('says why it refuses the whole file: the header of another template, or quoting it cannot read', () => {
+    expect(refusal(() => readCsv(`${COURSES}\nZZ101\n`, GROUP_LINKS_HEADER)).message).toBe('The CSV does not have the header of this template');
+    const reasons: [string, string][] = [
+      [`${LINKS}\nGroup A,"ZZ"101\n`, 'text follows a closing quote; a quoted field ends at the comma or at the end of the line'],
+      [`${LINKS}\nGroup"A,ZZ101\n`, 'a quote appears inside an unquoted field; quote the whole field and double each quote inside it'],
+      [`${LINKS}\n"Group A,ZZ101\n`, 'a quoted field of this record is never closed; the file ends inside it'],
+    ];
+    for (const [csv, reason] of reasons) {
+      expect(refusal(() => readCsv(csv, GROUP_LINKS_HEADER))).toMatchObject({ message: 'The CSV is malformed; nothing was read from it', errors: [{ message: reason }] });
+    }
+  });
+
   it('reports every record with another field count as a row error, and reads the others', () => {
     const { rows, errors } = readCsv(`${LINKS}\nGroup A\nGroup B,ZZ102\nGroup C,ZZ103,2024\n`, GROUP_LINKS_HEADER);
     expect(errors).toEqual([
