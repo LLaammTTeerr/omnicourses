@@ -41,6 +41,7 @@ PA5 (the testing assignment, presented on 29 December 2026) reports coverage onl
 ## Consequences
 
 - Two dev dependencies, adding 124 entries (87 distinct packages) to `package-lock.json`, none with an install script. Nothing ships to production.
+- `npm audit` counts 4 more moderate advisories, all in dev dependencies and none reachable here: `qs` 6.15.1, pinned by `typed-rest-client` 2.3.1, which Stryker loads only for its dashboard reporter (not configured), and `minimatch` through Stryker core, an advisory `main` already has through `glob`. No high or critical one.
 - A run takes 3 to 5 minutes on a 10-core Linux machine shared with other jobs: 172 s on 11 December 2026 for 1,705 mutants and 252 tests, after a 5 s first run of the specs.
 - Survivors are reviewed by hand: a gap gets a test, an equivalent mutant gets nothing. Stryker's `// Stryker disable` comments are not used: the code carries no comments (AGENTS.md).
 - No CI gate yet. One is worth adding when the survivors left are all equivalent and the run fits in a CI job's time, for example as a job that runs only when `src/backend/src/rules/**` changes, with Stryker's incremental mode.
