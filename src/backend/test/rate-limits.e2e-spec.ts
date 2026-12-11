@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADDRESS_FLOOD_CEILING, PASSWORD_ATTEMPTS, REQUESTER_LIMIT } from '../src/auth/rate-limits.js';
+import { ADDRESS_FLOOD_CEILING, DROP_PREVIEW_LIMIT, PASSWORD_ATTEMPTS, REQUESTER_LIMIT } from '../src/auth/rate-limits.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -35,6 +35,16 @@ describe('Rate limits (e2e)', () => {
     for (let i = 0; i < 120; i++) await save().expect(404);
     await save().expect(429);
     await http().get('/api/plans').set(auth).expect(200);
+  });
+
+  it('refuses a student the drag preview past its own lower limit, while the one-board check still answers', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    const plan = `/api/plans/${randomUUID()}`;
+    const dropPreview = () => http().post(`${plan}/issues/drops`).set(auth).send({});
+    for (let i = 0; i < DROP_PREVIEW_LIMIT.limit; i++) await dropPreview().expect(400);
+    await dropPreview().expect(429);
+    await http().post(`${plan}/issues`).set(auth).send({}).expect(400);
   });
 
   it('refuses the 121st guess of a shared-plan link within a minute', async () => {

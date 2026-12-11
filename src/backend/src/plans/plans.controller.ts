@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiParam, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
+import { DROP_PREVIEW_LIMIT, DROP_PREVIEW_THROTTLE } from '../auth/rate-limits.js';
 import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody } from '../common/api-requests.js';
 import { RulesService } from '../rules/rules.service.js';
@@ -96,6 +98,7 @@ export class PlansController {
 
   @Post(':id/issues/drops')
   @HttpCode(200)
+  @Throttle(DROP_PREVIEW_THROTTLE)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({
     type: PlanDropReportsDto,
@@ -103,6 +106,7 @@ export class PlansController {
       "The rule engine's check of the board sent with the placement dropped on each target term, one report per target, as POST /plans/{id}/issues reports one board. Nothing is saved. The planner asks this once when a course is picked up, instead of once per term, so a drag costs one request against the rate limit.",
   })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: 'A term, placement or target is invalid, or a board with the drop would be refused by PUT /plans/{id}/placements (`validation_failed`, `unknown_course`, `requirement_group_not_in_curriculum`).' })
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: `\`too_many_requests\`: more than ${DROP_PREVIEW_LIMIT.limit} drag previews a minute from one student` })
   @PlanNotFoundResponse()
   async previewDrops(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: PlanDropPreviewDto): Promise<PlanDropReportsDto> {
     const { plan, boards } = await this.plans.dropBoards(user.id, id, dto.terms, dto.placement, dto.targets);
