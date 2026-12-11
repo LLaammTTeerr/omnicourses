@@ -91,10 +91,11 @@ type Span = [start: number, end: number, kind: Kind];
 
 function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [number, number] | undefined {
   for (let i = 1; i < match.length; i++) {
-    if (match[i] === undefined || !match.indices?.[i]) continue;
+    const group = match[i];
+    if (group === undefined || !match.indices?.[i]) continue;
     const [start, end] = match.indices[i]!;
-    const secret = trimEnd(match[i]);
-    if (accept && !accept(match[i])) return undefined;
+    const secret = trimEnd(group);
+    if (accept && !accept(group)) return undefined;
     return [start, start + secret.length || end];
   }
   return undefined;
@@ -135,7 +136,7 @@ function spansOf(text: string, view: string): Span[] {
       end = at + part.length;
       at = end;
     }
-    while (end > start && /\s/.test(view[end - 1])) end--;
+    while (end > start && /\s/.test(view[end - 1]!)) end--;
     take(start, end, 'address');
   }
   for (const m of view.matchAll(DIGIT_GROUPS)) {

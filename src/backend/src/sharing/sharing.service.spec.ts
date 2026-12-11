@@ -64,7 +64,7 @@ describe('SharingService.read', () => {
   it('reads a link only of an account with no deletion waiting', async () => {
     const { svc, db } = service({ share: null });
     await expect(svc.read(newShareToken())).rejects.toEqual(NOT_SHARED);
-    expect(db.query.mock.calls[0][0]).toContain('WHERE s."share_token" = $1 AND u."deletion_requested_at" IS NULL');
+    expect(db.query.mock.calls[0]![0]).toContain('WHERE s."share_token" = $1 AND u."deletion_requested_at" IS NULL');
   });
 
   it('answers "not shared" when the plan is gone by the time it is read', async () => {

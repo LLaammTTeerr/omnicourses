@@ -80,7 +80,7 @@ describe('CurriculumService', () => {
       ['Bắt buộc', 'compulsory', 8, null, ['ZZ001', 'ZZ002']],
       ['Tự chọn', 'elective', null, 4, ['ZZ001', 'ZZ003']],
     ]);
-    expect(result.requirementGroups[0].courses[0]).toEqual({
+    expect(result.requirementGroups[0]!.courses[0]).toEqual({
       code: 'ZZ001',
       nameVi: 'Học phần ZZ001',
       nameEn: null,
@@ -112,7 +112,7 @@ describe('CurriculumService', () => {
       ['Bắt buộc', []],
       ['Tự chọn', [['ZZ001'], ['ZZ003']]],
     ]);
-    expect(result.requirementGroups[1].courses.map((c) => [c.code, c.registrationRule])).toEqual([
+    expect(result.requirementGroups[1]!.courses.map((c) => [c.code, c.registrationRule])).toEqual([
       ['ZZ001', null],
       ['ZZ003', rule],
     ]);
@@ -196,7 +196,7 @@ describe('CurriculumService bulk reads for plans', () => {
     const { svc, find } = bulk({ courses: [{ ...course('ZZ001', 3), nameEn: 'Test course' }] });
     expect(await svc.catalogCourses(['ZZ001', 'ZZ002', 'ZZ001', 'zz003'])).toEqual(new Map([['ZZ001', { nameVi: 'Học phần ZZ001', nameEn: 'Test course', credits: 3 }]]));
     expect(find).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(find.mock.calls[0][0].where.code)).toContain('["ZZ001","ZZ002"]');
+    expect(JSON.stringify(find.mock.calls[0]![0].where.code)).toContain('["ZZ001","ZZ002"]');
     const none = bulk();
     expect(await none.svc.catalogCourses(['bad code'])).toEqual(new Map());
     expect(none.find).not.toHaveBeenCalled();

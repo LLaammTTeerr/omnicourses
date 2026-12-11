@@ -68,7 +68,7 @@ describe('faithful answers under option A (blind explanations)', async () => {
 
   it.each(cases.map((c) => [c.id, c] as const))('%s is shown', async (_id, c) => {
     const userTurns = c.messages.filter((m) => m.role === 'user').map((m) => m.content);
-    const { answer, steps } = faithfulAnswer({ legacy: c.legacy, userTurns, consented: c.consent, steps: c.steps, explanation: EXPLANATIONS[c.id] });
+    const { answer, steps } = faithfulAnswer({ legacy: c.legacy, userTurns, consented: c.consent, steps: c.steps, explanation: EXPLANATIONS[c.id] as string | null });
     const { passageIds, engineFacts } = answer;
     const { advisor } = advisorFor({ llm: new FakeLlmService().replyChat(...steps, reply(answer)), consented: c.consent });
     const a = await ask(advisor, c.lang, c.messages);

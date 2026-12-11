@@ -336,8 +336,8 @@ const MIXED: Case[] = [
 ];
 
 const quoteTop = (lang: 'vi' | 'en') => (hits: IndexedClause[]) => {
-  const c = hits[0];
-  const first = c.text.split('\n')[0];
+  const c = hits[0]!;
+  const first = c.text.split('\n')[0]!;
   const line = first.length <= 160 ? first : first.slice(0, 160).replace(/\s+\S*$/, '');
   return lang === 'vi'
     ? `Quy định liên quan: "${line}" [[${c.id}]] Nếu cần xác nhận cho trường hợp của bạn, hỏi Phòng Đào tạo.`

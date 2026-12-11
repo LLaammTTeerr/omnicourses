@@ -79,7 +79,7 @@ describe('OnboardingService.offers', () => {
     expect(await service.offers('APCS', 2024)).toBe(true);
     expect(await service.offers('ZZPROG', 2024)).toBe(false);
     expect(await service.offers('APCS', 1900)).toBe(false);
-    expect(query.mock.calls[0][0]).toMatch(/WHERE c\."offered"/);
+    expect(query.mock.calls[0]![0]).toMatch(/WHERE c\."offered"/);
   });
 });
 

@@ -21,7 +21,7 @@ function paramFactory(decorator: ParameterDecorator): ParamFactory {
   }
   decorator(Host.prototype, 'handler', 0);
   const [entry] = Object.values(Reflect.getMetadata(ROUTE_ARGS_METADATA, Host, 'handler')) as { factory: ParamFactory }[];
-  return entry.factory;
+  return entry!.factory;
 }
 
 const contextOf = (request: AuthenticatedRequest) => ({ switchToHttp: () => ({ getRequest: () => request }) }) as unknown as ExecutionContext;

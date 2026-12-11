@@ -55,10 +55,10 @@ describe('Transcript against PostgreSQL (e2e)', () => {
   it('returns the same course twice in one term in the same order on every read', async () => {
     const userId = await storedUser(app);
     const transcript = app.get(TranscriptService);
-    const saved = await transcript.replace(userId, [first[0], { ...first[0], grade: 6 }, first[1]]);
+    const saved = await transcript.replace(userId, [first[0]!, { ...first[0]!, grade: 6 }, first[1]!]);
     await db.query(
       'WITH moved AS (DELETE FROM transcript_rows WHERE user_id = $1 AND grade = $2 RETURNING *) INSERT INTO transcript_rows SELECT * FROM moved',
-      [userId, saved[0].grade],
+      [userId, saved[0]!.grade],
     );
     expect(await transcript.rowsFor(userId)).toEqual(saved);
   });
@@ -68,9 +68,9 @@ describe('Transcript against PostgreSQL (e2e)', () => {
     const auth = { Authorization: `Bearer ${token}` };
     await http().put('/api/users/me/transcript').set(auth).send({ rows: first }).expect(200);
 
-    const { grade: _noGrade, ...gradeless } = first[1];
-    const { term: _noTerm, ...termless } = first[1];
-    const { result: _noResult, ...resultless } = first[1];
+    const { grade: _noGrade, ...gradeless } = first[1]!;
+    const { term: _noTerm, ...termless } = first[1]!;
+    const { result: _noResult, ...resultless } = first[1]!;
     await http().put('/api/users/me/transcript').set(auth).send({ rows: [first[0], gradeless] }).expect(400);
     await http().put('/api/users/me/transcript').set(auth).send({ rows: [first[0], termless] }).expect(400);
     await http().put('/api/users/me/transcript').set(auth).send({ rows: [first[0], resultless] }).expect(400);
@@ -117,7 +117,7 @@ describe('Transcript against PostgreSQL (e2e)', () => {
         [userId],
       );
 
-      saving = app.get(TranscriptService).replace(userId, [first[3]]);
+      saving = app.get(TranscriptService).replace(userId, [first[3]!]);
       await waitUntilConnectionsQueuedBehind(db, pid);
       await other.commitTransaction();
     } finally {
@@ -139,7 +139,7 @@ describe('Transcript against PostgreSQL (e2e)', () => {
       await other.startTransaction();
       const pid = await backendPid(other);
       await other.query('DELETE FROM transcript_rows WHERE user_id = $1', [userId]);
-      saving = app.get(TranscriptService).replace(userId, [first[3]]);
+      saving = app.get(TranscriptService).replace(userId, [first[3]!]);
       await waitUntilConnectionsQueuedBehind(db, pid);
 
       const signIn = http().post('/api/auth/sign-in').send({ email, password }).then((response) => response.status);
@@ -162,11 +162,11 @@ describe('Transcript against PostgreSQL (e2e)', () => {
       told.push({ wasEmpty: save.wasEmpty, changed: save.changed, rows: n, keys: Object.keys(save).sort() });
     });
     try {
-      await transcript.replace(userId, [first[0], first[1]]);
-      await transcript.replace(userId, [first[1], first[0]]);
-      await transcript.replace(userId, [first[0], { ...first[1], grade: 7.34 }]);
-      await transcript.replace(userId, [first[0], first[1], first[1]]);
-      await transcript.replace(userId, [first[0]]);
+      await transcript.replace(userId, [first[0]!, first[1]!]);
+      await transcript.replace(userId, [first[1]!, first[0]!]);
+      await transcript.replace(userId, [first[0]!, { ...first[1]!, grade: 7.34 }]);
+      await transcript.replace(userId, [first[0]!, first[1]!, first[1]!]);
+      await transcript.replace(userId, [first[0]!]);
       await transcript.replace(userId, []);
       await transcript.replace(userId, []);
     } finally {
@@ -188,12 +188,12 @@ describe('Transcript against PostgreSQL (e2e)', () => {
   it('rolls the save back when a listener fails', async () => {
     const userId = await storedUser(app);
     const transcript = app.get(TranscriptService);
-    await transcript.replace(userId, [first[0]]);
+    await transcript.replace(userId, [first[0]!]);
     const remove = transcript.onSaved(async (_tx, save) => {
       if (save.userId === userId) throw new Error('synthetic listener failure');
     });
     try {
-      await expect(transcript.replace(userId, [first[1]])).rejects.toThrow('synthetic listener failure');
+      await expect(transcript.replace(userId, [first[1]!])).rejects.toThrow('synthetic listener failure');
     } finally {
       remove();
     }

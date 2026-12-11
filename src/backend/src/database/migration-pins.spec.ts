@@ -45,7 +45,7 @@ describe('applied migrations', () => {
   });
 
   it('hashes a copy with CRLF line endings to the same pin', () => {
-    const [name] = migrationFiles;
+    const name = migrationFiles[0]!;
     const crlfCopy = readFileSync(`${MIGRATIONS_FOLDER}/${name}`, 'utf8').replace(/\n/g, '\r\n');
     expect(sha256OfText(crlfCopy)).toBe(APPLIED_MIGRATION_SHA256[name]);
   });

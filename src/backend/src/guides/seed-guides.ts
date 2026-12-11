@@ -153,7 +153,7 @@ async function write(em: EntityManager, file: PublishedGuideFile): Promise<void>
 }
 
 async function recheck(em: EntityManager, file: PublishedGuideFile): Promise<boolean> {
-  const [{ n: changed }]: { n: number }[] = await em.query(
+  const [{ n: changed }]: [{ n: number }] = await em.query(
     `WITH changed AS (
        UPDATE "guide_texts" SET "last_checked_on" = $3, "last_checked_by" = $4, "status" = 'published', "updated_at" = now()
        WHERE "guide_id" = $1 AND "lang" = $2

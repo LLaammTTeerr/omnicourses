@@ -63,7 +63,7 @@ describe('assembling the answer', () => {
   it('falls back to the could-not-check reply when nothing it named exists', () => {
     const a = assemble(JSON.stringify({ refusal: null, passageIds: ['qd-1175-2021/d99/k1'], engineFacts: ['record'], guideIds: [], explanation: 'You can take thirty credits.' }));
     expect(a.outcome).toBe('replaced');
-    expect(a.segments[0].text).toBe(FIXED_REPLIES.ungrounded.en);
+    expect(a.segments[0]!.text).toBe(FIXED_REPLIES.ungrounded.en);
     expect(a.segments.slice(1).every((s) => s.kind === 'passage')).toBe(true);
     expect(a.segments.map((s) => s.text).join(' ')).not.toContain('thirty');
   });
@@ -141,7 +141,7 @@ describe('a guide the model links (#418)', () => {
   it('keeps a no-source refusal beside a matching guide (UC-08 A6)', () => {
     const a = withGuides({ refusal: 'no_source', guideIds: [SYNTHETIC_GUIDE.id] });
     expect(a.segments.map((s) => s.kind)).toEqual(['notice', 'guide']);
-    expect(a.segments[0].text).toBe(FIXED_REPLIES.noSource.en);
+    expect(a.segments[0]!.text).toBe(FIXED_REPLIES.noSource.en);
   });
 
   it('says so when find_guide found no published guide', () => {
@@ -152,7 +152,7 @@ describe('a guide the model links (#418)', () => {
   it.each(['off_topic', 'cannot_act', 'no_disclosure'] as const)('adds no such notice beside the %s refusal', (refusal) => {
     const a = withGuides({ refusal }, []);
     expect(a.segments.map((s) => s.kind)).toEqual(['notice']);
-    expect(a.segments[0].text).not.toBe(FIXED_REPLIES.noGuide.en);
+    expect(a.segments[0]!.text).not.toBe(FIXED_REPLIES.noGuide.en);
   });
 
   it('adds no such notice when the model never looked for a guide', () => {
