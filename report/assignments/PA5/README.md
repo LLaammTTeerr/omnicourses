@@ -34,6 +34,20 @@ Every scenario runs in three browser projects: `chromium` (Playwright's Chromium
 
 Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix. None is marked today. The first one, [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401), was in WebKit: closing the course drawer left focus nowhere. It was fixed in the app, and its mark was removed in the same change.
 
+### Mutation score of the rule engine
+
+Coverage says a line ran; the mutation score says whether a test fails when that line gives a wrong answer. `npm run test:all` does not run it. From the repository root, with no database (3 to 5 minutes):
+
+```bash
+npm run test:mutation -w src/backend
+```
+
+| Report | Where | How it is measured |
+| --- | --- | --- |
+| Mutation, rule engine | `src/backend/reports/mutation/mutation.html` | Stryker 10.1.1 changes `src/rules` one mutant at a time and runs the rules specs; the command fails below 90 % |
+
+Equivalent mutants (a change no input can tell apart) count against the score, so it never reaches 100 %. On 11 December 2026 (`aca27e5`) it was 92.26 %: 1,705 mutants, 123 survived, 9 reached by no test. Why it is built this way: [ADR 0023](../../../docs/analysis-and-design/adr/0023-mutation-testing-of-the-rule-engine.md).
+
 ## 2. Verified figures (4 December 2026, Chromium only)
 
 On a clean Linux checkout and a fresh system database, `npm run test:all` passed all 105 Playwright scenarios in Chromium, the only browser project at the time. The coverage figures below are from that run; later `test:all` figures are the union of three browsers. Each of the 15 use cases has at least five passing scenarios. See the [scenario-to-feature map](feature-map.md).

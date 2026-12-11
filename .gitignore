@@ -4,6 +4,8 @@ dist/
 coverage/
 .vitest/
 test-artifacts/
+src/backend/reports/
+.stryker-tmp/
 *.log
 
 # Reports: LaTeX artifacts, built PDFs and course handouts, and the real team metadata
