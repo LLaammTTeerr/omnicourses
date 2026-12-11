@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TranscriptRow } from './api.js';
-import { blankRow, diffRows, fromRow, parseCredits, parseGrade, problems, toRow, yearChoices, type DraftRow } from './rows.js';
+import { blankRow, diffRows, fromRow, MAX_YEAR, MIN_YEAR, parseCredits, parseGrade, problems, toRow, yearChoices, type DraftRow } from './rows.js';
 
 const draft = (overrides: Partial<DraftRow> = {}): DraftRow => ({
   key: 0,
@@ -178,5 +178,74 @@ describe('diffRows (UC-02 A5)', () => {
       draft({ key: 3, courseCode: '', courseName: '', credits: '', result: '', grade: '' }),
     ];
     expect(diffRows(base, inPlaceEdited)).toEqual({ added: 1, changed: 1, removed: 0 });
+  });
+});
+
+describe('problems at the year limits', () => {
+  it.each([MIN_YEAR, MAX_YEAR])('takes the year %d', (year) => {
+    expect(problems(draft({ year }))).toEqual([]);
+  });
+});
+
+describe('fromRow without a grade', () => {
+  it('leaves the grade empty when the saved row has none', () => {
+    const { grade: _grade, ...saved }: TranscriptRow = { courseCode: 'ZZ102', courseName: 'Môn thử 2', credits: 3, result: 'pass', grade: null, term: { year: 2024, number: 3 } };
+    expect(fromRow(saved, 0).grade).toBe('');
+  });
+});
+
+describe('yearChoices at the year limits', () => {
+  const JUNE = 5;
+  it('offers no year before the first allowed year', () => {
+    expect(yearChoices([], new Date(MIN_YEAR, JUNE, 1))[0]).toBe(MIN_YEAR);
+  });
+
+  it('offers the last allowed year and none after it', () => {
+    expect(yearChoices([], new Date(MAX_YEAR, JUNE, 1)).at(-1)).toBe(MAX_YEAR);
+  });
+});
+
+describe('diffRows, how rows pair up', () => {
+  const row = (key: number, courseCode: string, overrides: Partial<DraftRow> = {}): DraftRow =>
+    draft({ key, courseCode, year: 2024, number: 1, courseName: 'Môn', credits: '3', result: 'graded', grade: '7.0', ...overrides });
+
+  it('ignores spaces around the name, a leading zero in the credits and a grade left on an ungraded row', () => {
+    const saved = row(1, 'ZZ101', { result: 'pass', grade: '' });
+    expect(diffRows([saved], [{ ...saved, courseName: ' Môn ', credits: '03', grade: '7.0' }])).toEqual({ added: 0, changed: 0, removed: 0 });
+  });
+
+  it('counts a changed grade as a change', () => {
+    expect(diffRows([row(1, 'ZZ101')], [row(1, 'ZZ101', { grade: '8.0' })])).toEqual({ added: 0, changed: 1, removed: 0 });
+  });
+
+  it('matches an unchanged row by its key first, so its saved twin can pair with an edited row', () => {
+    const edited = row(1, 'ZZ109', { year: 2025, number: 2 });
+    expect(diffRows([row(1, 'ZZ101'), row(2, 'ZZ101')], [row(2, 'ZZ101'), edited])).toEqual({ added: 0, changed: 1, removed: 0 });
+  });
+
+  it('matches each unchanged row once', () => {
+    expect(diffRows([row(1, 'ZZ101'), row(2, 'ZZ101')], [row(1, 'ZZ101')])).toEqual({ added: 0, changed: 0, removed: 1 });
+    expect(diffRows([row(1, 'ZZ101'), row(2, 'ZZ101', { grade: '8.0' })], [row(1, 'ZZ101')])).toEqual({ added: 0, changed: 0, removed: 1 });
+  });
+
+  it('pairs edited rows by code and term before by key', () => {
+    const saved = [row(1, 'ZZ101'), row(2, 'ZZ102')];
+    expect(diffRows(saved, [row(2, 'ZZ101', { grade: '8.0' }), row(3, 'ZZ102', { grade: '8.0' })])).toEqual({ added: 0, changed: 2, removed: 0 });
+  });
+
+  it.each([
+    ['year', { year: 2025 }],
+    ['term number', { number: 2 as const }],
+  ])('pairs by key, not by code, rows whose %s moved', (_label, moved) => {
+    const saved = [row(1, 'ZZ101'), row(2, 'ZZ102')];
+    expect(diffRows(saved, [row(2, 'ZZ101', moved), row(3, 'ZZ102', moved)])).toEqual({ added: 1, changed: 1, removed: 1 });
+  });
+
+  it('counts a new course in the same term as added, not as a change of a removed one', () => {
+    expect(diffRows([row(1, 'ZZ101')], [row(5, 'ZZ105')])).toEqual({ added: 1, changed: 0, removed: 1 });
+  });
+
+  it('pairs a course moved to another term by its code', () => {
+    expect(diffRows([row(1, 'ZZ101')], [row(9, 'ZZ101', { number: 2 })])).toEqual({ added: 0, changed: 1, removed: 0 });
   });
 });
