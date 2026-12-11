@@ -1,10 +1,27 @@
-import { DataSource } from 'typeorm';
+import { DataSource, DataSourceOptions } from 'typeorm';
 import { connectionOptions, migrate } from '../../src/database/data-source.js';
 
-export async function privateSchema(prefix: string): Promise<{ schema: string; dataSource: DataSource; drop: () => Promise<void> }> {
+type SchemaOptions = { entities?: DataSourceOptions['entities']; uuidExtension?: 'pgcrypto'; installExtensions?: boolean };
+
+type ScratchSchema = { schema: string; dataSource: DataSource; drop: () => Promise<void> };
+
+export function privateSchema(prefix: string): Promise<ScratchSchema> {
+  return scratchSchema(prefix, {}, migrate);
+}
+
+export function entitySchema(prefix: string, entities: DataSourceOptions['entities']): Promise<ScratchSchema> {
+  const asMigrationsCreateIt = { entities, uuidExtension: 'pgcrypto', installExtensions: false } as const;
+  return scratchSchema(prefix, asMigrationsCreateIt, (dataSource) => dataSource.synchronize());
+}
+
+async function scratchSchema(
+  prefix: string,
+  options: SchemaOptions,
+  build: (dataSource: DataSource) => Promise<unknown>,
+): Promise<ScratchSchema> {
   const schema = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const admin = new DataSource(connectionOptions());
-  const dataSource = new DataSource({ ...connectionOptions(), schema, extra: { options: `-c search_path=${schema}` } });
+  const dataSource = new DataSource({ ...connectionOptions(), ...options, schema, extra: { options: `-c search_path=${schema}` } });
   const drop = async () => {
     if (dataSource.isInitialized) await dataSource.destroy();
     if (!admin.isInitialized) return;
@@ -15,7 +32,7 @@ export async function privateSchema(prefix: string): Promise<{ schema: string; d
     await admin.initialize();
     await admin.query(`CREATE SCHEMA "${schema}"`);
     await dataSource.initialize();
-    await migrate(dataSource);
+    await build(dataSource);
   } catch (error) {
     await drop();
     throw error;

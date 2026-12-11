@@ -14,7 +14,7 @@ import { NAME_MAX_LENGTH } from '../common/column-limits.js';
 @Check('ck_transcript_rows_term_year', `"term_year" BETWEEN 2000 AND 2100`)
 @Check('ck_transcript_rows_term_number', `"term_number" IN (1, 2, 3)`)
 export class TranscriptRow {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'transcript_rows_pkey' })
   id!: string;
 
   @Column({ name: 'user_id', type: 'uuid' })

@@ -16,7 +16,7 @@ import { CODE_MAX_LENGTH } from '../common/column-limits.js';
 @Check('ck_onboarding_answers_no_internship', `NOT "no_internship_planned" OR "internship_term_year" IS NULL`)
 @Check('ck_onboarding_answers_finished', `"finished_at" IS NULL OR "program_code" IS NOT NULL`)
 export class OnboardingAnswers {
-  @PrimaryColumn({ name: 'user_id', type: 'uuid' })
+  @PrimaryColumn({ name: 'user_id', type: 'uuid', primaryKeyConstraintName: 'onboarding_answers_pkey' })
   userId!: string;
 
   @OneToOne(() => User, { onDelete: 'CASCADE' })
