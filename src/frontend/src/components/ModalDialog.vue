@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useMessages } from '../locale.js';
 import { SHELL_MESSAGES } from '../shell/messages.js';
 
-const props = withDefaults(defineProps<{ open: boolean; labelledby: string; describedby?: string; role?: 'dialog' | 'alertdialog'; busy?: boolean; busyText?: string }>(), { busy: undefined });
+const props = withDefaults(defineProps<{ open: boolean; labelledby: string; describedby?: string | undefined; role?: 'dialog' | 'alertdialog'; busy?: boolean | undefined; busyText?: string }>(), { busy: undefined });
 const emit = defineEmits<{ close: [] }>();
 const shell = useMessages(SHELL_MESSAGES);
 const busyLabel = computed(() => props.busyText ?? shell.value.working);

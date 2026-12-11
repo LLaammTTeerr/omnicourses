@@ -53,7 +53,7 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
   return { svc, tx, plans, curriculum, onboarding };
 }
 
-const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, terms });
+const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, ...(terms === undefined ? {} : { terms }) });
 
 describe('PlansService', () => {
   it('creates a plan with its placements against the cohort’s curriculum', async () => {

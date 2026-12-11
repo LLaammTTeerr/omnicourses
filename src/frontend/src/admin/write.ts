@@ -107,7 +107,7 @@ interface AdminDialogOptions {
 
 interface FinishOptions {
   before?: (result: WriteOutcome<unknown>) => Promise<void> | void;
-  fallback?: string;
+  fallback?: string | undefined;
 }
 
 function useFocusReturn(stale: AdminDialogOptions['stale']) {

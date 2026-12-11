@@ -7,8 +7,8 @@ import type { PastedRow } from './paste.js';
 import { blankRow, diffRows, fromRow, MAX_ROWS, normalizeCode, type DraftRow } from './rows.js';
 
 export interface AutoFilled {
-  name?: string;
-  credits?: string;
+  name?: string | undefined;
+  credits?: string | undefined;
 }
 
 export interface AutoFillResult {

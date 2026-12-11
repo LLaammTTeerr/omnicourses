@@ -22,7 +22,7 @@ export class HttpError extends Error {
 export interface RequestOptions {
   body?: unknown;
   token?: string | null;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
   timeout?: number | null;
 }
 
@@ -48,7 +48,7 @@ export async function send(method: string, path: string, { body, token, signal, 
   const res = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     ...(signals.length > 0 && { signal: signals.length === 1 ? signals[0] : AbortSignal.any(signals) }),
   });
   if (!res.ok) {

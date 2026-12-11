@@ -18,7 +18,7 @@ const m = useMessages(AUTH_MESSAGES);
 
 const email = ref('');
 const password = ref('');
-const errors = reactive<{ email?: string; password?: string }>({});
+const errors = reactive<{ email?: string | undefined; password?: string | undefined }>({});
 const failure = ref<string | null>(null);
 const busy = ref(false);
 
