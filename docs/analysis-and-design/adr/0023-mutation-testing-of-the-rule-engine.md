@@ -2,8 +2,8 @@
 
 - Status: proposed
 - Date: 2026-12-11
-- Deciders: Lâm (Project Lead)
-- Reviewers: Triết (rule engine), Thắng (test automation)
+- Deciders: Triết (rule engine) and Thắng (test automation)
+- Reviewers: Dũng (backend)
 
 ## Context
 
@@ -17,7 +17,7 @@ A first run on `main` at `aca27e5` (11 December 2026, Stryker 10.1.1 with the Vi
 - **51 equivalent**: the change cannot alter any result, mostly because the API already rejects the input that would tell the two apart (a `graded` transcript row always has a grade, a `course` placement always has a course code).
 - **28 trivial**: the change alters only a message's wording, which tests should not pin.
 
-Without the equivalent mutants the score is 95.1 %. Tests that pin the gaps are a separate change.
+Without the equivalent mutants the score is 95.1 %. Tests that pin the gaps are a separate change (#543): they kill 52 of the 53 and bring the score to 95.31 %.
 
 PA5 (the testing assignment, presented on 29 December 2026) reports coverage only.
 
@@ -29,7 +29,7 @@ PA5 (the testing assignment, presented on 29 December 2026) reports coverage onl
 | **Scope:** `src/rules/**/*.ts` except the specs and `src/rules/testing/`, killed only by the rule engine's own specs (`src/rules/**/*.spec.ts`). | The whole backend: see below. Letting every backend spec kill a rules mutant: a test in another module that happens to catch a rule change would hide a gap in the engine's own suite. | The engine is pure functions with no I/O (ADR 0013), so its specs need no database. |
 | **How it runs:** `npm run test:mutation -w src/backend` reads `src/backend/stryker.config.json`, with `coverageAnalysis: perTest` (each mutant runs only the tests that reach it), and Vitest through `vitest.mutation.config.mts`, the base config with only the rules specs included. Reports: `html` and `json` in `src/backend/reports/mutation/` (git-ignored), and `clear-text` and `progress` on the terminal. | Stryker's own `testFiles` option, with no second Vitest config: with Stryker 10.1.1 it reports static mutants (a change to a module-level constant; 828 of the 1,705) as survivors even when the rules specs kill them. Measured: 86.98 % instead of 92.26 %; 98 static mutants the specs kill came out as survivors. Stryker's `vitest.dir`: Vitest reads the `include` glob relative to that folder, finds no spec, and the run stops. | `credit-caps.ts` lines 26–28 alone: `testFiles` 0 of 3 killed, the Vitest config 3 of 3. |
 | **When it runs:** by hand, before a change to the rule engine is merged and before PA5 figures are taken. No CI job. | A CI gate on every PR: see below. | |
-| **Threshold:** `break: 90` (the command fails below 90 %), `low: 90`, `high: 95`. | `break` at today's score: any new equivalent mutant would fail the run. No `break`: a drop would pass unnoticed. | Equivalent mutants count against the score and cannot be killed, so 51 of 1,705 (3 points) sit below the ceiling for good. 90 % leaves 2.26 points of room, about 38 mutants: enough for new code that brings its own equivalents, not enough for a lost spec file. Raise it when the gap tests land. |
+| **Threshold:** `break: 90` (the command fails below 90 %), `low: 90`, `high: 95`. | `break` at today's score: any new equivalent mutant would fail the run. No `break`: a drop would pass unnoticed. | Equivalent mutants count against the score and cannot be killed, so 51 of 1,705 (3 points) sit below the ceiling for good. 90 % leaves 2.26 points of room, about 38 mutants: enough for new code that brings its own equivalents, not enough for a lost spec file. Raise it when the gap tests (#543) land. |
 
 ## Alternatives rejected
 
