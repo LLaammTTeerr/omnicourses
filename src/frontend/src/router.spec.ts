@@ -85,6 +85,13 @@ describe('router guard (issue #13)', () => {
     expect(reloads.at(-1)).toBe('/guides?lang=en');
   });
 
+  it.each(['//evil.example/x', '/\\evil.example/x', '/\t/evil.example/x', '/\n/evil.example/x'])('never reloads to another site when a stale chunk fails on the path %s', (path) => {
+    const reloads: string[] = [];
+    expect(reloadOnStaleChunk(path, (url) => reloads.push(url))).toBe(false);
+    expect(reloads).toEqual([]);
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
+  });
+
   describe('a chunk that fails because the student is leaving the page (#402)', () => {
     const staleChunk = () => new TypeError('Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/Dashboard-123.js');
 

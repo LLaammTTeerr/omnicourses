@@ -13,7 +13,7 @@ import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
 import { advisorRoutes } from './advisor/routes.js';
 import { auditRoutes } from './audit/routes.js';
-import { afterSignIn, HOME_SIGNED_IN } from './auth/redirect.js';
+import { afterSignIn, HOME_SIGNED_IN, isSameSitePath } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
 import { useAuth } from './auth/store.js';
 import { calendarRoutes } from './calendar/routes.js';
@@ -94,7 +94,7 @@ function watchForLeavingPage(): void {
 }
 
 export function reloadOnStaleChunk(targetPath: string, reload: (url: string) => void = (url) => window.location.assign(url)): boolean {
-  if (leavingPage) return false;
+  if (leavingPage || !isSameSitePath(targetPath)) return false;
   try {
     if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === targetPath) {
       sessionStorage.removeItem(CHUNK_RELOAD_KEY);
