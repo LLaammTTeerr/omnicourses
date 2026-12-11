@@ -18,6 +18,9 @@ function assemble(text: string) {
   return assembleAnswer({ text, language: 'en', evidence, index, canary: 'OC-x', instructions, toolNames: [], consented: true });
 }
 
+const LONGEST_MODEL_REPLY = 32_000;
+const PARSE_BUDGET_MS = 100;
+
 describe('the model’s JSON answer', () => {
   it('parses the object alone, or in a json fence', () => {
     expect(parseModelAnswer(JSON.stringify(ok))).toEqual(ok);
@@ -49,6 +52,20 @@ describe('the model’s JSON answer', () => {
     ['an empty message', ''],
   ])('is no answer with %s', (_name, text) => {
     expect(parseModelAnswer(text)).toBeUndefined();
+  });
+
+  it('reads a long reply that opens a fence and never closes it in linear time', () => {
+    const reply = `\`\`\`json${'\n'.repeat(LONGEST_MODEL_REPLY)}x`;
+    const started = performance.now();
+    expect(parseModelAnswer(reply)).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(PARSE_BUDGET_MS);
+  });
+
+  it('reads a long fenced reply that closes its fence in linear time', () => {
+    const reply = `\`\`\`json${'\n'.repeat(LONGEST_MODEL_REPLY)}${JSON.stringify(ok)}\n\`\`\``;
+    const started = performance.now();
+    expect(parseModelAnswer(reply)).toEqual(ok);
+    expect(performance.now() - started).toBeLessThan(PARSE_BUDGET_MS);
   });
 });
 
