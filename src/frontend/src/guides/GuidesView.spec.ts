@@ -83,7 +83,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(empty.findAll('button').map((b) => b.text())).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
     expect(empty.findAll('a')).toHaveLength(0);
 
-    await empty.findAll('button')[1].trigger('click');
+    await empty.findAll('button')[1]!.trigger('click');
     await flushPromises();
     expect((w.get('input[type="search"]').element as HTMLInputElement).value).toBe('');
     expect(titles(w)).toHaveLength(3);
