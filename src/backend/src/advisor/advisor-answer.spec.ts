@@ -83,6 +83,13 @@ describe('assembling the answer', () => {
     expect(a.segments.map((s) => s.kind)).toEqual(['passage', 'notice']);
   });
 
+  it('reads a picked engine fact id with spaces around it as that id', () => {
+    const plain = assemble(JSON.stringify({ ...ok, engineFacts: ['course:CSC10001'] }));
+    expect(plain).toMatchObject({ outcome: 'answered', reasons: [] });
+    expect(plain.segments.map((s) => s.kind)).toEqual(['engine', 'passage']);
+    expect(assemble(JSON.stringify({ ...ok, engineFacts: [' course:CSC10001 '] }))).toEqual(plain);
+  });
+
   it('shows no explanation without a passage or a fact beside it', () => {
     const a = assemble(JSON.stringify({ refusal: 'no_source', passageIds: [], engineFacts: [], guideIds: [], explanation: 'The handbook passage on parking is missing.' }));
     expect(a.reasons).toContain('unanchored_explanation');
