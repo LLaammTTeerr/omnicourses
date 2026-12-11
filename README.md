@@ -15,14 +15,14 @@ Course project, Elements of Software Engineering, 5 Oct – 13 Dec 2026. The rep
 
 ## What is built
 
-This table is the one place that says what is built. It describes `main` as of 7 December 2026. A pull request that adds or removes a route or a screen updates this table in the same pull request. Feature numbers and names follow the [Vision](report/assignments/PA2/Vision.tex). Where the built code differs from a use case, [design-differences.md](docs/analysis-and-design/design-differences.md) gives the details.
+This table is the one place that says what is built. It describes `main` as of 11 December 2026. A pull request that adds or removes a route or a screen updates this table in the same pull request. Feature numbers and names follow the [Vision](report/assignments/PA2/Vision.tex). Where the built code differs from a use case, [design-differences.md](docs/analysis-and-design/design-differences.md) gives the details.
 
 | Feature | API (under `/api`) | Screen | Not built yet |
 | --- | --- | --- | --- |
 | F1 Account and onboarding | `auth/*`, `users/me` (`GET`, `PATCH`), `users/me/onboarding`, `users/me/export`, `DELETE users/me` | Sign-up, sign-in, onboarding, settings (student ID and class, sessions, export, deletion) | Google sign-in, email verification |
 | F2 Transcript import | `users/me/transcript` (`GET`, `PUT`) | Transcript page: paste a grades table (deterministic parser) or type rows in, with review, curriculum lookup and a diff summary before saving | File upload (out of scope: [ADR 0007](docs/analysis-and-design/adr/0007-transcript.md#amendment-15-november-2026-paste-or-type-no-file)) |
 | F3 Degree audit dashboard | `users/me/audit` | Dashboard, degree audit | Estimated graduation term, past-term view |
-| F4 Curriculum explorer | `programs`, `programs/:program/curricula/:cohort`, `courses/:code` | Explorer, with recorded prerequisites, readiness states (`passed`, `in progress`, `failed`, `available`, `locked`) and downstream unlocked courses | Prerequisite graph |
+| F4 Curriculum explorer | `programs`, `programs/:program/curricula/:cohort`, `programs/:program/curricula/:cohort/standing`, `courses/:code` | Explorer, with recorded prerequisites, readiness states (`passed`, `in progress`, `failed`, `available`, `locked`) and downstream unlocked courses | Prerequisite graph |
 | F5 Semester roadmap planner | `plans`, `plans/:id`, `plans/:id/issues`, `plans/:id/issues/drops`, `plans/:id/placements`, `plans/:id/duplicate` | Plan list, plan editor with the rule engine's checks | Fix suggestions |
 | F6 AI plan generator | `plans/generate` (APCS only) | Manual goal form, generated preview with reasons and rule checks, save and reopen in the planner | AI goal box, course preferences on the form, other programs |
 | F7 What-if simulator | none (a plan can be copied with `plans/:id/duplicate`) | none | All of F7 |
@@ -31,7 +31,7 @@ This table is the one place that says what is built. It describes `main` as of 7
 | F10 Notifications: school dates | `academic-calendar`, `admin/programs/:programId/calendar-events` | Calendar page, `/admin/calendar` administration screen | none |
 | F10 Notifications: inbox | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` | Inbox page, bell with the unread count | Popover, filters |
 | F11 Quicklinks and guides | `guides`, `guides/:id` (public) | Guide list and guide pages, open without signing in | Values from the student's own data, problem reports. The first guides stay drafts until they are checked on the school portals |
-| F12 Curriculum administration | `admin/*`: programs, cohorts, requirement groups, course links, prerequisites, offering terms, catalog courses, CSV import, access grants | `/admin`: curriculum, catalog, CSV import, access | Screens that enter credit totals or a training type (the API accepts them), the change-history log |
+| F12 Curriculum administration | `admin/*`: programs, cohorts, requirement groups, graduation options, course links, prerequisites, registration rules, offering terms, catalog courses, CSV import, access grants | `/admin`: curriculum, catalog, CSV import, access | Screens that enter credit totals or a training type (the API accepts them), the change-history log |
 
 The exact routes and their fields are in the OpenAPI contract, [`src/backend/openapi.json`](src/backend/openapi.json).
 
