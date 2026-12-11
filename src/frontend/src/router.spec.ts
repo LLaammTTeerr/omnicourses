@@ -1,12 +1,15 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryHistory } from 'vue-router';
+import { defineComponent, h, onMounted, ref } from 'vue';
+import { createMemoryHistory, RouterLink, RouterView, type Router } from 'vue-router';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult } from './auth/testing/fixtures.js';
 import { CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnStaleChunk } from './router.js';
 import { NOT_STARTED } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
+import { MAIN_ID } from './shell/skip.js';
 import { setup } from './testing/signed-in.js';
 
 describe('router guard (issue #13)', () => {
@@ -196,5 +199,72 @@ describe('onboarding comes first (UC-01 A5, A8)', () => {
     const fetch = mockApi({});
     expect((await setup('/explorer', { signedIn: false, onboarded: null })).router.currentRoute.value.name).toBe('sign-in');
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('focus after an in-app link (WCAG 2.4.3)', () => {
+  const Page = defineComponent({ render: () => h('h1', 'Page') });
+  const FocusesItself = defineComponent({
+    setup() {
+      const input = ref<HTMLInputElement | null>(null);
+      onMounted(() => input.value?.focus());
+      return () => h('input', { ref: input, 'data-test': 'own-control' });
+    },
+  });
+  const Host = defineComponent({
+    render: () => h('div', [h(RouterLink, { to: '/second', 'data-test': 'link' }, () => 'Second'), h('main', { id: MAIN_ID, tabindex: -1 }, [h(RouterView)])]),
+  });
+  let wrapper: VueWrapper | undefined;
+
+  async function render(path: string): Promise<{ router: Router; link: HTMLElement }> {
+    setActivePinia(createPinia());
+    const router = createAppRouter(createMemoryHistory());
+    for (const name of ['first', 'second']) router.addRoute({ path: `/${name}`, name, component: Page });
+    router.addRoute({ path: '/own-focus', name: 'own-focus', component: FocusesItself });
+    await router.push(path);
+    await router.isReady();
+    wrapper = mount(Host, { global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    const link = wrapper.get<HTMLElement>('[data-test="link"]').element;
+    link.focus();
+    return { router, link };
+  }
+
+  beforeEach(() => {
+    mockApi({});
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it('moves focus to the main region when a link opens another page', async () => {
+    const { link } = await render('/first');
+    await wrapper!.get('[data-test="link"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).not.toBe(link);
+    expect(document.activeElement?.id).toBe(MAIN_ID);
+  });
+
+  it('leaves focus alone on the first page of the visit', async () => {
+    const before = document.activeElement;
+    await render('/first');
+    expect(before?.id).not.toBe(MAIN_ID);
+    expect(document.activeElement?.id).not.toBe(MAIN_ID);
+  });
+
+  it.each(['/first?tab=2', '/first#part'])('leaves focus on the control when only the query or hash changes (%s)', async (to) => {
+    const { router, link } = await render('/first');
+    await router.push(to);
+    await flushPromises();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('lets a page that focuses its own control on mount keep that focus', async () => {
+    const { router } = await render('/first');
+    await router.push('/own-focus');
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper!.get('[data-test="own-control"]').element);
   });
 });
