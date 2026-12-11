@@ -1,9 +1,10 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
@@ -35,6 +36,9 @@ const REPORT: PlanIssues = report({
 });
 
 let wrapper: VueWrapper | undefined;
+
+beforeAll(() => warmRoutes({ name: 'plan', params: { id: PLAN_ID } }), WARM_ROUTES_TIMEOUT_MS);
+enableAutoUnmount(afterEach);
 
 const savedPlan = (terms: PlanTerm[], check: PlanIssues, overrides: Partial<Plan> = {}) => ({ ...plan(terms, overrides), check });
 let savedAnswer: (terms: PlanTerm[]) => Response = () => {
@@ -131,8 +135,6 @@ describe('PlanEditorView (F5, UC-05)', () => {
     vi.setSystemTime(FIRST_OCTOBER_2026_IN_VIETNAM);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
