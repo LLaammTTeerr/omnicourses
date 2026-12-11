@@ -1,6 +1,6 @@
-export const TERM_NUMBERS = [1, 2, 3] as const;
+export const LAST_TERM_NUMBER = 3;
+export const TERM_NUMBERS = [1, 2, LAST_TERM_NUMBER] as const;
 export type TermNumber = (typeof TERM_NUMBERS)[number];
-export const LAST_TERM_NUMBER: TermNumber = TERM_NUMBERS[TERM_NUMBERS.length - 1];
 
 export const MIN_ACADEMIC_YEAR = 2000;
 export const MAX_ACADEMIC_YEAR = 2100;
@@ -42,17 +42,17 @@ export function termStarts(academicYear: number): TermStarts {
   const earlier = years.filter((year) => year < academicYear);
   const source = earlier.length ? Math.max(...earlier) : Math.min(...years);
   const estimate = (day: string): string => nearestMonday(shiftYears(day, academicYear - source));
-  const [first, second, third] = DATED_TERM_STARTS[source];
+  const [first, second, third] = DATED_TERM_STARTS[source]!;
   return [estimate(first), estimate(second), estimate(third)];
 }
 
-const startsOf = (academicYear: number): [Term, string][] => termStarts(academicYear).map((day, i) => [toTerm(academicYear, TERM_NUMBERS[i]), day]);
+const startsOf = (academicYear: number): [Term, string][] => termStarts(academicYear).map((day, i) => [toTerm(academicYear, TERM_NUMBERS[i]!), day]);
 
 export function currentTerm(vietnamDay: string): Term {
   if (!ISO_DAY.test(vietnamDay)) throw new RangeError(`Not a date: ${vietnamDay}`);
   const year = Number(vietnamDay.slice(0, 4));
   const started = [...startsOf(year - 1), ...startsOf(year)].filter(([, day]) => day <= vietnamDay);
-  return started[started.length - 1][0];
+  return started[started.length - 1]![0];
 }
 
 export function compareTerms(left: Term, right: Term): number {

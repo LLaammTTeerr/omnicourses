@@ -5,7 +5,7 @@ export type Strength = 'short' | 'weak' | 'fair' | 'strong' | 'very-strong';
 export function passwordStrength(password: string): Strength {
   if (password.length < PASSWORD_MIN_LENGTH) return 'short';
   const score = 1 + Number(password.length >= PASSWORD_MIN_LENGTH + 4) + Number(/\d/.test(password)) + Number(/[^\p{L}\d]/u.test(password));
-  return (['weak', 'weak', 'fair', 'strong', 'very-strong'] as const)[score];
+  return (['weak', 'weak', 'fair', 'strong', 'very-strong'] as const)[score]!;
 }
 
 export function strengthFill(password: string): number {
