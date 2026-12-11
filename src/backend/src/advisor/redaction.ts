@@ -125,7 +125,7 @@ function spansOf(text: string, view: string): Span[] {
   }
   for (const m of view.matchAll(ADDRESS_START)) {
     let at = m.index + m[0].length;
-    const sep = /^\s*(?:(?:la|is|:)(?!\p{L}))?\s*/u.exec(view.slice(at))!;
+    const sep = /^\s*(?:(?:la|is)(?!\p{L})|:)?\s*/u.exec(view.slice(at))!;
     at += sep[0].length;
     const start = at;
     let end = at;

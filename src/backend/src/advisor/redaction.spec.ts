@@ -67,6 +67,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['an address with two spaces after "số"', 'Địa chỉ số  5 đường Synthetic, Quận 1.', `Địa chỉ ${PLACEHOLDERS.address}.`],
     ['an address after "là"', 'Địa chỉ là 12 Hẻm Synthetic, Phường 4.', `Địa chỉ là ${PLACEHOLDERS.address}.`],
     ['an address after a colon', 'Địa chỉ: 12 Hẻm Synthetic, Phường 4, Quận 5.', `Địa chỉ: ${PLACEHOLDERS.address}.`],
+    ['an address typed right after "địa chỉ:"', 'Địa chỉ:Phường 4, Quận 5.', `Địa chỉ:${PLACEHOLDERS.address}.`],
+    ['an address that starts with "Lane"', 'Home address Lane 5, Ward 4.', `Home address ${PLACEHOLDERS.address}.`],
     ['an e-mail written with "(at)" and "(dot)"', 'Reach me at an.synthetic(at)example(dot)com.', `Reach me at ${PLACEHOLDERS.email}.`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
