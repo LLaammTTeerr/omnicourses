@@ -92,7 +92,7 @@ npm run test:e2e                   # needs the database
 npm run test:all                   # unit tests, Playwright system tests, all four coverage reports
 ```
 
-It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend against a private database, `pa5_system`, which they create when it is missing (run `npm run db:up` first); they are not part of CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
+It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend against a private database, `pa5_system`, which they create when it is missing (run `npm run db:up` first). On a pull request the System workflow runs them in Chromium; it is not a required check, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
 
 ## Rules for changing `main`
 
