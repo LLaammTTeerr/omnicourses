@@ -35,7 +35,7 @@ async function fixture(groupPrefix: string, coursePrefix: string): Promise<Fixtu
   const app = await bootApp();
   const db = app.get(DataSource);
   await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-  const id = async (sql: string, params: unknown[] = []) => ((await db.query(sql, params)) as { id: string }[])[0].id;
+  const id = async (sql: string, params: unknown[] = []) => ((await db.query(sql, params)) as { id: string }[])[0]!.id;
   const apcs = await id(`SELECT id FROM programs WHERE code = 'APCS'`);
   const clc = await id(`SELECT id FROM programs WHERE code LIKE 'CNTT-TCTA-%' ORDER BY code LIMIT 1`);
   const users: Account[] = [];
@@ -711,7 +711,7 @@ describe('CSV import limits (e2e)', () => {
     await f?.close();
   });
 
-  const count = async (sql: string, params: unknown[]) => ((await f.db.query(sql, params)) as { n: number }[])[0].n;
+  const count = async (sql: string, params: unknown[]) => ((await f.db.query(sql, params)) as { n: number }[])[0]!.n;
   const savedCourses = () => count('SELECT count(*)::int AS n FROM courses WHERE code LIKE $1', [`${M}%`]);
   const savedLinks = () => count('SELECT count(*)::int AS n FROM requirement_group_courses WHERE requirement_group_id = $1', [groupId]);
 
@@ -735,13 +735,13 @@ describe('CSV import limits (e2e)', () => {
 
   it('takes a CSV of exactly 1 MiB with every character escaped: more than 6 MiB of JSON, on preview and on confirm', async () => {
     for (const [route, confirmRoute] of [routes().slice(0, 2), routes().slice(2)]) {
-      const csv = paddedTo(csvOf(route.header, route.rows(100)), MIB);
+      const csv = paddedTo(csvOf(route!.header, route!.rows(100)), MIB);
       expect(Buffer.byteLength(csv)).toBe(MIB);
       const previewBody = escapedBody(csv);
       expect(Buffer.byteLength(previewBody)).toBeGreaterThan(6 * MIB);
-      const preview = await f.as(route.account).post(route.path, previewBody).expect(200);
+      const preview = await f.as(route!.account).post(route!.path, previewBody).expect(200);
       expect(preview.body.summary).toEqual({ inserts: 0, updates: 0, noOps: 100 });
-      const confirmed = await f.as(route.account).post(confirmRoute.path, escapedBody(csv, preview.body.reviewVersion)).expect(200);
+      const confirmed = await f.as(route!.account).post(confirmRoute!.path, escapedBody(csv, preview.body.reviewVersion)).expect(200);
       expect(confirmed.body.summary).toEqual({ inserts: 0, updates: 0, noOps: 100 });
     }
     expect([await savedCourses(), await savedLinks()]).toEqual([100, 100]);
@@ -832,9 +832,9 @@ describe('CSV import limits (e2e)', () => {
       ['/api/admin/programs/{programId}/cohorts/{curriculumId}/imports/confirm', ['post']],
     ]);
     for (const [, item] of imports) {
-      expect(Object.keys(item.post.responses)).toEqual(expect.arrayContaining(['200', '400', '401', '403', '404', '413', '415']));
-      expect(item.post.security).toEqual([{ bearer: [] }]);
-      expect(item.post.responses['400']).toMatchObject({ content: { 'application/json': { schema: { $ref: '#/components/schemas/ImportRejectedDto' } } } });
+      expect(Object.keys(item.post!.responses)).toEqual(expect.arrayContaining(['200', '400', '401', '403', '404', '413', '415']));
+      expect(item.post!.security).toEqual([{ bearer: [] }]);
+      expect(item.post!.responses['400']).toMatchObject({ content: { 'application/json': { schema: { $ref: '#/components/schemas/ImportRejectedDto' } } } });
     }
   });
 });

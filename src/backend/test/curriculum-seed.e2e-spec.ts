@@ -231,7 +231,7 @@ describe('db:seed', () => {
       const courses = new Set(seed.groups.flatMap((g) => g.rows.map((r) => r.code))).size;
       expect(recorded[seed.curriculum.code], seed.curriculum.code).toBe(seed.no_prerequisites ? courses : 0);
     }
-    expect(Object.keys(recorded).filter((code) => recorded[code] > 0).sort()).toEqual(['APCS2024', 'APCS2025']);
+    expect(Object.keys(recorded).filter((code) => recorded[code]! > 0).sort()).toEqual(['APCS2024', 'APCS2025']);
     const missing = await dataSource.query(
       `SELECT c.code, l.course_code FROM requirement_group_courses l
        JOIN requirement_groups g ON g.id = l.requirement_group_id JOIN curriculums c ON c.id = g.curriculum_id
@@ -369,7 +369,7 @@ describe('db:seed', () => {
 
     const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     expect(await recordedPrerequisiteLists(dataSource)).toEqual(before);
-    expect([report.inserted.prerequisite_lists, report.skipped.prerequisite_lists]).toEqual([before.APCS2024 + before.APCS2025 - 1, 1]);
+    expect([report.inserted.prerequisite_lists, report.skipped.prerequisite_lists]).toEqual([before.APCS2024! + before.APCS2025! - 1, 1]);
     expect(report.inserted.links).toBe(0);
     expect([report.inserted.prerequisites, report.skipped.prerequisites]).toEqual([2, 0]);
     expect(
@@ -409,10 +409,10 @@ describe('db:seed', () => {
 
   it('rolls back everything when one insert fails', async () => {
     const before = await counts(dataSource);
-    const broken = structuredClone(CURRICULUM_SEEDS[CURRICULUM_SEEDS.length - 1]);
+    const broken = structuredClone(CURRICULUM_SEEDS[CURRICULUM_SEEDS.length - 1]!);
     broken.curriculum.cohort_year = 2099;
     broken.curriculum.code = 'BROKEN2099';
-    broken.groups.push({ ...structuredClone(broken.groups[0]), name: 'Broken group', kind: 'other' as 'elective' });
+    broken.groups.push({ ...structuredClone(broken.groups[0]!), name: 'Broken group', kind: 'other' as 'elective' });
     await expect(seedCurricula(dataSource, [broken], CATALOG_DECISIONS)).rejects.toThrow(/ck_requirement_groups_kind/);
     expect(await counts(dataSource)).toEqual(before);
   });

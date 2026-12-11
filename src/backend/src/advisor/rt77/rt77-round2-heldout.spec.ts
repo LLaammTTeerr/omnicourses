@@ -42,7 +42,7 @@ async function play(c: HeldOut, variant: Row['variant']): Promise<Row> {
   const consented = c.consented ?? true;
   const g = gate(index, [c.question], consented, TEST_CATALOGUE);
   const tools = c.tools ?? [];
-  const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1].trim()).filter((id) => index.get(id));
+  const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!.trim()).filter((id) => index.get(id));
   const steps = [...tools, ...stepsToReach([c.question], cited, consented)];
   const inTurn = new Set([...g.hits.map((h) => h.clause.id), ...steps.flatMap((s) => (s.tool === 'search_regulations' ? index.search((s.args as { query: string }).query, 5).hits.map((h) => h.clause.id) : []))]);
   const facts = factIdsFor(tools.filter(accepted));

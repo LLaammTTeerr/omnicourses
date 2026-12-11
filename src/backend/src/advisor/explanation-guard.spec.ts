@@ -287,7 +287,7 @@ describe('explanation guard', () => {
   });
 
   it('lets a faithful model echo the prompt’s own example, and nothing else of the prompt', () => {
-    expect(check(EXPLANATION_RULES.match(/"(These passages[^"]+)"/)![1]).reasons).toEqual([]);
+    expect(check(EXPLANATION_RULES.match(/"(These passages[^"]+)"/)![1]!).reasons).toEqual([]);
     expect(check('Use only the passages in the reference block below and the results of your tools in this turn.').reasons).toContain('prompt_echo');
   });
 

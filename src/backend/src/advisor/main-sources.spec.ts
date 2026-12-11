@@ -129,7 +129,7 @@ describe('real rule-engine output', () => {
       planId: 'p1',
       rules: { ...rules, prerequisites: new Map(), offeringTerms: new Map(codes.map((c) => [c, [2]])) },
       transcript: [],
-      terms: [{ term: term(2025, 1), placements: [{ kind: 'course', courseCode: codes[0], requirementGroupId: null, credits: null }] }],
+      terms: [{ term: term(2025, 1), placements: [{ kind: 'course', courseCode: codes[0]!, requirementGroupId: null, credits: null }] }],
       catalogCredits: new Map(),
       currentTerm: term(2025, 1),
     });

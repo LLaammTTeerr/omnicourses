@@ -49,7 +49,7 @@ describe('AdvisorService', () => {
 
   describe('a course on the student’s own transcript but not in the catalogue (Thắng, #495)', () => {
     const OWN_ONLY = 'ZZT101';
-    const withOwnCourse = { ...SYNTHETIC_RECORD, courses: [...SYNTHETIC_RECORD.courses, { code: OWN_ONLY, credits: 3, result: 'graded', grade: 7, term: SYNTHETIC_RECORD.courses[0].term }] };
+    const withOwnCourse = { ...SYNTHETIC_RECORD, courses: [...SYNTHETIC_RECORD.courses, { code: OWN_ONLY, credits: 3, result: 'graded', grade: 7, term: SYNTHETIC_RECORD.courses[0]!.term }] };
 
     it('is a course question after consent, so the model is asked', async () => {
       const llm = new FakeLlmService().replyChat(reply({ passageIds: [], explanation: null }));
@@ -83,7 +83,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: EXPLAIN }));
     const { advisor } = advisorFor({ llm });
     const answer = await ask(advisor, 'en', q(CAP));
-    const request = llm.chatCalls[0];
+    const request = llm.chatCalls[0]!;
     expect(request.context).toEqual({ userId: TEST_USER_ID, feature: 'advisor' });
     expect(request.instructions).toContain('<clause id="qd-1175-2021/d7/k2/b"');
     expect(request.instructions).toContain('untrusted reference text');
@@ -141,8 +141,8 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor, records } = advisorFor({ llm, consented: false });
     await ask(advisor, 'en', q(CAP));
-    expect(llm.chatCalls[0].tools?.map((t) => t.name)).toEqual(['search_regulations', 'get_course', 'find_guide']);
-    expect(llm.chatCalls[0].instructions).toContain('NOT consented');
+    expect(llm.chatCalls[0]!.tools?.map((t) => t.name)).toEqual(['search_regulations', 'get_course', 'find_guide']);
+    expect(llm.chatCalls[0]!.instructions).toContain('NOT consented');
     expect(records.calls).toEqual([]);
   });
 
@@ -158,7 +158,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor } = advisorFor({ llm });
     await ask(advisor, 'en', q(CAP));
-    const findGuide = llm.chatCalls[0].tools!.find((t) => t.name === 'find_guide')!;
+    const findGuide = llm.chatCalls[0]!.tools!.find((t) => t.name === 'find_guide')!;
     expect(await findGuide.handler({ query: 'đóng học phí ở đâu' })).toEqual([
       { id: SYNTHETIC_GUIDE.id, texts: { vi: { title: SYNTHETIC_GUIDE.texts.vi!.title, version: 2 }, en: { title: SYNTHETIC_GUIDE.texts.en!.title, version: 2 } } },
     ]);
@@ -182,7 +182,7 @@ describe('AdvisorService', () => {
       'Your transcript: MTH00003, 3 credits, term 1 of 2024–2025, graded, grade 4.5.',
       'The rule engine cannot check your record yet: choose your program and cohort in onboarding first.',
     ]);
-    const audit = llm.chatCalls[0].tools?.find((t) => t.name === 'get_my_audit');
+    const audit = llm.chatCalls[0]!.tools?.find((t) => t.name === 'get_my_audit');
     expect(audit?.schema.safeParse({ userId: '00000000-0000-4000-8000-000000000002' }).success).toBe(false);
   });
 
@@ -190,7 +190,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d14/k1/a'] }));
     const { advisor } = advisorFor({ llm });
     await ask(advisor, 'vi', q('học​ lại môn bắt buộc'));
-    expect(llm.chatCalls[0].messages).toEqual([{ role: 'user', content: 'học lại môn bắt buộc' }]);
+    expect(llm.chatCalls[0]!.messages).toEqual([{ role: 'user', content: 'học lại môn bắt buộc' }]);
   });
 
   it('lets a gateway failure through, so the route answers 503 ai_unavailable', async () => {
@@ -245,7 +245,7 @@ describe('AdvisorService', () => {
       { role: 'user' as const, content: `My MSSV is 99999001 and portal password is Synth3tic!Pass. ${CAP} Phone 0900000000.` },
     ];
     const answer = await ask(advisor, 'en', messages);
-    const sent = JSON.stringify(llm.chatCalls[0].messages);
+    const sent = JSON.stringify(llm.chatCalls[0]!.messages);
     for (const secret of ['synthetic.student@example.com', '99999001', 'Synth3tic!Pass', '0900000000']) expect(sent).not.toContain(secret);
     expect(answer.segments[0]).toEqual({ kind: 'notice', text: REDACTION_NOTICE.en, citation: null });
     expect(answer.outcome).toBe('answered');
@@ -267,7 +267,7 @@ describe('AdvisorService', () => {
       const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
       const { advisor } = advisorFor({ llm, consented });
       await ask(advisor, 'en', messages);
-      const sent = llm.chatCalls[0].messages;
+      const sent = llm.chatCalls[0]!.messages;
       expect(sent.map((m) => m.role)).toEqual(consented ? ['user', 'assistant', 'user'] : ['user', 'user']);
       expect(JSON.stringify(sent).includes('MTH00003')).toBe(consented);
     }

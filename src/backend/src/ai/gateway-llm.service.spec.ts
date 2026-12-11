@@ -64,7 +64,7 @@ describe('GatewayLlmService', () => {
     it('returns the parsed reply and sends a strict schema without $schema', async () => {
       model.completions = ['{"targetGraduationTerm":"2028-summer","creditsPerTerm":18}'];
       await expect(llm.structured(request)).resolves.toEqual({ targetGraduationTerm: '2028-summer', creditsPerTerm: 18 });
-      const sent = model.completeCalls[0];
+      const sent = model.completeCalls[0]!;
       expect(sent.model).toBe('small-model');
       expect(sent.jsonSchema.schema).not.toHaveProperty('$schema');
       expect(sent.jsonSchema.schema).toMatchObject({ required: ['targetGraduationTerm', 'creditsPerTerm'], additionalProperties: false });
@@ -150,9 +150,9 @@ describe('GatewayLlmService', () => {
       const controller = new AbortController();
       model.completions = ['{"targetGraduationTerm":null,"creditsPerTerm":18}'];
       await llm.structured({ ...request, signal: controller.signal });
-      expect(model.completeCalls[0].signal?.aborted).toBe(false);
+      expect(model.completeCalls[0]!.signal?.aborted).toBe(false);
       controller.abort();
-      expect(model.completeCalls[0].signal?.aborted).toBe(true);
+      expect(model.completeCalls[0]!.signal?.aborted).toBe(true);
     });
   });
 
@@ -172,7 +172,7 @@ describe('GatewayLlmService', () => {
         { type: 'text', delta: 'Up to 25 credits.' },
         { type: 'done', text: 'Up to 25 credits.' },
       ]);
-      expect(model.streamCalls[0].messages[0]).toEqual({ role: 'system', content: 'You are the advisor.' });
+      expect(model.streamCalls[0]!.messages[0]).toEqual({ role: 'system', content: 'You are the advisor.' });
       expect(guard.reserve).toHaveBeenCalledWith(context, 'chat-model');
       expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 10, outputTokens: 5, succeeded: true }));
     });
@@ -187,7 +187,7 @@ describe('GatewayLlmService', () => {
         { role: 'user', content: { not: 'a string' } },
       ] as never;
       await collect(llm.chat({ ...request, messages }));
-      expect(model.streamCalls[0].messages).toEqual([
+      expect(model.streamCalls[0]!.messages).toEqual([
         { role: 'system', content: 'You are the advisor.' },
         { role: 'user', content: 'Credit cap?' },
         { role: 'assistant', content: 'Up to 25.' },
@@ -204,8 +204,8 @@ describe('GatewayLlmService', () => {
         { type: 'text', delta: 'Up to 25.' },
         { type: 'done', text: 'Up to 25.' },
       ]);
-      expect(model.streamCalls[0].tools).toEqual([{ name: 'search_regulations', description: 'Find a clause', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } }]);
-      expect(model.streamCalls[1].messages.at(-1)).toEqual({ role: 'tool', toolCallId: 'call-1', content: '{"clause":"Article 10: credit cap"}' });
+      expect(model.streamCalls[0]!.tools).toEqual([{ name: 'search_regulations', description: 'Find a clause', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } }]);
+      expect(model.streamCalls[1]!.messages.at(-1)).toEqual({ role: 'tool', toolCallId: 'call-1', content: '{"clause":"Article 10: credit cap"}' });
       expect(guard.reserve).toHaveBeenCalledTimes(1);
       expect(guard.finish).toHaveBeenCalledTimes(1);
       expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 20, outputTokens: 10 }));
@@ -228,7 +228,7 @@ describe('GatewayLlmService', () => {
       const events = await collect(llm.chat(request));
       expect(handler).not.toHaveBeenCalled();
       expect(events).toContainEqual({ type: 'tool_result', name: 'search_regulations', ok: false });
-      const fed = model.streamCalls[1].messages.at(-1) as { content: string };
+      const fed = model.streamCalls[1]!.messages.at(-1) as { content: string };
       expect(JSON.parse(fed.content).error).toMatch(/^Invalid arguments/);
     });
 
@@ -237,7 +237,7 @@ describe('GatewayLlmService', () => {
       model.turns = [{ toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"x"}' }] }, { text: 'I could not check.' }];
       const events = await collect(llm.chat(request));
       expect(events).toContainEqual({ type: 'tool_result', name: 'search_regulations', ok: false });
-      expect(model.streamCalls[1].messages.at(-1)).toEqual({ role: 'tool', toolCallId: 'call-1', content: '{"error":"The tool failed"}' });
+      expect(model.streamCalls[1]!.messages.at(-1)).toEqual({ role: 'tool', toolCallId: 'call-1', content: '{"error":"The tool failed"}' });
       expect(events.at(-1)).toEqual({ type: 'done', text: 'I could not check.' });
     });
 
@@ -354,7 +354,7 @@ describe('GatewayLlmService', () => {
         const events = await collect(llm.chat(request));
         expect(handler).toHaveBeenCalledTimes(1);
         expect(events.filter((e) => e.type === 'tool_result')).toEqual(Array(4).fill({ type: 'tool_result', name: 'search_regulations', ok: true }));
-        const fed = model.streamCalls[2].messages.filter((m) => m.role === 'tool').map((m) => m.content);
+        const fed = model.streamCalls[2]!.messages.filter((m) => m.role === 'tool').map((m) => m.content);
         expect(fed).toEqual(Array(4).fill('{"clause":"Article 10: cap"}'));
       });
 

@@ -100,7 +100,7 @@ describe('JSON body limits', () => {
   it('takes a 1 MiB CSV whose every character is escaped as six bytes of JSON', async () => {
     const body = `{"csv":"${'\\u0061'.repeat(KIB * KIB)}"}`;
     expect(Buffer.byteLength(body)).toBe(6 * KIB * KIB + 10);
-    expect((await post(CATALOG_ROUTES[0], body, MAINTAINER).expect(200)).body).toEqual({ characters: KIB * KIB });
+    expect((await post(CATALOG_ROUTES[0]!, body, MAINTAINER).expect(200)).body).toEqual({ characters: KIB * KIB });
   });
 
   it('gives a caller without a session, or without the grant of the route, the 100 KiB limit of every other route', async () => {
@@ -145,7 +145,7 @@ describe('JSON body limits', () => {
       }
     }
     expect(asked).toEqual([]);
-    expect((await post(CATALOG_ROUTES[0], bodyOf(200), MAINTAINER).set('Content-Encoding', 'identity').expect(200)).body).toEqual({ characters: 190 });
+    expect((await post(CATALOG_ROUTES[0]!, bodyOf(200), MAINTAINER).set('Content-Encoding', 'identity').expect(200)).body).toEqual({ characters: 190 });
     expect((await post('/api/admin/catalog/courses', small).set('Content-Encoding', 'gzip').expect(200)).body).toEqual({ characters: 190 });
     await post('/api/admin/catalog/courses', bomb).set('Content-Encoding', 'gzip').expect(413);
   }, LONG_LOOP_TIMEOUT_MS);
@@ -156,15 +156,15 @@ describe('JSON body limits', () => {
       expect((await post(path, bodyOf(DEFAULT_LIMIT), MAINTAINER).expect(200)).body).toEqual({ characters: DEFAULT_LIMIT - 10 });
       expect((await post(path, bodyOf(DEFAULT_LIMIT + 1), MAINTAINER).expect(413)).body).toEqual(DEFAULT_REFUSAL);
     }
-    const put = (bytes: number) => request(app.getHttpServer()).put(CATALOG_ROUTES[0]).set('Content-Type', 'application/json').set('Authorization', MAINTAINER).send(bodyOf(bytes));
+    const put = (bytes: number) => request(app.getHttpServer()).put(CATALOG_ROUTES[0]!).set('Content-Type', 'application/json').set('Authorization', MAINTAINER).send(bodyOf(bytes));
     await put(DEFAULT_LIMIT).expect(200);
     await put(DEFAULT_LIMIT + 1).expect(413);
     expect(asked).toEqual([]);
   });
 
   it('answers malformed JSON on an import route with 400, like any other route', async () => {
-    await post(CATALOG_ROUTES[0], '{"csv":', MAINTAINER).expect(400);
-    await post(CATALOG_ROUTES[0], '{"csv":').expect(400);
+    await post(CATALOG_ROUTES[0]!, '{"csv":', MAINTAINER).expect(400);
+    await post(CATALOG_ROUTES[0]!, '{"csv":').expect(400);
     await post('/api/admin/catalog/courses', '{"csv":').expect(400);
   });
 });

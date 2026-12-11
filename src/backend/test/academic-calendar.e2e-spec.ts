@@ -46,7 +46,7 @@ describe('Academic calendar API (e2e)', () => {
     app = await bootApp();
     db = app.get(DataSource);
     [adminA, adminB, manager, student, newcomer] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
-    const insertProgram = async (code: string) => ((await db.query(`INSERT INTO programs (code, name_vi) VALUES ($1, $2) RETURNING id`, [code, `Chương trình ${code}`])) as { id: string }[])[0].id;
+    const insertProgram = async (code: string) => ((await db.query(`INSERT INTO programs (code, name_vi) VALUES ($1, $2) RETURNING id`, [code, `Chương trình ${code}`])) as { id: string }[])[0]!.id;
     programA = await insertProgram(codeA);
     programB = await insertProgram(codeB);
     await grantProgram(db, adminA.userId, programA);
