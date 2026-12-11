@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { CourseDetail, Curriculum, CurriculumCourse, Program, RequirementGroup } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
+import { askForReducedMotion } from '../testing/motion.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import ExplorerView from './ExplorerView.vue';
@@ -137,6 +138,18 @@ describe('ExplorerView (F4)', () => {
     const tile = w.get('[data-test="course-ZZ102"]');
     expect(document.activeElement).toBe(tile.element);
     expect(tile.classes()).toContain('flash');
+  });
+
+  it('focuses the linked course without a glow that would never end when the student asks for reduced motion', async () => {
+    askForReducedMotion();
+    try {
+      const { w } = await render({}, '/explorer?course=ZZ102');
+      const tile = w.get('[data-test="course-ZZ102"]');
+      expect(document.activeElement).toBe(tile.element);
+      expect(tile.classes()).not.toContain('flash');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows the linked course once: a later cohort switch keeps the student’s own search, and resets shownCourse so a linked course highlights in the switched cohort', async () => {

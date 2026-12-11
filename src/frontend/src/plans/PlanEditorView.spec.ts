@@ -7,6 +7,7 @@ import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
+import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
@@ -673,6 +674,42 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const zz102 = tile(w, 'ZZ102');
     expect(document.activeElement).toBe(zz102.element);
     expect(zz102.classes()).toContain('flash');
+  });
+
+  describe('when the student asks for reduced motion', () => {
+    const ORIGINAL_SCROLL = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    const scrolls = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+
+    beforeEach(() => {
+      askForReducedMotion();
+      Element.prototype.scrollIntoView = scrolls;
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      scrolls.mockReset();
+      if (ORIGINAL_SCROLL) Object.defineProperty(Element.prototype, 'scrollIntoView', ORIGINAL_SCROLL);
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('brings the term a lifted course would move to into view without a smooth scroll', async () => {
+      const { w } = await render();
+      const zz101 = tile(w, 'ZZ101');
+      await zz101.trigger('keydown', { key: ' ' });
+      await zz101.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+      expect(scrolls).toHaveBeenCalled();
+      expect(scrolls.mock.calls.map(([options]) => options?.behavior)).not.toContain('smooth');
+    });
+
+    it('takes the student from an issue to its course without a glow that would never end', async () => {
+      const { w } = await render();
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+      const zz102 = tile(w, 'ZZ102');
+      expect(document.activeElement).toBe(zz102.element);
+      expect(zz102.classes()).not.toContain('flash');
+    });
   });
 
   it('never writes this plan’s board into another plan opened in the same editor', async () => {

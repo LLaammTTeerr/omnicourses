@@ -283,4 +283,3 @@ dialog.modal .acts { display: flex; justify-content: flex-end; gap: 10px; flex-w
   45% { transform: translateX(-6px); }
   55% { transform: translateX(6px); }
 }
-@media (prefers-reduced-motion: reduce) { .flash, .shake { animation-duration: 0.01ms; } }
