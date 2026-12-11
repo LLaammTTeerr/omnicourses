@@ -1,11 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
-import { AI_REASONS } from '../src/ai/ai-unavailable.error.js';
+import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
+import { MAX_TOOL_RESULT_CHARS } from '../src/ai/gateway-llm.service.js';
 import { LlmService } from '../src/ai/llm.service.js';
-import { ModelClient } from '../src/ai/model-client.js';
+import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
+import { ADVISOR_MAX_TOOL_CALLS } from '../src/advisor/advisor.service.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
@@ -211,6 +215,69 @@ describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () =
     expect(refused.body).toMatchObject({ outcome: 'off_topic', segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.vi }] });
     const [{ count }] = await app.get(DataSource).query('SELECT count(*)::int AS count FROM ai_usage WHERE user_id = $1', [userId]);
     expect(count).toBe(0);
+  });
+});
+
+class ScriptedModel extends ModelClient {
+  turns: { text?: string; toolCalls?: ModelToolCall[] }[] = [];
+  readonly sent: ModelMessage[][] = [];
+
+  async complete(): Promise<never> {
+    throw new AiUnavailableError(AI_REASONS.unavailable);
+  }
+
+  async *stream(req: StreamRequest): AsyncIterable<ModelStreamEvent> {
+    this.sent.push([...req.messages]);
+    const turn = this.turns.shift() ?? { text: '' };
+    yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage: { inputTokens: 1, outputTokens: 1 } };
+  }
+}
+
+describe('Advisor record tools through the gateway (e2e)', () => {
+  let app: INestApplication;
+  const model = new ScriptedModel();
+  const TYPED_NAME = 'Synthetic course name typed by the student';
+  const TOOL_RESULT_SHARE = MAX_TOOL_RESULT_CHARS / ADVISOR_MAX_TOOL_CALLS;
+  const COMPLETION = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'apcs-2024-completion.json'), 'utf8')) as { rows: object[] };
+  const ONBOARDED = { program: 'APCS', cohort: 2024, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true };
+  const config: AiConfig = {
+    provider: 'openrouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: 'zz-e2e-key-never-sent',
+    structuredModel: 'zz-e2e/structured',
+    chatModel: 'zz-e2e/chat',
+    timeoutMs: 1000,
+    maxOutputTokens: 1000,
+    dailyCallsPerUser: 50,
+  };
+  const http = () => request(app.getHttpServer());
+  const toolCall = (id: string, name: string): ModelToolCall => ({ id, name, arguments: '{}' });
+  const toolResultsInLastTurn = () => (model.sent.at(-1) ?? []).filter((m) => m.role === 'tool');
+
+  beforeAll(async () => {
+    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(model));
+    await seedCurricula(app.get(DataSource), CURRICULUM_SEEDS, CATALOG_DECISIONS);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('answers a graduating student whose question reads both record tools, within the tool budget and without a course name they typed', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    await http().put('/api/users/me/onboarding').set(auth).send(ONBOARDED).expect(200);
+    await http().put('/api/users/me/transcript').set(auth).send({ rows: COMPLETION.rows.map((row) => ({ ...row, courseName: TYPED_NAME })) }).expect(200);
+    await http().put('/api/advisor/consent').set(auth).expect(200);
+    model.turns = [{ toolCalls: [toolCall('a', 'get_my_audit')] }, { toolCalls: [toolCall('b', 'get_my_plan_issues')] }, reply({ engineFacts: ['audit:graduation'] })];
+
+    const answered = await http().post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [{ role: 'user', content: 'Am I on track to graduate, and do my plans break any credit rule?' }] }).expect(200);
+
+    expect(answered.body.reasons).not.toContain('tool_limit');
+    expect(answered.body.outcome).toBe('answered');
+    expect(toolResultsInLastTurn()).toHaveLength(2);
+    for (const result of toolResultsInLastTurn()) expect(result.content.length).toBeLessThan(TOOL_RESULT_SHARE);
+    expect(JSON.stringify(model.sent)).not.toContain(TYPED_NAME);
   });
 });
 

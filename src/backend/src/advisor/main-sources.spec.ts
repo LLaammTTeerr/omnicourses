@@ -7,10 +7,11 @@ import { degreeAudit } from '../rules/audit.js';
 import { checkPlan } from '../rules/plan-issues.js';
 import { graded, term, zzCurriculum } from '../rules/testing/fixtures.js';
 import type { AuditOutcome } from '../rules/types.js';
+import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
 import { advisorTools, type ToolDeps, TurnEvidence } from './advisor-tools.js';
 import { auditFacts, planFacts, renderFact } from './engine-facts.js';
-import { DegreeAuditSource, PlanCheckSource, PublishedGuideSource } from './main-sources.js';
+import { auditSummary, DegreeAuditSource, PlanCheckSource, PublishedGuideSource } from './main-sources.js';
 import { advisorFor, ask, FixedAuditSource, FixedPlanIssuesSource, reply, summary, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const SYNTHETIC_AUDIT = {
@@ -30,9 +31,24 @@ const listed = (message: string, plans: number[]) => ({ ...issue(message), requi
 const rulesAnswering = (outcome: AuditOutcome) => ({ auditFor: async () => outcome }) as unknown as RulesService;
 
 describe('DegreeAuditSource', () => {
-  it('passes the audit on, and names why there is none', async () => {
-    const audit = SYNTHETIC_AUDIT as unknown as Extract<AuditOutcome, { status: 'ok' }>['audit'];
-    expect(await new DegreeAuditSource(rulesAnswering({ status: 'ok', audit })).auditFor(TEST_USER_ID)).toEqual({ engine: 'available', result: audit });
+  const TYPED_NAME = 'Synthetic course name the student typed';
+  const typedName = (entry: TranscriptEntry): TranscriptEntry => ({ ...entry, courseName: TYPED_NAME });
+  const audit = degreeAudit(zzCurriculum(), [typedName(graded('ZZA1', 4, 8)), typedName(graded('ZZQ1', 3, 7))]);
+  const available = () => new DegreeAuditSource(rulesAnswering({ status: 'ok', audit })).auditFor(TEST_USER_ID);
+
+  it('sends course codes and no course name typed on the transcript, as the consent text promises (ADR 0003)', async () => {
+    expect(JSON.stringify(audit)).toContain(TYPED_NAME);
+    const sent = JSON.stringify(await available());
+    expect(sent).not.toContain(TYPED_NAME);
+    expect(sent).toContain('ZZQ1');
+  });
+
+  it('keeps every fact the advisor shows from the audit', async () => {
+    expect(auditFacts(null, await available())).toEqual(auditFacts(null, { engine: 'available', result: audit }));
+  });
+
+  it('passes the summary of the audit on, and names why there is none', async () => {
+    expect(await available()).toEqual({ engine: 'available', result: auditSummary(audit) });
     expect(await new DegreeAuditSource(rulesAnswering({ status: 'onboarding_required' })).auditFor(TEST_USER_ID)).toEqual({ engine: 'unavailable', reason: 'onboarding_required' });
     expect(await new DegreeAuditSource(rulesAnswering({ status: 'curriculum_not_found', programCode: 'ZZ', cohortYear: 2099 })).auditFor(TEST_USER_ID)).toEqual({
       engine: 'unavailable',
