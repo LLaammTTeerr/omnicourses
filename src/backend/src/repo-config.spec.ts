@@ -206,6 +206,28 @@ describe('AGENTS.md stack line', () => {
   });
 });
 
+describe('README feature table', () => {
+  const OPERATIONS_ROUTES = ['health'];
+  const WILDCARD = '*';
+  const API_PREFIX = /^\/api\//;
+  const ROUTE_IN_BACKTICKS = /`(?:[A-Z]+ )?([a-z][\w:/*-]*)`/g;
+
+  const contractRoutes = (): string[] =>
+    Object.keys((JSON.parse(read('src/backend/openapi.json')) as { paths: Record<string, unknown> }).paths).map((path) => path.replace(API_PREFIX, '').replace(/\{(\w+)\}/g, ':$1'));
+  const tableRows = (): string =>
+    read('README.md')
+      .split('## What is built')[1]!
+      .split('\n')
+      .filter((line) => line.startsWith('|'))
+      .join('\n');
+
+  it('names every route of the OpenAPI contract, as the table says a route change must', () => {
+    const named = [...tableRows().matchAll(ROUTE_IN_BACKTICKS)].map(([, route]) => route!);
+    const covered = (route: string) => named.some((name) => name === route || (name.endsWith(`/${WILDCARD}`) && route.startsWith(name.slice(0, -WILDCARD.length))));
+    expect(contractRoutes().filter((route) => !OPERATIONS_ROUTES.includes(route) && !covered(route))).toEqual([]);
+  });
+});
+
 describe('GitHub workflows', () => {
   const WORKFLOW_FOLDER = '.github/workflows';
   const ACTION_USE = /^\s*(?:-\s+)?uses:\s*(.+?)\s*$/gm;

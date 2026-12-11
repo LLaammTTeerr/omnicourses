@@ -1,6 +1,6 @@
 # ADR 0016: Advisor harness
 
-- Status: proposed
+- Status: accepted (Lâm, 9 November 2026; option A, 12 November 2026); built in [#77](https://github.com/LLaammTTeerr/omnicourses/pull/77)
 - Amends: [ADR 0003](0003-language-model-scope.md) (F8 streaming, provider), [UC-08](../../requirements/use-cases/UC-08-ask-the-advisor-chat.md) (steps 7–8, A3, performance, language)
 - Date: 2026-11-09 (amended 2026-11-12: offline red team, sections *Offline red team* and *Offline red team, round 2*; amended 2026-11-12: option A, section *Answer contract: option A*)
 - Deciders: Lâm (Project Lead), through his delegate, 9 Nov 2026; option A by Lâm, 12 Nov 2026

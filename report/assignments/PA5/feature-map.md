@@ -143,6 +143,6 @@ The verified Linux run on 4 December 2026 passed all 105 scenarios in Chromium, 
 - Feature coverage = 9 / 9 = 100 %.
 - Use-case coverage = 15 / 15 = 100 %.
 
-See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026).
+See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026-chromium-only).
 
 The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its six scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake), and each also counts for its own screen's use case.
