@@ -99,10 +99,15 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   const curriculumShown = (w: VueWrapper) => w.find('.tray-head .chip').exists();
 
   async function renderWithCheckHeld(width: number) {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     let answer!: (response: Response) => void;
     const pending = new Promise<Response>((resolve) => (answer = resolve));
-    const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: () => pending });
+    let asked = 0;
+    const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 503 }) : pending) });
+    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
     await vi.waitFor(() => expect(curriculumShown(w)).toBe(true));
+    await w.get('[data-test="issues-failed"] button').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true));
     return { w, answer };
   }
 
@@ -148,7 +153,6 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   });
 
   it('holds the strip’s room with bare placeholders while the plan is checked, and drops them when the check fails', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w, answer } = await renderWithCheckHeld(PHONE);
     const placeholders = w.findAll('[data-test="strip-placeholder"]');
     expect(placeholders.map((p) => [p.attributes('aria-hidden'), p.text()])).toEqual([
