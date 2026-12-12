@@ -9,7 +9,7 @@ export class ApiErrorDto {
   @ApiProperty({ example: 'referenced_item' })
   code!: string;
 
-  @ApiProperty({ description: 'English text for the developer; the screen words its own message from `code`' })
+  @ApiProperty({ oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }], description: 'English text for the developer; the screen words its own message from `code`' })
   message!: string | string[];
 }
 

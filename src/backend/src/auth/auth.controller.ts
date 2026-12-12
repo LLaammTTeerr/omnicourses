@@ -4,6 +4,7 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiHeader,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -12,7 +13,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ApiErrorDto, validationFailed } from '../common/api-errors.js';
+import { ApiErrorDto, validationFailed, ValidationFailedDto } from '../common/api-errors.js';
 import { SECOND_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
 import { PASSWORD_REFUSALS } from './auth-errors.js';
@@ -21,6 +22,8 @@ import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { AuthService, REFRESH_GRACE_MS } from './auth.service.js';
 import { PASSWORD_LIMIT } from './rate-limits.js';
 import { Session } from './session.entity.js';
+
+const OPTIONAL_USER_AGENT = { name: 'user-agent', required: false, description: 'Names the device in the list of sessions when present.' };
 
 @ApiTags('auth')
 @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: '`too_many_requests`: rate limit exceeded' })
@@ -31,7 +34,9 @@ export class AuthController {
   @Public()
   @Throttle(PASSWORD_LIMIT)
   @Post('sign-up')
+  @ApiHeader(OPTIONAL_USER_AGENT)
   @ApiCreatedResponse({ type: AuthResultDto })
+  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed email, a password of the wrong length, terms not accepted, or any other field in the body' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`email_taken`: email already registered' })
   signUp(@Body() dto: SignUpDto, @Headers('user-agent') userAgent?: string): Promise<AuthResultDto> {
     return this.auth.signUp(dto, userAgent);
@@ -41,6 +46,8 @@ export class AuthController {
   @Throttle(PASSWORD_LIMIT)
   @Post('sign-in')
   @HttpCode(200)
+  @ApiHeader(OPTIONAL_USER_AGENT)
+  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed email, an empty or too long password, or any other field in the body' })
   @ApiOkResponse({ type: AuthResultDto, description: 'Signing in during the deletion grace period cancels the deletion (`accountRestored: true`).' })
   @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`invalid_credentials`: invalid email or password' })
   @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: PASSWORD_REFUSALS })

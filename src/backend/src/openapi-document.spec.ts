@@ -4,6 +4,27 @@ import { describe, expect, it } from 'vitest';
 import { FEATURE_MODULES } from './features.js';
 import { buildOpenApiDocument, serializeOpenApi } from './openapi-document.js';
 
+interface ContractSchema {
+  type?: string;
+  $ref?: string;
+  properties?: Record<string, ContractSchema>;
+  required?: string[];
+  oneOf?: ContractSchema[];
+}
+interface ContractOperation {
+  parameters?: { in: string; name: string; required?: boolean }[];
+  requestBody?: object;
+  responses?: Record<string, { content?: Record<string, { schema?: ContractSchema }> }>;
+}
+interface Contract {
+  paths: Record<string, Record<string, ContractOperation>>;
+  components: { schemas: Record<string, ContractSchema> };
+}
+
+const committedContract = () => JSON.parse(readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8')) as Contract;
+const operations = (contract: Contract) =>
+  Object.entries(contract.paths).flatMap(([path, item]) => Object.entries(item).map(([method, operation]) => [`${method.toUpperCase()} ${path}`, operation] as const));
+
 describe('openapi.json', () => {
   it('matches the contract the code builds (run `npm run build && npm run openapi -w src/backend` after an API change)', async () => {
     const committed = readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8');
@@ -49,5 +70,34 @@ describe('openapi.json', () => {
     const answers = (path: string) => Object.keys(document.paths[path]?.get?.responses ?? {}).sort();
     expect(answers('/api/admin/grants')).toEqual(['200', '401']);
     expect(answers('/api/admin/programs')).toEqual(['200', '401']);
+  });
+
+  it('types every property more precisely than a bare object, which is what swagger writes for a TypeScript union', () => {
+    const SHAPE_KEYS = ['properties', 'additionalProperties', '$ref', 'oneOf', 'anyOf', 'allOf', 'items'];
+    const bare = Object.entries(committedContract().components.schemas).flatMap(([name, schema]) =>
+      Object.entries(schema.properties ?? {})
+        .filter(([, property]) => property.type === 'object' && !SHAPE_KEYS.some((key) => key in property))
+        .map(([property]) => `${name}.${property}`),
+    );
+    expect(bare).toEqual([]);
+  });
+
+  it('requires no request header: a signed-in call proves itself with the bearer token', () => {
+    const required = operations(committedContract()).flatMap(([operation, { parameters = [] }]) =>
+      parameters.filter((parameter) => parameter.in === 'header' && parameter.required).map((parameter) => `${operation} ${parameter.name}`),
+    );
+    expect(required).toEqual([]);
+  });
+
+  it('documents, for every operation that takes a body, a 400 that the `validation_failed` body fits', () => {
+    const contract = committedContract();
+    const validationFailedFields = Object.keys(contract.components.schemas['ValidationFailedDto']?.properties ?? {});
+    const resolve = (schema: ContractSchema) => (schema.$ref ? (contract.components.schemas[schema.$ref.split('/').pop() ?? ''] ?? {}) : schema);
+    const fits = (schema?: ContractSchema) =>
+      !!schema && (schema.oneOf ?? [schema]).some((member) => (resolve(member).required ?? []).every((field) => validationFailedFields.includes(field)));
+    const without = operations(contract)
+      .filter(([, operation]) => operation.requestBody && !fits(operation.responses?.['400']?.content?.['application/json']?.schema))
+      .map(([operation]) => operation);
+    expect(without).toEqual([]);
   });
 });
