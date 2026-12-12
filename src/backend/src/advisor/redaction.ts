@@ -64,6 +64,7 @@ const weakSecret = (s: string) => {
   return /[\d\p{P}\p{S}]/u.test(token) && token.length >= 4;
 };
 const PASSWORD_SHAPE = (token: string) => /\p{L}/u.test(token) && /\d/.test(token) && /[!@#$%^&*_+=?~-]/.test(token) && token.length >= 6 && !/[[\]/]/.test(token);
+export const CHARS_AFTER_LOGIN_CUE = 80;
 
 const RULES: Rule[] = [
   { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|\\s+${QUOTED}|\\s+(\\d{4,8})(?!\\d))`), accept: strongSecret },
@@ -113,12 +114,14 @@ function spansOf(text: string, view: string): Span[] {
   }
   for (const m of view.matchAll(g(cue(LOGIN_CUE)))) {
     const from = m.index + m[0].length;
-    const stop = view.slice(from, from + 80).search(/[.!?\n](?:\s|$)/);
-    const window = text.slice(from, stop < 0 ? from + 80 : from + stop);
-    for (const t of window.matchAll(/[^\s"'“”‘’(){}<>,;]+/gu)) {
+    const stop = view.slice(from, from + CHARS_AFTER_LOGIN_CUE).search(/[.!?\n](?:\s|$)/);
+    const windowEnd = stop < 0 ? from + CHARS_AFTER_LOGIN_CUE : from + stop;
+    const tokens = /[^\s"'“”‘’(){}<>,;]+/gu;
+    tokens.lastIndex = from;
+    for (let t = tokens.exec(text); t && t.index < windowEnd; t = tokens.exec(text)) {
       const token = trimEnd(t[0]).replace(/^[[:=]+/u, '');
       if (PASSWORD_SHAPE(token)) {
-        const at = from + t.index + t[0].indexOf(token);
+        const at = t.index + t[0].indexOf(token);
         take(at, at + token.length, 'password');
       }
     }

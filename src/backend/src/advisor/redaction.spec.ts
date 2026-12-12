@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REDACTION_NOTICE } from './advisor-prompt.js';
 import { PLACEHOLDERS, redactPersonalData } from './redaction.js';
+import { CHARS_AFTER_LOGIN_CUE } from './redaction.js';
 
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
@@ -63,5 +64,13 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
 
   it('has a notice in both languages with no digits', () => {
     for (const text of Object.values(REDACTION_NOTICE)) expect(text).not.toMatch(/\d/);
+  });
+
+  it('removes the whole of a password that the window after a login cue ends inside', () => {
+    const secret = 'Synth3tic!Pass';
+    for (let inside = 1; inside < secret.length; inside++) {
+      const before = `login ${'x'.repeat(CHARS_AFTER_LOGIN_CUE - 2 - inside)} `;
+      expect(redactPersonalData(`${before}${secret} ok`).text).toBe(`${before}${PLACEHOLDERS.password} ok`);
+    }
   });
 });
