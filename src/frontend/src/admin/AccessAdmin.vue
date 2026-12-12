@@ -219,9 +219,11 @@ const endProgram = (result: WriteOutcome<unknown>, code: string) => programForm.
 
 async function saveProgram(values: ProgramValues): Promise<void> {
   programNotice.value = false;
+  const body = newProgramBody(values);
   const result = await programWrites.send(
-    () => createProgram(newProgramBody(values)),
+    () => createProgram(body),
     () => programListed(values),
+    body,
   );
   await endProgram(result, result.outcome === 'saved' ? result.value.code : storedCode(values.code));
 }

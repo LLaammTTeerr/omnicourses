@@ -207,6 +207,37 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(has(w, 'admin-refused')).toBe(true);
   });
 
+  it.each([
+    ['vi', ['Loại mốc lịch không được để trống'], ['Năm học bắt đầu không được để trống'], ['Ngày bắt đầu không được để trống'], ['Năm học bắt đầu phải từ 2000 trở lên']],
+    ['en', ['Kind must not be empty'], ['Academic year start must not be empty'], ['First day must not be empty'], ['Academic year start must be at least 2000']],
+  ] as const)('says once that an empty required field must not be empty, and keeps the limit a filled-in year broke (#556, %s)', async (lang, kind, emptyYear, startsOn, lowYear) => {
+    const fieldError = (field: string, rule: string, values: Record<string, unknown> = {}) => ({ field, rule, each: false, values, message: `${field} broke ${rule}` });
+    const yearErrors = [fieldError('academicYear', 'max', { max: 2100 }), fieldError('academicYear', 'min', { min: 2000 }), fieldError('academicYear', 'isInt')];
+    const fieldErrors = [
+      ...yearErrors,
+      fieldError('kind', 'isIn', { allowed: ['term_start', 'term_end', 'registration', 'add_drop', 'exam_period', 'holiday', 'other'] }),
+      fieldError('startsOn', 'isCalendarDate'),
+    ];
+    const refusal = (errors: typeof fieldErrors) => status(400, { statusCode: 400, code: 'validation_failed', message: errors.map((item) => item.message), fieldErrors: errors });
+    let answer = refusal(fieldErrors);
+    useLocale().set(lang);
+    const { w } = await render({ [`POST ${EVENTS_PATH}`]: () => answer() });
+    await get(w, 'add-event').trigger('click');
+    await flushPromises();
+    await submit(w);
+
+    const dialog = w.get('dialog[open]');
+    const lines = (field: string) => dialog.get(`#calendar-${field}-error`).findAll('span').map((line) => line.text());
+    expect(lines('kind')).toEqual(kind);
+    expect(lines('academicYear')).toEqual(emptyYear);
+    expect(lines('startsOn')).toEqual(startsOn);
+
+    answer = refusal([yearErrors[1]!]);
+    await get(dialog, 'event-academicYear').setValue('1999');
+    await submit(w);
+    expect(lines('academicYear')).toEqual(lowYear);
+  });
+
   it('updates only changed fields of an event, and sends nothing when nothing changed', async () => {
     const updated: CalendarEvent = { ...ADD_DROP, endsOn: '2026-09-19', notes: 'Mở thêm 1 ngày' };
     const { w, fetch } = await render({

@@ -6,7 +6,7 @@ import { user } from '../auth/testing/fixtures.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { useAdminAccess } from './access.js';
 import { PROGRAM_ADMIN } from './testing/fixtures.js';
-import { useWrites } from './write.js';
+import { emptyFields, useWrites } from './write.js';
 
 function signIn(): void {
   setActivePinia(createPinia());
@@ -202,4 +202,21 @@ describe('useWrites', () => {
     expect(writes.problem.value).toBeNull();
   });
 
+  it('keeps with a refusal the fields the sent body left empty (#556)', async () => {
+    const writes = useWrites();
+    const sent = { academicYear: null, kind: null, startsOn: '', title: 'Khai giảng', term: 1 };
+    const result = await writes.send(() => Promise.reject(refusal(400, 'validation_failed')), async () => false, sent);
+    expect(result).toMatchObject({ outcome: 'refused', emptyFields: ['academicYear', 'kind', 'startsOn'] });
+    expect(writes.problem.value).toMatchObject({ emptyFields: ['academicYear', 'kind', 'startsOn'] });
+  });
+});
+
+describe('emptyFields: what a sent body left empty (#556)', () => {
+  it('lists null and blank text, and leaves out filled values, zero, false and lists', () => {
+    expect(emptyFields({ a: null, b: '  ', c: 'x', d: 0, e: false, f: [], g: [''] })).toEqual(['a', 'b']);
+  });
+
+  it('names an empty nested value by its path', () => {
+    expect(emptyFields({ earliest: { yearOfStudy: null, number: 1 }, creditMinimum: null })).toEqual(['earliest.yearOfStudy', 'creditMinimum']);
+  });
 });
