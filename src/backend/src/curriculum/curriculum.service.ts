@@ -10,7 +10,7 @@ import { cohortCurriculum, CurriculumRulesReader } from './curriculum-rules.read
 import { Curriculum } from './curriculum.entity.js';
 import { CourseDetailDto, CourseDto, CurriculumCourseDto, CurriculumDto, ProgramDto, ProgramSummaryDto, RequirementGroupDto } from './curriculum.dto.js';
 import { Program } from './program.entity.js';
-import { type RequirementGroup, RequirementGroupCourse } from './requirement-group.entity.js';
+import { RequirementGroup, RequirementGroupCourse } from './requirement-group.entity.js';
 
 export interface CourseSummary {
   nameVi: string;
@@ -33,6 +33,7 @@ export class CurriculumService {
     @InjectRepository(Program) private readonly programs: Repository<Program>,
     @InjectRepository(Curriculum) private readonly curriculums: Repository<Curriculum>,
     @InjectRepository(Course) private readonly courses: Repository<Course>,
+    @InjectRepository(RequirementGroup) private readonly groups: Repository<RequirementGroup>,
     @InjectRepository(RequirementGroupCourse) private readonly links: Repository<RequirementGroupCourse>,
     private readonly rules: CurriculumRulesReader,
   ) {}
@@ -117,9 +118,12 @@ export class CurriculumService {
   }
 
   async requirementGroupIds(curriculumId: string, manager?: EntityManager): Promise<Set<string>> {
-    const curriculums = manager ? manager.getRepository(Curriculum) : this.curriculums;
-    const row = await curriculums.findOne({ select: { id: true, requirementGroups: { id: true } }, where: { id: curriculumId }, relations: { requirementGroups: true } });
-    return new Set(row?.requirementGroups.map((g) => g.id) ?? []);
+    const select = { id: true };
+    const where = { curriculumId };
+    const rows = manager
+      ? await manager.getRepository(RequirementGroup).find({ select, where, lock: { mode: 'for_key_share' } })
+      : await this.groups.find({ select, where });
+    return new Set(rows.map((g) => g.id));
   }
 }
 
