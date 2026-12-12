@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsNumber, IsString, Matches, Max, Min, MinLength, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsString, Matches, Max, Min, MinLength, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
-import { MaxCodePoints, NoNullCharacter, trimString } from '../common/field-validators.js';
+import { IsNumberRoundedTo, MaxCodePoints, NoNullCharacter, trimString } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
 import { TRANSCRIPT_RESULTS, TranscriptEntry, TranscriptResult } from './transcript-entry.js';
@@ -10,6 +10,7 @@ import { TRANSCRIPT_RESULTS, TranscriptEntry, TranscriptResult } from './transcr
 export const MAX_TRANSCRIPT_ROWS = 300;
 const MAX_ROW_CREDITS = 30;
 const MAX_GRADE = 10;
+const GRADE_DECIMAL_PLACES = 1;
 
 class TranscriptRowDto implements TranscriptEntry {
   @ApiProperty({ example: 'CSC10001' })
@@ -42,7 +43,7 @@ class TranscriptRowDto implements TranscriptEntry {
 
   @ApiProperty({ type: Number, nullable: true, required: false, maximum: MAX_GRADE, example: 8.5, description: '10-point scale, one decimal. Required when result is graded; null otherwise.' })
   @ValidateIf((row: TranscriptRowDto) => row.result === 'graded' || (row.grade !== null && row.grade !== undefined))
-  @IsNumber({ maxDecimalPlaces: 1 })
+  @IsNumberRoundedTo(GRADE_DECIMAL_PLACES)
   @Min(0)
   @Max(MAX_GRADE)
   @ValidateBy({
