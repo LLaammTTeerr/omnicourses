@@ -212,13 +212,24 @@ describe('GitHub workflows', () => {
   const PINNED_BY_COMMIT = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+){0,2}$/;
   const JOB_KEY = /^ {2}([\w-]+):\s*$/;
   const JOB_TIMEOUT = /^ {4}timeout-minutes: \d+\s*$/;
+  const STEP_START = /^ {6}- /;
+  const CHECKOUT_USE = /^\s+(?:-\s+)?uses:\s*actions\/checkout@/;
+  const CHECKOUT_MENTION = /actions\/checkout@/g;
+  const TOKEN_DROPPED = /^\s+persist-credentials:\s*false\s*$/;
+  const PUSHES_WITH_GIT = /\bgit push\b/;
+  const INSTALLS_DEPENDENCIES = /\bnpm (?:ci|install)\b/;
   const workflowFiles = readdirSync(join(ROOT, WORKFLOW_FOLDER)).filter((file) => /\.ya?ml$/.test(file));
-  const jobsOf = (file: string): string[][] =>
-    (read(join(WORKFLOW_FOLDER, file)).split(/^jobs:\s*$/m)[1] ?? '').split('\n').reduce<string[][]>((jobs, line) => {
-      if (JOB_KEY.test(line)) jobs.push([line]);
-      else jobs.at(-1)?.push(line);
-      return jobs;
+  const groupsStartingAt = (lines: string[], start: RegExp): string[][] =>
+    lines.reduce<string[][]>((groups, line) => {
+      if (start.test(line)) groups.push([line]);
+      else groups.at(-1)?.push(line);
+      return groups;
     }, []);
+  const jobsOf = (file: string): string[][] => groupsStartingAt((read(join(WORKFLOW_FOLDER, file)).split(/^jobs:\s*$/m)[1] ?? '').split('\n'), JOB_KEY);
+  const jobName = (file: string, job: string[]): string => `${file}: ${JOB_KEY.exec(job[0]!)![1]}`;
+  const checkoutsOf = (job: string[]): string[][] => groupsStartingAt(job, STEP_START).filter((step) => step.some((line) => CHECKOUT_USE.test(line)));
+  const mayKeepCheckoutToken = (job: string[]): boolean =>
+    job.some((line) => PUSHES_WITH_GIT.test(line)) && !job.some((line) => INSTALLS_DEPENDENCIES.test(line));
 
   it('finds the jobs of every workflow, or the timeout check below checks nothing', () => {
     expect(workflowFiles.filter((file) => jobsOf(file).length === 0)).toEqual([]);
@@ -228,7 +239,7 @@ describe('GitHub workflows', () => {
     const untimed = workflowFiles.flatMap((file) =>
       jobsOf(file)
         .filter((job) => !job.some((line) => JOB_TIMEOUT.test(line)))
-        .map((job) => `${file}: ${JOB_KEY.exec(job[0]!)![1]}`),
+        .map((job) => jobName(file, job)),
     );
     expect(untimed).toEqual([]);
   });
@@ -243,6 +254,22 @@ describe('GitHub workflows', () => {
       [...read(join(WORKFLOW_FOLDER, file)).matchAll(ACTION_USE)].map((m) => m[1]!).filter((use) => !PINNED_BY_COMMIT.test(use)).map((use) => `${file}: ${use}`),
     );
     expect(pinnedByTag).toEqual([]);
+  });
+
+  it('finds every checkout step, or the token check below misses some', () => {
+    const found = workflowFiles.flatMap((file) => jobsOf(file).flatMap(checkoutsOf)).length;
+    const mentioned = workflowFiles.flatMap((file) => [...read(join(WORKFLOW_FOLDER, file)).matchAll(CHECKOUT_MENTION)]).length;
+    expect(found).toBeGreaterThan(0);
+    expect(found).toBe(mentioned);
+  });
+
+  it('keeps the checkout token only in a job that pushes with git and installs no dependencies, because every later step can read it, install scripts included', () => {
+    const exposed = workflowFiles.flatMap((file) =>
+      jobsOf(file)
+        .filter((job) => !mayKeepCheckoutToken(job) && checkoutsOf(job).some((step) => !step.some((line) => TOKEN_DROPPED.test(line))))
+        .map((job) => jobName(file, job)),
+    );
+    expect(exposed).toEqual([]);
   });
 });
 
