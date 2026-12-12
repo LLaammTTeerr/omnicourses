@@ -94,6 +94,8 @@ async ask(@CurrentUser() user: User, @Body() dto: AskDto): Promise<AdvisorAnswer
 
 **Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
 
+The frontend's unit and browser specs run in Honolulu time (`TIME_ZONE_FAR_FROM_VIETNAM`, `src/frontend/src/testing/time-zone.ts`), 17 hours from Vietnam, so code that takes the machine's date for Vietnam's fails there. Expect a time as `formatDateTime` writes it, or stub `TZ` in a test about one zone.
+
 ## Agent skills
 
 Configuration for the `mattpocock-skills` engineering skills (`/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, `/implement`, `/grill-with-docs`, `/code-review`, `/pr`, …).

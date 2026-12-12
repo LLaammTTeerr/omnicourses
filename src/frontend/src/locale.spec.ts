@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { formatDate, formatDateTime, useLocale } from './locale.js';
+import { TIME_ZONE_FAR_FROM_VIETNAM } from './testing/time-zone.js';
 
 describe('locale store', () => {
   beforeEach(() => {
@@ -77,5 +78,10 @@ describe('formatDateTime', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it('reads an instant on the clock of the machine, which for these tests is far from Vietnam', () => {
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(TIME_ZONE_FAR_FROM_VIETNAM);
+    expect(formatDateTime('2026-11-20T02:00:00.000Z', 'vi')).toBe('16:00 19/11/2026');
   });
 });
