@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
+import type { CourseRegistrationRule, CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from '../rules/testing/fixtures.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { nextTerm } from '../terms/term.js';
+import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
+import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 const CURRENT_TERM = term(2026, 1);
 const NO_GOAL: PlanningGoal = { targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, coursesToTake: [], coursesToAvoid: [] };
@@ -18,6 +20,15 @@ const input = (goal: Partial<PlanningGoal> = {}, rules: Partial<CurriculumRules>
 const selected = (planner: PlannerInput) => selectCourses(planner).items.map((i) => `${i.placement.courseCode ?? `slot:${i.placement.requirementGroupId}`}:${i.reason.code}`);
 const board = (planner: PlannerInput) => generatePlan(planner).terms.map((t) => `${t.term.year}-${t.term.number}: ${t.placements.map((p) => p.courseCode ?? `slot ${p.credits}`).join(' ')}`);
 const violations = (planner: PlannerInput) => generatePlan(planner).check.issues.filter((i) => i.kind === 'violation');
+const reasons = (planner: PlannerInput, excluded?: ReadonlySet<string>) =>
+  selectCourses(planner, excluded).items.map((i) => [i.placement.courseCode ?? `slot:${i.placement.requirementGroupId}`, i.reason.code, i.reason.courseCode, i.reason.requirementGroupId]);
+const placedCodes = (planner: PlannerInput) => generatePlan(planner).terms.flatMap((t) => t.placements.map((p) => p.courseCode));
+const thesisShortBy5: Partial<CurriculumRules> = {
+  groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 25, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g)),
+  totalCreditsMin: 53,
+};
+const thesisOf = (credits: number): Partial<CurriculumRules> => ({ groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 10, [course('ZZT1', credits)]) : g)), totalCreditsMin: 28 + credits });
+const internshipOnly = (code: string): Map<string, CourseRegistrationRule> => new Map([[code, { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null }]]);
 
 describe('selectCourses', () => {
   it('takes every compulsory course left in curriculum order, then the electives the engine reports short, until every group, combined minimum and the total are covered', () => {
@@ -120,6 +131,24 @@ describe('selectCourses', () => {
       expect(items.filter((i) => i.placement.kind === 'slot')).toEqual([]);
     });
 
+    it('prefers an option that needs nothing more before it to one whose course waits for a prerequisite', () => {
+      const waitingCapstone: Partial<CurriculumRules> = {
+        groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT2', 'ZZT3'], ['ZZT1']] } : g)),
+        prerequisites: new Map([['ZZT3', ['ZZC3']]]),
+      };
+      expect(graduationCourses(input({}, waitingCapstone))).toEqual(['ZZT1:group_elective']);
+    });
+
+    it('ranks an option with the gap’s own courses when one of its courses counts in the gap’s group', () => {
+      const crossListed: Partial<CurriculumRules> = { groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT2', 'ZZC3'], ['ZZT1']] } : g)) };
+      expect(graduationCourses(input({}, crossListed))).toEqual(['ZZT3:group_elective', 'ZZT2:group_elective']);
+    });
+
+    it('finishes a started option before an option that only shares a course with it', () => {
+      const sharedCourse: Partial<CurriculumRules> = { groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT3', 'ZZT1'], ['ZZT2', 'ZZT3']] } : g)) };
+      expect(graduationCourses(input({}, sharedCourse, [graded('ZZT2', 5, 8, term(2025, 3))]))).toEqual(['ZZT3:group_elective']);
+    });
+
     it('holds no slot for a group with options when no option can be completed', () => {
       const items = selectCourses(input({}, graduationOptions), new Set(['ZZT1', 'ZZT3'])).items;
       expect(items.filter((i) => i.placement.requirementGroupId === 'tn' || i.placement.courseCode?.startsWith('ZZT'))).toEqual([]);
@@ -165,6 +194,10 @@ describe('selectCourses', () => {
       expect(violations(planner)).toEqual([]);
     });
 
+    it('places capstone 2 in its turn among the courses when the plan takes no capstone 1', () => {
+      expect(board(input({ coursesToTake: ['ZZT3'] }, { registrationRules: zzRegistrationRules() }))).toEqual(['2026-2: ZZA1 ZZA2 ZZN1 ZZPE1 ZZT3', '2026-3: ZZAT1 ZZB1 ZZT1 ZZB2', '2027-1: ZZC1']);
+    });
+
     it('leaves capstone 2 out when the term right after capstone 1 is over, rather than place it in another term', () => {
       const planner = input({}, withOptions, [graded('ZZT2', 5, 8, term(CURRENT_TERM.year - 1, 3))]);
       expect(termOf(planner, 'ZZT3')).toBeUndefined();
@@ -182,6 +215,103 @@ describe('selectCourses', () => {
     const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 70, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
     expect(selectCourses(input({}, { groups })).items.filter((i) => i.placement.kind === 'slot').map((i) => i.credits)).toEqual([22, 22, 6]);
     expect(generatePlan(input({}, { groups })).leftOut).toEqual([]);
+  });
+
+  it('names the group each compulsory course, course to take and slot counts toward, and puts the slots after the courses', () => {
+    expect(reasons(input({ coursesToTake: ['ZZC3'] }, thesisShortBy5))).toEqual([
+      ['ZZA1', 'compulsory', null, 'a-bb'],
+      ['ZZA2', 'compulsory', null, 'a-bb'],
+      ['ZZN1', 'compulsory', null, 'non'],
+      ['ZZPE1', 'compulsory', null, 'non'],
+      ['ZZC3', 'chosen_elective', null, 'c'],
+      ['ZZAT1', 'group_elective', null, 'a-tc'],
+      ['ZZB1', 'group_elective', null, 'b'],
+      ['ZZT1', 'group_elective', null, 'tn'],
+      ['ZZT2', 'group_elective', null, 'tn'],
+      ['ZZT3', 'group_elective', null, 'tn'],
+      ['ZZB2', 'group_elective', null, 'b'],
+      ['slot:tn', 'group_slot', null, 'tn'],
+    ]);
+  });
+
+  it('chooses a compulsory course listed in two groups once, for the group the engine counts it in', () => {
+    const groups = zzCurriculum().groups.map((g) => (g.id === 'non' ? { ...g, courses: [...g.courses, course('ZZA1', 4)] } : g));
+    expect(reasons(input({}, { groups })).filter(([code]) => code === 'ZZA1')).toEqual([['ZZA1', 'compulsory', null, 'a-bb']]);
+  });
+
+  it('chooses a course to take that is the internship course when the goal plans no internship term', () => {
+    expect(reasons(input({ coursesToTake: ['ZZB2'] }, { registrationRules: zzRegistrationRules() })).filter(([code]) => code === 'ZZB2')).toEqual([['ZZB2', 'chosen_elective', null, 'b']]);
+  });
+
+  it('chooses the other courses to take when the goal plans an internship term', () => {
+    const planner = input({ internshipTerm: term(2027, 3), coursesToTake: ['ZZC3'] }, { registrationRules: zzRegistrationRules() });
+    expect(reasons(planner).filter(([code]) => code === 'ZZC3')).toEqual([['ZZC3', 'chosen_elective', null, 'c']]);
+  });
+
+  it('adds no course that leaves the gap it was picked for as short as before', () => {
+    const graduationOptions: Partial<CurriculumRules> = { groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g)) };
+    expect(selectCourses(input({}, graduationOptions), new Set(['ZZT1', 'ZZT3'])).items.map((i) => i.placement.courseCode)).toEqual([
+      'ZZA1',
+      'ZZA2',
+      'ZZN1',
+      'ZZPE1',
+      'ZZAT1',
+      'ZZB1',
+      'ZZB2',
+      'ZZC1',
+      'ZZAT2',
+      'ZZAT3',
+      'ZZC2',
+    ]);
+  });
+
+  it('adds electives until the cohort total is covered, then holds a slot in the first elective group for what no course left can cover', () => {
+    expect(selected(input({}, { totalCreditsMin: 46 })).slice(-2)).toEqual(['ZZAT2:group_elective', 'ZZAT3:group_elective']);
+    expect(selectCourses(input({}, { totalCreditsMin: 100 })).items.filter((i) => i.placement.kind === 'slot').map((i) => [i.placement.requirementGroupId, i.credits])).toEqual([
+      ['a-tc', 22],
+      ['a-tc', 14],
+    ]);
+  });
+
+  it('holds a slot for a combined minimum only in an elective group', () => {
+    const combinedMinimums = [{ id: 'all', name: 'A + C', creditsMin: 60, officialNotes: null, groupIds: ['a-bb', 'c'] }];
+    expect(selectCourses(input({}, { combinedMinimums })).items.filter((i) => i.placement.kind === 'slot').map((i) => i.placement.requirementGroupId)).toEqual(['c', 'c']);
+  });
+
+  it('covers each combined minimum by its own remaining credits', () => {
+    const combinedMinimums = [...zzCurriculum().combinedMinimums, { id: 'ac', name: 'A + C', creditsMin: 16, officialNotes: null, groupIds: ['a-tc', 'c'] }];
+    expect(selected(input({}, { combinedMinimums })).slice(-2)).toEqual(['ZZAT2:group_elective', 'ZZAT3:group_elective']);
+  });
+
+  it('finishes a started graduation option with the course left in it, keeping the reason of the course to take', () => {
+    const graduationOptions: Partial<CurriculumRules> = { groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g)) };
+    expect(reasons(input({ coursesToTake: ['ZZT2'] }, graduationOptions)).filter(([code]) => `${code}`.startsWith('ZZT'))).toEqual([
+      ['ZZT2', 'chosen_elective', null, 'tn'],
+      ['ZZT3', 'group_elective', null, 'tn'],
+    ]);
+  });
+
+  it('ranks an elective whose prerequisites are passed or chosen with the electives that need nothing more', () => {
+    const prerequisites = new Map([['ZZAT1', ['ZZA1', 'ZZA2']]]);
+    expect(selected(input({}, { prerequisites }, [graded('ZZA1', 4, 8, term(2025, 1))])).filter((s) => s.startsWith('ZZAT'))).toEqual(['ZZAT1:group_elective']);
+  });
+
+  it('ranks an elective that would pull in a prerequisite after one that needs nothing more', () => {
+    expect(selected(input({}, { prerequisites: new Map([['ZZAT1', ['ZZC3']]]) })).filter((s) => s.startsWith('ZZAT'))).toEqual(['ZZAT2:group_elective']);
+  });
+
+  it('adds a prerequisite two chosen courses share once, ahead of the first, and none the transcript shows passed', () => {
+    const prerequisites = new Map([
+      ['ZZC3', ['ZZC2']],
+      ['ZZT1', ['ZZC2']],
+    ]);
+    expect(selected(input({ coursesToTake: ['ZZC3', 'ZZT1'] }, { prerequisites })).slice(4, 7)).toEqual(['ZZC2:prerequisite', 'ZZC3:chosen_elective', 'ZZT1:chosen_elective']);
+    expect(selected(input({ coursesToTake: ['ZZC3', 'ZZT1'] }, { prerequisites }, [graded('ZZC2', 4, 8, term(2025, 1))]))).not.toContain('ZZC2:prerequisite');
+  });
+
+  it(`holds slots of at most ${MAX_SLOT_CREDITS} credits for a curriculum with no training type`, () => {
+    const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 70, [course('ZZT1', 10), course('ZZT2', 5), course('ZZT3', 5)]) : g));
+    expect(selectCourses(input({}, { groups, trainingType: null })).items.filter((i) => i.placement.kind === 'slot').map((i) => i.credits)).toEqual([MAX_SLOT_CREDITS, 20]);
   });
 });
 
@@ -230,6 +360,86 @@ describe('placeCourses', () => {
   it('returns what no term takes', () => {
     const planner = input({}, { offeringTerms: new Map([['ZZT1', []]]) });
     expect(placeCourses(planner, selectCourses(planner).items).unplaced.map((i) => i.placement.courseCode)).toEqual(['ZZT1']);
+  });
+
+  it('orders the courses in progress by code when the transcript lists them in order too', () => {
+    const plan = generatePlan(input({}, {}, [ungraded('ZZA1', 4, 'in_progress', CURRENT_TERM), ungraded('ZZB1', 4, 'in_progress', CURRENT_TERM)]));
+    expect(plan.terms[0]!.placements.map((p) => p.courseCode)).toEqual(['ZZA1', 'ZZB1']);
+  });
+
+  it('keeps a course in progress in the latest term the transcript records it in', () => {
+    const plan = generatePlan(input({}, {}, [ungraded('ZZA1', 4, 'in_progress', CURRENT_TERM), ungraded('ZZA1', 4, 'in_progress', term(2025, 1))]));
+    expect(plan.terms[0]!.placements.map((p) => p.courseCode)).toEqual(['ZZA1']);
+    expect([plan.terms[0]!.term, plan.leftOut]).toEqual([CURRENT_TERM, []]);
+  });
+
+  it('keeps off the plan a course in progress in an earlier term that a later grade settles', () => {
+    expect(generatePlan(input({}, {}, [ungraded('ZZA1', 4, 'in_progress', term(2025, 1)), graded('ZZA1', 4, 8, term(2025, 2))])).leftOut).toEqual([]);
+  });
+
+  it('keeps courses in progress in later terms in their own terms and plans after the last', () => {
+    const later = nextTerm(CURRENT_TERM);
+    expect(board(input({}, {}, [ungraded('ZZA1', 4, 'in_progress', CURRENT_TERM), ungraded('ZZB1', 4, 'in_progress', later)]))).toEqual([
+      '2026-1: ZZA1',
+      '2026-2: ZZB1',
+      '2026-3: ZZA2 ZZN1 ZZPE1 ZZAT1 ZZB2 ZZC1',
+      '2027-1: ZZT1',
+    ]);
+    expect(board(input({}, {}, [ungraded('ZZB1', 4, 'in_progress', later)]))).toEqual(['2026-2: ZZB1', '2026-3: ZZA1 ZZA2 ZZN1 ZZPE1 ZZAT1 ZZB2', '2027-1: ZZT1 ZZC1']);
+  });
+
+  it('places slots with the courses, never holding a course back for a slot not yet placed', () => {
+    expect(board(input({ creditsPerTerm: 12 }, thesisShortBy5))).toEqual([
+      '2026-2: ZZA1 ZZA2 ZZN1',
+      '2026-3: ZZPE1 ZZAT1 ZZB1',
+      '2027-1: ZZT1',
+      '2027-2: ZZT2 ZZT3',
+      '2027-3: ZZB2 ZZC1',
+      '2028-1: slot 5',
+    ]);
+  });
+
+  it('places capstone 2 only in the term right after capstone 1 is planned, and leaves it out when that term does not offer it', () => {
+    const planner = input({ coursesToAvoid: ['ZZT1'] }, { registrationRules: zzRegistrationRules(), offeringTerms: new Map([['ZZT3', [2]]]) });
+    expect(board(planner)).toEqual(['2026-2: ZZA1 ZZA2 ZZN1 ZZPE1 ZZAT1 ZZB1', '2026-3: ZZT2 ZZB2 ZZC1']);
+    expect(generatePlan(planner).leftOut).toEqual([{ reason: { code: 'no_term_found', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZT3', requirementGroupId: null }]);
+  });
+
+  it("gives a course as large as the cap a term of its own, and leaves out a course larger than the cap", () => {
+    expect(board(input({ creditsPerTerm: 8 }, thesisOf(22)))).toEqual(['2026-2: ZZA1 ZZA2', '2026-3: ZZN1 ZZPE1', '2027-1: ZZAT1 ZZB1', '2027-2: ZZT1', '2027-3: ZZB2 ZZC1']);
+    expect(generatePlan(input({ creditsPerTerm: 8 }, thesisOf(23))).leftOut).toEqual([{ reason: { code: 'no_term_found', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZT1', requirementGroupId: null }]);
+  });
+
+  it('lists the terms it tried, skipping the summer terms of the standard training type', () => {
+    expect(placeCourses(input(), selectCourses(input()).items).window).toEqual([term(2026, 2), term(2026, 3)]);
+    const standard = input({}, { trainingType: 'standard' });
+    expect(placeCourses(standard, selectCourses(standard).items).window).toEqual([term(2026, 2), term(2027, 1)]);
+    expect(board(standard)).toEqual(['2026-2: ZZA1 ZZA2 ZZN1 ZZPE1 ZZAT1 ZZB1', '2027-1: ZZT1 ZZB2 ZZC1']);
+    expect(board(input({ creditsPerTerm: 8 }, { ...thesisOf(23), trainingType: 'standard' }))).toEqual([
+      '2026-2: ZZA1 ZZA2',
+      '2027-1: ZZN1 ZZPE1',
+      '2027-2: ZZAT1 ZZB1',
+      '2028-1: ZZT1',
+      '2028-2: ZZB2 ZZC1',
+    ]);
+  });
+
+  it(`tries at most ${MAX_BOARD_TERMS} terms`, () => {
+    const planner = input({}, { offeringTerms: new Map([['ZZT1', []]]) });
+    expect(placeCourses(planner, selectCourses(planner).items).window).toHaveLength(MAX_BOARD_TERMS);
+  });
+
+  it(`puts at most ${MAX_TERM_PLACEMENTS} placements in a term`, () => {
+    const free = Array.from({ length: MAX_TERM_PLACEMENTS + 1 }, (_, i) => course(`ZZF${i + 10}`, 0));
+    const planner = input({}, { groups: [group('free', 'compulsory', 0, free)], combinedMinimums: [], totalCreditsMin: 0 });
+    expect(generatePlan(planner).terms.map((t) => t.placements.length)).toEqual([MAX_TERM_PLACEMENTS, 1]);
+  });
+
+  it(`plans at most ${MAX_BOARD_TERMS} terms, counting a term in progress`, () => {
+    const ONE_COURSE_PER_TERM = 4;
+    const many = Array.from({ length: MAX_BOARD_TERMS + 2 }, (_, i) => course(`ZZM${i + 10}`, ONE_COURSE_PER_TERM));
+    const planner = input({ creditsPerTerm: ONE_COURSE_PER_TERM }, { groups: [group('many', 'compulsory', null, many)], combinedMinimums: [], totalCreditsMin: 0 }, [ungraded('ZZM10', ONE_COURSE_PER_TERM, 'in_progress', CURRENT_TERM)]);
+    expect(generatePlan(planner).terms).toHaveLength(MAX_BOARD_TERMS);
   });
 });
 
@@ -348,6 +558,30 @@ describe('generatePlan', () => {
       ]);
       expect(leftOutOf(input({ internshipTerm: 'none' }))).toEqual([]);
     });
+
+    it('reports the internship course in progress by its code', () => {
+      expect(leftOutOf(input({ internshipTerm: INTERNSHIP_EARLIEST }, rules, [ungraded('ZZB2', 4, 'in_progress', CURRENT_TERM)]))).toEqual([
+        { reason: { code: 'already_in_progress', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZB2', requirementGroupId: null },
+      ]);
+    });
+
+    it('places the internship course in its term before the other courses, so a light load does not crowd it out', () => {
+      expect(placementOf(input({ internshipTerm: INTERNSHIP_EARLIEST, creditsPerTerm: 4 }, rules), 'ZZB2')?.term).toEqual(INTERNSHIP_EARLIEST);
+    });
+
+    it('leaves the internship out in the current term and in a curriculum with no training type, naming the goal’s term', () => {
+      const notAllowed = (at: typeof CURRENT_TERM) => [
+        { reason: { code: 'internship_term_not_allowed', courseCode: null, term: at, requirementGroupId: null }, courseCode: 'ZZB2', requirementGroupId: null },
+      ];
+      expect(leftOutOf(input({ internshipTerm: CURRENT_TERM }, { registrationRules: zzRegistrationRules() }))).toEqual(notAllowed(CURRENT_TERM));
+      expect(leftOutOf(input({ internshipTerm: term(2027, 3) }, { ...rules, trainingType: null }))).toEqual(notAllowed(term(2027, 3)));
+    });
+
+    it('names the goal’s term when the internship course counts toward no group', () => {
+      expect(leftOutOf(input({ internshipTerm: term(2027, 3) }, { registrationRules: internshipOnly('ZZX9') }))).toEqual([
+        { reason: { code: 'internship_not_recorded', courseCode: null, term: term(2027, 3), requirementGroupId: null }, courseCode: null, requirementGroupId: null },
+      ]);
+    });
   });
 
   it('plans nothing for a student who has covered every requirement, and estimates graduation at the last recorded term', () => {
@@ -361,5 +595,38 @@ describe('generatePlan', () => {
     expect(plan.estimatedGraduationTerm).not.toBeNull();
     expect(plan.leftOut).toEqual([{ reason: { code: 'no_term_found', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZT1', requirementGroupId: null }]);
     expect(plan.goalNotMet).toEqual([]);
+  });
+
+  it('estimates graduation at the last recorded term, whatever the order of the transcript rows', () => {
+    expect(generatePlan(input({}, {}, zzGraduatingTranscript().reverse())).estimatedGraduationTerm).toEqual(term(2025, 1));
+  });
+
+  it("accepts credits per term equal to the engine's cap or minimum", () => {
+    expect(generatePlan(input({ creditsPerTerm: 22 })).goalNotMet).toEqual([]);
+    expect(generatePlan(input({ creditsPerTerm: 9 })).goalNotMet).toEqual([]);
+  });
+
+  it('reports a target and graduation it cannot reach for a curriculum with no training type, naming only course codes', () => {
+    const [target, graduation] = generatePlan(input({ targetGraduationTerm: term(2027, 3) }, { ...thesisShortBy5, trainingType: null })).goalNotMet;
+    expect(target).toEqual({ code: 'target_not_reachable', term: term(2027, 3), limit: null, citation: null, courseCodes: [] });
+    expect(graduation!.courseCodes).toHaveLength(15);
+    expect(graduation!.courseCodes.every((code) => code.startsWith('ZZ'))).toBe(true);
+  });
+
+  it('names only the courses placed after a missed target, not the slots', () => {
+    expect(generatePlan(input({ targetGraduationTerm: term(2026, 2) }, thesisShortBy5)).goalNotMet.map((g) => g.courseCodes)).toEqual([['ZZT1', 'ZZT2', 'ZZT3', 'ZZB2', 'ZZC1']]);
+  });
+
+  it('keeps an elective that a term of the plan offers even when no term takes it, rather than swap it', () => {
+    const groups = zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 10, [course('ZZT1', 10)]) : g));
+    const planner = input({}, { groups, prerequisites: new Map([['ZZT1', ['ZZX9']]]), offeringTerms: new Map([['ZZT1', [1]]]) });
+    expect(generatePlan(planner).terms.flatMap((t) => t.placements).filter((p) => p.kind === 'slot')).toEqual([]);
+    expect(generatePlan(planner).leftOut).toEqual([{ reason: { code: 'no_term_found', courseCode: null, term: null, requirementGroupId: null }, courseCode: 'ZZT1', requirementGroupId: null }]);
+  });
+
+  it('replaces an avoided elective the engine needs when no term of the plan offers it', () => {
+    const planner = input({ coursesToAvoid: ['ZZAT1', 'ZZAT2', 'ZZAT3'] }, { offeringTerms: new Map([['ZZAT1', []]]) });
+    expect(placedCodes(planner)).toContain('ZZAT2');
+    expect(generatePlan(planner).estimatedGraduationTerm).not.toBeNull();
   });
 });
