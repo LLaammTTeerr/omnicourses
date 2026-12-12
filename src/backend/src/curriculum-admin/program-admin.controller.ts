@@ -1,5 +1,5 @@
-import { applyDecorators, Controller, Get, Patch, Post } from '@nestjs/common';
-import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Patch, Post } from '@nestjs/common';
+import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -10,10 +10,6 @@ import { ProgramAdminService } from './program-admin.service.js';
 
 const PROGRAM = 'admin/programs/:programId';
 const COHORT = `${PROGRAM}/cohorts/:curriculumId`;
-
-type RouteErrors = Parameters<typeof AdminErrors>[0];
-const ProgramRoute = (errors: RouteErrors = {}) => applyDecorators(AdminErrors(errors), ApiParam({ name: 'programId', type: String, format: 'uuid' }));
-const CohortRoute = (errors: RouteErrors = {}) => applyDecorators(ProgramRoute(errors), ApiParam({ name: 'curriculumId', type: String, format: 'uuid' }));
 
 @ApiTags('curriculum-admin')
 @Authenticated()
@@ -31,7 +27,7 @@ export class ProgramAdminController {
   }
 
   @Patch(PROGRAM)
-  @ProgramRoute()
+  @AdminErrors()
   @ApiBody({ type: UpdateProgramDto })
   @ApiOkResponse({ type: ProgramDetailsDto, description: 'Saved. A body that names the code or the training type is refused with 400, not ignored.' })
   updateProgram(@CurrentUser() user: User, @UuidParam('programId') programId: string, @StrictBody() dto: UpdateProgramDto): Promise<ProgramDetailsDto> {
@@ -39,14 +35,14 @@ export class ProgramAdminController {
   }
 
   @Get(`${PROGRAM}/cohorts`)
-  @ProgramRoute()
+  @AdminErrors()
   @ApiOkResponse({ type: CohortListDto })
   async listCohorts(@CurrentUser() user: User, @UuidParam('programId') programId: string): Promise<CohortListDto> {
     return { cohorts: await this.programs.listCohorts(user.id, programId) };
   }
 
   @Post(`${PROGRAM}/cohorts`)
-  @ProgramRoute()
+  @AdminErrors()
   @ApiBody({ type: CreateCohortDto })
   @ApiCreatedResponse({ type: CohortDetailsDto, description: 'Created empty: no requirement group, link or rule, and no credit total. No other cohort changes.' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_cohort`: the program has a cohort of this year. `duplicate_code`: a curriculum has this code. Nothing is saved.' })
@@ -55,7 +51,7 @@ export class ProgramAdminController {
   }
 
   @Get(COHORT)
-  @CohortRoute()
+  @AdminErrors()
   @ApiOkResponse({ type: CohortDetailsDto })
   getCohort(
     @CurrentUser() user: User,
@@ -66,7 +62,7 @@ export class ProgramAdminController {
   }
 
   @Patch(COHORT)
-  @CohortRoute()
+  @AdminErrors()
   @ApiBody({ type: UpdateCohortDto })
   @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.' })
   updateCohort(
