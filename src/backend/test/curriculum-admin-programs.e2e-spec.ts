@@ -484,6 +484,8 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
   const cohort = (curriculum: string) => cohortPath(program, curriculum);
   const rows = (sql: string, params: unknown[]) => db.query(sql, params) as Promise<Record<string, unknown>[]>;
   const ofCurriculum = (table: string, order: string) => rows(`SELECT * FROM ${table} WHERE curriculum_id = $1 ORDER BY ${order}`, [first]);
+  const FIRST_COHORT_RULE = { earliest: { yearOfStudy: 2, number: 1 }, creditMinimum: null, isInternship: false, directlyAfter: null };
+  const SECOND_COHORT_RULE = { earliest: { yearOfStudy: 3, number: 2 }, creditMinimum: null, isInternship: false, directlyAfter: null };
 
   async function firstCohort() {
     return {
@@ -499,6 +501,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
         prerequisiteLists: await ofCurriculum('course_prerequisite_lists', 'course_code'),
         prerequisites: await ofCurriculum('course_prerequisites', 'course_code, prerequisite_code'),
         offeringTerms: await ofCurriculum('course_offering_terms', 'course_code, term_number'),
+        registrationRules: await ofCurriculum('course_registration_rules', 'course_code'),
         courses: await rows('SELECT * FROM courses WHERE code = ANY($1) ORDER BY code', [[C1, C2, C3, C4]]),
         plans: await rows('SELECT * FROM plans WHERE user_id = $1', [student.userId]),
         placements: await rows('SELECT * FROM plan_placements WHERE user_id = $1 ORDER BY term_year, term_number, position', [student.userId]),
@@ -535,6 +538,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     await as(admin).put(`${cohort(first)}/courses/${C3}/prerequisites`, { prerequisites: [] }).expect(200);
     await as(admin).put(`${cohort(first)}/courses/${C1}/offering-terms`, { terms: [1] }).expect(200);
     await as(admin).put(`${cohort(first)}/courses/${C2}/offering-terms`, { terms: [2] }).expect(200);
+    await as(admin).put(`${cohort(first)}/courses/${C1}/registration-rule`, FIRST_COHORT_RULE).expect(200);
     await db.query(`UPDATE programs SET training_type = 'standard' WHERE id = $1`, [program]);
     await db.query('UPDATE curriculums SET total_credits_min = 12 WHERE id = $1', [first]);
     await db.query('UPDATE requirement_groups SET credits_total = 8 WHERE id = $1', [core]);
@@ -596,6 +600,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     for (const code of [C1, C4]) await as(admin).put(`${cohort(second)}/requirement-groups/${group}/courses/${code}`).expect(204);
     await as(admin).put(`${cohort(second)}/courses/${C1}/prerequisites`, { prerequisites: [C4] }).expect(200);
     await as(admin).put(`${cohort(second)}/courses/${C1}/offering-terms`, { terms: [3] }).expect(200);
+    await as(admin).put(`${cohort(second)}/courses/${C1}/registration-rule`, SECOND_COHORT_RULE).expect(200);
     await as(admin).patch(cohort(second), { nameEn: 'Trial 2025', language: 'en' }).expect(200);
     expect(await firstCohort()).toEqual(before);
 
@@ -606,6 +611,6 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
       [2025, 'zz bắt buộc'],
     ]);
     const { body: read } = await as(student).get(`/api/programs/${P}/curricula/2025`).expect(200);
-    expect(read.requirementGroups).toMatchObject([{ id: group, name: 'zz bắt buộc', courses: [{ code: C1, prerequisites: [C4], offeringTerms: [3] }, { code: C4, prerequisites: null, offeringTerms: null }] }]);
+    expect(read.requirementGroups).toMatchObject([{ id: group, name: 'zz bắt buộc', courses: [{ code: C1, prerequisites: [C4], offeringTerms: [3], registrationRule: SECOND_COHORT_RULE }, { code: C4, prerequisites: null, offeringTerms: null, registrationRule: null }] }]);
   });
 });
