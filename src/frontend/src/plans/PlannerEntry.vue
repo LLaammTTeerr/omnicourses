@@ -8,7 +8,7 @@ import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchPlans } from './api.js';
-import { makeDefaultPlan } from './default-plan.js';
+import { defaultPlanMakerBeforeListing } from './default-plan.js';
 import { readLastPlan } from './last-plan.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
@@ -23,6 +23,7 @@ async function open(): Promise<void> {
   const isNewest = opens.start();
   failed.value = false;
   try {
+    const makeDefaultPlan = defaultPlanMakerBeforeListing();
     const { plans } = await fetchPlans();
     if (!isNewest()) return;
     const last = readLastPlan();

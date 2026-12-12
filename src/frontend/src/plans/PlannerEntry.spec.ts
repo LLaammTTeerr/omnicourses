@@ -129,5 +129,26 @@ describe('PlannerEntry (F5)', () => {
       expect(posts).toBe(1);
       expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
     });
+
+    it('makes one default plan when it is made before the plans asked for on coming back arrive', async () => {
+      const made = later();
+      const secondList = later();
+      let lists = 0;
+      let posts = 0;
+      await enter({
+        'GET /plans': () => (++lists === 1 ? Response.json({ plans: [] }) : secondList.response),
+        'POST /plans': () => (posts++, made.response),
+        ...opened(OTHER_ID),
+      });
+      await go('/plans');
+      await go('/privacy');
+      await go('/plans');
+      made.answer(Response.json(plan([], { id: OTHER_ID }), { status: 201 }));
+      await flushPromises();
+      secondList.answer(Response.json({ plans: [] }));
+      await flushPromises();
+      expect(posts).toBe(1);
+      expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
+    });
   });
 });
