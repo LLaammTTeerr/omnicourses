@@ -177,7 +177,7 @@ describe('Advisor without a configured provider (e2e)', () => {
     expect(refused.body).toMatchObject({ outcome: 'off_topic', segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.vi }], badge: ADVISOR_BADGE.vi });
   });
 
-  it('refuses a student the advisor past its own limit a minute, while the consent route still answers', async () => {
+  it('refuses a student the advisor past its own short-window limit, while the consent route still answers', async () => {
     const { token } = await signedInUser(app);
     const auth = { Authorization: `Bearer ${token}` };
     const ask = () => request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [{ role: 'user', content: 'Tell me a joke' }] });

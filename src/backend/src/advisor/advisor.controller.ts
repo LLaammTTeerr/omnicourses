@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AiUnavailableDto } from '../ai/ai-unavailable.error.js';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ADVISOR_ASK_LIMIT, ADVISOR_ASK_THROTTLE } from '../auth/rate-limits.js';
+import { ADVISOR_ASK_LIMIT, ADVISOR_ASK_THROTTLE, ADVISOR_ASK_WINDOW_SECONDS } from '../auth/rate-limits.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { User } from '../users/user.entity.js';
 import { AdvisorConsentService } from './advisor-consent.service.js';
@@ -30,7 +30,7 @@ export class AdvisorController {
       'Off-topic questions get a fixed reply without a model call, which does not count toward the daily limit.',
   })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: a role other than user or assistant, a message too long (counted after NFKC) or with no visible text, too many messages, or no question last' })
-  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: `\`too_many_requests\`: more than ${ADVISOR_ASK_LIMIT.limit} questions a minute from one student` })
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: `\`too_many_requests\`: more than ${ADVISOR_ASK_LIMIT.limit} questions in ${ADVISOR_ASK_WINDOW_SECONDS} seconds from one student` })
   @ApiServiceUnavailableResponse({ type: AiUnavailableDto, description: 'No provider, provider down, AI switched off (`AI_DAILY_CALLS_PER_USER=0`), or the daily AI limit is reached' })
   async ask(@CurrentUser() user: User, @Body() dto: AskDto, @Res({ passthrough: true }) res: Response): Promise<AdvisorAnswerDto> {
     checkConversation(dto);

@@ -3365,7 +3365,7 @@
             }
           },
           "429": {
-            "description": "`too_many_requests`: more than 20 questions a minute from one student",
+            "description": "`too_many_requests`: more than 5 questions in 15 seconds from one student",
             "content": {
               "application/json": {
                 "schema": {
