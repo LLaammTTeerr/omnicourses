@@ -193,6 +193,19 @@ describe('parseTranscriptPaste (F2 deterministic paste parser, ADR 0007)', () =>
     });
   });
 
+  it.each([
+    { caption: 'Copied\tfrom portal', captionFirst: false },
+    { caption: 'Copied\tfrom portal', captionFirst: true },
+    { caption: 'Trang chủ | Kết quả học tập', captionFirst: true },
+  ])('keeps a semicolon row when the caption $caption (first: $captionFirst) has a stray delimiter', ({ caption, captionFirst }) => {
+    const row = '2024-1;ZZ101;Sample Course;3;8';
+    const lines = captionFirst ? [caption, row] : [row, caption];
+    expect(parseTranscriptPaste(lines.join('\n'))).toEqual({
+      rows: [{ year: 2024, number: 1, courseCode: 'ZZ101', courseName: 'Sample Course', credits: '3', result: 'graded', grade: '8.0' }],
+      errors: [{ line: lines.indexOf(caption) + 1, text: caption, reason: 'columns' }],
+    });
+  });
+
   it('never drops or guesses malformed lines, reporting 1-based line numbers and specific reasons', () => {
     const text = [
       'Term\tCourse Code\tCourse Name\tCredits\tResult',

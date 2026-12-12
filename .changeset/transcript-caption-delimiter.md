@@ -2,4 +2,4 @@
 "@omnicourse/frontend": patch
 ---
 
-Paste table reads a tab-separated table under a caption that contains `|` or `;`, instead of reporting every row.
+Paste table takes its delimiter from the first line shaped like a table row, so a caption with a stray tab, `|` or `;` no longer breaks the rows under it.
