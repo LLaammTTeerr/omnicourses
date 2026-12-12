@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult } from './auth/testing/fixtures.js';
-import { CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnStaleChunk } from './router.js';
+import { arrivingRoute, CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnStaleChunk } from './router.js';
 import { NOT_STARTED } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
@@ -241,6 +241,39 @@ describe('loading a page while the saved session is restored', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/dashboard');
     expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('the page being opened', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it('names the page being opened until it is shown, also when a navigation it cancelled ends first', async () => {
+    const router = createAppRouter(createMemoryHistory());
+    const page = () => {
+      let show: () => void = () => {};
+      const component = () => new Promise((resolve) => (show = () => resolve({ render: () => null })));
+      return { component, show: () => show() };
+    };
+    const first = page();
+    const later = page();
+    router.addRoute({ path: '/zz-first', component: first.component });
+    router.addRoute({ path: '/zz-later', component: later.component });
+
+    const cancelled = router.push('/zz-first');
+    await vi.waitFor(() => expect(arrivingRoute()?.path).toBe('/zz-first'));
+    const opening = router.push('/zz-later');
+    await vi.waitFor(() => expect(arrivingRoute()?.path).toBe('/zz-later'));
+    first.show();
+    await cancelled;
+    expect(arrivingRoute()?.path).toBe('/zz-later');
+
+    later.show();
+    await opening;
+    expect(router.currentRoute.value.path).toBe('/zz-later');
+    expect(arrivingRoute()).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
 import { getActivePinia } from 'pinia';
+import { shallowRef } from 'vue';
 import {
   createRouter,
   createWebHistory,
@@ -80,6 +81,16 @@ async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unk
   return verdict;
 }
 
+const arriving = shallowRef<RouteLocationNormalized | null>(null);
+
+export function arrivingRoute(): RouteLocationNormalized | null {
+  return arriving.value;
+}
+
+function forgetArrival(ended: RouteLocationNormalized): void {
+  if (arriving.value === ended) arriving.value = null;
+}
+
 export const CHUNK_RELOAD_KEY = 'omnicourse.chunk-reload';
 
 const CHUNK_ERROR_PATTERN =
@@ -128,6 +139,7 @@ export function createAppRouter(
   const router = createRouter({ history, routes, scrollBehavior });
   watchForLeavingPage();
   router.beforeEach(async (to) => {
+    arriving.value = to;
     const auth = getActivePinia() ? useAuth() : null;
     const likely = likelyShown(to, auth?.mayBeSignedIn() ?? false);
     const restoring = auth?.start();
@@ -140,6 +152,7 @@ export function createAppRouter(
     return admitOnceLoaded(true, page);
   });
   router.afterEach((to) => {
+    forgetArrival(to);
     try {
       if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) {
         sessionStorage.removeItem(CHUNK_RELOAD_KEY);
@@ -147,6 +160,7 @@ export function createAppRouter(
     } catch {}
   });
   router.onError((error, to) => {
+    forgetArrival(to);
     if (isChunkLoadError(error)) {
       reloadOnStaleChunk(to.fullPath, onChunkReload);
     }

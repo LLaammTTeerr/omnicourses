@@ -5,6 +5,7 @@ import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
+import { arrivingRoute } from './router.js';
 import AppSidebar from './shell/AppSidebar.vue';
 import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
@@ -26,9 +27,10 @@ const m = useMessages(SHELL_MESSAGES);
 useTheme();
 
 const layout = computed(() => {
-  const wanted = route.meta.layout ?? 'public';
-  if (wanted === 'auto') return auth.signedIn ? 'app' : 'public';
-  return wanted;
+  const resolved = route.matched.length > 0;
+  const wanted = (resolved ? route : arrivingRoute())?.meta.layout ?? 'public';
+  if (wanted !== 'auto') return wanted;
+  return (resolved ? auth.signedIn : auth.mayBeSignedIn()) ? 'app' : 'public';
 });
 const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
 
