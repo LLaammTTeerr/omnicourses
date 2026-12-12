@@ -14,6 +14,14 @@ describe('isCalendarDate', () => {
     for (const d of ['2026-09-07T00:00:00Z', '2026-9-7', '07/09/2026', '20260907', ' 2026-09-07', '', 2026, null, undefined, new Date()]) expect(isCalendarDate(d)).toBe(false);
   });
 
+  it('refuses a date inside an array, as a repeated query parameter sends it', () => {
+    expect(isCalendarDate(['2026-01-01'])).toBe(false);
+  });
+
+  it('refuses a year before 100, which Date.UTC would read as 19xx', () => {
+    expect(isCalendarDate('0050-01-01')).toBe(false);
+  });
+
   it('reads the calendar year', () => {
     expect(yearOf('2027-01-15')).toBe(2027);
   });
