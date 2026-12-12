@@ -52,6 +52,11 @@ function detectDelimiter(line: string): CellDelimiter {
   return pipes >= semicolons ? '|' : ';';
 }
 
+function pasteDelimiter(lines: readonly string[]): CellDelimiter {
+  if (lines.some((line) => line.includes('\t'))) return '\t';
+  return lines.map(detectDelimiter).find((found) => found !== null) ?? null;
+}
+
 function splitCells(line: string, delimiter: CellDelimiter): string[] {
   if (delimiter === null) return [line];
   if (delimiter !== '|') return line.split(delimiter);
@@ -231,7 +236,7 @@ export function parseTranscriptPaste(raw: string): PasteParseResult {
   const errors: PasteLineError[] = [];
   const lines = raw.split(/\r?\n/);
   const firstIndex = lines.findIndex((line) => line.trim() !== '');
-  const delimiter = lines.map(detectDelimiter).find((found) => found !== null) ?? null;
+  const delimiter = pasteDelimiter(lines);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
