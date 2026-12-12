@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { effectScope, type EffectScope } from 'vue';
 import type { Program } from '../curriculum/api.js';
-import { NOT_STARTED } from './api.js';
+import { useLocale } from '../locale.js';
+import { hung, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { signedInPinia } from '../testing/signed-in.js';
+import { NOT_STARTED, type Onboarding } from './api.js';
 import { byField } from '../api.js';
-import { ANSWER_FIELDS, creditsProblem, goalAnswers, goalDraft, goalTermChoices, programChoices, resumeStep } from './answers.js';
+import { ANSWER_FIELDS, creditsProblem, goalAnswers, goalDraft, goalTermChoices, programChoices, resumeStep, useAnswerForm } from './answers.js';
 import { onboarding } from './testing/fixtures.js';
 
 const program = (code: string, cohortYears: number[], offeredCohortYears: number[] = []): Program => ({
@@ -39,6 +44,14 @@ describe('goalDraft and goalAnswers', () => {
       const { targetGraduationTerm, creditsPerTerm, internshipTerm } = answers;
       expect(goalAnswers(goalDraft(answers))).toEqual({ targetGraduationTerm, creditsPerTerm, internshipTerm });
     }
+  });
+
+  it('leaves the goal fields empty when nothing was answered', () => {
+    expect(goalDraft(NOT_STARTED)).toEqual({ graduation: '', credits: '', internship: '' });
+  });
+
+  it('reads credits of only spaces as not answered', () => {
+    expect(goalAnswers({ graduation: '', credits: '   ', internship: '' }).creditsPerTerm).toBeNull();
   });
 
   it('keeps "none planned" apart from not answered', () => {
@@ -88,5 +101,130 @@ describe('byField with the answer fields', () => {
       creditsPerTerm: ['creditsPerTerm must be a whole number of 1 or more'],
       targetGraduationTerm: ['targetGraduationTerm must be from 2026–2027 term 1 (the current term) to 2034–2035 term 3'],
     });
+  });
+});
+
+describe('useAnswerForm', () => {
+  const ANSWERS = 'GET /users/me/onboarding';
+  const PROGRAMS = 'GET /programs';
+  const SAVE = 'PUT /users/me/onboarding';
+  const NAMED = { ...program('APCS', [2024], [2024]), nameEn: 'Advanced Program (test)' };
+  const UNNAMED = program('ZZCLC', [2025], [2025]);
+  const invalid = (...message: string[]) => status(400, { statusCode: 400, code: 'validation_failed', message });
+  let scope: EffectScope;
+
+  beforeEach(() => {
+    signedInPinia();
+    scope = effectScope();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    scope.stop();
+    restoreMocksAfterCheckingCalls();
+  });
+
+  async function form(routes: Record<string, unknown> = {}, onLoaded: (answers: Onboarding) => void = () => {}) {
+    const fetch = mockApi({ [ANSWERS]: NOT_STARTED, [PROGRAMS]: { programs: [NAMED, UNNAMED] }, [SAVE]: (init: RequestInit) => new Response(init.body), ...routes });
+    const answers = scope.run(() => useAnswerForm(onLoaded))!;
+    await flushPromises();
+    return { answers, programLoads: () => fetch.mock.calls.filter(([url, init]) => String(url).endsWith('/programs') && (init?.method ?? 'GET') === 'GET').length };
+  }
+
+  it('offers no program before the programs load', async () => {
+    const { answers } = await form({ [PROGRAMS]: (init: RequestInit) => hung(init) });
+    expect(answers.choices.value).toEqual([]);
+  });
+
+  it('offers the cohorts of the chosen program only, and none before a program is chosen', async () => {
+    const { answers } = await form();
+    expect(answers.cohorts.value).toEqual([]);
+    answers.program.value = NAMED.code;
+    expect(answers.cohorts.value).toEqual(NAMED.offeredCohortYears);
+  });
+
+  it('names a program in English when the student reads English, in Vietnamese otherwise', async () => {
+    const { answers } = await form();
+    const [named, unnamed] = answers.choices.value;
+    expect(answers.programName(named!)).toBe(NAMED.nameVi);
+    useLocale().set('en');
+    expect(answers.programName(named!)).toBe(NAMED.nameEn);
+    expect(answers.programName(unnamed!)).toBe(UNNAMED.nameVi);
+  });
+
+  it('is loading while the answers load', async () => {
+    expect((await form({ [ANSWERS]: (init: RequestInit) => hung(init) })).answers.status.value).toBe('loading');
+  });
+
+  it('has failed when the answers fail, though the programs loaded', async () => {
+    expect((await form({ [ANSWERS]: status(500) })).answers.status.value).toBe('failed');
+  });
+
+  it('is loaded once the answers and the programs are', async () => {
+    expect((await form()).answers.status.value).toBe('loaded');
+  });
+
+  it('loads again only what failed', async () => {
+    const onLoaded = vi.fn();
+    const { answers, programLoads } = await form({ [PROGRAMS]: status(500) }, onLoaded);
+    await answers.reload();
+    expect(onLoaded).toHaveBeenCalledTimes(1);
+    expect(programLoads()).toBe(2);
+  });
+
+  it('loads the answers again without the programs when only the answers failed', async () => {
+    const { answers, programLoads } = await form({ [ANSWERS]: status(500) });
+    await answers.reload();
+    expect(programLoads()).toBe(1);
+  });
+
+  it('loads both again when nothing failed', async () => {
+    const onLoaded = vi.fn();
+    const { answers, programLoads } = await form({}, onLoaded);
+    await answers.reload();
+    expect(onLoaded).toHaveBeenCalledTimes(2);
+    expect(programLoads()).toBe(2);
+  });
+
+  it('says it is saving only while a save is in flight', async () => {
+    const { answers } = await form({ [SAVE]: (init: RequestInit) => hung(init) });
+    expect(answers.saving.value).toBe(false);
+    void answers.save(false);
+    expect(answers.saving.value).toBe(true);
+  });
+
+  it('says a save failed only after one did', async () => {
+    const { answers } = await form({ [SAVE]: status(500) });
+    expect(answers.saveFailed.value).toBe(false);
+    expect(await answers.save(false)).toBe(false);
+    expect(answers.saveFailed.value).toBe(true);
+  });
+
+  it('does not say a save failed when the student was signed out', async () => {
+    const { answers } = await form({ [SAVE]: status(401) });
+    expect(await answers.save(false)).toBe(false);
+    expect(answers.saveFailed.value).toBe(false);
+  });
+
+  it('clears a failed save once the next one goes through', async () => {
+    let failing = true;
+    const { answers } = await form({ [SAVE]: (init: RequestInit) => (failing ? new Response(null, { status: 500 }) : new Response(init.body)) });
+    await answers.save(false);
+    failing = false;
+    expect(await answers.save(true)).toBe(true);
+    expect(answers.saveFailed.value).toBe(false);
+  });
+
+  it('shows the API messages about the program, the cohort and finishing apart from the goal fields', async () => {
+    const PROGRAM_ERROR = 'program must be one of the offered programs';
+    const COHORT_ERROR = 'cohort must be an offered cohort';
+    const FINISHED_ERROR = 'finished must be a boolean';
+    let answer = invalid(PROGRAM_ERROR, FINISHED_ERROR);
+    const { answers } = await form({ [SAVE]: () => answer() });
+    await answers.save(false);
+    expect(answers.otherErrors.value).toEqual([PROGRAM_ERROR, FINISHED_ERROR]);
+    answer = invalid(COHORT_ERROR);
+    await answers.save(false);
+    expect(answers.otherErrors.value).toEqual([COHORT_ERROR]);
   });
 });
