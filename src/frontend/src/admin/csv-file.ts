@@ -53,10 +53,18 @@ function* csvRecords(text: string): Generator<string[]> {
 const isEmptyLine = (record: readonly string[]): boolean => record.length === 1 && record[0] === '';
 const hasData = (record: readonly string[]): boolean => record.some((cell) => cell.trim() !== '');
 
-export function countDataRecords(text: string): number {
-  const [, ...afterHeader] = [...csvRecords(text)].filter((record) => !isEmptyLine(record));
-  return afterHeader.filter(hasData).length;
+export function countDataIn(records: Iterable<readonly string[]>): number {
+  let headerSeen = false;
+  let count = 0;
+  for (const record of records) {
+    if (isEmptyLine(record)) continue;
+    if (headerSeen && hasData(record)) count++;
+    headerSeen = true;
+  }
+  return count;
 }
+
+export const countDataRecords = (text: string): number => countDataIn(csvRecords(text));
 
 type OverLimit = { limit: 'bytes'; bytes: number } | { limit: 'records'; records: number };
 

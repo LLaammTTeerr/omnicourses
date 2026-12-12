@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IMPORT_MAX_BYTES, type ImportFileType } from './api.js';
-import { countDataRecords, hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { countDataIn, countDataRecords, hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
 
 const MON_IN_WINDOWS_1258 = new Uint8Array([0x4d, 0xf4, 0x6e]);
 
@@ -25,6 +25,19 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     expect(countDataRecords('\ncode,name\nZZ101,a\nZZ102,b\n')).toBe(2);
     expect(countDataRecords('\r\n\r\ncode,name\r\nZZ101,a\r\n')).toBe(1);
     expect(countDataRecords('code,name\nZZ101,a\n   \n" ",""\n')).toBe(1);
+  });
+
+  it('counts the records one at a time as the parser yields them, without holding the whole file in memory', () => {
+    const read: boolean[] = [];
+    function* records(): Generator<readonly string[]> {
+      for (let index = 0; index < 4; index++) {
+        if (index > 0) expect(read[index - 1], `record ${index - 1} read before record ${index} is parsed`).toBe(true);
+        read[index] = false;
+        const record = index % 2 === 0 ? ['ZZ101', 'a'] : [''];
+        yield new Proxy(record, { get: (target, key) => { read[index] = true; return Reflect.get(target, key); } });
+      }
+    }
+    expect(countDataIn(records())).toBe(1);
   });
 
   it('measures the size in UTF-8 bytes, as the API does', () => {
