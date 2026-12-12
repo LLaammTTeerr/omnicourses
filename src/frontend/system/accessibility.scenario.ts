@@ -75,8 +75,9 @@ const shows = (locator: Locator) => expect(locator.first()).toBeVisible({ timeou
 const isAt = (page: Page, url: string) => expect(page).toHaveURL(new URL(url, page.url()).href, { timeout: STATE_TIMEOUT_MS });
 const heading = (name: string, level = 1) => (page: Page) => page.getByRole('heading', { level, name, exact: true });
 const ADMIN_SECTION_LEVEL = 2;
-const importSection = heading('Import from a CSV file', ADMIN_SECTION_LEVEL);
 const byTestId = (testId: string) => (page: Page) => page.getByTestId(testId);
+const SERVICE_UNAVAILABLE = 503;
+const PLAN_LIST: Screen = { name: 'plan list', url: '/plans/all', ready: (page) => page.getByTestId('plan').or(page.getByTestId('empty')) };
 
 async function checkScreen(page: Page, screen: Screen): Promise<void> {
   const lang = screen.lang ?? 'en';
@@ -86,6 +87,7 @@ async function checkScreen(page: Page, screen: Screen): Promise<void> {
   await page.waitForLoadState('networkidle');
   await isAt(page, screen.url);
   await shows(screen.ready(page));
+  await expect(page.locator('[role="alert"]:visible')).toHaveCount(0);
   await screen.open?.(page);
   await page.waitForLoadState('networkidle');
   await isAt(page, screen.landsOn ?? screen.url);
@@ -247,6 +249,12 @@ test('a screen that redirects or shows an error fails its check', async ({ page 
   await expect(checkScreen(page, { name: 'unknown guide', url: '/guides/zz-no-such-guide', ready: heading('Test guide zz-no-such-guide') })).rejects.toThrow();
 });
 
+test('a screen whose data fails to load at its own address fails its check', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await page.route('**/api/plans', (route) => (route.request().method() === 'GET' ? route.fulfill({ status: SERVICE_UNAVAILABLE }) : route.fallback()));
+  await expect(checkScreen(page, PLAN_LIST)).rejects.toThrow();
+});
+
 test('signed-out screens', async ({ page }) => {
   await page.goto('/');
   await checkScreens(page, [
@@ -254,7 +262,7 @@ test('signed-out screens', async ({ page }) => {
     { name: 'sign-in', url: '/sign-in', ready: heading('Welcome back.') },
     { name: 'sign-up', url: '/sign-up', ready: heading('Create your account.') },
     { name: 'privacy, signed out', url: '/privacy', ready: heading('Privacy notice') },
-    { name: 'guides, signed out', url: '/guides', ready: heading('School task guides') },
+    { name: 'guides, signed out', url: '/guides', ready: byTestId('guide-zz-six-months') },
     { name: 'guide detail', url: '/guides/zz-six-months', ready: heading('Test guide zz-six-months') },
     { name: 'shared plan, invalid token', url: '/shared/not-a-valid-token', ready: heading('This plan is not shared') },
   ]);
@@ -296,28 +304,28 @@ test('student screens', async ({ page }) => {
   const planUrl = page.url();
   await addCourse(page, 'CS252');
   const shareUrl = await sharePlan(page);
-  const generator = heading('Generate a plan');
+  const generator = (p: Page) => p.getByRole('button', { name: 'Generate plan', exact: true });
   const generate = async (p: Page) => {
     await p.getByRole('button', { name: 'Generate plan', exact: true }).click();
     await shows(p.getByTestId('generated-preview'));
   };
   await checkScreens(page, [
-    { name: 'dashboard', url: '/dashboard', ready: heading('Dashboard') },
-    { name: 'dashboard, Vietnamese', url: '/dashboard', ready: heading('Tổng quan'), lang: 'vi' },
-    { name: 'calendar, week without events', url: '/calendar', ready: heading('Calendar'), open: async (p) => {
+    { name: 'dashboard', url: '/dashboard', ready: byTestId('donut') },
+    { name: 'dashboard, Vietnamese', url: '/dashboard', ready: byTestId('donut'), lang: 'vi' },
+    { name: 'calendar, week without events', url: '/calendar', ready: byTestId('subtitle'), open: async (p) => {
       for (let week = 0; week < WEEKS_AHEAD_WITHOUT_EVENTS; week++) await p.getByTestId('next').click();
       await expect(p.getByTestId('week').getByTestId('event')).toHaveCount(0);
     } },
-    { name: 'notifications', url: '/notifications', ready: heading('Notifications') },
-    { name: 'audit', url: '/audit', ready: heading('Degree audit') },
-    { name: 'transcript', url: '/transcript', ready: heading('Transcript') },
-    { name: 'transcript paste dialog', url: '/transcript', ready: heading('Transcript'), open: async (p) => {
+    { name: 'notifications', url: '/notifications', ready: byTestId('subtitle') },
+    { name: 'audit', url: '/audit', ready: byTestId('graduation') },
+    { name: 'transcript', url: '/transcript', ready: byTestId('summary') },
+    { name: 'transcript paste dialog', url: '/transcript', ready: byTestId('summary'), open: async (p) => {
       await p.getByRole('button', { name: 'Paste grades table' }).click();
       await p.getByLabel('Grades table text').fill('2024-1\tCS252\tSynthetic course\t4\t7.5');
     } },
-    { name: 'explorer', url: '/explorer', ready: heading('Curriculum') },
-    { name: 'explorer course drawer', url: '/explorer', ready: heading('Curriculum'), open: async (p) => { await p.getByTestId('course-CS251').first().click(); await shows(dialog(p)); } },
-    { name: 'plan list', url: '/plans/all', ready: heading('Plans') },
+    { name: 'explorer', url: '/explorer', ready: byTestId('group') },
+    { name: 'explorer course drawer', url: '/explorer', ready: byTestId('group'), open: async (p) => { await p.getByTestId('course-CS251').first().click(); await shows(dialog(p)); } },
+    PLAN_LIST,
     { name: 'plan editor', url: planUrl, ready: byTestId('share-plan') },
     { name: 'plan share dialog', url: planUrl, ready: byTestId('share-plan'), open: opens('share-plan') },
     { name: 'plan generator', url: '/plans/generate', ready: generator },
@@ -327,10 +335,10 @@ test('student screens', async ({ page }) => {
       await p.getByRole('button', { name: 'Save plan', exact: true }).click();
       await shows(dialog(p));
     } },
-    { name: 'advisor', url: '/advisor', ready: heading('Advisor chat') },
-    { name: 'guides, signed in', url: '/guides', ready: heading('School task guides') },
-    { name: 'settings', url: '/settings', ready: heading('Settings') },
-    { name: 'settings delete dialog', url: '/settings', ready: heading('Settings'), open: async (p) => {
+    { name: 'advisor', url: '/advisor', ready: byTestId('consent') },
+    { name: 'guides, signed in', url: '/guides', ready: byTestId('guide-zz-six-months') },
+    { name: 'settings', url: '/settings', ready: byTestId('sessions') },
+    { name: 'settings delete dialog', url: '/settings', ready: byTestId('sessions'), open: async (p) => {
       await p.getByRole('button', { name: 'Delete account', exact: true }).click();
       await shows(alertDialog(p));
     } },
@@ -347,7 +355,7 @@ test('student calendar, notifications and dashboard with data', async ({ page })
   await saveTranscript(page);
   await seedNotifications(userId);
   const registration = (scope: Locator) => scope.getByTestId('event').filter({ hasText: REGISTRATION_SHOWN }).first();
-  const calendar = heading('Calendar');
+  const calendar = byTestId('subtitle');
   const toMonth = async (p: Page) => { await p.getByTestId('tab-month').click(); await shows(p.getByTestId('month').getByTestId('event')); };
   await checkScreens(page, [
     { name: 'calendar week with events', url: '/calendar', ready: calendar, open: async (p) => { await shows(p.getByTestId('week').getByTestId('event')); } },
@@ -357,14 +365,14 @@ test('student calendar, notifications and dashboard with data', async ({ page })
     } },
     { name: 'calendar week picker open', url: '/calendar', ready: calendar, open: async (p) => { await p.getByTestId('range').click(); await shows(p.getByRole('listbox')); } },
     { name: 'calendar month with events', url: '/calendar', ready: calendar, open: toMonth },
-    { name: 'calendar month with events, Vietnamese', url: '/calendar', ready: heading('Lịch'), open: toMonth, lang: 'vi' },
+    { name: 'calendar month with events, Vietnamese', url: '/calendar', ready: calendar, open: toMonth, lang: 'vi' },
     { name: 'calendar month, event selected', url: '/calendar', ready: calendar, open: async (p) => {
       await toMonth(p);
       await registration(p.getByTestId('month')).click();
       await shows(p.getByTestId('detail'));
     } },
-    { name: 'notifications with items', url: '/notifications', ready: heading('Notifications'), open: async (p) => { await shows(p.getByTestId('notification')); await shows(p.getByTestId('older')); } },
-    { name: 'dashboard with notifications and dates', url: '/dashboard', ready: heading('Dashboard'), open: async (p) => { await shows(p.locator('[data-test="unread-badge"]:visible')); } },
+    { name: 'notifications with items', url: '/notifications', ready: byTestId('subtitle'), open: async (p) => { await shows(p.getByTestId('notification')); await shows(p.getByTestId('older')); } },
+    { name: 'dashboard with notifications and dates', url: '/dashboard', ready: byTestId('donut'), open: async (p) => { await shows(p.locator('[data-test="unread-badge"]:visible')); } },
   ]);
 });
 
@@ -380,7 +388,7 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
   const importHref = (await page.getByTestId('open-import').getAttribute('href'))!;
 
   const CURRICULUM = '/admin/curriculum';
-  const curriculumSection = heading('Requirement groups and courses of one cohort', ADMIN_SECTION_LEVEL);
+  const curriculumSection = byTestId('groups-title');
   const group = (p: Page) => p.locator(`[data-test="group-row"][data-group-name="${attributeValue(groupName)}"]`);
   const panel = (p: Page) => p.getByTestId('group-panel');
   const openGroup = async (p: Page) => { await group(p).getByTestId('group-open').click(); await shows(panel(p).getByTestId('course-row')); };
@@ -434,14 +442,14 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
     { name: 'admin curriculum new-cohort dialog', url: CURRICULUM, ready: curriculumSection, open: opens('cohort-add') },
     { name: 'admin curriculum new-cohort dialog, errors', url: CURRICULUM, ready: curriculumSection, open: savesEmpty('cohort-add') },
     { name: 'admin curriculum cohort list open', url: CURRICULUM, ready: curriculumSection, open: opens('admin-cohort', (p) => p.getByRole('listbox')) },
-    { name: 'admin import', url: '/admin/import', ready: importSection },
-    { name: 'admin import group links, example rows', url: importHref, ready: importSection, open: async (p) => {
+    { name: 'admin import', url: '/admin/import', ready: byTestId('import-program') },
+    { name: 'admin import group links, example rows', url: importHref, ready: byTestId('import-program'), open: async (p) => {
       await uploadCsv(p, ['Nhóm thử ZZ,ZZ101', 'Nhóm thử ZZ,ZZ102']);
       await shows(p.getByTestId('import-file-problem'));
     } },
-    { name: 'admin import group links preview, valid rows', url: importHref, ready: importSection, open: (p) =>
+    { name: 'admin import group links preview, valid rows', url: importHref, ready: byTestId('import-program'), open: (p) =>
       previewCsv(p, [`${csvCell(groupName)},${linked}`, `${csvCell(otherGroupName)},${linked}`], 'import-row') },
-    { name: 'admin import group links preview, row errors', url: importHref, ready: importSection, open: (p) =>
+    { name: 'admin import group links preview, row errors', url: importHref, ready: byTestId('import-program'), open: (p) =>
       previewCsv(p, [`${csvCell(`${MARK} no such group`)},CS251`, `${csvCell(groupName)},PA5UNKNOWN`], 'import-error') },
   ]);
 });
@@ -449,7 +457,7 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
 test('program admin: academic calendar', async ({ page }) => {
   await makeAdmin(page, 'program_admin');
   const CALENDAR = '/admin/calendar';
-  const calendarSection = heading('School calendar of a program', ADMIN_SECTION_LEVEL);
+  const calendarSection = byTestId('events-title');
   const registrationRow = (p: Page) => p.locator('[data-test="event-row"][data-kind="registration"]').first();
   await checkScreens(page, [
     { name: 'admin calendar with events', url: CALENDAR, ready: calendarSection, open: async (p) => { await shows(p.getByTestId('event-row')); } },
@@ -500,10 +508,10 @@ test('catalog maintainer: course dialogs and catalog import', async ({ page }) =
       await shows(dialog(p).getByTestId('impact-review'));
     } },
     { name: 'admin catalog delete confirmation', url: CATALOG, ready: catalogSection, open: async (p) => { await course(p); await p.getByTestId('catalog-delete').click(); await shows(alertDialog(p)); } },
-    { name: 'admin import, catalog', url: IMPORT, ready: importSection },
-    { name: 'admin import catalog preview, valid rows', url: IMPORT, ready: importSection, open: (p) =>
+    { name: 'admin import, catalog', url: IMPORT, ready: byTestId('import-header') },
+    { name: 'admin import catalog preview, valid rows', url: IMPORT, ready: byTestId('import-header'), open: (p) =>
       previewCsv(p, [`PA5A11Y01,${csvCell('Học phần thử a11y')},${csvCell('Synthetic a11y course')},3,30,0,0,0`, updateRow], 'import-row') },
-    { name: 'admin import catalog preview, row errors', url: IMPORT, ready: importSection, open: (p) =>
+    { name: 'admin import catalog preview, row errors', url: IMPORT, ready: byTestId('import-header'), open: (p) =>
       previewCsv(p, ['PA5INVALID,Synthetic course,,minus one,30,0,0,0', 'bad code!,Synthetic course,,3,0,0,0,0'], 'import-error') },
   ]);
 });
