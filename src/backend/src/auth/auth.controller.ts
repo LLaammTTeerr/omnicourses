@@ -8,6 +8,7 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiParam,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -86,6 +87,7 @@ export class AuthController {
   @Delete('sessions/:id')
   @HttpCode(204)
   @Authenticated()
+  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiNoContentResponse({ description: 'The session is revoked.' })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: the id is not a UUID' })
   @ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: no live session of the signed-in user has this id' })

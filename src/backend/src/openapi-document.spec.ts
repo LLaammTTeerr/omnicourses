@@ -1,18 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ParseUUIDPipe, type Type } from '@nestjs/common';
+import { MODULE_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants.js';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { describe, expect, it } from 'vitest';
+import { UuidOr404Pipe } from './common/api-requests.js';
 import { FEATURE_MODULES } from './features.js';
 import { buildOpenApiDocument, serializeOpenApi } from './openapi-document.js';
 
 interface ContractSchema {
   type?: string;
+  format?: string;
   $ref?: string;
   properties?: Record<string, ContractSchema>;
   required?: string[];
   oneOf?: ContractSchema[];
 }
 interface ContractOperation {
-  parameters?: { in: string; name: string; required?: boolean }[];
+  operationId?: string;
+  parameters?: { in: string; name: string; required?: boolean; schema?: ContractSchema }[];
   requestBody?: object;
   responses?: Record<string, { content?: Record<string, { schema?: ContractSchema }> }>;
 }
@@ -24,6 +30,20 @@ interface Contract {
 const committedContract = () => JSON.parse(readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8')) as Contract;
 const operations = (contract: Contract) =>
   Object.entries(contract.paths).flatMap(([path, item]) => Object.entries(item).map(([method, operation]) => [`${method.toUpperCase()} ${path}`, operation] as const));
+
+interface RouteArgument {
+  data?: unknown;
+  pipes?: unknown[];
+}
+
+const controllersOf = (module: Type<unknown>) => (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module) ?? []) as Type<unknown>[];
+const parsesUuid = (argument: RouteArgument) => argument.pipes?.some((pipe) => pipe instanceof ParseUUIDPipe || pipe instanceof UuidOr404Pipe) ?? false;
+const uuidPathParameters = (controller: Type<unknown>) =>
+  Object.getOwnPropertyNames(controller.prototype).flatMap((method) =>
+    Object.entries((Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) ?? {}) as Record<string, RouteArgument>)
+      .filter(([key, argument]) => key.startsWith(`${RouteParamtypes.PARAM}:`) && parsesUuid(argument))
+      .map(([, argument]) => `${controller.name}_${method} ${String(argument.data)}`),
+  );
 
 describe('openapi.json', () => {
   it('matches the contract the code builds (run `npm run build && npm run openapi -w src/backend` after an API change)', async () => {
@@ -99,5 +119,16 @@ describe('openapi.json', () => {
       .filter(([, operation]) => operation.requestBody && !fits(operation.responses?.['400']?.content?.['application/json']?.schema))
       .map(([operation]) => operation);
     expect(without).toEqual([]);
+  });
+
+  it('documents as a UUID every path parameter that the server parses as one', () => {
+    const documented = new Set(
+      operations(committedContract()).flatMap(([, operation]) =>
+        (operation.parameters ?? []).filter((parameter) => parameter.in === 'path' && parameter.schema?.format === 'uuid').map((parameter) => `${operation.operationId} ${parameter.name}`),
+      ),
+    );
+    const parsed = FEATURE_MODULES.flatMap((module) => controllersOf(module)).flatMap(uuidPathParameters);
+    expect(parsed.length).toBeGreaterThan(0);
+    expect(parsed.filter((parameter) => !documented.has(parameter))).toEqual([]);
   });
 });
