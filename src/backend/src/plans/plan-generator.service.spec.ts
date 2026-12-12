@@ -58,6 +58,10 @@ describe('PlanGeneratorService', () => {
     });
   });
 
+  it('plans a goal whose internship term is "none" instead of refusing it as a term outside the window', async () => {
+    await expect(generator().generate(USER_ID, { ...goal, targetGraduationTerm: null, internshipTerm: 'none' })).resolves.toMatchObject({ programCode: 'APCS' });
+  });
+
   it.each<[string, PlanningOutcome, string]>([
     ['onboarding is not finished', { status: 'onboarding_required' }, 'onboarding_required'],
     ['the cohort has no curriculum', { status: 'curriculum_not_found', programCode: 'APCS', cohortYear: 2030 }, 'curriculum_not_found'],
