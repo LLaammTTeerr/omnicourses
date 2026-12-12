@@ -46,3 +46,9 @@ describe('NotificationsQueryDto', () => {
     for (const before of ['42', '', 'not-a-uuid']) expect(parse({ before }).errors, before).toEqual(['before']);
   });
 });
+
+describe('NotificationsQueryDto limit sent as a repeated parameter', () => {
+  it('refuses limit given as a one-element list', () => {
+    expect(parse({ limit: ['5'] }).errors).toEqual(['limit']);
+  });
+});

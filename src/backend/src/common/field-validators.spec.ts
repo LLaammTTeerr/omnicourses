@@ -18,3 +18,13 @@ describe('isCalendarDate', () => {
     expect(yearOf('2027-01-15')).toBe(2027);
   });
 });
+
+describe('isCalendarDate on inputs that only look like a date', () => {
+  it('refuses a date inside an array, as a repeated query parameter sends it', () => {
+    expect(isCalendarDate(['2026-01-01'])).toBe(false);
+  });
+
+  it('refuses a year before 100, which Date.UTC would read as 19xx', () => {
+    expect(isCalendarDate('0050-01-01')).toBe(false);
+  });
+});
