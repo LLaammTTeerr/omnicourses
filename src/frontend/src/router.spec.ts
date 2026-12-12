@@ -155,6 +155,95 @@ describe('router guard (issue #13)', () => {
   });
 });
 
+describe('loading a page while the saved session is restored', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    setActivePinia(createPinia());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  function lazyRoute(router: ReturnType<typeof createAppRouter>, path: string, auth: 'required' | 'guest') {
+    const load = vi.fn(async () => ({ render: () => null }));
+    router.addRoute({ path, meta: { auth, onboarding: 'optional' }, component: load });
+    return load;
+  }
+
+  it('starts loading a private page while the saved session is refreshed, and loads it once', async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    let refreshed: (answer: Response) => void = () => {};
+    mockApi({ 'POST /auth/refresh': () => new Promise<Response>((resolve) => (refreshed = resolve)) });
+    const router = createAppRouter(createMemoryHistory());
+    const load = lazyRoute(router, '/zz-private', 'required');
+
+    const navigation = router.push('/zz-private');
+    await vi.waitFor(() => expect(load).toHaveBeenCalled());
+    refreshed(Response.json(authResult()));
+    await navigation;
+
+    expect(router.currentRoute.value.fullPath).toBe('/zz-private');
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks to restore the session before it starts on the page's code, so the page's files cannot hold the session up", async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    const asked: string[] = [];
+    mockApi({
+      'POST /auth/refresh': () => {
+        asked.push('session');
+        return Response.json(authResult());
+      },
+    });
+    const router = createAppRouter(createMemoryHistory());
+    lazyRoute(router, '/zz-private', 'required').mockImplementation(async () => {
+      asked.push('page');
+      return { render: () => null };
+    });
+
+    await router.push('/zz-private');
+
+    expect(asked).toEqual(['session', 'page']);
+  });
+
+  it('does not load a private page for a visitor with no saved session, who goes to sign-in instead', async () => {
+    const router = createAppRouter(createMemoryHistory());
+    const load = lazyRoute(router, '/zz-private', 'required');
+
+    await router.push('/zz-private');
+
+    expect(router.currentRoute.value.name).toBe('sign-in');
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('sends a visitor whose saved session has expired to sign-in, even when the page they asked for fails to load', async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-expired');
+    mockApi({ 'POST /auth/refresh': status(401) });
+    const reloads: string[] = [];
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    router.addRoute({
+      path: '/zz-private',
+      meta: { auth: 'required', onboarding: 'optional' },
+      component: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/Private-123.js')),
+    });
+
+    await router.push('/zz-private');
+
+    expect(router.currentRoute.value.name).toBe('sign-in');
+    expect(reloads).toEqual([]);
+  });
+
+  it('does not load a guest page for a student whose saved session is restored, who goes on to the app instead', async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    mockApi({ 'POST /auth/refresh': () => Response.json(authResult()), 'GET /users/me/onboarding': onboarding() });
+    const router = createAppRouter(createMemoryHistory());
+    const load = lazyRoute(router, '/zz-guest', 'guest');
+
+    await router.push('/zz-guest');
+
+    expect(router.currentRoute.value.fullPath).toBe('/dashboard');
+    expect(load).not.toHaveBeenCalled();
+  });
+});
+
 describe('onboarding comes first (UC-01 A5, A8)', () => {
   beforeEach(() => {
     sessionStorage.clear();
