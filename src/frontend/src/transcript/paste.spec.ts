@@ -381,6 +381,22 @@ describe('parseTranscriptPaste, the header line', () => {
     expect(parseTranscriptPaste(line)).toEqual({ rows: [], errors: [{ line: 1, text: line, reason: 'term' }] });
   });
 
+  it.each([
+    ['Code', tsv('HK4 2024', 'ZZ-1', 'Code', 'x', 'y')],
+    ['Mã', tsv('HK4 2024', 'ZZ-1', 'Mã', 'x', 'y')],
+    ['Credits', '| HK4 2024 | ZZ-1 | Credits | x | y |'],
+    ['Course', 'HK4 2024;ZZ-1;Course;x;y'],
+    ['Tín chỉ in a six-cell row', tsv('HK4 2024', 'ZZ-1', 'Tín chỉ', 'x', 'y', 'z')],
+    ['Code in a six-cell row with a year cell', tsv('Năm 2024', 'Kỳ tư', 'ZZ-1', 'Code', 'x', 'y')],
+    ['Course in a seven-cell row', tsv('Năm 2024', 'Kỳ tư', 'ZZ-1', 'Course', 'x', 'y', 'z')],
+  ])('reports a first row whose course name is the header word %s', (_label, line) => {
+    expect(parseTranscriptPaste(line).errors).toEqual([{ line: 1, text: line, reason: 'term' }]);
+  });
+
+  it('skips a six-cell header that labels the credits column', () => {
+    expect(parseTranscriptPaste([tsv('Năm học', 'Học kỳ', 'Mã MH', 'Tên môn học', 'Tín chỉ', 'Điểm'), dataLine].join('\n'))).toEqual(parsedData);
+  });
+
   it('skips a header whose header phrase fills a cell between spaces', () => {
     expect(parseTranscriptPaste([tsv('Học kỳ', '  Mã  MH ', 'Tên', 'Số', 'Điểm'), dataLine].join('\n'))).toEqual(parsedData);
   });

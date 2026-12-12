@@ -220,12 +220,15 @@ function hasDataCell(cells: readonly string[]): boolean {
   return false;
 }
 
+const COURSE_NAME_COLUMNS_BY_CELL_COUNT: Readonly<Record<number, readonly number[]>> = { 5: [2], 6: [2, 3], 7: [3] };
+
 const isHeaderCell = (raw: string): boolean => HEADER_CELL_PATTERN.test(raw.normalize('NFC').trim());
 
 function isHeaderLine(cells: readonly string[]): boolean {
   if (cells.length < 2) return false;
   if (hasValidTermPrefix(cells) || hasDataCell(cells)) return false;
-  return cells.some(isHeaderCell);
+  const courseNameColumns = COURSE_NAME_COLUMNS_BY_CELL_COUNT[cells.length] ?? [];
+  return cells.some((cell, column) => !courseNameColumns.includes(column) && isHeaderCell(cell));
 }
 
 export function parseTranscriptPaste(raw: string): PasteParseResult {
