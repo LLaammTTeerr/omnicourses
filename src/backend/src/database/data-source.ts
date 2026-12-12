@@ -9,6 +9,7 @@ export const dataSourceOptions = {
   type: 'postgres',
   migrations: MIGRATIONS,
   synchronize: false,
+  installExtensions: false,
 } satisfies DataSourceOptions;
 
 export const connectionOptions = () => ({ ...dataSourceOptions, url: databaseUrl() });
