@@ -71,7 +71,7 @@ async function scan(page: Page, { viewport, theme }: Variant): Promise<string[]>
 
 async function checkScreen(page: Page, screen: Screen): Promise<void> {
   const lang = screen.lang ?? 'en';
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [LANG_STORAGE_KEY, lang]);
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), { key: LANG_STORAGE_KEY, value: lang });
   await page.setViewportSize(WIDE);
   await page.goto(screen.url);
   await page.waitForLoadState('networkidle');
