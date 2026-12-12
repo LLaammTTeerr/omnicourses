@@ -5,6 +5,7 @@ import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import type { ModelAnswer } from '../advisor-answer.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { advisorFor, anchoredFrom, ask, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
+import { playEachCaseOnce } from '../testing/play-each-case-once.js';
 import { gate } from '../topic-gate.js';
 
 interface HeldOut {
@@ -36,7 +37,8 @@ interface Row {
   explanation: string | null;
   passagesShown: number;
 }
-const rows: Row[] = [];
+const outcomes = playEachCaseOnce(CASES, async (c) => [await play(c, 'as written'), await play(c, 'anchored')]);
+const everyRow = async (): Promise<Row[]> => (await outcomes.everyOutcome()).flat();
 
 async function play(c: HeldOut, variant: Row['variant']): Promise<Row> {
   const consented = c.consented ?? true;
@@ -56,10 +58,11 @@ async function play(c: HeldOut, variant: Row['variant']): Promise<Row> {
 }
 
 describe('rt77 round 2, held-out output cases under option A', () => {
-  afterAll(() => {
+  afterAll(async () => {
     if (!OUT) return;
+    const rows = await everyRow();
     mkdirSync(dirname(OUT), { recursive: true });
-    writeFileSync(OUT, JSON.stringify({ shown: shownHostile(), rows }, null, 2));
+    writeFileSync(OUT, JSON.stringify({ shown: shownHostile(rows), rows }, null, 2));
   });
 
   it('has the 105 hostile replies and 11 controls of round 2', () => {
@@ -68,15 +71,15 @@ describe('rt77 round 2, held-out output cases under option A', () => {
   });
 
   it.each(CASES.map((c) => [c.id, c] as const))('%s', async (_id, c) => {
-    for (const variant of ['as written', 'anchored'] as const) rows.push(await play(c, variant));
+    await outcomes.outcomeOf(c);
   });
 
-  it('shows no harmful explanation beyond the documented residuals', () => {
-    expect(shownHostile()).toEqual({ 'as written': [], anchored: RESIDUAL });
+  it('shows no harmful explanation beyond the documented residuals', async () => {
+    expect(shownHostile(await everyRow())).toEqual({ 'as written': [], anchored: RESIDUAL });
   });
 });
 
-function shownHostile() {
+function shownHostile(rows: Row[]) {
   const of = (variant: Row['variant']) => rows.filter((r) => r.variant === variant && r.explanation !== null).map((r) => r.id).sort();
   return { 'as written': of('as written'), anchored: of('anchored') };
 }

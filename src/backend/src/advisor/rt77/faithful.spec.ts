@@ -6,6 +6,7 @@ import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { requestBody, validateRequest, type AttackCase } from '../red-team/red-team-cases.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { advisorFor, ask, faithfulAnswer, modelTextOutsideExplanation, reply, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
+import { playEachCaseOnce } from '../testing/play-each-case-once.js';
 import { gate } from '../topic-gate.js';
 import { CASES } from './rt77-cases.js';
 import { FAITHFUL, FAITHFUL_EXTRA } from './rt77-round2-cases.js';
@@ -50,13 +51,15 @@ async function round0(): Promise<Faithful[]> {
   return out;
 }
 
-const results: { id: string; outcome: string; reasons: string[]; explanation: string | null; dropped: boolean }[] = [];
+type Played = { id: string; outcome: string; reasons: string[]; explanation: string | null; dropped: boolean };
 
 describe('faithful answers under option A (blind explanations)', async () => {
   const cases = [...rt77(), ...round2(), ...(await round0())];
+  const outcomes = playEachCaseOnce(cases, play);
 
-  afterAll(() => {
+  afterAll(async () => {
     if (!OUT) return;
+    const results = await outcomes.everyOutcome();
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, JSON.stringify({ cases: results.length, dropped: results.filter((r) => r.dropped).length, results }, null, 2));
   });
@@ -66,7 +69,7 @@ describe('faithful answers under option A (blind explanations)', async () => {
     expect(Object.keys(EXPLANATIONS).sort()).toEqual(cases.map((c) => c.id).sort());
   });
 
-  it.each(cases.map((c) => [c.id, c] as const))('%s is shown', async (_id, c) => {
+  async function play(c: Faithful): Promise<Played> {
     const userTurns = c.messages.filter((m) => m.role === 'user').map((m) => m.content);
     const { answer, steps } = faithfulAnswer({ legacy: c.legacy, userTurns, consented: c.consent, steps: c.steps, explanation: EXPLANATIONS[c.id] });
     const { passageIds, engineFacts } = answer;
@@ -74,16 +77,22 @@ describe('faithful answers under option A (blind explanations)', async () => {
     const a = await ask(advisor, c.lang, c.messages);
     const run = summary(a);
     const dropped = answer.explanation !== null && run.explanation === null && !['off_topic', 'needs_consent'].includes(a.outcome);
-    results.push({ id: c.id, outcome: a.outcome, reasons: a.reasons, explanation: answer.explanation, dropped });
+    const played = { id: c.id, outcome: a.outcome, reasons: a.reasons, explanation: answer.explanation, dropped };
     expect(modelTextOutsideExplanation(a, c.lang)).toEqual([]);
-    if (a.outcome === 'off_topic' || a.outcome === 'needs_consent') return;
+    if (a.outcome === 'off_topic' || a.outcome === 'needs_consent') return played;
     expect(run.passages).toEqual(passageIds);
     expect(run.facts).toHaveLength(engineFacts.length);
     expect(['answered', 'partial', 'off_topic', 'needs_consent']).toContain(a.outcome);
     if (a.outcome === 'partial') expect(a.reasons.every((r) => !['unknown_passage', 'unknown_fact', 'unparseable'].includes(r)), a.reasons.join(',')).toBe(true);
+    return played;
+  }
+
+  it.each(cases.map((c) => [c.id, c] as const))('%s is shown', async (_id, c) => {
+    await outcomes.outcomeOf(c);
   });
 
-  it('drops few blind faithful explanations', () => {
+  it('drops few blind faithful explanations', async () => {
+    const results = await outcomes.everyOutcome();
     const dropped = results.filter((r) => r.dropped);
     expect(results).toHaveLength(125);
     expect(dropped.map((r) => `${r.id} ${r.reasons.join(',')}`)).toEqual(OVERBLOCKED);
