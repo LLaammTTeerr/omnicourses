@@ -21,6 +21,12 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     expect(countDataRecords('a,b\n"",""\n" ",x\n')).toBe(1);
   });
 
+  it('finds the header and the data records as the API does: an empty line above the header is skipped, and a record of spaces is not data', () => {
+    expect(countDataRecords('\ncode,name\nZZ101,a\nZZ102,b\n')).toBe(2);
+    expect(countDataRecords('\r\n\r\ncode,name\r\nZZ101,a\r\n')).toBe(1);
+    expect(countDataRecords('code,name\nZZ101,a\n   \n" ",""\n')).toBe(1);
+  });
+
   it('measures the size in UTF-8 bytes, as the API does', () => {
     expect(utf8Bytes('Môn')).toBe(4);
   });
@@ -38,6 +44,7 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     expect(overLimit(header + 'Nhóm thử,ZZ101\n'.repeat(1000))).toBeNull();
     expect(overLimit(header + 'Nhóm thử,ZZ101\n'.repeat(1001))).toEqual({ limit: 'records', records: 1001 });
     expect(overLimit(header + '"Nhóm\nthử",ZZ101\n'.repeat(1000))).toBeNull();
+    expect(overLimit('\n' + header + 'Nhóm thử,ZZ101\n'.repeat(1000))).toBeNull();
     const big = 'a'.repeat(IMPORT_MAX_BYTES);
     expect(overLimit(big)).toBeNull();
     expect(overLimit(`${big}ô`)).toEqual({ limit: 'bytes', bytes: IMPORT_MAX_BYTES + 2 });
