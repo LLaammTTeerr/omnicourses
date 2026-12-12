@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { user } from '../auth/testing/fixtures.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -50,6 +50,34 @@ describe('opening a plan', () => {
     expect(session.issues.value?.report).toEqual(report());
     expect(session.issuesStatus.value).toBe('idle');
     expect(issueRequests()).toHaveLength(1);
+  });
+
+  it('shows the plan only once its first check is in, so the board is drawn with its check', async () => {
+    let answerIssues: (answer: Response) => void = () => undefined;
+    mockApi({
+      [`GET ${PLAN_PATH}`]: plan(),
+      [`GET ${ISSUES_PATH}`]: () => new Promise<Response>((resolve) => (answerIssues = resolve)),
+    });
+
+    const session = openPlan();
+    await flushPromises();
+    expect(session.plan.value).toBeNull();
+
+    answerIssues(Response.json(report()));
+    await flushPromises();
+    expect(session.plan.value?.id).toBe(PLAN_ID);
+    expect(session.issues.value?.report).toEqual(report());
+  });
+
+  it('shows the plan when its first check fails, with the check marked failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockApi({ [`GET ${PLAN_PATH}`]: plan(), [`GET ${ISSUES_PATH}`]: status(503) });
+
+    const session = openPlan();
+    await flushPromises();
+
+    expect(session.plan.value?.id).toBe(PLAN_ID);
+    expect(session.issuesStatus.value).toBe('failed');
   });
 
   it("drops the plan's issues without a stray failure when the plan itself cannot be opened", async () => {

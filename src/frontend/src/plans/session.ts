@@ -229,12 +229,13 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       const target = await graduationTarget();
       if (mine !== opened) return found;
       const start = boardOf(found.terms, rowsFor(found.terms, currentTermNow(), target), newKey);
+      await check(start, asked);
+      if (mine !== opened) return found;
       plan.value = found;
       rememberLastPlan(found.id);
       board.value = start;
       saved.value = start;
       hooks.opened(found, start);
-      void check(start, asked);
       return found;
     },
     id,

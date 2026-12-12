@@ -100,6 +100,13 @@ function held() {
   };
 }
 
+function failingFirst(then: () => Promise<Response>) {
+  let asked = 0;
+  return () => (asked++ === 0 ? Promise.resolve(new Response(null, { status: 503 })) : then());
+}
+
+const retryCheck = (w: VueWrapper) => w.get('[data-test="issues-failed"] button').trigger('click');
+
 const rowCodes = (w: VueWrapper) =>
   w.findAll('.trow').map((row) => `${row.get('h3').text()}: ${row.findAll('.ptile .k').map((k) => k.text()).join(' ')}`.trim());
 const row = (w: VueWrapper, key: string) => w.get(`[data-test="term-${key}"]`);
@@ -764,9 +771,22 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.findAll('.trow.stale')).toHaveLength(0);
   });
 
-  it('settles the issues when a term is added while a check is in flight', async () => {
+  it('draws an opened plan with its first check, so the status strip does not grow under the board', async () => {
     const issues = held();
     const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: issues.respond } });
+    expect(w.find('[data-test="status-strip"]').exists()).toBe(false);
+    expect(w.findAll('.trow')).toHaveLength(0);
+    issues.answer(Response.json(REPORT));
+    await flushPromises();
+    expect(w.find('[data-test="estimate"]').exists()).toBe(true);
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+  });
+
+  it('settles the issues when a term is added while a check is in flight', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const issues = held();
+    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: failingFirst(issues.respond) } });
+    await retryCheck(w);
     await w.get('[data-test="add-row"]').trigger('click');
     issues.answer(Response.json(REPORT));
     await flushPromises();
@@ -787,17 +807,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('drops a report asked for before a save went out', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const issues = held();
     const puts = held();
     const { w, sent } = await render({
       routes: {
-        [`GET /plans/${PLAN_ID}/issues`]: issues.respond,
+        [`GET /plans/${PLAN_ID}/issues`]: failingFirst(issues.respond),
         [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
           sent.push((sentBody(init) as { terms: PlanTerm[] }).terms);
           return puts.respond();
         },
       },
     });
+    await retryCheck(w);
+    await flushPromises();
     await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
     await flushPromises();
     const afterRemoval = report({
