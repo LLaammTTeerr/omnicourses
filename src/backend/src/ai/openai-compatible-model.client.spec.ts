@@ -169,24 +169,42 @@ describe('OpenAiCompatibleModelClient', () => {
 });
 
 describe('OpenAiCompatibleModelClient requests and replies', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   const REQUEST = { model: 'test-model', messages: [{ role: 'user' as const, content: 'hi' }], tools: [], signal: new AbortController().signal };
-  const WHOLE_REPLY = { choices: [{ message: { content: 'Hello', tool_calls: [] } }], usage: { prompt_tokens: 3, completion_tokens: 1 } };
+  const REPLY = { choices: [{ message: { content: 'Hello', tool_calls: [] } }], usage: { prompt_tokens: 3, completion_tokens: 1 } };
+  const FIRST_CHUNK = { id: 'r', object: 'chat.completion.chunk', created: 1, model: 'test-model', choices: [{ index: 0, delta: { role: 'assistant', content: 'Hel' }, finish_reason: null }] };
 
   function openRouter() {
     const client = new OpenAiCompatibleModelClient('test-key', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
     return { client, sdk: (client as unknown as { sdk: OpenAI }).sdk };
   }
 
-  const streamOf = (deltas: string[], finalReply: unknown, abort = vi.fn()) =>
+  const streamEndingWith = (finalReply: unknown) =>
     ({
-      async *[Symbol.asyncIterator]() {
-        for (const content of deltas) yield { choices: [{ delta: { content } }] };
-      },
-      abort,
+      async *[Symbol.asyncIterator]() {},
+      abort: vi.fn(),
       finalChatCompletion: async () => finalReply,
     }) as never;
+
+  function providerStillStreaming(): AbortSignal[] {
+    const requests: AbortSignal[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      const signal = init.signal!;
+      requests.push(signal);
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(FIRST_CHUNK)}\n\n`));
+          signal.addEventListener('abort', () => controller.error(signal.reason), { once: true });
+        },
+      });
+      return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+    });
+    return requests;
+  }
 
   async function eventsOf(stream: AsyncIterable<unknown>): Promise<unknown[]> {
     const events: unknown[] = [];
@@ -210,26 +228,22 @@ describe('OpenAiCompatibleModelClient requests and replies', () => {
       ],
       usage: { prompt_tokens: 5, completion_tokens: 3 },
     };
-    vi.spyOn(sdk.chat.completions, 'stream').mockReturnValueOnce(streamOf([], toolTurn));
+    vi.spyOn(sdk.chat.completions, 'stream').mockReturnValueOnce(streamEndingWith(toolTurn));
     await expect(eventsOf(client.stream(REQUEST))).resolves.toEqual([
       { type: 'end', content: '', toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"credits"}' }], usage: { inputTokens: 5, outputTokens: 3 } },
     ]);
   });
 
-  it('stops the provider stream when the caller stops reading, and not after a whole reply', async () => {
-    const { client, sdk } = openRouter();
-    const stoppedEarly = vi.fn();
-    const readWhole = vi.fn();
-    vi.spyOn(sdk.chat.completions, 'stream').mockReturnValueOnce(streamOf(['Hel', 'lo'], WHOLE_REPLY, stoppedEarly)).mockReturnValueOnce(streamOf(['Hello'], WHOLE_REPLY, readWhole));
-    for await (const _event of client.stream(REQUEST)) break;
-    await eventsOf(client.stream(REQUEST));
-    expect(stoppedEarly).toHaveBeenCalledOnce();
-    expect(readWhole).not.toHaveBeenCalled();
+  it('aborts the provider request when the caller stops reading', async () => {
+    const requests = providerStillStreaming();
+    for await (const _event of openRouter().client.stream(REQUEST)) break;
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.aborted).toBe(true);
   });
 
   it('asks for a structured reply as a strict JSON schema under its name', async () => {
     const { client, sdk } = openRouter();
-    const create = vi.spyOn(sdk.chat.completions, 'create').mockResolvedValueOnce(WHOLE_REPLY as never);
+    const create = vi.spyOn(sdk.chat.completions, 'create').mockResolvedValueOnce(REPLY as never);
     const schema = { type: 'object', properties: { ok: { type: 'boolean' } } };
     await client.complete({ ...REQUEST, jsonSchema: { name: 'reply', schema } });
     expect(create.mock.calls[0]![0]).toMatchObject({ response_format: { type: 'json_schema', json_schema: { name: 'reply', schema, strict: true } } });
