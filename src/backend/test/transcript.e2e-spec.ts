@@ -100,6 +100,12 @@ describe('Transcript against PostgreSQL (e2e)', () => {
     expect(saved.body.rows).toEqual([first[0]]);
   });
 
+  it('refuses a grade too small to write without an exponent with a 400, not a 500', async () => {
+    const { token } = await signedInUser(app);
+    const refused = await http().put('/api/users/me/transcript').set({ Authorization: `Bearer ${token}` }).send({ rows: [{ ...first[0], grade: 1e-7 }] }).expect(400);
+    expect(refused.body.code).toBe('validation_failed');
+  });
+
   it('waits for a save in progress instead of merging with it', async () => {
     const { token, userId } = await signedInUser(app);
     await http().put('/api/users/me/transcript').set('Authorization', `Bearer ${token}`).send({ rows: first }).expect(200);
