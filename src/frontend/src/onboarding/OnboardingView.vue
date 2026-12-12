@@ -188,7 +188,7 @@ usePageTitle(() => m.value.title);
         <p v-if="missing" id="missing" class="callout bad" role="alert"><Icon name="alert" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
         <div v-if="otherErrors.length" class="callout bad" role="alert" data-test="rejected">
           <Icon name="alert" />
-          <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small">{{ error }}</p></div>
+          <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small" lang="en">{{ error }}</p></div>
         </div>
         <p v-if="saveFailed" class="callout bad" role="alert" data-test="save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
 

@@ -67,7 +67,7 @@ async function save(): Promise<void> {
         </div>
       </div>
       <GoalFields v-model:graduation="goal.graduation" v-model:credits="goal.credits" v-model:internship="goal.internship" id-prefix="study" :errors="goalErrors" />
-      <div v-if="otherErrors.length" class="callout bad" role="alert"><Icon name="alert" /><div><p v-for="error in otherErrors" :key="error">{{ error }}</p></div></div>
+      <div v-if="otherErrors.length" class="callout bad" role="alert"><Icon name="alert" /><div><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div></div>
       <p v-if="saveFailed" class="callout bad" role="alert" data-test="study-save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
       <div><button class="btn primary" type="submit" :disabled="saving">{{ saving ? m.saving : m.save }}</button></div>
     </form>
