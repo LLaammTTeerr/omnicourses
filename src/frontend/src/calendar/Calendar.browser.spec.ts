@@ -53,6 +53,13 @@ describe('CalendarView layout in a real browser', () => {
     expect(card.attributes('title')).toBe(LONG.title);
   });
 
+  it("marks the day it is in Vietnam as today while the browser's own date is still the day before", async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    expect(new Date().getDate()).toBe(14);
+    const w = await render(1000);
+    expect(w.get('.cal-cell.today').attributes('data-day')).toBe('2026-11-15');
+  });
+
   it('scrolls the week to today on a phone, where the seven days do not fit', async () => {
     vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
     const w = await render(360);

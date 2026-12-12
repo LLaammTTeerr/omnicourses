@@ -4,7 +4,7 @@ import { nextTick } from 'vue';
 import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { session, user } from '../auth/testing/fixtures.js';
-import { useLocale } from '../locale.js';
+import { formatDateTime, useLocale } from '../locale.js';
 import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
 import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
@@ -20,6 +20,7 @@ const PHONE = session({
 });
 const OLD = session({ id: '00000000-0000-4000-8000-0000000000b3', userAgent: null, createdAt: '2026-10-30T08:00:00.000Z' });
 const HERE = session({ id: '00000000-0000-4000-8000-0000000000b1', current: true, createdAt: '2026-11-01T08:00:00.000Z' });
+const PURGE_AFTER = '2026-12-09T08:00:00.000Z';
 
 let wrapper: VueWrapper | undefined;
 let router: Router;
@@ -349,7 +350,7 @@ describe('SettingsView', () => {
     expect(router.currentRoute.value.fullPath).toBe('/settings');
     expect(w.find('dialog[open]').exists()).toBe(true);
 
-    answer(Response.json({ purgeAfter: '2026-12-09T08:00:00.000Z' }, { status: 202 }));
+    answer(Response.json({ purgeAfter: PURGE_AFTER }, { status: 202 }));
     await flushPromises();
     expect(router.currentRoute.value.name).toBe('home');
     expect(useAuth().signedIn).toBe(false);
@@ -373,7 +374,7 @@ describe('SettingsView', () => {
   });
 
   it('signs out here and says when the deletion completes', async () => {
-    const { w, fetch } = await render({ 'DELETE /users/me': () => Response.json({ purgeAfter: '2026-12-09T08:00:00.000Z' }, { status: 202 }) });
+    const { w, fetch } = await render({ 'DELETE /users/me': () => Response.json({ purgeAfter: PURGE_AFTER }, { status: 202 }) });
     const dialog = await openDeletion(w);
     await dialog.get('#delete-password').setValue('zz-password-1');
     await dialog.get('form').trigger('submit');
@@ -381,7 +382,7 @@ describe('SettingsView', () => {
     expect(sentBody(fetch.mock.calls.at(-1)![1])).toEqual({ password: 'zz-password-1' });
     expect(useAuth().signedIn).toBe(false);
     expect(router.currentRoute.value.name).toBe('home');
-    expect(useToast().message).toMatch(/^Tài khoản sẽ bị xóa vĩnh viễn sau \d\d:\d\d 09\/12\/2026\. Đăng nhập lại trước đó để hủy\.$/);
+    expect(useToast().message).toBe(`Tài khoản sẽ bị xóa vĩnh viễn sau ${formatDateTime(PURGE_AFTER, 'vi')}. Đăng nhập lại trước đó để hủy.`);
   });
 
   it('signs out on the server and goes to the home page', async () => {
