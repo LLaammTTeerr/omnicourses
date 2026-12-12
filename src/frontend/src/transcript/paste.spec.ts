@@ -328,8 +328,14 @@ describe('parseTranscriptPaste, delimiters', () => {
     ['a pipe row without outer pipes', '2024-1|ZZ101|Sample Course|3|8', SAMPLE_NAME],
     ['an indented markdown row', '  | 2024-1 | ZZ101 | Sample Course | 3 | 8 |  ', SAMPLE_NAME],
     ['a pipe row with as many semicolons as pipes', '2024-1|ZZ101|A;B;C;D;E|3|8', 'A;B;C;D;E'],
+    ['a pipe row with only an opening pipe', '| 2024-1 | ZZ101 | Sample Course | 3 | 8', SAMPLE_NAME],
+    ['a pipe row with only a closing pipe', '2024-1 | ZZ101 | Sample Course | 3 | 8 |', SAMPLE_NAME],
   ])('reads %s', (_label, line, courseName) => {
     expect(parseTranscriptPaste(line)).toEqual({ rows: [{ ...sampleRow, courseName }], errors: [] });
+  });
+
+  it('reads a year-and-term row whose closing pipe ends a blank grade cell', () => {
+    expect(parseTranscriptPaste('2024 | 1 | ZZ101 | Sample Course | 3 | PASS |')).toEqual({ rows: [{ ...sampleRow, result: 'pass', grade: '' }], errors: [] });
   });
 });
 
@@ -365,5 +371,17 @@ describe('parseTranscriptPaste, the header line', () => {
     ['a course code', tsv('HK4 2024', 'ZZ101', 'Code Review', 'x', 'y'), 'term'],
   ])('reports a first line with a header word and %s instead of skipping it', (_label, line, reason) => {
     expect(parseTranscriptPaste(line)).toEqual({ rows: [], errors: [{ line: 1, text: line, reason }] });
+  });
+
+  it.each([
+    ['a tab-separated row', tsv('HK4 2024', 'ZZ-1', 'Code Review', 'x', 'y')],
+    ['a pipe row', '| HK4 2024 | ZZ-1 | Course Design Studio | x | y |'],
+    ['a semicolon row', 'HK4 2024;ZZ-1;Tín chỉ tự chọn;x;y'],
+  ])('reports %s whose header word sits inside a longer cell', (_label, line) => {
+    expect(parseTranscriptPaste(line)).toEqual({ rows: [], errors: [{ line: 1, text: line, reason: 'term' }] });
+  });
+
+  it('skips a header whose header phrase fills a cell between spaces', () => {
+    expect(parseTranscriptPaste([tsv('Học kỳ', '  Mã  MH ', 'Tên', 'Số', 'Điểm'), dataLine].join('\n'))).toEqual(parsedData);
   });
 });
