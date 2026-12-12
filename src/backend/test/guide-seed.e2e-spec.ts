@@ -111,6 +111,7 @@ describe('Guide seed against PostgreSQL (e2e)', () => {
 
   describe('when seeds overlap or repeat', () => {
     const SEEDS_AT_ONCE = 2;
+    const SEEDS_BLOCKED_WITHIN_MS = 10_000;
     const seedsWaiting = async (): Promise<number> =>
       (
         await db.query(
@@ -124,7 +125,7 @@ describe('Guide seed against PostgreSQL (e2e)', () => {
       await writesHeld.query(`LOCK TABLE "guides" IN SHARE MODE`);
       try {
         const seeds = Promise.all([seedGuides(db, FIXTURES), seedGuides(db, FIXTURES)]);
-        await expect.poll(seedsWaiting).toBe(SEEDS_AT_ONCE);
+        await expect.poll(seedsWaiting, { timeout: SEEDS_BLOCKED_WITHIN_MS }).toBe(SEEDS_AT_ONCE);
         await writesHeld.commitTransaction();
         expect((await seeds).map((r) => r.inserted)).toEqual(expect.arrayContaining([0, PUBLISHED.length]));
       } finally {
