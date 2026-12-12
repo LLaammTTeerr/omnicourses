@@ -3364,6 +3364,16 @@
               }
             }
           },
+          "429": {
+            "description": "`too_many_requests`: more than 20 questions a minute from one student",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "No provider, provider down, AI switched off (`AI_DAILY_CALLS_PER_USER=0`), or the daily AI limit is reached",
             "content": {

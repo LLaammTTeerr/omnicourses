@@ -15,6 +15,7 @@ import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/ind
 import { GUIDE_FILES } from '../src/guides/content/index.js';
 import { seedGuides } from '../src/guides/seed-guides.js';
 import { guideFixtures } from '../src/guides/testing/guide-fixtures.js';
+import { ADVISOR_ASK_LIMIT } from '../src/auth/rate-limits.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -174,6 +175,17 @@ describe('Advisor without a configured provider (e2e)', () => {
     expect(res.body).toMatchObject({ code: 'ai_unavailable' });
     const refused = await request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send(body('Kể chuyện cười đi')).expect(200);
     expect(refused.body).toMatchObject({ outcome: 'off_topic', segments: [{ kind: 'notice', text: FIXED_REPLIES.offTopic.vi }], badge: ADVISOR_BADGE.vi });
+  });
+
+  it('refuses a student the advisor past its own limit a minute, while the consent route still answers', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    const ask = () => request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [{ role: 'user', content: 'Tell me a joke' }] });
+    for (let i = 0; i < ADVISOR_ASK_LIMIT.limit; i++) await ask().expect(200);
+    const refused = await ask().expect(429);
+    expect(refused.body.code).toBe('too_many_requests');
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+    await request(app.getHttpServer()).get('/api/advisor/consent').set(auth).expect(200);
   });
 });
 
