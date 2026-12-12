@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
+import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -1175,6 +1176,25 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(row(w, '2026-2').classes()).toContain('checking');
       expect(w.findAll('[data-test="drop-reason"]').some((r) => r.text().includes('ZZ201'))).toBe(false);
       await release();
+    });
+
+    it('shows a saved current-term course in progress once and keeps its placement when saving other changes', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w, sent } = await render({ routes: { 'GET /users/me/audit': audit } });
+      const current = row(w, '2026-1');
+
+      expect(current.findAll('.ptile .k').map((code) => code.text())).toEqual(['ZZ101', 'ZZ102']);
+      const inProgress = current.get('[data-test="now-ZZ101"]');
+      expect(inProgress.classes()).toContain('locked');
+      expect(inProgress.find('button').exists()).toBe(false);
+      expect(current.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+      expect(sent).toEqual([[{ term: t1, placements: [course('ZZ101')] }]]);
+      expect(document.activeElement).toBe(current.get('h3').element);
     });
 
     it('shows the terms taken, the courses in progress now (locked), and keeps passed courses in the tray, marked', async () => {

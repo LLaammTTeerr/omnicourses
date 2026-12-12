@@ -285,12 +285,14 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     const load = previewed ?? base;
     const baseCredits = base?.credits ?? 0;
     const capIssues = previewed ? (hoverPreview.value?.attached?.byTerm.get(key) ?? []) : rowIssues;
+    const now = compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0;
+    const visibleTiles = now ? row.tiles.filter(({ placement }) => !inProgressNow.value.some(({ code }) => code === placement.courseCode)) : row.tiles;
     return {
       row,
       key,
       name,
       summer: load?.kind === 'summer',
-      now: compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0,
+      now,
       when: m.value.termWeekOne(weekOneOf(row.term)),
       load: load && {
         atLeast: rowIssues.some((i) => i.code === 'load_not_checked'),
@@ -305,7 +307,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       drop: dropOf(key),
       placeholder: placeholderIn(key),
       issues: rowIssues,
-      tiles: row.tiles.map((tile) => tileView(tile, name)),
+      tiles: visibleTiles.map((tile) => tileView(tile, name)),
     };
   }
   const rows = computed(() => board.value.map(rowView));

@@ -179,8 +179,11 @@ function remove(tile: Tile, moveFocus = true): void {
   const beside = found ? (found.row.tiles[found.index + 1] ?? found.row.tiles[found.index - 1]) : undefined;
   change(removeTile(board.value, tile.key), m.value.removed(tileTitle(tile)));
   if (!moveFocus || !found) return;
-  const next = beside ? `tile-${beside.key}` : `term-${termKey(found.row.term)}`;
-  void nextTick(() => document.getElementById(next)?.focus({ preventScroll: true }));
+  const termId = `term-${termKey(found.row.term)}`;
+  void nextTick(() => {
+    const next = (beside && document.getElementById(`tile-${beside.key}`)) || document.getElementById(termId);
+    next?.focus({ preventScroll: true });
+  });
 }
 
 function addFromTray(code: string): void {
