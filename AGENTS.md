@@ -92,7 +92,7 @@ async ask(@CurrentUser() user: User, @Body() dto: AskDto): Promise<AdvisorAnswer
 
 ## Testing
 
-**Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
+**Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. Each e2e file seeds what it needs in `beforeAll`, so it passes alone on a fresh database, the way an agent runs the file it touched. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
 
 ## Agent skills
 
