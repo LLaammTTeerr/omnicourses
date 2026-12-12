@@ -167,3 +167,71 @@ describe('OpenAiCompatibleModelClient', () => {
     ]);
   });
 });
+
+describe('OpenAiCompatibleModelClient requests and replies', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const REQUEST = { model: 'test-model', messages: [{ role: 'user' as const, content: 'hi' }], tools: [], signal: new AbortController().signal };
+  const WHOLE_REPLY = { choices: [{ message: { content: 'Hello', tool_calls: [] } }], usage: { prompt_tokens: 3, completion_tokens: 1 } };
+
+  function openRouter() {
+    const client = new OpenAiCompatibleModelClient('test-key', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
+    return { client, sdk: (client as unknown as { sdk: OpenAI }).sdk };
+  }
+
+  const streamOf = (deltas: string[], finalReply: unknown, abort = vi.fn()) =>
+    ({
+      async *[Symbol.asyncIterator]() {
+        for (const content of deltas) yield { choices: [{ delta: { content } }] };
+      },
+      abort,
+      finalChatCompletion: async () => finalReply,
+    }) as never;
+
+  async function eventsOf(stream: AsyncIterable<unknown>): Promise<unknown[]> {
+    const events: unknown[] = [];
+    for await (const event of stream) events.push(event);
+    return events;
+  }
+
+  it('ends a streamed reply with its function tool calls, and only those', async () => {
+    const { client, sdk } = openRouter();
+    const toolTurn = {
+      choices: [
+        {
+          message: {
+            content: null,
+            tool_calls: [
+              { id: 'call-1', type: 'function', function: { name: 'search_regulations', arguments: '{"query":"credits"}' } },
+              { id: 'call-2', type: 'custom', custom: { name: 'other', input: 'x' } },
+            ],
+          },
+        },
+      ],
+      usage: { prompt_tokens: 5, completion_tokens: 3 },
+    };
+    vi.spyOn(sdk.chat.completions, 'stream').mockReturnValueOnce(streamOf([], toolTurn));
+    await expect(eventsOf(client.stream(REQUEST))).resolves.toEqual([
+      { type: 'end', content: '', toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"credits"}' }], usage: { inputTokens: 5, outputTokens: 3 } },
+    ]);
+  });
+
+  it('stops the provider stream when the caller stops reading, and not after a whole reply', async () => {
+    const { client, sdk } = openRouter();
+    const stoppedEarly = vi.fn();
+    const readWhole = vi.fn();
+    vi.spyOn(sdk.chat.completions, 'stream').mockReturnValueOnce(streamOf(['Hel', 'lo'], WHOLE_REPLY, stoppedEarly)).mockReturnValueOnce(streamOf(['Hello'], WHOLE_REPLY, readWhole));
+    for await (const _event of client.stream(REQUEST)) break;
+    await eventsOf(client.stream(REQUEST));
+    expect(stoppedEarly).toHaveBeenCalledOnce();
+    expect(readWhole).not.toHaveBeenCalled();
+  });
+
+  it('asks for a structured reply as a strict JSON schema under its name', async () => {
+    const { client, sdk } = openRouter();
+    const create = vi.spyOn(sdk.chat.completions, 'create').mockResolvedValueOnce(WHOLE_REPLY as never);
+    const schema = { type: 'object', properties: { ok: { type: 'boolean' } } };
+    await client.complete({ ...REQUEST, jsonSchema: { name: 'reply', schema } });
+    expect(create.mock.calls[0]![0]).toMatchObject({ response_format: { type: 'json_schema', json_schema: { name: 'reply', schema, strict: true } } });
+  });
+});

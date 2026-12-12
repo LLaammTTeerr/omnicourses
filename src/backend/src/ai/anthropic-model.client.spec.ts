@@ -335,6 +335,12 @@ describe('AnthropicModelClient', () => {
       expect(toStreamParams({ ...request, toolChoice: 'auto' }, MAX_OUTPUT_TOKENS).tool_choice).toEqual({ type: 'auto' });
     });
 
+    it('sends each tool with its name, description and input schema', () => {
+      const parameters = { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] };
+      const request = { model: 'm', messages: [{ role: 'user' as const, content: 'hi' }], tools: [{ name: 'lookup', description: 'Finds a rule', parameters }], toolChoice: 'auto' as const };
+      expect(toStreamParams(request, MAX_OUTPUT_TOKENS).tools).toEqual([{ name: 'lookup', description: 'Finds a rule', input_schema: parameters }]);
+    });
+
     it('logs the block types and stop reason of a reply with no text, never its content', async () => {
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const sdk = fakeSdk();
