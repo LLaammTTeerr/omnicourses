@@ -7,6 +7,9 @@ import type { ImportColumnRule, ImportRowRule } from './import-row-rules.js';
 import { REFERENCES } from './references.js';
 
 export class PrerequisiteCycleDto extends ValidationFailedDto {
+  @ApiProperty({ enum: [CURRICULUM_ADMIN_ERROR_CODES.prerequisiteCycle], example: CURRICULUM_ADMIN_ERROR_CODES.prerequisiteCycle })
+  declare code: string;
+
   @ApiProperty({ type: [String], example: ['ZZ101', 'ZZ201', 'ZZ101'], description: 'The cycle, from the edited course back to it: each code requires the next' })
   cycle!: string[];
 }

@@ -4,7 +4,9 @@ import { ParseUUIDPipe, type Type } from '@nestjs/common';
 import { MODULE_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants.js';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { describe, expect, it } from 'vitest';
+import { fieldProblem, fieldProblemFailed } from './common/api-errors.js';
 import { UuidOr404Pipe } from './common/api-requests.js';
+import { prerequisiteCycle } from './curriculum-admin/admin-errors.js';
 import { FEATURE_MODULES } from './features.js';
 import { buildOpenApiDocument, serializeOpenApi } from './openapi-document.js';
 
@@ -14,7 +16,9 @@ interface ContractSchema {
   $ref?: string;
   properties?: Record<string, ContractSchema>;
   required?: string[];
+  enum?: unknown[];
   oneOf?: ContractSchema[];
+  allOf?: ContractSchema[];
 }
 interface ContractOperation {
   operationId?: string;
@@ -30,6 +34,16 @@ interface Contract {
 const committedContract = () => JSON.parse(readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8')) as Contract;
 const operations = (contract: Contract) =>
   Object.entries(contract.paths).flatMap(([path, item]) => Object.entries(item).map(([method, operation]) => [`${method.toUpperCase()} ${path}`, operation] as const));
+
+const resolveIn = (contract: Contract) => (schema: ContractSchema) => (schema.$ref ? (contract.components.schemas[schema.$ref.split('/').pop() ?? ''] ?? {}) : schema);
+const matchesIn =
+  (contract: Contract) =>
+  (schema: ContractSchema, body: Record<string, unknown>): boolean => {
+    const resolved = resolveIn(contract)(schema);
+    const hasRequired = (resolved.required ?? []).every((field) => field in body);
+    const fitsEnums = Object.entries(resolved.properties ?? {}).every(([field, property]) => !(field in body) || !property.enum || property.enum.includes(body[field]));
+    return hasRequired && fitsEnums && (resolved.allOf ?? []).every((member) => matchesIn(contract)(member, body));
+  };
 
 interface RouteArgument {
   data?: unknown;
@@ -130,5 +144,18 @@ describe('openapi.json', () => {
     const parsed = FEATURE_MODULES.flatMap((module) => controllersOf(module)).flatMap(uuidPathParameters);
     expect(parsed.length).toBeGreaterThan(0);
     expect(parsed.filter((parameter) => !documented.has(parameter))).toEqual([]);
+  });
+
+  it('describes each 400 body of PUT …/prerequisites by exactly one branch of its oneOf', () => {
+    const contract = committedContract();
+    const schema =
+      contract.paths['/api/admin/programs/{programId}/cohorts/{curriculumId}/courses/{courseCode}/prerequisites']?.['put']?.responses?.['400']?.content?.['application/json']?.schema;
+    const cycle = prerequisiteCycle(['ZZ101', 'ZZ201', 'ZZ101']).getResponse() as Record<string, unknown>;
+    const outside = fieldProblemFailed(fieldProblem('prerequisites', 'prerequisiteOutsideCurriculum', 'prerequisites: ZZ999 not a course of this curriculum', { codes: ['ZZ999'] })).getResponse() as Record<
+      string,
+      unknown
+    >;
+    const branchesMatching = (body: Record<string, unknown>) => (schema?.oneOf ?? []).filter((member) => matchesIn(contract)(member, body)).length;
+    expect([branchesMatching(cycle), branchesMatching(outside)]).toEqual([1, 1]);
   });
 });

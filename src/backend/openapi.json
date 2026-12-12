@@ -2168,7 +2168,21 @@
                       "$ref": "#/components/schemas/PrerequisiteCycleDto"
                     },
                     {
-                      "$ref": "#/components/schemas/ValidationFailedDto"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ValidationFailedDto"
+                        },
+                        {
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "validation_failed"
+                              ]
+                            }
+                          }
+                        }
+                      ]
                     }
                   ]
                 }
@@ -10751,7 +10765,10 @@
           },
           "code": {
             "type": "string",
-            "example": "referenced_item"
+            "example": "prerequisite_cycle",
+            "enum": [
+              "prerequisite_cycle"
+            ]
           },
           "message": {
             "oneOf": [

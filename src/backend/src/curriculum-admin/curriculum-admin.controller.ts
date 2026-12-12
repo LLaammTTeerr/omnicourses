@@ -3,6 +3,7 @@ import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
+import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { User } from '../users/user.entity.js';
 import { PrerequisiteCycleDto, ReferencedItemDto } from './admin-errors.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
@@ -119,7 +120,12 @@ export class CurriculumAdminController {
   @ApiOkResponse({ type: PrerequisitesDto, description: 'The recorded list replaced the previous one.' })
   @ApiExtraModels(PrerequisiteCycleDto)
   @ApiBadRequestResponse({
-    schema: { oneOf: [{ $ref: getSchemaPath(PrerequisiteCycleDto) }, { $ref: getSchemaPath(ValidationFailedDto) }] },
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(PrerequisiteCycleDto) },
+        { allOf: [{ $ref: getSchemaPath(ValidationFailedDto) }, { properties: { code: { type: 'string', enum: [COMMON_ERROR_CODES.validationFailed] } } }] },
+      ],
+    },
     description: '`prerequisite_cycle` names the cycle; `validation_failed` for a code outside the curriculum',
   })
   @AdminErrors()
