@@ -169,6 +169,22 @@ describe('Account lock after wrong passwords (e2e)', () => {
     expect(locked.body.code).toBe('too_many_sign_in_attempts');
     await signIn(email, password, '198.51.100.61').expect(429);
   });
+
+  it('locks the account again after a second run of wrong passwords once the first lock ends', async () => {
+    const { email } = await signedInUser(app);
+    const wrongPasswords = async (network: string) => {
+      for (let i = 0; i < ACCOUNT_LOCKOUT.failedAttempts; i++) {
+        await signIn(email, 'wrong password!', `${network}.${i + 1}`).expect(401);
+        later(SECOND_MS);
+      }
+    };
+    await wrongPasswords('192.0.2');
+    later(ACCOUNT_LOCKOUT.lockMs);
+    await wrongPasswords('198.51.100');
+
+    const locked = await signIn(email, password, '192.0.2.70').expect(429);
+    expect(locked.body.code).toBe('too_many_sign_in_attempts');
+  });
 });
 
 describe('Refreshing with the token of a refresh whose answer was lost (e2e)', () => {
