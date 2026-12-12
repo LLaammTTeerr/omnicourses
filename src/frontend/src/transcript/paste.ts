@@ -53,8 +53,9 @@ function detectDelimiter(line: string): CellDelimiter {
 }
 
 function pasteDelimiter(lines: readonly string[]): CellDelimiter {
-  if (lines.some((line) => line.includes('\t'))) return '\t';
-  return lines.map(detectDelimiter).find((found) => found !== null) ?? null;
+  const filled = lines.filter((line) => line.trim() !== '');
+  if (filled.some((line) => line.includes('\t'))) return '\t';
+  return filled.map(detectDelimiter).find((found) => found !== null) ?? null;
 }
 
 function splitCells(line: string, delimiter: CellDelimiter): string[] {

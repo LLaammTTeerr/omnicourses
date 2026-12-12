@@ -183,6 +183,16 @@ describe('parseTranscriptPaste (F2 deterministic paste parser, ADR 0007)', () =>
     });
   });
 
+  it('reads a semicolon table that has a tab on a blank line', () => {
+    expect(parseTranscriptPaste(['2024-1;ZZ501;Compilers;4;8.0', '\t', '2024-2;ZZ502;Networks;3;7.5'].join('\n'))).toEqual({
+      rows: [
+        { year: 2024, number: 1, courseCode: 'ZZ501', courseName: 'Compilers', credits: '4', result: 'graded', grade: '8.0' },
+        { year: 2024, number: 2, courseCode: 'ZZ502', courseName: 'Networks', credits: '3', result: 'graded', grade: '7.5' },
+      ],
+      errors: [],
+    });
+  });
+
   it('never drops or guesses malformed lines, reporting 1-based line numbers and specific reasons', () => {
     const text = [
       'Term\tCourse Code\tCourse Name\tCredits\tResult',
