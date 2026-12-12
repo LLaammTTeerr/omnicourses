@@ -30,7 +30,7 @@ The system tests boot their own backend (port 3310) and frontend (port 4310) aga
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 
-Every scenario runs in three browser projects: `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), for the Vision's compatibility requirement ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)). On a Windows laptop, the 315 runs take about 18 minutes. For a quick pass in one browser: `npm run test:system -w src/frontend -- --project=chromium`.
+Every scenario runs in three browser projects: `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), for the Vision's compatibility requirement ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)). The suite now lists 125 scenarios and 375 browser runs. For a quick pass in one browser, run `npm run test:system -w src/frontend -- --project=chromium`.
 
 Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix. None is marked today. The first one, [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401), was in WebKit: closing the course drawer left focus nowhere. It was fixed in the app, and its mark was removed in the same change.
 
@@ -61,7 +61,37 @@ How to read them:
 - The fixture waits for the network to go quiet before the final capture. Coverage can vary slightly with browser timing.
 - The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
 
-## 3. Add a scenario
+## 3. Backend system coverage scope
+
+The [7 December decision on #357](https://github.com/LLaammTTeerr/omnicourses/issues/357#issuecomment-7476622930) also leaves out named files the measured server never loads. Seed exclusions apply to both views of the report. To reproduce the wider backend figure from the same run, use `npm run coverage:system -w src/frontend -- --include-unloaded`. That writes `coverage/system/backend-including-unloaded/index.html` and leaves the scoped backend report in place.
+
+| Source under `src/backend/src` | Why the measured server does not load it | Separate check |
+| --- | --- | --- |
+| `advisor/regulations/regulation-document.ts` | The retrieval corpus imports its types. The label parser is used in tests. | `regulation-document.spec.ts` |
+| `advisor/handbook/handbook-document.ts` | The handbook loader and clause index import its types. | `handbook-document.spec.ts` checks the handbook document and its source data. |
+| `advisor/rt77/rt77-cases.ts` | Fixture imported from RT77 specifications. | `rt77.spec.ts`, `faithful.spec.ts` |
+| `advisor/rt77/rt77-round2-cases.ts` | Fixture imported from second-round RT77 specifications. | `rt77-round2.spec.ts`, `faithful.spec.ts` |
+| `advisor/retrieval/labelled-questions.ts` | Labelled questions are test fixtures. | `topic-gate.spec.ts`, `clause-index.spec.ts` |
+| `advisor/red-team/red-team-cases.ts` | Fixture imported from red-team and RT77 specifications. | `red-team.spec.ts`, `rt77.spec.ts` |
+| `guides/validate-guide.ts` | The guide seeder imports it. The launcher runs that seeder before the measured server starts. | `validate-guide.spec.ts`, `guide-fixtures.spec.ts`, `content.spec.ts` |
+| `openapi-document.ts` | Imported by the OpenAPI generation command and its spec. | `openapi-document.spec.ts` |
+| `openapi.ts` | Standalone entry point for `npm run openapi -w src/backend`. | `openapi-document.spec.ts` checks the generated document against the committed contract. |
+
+The earlier `regulation.ts` and `handbook.ts` files were replaced by the document modules above. The old `ai/sse.ts` and `advisor/course-descriptions/course-description-files.ts` are absent from the current tree.
+
+The system advisor tests use synthetic OpenRouter-format replies inside the test server's process. They exercise the gateway, rule-engine tools, answer checks and browser rendering without network calls to the provider or a real API key. The routes still read the synthetic student's own data through the running API and database.
+
+### Verification on 13 December 2026
+
+| System statement coverage | Before the additions | After the additions |
+| --- | --- | --- |
+| Backend, scoped | 72.31% (12,072 / 16,693) | **80.36% (13,415 / 16,693)** |
+| Backend, including unloaded files | 67.64% (12,072 / 17,845) | 75.17% (13,415 / 17,845) |
+| Frontend | 78.83% (6,659 / 8,447) | **80.48% (7,103 / 8,825)** |
+
+On Windows, the baseline `npm run test:all` passed 306 of 324 browser runs and generated all coverage reports despite 18 browser failures and a backend unit check that failed on Windows paths. Targeted runs passed all 17 new scenarios in Chromium, Firefox and WebKit. The after figures combine the baseline statement maps with those targeted runs for the backend and with a fresh Chromium run of the changed journeys for the frontend. The backend runs used the same product sources.
+
+## 4. Add a scenario
 
 1. Copy `src/frontend/system/degree-audit.scenario.ts` to `src/frontend/system/<name>.scenario.ts`. Import `test` and `expect` from `./fixtures.ts`, never from `@playwright/test`: the fixture is what saves the frontend coverage.
 2. Reuse the steps in `system/journeys.ts` (`signUpAndOnboard` gives a fresh onboarded student). The page runs in English. Find elements by role and label, or by `data-test` with `page.getByTestId`.
@@ -69,7 +99,7 @@ How to read them:
 4. Run `npm run test:all` and check that the screens you touched now show up in `coverage/system/frontend`.
 5. Add a row to [feature-map.md](feature-map.md).
 
-## 4. Manual test cases (#359)
+## 5. Manual test cases (#359)
 
 - [ManualTestCases.tex](ManualTestCases.tex): 99 manual system test cases for the 15 built use cases of the [use-case index](../../../docs/requirements/use-cases/README.md), plus the advisor API (UC-08, no screen yet). Each case lists its Actual result, Status, Tester and Date tested.
 - [ManualTestReport.tex](ManualTestReport.tex): the summary sheet (15 of 15 built use cases plus UC-08's API, 99 cases, 94 passed, 1 failed, 4 blocked, defects #375 and #376), the environment, the defect list and screenshots ([shots/](shots/)).
