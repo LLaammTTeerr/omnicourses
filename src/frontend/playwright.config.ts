@@ -4,6 +4,8 @@ import { API_URL, FRONTEND_BUILD_DIR, FRONTEND_PORT, FRONTEND_URL, SYSTEM_ARTIFA
 
 const BOOT_TIMEOUT_MS = 180_000;
 const SHUTDOWN_TIMEOUT_MS = 15_000;
+const SCENARIO_TIMEOUT_MS = 30_000;
+const WEBKIT_SLOWDOWN = 3;
 const WORKERS = 2;
 const BUILD_DIR_ARGUMENT = JSON.stringify(FRONTEND_BUILD_DIR);
 
@@ -14,6 +16,7 @@ export default defineConfig({
   globalSetup: './system/global-setup.ts',
   globalTeardown: './system/global-teardown.ts',
   workers: WORKERS,
+  timeout: SCENARIO_TIMEOUT_MS,
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { outputFolder: path.join(SYSTEM_ARTIFACTS_DIR, 'report'), open: 'never' }]],
   use: {
@@ -25,7 +28,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, timeout: SCENARIO_TIMEOUT_MS * WEBKIT_SLOWDOWN },
   ],
   webServer: [
     {
