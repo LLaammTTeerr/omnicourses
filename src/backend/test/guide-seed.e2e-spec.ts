@@ -108,4 +108,36 @@ describe('Guide seed against PostgreSQL (e2e)', () => {
     expect(report.inserted).toBe(GUIDE_FILES.filter((f) => f.status === 'published').length);
     expect(report.drafts).toBe(GUIDE_FILES.filter((f) => f.status === 'draft').length);
   });
+
+  describe('when seeds overlap or repeat', () => {
+    const SEEDS_AT_ONCE = 2;
+    const SEEDS_BLOCKED_WITHIN_MS = 10_000;
+    const seedsWaiting = async (): Promise<number> =>
+      (
+        await db.query(
+          `SELECT count(DISTINCT pid)::int AS n FROM pg_locks WHERE NOT granted AND relation IN ('guides'::regclass, 'guide_texts'::regclass)`,
+        )
+      )[0].n;
+
+    it('runs two seeds at once one after the other, so only the first inserts', async () => {
+      const writesHeld = db.createQueryRunner();
+      await writesHeld.startTransaction();
+      await writesHeld.query(`LOCK TABLE "guides" IN SHARE MODE`);
+      try {
+        const seeds = Promise.all([seedGuides(db, FIXTURES), seedGuides(db, FIXTURES)]);
+        await expect.poll(seedsWaiting, { timeout: SEEDS_BLOCKED_WITHIN_MS }).toBe(SEEDS_AT_ONCE);
+        await writesHeld.commitTransaction();
+        expect((await seeds).map((r) => r.inserted)).toEqual(expect.arrayContaining([0, PUBLISHED.length]));
+      } finally {
+        await writesHeld.release();
+      }
+    });
+
+    it('withdraws a text whose file is gone only once', async () => {
+      await seedGuides(db, FIXTURES);
+      const withoutOne = FIXTURES.filter((f) => !(f.id === 'zz-fresh' && f.lang === 'vi'));
+      expect((await seedGuides(db, withoutOne)).withdrawn).toBe(1);
+      expect((await seedGuides(db, withoutOne)).withdrawn).toBe(0);
+    });
+  });
 });
