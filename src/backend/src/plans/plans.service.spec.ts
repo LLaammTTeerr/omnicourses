@@ -55,6 +55,13 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
 
 const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, terms });
 
+const USER_ROW_LOCK = ['SELECT 1 FROM "users" WHERE "id" = $1 FOR NO KEY UPDATE', ['u1']];
+
+function queriesBeforeCounting({ query, count }: ReturnType<typeof service>['tx']): unknown[][] {
+  const counted = count.mock.invocationCallOrder[0] ?? -Infinity;
+  return query.mock.calls.filter((_, i) => (query.mock.invocationCallOrder[i] ?? Infinity) < counted);
+}
+
 describe('PlansService', () => {
   it('creates a plan with its placements against the cohort’s curriculum', async () => {
     const { svc, tx } = service();
@@ -191,12 +198,15 @@ describe('PlansService', () => {
   });
 
   it('locks the user row before counting plans and caps a student at 50 plans on create and duplicate', async () => {
-    const allowed = service({ planCount: 49 });
-    await expect(create(allowed.svc)).resolves.toMatchObject({ id: 'p1' });
-    expect(allowed.tx.query.mock.calls[0]).toEqual(['SELECT 1 FROM "users" WHERE "id" = $1 FOR NO KEY UPDATE', ['u1']]);
-    await expect(allowed.svc.duplicate('u1', 'p1')).resolves.toMatchObject({ id: 'p1' });
-    expect(allowed.tx.query.mock.calls).toContainEqual(['SELECT 1 FROM "users" WHERE "id" = $1 FOR NO KEY UPDATE', ['u1']]);
-    expect(allowed.tx.insert).toHaveBeenCalledTimes(2);
+    const creating = service({ planCount: 49 });
+    await expect(create(creating.svc)).resolves.toMatchObject({ id: 'p1' });
+    expect(queriesBeforeCounting(creating.tx)).toEqual([USER_ROW_LOCK]);
+    expect(creating.tx.insert).toHaveBeenCalledTimes(1);
+
+    const duplicating = service({ planCount: 49 });
+    await expect(duplicating.svc.duplicate('u1', 'p1')).resolves.toMatchObject({ id: 'p1' });
+    expect(queriesBeforeCounting(duplicating.tx)).toContainEqual(USER_ROW_LOCK);
+    expect(duplicating.tx.insert).toHaveBeenCalledTimes(1);
 
     const atCapCreate = service({ planCount: 50 });
     await expect(create(atCapCreate.svc)).rejects.toThrow(new BadRequestException({ statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' }));
