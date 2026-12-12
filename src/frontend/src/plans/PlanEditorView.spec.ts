@@ -639,8 +639,11 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('gives back the room the status strip held for the check when the session ends before it answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const check = held();
-    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: check.respond } });
+    let asked = 0;
+    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 500 }) : check.respond()) } });
+    await w.get('[data-test="issues-failed"] button').trigger('click');
     expect(w.findAll('[data-test="strip-placeholder"]')).toHaveLength(2);
     check.answer(new Response(null, { status: 401 }));
     await flushPromises();
