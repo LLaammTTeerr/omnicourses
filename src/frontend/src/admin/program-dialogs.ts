@@ -126,6 +126,7 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
         const found = await readProgram(saved.code);
         return found !== null && programMatches(found, values);
       },
+      body,
     );
     await finishProgram(result, m.value.programs.programSaved(saved.code));
   }
@@ -143,6 +144,7 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
       const result = await programWrites.send(
         () => updateCohort(at, body),
         async () => cohortMatches(await fetchCohort(at), values),
+        body,
       );
       if (result.outcome === 'saved' || result.outcome === 'confirmed') await showSaved();
       await finishProgram(result, m.value.programs.cohortSaved(saved.cohortYear));
@@ -151,13 +153,15 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
     if (current?.type !== 'add-cohort') return;
     const { programId } = current;
     let created: string | null = null;
+    const body = newCohortBody(values);
     const result = await programWrites.send(
-      () => createCohort(programId, newCohortBody(values)),
+      () => createCohort(programId, body),
       async () => {
         const { cohorts } = await fetchCohorts(programId);
         created = cohorts.find((item) => cohortMatches(item, values, true))?.id ?? null;
         return created !== null;
       },
+      body,
     );
     if (result.outcome === 'saved') created = result.value.id;
     await finishProgram(result, m.value.programs.cohortCreated(values.cohortYear.trim()), () => {

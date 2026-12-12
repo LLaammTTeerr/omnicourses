@@ -66,13 +66,20 @@ function wordedFieldError(error: FieldError, m: AdminText, label: string): strin
   return isPatternField(error.field) ? m.patterns[error.field](subject) : null;
 }
 
-function fieldErrorView<F extends string>(errors: FieldError[], m: AdminText, fields: readonly F[], labels: FieldLabels<F>): Omit<ProblemView<F>, 'tone' | 'reload'> {
+const wordedEmptyField = (m: AdminText, label: string): string => m.fieldRules.isNotEmpty(label, {}, false);
+
+function fieldErrorView<F extends string>(errors: FieldError[], m: AdminText, fields: readonly F[], labels: FieldLabels<F>, emptyFields: readonly string[]): Omit<ProblemView<F>, 'tone' | 'reload'> {
   const found: Partial<Record<F, string[]>> = {};
   const items: string[] = [];
   const english: string[] = [];
+  const saidEmpty = new Set<F>();
   for (const error of errors) {
     const field = fields.find((name) => name === error.field.split('.')[0]);
-    const worded = wordedFieldError(error, m, (field && labels[field]) ?? error.field);
+    const label = (field && labels[field]) ?? error.field;
+    const empty = field !== undefined && emptyFields.includes(error.field);
+    if (empty && saidEmpty.has(field)) continue;
+    if (empty) saidEmpty.add(field);
+    const worded = empty ? wordedEmptyField(m, label) : wordedFieldError(error, m, label);
     if (worded === null) english.push(error.message);
     const text = worded ?? error.message;
     if (field) (found[field] ??= []).push(text);
@@ -81,10 +88,10 @@ function fieldErrorView<F extends string>(errors: FieldError[], m: AdminText, fi
   return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.validation, items, fields: found, english, serverText: items.some((item) => english.includes(item)) };
 }
 
-function refusal<F extends string>(failure: Failure, m: AdminText, fields: readonly F[], labels: FieldLabels<F>): Omit<ProblemView<F>, 'tone' | 'reload' | 'serverText'> & { serverText?: boolean } {
+function refusal<F extends string>(failure: Failure, m: AdminText, fields: readonly F[], labels: FieldLabels<F>, emptyFields: readonly string[]): Omit<ProblemView<F>, 'tone' | 'reload' | 'serverText'> & { serverText?: boolean } {
   switch (failure.kind) {
     case 'validation': {
-      if (failure.fieldErrors) return fieldErrorView(failure.fieldErrors, m, fields, labels);
+      if (failure.fieldErrors) return fieldErrorView(failure.fieldErrors, m, fields, labels, emptyFields);
       const split = byField(failure.details, fields);
       return { code: COMMON_ERROR_CODES.validationFailed, text: m.problem.validation, items: split.other, fields: split.fields, serverText: true };
     }
@@ -127,7 +134,7 @@ export function fieldDescription<F extends string>(problem: ProblemView<F> | nul
 }
 
 export function describeProblem<F extends string = never>(problem: Problem, m: AdminText, fields: readonly F[] = [], labels: FieldLabels<F> = {}): ProblemView<F> {
-  if (problem.outcome === 'refused') return { serverText: false, ...refusal(problem.failure, m, fields, labels), tone: 'bad', reload: false };
+  if (problem.outcome === 'refused') return { serverText: false, ...refusal(problem.failure, m, fields, labels, problem.emptyFields ?? []), tone: 'bad', reload: false };
   if (problem.outcome === 'not_applied') return { code: 'not_applied', tone: 'warn', text: m.problem.notApplied, items: [], serverText: false, fields: {}, reload: false };
   return { code: 'unknown', tone: 'warn', text: m.problem.unknown, items: [], serverText: false, fields: {}, reload: true };
 }

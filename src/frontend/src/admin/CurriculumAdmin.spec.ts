@@ -228,6 +228,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await get(w, 'add-group').trigger('click');
     await flushPromises();
+    await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
+    await get(w.get('dialog[open]'), 'group-notes').setValue('Ghi chú thử');
     await submit(w);
 
     const dialog = w.get('dialog[open]');
