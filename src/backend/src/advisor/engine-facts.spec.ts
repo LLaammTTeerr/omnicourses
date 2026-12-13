@@ -120,30 +120,30 @@ describe('engine facts', () => {
 
   it.each(TRANSCRIPT_RESULTS)('renders a transcript row with the result %s in both languages', (result) => {
     const courses = [{ code: 'ZZ101', credits: 3, result, grade: result === 'graded' ? GRADE : null, term: { year: 2024, number: 2 } }];
-    const row = auditFacts({ program: 'APCS', cohort: 2024, courses }, null)[1].fact;
+    const row = auditFacts({ program: 'APCS', cohort: 2024, courses }, null)[1]!.fact;
     expect(renderFact(row, 'vi')).toBe(`Bảng điểm của bạn: ZZ101, 3 tín chỉ, học kỳ 2 năm học 2024–2025, ${RESULT_TEXT[result].vi}.`);
     expect(renderFact(row, 'en')).toBe(`Your transcript: ZZ101, 3 credits, term 2 of 2024–2025, ${RESULT_TEXT[result].en}.`);
   });
 
   it('names the kind of each requirement group that lists a course, and says when none does', () => {
     const elective = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Electives', kind: 'elective' };
-    const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [...SYNTHETIC_COURSE.memberships, elective] })[0].fact;
+    const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [...SYNTHETIC_COURSE.memberships, elective] })[0]!.fact;
     expect(renderFact(listed, 'vi')).toBe('Danh mục học phần: CSC10001 Nhập môn lập trình, 4 tín chỉ. Thuộc: APCS khóa 2024: Core (bắt buộc); APCS khóa 2025: Electives (tự chọn).');
     expect(renderFact(listed, 'en')).toBe(
       'Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: APCS cohort 2024: Core (compulsory); APCS cohort 2025: Electives (elective).',
     );
-    const unlisted = courseFacts({ ...SYNTHETIC_COURSE, memberships: [] })[0].fact;
+    const unlisted = courseFacts({ ...SYNTHETIC_COURSE, memberships: [] })[0]!.fact;
     expect(renderFact(unlisted, 'vi')).toBe('Danh mục học phần: CSC10001 Nhập môn lập trình, 4 tín chỉ. Thuộc: không có.');
     expect(renderFact(unlisted, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: none.');
   });
 
   it('removes an invisible format character from a name, and puts nothing in its place (R17)', () => {
-    const course = courseFacts({ ...SYNTHETIC_COURSE, nameVi: 'Nhập môn\u200b lập trình' })[0].fact;
+    const course = courseFacts({ ...SYNTHETIC_COURSE, nameVi: 'Nhập môn\u200b lập trình' })[0]!.fact;
     expect(renderFact(course, 'vi')).toBe('Danh mục học phần: CSC10001 Nhập môn lập trình, 4 tín chỉ. Thuộc: APCS khóa 2024: Core (bắt buộc).');
   });
 
   it('renders the record with its program and cohort, or says they are not given, in both languages', () => {
-    const recordOf = (program: string | null, cohort: number | null) => auditFacts({ program, cohort, courses: [] }, null)[0].fact;
+    const recordOf = (program: string | null, cohort: number | null) => auditFacts({ program, cohort, courses: [] }, null)[0]!.fact;
     expect(renderFact(recordOf('APCS', 2024), 'vi')).toBe('Hồ sơ của bạn: chương trình APCS, khóa 2024, 0 lượt học phần trong bảng điểm.');
     expect(renderFact(recordOf('APCS', 2024), 'en')).toBe('Your record: program APCS, cohort 2024, 0 course entries on the transcript.');
     expect(renderFact(recordOf(null, null), 'vi')).toBe('Hồ sơ của bạn: chương trình chưa khai báo, khóa chưa khai báo, 0 lượt học phần trong bảng điểm.');
@@ -156,7 +156,7 @@ describe('engine facts', () => {
     const courses = Array.from({ length: RECORD_ROWS_LISTED + 1 }, (_, i) => ({ code: `ZZ${i}`, credits: 3, result: 'pass', grade: null, term: { year: 2024, number: 1 } }));
     const [record, ...rows] = auditFacts({ program: 'APCS', cohort: 2024, courses }, null);
     expect(rows).toHaveLength(RECORD_ROWS_LISTED);
-    expect(renderFact(record.fact, 'en')).toBe(`Your record: program APCS, cohort 2024, ${courses.length} course entries on the transcript.`);
+    expect(renderFact(record!.fact, 'en')).toBe(`Your record: program APCS, cohort 2024, ${courses.length} course entries on the transcript.`);
   });
 
   it('lists a course taken twice in one term once', () => {
@@ -202,8 +202,8 @@ describe('engine facts', () => {
   ] as const)('says in both languages why the engine gave no result (%s, %s check)', (reason, check, text) => {
     const unavailable = { engine: 'unavailable', reason };
     const [gap] = check === 'audit' ? auditFacts(null, unavailable) : planFacts(unavailable);
-    expect(renderFact(gap.fact, 'vi')).toBe(text.vi);
-    expect(renderFact(gap.fact, 'en')).toBe(text.en);
+    expect(renderFact(gap!.fact, 'vi')).toBe(text.vi);
+    expect(renderFact(gap!.fact, 'en')).toBe(text.en);
   });
 
   it('renders the degree audit, its credits and its average in Vietnamese too', () => {
@@ -214,10 +214,10 @@ describe('engine facts', () => {
   });
 
   it('renders credits with no cohort total, and an average there is none of yet, in both languages', () => {
-    const credits = auditFacts(null, { engine: 'available', result: { credits: { towardTotal: 7, inProgressTowardTotal: 4, totalRequired: null, remaining: null } } })[0].fact;
+    const credits = auditFacts(null, { engine: 'available', result: { credits: { towardTotal: 7, inProgressTowardTotal: 4, totalRequired: null, remaining: null } } })[0]!.fact;
     expect(renderFact(credits, 'vi')).toBe('Bảng xét tốt nghiệp (bộ máy quy tắc): 7 tín chỉ tính vào tổng của chương trình; 4 tín chỉ đang học.');
     expect(renderFact(credits, 'en')).toBe('Degree audit (rule engine): 7 credits count toward the program total; 4 credits in progress.');
-    const gpa = auditFacts(null, { engine: 'available', result: { gpa: { accumulatedAverage: null, gradedCredits: 0 } } })[0].fact;
+    const gpa = auditFacts(null, { engine: 'available', result: { gpa: { accumulatedAverage: null, gradedCredits: 0 } } })[0]!.fact;
     expect(renderFact(gpa, 'vi')).toBe('Bảng xét tốt nghiệp (bộ máy quy tắc): chưa có điểm trung bình tích lũy.');
     expect(renderFact(gpa, 'en')).toBe('Degree audit (rule engine): no accumulated average yet.');
   });
@@ -233,7 +233,7 @@ describe('engine facts', () => {
         notChecked: [],
       },
     };
-    expect(renderFact(auditFacts(null, { engine: 'available', result })[0].fact, 'vi')).toBe(
+    expect(renderFact(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toBe(
       'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Requirement group "Gone"; "Gone": at least 10 credits across its groups. Điều kiện bộ máy không kiểm tra được: không có.',
     );
   });
@@ -298,7 +298,7 @@ describe('engine facts', () => {
 
   it('names no credit figure for a requirement with no credit minimum of its own', () => {
     const uncovered = { ...issueOf('requirement_not_covered'), limit: null, missingCourseCodes: [] };
-    expect(renderFact(planFacts({ engine: 'available', result: { issues: [uncovered] } })[0].fact, 'vi')).toBe(
+    expect(renderFact(planFacts({ engine: 'available', result: { issues: [uncovered] } })[0]!.fact, 'vi')).toBe(
       'Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
   });

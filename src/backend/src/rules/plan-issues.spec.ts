@@ -364,19 +364,19 @@ describe('checkPlan', () => {
       });
 
       it('leaves out a course the transcript has already graded in the current term', () => {
-        expect(check([at(NOW, course('ZZA2'))], { transcript: [graded('ZZA1', 4, 8, NOW)], currentTerm: NOW }).terms[0].credits).toBe(4);
+        expect(check([at(NOW, course('ZZA2'))], { transcript: [graded('ZZA1', 4, 8, NOW)], currentTerm: NOW }).terms[0]!.credits).toBe(4);
       });
 
       it('leaves a course in progress outside the cohort total out of the đại trà minimum, as a planned one would be', () => {
         const inProgress = [ungraded('ZZPE1', 2, 'in_progress', NOW), ungraded('ZZA1', 4, 'in_progress', NOW), ungraded('ZZA2', 4, 'in_progress', NOW), ungraded('ZZN1', 4, 'in_progress', NOW)];
         const report = check([at(NOW)], { rules: zzCurriculum({ trainingType: 'standard' }), transcript: inProgress, currentTerm: NOW });
-        expect(report.terms[0].credits).toBe(14);
+        expect(report.terms[0]!.credits).toBe(14);
         expect(termIssues(report.issues)).toMatchObject([{ code: 'load_below_minimum', credits: 12, limit: 14 }]);
       });
 
       it('counts a course in progress that the curriculum does not list, at its transcript credits', () => {
         const report = check([at(NOW, course('ZZC1'))], { transcript: [...IN_PROGRESS, ungraded('ZZX9', 3, 'in_progress', NOW)], currentTerm: NOW });
-        expect(report.terms[0].credits).toBe(14);
+        expect(report.terms[0]!.credits).toBe(14);
       });
 
       it('leaves out a course the transcript still shows in progress in an earlier term', () => {

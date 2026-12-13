@@ -32,7 +32,7 @@ function missingFrom(expected: string[], actual: string[]): string[] {
 }
 
 async function currentSchema(dataSource: DataSource): Promise<string> {
-  const [{ schema }]: { schema: string }[] = await dataSource.query('SELECT current_schema() AS schema');
+  const [{ schema }]: [{ schema: string }] = await dataSource.query('SELECT current_schema() AS schema');
   return schema;
 }
 

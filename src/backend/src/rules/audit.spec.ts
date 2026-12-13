@@ -270,15 +270,15 @@ describe('degree audit', () => {
 
     it('lists the sittings, the failed courses and the courses in progress of a term by course code, whatever the transcript order', () => {
       const audit = degreeAudit(zzCurriculum(), [graded('ZZA2', 4, 3), graded('ZZA1', 4, 3), ungraded('ZZB2', 4, 'in_progress'), ungraded('ZZB1', 4, 'in_progress')]);
-      expect(audit.terms[0].attempts.map((a) => a.code)).toEqual(['ZZA1', 'ZZA2', 'ZZB1', 'ZZB2']);
-      expect(audit.terms[0].failedCourseCodes).toEqual(['ZZA1', 'ZZA2']);
-      expect(audit.terms[0].inProgressCourseCodes).toEqual(['ZZB1', 'ZZB2']);
+      expect(audit.terms[0]!.attempts.map((a) => a.code)).toEqual(['ZZA1', 'ZZA2', 'ZZB1', 'ZZB2']);
+      expect(audit.terms[0]!.failedCourseCodes).toEqual(['ZZA1', 'ZZA2']);
+      expect(audit.terms[0]!.inProgressCourseCodes).toEqual(['ZZB1', 'ZZB2']);
     });
   });
 
   it('lists only the courses in progress of a term as in progress, not the completed ones beside them', () => {
     const audit = degreeAudit(zzCurriculum(), [graded('ZZA1', 4, 8), ungraded('ZZA2', 4, 'in_progress')]);
-    expect(audit.terms[0].inProgressCourseCodes).toEqual(['ZZA2']);
+    expect(audit.terms[0]!.inProgressCourseCodes).toEqual(['ZZA2']);
   });
 
   it('has no change once the cumulative average is gone again, when the only passed course is retaken and failed (Điều 14.1.a)', () => {
@@ -291,7 +291,7 @@ describe('degree audit', () => {
 
   it('takes the last row of a course in progress more than once in a term', () => {
     const audit = degreeAudit(zzCurriculum(), [ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 3, 'in_progress')]);
-    expect(audit.terms[0].credits).toBe(3);
+    expect(audit.terms[0]!.credits).toBe(3);
   });
 
   it('gives no same-term warning for a course only in progress', () => {
