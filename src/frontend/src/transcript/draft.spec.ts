@@ -50,6 +50,10 @@ describe('autoFill', () => {
     expect(autoFill({ courseName: 'Tên riêng', credits: '3' }, null, previous)).toEqual({ courseName: 'Tên riêng', credits: '', filled: null });
   });
 
+  it('remembers the name it filled when the student typed the credits', () => {
+    expect(autoFill({ courseName: '', credits: '5' }, course, null)).toEqual({ courseName: 'Môn thử', credits: '5', filled: { name: 'Môn thử', credits: undefined } });
+  });
+
   it('leaves a row alone when there is no course and nothing was filled', () => {
     expect(autoFill({ courseName: 'Tên riêng', credits: '5' }, null, null)).toEqual({ courseName: 'Tên riêng', credits: '5', filled: null });
   });
@@ -140,5 +144,41 @@ describe('useTranscriptDraft', () => {
     row.courseCode = 'ZZ101';
     draft.syncAutoFill(row);
     expect([row.courseName, row.credits]).toEqual(['', '']);
+  });
+
+  it('is clean and shows no change count before a saved transcript is adopted, even after a paste', () => {
+    const draft = open();
+    expect(draft.dirty.value).toBe(false);
+    draft.appendPasted(pasted(1));
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.diff.value).toBeNull();
+  });
+
+  it('gives every row a different key across saved, blank and pasted rows', () => {
+    const draft = open();
+    draft.adoptSaved([savedRow('ZZ101'), savedRow('ZZ102')]);
+    draft.addBlankRow();
+    draft.addBlankRow();
+    draft.appendPasted(pasted(2));
+    draft.addBlankRow();
+    draft.addBlankRow();
+    const keys = draft.rows.value.map((row) => row.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('keeps what the student types after the code stopped matching, even when it equals the earlier fill', () => {
+    const map = new Map([['ZZ101', { code: 'ZZ101', nameVi: 'Môn thử', nameEn: null, credits: 4 } as CurriculumCourse]]);
+    const draft = open(map);
+    draft.addBlankRow();
+    const row = draft.rows.value[0]!;
+    row.courseCode = 'ZZ101';
+    draft.syncAutoFill(row);
+    row.courseCode = 'ZZ998';
+    draft.syncAutoFill(row);
+    row.courseName = 'Môn thử';
+    row.credits = '4';
+    row.courseCode = 'ZZ999';
+    draft.syncAutoFill(row);
+    expect([row.courseName, row.credits]).toEqual(['Môn thử', '4']);
   });
 });
