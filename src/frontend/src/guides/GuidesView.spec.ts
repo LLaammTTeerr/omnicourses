@@ -94,6 +94,21 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(document.activeElement?.textContent).toBe('Học phí và lệ phí');
   });
 
+  it('says no guide covers a query typed while the guides load, in a status region that was there and empty before they arrived', async () => {
+    let answer!: (guides: GuideListItem[]) => void;
+    vi.mocked(fetchGuides).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const w = await render();
+    await w.get('input[type="search"]').setValue('xyzzy');
+    const regions = statusRegions(w);
+    expect(regions.map((region) => region.textContent)).toEqual(['']);
+
+    answer(LIST);
+    await flushPromises();
+    const empty = w.get('[data-test="no-match"]');
+    expect(empty.text()).toContain(GUIDE_MESSAGES.vi.noMatch);
+    expect(regions).toContain(statusRegionOf(empty));
+  });
+
   it('marks an out-of-date guide, and a guide written in one language only', async () => {
     const w = await render();
     expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(GUIDE_MESSAGES.vi.outOfDateChip);
@@ -136,5 +151,6 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     vi.mocked(fetchGuides).mockResolvedValue([]);
     const w = await render();
     expect(w.text()).toContain(GUIDE_MESSAGES.vi.noGuides);
+    expect(w.find('[data-test="no-match"]').exists()).toBe(false);
   });
 });

@@ -70,17 +70,6 @@ usePageTitle(() => m.value.listTitle);
       <p v-else-if="guides === null">{{ m.loading }}</p>
       <p v-else-if="guides.length === 0">{{ m.noGuides }}</p>
       <template v-else>
-        <StatusRegion>
-          <div v-if="sections.length === 0" class="card" data-test="no-match">
-            <p><strong>{{ m.noMatch }}</strong></p>
-            <p>{{ m.browseGroups }}</p>
-            <ul class="groups">
-              <li v-for="group in groupsWithGuides" :key="group">
-                <button type="button" @click="browse(group)">{{ m.groups[group] }}</button>
-              </li>
-            </ul>
-          </div>
-        </StatusRegion>
         <section v-for="{ group, entries } in sections" :key="group" class="group" :aria-labelledby="groupId(group)">
           <h2 :id="groupId(group)" tabindex="-1">{{ m.groups[group] }}</h2>
           <ul class="entries">
@@ -102,6 +91,17 @@ usePageTitle(() => m.value.listTitle);
           </ul>
         </section>
       </template>
+      <StatusRegion>
+        <div v-if="guides?.length && sections.length === 0" class="card" data-test="no-match">
+          <p><strong>{{ m.noMatch }}</strong></p>
+          <p>{{ m.browseGroups }}</p>
+          <ul class="groups">
+            <li v-for="group in groupsWithGuides" :key="group">
+              <button type="button" @click="browse(group)">{{ m.groups[group] }}</button>
+            </li>
+          </ul>
+        </div>
+      </StatusRegion>
     </div>
   </section>
 </template>
