@@ -54,9 +54,11 @@ const { status, reload } = useAsyncLoad('the transcript', async () => {
 });
 const heading = ref<HTMLHeadingElement | null>(null);
 const addRowButton = ref<HTMLButtonElement | null>(null);
+const reviewTitle = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
 
+const full = computed(() => rows.value.length >= MAX_ROWS);
 const checked = computed(() => rows.value.map((row) => ({ row, problems: problems(row) })));
 const toFix = computed(() => checked.value.filter((entry) => entry.problems.length > 0).length);
 const years = computed(() => yearChoices(rows.value));
@@ -108,7 +110,7 @@ function replaceWithPastedRows(pasted: readonly PastedRow[]): void {
 function cancelEdits(): void {
   cancel();
   saveError.value = null;
-  void focusOnceRendered(addRowButton);
+  void focusOnceRendered(full.value ? reviewTitle : addRowButton);
 }
 
 async function removeRow(index: number): Promise<void> {
@@ -187,7 +189,7 @@ usePageTitle(() => m.value.title);
           <button class="btn" type="button" data-test="open-paste" :disabled="saving" @click="pasteOpen = true">
             <Icon name="copy" size="sm" />{{ m.openPaste }}
           </button>
-          <button id="add-row" ref="addRowButton" class="btn" type="button" :disabled="rows.length >= MAX_ROWS || saving" @click="addRow">
+          <button id="add-row" ref="addRowButton" class="btn" type="button" :disabled="full || saving" @click="addRow">
             <Icon name="plus" size="sm" />{{ m.addRow }}
           </button>
           <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">
@@ -198,11 +200,11 @@ usePageTitle(() => m.value.title);
           </button>
         </div>
       </div>
-      <p v-if="rows.length >= MAX_ROWS" class="small t2">{{ m.full }}</p>
+      <p v-if="full" class="small t2">{{ m.full }}</p>
       <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
 
       <section class="card flush review-card" aria-labelledby="review-title">
-        <div class="card-head"><h2 id="review-title">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
+        <div class="card-head"><h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
         <p v-if="rows.length === 0" class="empty t2">{{ m.empty }}</p>
         <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
           <table class="table review" data-test="rows">
