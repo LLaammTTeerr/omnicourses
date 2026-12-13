@@ -8,6 +8,7 @@ import type { Theme } from '../shell/theme.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi } from '../testing/fetch.js';
+import { focused, pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
 import DashboardView from './DashboardView.vue';
 
@@ -91,5 +92,31 @@ describe('DashboardView in a real browser', () => {
       w.unmount();
       wrapper = undefined;
     }
+  });
+});
+
+describe('DashboardView in a real browser: where focus goes from "Back to now" (APG dialog pattern, note 2)', () => {
+  beforeEach(async () => {
+    sessionStorage.setItem(INTRO_KEY, '1');
+    await page.viewport(DESKTOP, HEIGHT);
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    { where: 'beside the term picker', selector: '[data-test="back-to-now"]' },
+    { where: 'in the summary of a past term', selector: '.db-sum + button' },
+  ])('moves focus to the term picker from "Back to now" $where', async ({ selector }) => {
+    const w = await render(CHANGES[0]!);
+    await expect.poll(() => w.find('[data-test="previous-term"]').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="previous-term"]').element);
+    await expect.poll(() => w.find(selector).exists()).toBe(true);
+    await pressEnterOn(w.get(selector).element);
+    await expect.poll(() => w.find(selector).exists()).toBe(false);
+    await expect.poll(focused).toBe('term-label');
   });
 });

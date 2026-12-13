@@ -11,9 +11,28 @@ import { authResult } from '../auth/testing/fixtures.js';
 import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
-import { mockApi } from '../testing/fetch.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
+import { describeElement, failingFirst, focused, pressEnterOn } from '../testing/focus.js';
 import { ADMIN_MESSAGES } from './messages.js';
-import { ACCESS_MANAGER, accessPrograms, adminPrograms, BASE_GROUP, CATALOG_MAINTAINER, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
+import {
+  ACCESS_MANAGER,
+  accessPrograms,
+  adminPrograms,
+  BASE_GROUP,
+  CATALOG_MAINTAINER,
+  course,
+  curriculum,
+  CURRICULUM_ID,
+  EVERY_GRANT,
+  grants,
+  group,
+  GROUP_BASE_ID,
+  NO_GRANTS,
+  OTHER_USER_ID,
+  PROGRAM_ID,
+  programGrant,
+  SHARED_COURSE,
+} from './testing/fixtures.js';
 
 const LONG = 'Nhómyêucầuthửcótênrấtdàikhôngcóchỗngắtdòngnàocảđểthửbềrộngcủabảng';
 const LONG_NOTES = 'Sinh viên chọn tối thiểu 12 tín chỉ trong nhóm này, trong đó có ít nhất một học phần thực hành, theo ghi chú in dưới bảng của văn bản chính thức.';
@@ -31,6 +50,9 @@ const CALENDAR_ROUTES = {
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
+const lost = () => {
+  throw new TypeError('Failed to fetch');
+};
 const VIEWPORT_HEIGHT = 780;
 
 let app: VueApp | undefined;
@@ -530,6 +552,46 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
     await expect.element(page.getByLabelText('Tệp CSV')).toHaveFocus();
   });
 
+  it('moves focus from Try again on a lost preview to the import heading', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let previews = 0;
+    await open('/admin/import?type=catalog_courses', {
+      ...routes,
+      'POST /admin/catalog/imports/preview': (init: RequestInit | undefined) => (previews++ ? hung(init) : lost()),
+    });
+    const input = page.getByLabelText(/^(Tệp CSV|CSV file)$/);
+    await userEvent.upload(input, new File([CSV], 'zz-thu.csv', { type: 'text/csv' }));
+    await expect.poll(() => q('import-file-read')).not.toBeNull();
+    q('import-preview')!.click();
+    await expect.poll(() => q('import-preview-failed')).not.toBeNull();
+    const retry = q('import-preview-failed')!.querySelector('button')!;
+    await pressEnterOn(retry);
+    await expect.poll(() => retry.isConnected).toBe(false);
+    await expect.poll(focused).toBe('import-admin-title');
+  });
+
+  it('moves focus from Reload under a lost confirmation to the problem it rewrote, once the reload button goes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let offline = false;
+    const ready = { ...PREVIEW, errors: [], reviewVersion: 'zz-review-1' };
+    await open('/admin/import?type=catalog_courses', {
+      ...routes,
+      'POST /admin/catalog/imports/preview': () => (offline ? lost() : Response.json(ready)),
+      'POST /admin/catalog/imports/confirm': () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await previewCsv();
+    q('import-confirm')!.click();
+    await expect.poll(() => document.querySelector('[data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    const reload = document.querySelector('[data-test="admin-reload"]')!;
+    await pressEnterOn(reload);
+    await expect.poll(() => reload.isConnected).toBe(false);
+    await expect.poll(focused).toBe('admin-problem');
+  });
+
   it('chooses a file, previews it and cancels from the keyboard, sending no confirmation', async () => {
     await page.viewport(1280, 800);
     await open('/admin/import?type=catalog_courses', { ...routes, 'POST /admin/catalog/imports/preview': { ...PREVIEW, errors: [], reviewVersion: 'zz-review-1' } });
@@ -575,5 +637,177 @@ describe('keyboard focus above the phone tab bar', () => {
       expect.soft(box.bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
       expect.soft(focused.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)), label).toBe(true);
     } while (document.activeElement !== last);
+  });
+});
+
+describe('where focus goes when a Try again or Reload button of administration removes itself (APG dialog pattern, note 2)', () => {
+  const OTHER_GRANTS = `GET /admin/access/users/${OTHER_USER_ID}/grants`;
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  async function lookUp(box: string, value: string): Promise<void> {
+    await expect.poll(() => document.querySelector(box)).not.toBeNull();
+    await userEvent.fill(document.querySelector(box)!, value);
+    await userEvent.keyboard('{Enter}');
+  }
+
+  async function pressAndExpectFocusOn(button: string, target: string): Promise<void> {
+    await expect.poll(() => document.querySelector(button)).not.toBeNull();
+    const pressed = document.querySelector(button)!;
+    await pressEnterOn(pressed);
+    await expect.poll(() => pressed.isConnected).toBe(false);
+    const expected = document.querySelector(target);
+    await expect.poll(focused).toBe(describeElement(expected));
+    expect(document.activeElement).toBe(expected);
+  }
+
+  async function confirmThenCancel(row: string, action: string): Promise<void> {
+    await expect.poll(() => document.querySelector(`${row} ${action}`)).not.toBeNull();
+    (document.querySelector<HTMLButtonElement>(`${row} ${action}`)!).click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="admin-problem"]')?.getAttribute('data-code')).toBe('unknown');
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-no"]')!.click();
+  }
+
+  it.each([
+    { what: 'the programs of the calendar', path: '/admin/calendar', failing: 'GET /admin/programs', retry: '[data-test="programs-failed"] button', target: '#calendar-admin-title' },
+    { what: 'a calendar', path: '/admin/calendar', failing: 'GET /academic-calendar', retry: '[data-test="calendar-failed"] button', target: '#calendar-admin-title' },
+    { what: 'the programs of the curriculum', path: '/admin/curriculum', failing: 'GET /admin/programs', retry: '[data-test="programs-failed"] button', target: '#curriculum-admin-title' },
+    { what: 'a curriculum', path: '/admin/curriculum', failing: 'GET /programs/ZZPROG/curricula/2024', retry: '[data-test="curriculum-failed"] button', target: '#curriculum-admin-title' },
+    { what: 'the programs of an import', path: '/admin/import?type=group_links', failing: 'GET /admin/programs', retry: '[data-test="import-programs-failed"] button', target: '#import-admin-title' },
+    { what: 'your own grants', path: '/admin/calendar', failing: 'GET /admin/grants', retry: '[data-test="admin-grants-failed"] button', target: '#admin-title', failures: Number.POSITIVE_INFINITY },
+  ])('moves focus from Try again on $what to $target', async ({ path, failing, retry, target, failures = 2 }) => {
+    await open(path, { ...CALENDAR_ROUTES, [failing]: failingFirst(failures) });
+    await pressAndExpectFocusOn(retry, target);
+  });
+
+  it('moves focus from Try again on a catalog course to the catalog heading', async () => {
+    await open('/admin/catalog', { 'GET /courses/ZZ200': failingFirst() });
+    await lookUp('#catalog-code', 'ZZ200');
+    await pressAndExpectFocusOn('[data-test="catalog-failed"] button', '#catalog-admin-title');
+  });
+
+  it("moves focus from Try again on a user's grants to the access heading", async () => {
+    await open('/admin/access', { [OTHER_GRANTS]: failingFirst() });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await pressAndExpectFocusOn('[data-test="access-failed"] button', '#access-admin-title');
+  });
+
+  it('moves focus from Try again on the programs to grant to their heading', async () => {
+    await open('/admin/access', { [OTHER_GRANTS]: grants({ userId: OTHER_USER_ID }), 'GET /admin/access/programs': failingFirst(2) });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await pressAndExpectFocusOn('[data-test="access-programs-failed"] button', '#access-programs-title');
+  });
+
+  it('moves focus from Reload on a stale calendar to the calendar heading', async () => {
+    let offline = false;
+    const events = CALENDAR_EVENTS.slice(0, 2);
+    await open('/admin/calendar', {
+      'GET /academic-calendar': () => (offline ? lost() : Response.json(calendar(events))),
+      [`DELETE /admin/programs/${PROGRAM_ID}/calendar-events/${events[0]!.id}`]: () => {
+        offline = true;
+        return status(204)();
+      },
+    });
+    await expect.poll(() => document.querySelector(`[data-event-id="${events[0]!.id}"] [data-test="event-delete"]`)).not.toBeNull();
+    document.querySelector<HTMLButtonElement>(`[data-event-id="${events[0]!.id}"] [data-test="event-delete"]`)!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+    await expect.poll(() => document.querySelector('[data-test="calendar-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="calendar-reload"]', '#calendar-admin-title');
+  });
+
+  it('moves focus from Reload on a stale curriculum to the curriculum heading', async () => {
+    let offline = false;
+    await open('/admin/curriculum', {
+      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(WIDE)),
+      [`DELETE ${COHORT}/requirement-groups/${GROUP_BASE_ID}`]: () => {
+        offline = true;
+        return status(204)();
+      },
+    });
+    await confirmDeletingFirstGroup();
+    await expect.poll(() => document.querySelector('[data-test="curriculum-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="curriculum-reload"]', '#curriculum-admin-title');
+  });
+
+  async function confirmDeletingFirstGroup(): Promise<void> {
+    await expect.poll(() => document.querySelector('[data-test="group-delete"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-test="group-delete"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+  }
+
+  it('moves focus from Reload on a stale catalog course to the catalog heading', async () => {
+    let offline = false;
+    await open('/admin/catalog', {
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'DELETE /admin/catalog/courses/ZZ101': () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#catalog-code', 'ZZ101');
+    await confirmThenCancel('[data-test="catalog-course"]', '[data-test="catalog-delete"]');
+    await expect.poll(() => document.querySelector('[data-test="catalog-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="catalog-reload"]', '#catalog-admin-title');
+  });
+
+  it("moves focus from Reload on a user's stale grants to the access heading", async () => {
+    let offline = false;
+    await open('/admin/access', {
+      [OTHER_GRANTS]: () => (offline ? lost() : Response.json(grants({ userId: OTHER_USER_ID, programs: [programGrant()] }))),
+      [`DELETE /admin/access/users/${OTHER_USER_ID}/programs/${PROGRAM_ID}`]: () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await confirmThenCancel('[data-test="access-program-grant"]', '[data-test="access-revoke-program"]');
+    await expect.poll(() => document.querySelector('[data-test="access-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="access-reload"]', '#access-admin-title');
+  });
+
+  it('moves focus from Reload in a dialog to the problem it rewrote, once the reload button goes', async () => {
+    let offline = false;
+    await open('/admin/catalog', {
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'DELETE /admin/catalog/courses/ZZ101': () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#catalog-code', 'ZZ101');
+    await expect.poll(() => document.querySelector('[data-test="catalog-delete"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-test="catalog-delete"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('dialog[open] [data-test="admin-reload"]', 'dialog[open] [data-test="admin-problem"]');
+  });
+
+  it('moves focus from Reload under a grant to the problem it rewrote, once the reload button goes', async () => {
+    let offline = false;
+    await open('/admin/access', {
+      [OTHER_GRANTS]: () => (offline ? lost() : Response.json(grants({ userId: OTHER_USER_ID }))),
+      [`PUT /admin/access/users/${OTHER_USER_ID}/global/catalog_maintainer`]: () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await expect.poll(() => document.querySelector('[data-test="access-grant-catalog_maintainer"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-test="access-grant-catalog_maintainer"]')!.click();
+    await expect.poll(() => document.querySelector('[data-test="access-user"] [data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="access-user"] [data-test="admin-reload"]', '[data-test="access-user"] [data-test="admin-problem"]');
   });
 });

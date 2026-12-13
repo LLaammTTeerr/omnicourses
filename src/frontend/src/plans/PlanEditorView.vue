@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
@@ -56,6 +57,8 @@ const sharing = ref(false);
 const history = shallowRef<{ board: Board; said: string }[]>([]);
 const addTarget = ref('');
 const boardEl = ref<HTMLElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const trayTitle = ref<HTMLHeadingElement | null>(null);
 
 const session = usePlanSession(() => props.id, {
   reset() {
@@ -81,6 +84,11 @@ const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview
 
 const courses = usePlanCourses(plan);
 const { curriculum, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
+
+const retryPlan = runThenFocus(loaded.reload, heading);
+const focusHeading = () => focusOnceRendered(heading);
+
+const retryCourses = runThenFocus(curriculum.reload, trayTitle);
 
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
@@ -443,7 +451,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <header class="page-head">
       <div>
         <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" />{{ m.backToList }}</RouterLink>
-        <h1>{{ plan?.name ?? m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
         <p>{{ m.editorLead }}</p>
         <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint }}</p>
       </div>
@@ -473,12 +481,12 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       </div>
       <div v-else>
         <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="loaded.reload">{{ m.retry }}</button>
+        <button class="btn sm" type="button" @click="retryPlan">{{ m.retry }}</button>
       </div>
     </div>
 
     <template v-else-if="plan">
-      <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
+      <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @deleted="focusHeading" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
       <StatusStrip :attached="issues" :fresh="fresh" :save-state="saveState" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
@@ -494,7 +502,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             data-test="tray"
           >
             <div class="tray-head">
-              <h2 id="tray-title">{{ m.courses }}</h2>
+              <h2 id="tray-title" ref="trayTitle" tabindex="-1">{{ m.courses }}</h2>
               <span v-if="curriculum.status.value === 'loaded'" class="chip">{{ m.coursesCount(unplaced.length) }}</span>
               <div v-if="poolGroups.length > 1" class="pool-chips" role="group" :aria-label="m.groupFilter">
                 <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
@@ -528,7 +536,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               <Icon name="alert" size="sm" />
               <div>
                 <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed }}</p>
-                <button class="btn sm" type="button" @click="curriculum.reload">{{ m.retry }}</button>
+                <button class="btn sm" type="button" @click="retryCourses">{{ m.retry }}</button>
               </div>
             </div>
             <p v-else-if="unplaced.length === 0" class="small t2" role="status">{{ m.allPlaced }}</p>

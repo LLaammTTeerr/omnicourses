@@ -119,6 +119,7 @@ export const frontendKernel = [
   'auth/store.ts',
   'components/',
   'course-code.ts',
+  'focus.ts',
   'groups.ts',
   'locale.ts',
   'page-title.ts',

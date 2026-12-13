@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { GROUPS } from '../groups.js';
@@ -28,6 +29,9 @@ const am = useMessages(AUDIT_MESSAGES);
 const nm = useMessages(NOTIFICATION_MESSAGES);
 const auth = useAuth();
 const { status, data, error, reload, audit } = useAudit();
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 
 usePageTitle(() => am.value.dashboardTitle);
 
@@ -212,6 +216,11 @@ function show(i: number): void {
   view.value = i;
 }
 
+function backToNow(): void {
+  pick(nowIndex.value);
+  void focusOnceRendered(pickerButton);
+}
+
 function pick(i: number): void {
   sel.value = Math.max(0, Math.min(nowIndex.value, i));
   view.value = sel.value;
@@ -380,7 +389,7 @@ onBeforeUnmount(() => {
   <div :class="['page', 'dashboard-page', { 'db-past': snap && !snap.live, 'db-intro': intro }]">
     <header class="db-head">
       <div>
-        <h1>{{ am.dashboardTitle }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ am.dashboardTitle }}</h1>
         <p v-if="audit" class="db-who" data-test="who">
           <template v-for="(part, i) in [auth.user?.displayName, auth.user?.className, auth.user?.studentId].filter(Boolean)" :key="i">
             <span v-if="i" class="sep" aria-hidden="true">·</span><span>{{ part }}</span>
@@ -388,7 +397,7 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <div v-if="dash && snap" class="db-scrub-wrap">
-        <button v-if="sel !== nowIndex" class="btn sm ghost" type="button" data-test="back-to-now" @click="pick(nowIndex)"><Icon name="undo" />{{ m.backToNow }}</button>
+        <button v-if="sel !== nowIndex" class="btn sm ghost" type="button" data-test="back-to-now" @click="backToNow"><Icon name="undo" />{{ m.backToNow }}</button>
         <div class="db-scrub" role="group" :aria-label="m.viewTerm" @keydown="onScrubberKey">
           <span class="sr-only" role="status">{{ short(snap.term) }}{{ snap.live ? m.now : '' }}</span>
           <button type="button" :aria-label="m.previousTerm" :disabled="sel === 0" data-test="previous-term" @click="pick(sel - 1)"><Icon name="left" /></button>
@@ -431,7 +440,7 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" :error="error" @retry="reload">
+    <AuditGate :status="status" :data="data" :error="error" @retry="retry">
       <template #default="{ audit: a }">
         <template v-if="dash && snap">
           <section class="card db-top" :aria-label="m.progress">
@@ -631,7 +640,7 @@ onBeforeUnmount(() => {
                       <dt>{{ m.earned }}</dt><dd>{{ snap.passed }} / {{ a.credits.totalRequired ?? '—' }}</dd>
                       <dt>{{ m.yearLevel }}</dt><dd data-test="term-year-level">{{ snap.summary ? m.yearNumber(snap.summary.cumulativeYearLevel) : '—' }}</dd>
                     </dl>
-                    <button class="btn sm" type="button" @click="pick(nowIndex)"><Icon name="undo" size="sm" />{{ m.backToNow }}</button>
+                    <button class="btn sm" type="button" @click="backToNow"><Icon name="undo" size="sm" />{{ m.backToNow }}</button>
                   </template>
                 </div>
               </section>

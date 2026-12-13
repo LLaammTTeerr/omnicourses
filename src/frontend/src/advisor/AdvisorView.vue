@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -48,6 +49,9 @@ const draft = ref('');
 const failure = ref<AskFailure | null>(null);
 const announcement = ref('');
 const box = ref<HTMLTextAreaElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const shareButton = ref<HTMLButtonElement | null>(null);
+const stopSharingButton = ref<HTMLButtonElement | null>(null);
 let nextId = 0;
 let running: AbortController | null = null;
 const pending = computed(() => turns.value.some((t) => t.state === 'pending'));
@@ -57,9 +61,24 @@ const save = (action: () => Promise<AdvisorConsent>) =>
     consent.data.value = await action();
   });
 
+const retryConsent = runThenFocus(consent.reload, heading);
+
+async function agree(): Promise<void> {
+  if (await save(grantConsent)) await focusOnceRendered(box);
+}
+
+function later(): void {
+  declined.value = true;
+  void focusOnceRendered(box);
+}
+
 async function toggleSharing(): Promise<void> {
-  if (!consented.value) await save(grantConsent);
-  else if (await save(withdrawConsent)) declined.value = true;
+  if (!consented.value) {
+    if (await save(grantConsent)) await focusOnceRendered(stopSharingButton);
+  } else if (await save(withdrawConsent)) {
+    declined.value = true;
+    await focusOnceRendered(shareButton);
+  }
 }
 
 async function shareFrom(turn: Turn): Promise<void> {
@@ -109,7 +128,9 @@ function onEnter(event: KeyboardEvent): void {
   void send();
 }
 
-const stop = () => running?.abort();
+const submit = runThenFocus(send, box);
+
+const stop = runThenFocus(() => running?.abort(), box);
 
 function useExample(question: string): void {
   draft.value = question;
@@ -122,6 +143,8 @@ function newConversation(): void {
   failure.value = null;
   announcement.value = '';
 }
+
+const startOver = runThenFocus(newConversation, box);
 
 watch(
   () => auth.user?.id,
@@ -143,30 +166,30 @@ const failureText = computed(() => {
   <div class="advisor">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p>{{ m.lead }}</p>
       </div>
     </header>
 
     <p v-if="consent.status.value === 'failed'" class="callout bad" role="alert" data-test="consent-failed">
-      {{ m.consentLoadFailed }} <button class="btn sm" type="button" @click="consent.reload">{{ m.retry }}</button>
+      {{ m.consentLoadFailed }} <button class="btn sm" type="button" @click="retryConsent">{{ m.retry }}</button>
     </p>
-    <ConsentCard v-else-if="choosing" :busy="choice.busy.value" :error="choice.error.value" @agree="save(grantConsent)" @later="declined = true" />
+    <ConsentCard v-else-if="choosing" :busy="choice.busy.value" :error="choice.error.value" @agree="agree" @later="later" />
     <template v-else-if="consent.status.value === 'loaded'">
       <section v-if="!consented" class="callout warn" aria-labelledby="advisor-general-title" data-test="general-mode">
         <Icon name="info" />
         <div>
           <h2 id="advisor-general-title" class="callout-title">{{ m.generalMode }}</h2>
           <p>{{ m.generalModeText }}</p>
-          <button class="btn sm" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
+          <button ref="shareButton" class="btn sm" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
         </div>
       </section>
       <div v-if="consented || turns.length" class="mode" data-test="mode">
         <template v-if="consented">
           <span class="chip ok"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
-          <button class="link" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
+          <button ref="stopSharingButton" class="link" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
         </template>
-        <button v-if="turns.length" class="btn sm new" type="button" data-test="new-conversation" @click="newConversation">
+        <button v-if="turns.length" class="btn sm new" type="button" data-test="new-conversation" @click="startOver">
           <Icon name="plus" size="sm" />{{ m.newConversation }}
         </button>
       </div>
@@ -205,7 +228,7 @@ const failureText = computed(() => {
           <b>{{ failureText.title }}</b>
           <p>{{ failureText.text }}</p>
           <p class="manual">
-            <button v-if="failure === 'failed'" class="btn sm" type="button" data-test="ask-again" @click="send">{{ m.askAgain }}</button>
+            <button v-if="failure === 'failed'" class="btn sm" type="button" data-test="ask-again" @click="submit">{{ m.askAgain }}</button>
             <template v-else>
               <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
               <RouterLink class="link" :to="{ name: 'explorer' }" data-test="manual-explorer">{{ m.openExplorer }}</RouterLink>
@@ -213,7 +236,7 @@ const failureText = computed(() => {
           </p>
         </div>
       </div>
-      <form class="composer" @submit.prevent="send">
+      <form class="composer" @submit.prevent="submit">
         <div class="entry">
           <label class="sr-only" for="advisor-question">{{ m.questionLabel }}</label>
           <textarea

@@ -6,6 +6,7 @@ import { isCourseCode } from '../course-code.js';
 import { fetchCourse, type Course, type CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import { createCourse, deleteCourse, updateCourse } from './api.js';
 import ConfirmDialog from './ConfirmDialog.vue';
@@ -69,6 +70,8 @@ const editing = shallowRef<CourseDetail | null>(null);
 const notice = ref(false);
 let written = '';
 const stale = ref<string | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const retryFind = runThenFocus(find, heading);
 
 const { dialog, writes, busy, close, cancel, finish: finishDialog, ...dialogs } = useAdminDialog<Dialog>({
   fallback: 'catalog-code',
@@ -95,6 +98,7 @@ async function reloadStale(): Promise<void> {
     await refresh(of);
     stale.value = null;
     typed.value = of;
+    await focusOnceRendered(heading);
   } catch (e) {
     reportFailure('Reloading the catalog course', e);
   }
@@ -204,7 +208,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
   <section class="admin-section" aria-labelledby="catalog-admin-title">
     <div class="card flush">
       <div class="card-head">
-        <h2 id="catalog-admin-title">{{ text.heading }}</h2>
+        <h2 id="catalog-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
         <span class="meta">{{ text.shared }}</span>
         <RouterLink class="btn sm" :to="{ name: 'admin-import', query: { type: 'catalog_courses' } }" data-test="open-import">{{ text.importLink }}</RouterLink>
       </div>
@@ -225,7 +229,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
         </p>
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
         <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="catalog-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="find">{{ m.retry }}</button></span>
+          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
         </p>
         <p v-else-if="status === 'missing'" class="callout" role="status" data-test="catalog-not-found">
           <Icon name="info" /><span>{{ text.notFound(code) }} {{ creatable ? text.notFoundAdd : text.notACode }}</span>

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
   createProgram,
@@ -105,6 +106,10 @@ const inlineWrites = useWrites();
 type Revocation = { type: 'program'; grant: ProgramGrant } | { type: 'global'; permission: GlobalPermission };
 const notice = ref(false);
 const stale = ref(false);
+const heading = ref<HTMLHeadingElement | null>(null);
+const programsHeading = ref<HTMLHeadingElement | null>(null);
+const retryFind = runThenFocus(find, heading);
+const retryPrograms = runThenFocus(programs.reload, programsHeading);
 stayWhileBusy(() => inlineWrites.busy.value);
 const revocation = useAdminDialog<Revocation>({
   fallback: 'access-user-id',
@@ -170,6 +175,7 @@ async function reloadStale(): Promise<void> {
   try {
     await refresh();
     stale.value = false;
+    await focusOnceRendered(heading);
   } catch (e) {
     reportFailure("Reloading a user's grants", e);
   }
@@ -253,7 +259,7 @@ async function recheckDialog(): Promise<void> {
   <section class="admin-section" aria-labelledby="access-admin-title">
     <div class="card flush">
       <div class="card-head">
-        <h2 id="access-admin-title">{{ text.heading }}</h2>
+        <h2 id="access-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
         <span class="meta">{{ text.lead }}</span>
       </div>
       <div class="admin-tools">
@@ -278,7 +284,7 @@ async function recheckDialog(): Promise<void> {
 
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
         <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="access-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="find">{{ m.retry }}</button></span>
+          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
         </p>
         <p v-else-if="lookupRefusal" class="callout" :class="{ bad: !lookupMissing }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
           <Icon :name="lookupMissing ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
@@ -297,7 +303,7 @@ async function recheckDialog(): Promise<void> {
         <ProblemNote :problem="inlineProblem" @reload="recheckInline" />
 
         <section aria-labelledby="access-programs-title">
-          <h4 id="access-programs-title">{{ text.programs }}</h4>
+          <h4 id="access-programs-title" ref="programsHeading" tabindex="-1">{{ text.programs }}</h4>
           <p class="small t2">{{ text.describe.program_admin }}</p>
           <p v-if="grants.programs.length === 0" class="small t3" data-test="access-no-programs">{{ text.noProgramGrants }}</p>
           <div v-else class="table-wrap">
@@ -325,7 +331,7 @@ async function recheckDialog(): Promise<void> {
             </table>
           </div>
           <p v-if="programs.status.value === 'failed'" class="callout bad small" role="alert" data-test="access-programs-failed">
-            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="programs.reload">{{ m.retry }}</button></span>
+            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
           </p>
           <form v-else class="link-form" novalidate @submit.prevent="giveProgram">
             <div class="field">

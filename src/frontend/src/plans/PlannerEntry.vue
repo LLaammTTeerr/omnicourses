@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { reportFailure } from '../async-load.js';
 import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
+import { runThenFocus } from '../focus.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { createPlan, fetchPlans } from './api.js';
@@ -39,15 +40,17 @@ async function open(): Promise<void> {
 onMounted(open);
 
 usePageTitle(() => m.value.title);
+const page = ref<HTMLElement | null>(null);
+const retry = runThenFocus(open, page);
 </script>
 
 <template>
-  <div class="page">
+  <div ref="page" class="page" tabindex="-1">
     <div v-if="failed" class="callout bad" role="alert" data-test="entry-failed">
       <Icon name="alert" />
       <div>
         <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="open">{{ m.retry }}</button>
+        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
         <RouterLink class="btn sm ghost" :to="{ name: 'plan-list' }">{{ m.backToList }}</RouterLink>
       </div>
     </div>

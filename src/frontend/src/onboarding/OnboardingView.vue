@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { useRoute, useRouter } from 'vue-router';
 import { afterSignIn } from '../auth/redirect.js';
 import { useAuth } from '../auth/store.js';
@@ -53,6 +54,9 @@ async function signOut(): Promise<void> {
 const missing = ref<'program' | 'cohort' | null>(null);
 
 const heading = ref<HTMLElement | null>(null);
+const content = ref<HTMLElement | null>(null);
+
+const retry = runThenFocus(reload, content);
 async function show(next: number): Promise<void> {
   step.value = next;
   await nextTick();
@@ -100,13 +104,13 @@ usePageTitle(() => m.value.title);
       </div>
     </div>
 
-    <div :id="CONTENT_ID" class="wizard-body" tabindex="-1">
+    <div :id="CONTENT_ID" ref="content" class="wizard-body" tabindex="-1">
       <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
       <div v-else-if="status === 'failed'" class="callout bad" role="alert">
         <Icon name="alert" />
         <div>
           <p>{{ m.loadFailed }}</p>
-          <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
+          <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
         </div>
       </div>
 

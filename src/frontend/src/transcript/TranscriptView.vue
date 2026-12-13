@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
@@ -51,6 +52,10 @@ const { status, reload } = useAsyncLoad('the transcript', async () => {
   const { rows: saved } = await fetchTranscript();
   adoptSaved(saved);
 });
+const heading = ref<HTMLHeadingElement | null>(null);
+const addRowButton = ref<HTMLButtonElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 
 const checked = computed(() => rows.value.map((row) => ({ row, problems: problems(row) })));
 const toFix = computed(() => checked.value.filter((entry) => entry.problems.length > 0).length);
@@ -103,14 +108,14 @@ function replaceWithPastedRows(pasted: readonly PastedRow[]): void {
 function cancelEdits(): void {
   cancel();
   saveError.value = null;
+  void focusOnceRendered(addRowButton);
 }
 
 async function removeRow(index: number): Promise<void> {
   const name = label(index);
   remove(index);
   toast.show(m.value.removed(name));
-  await nextTick();
-  document.getElementById('add-row')?.focus();
+  await focusOnceRendered(addRowButton);
 }
 
 async function save(): Promise<void> {
@@ -149,7 +154,7 @@ usePageTitle(() => m.value.title);
   <div class="page transcript-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p>{{ m.lead }}</p>
       </div>
       <RouterLink class="btn" :to="{ name: 'guides' }"><Icon name="book" size="sm" />{{ m.guides }}</RouterLink>
@@ -161,7 +166,7 @@ usePageTitle(() => m.value.title);
     </div>
 
     <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
 
@@ -182,7 +187,7 @@ usePageTitle(() => m.value.title);
           <button class="btn" type="button" data-test="open-paste" :disabled="saving" @click="pasteOpen = true">
             <Icon name="copy" size="sm" />{{ m.openPaste }}
           </button>
-          <button id="add-row" class="btn" type="button" :disabled="rows.length >= MAX_ROWS || saving" @click="addRow">
+          <button id="add-row" ref="addRowButton" class="btn" type="button" :disabled="rows.length >= MAX_ROWS || saving" @click="addRow">
             <Icon name="plus" size="sm" />{{ m.addRow }}
           </button>
           <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">

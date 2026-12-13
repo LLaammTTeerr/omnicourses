@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { groupClass, type GroupId } from '../groups.js';
@@ -38,6 +39,8 @@ const busy = ref(false);
 const heading = useTemplateRef<HTMLHeadingElement>('heading');
 const list = useTemplateRef<HTMLUListElement>('list');
 
+const retry = runThenFocus(reload, heading);
+
 watch(data, (list) => {
   items.value = list?.notifications ?? [];
   nextBefore.value = list?.nextBefore ?? null;
@@ -72,11 +75,14 @@ async function readAndCount(item: Notification): Promise<boolean> {
   return read;
 }
 
-async function readWithButton(item: Notification): Promise<void> {
-  if (!(await readAndCount(item))) return;
+async function focusItem(item: Notification): Promise<void> {
   await nextTick();
   const article = list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
   (article?.querySelector<HTMLElement>('a') ?? article?.querySelector<HTMLElement>('h2'))?.focus();
+}
+
+async function readWithButton(item: Notification): Promise<void> {
+  if (await readAndCount(item)) await focusItem(item);
 }
 
 const opensElsewhere = (event: MouseEvent) => event.button !== MAIN_BUTTON || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
@@ -133,6 +139,8 @@ async function loadOlder(): Promise<void> {
     items.value = [...items.value, ...page.notifications];
     nextBefore.value = page.nextBefore;
     olderStatus.value = 'idle';
+    const first = page.notifications[0];
+    if (!nextBefore.value && first) await focusItem(first);
   } catch (e) {
     console.error('Loading older notifications failed:', e);
     olderStatus.value = 'failed';
@@ -153,7 +161,7 @@ async function loadOlder(): Promise<void> {
     </header>
 
     <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
 
