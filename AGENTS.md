@@ -8,7 +8,7 @@ OmniCourse is a web app for HCMUS students (APCS first): degree audit, curriculu
 
 ## Stack (pinned exactly, do not use ranges)
 
-PostgreSQL 18.6 · NestJS 12.1.3, Nest CLI 12.0.8, Swagger 12.0.2 · Vue 3.5.44 · OpenAPI 3.2.0 · Vitest 5.0.4 · Vite 8.3.4 · TypeScript 6.0.3 · TypeORM 1.1.2 · Node 22.22.1 (`.nvmrc`) · **npm 11.21.1** (npm 10 crashes on this tree). Rationale: [ADR 0001](docs/analysis-and-design/adr/0001-technology-stack.md). Add new dependencies with exact versions (`npm i -E`).
+PostgreSQL 18.6 · NestJS 12.1.3, Nest CLI 12.0.8, Swagger 12.0.2 · Vue 3.5.44 · OpenAPI 3.2.0 · Vitest 5.0.4 · Vite 8.3.4 · TypeScript 6.0.3 · TypeORM 1.1.2 · Node 22.22.1 (`.nvmrc`) · **npm 11.21.1** (npm 10 crashes on this tree). Rationale: [ADR 0001](docs/analysis-and-design/adr/0001-technology-stack.md). Add new dependencies with exact versions (`npm i -E`). A dependency's install script runs only once someone has reviewed it (`npm install-scripts approve <pkg>`, or `npm deny-scripts <pkg>`); `npm ci` fails on one nobody has reviewed (ADR 0001, note of 2026-12-11).
 
 ## Commands
 
@@ -28,10 +28,10 @@ Run `npm run verify` before every push. Run e2e when you touch the backend.
 - **English everywhere**: code, commits, PR descriptions, docs.
 - **Code style**: one job per function, short functions, meaningful names, no magic numbers (name a constant), no repeated logic, and no needless splitting across files. **No comments**: the code is the source of truth. A fact the code cannot show goes into a name, a constant, an ADR or a doc.
 - **Design and review**: follow [docs/agents/clean-code-guide.md](docs/agents/clean-code-guide.md) when you design, write or review a change. Where it conflicts with this file, this file wins. In particular, where the guide suggests a comment for a surprising constraint, put the reason in a name, a constant, an ADR or a doc instead.
-- A new import across backend folders, frontend feature folders or frontend layers must be added to `scripts/layers.mjs` on purpose, or `npm run lint` fails.
+- A new import across backend folders, frontend feature folders or frontend layers must be added to `scripts/layers.mjs` on purpose, or `npm run lint` fails. A dynamic `import(` takes a plain string path, so lint can see it.
 - Backend: one Nest module per feature folder (`src/backend/src/<feature>/`), listed in `src/features.ts` (the app and the OpenAPI contract both load that list). The module registers its own entities with `TypeOrmModule.forFeature`. DTOs with `@ApiProperty` so the OpenAPI contract stays complete, relative imports with `.js` suffix (NodeNext). Schema changes via TypeORM migrations, each added to `src/database/migrations/index.ts`; `synchronize` stays `false`. Read settings through the getters in `src/config/env.ts`, not `process.env`. Seed data: export `seed(dataSource, options)` from your feature and call it from `src/database/seed.ts`.
 - `src/backend/openapi.json` is committed: after an API change, run `npm run build && npm run openapi -w src/backend` and commit the result, or a unit test fails.
-- Frontend: `<script setup lang="ts">` SFCs, Pinia for shared state, API calls in a feature's api module, which builds on `src/frontend/src/api.ts`, not inside components. `fetch(` itself appears only in `api.ts` (lint enforces it).
+- Frontend: `<script setup lang="ts">` SFCs, Pinia for shared state, API calls in a feature's api module, which builds on `src/frontend/src/api.ts`, not inside components. `fetch`, `XMLHttpRequest`, `EventSource` and `sendBeacon` appear only in `api.ts` (lint enforces it).
 - Tests sit next to the code as `*.spec.ts`; backend e2e in `src/backend/test/*.e2e-spec.ts`, booting the app and users through `src/backend/test/support/`.
 - Guides (F11) may be drafted or translated with an AI tool. Every portal address, label and step still comes from the school's pages or the portal, checked by a person who records "Last checked".
 
@@ -92,7 +92,9 @@ async ask(@CurrentUser() user: User, @Body() dto: AskDto): Promise<AdvisorAnswer
 
 ## Testing
 
-**Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
+**Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. Each e2e file seeds what it needs in `beforeAll`, so it passes alone on a fresh database, the way an agent runs the file it touched. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
+
+The frontend's unit and browser specs run in Honolulu time (`TIME_ZONE_FAR_FROM_VIETNAM`, `src/frontend/src/testing/time-zone.ts`), 17 hours from Vietnam, so code that takes the machine's date for Vietnam's fails there. Expect a time as `formatDateTime` writes it, or stub `TZ` in a test about one zone.
 
 ## Agent skills
 

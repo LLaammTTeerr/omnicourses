@@ -4,6 +4,7 @@ import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
+import { CALENDAR_MESSAGES } from './messages.js';
 import { calendar, event, EXAMS, HOLIDAY, PROGRAM, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
@@ -55,6 +56,11 @@ describe('CalendarView (F10 school dates)', () => {
     expect(cell(w, '2026-11-15').findAll('[data-test="event"]')).toHaveLength(1);
   });
 
+  it('puts the calendar grid in the tab order with a name, so a keyboard can scroll it when no date in it takes focus', async () => {
+    const { w } = await render();
+    expect(w.get('.cal-scroll').attributes()).toMatchObject({ role: 'region', tabindex: '0', 'aria-label': CALENDAR_MESSAGES.vi.grid });
+  });
+
   it('opens on the week holding today on a weekend, with today marked', async () => {
     vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
     const { w } = await render();
@@ -94,6 +100,20 @@ describe('CalendarView (F10 school dates)', () => {
     await day.get('.n').trigger('click');
     expect(w.find('[data-test="week"]').exists()).toBe(true);
     expect(text(w, 'range')).toBe('16/11 – 22/11');
+  });
+
+  it('names each day of the month by the number it shows, with no leading zero, in each language', async () => {
+    const { w, pinia } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(cell(w, '2026-12-01').get('.n').attributes('aria-label')).toBe('thứ Ba, 1/12/2026');
+    for (const lang of ['vi', 'en'] as const) {
+      useLocale(pinia).set(lang);
+      await flushPromises();
+      for (const day of w.findAll('.cal-md .n')) expect(day.attributes('aria-label')!.split(/[\s,/]+/), day.text()).toContain(day.text());
+    }
+    useLocale(pinia).set('vi');
+    await w.get('[data-test="next"]').trigger('click');
+    expect(cell(w, '2027-01-01').get('.n').attributes('aria-label')).toBe('thứ Sáu, 1/1/2027');
   });
 
   it('spells the hidden day in the label for a screen reader, in each language and number', async () => {

@@ -27,7 +27,7 @@ export async function lockAdminWrite(
 async function assertMay(em: EntityManager, caller: DeletionState | undefined, callerId: string, need: Need): Promise<void> {
   if (!caller || isWaitingForDeletion(caller)) throw accountDeletionPending();
   const missing = missingPermission(await grantsOf(em, callerId), need);
-  if (missing) throw permissionRequired(missing);
+  if (missing !== null) throw permissionRequired(missing);
 }
 
 @Injectable()

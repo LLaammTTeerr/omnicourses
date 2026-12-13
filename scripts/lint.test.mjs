@@ -191,6 +191,86 @@ describe('no-fetch-outside-api', () => {
       [],
     );
   });
+
+  it('reports fetch read as a value, by bracket or through a method, once per line', () => {
+    const lines = [
+      'const call = globalThis.fetch;',
+      "export const a = () => window['fetch']('/a');",
+      "export const b = () => fetch.call(globalThis, '/b');",
+      'export const { fetch: f } = globalThis;',
+    ];
+    const errors = problems({ [`${FRONTEND}/x/store.ts`]: `${lines.join('\n')}\n` });
+    assert.deepEqual(
+      errors.map((error) => [error.rule, error.line]),
+      [
+        ['no-fetch-outside-api', 1],
+        ['no-fetch-outside-api', 2],
+        ['no-fetch-outside-api', 3],
+        ['no-fetch-outside-api', 4],
+      ],
+    );
+  });
+
+  it('reports XMLHttpRequest, EventSource and sendBeacon', () => {
+    const lines = [
+      'export const a = () => new XMLHttpRequest();',
+      "export const b = () => new EventSource('/a');",
+      "export const c = () => navigator.sendBeacon('/b');",
+    ];
+    const errors = problems({ [`${FRONTEND}/x/V.vue`]: `<script setup lang="ts">\n${lines.join('\n')}\n</script>\n` });
+    assert.deepEqual(
+      errors.map((error) => [error.rule, error.line]),
+      [
+        ['no-fetch-outside-api', 2],
+        ['no-fetch-outside-api', 3],
+        ['no-fetch-outside-api', 4],
+      ],
+    );
+  });
+
+  it('allows the other network APIs in api.ts, specs and testing folders, and the word fetch in prose', () => {
+    const network = "new XMLHttpRequest();\nnew EventSource('/a');\nnavigator.sendBeacon('/b');\nvi.spyOn(globalThis, 'fetch');\n";
+    assert.deepEqual(
+      problems({
+        [`${FRONTEND}/api.ts`]: `export async function load() { return fetch("/api"); }\n${network}`,
+        [`${FRONTEND}/x/a.spec.ts`]: network,
+        [`${FRONTEND}/x/testing/f.ts`]: network,
+        [`${FRONTEND}/x/c.ts`]: 'export const STALE = /Failed to fetch dynamically imported module/i;\n',
+      }),
+      [],
+    );
+  });
+});
+
+describe('no-computed-dynamic-import', () => {
+  it('reports an import( whose path is not a plain string literal, in the backend and the frontend', () => {
+    const errors = problems({
+      [`${BACKEND}/health/load.ts`]: "export const a = (name: string) => import(`./${name}.js`);\n",
+      [`${FRONTEND}/x/load.ts`]: "const path = '../plans/api.js';\nexport const b = () => import(/* @vite-ignore */ path);\n",
+      [`${FRONTEND}/x/V.vue`]: '<script setup lang="ts">\nconst c = () => import(`../plans/api.js`);\n</script>\n',
+    });
+    assert.deepEqual(
+      errors.map((error) => [error.file, error.line, error.rule]),
+      [
+        [`${BACKEND}/health/load.ts`, 1, 'no-computed-dynamic-import'],
+        [`${FRONTEND}/x/load.ts`, 2, 'no-computed-dynamic-import'],
+        [`${FRONTEND}/x/V.vue`, 2, 'no-computed-dynamic-import'],
+      ],
+    );
+  });
+
+  it('allows a string-literal import(, import.meta, a comment, and computed imports in specs and testing folders', () => {
+    const computed = 'export const a = (name: string) => import(`./${name}.js`);\n';
+    assert.deepEqual(
+      problems({
+        [`${FRONTEND}/x/load.ts`]: "export const a = () => import('../locale.js');\nexport const b = import.meta.env;\n// import(path)\n",
+        [`${FRONTEND}/x/load.spec.ts`]: computed,
+        [`${BACKEND}/health/load.spec.ts`]: computed,
+        [`${BACKEND}/health/testing/load.ts`]: computed,
+      }),
+      [],
+    );
+  });
 });
 
 describe('backend-import-direction', () => {

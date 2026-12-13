@@ -102,9 +102,12 @@ test('a catalog maintainer sees which CSV record has invalid credits', async ({ 
     buffer: Buffer.from(`${header}\nPA5INVALID,Synthetic course,,minus one,30,0,0,0\n`),
   });
   await page.getByTestId('import-preview').click();
-  const error = page.getByTestId('import-error');
-  await expect(error).toContainText('Record 2');
-  await expect(error).toHaveAttribute('data-field', 'credits');
+  const errors = page.getByTestId('import-error');
+  await expect(errors.first()).toBeVisible();
+  for (const error of await errors.all()) {
+    await expect(error).toContainText('Record 2');
+    await expect(error).toHaveAttribute('data-field', 'credits');
+  }
   await expect(page.getByTestId('import-confirm')).toBeDisabled();
 });
 

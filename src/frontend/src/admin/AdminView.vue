@@ -108,7 +108,8 @@ usePageTitle(() => m.value.title);
 .admin-held { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-tabs { justify-self: start; }
 .admin-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; font-weight: 650; font-size: 13.5px; color: var(--ink-2); text-decoration: none; }
-.admin-tabs a.router-link-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); outline: 1px solid var(--edge); }
+.admin-tabs a.router-link-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.admin-tabs a.router-link-active:not(:focus-visible) { outline: 1px solid var(--edge); }
 .admin-none { display: grid; gap: 12px; justify-items: start; max-width: 640px; }
 .admin-refused > div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
 #admin-title:focus { outline: none; }
