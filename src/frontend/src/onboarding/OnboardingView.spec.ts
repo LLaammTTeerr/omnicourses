@@ -7,6 +7,7 @@ import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
 import { onboarding } from './testing/fixtures.js';
 import { chooseOption } from '../testing/select.js';
@@ -96,10 +97,11 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
 
   it('says only the listed programs are supported, gives a way out and saves nothing when the program is not listed (A7, #115)', async () => {
     const { w, fetch } = await render();
+    const regions = statusRegions(w);
     await w.get('[data-test="not-listed-choice"]').trigger('click');
     expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('true');
     const wayOut = w.get('[data-test="not-listed"]');
-    expect(wayOut.attributes('role')).toBe('status');
+    expect(regions).toContain(statusRegionOf(wayOut));
     expect(wayOut.get('p').text()).toBe(ONBOARDING_MESSAGES.vi.notListedNote);
     expect(wayOut.findAll('a').map((a) => a.attributes('href'))).toEqual(['/guides', '/settings']);
     expect(wayOut.get('button[data-test="sign-out"]').text()).toBe(ONBOARDING_MESSAGES.vi.signOut);

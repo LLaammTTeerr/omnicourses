@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import {
@@ -332,7 +333,9 @@ watch(openId, () => {
         </div>
       </div>
 
-      <p v-if="notice && !curriculum" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+      <StatusRegion>
+        <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+      </StatusRegion>
       <p v-if="!cohort" class="callout" role="status" data-test="no-cohorts"><Icon name="info" /><span>{{ text.noCohorts }}</span></p>
       <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
       <p v-else-if="status === 'missing'" class="callout" role="status" data-test="no-curriculum"><Icon name="info" /><span>{{ text.noCurriculum }}</span></p>
@@ -340,7 +343,6 @@ watch(openId, () => {
         <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="load">{{ m.retry }}</button></span>
       </p>
       <template v-else-if="curriculum">
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         <p v-if="stale" class="callout warn" role="alert" data-test="curriculum-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="curriculum-reload" class="btn sm" type="button" data-test="curriculum-reload" @click="showSaved">{{ m.reload }}</button></span>
         </p>

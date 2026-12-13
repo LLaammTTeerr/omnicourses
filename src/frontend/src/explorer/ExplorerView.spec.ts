@@ -5,6 +5,7 @@ import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import ExplorerView from './ExplorerView.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import { warmRoutes } from '../testing/routes.js';
@@ -163,8 +164,11 @@ describe('ExplorerView (F4)', () => {
     expect(codes(w)).toEqual(['ZZ414']);
     await search.setValue('zz10');
     expect(codes(w)).toEqual(['ZZ101', 'ZZ102']);
+    const regions = statusRegions(w);
     await search.setValue('khong co mon nay');
-    expect(w.get('[role="status"]').text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
+    const message = w.get('.card.empty');
+    expect(message.text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
+    expect(regions).toContain(statusRegionOf(message));
   });
 
   it('filters by group colour, with a way back to all', async () => {

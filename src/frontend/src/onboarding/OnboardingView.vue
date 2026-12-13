@@ -7,6 +7,7 @@ import { groupClass } from '../groups.js';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import BrandLink from '../shell/BrandLink.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import LangButton from '../shell/LangButton.vue';
 import { CONTENT_ID } from '../shell/skip.js';
@@ -135,15 +136,17 @@ usePageTitle(() => m.value.title);
               <b>{{ m.programNotListed }}</b>
             </button>
           </div>
-          <div v-if="notListed" class="callout info" role="status" data-test="not-listed">
-            <Icon name="info" />
-            <div class="way-out">
-              <p>{{ m.notListedNote }}</p>
-              <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-              <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
-              <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+          <StatusRegion>
+            <div v-if="notListed" class="callout info" data-test="not-listed">
+              <Icon name="info" />
+              <div class="way-out">
+                <p>{{ m.notListedNote }}</p>
+                <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
+                <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
+                <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+              </div>
             </div>
-          </div>
+          </StatusRegion>
           <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
             <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
             <ul>

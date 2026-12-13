@@ -9,6 +9,7 @@ import { useAuth } from '../auth/store.js';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import GoalFields from '../onboarding/GoalFields.vue';
 import { usePageTitle } from '../page-title.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { termName, vietnamDate } from '../terms.js';
 import { fitPlanName } from './actions.js';
@@ -167,7 +168,9 @@ async function save(name: string): Promise<void> {
           <button type="submit" class="btn primary" :disabled="planning">{{ m.plan }}</button>
           <button v-if="planning" type="button" class="btn" @click="cancelPlanning">{{ m.cancel }}</button>
         </div>
-        <p v-if="planning" class="t3" role="status" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>
+        <StatusRegion>
+          <p v-if="planning" class="t3" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>
+        </StatusRegion>
       </form>
     </template>
   </div>

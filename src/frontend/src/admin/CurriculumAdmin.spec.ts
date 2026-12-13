@@ -7,6 +7,7 @@ import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { UserGrants } from './grants.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { useAdminAccess } from './access.js';
@@ -771,11 +772,13 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
         },
       });
       const reads = calls(fetch, 'GET').length;
+      const regions = statusRegions(w);
       await editElective(w, 'Tự chọn thử B');
       expect(calls(fetch, 'GET').length).toBe(reads + 1);
       expect(calls(fetch, 'PATCH')).toHaveLength(1);
       expect(w.find('dialog[open]').exists()).toBe(false);
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
+      expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
       useLocale().set('en');
       await flushPromises();
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);

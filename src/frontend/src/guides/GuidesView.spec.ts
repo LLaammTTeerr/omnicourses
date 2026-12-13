@@ -5,6 +5,7 @@ import { nextTick } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { useLocale } from '../locale.js';
 import { createAppRouter } from '../router.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { fetchGuides, type GuideListItem, type GuideListText } from './api.js';
 import GuidesView from './GuidesView.vue';
 import { listText } from './testing/guide-fixtures.js';
@@ -77,9 +78,11 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
 
   it('says no guide covers the query and offers the task groups to browse (A2)', async () => {
     const w = await render();
+    const regions = statusRegions(w);
     await w.get('input[type="search"]').setValue('xyzzy');
     const empty = w.get('[data-test="no-match"]');
     expect(empty.text()).toContain(GUIDE_MESSAGES.vi.noMatch);
+    expect(regions).toContain(statusRegionOf(empty));
     expect(empty.findAll('button').map((b) => b.text())).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
     expect(empty.findAll('a')).toHaveLength(0);
 

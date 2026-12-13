@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
@@ -290,7 +291,9 @@ async function revokeLink(): Promise<void> {
             <Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}
           </button>
         </div>
-        <p v-if="copyNotice" class="hint" role="status" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+        <StatusRegion>
+          <p v-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+        </StatusRegion>
         <p class="hint">{{ m.linkAnyoneNote }}</p>
       </div>
 

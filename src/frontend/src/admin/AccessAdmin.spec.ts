@@ -8,6 +8,7 @@ import { useToast } from '../shell/toast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { UserGrants } from './grants.js';
 import { ACCESS_MANAGER, accessPrograms, globalGrant, grants, MANAGER_ID, OTHER_PROGRAM_ID, OTHER_USER_ID, PROGRAM_ID, programGrant } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -377,9 +378,11 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
       });
       await find(w, OTHER_USER_ID);
       const reads = calls(fetch, 'GET').length;
+      const regions = statusRegions(w);
       await click(w, 'access-grant-catalog_maintainer');
       expect(calls(fetch, 'GET').length).toBe(reads + 1);
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
+      expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
       useLocale().set('en');
       await flushPromises();
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);
@@ -535,10 +538,12 @@ describe('AccessAdmin (UC-11 A2): an access manager adds a program', () => {
         throw new TypeError('Failed to fetch');
       },
     });
+    const regions = statusRegions(w);
     await fill(w);
     expect(calls(fetch, 'POST')).toHaveLength(1);
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(get(w, 'program-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
+    expect(regions).toContain(statusRegionOf(get(w, 'program-notice')));
     useLocale().set('en');
     await flushPromises();
     expect(get(w, 'program-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);

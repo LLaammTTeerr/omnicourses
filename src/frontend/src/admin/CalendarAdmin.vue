@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from '../calendar/present.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
@@ -173,7 +174,9 @@ watch(
         <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="load">{{ m.retry }}</button></span>
       </p>
       <template v-else-if="calendar">
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
         <p v-if="stale" class="callout warn" role="alert" data-test="calendar-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="calendar-reload" class="btn sm" type="button" data-test="calendar-reload" @click="showSaved">{{ m.reload }}</button></span>
         </p>
