@@ -185,6 +185,16 @@ describe('Academic calendar API (e2e)', () => {
       await as(adminA.token).delete(`${events(programA)}/${sameB.id}`).expect(204);
     });
 
+    it('orders by start before end: a date that starts first but ends last comes first', async () => {
+      const post = async (startsOn: string, endsOn: string, title: string) =>
+        (await as(adminB.token).post(events(programB), { ...valid, kind: 'other', startsOn, endsOn, title }).expect(201)).body as Event;
+      const inner = await post('2026-09-10', '2026-09-20', 'Inner');
+      const outer = await post('2026-09-05', '2026-09-25', 'Outer');
+      const { body } = await as(student.token).get(calendar(`?program=${codeB}&from=2026-09-01&to=2026-09-30`)).expect(200);
+      expect((body.events as Event[]).map((e) => e.id)).toEqual([outer.id, inner.id]);
+      for (const event of [inner, outer]) await as(adminB.token).delete(`${events(programB)}/${event.id}`).expect(204);
+    });
+
     it('lets anyone read another program by code', async () => {
       const { body } = await as(student.token).get(calendar(`?program=${codeB}`)).expect(200);
       expect(body.program.id).toBe(programB);

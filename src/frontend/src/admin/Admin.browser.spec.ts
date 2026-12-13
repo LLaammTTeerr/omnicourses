@@ -8,10 +8,12 @@ import { SESSION_STORAGE_KEY } from '../auth/store.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { authResult } from '../auth/testing/fixtures.js';
+import { nameOf, onTopAtItsCentre, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi } from '../testing/fetch.js';
+import { outlineOf } from '../testing/forced-colours.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { ACCESS_MANAGER, accessPrograms, adminPrograms, BASE_GROUP, CATALOG_MAINTAINER, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
 
@@ -118,7 +120,7 @@ describe('the administration screens at a phone width and on a desktop', () => {
   it('lists Administration in the sidebar for a grant holder, and under More on a phone, never for a student', async () => {
     await page.viewport(1280, 800);
     await open('/admin');
-    const link = page.getByRole('complementary').getByRole('link', { name: 'Quản trị' });
+    const link = page.getByRole('banner').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
     await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
     await expect.element(link).toHaveAttribute('aria-current', 'page');
@@ -134,8 +136,8 @@ describe('the administration screens at a phone width and on a desktop', () => {
 
     await page.viewport(1280, 800);
     await open('/settings', { 'GET /admin/grants': NO_GRANTS, 'GET /auth/sessions': [], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false } });
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
   });
 });
 
@@ -202,6 +204,24 @@ describe('the administration section links', () => {
     const links = [...element.querySelectorAll('a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual(allPaths);
     expect(new Set(links.map((link) => link.getBoundingClientRect().top)).size).toBe(1);
+  });
+
+  it('shows the focus on the current section link as on any other', async () => {
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await open('/admin/curriculum', CALENDAR_ROUTES);
+    const nav = sections();
+    await expect.element(nav).toBeVisible();
+    const current = nav.element().querySelector<HTMLElement>('[aria-current="page"]')!;
+    const unfocused = outlineOf(current);
+    current.focus();
+    await userEvent.tab();
+    const otherFocused = outlineOf(document.activeElement!);
+
+    await userEvent.tab({ shift: true });
+
+    expect(document.activeElement).toBe(current);
+    expect(outlineOf(current)).toEqual(otherFocused);
+    expect(outlineOf(current)).not.toEqual(unfocused);
   });
 });
 
@@ -548,19 +568,62 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
   });
 });
 
-describe('keyboard focus above the phone tab bar', () => {
-  it.each([
-    ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
-    ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
-    ['/admin/import?type=group_links', '[data-test="import-cohort"]', 1],
-  ] as const)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
-    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
-    localStorage.setItem(LANG_STORAGE_KEY, 'vi');
-    await open(path, CALENDAR_ROUTES);
-    await expect.poll(() => document.querySelectorAll(selector).length).toBe(count);
-    await document.fonts.ready;
+const REFLOW_WIDTH = 320;
+const PHONE_FOCUS_WALKS = [
+  ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
+  ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
+  ['/admin/import?type=group_links', '[data-test="import-cohort"]', 1],
+] as const;
 
-    const main = document.querySelector('main')!;
+async function openAtPhoneWidthInVietnamese(path: string, selector: string, count: number): Promise<HTMLElement> {
+  await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+  localStorage.setItem(LANG_STORAGE_KEY, 'vi');
+  await open(path, CALENDAR_ROUTES);
+  await expect.poll(() => document.querySelectorAll(selector).length).toBe(count);
+  await document.fonts.ready;
+  return document.querySelector('main')!;
+}
+
+describe('keyboard focus below the phone top bar', () => {
+  it.each(PHONE_FOCUS_WALKS)('keeps controls visible while shift-tabbing back through %s', async (path, selector, count) => {
+    const main = await openAtPhoneWidthInVietnamese(path, selector, count);
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    document.querySelector<HTMLElement>('.tabbar a')!.focus();
+    const visited = await shiftTabBackThrough(main, document.querySelector('.mobile-top')!);
+    expect([...main.querySelectorAll(selector)].filter((target) => !visited.has(target)).map(nameOf), 'Shift+Tab passes every target').toEqual([]);
+  });
+
+  it.each([
+    [REFLOW_WIDTH, 'en'],
+    [REFLOW_WIDTH, 'vi'],
+    [PHONE_WIDTH, 'en'],
+    [PHONE_WIDTH, 'vi'],
+  ] as const)('reserves the height of the top bar and a text field caret inset when the page scrolls to a control, at %i px in %s', async (width, lang) => {
+    await page.viewport(width, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    await open('/admin/calendar', CALENDAR_ROUTES);
+    await expect.poll(() => document.querySelectorAll('[data-test="event-delete"]').length).toBe(CALENDAR_EVENTS.length);
+    await document.fonts.ready;
+    expect(document.documentElement.lang).toBe(lang);
+
+    const bar = document.querySelector('.mobile-top')!;
+    await expect.poll(() => topReserve() - bar.getBoundingClientRect().height).toBeGreaterThanOrEqual(TEXT_FIELD_CARET_INSET);
+  });
+
+  it('keeps the reserve below a top bar that a minimum font size makes taller', async () => {
+    await openAtPhoneWidthInVietnamese('/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length);
+    const bar = document.querySelector('.mobile-top')!;
+    const usual = bar.getBoundingClientRect().height;
+
+    withMinimumFontSize('.mobile-top');
+    await expect.poll(() => bar.getBoundingClientRect().height, { message: 'the bar grows' }).toBeGreaterThan(usual);
+    await expect.poll(() => topReserve() - bar.getBoundingClientRect().height, { message: 'the reserve below the taller bar' }).toBeGreaterThanOrEqual(TEXT_FIELD_CARET_INSET);
+  });
+});
+
+describe('keyboard focus above the phone tab bar', () => {
+  it.each(PHONE_FOCUS_WALKS)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
+    const main = await openAtPhoneWidthInVietnamese(path, selector, count);
     const last = [...main.querySelectorAll(selector)].at(-1)!;
     const tabbar = document.querySelector('.tabbar')!;
     const visited = new Set<Element>();
@@ -570,10 +633,9 @@ describe('keyboard focus above the phone tab bar', () => {
       const focused = document.activeElement!;
       expect(main.contains(focused) && !visited.has(focused), 'Tab reaches the target in the main content').toBe(true);
       visited.add(focused);
-      const box = focused.getBoundingClientRect();
-      const label = focused.getAttribute('aria-label') ?? focused.getAttribute('data-test') ?? focused.textContent?.trim();
-      expect.soft(box.bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
-      expect.soft(focused.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)), label).toBe(true);
+      const label = nameOf(focused);
+      expect.soft(focused.getBoundingClientRect().bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
+      expect.soft(onTopAtItsCentre(focused), label).toBe(true);
     } while (document.activeElement !== last);
   });
 });

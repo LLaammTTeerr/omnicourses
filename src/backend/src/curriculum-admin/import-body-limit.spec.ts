@@ -1,3 +1,5 @@
+import { request as httpRequest, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { Body, Controller, HttpCode, INestApplication, Logger, Post, Put } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -121,6 +123,40 @@ describe('JSON body limits', () => {
     }
   }, LONG_LOOP_TIMEOUT_MS);
 
+  it('never asks the gate about a body the default parser takes on its declared length', async () => {
+    for (const [path, caller] of GRANTED) {
+      expect((await post(path, bodyOf(DEFAULT_LIMIT), caller).expect(200)).body).toEqual({ characters: DEFAULT_LIMIT - 10 });
+      await post(path, bodyOf(200), 'Bearer no-such-session').expect(200);
+    }
+    expect(asked).toEqual([]);
+  });
+
+  it('asks the gate about a chunked body, whose length is unknown: only the holder of the grant gets it read past 100 KiB', async () => {
+    const server: Server = app.getHttpServer();
+    await new Promise<void>((listening) => server.listen(0, listening));
+    const { port } = server.address() as AddressInfo;
+    const chunked = (path: string, bytes: number, authorization?: string) =>
+      new Promise<{ status: number; body: unknown }>((answered, failed) => {
+        const headers = { 'Content-Type': 'application/json', 'Transfer-Encoding': 'chunked', ...(authorization ? { Authorization: authorization } : {}) };
+        const sent = httpRequest({ port, path, method: 'POST', headers }, (response) => {
+          const parts: Buffer[] = [];
+          response.on('data', (part: Buffer) => parts.push(part));
+          response.on('end', () => answered({ status: response.statusCode ?? 0, body: JSON.parse(Buffer.concat(parts).toString()) }));
+        });
+        sent.on('error', failed);
+        sent.end(bodyOf(bytes));
+      });
+    try {
+      for (const [path, caller] of GRANTED) {
+        expect(await chunked(path, DEFAULT_LIMIT + 1, caller)).toEqual({ status: 200, body: { characters: DEFAULT_LIMIT + 1 - 10 } });
+        for (const other of [undefined, STRANGER]) expect(await chunked(path, DEFAULT_LIMIT + 1, other)).toEqual({ status: 413, body: DEFAULT_REFUSAL });
+      }
+    } finally {
+      await new Promise((closed) => server.close(closed));
+    }
+    expect(asked.map(([authorization]) => authorization)).toEqual(GRANTED.flatMap(([, caller]) => [caller, undefined, STRANGER]));
+  });
+
   it('gives nobody the large parser when the gate fails', async () => {
     gateFails = true;
     const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -128,7 +164,7 @@ describe('JSON body limits', () => {
       await post(path, bodyOf(DEFAULT_LIMIT), caller).expect(200);
       expect((await post(path, bodyOf(DEFAULT_LIMIT + 1), caller).expect(413)).body).toEqual(DEFAULT_REFUSAL);
     }
-    expect(logged.mock.calls.filter(([line]) => String(line).includes('Import body gate failed'))).toHaveLength(GRANTED.length * 2);
+    expect(logged.mock.calls.filter(([line]) => String(line).includes('Import body gate failed'))).toHaveLength(GRANTED.length);
     logged.mockRestore();
   });
 
@@ -146,8 +182,10 @@ describe('JSON body limits', () => {
     }
     expect(asked).toEqual([]);
     expect((await post(CATALOG_ROUTES[0]!, bodyOf(200), MAINTAINER).set('Content-Encoding', 'identity').expect(200)).body).toEqual({ characters: 190 });
-    expect((await post('/api/admin/catalog/courses', small).set('Content-Encoding', 'gzip').expect(200)).body).toEqual({ characters: 190 });
-    await post('/api/admin/catalog/courses', bomb).set('Content-Encoding', 'gzip').expect(413);
+    for (const body of [small, bomb]) {
+      const refused = await post('/api/admin/catalog/courses', body).set('Content-Encoding', 'gzip').expect(415);
+      expect(refused.body).toEqual({ statusCode: 415, code: 'unsupported_content_encoding', message: 'The server does not accept a compressed request body' });
+    }
   }, LONG_LOOP_TIMEOUT_MS);
 
   it('keeps the 100 KiB limit on every other route, which still gets its body parsed, whoever calls', async () => {

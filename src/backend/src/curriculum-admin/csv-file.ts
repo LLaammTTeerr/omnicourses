@@ -8,6 +8,9 @@ export const inMiB = (bytes: number): string => `${bytes / MIB} MiB`;
 
 export const CSV_MAX_BYTES = MIB;
 export const CSV_MAX_RECORDS = 1000;
+export const CSV_MAX_ALL_RECORDS = 2 * CSV_MAX_RECORDS;
+const HEADER_RECORDS = 1;
+const MOST_RECORDS_READ = HEADER_RECORDS + CSV_MAX_ALL_RECORDS;
 
 export const CATALOG_COLUMNS = {
   code: 'code',
@@ -48,6 +51,7 @@ const PARSER_OPTIONS: Options = {
   cast: false,
   columns: false,
   info: true,
+  to: MOST_RECORDS_READ + 1,
 };
 
 const PARSE_ERRORS: Record<string, { rule: ImportRowRule; message: string }> = {
@@ -63,7 +67,9 @@ export function readCsv<C extends string>(csv: string, header: readonly C[]): Cs
   if (Buffer.byteLength(csv, 'utf8') > CSV_MAX_BYTES) throw payloadTooLarge(`The CSV is larger than ${inMiB(CSV_MAX_BYTES)} of UTF-8 text`);
   if (LONE_SURROGATE.test(csv) || csv.includes('\u0000')) throw importRejected('The CSV is not UTF-8 text', []);
 
-  const records = parseRecords(csv).map(({ record }, index) => ({ record: index + 1, cells: record.map((cell) => cell.trim()), raw: record }));
+  const parsed = parseRecords(csv);
+  if (parsed.length > MOST_RECORDS_READ) throw payloadTooLarge(`The CSV has more than ${CSV_MAX_ALL_RECORDS} records, empty ones included`);
+  const records = parsed.map(({ record }, index) => ({ record: index + 1, cells: record.map((cell) => cell.trim()), raw: record }));
   const dataRecords = records.slice(1).filter((dataRecord) => dataRecord.cells.some((cell) => cell !== ''));
   if (dataRecords.length > CSV_MAX_RECORDS) throw payloadTooLarge(`The CSV has more than ${CSV_MAX_RECORDS} data records`);
 

@@ -8,7 +8,7 @@ export const USER_AGENT_MAX_LENGTH = 512;
 @Index('ix_sessions_user_id', ['userId'])
 @Index('ix_sessions_previous_token_hash', ['previousTokenHash'])
 export class Session {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'sessions_pkey' })
   id!: string;
 
   @Column({ name: 'user_id', type: 'uuid' })

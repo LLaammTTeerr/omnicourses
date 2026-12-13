@@ -62,6 +62,21 @@ describe('retakes (Điều 14)', () => {
     expect(one(graded('ZZ1', 4, 4, term(2024, 1)), ungraded('ZZ1', 4, 'fail', term(2024, 1))).official?.result).toBe('fail');
   });
 
+  it('takes an ungraded fail as worse than a graded 0.0 in the same term, so the 0.0 never enters the GPA', () => {
+    expect(one(graded('ZZ1', 4, 0, term(2024, 1)), ungraded('ZZ1', 4, 'fail', term(2024, 1))).official?.result).toBe('fail');
+  });
+
+  it('keeps the first of two completed attempts in the same term that are equally bad', () => {
+    const r = one(ungraded('ZZ1', 4, 'pass', term(2024, 1)), ungraded('ZZ1', 3, 'exempt', term(2024, 1)));
+    expect([r.official?.result, r.official?.credits]).toEqual(['pass', 4]);
+  });
+
+  it('reads a course completed and in progress in the same term by its completed attempt, not as in progress', () => {
+    const r = one(graded('ZZ1', 4, 3, term(2024, 1)), ungraded('ZZ1', 4, 'in_progress', term(2024, 1)));
+    expect(r.inProgress).toBe(false);
+    expect(courseStatus(r)).toBe('failed');
+  });
+
   it('has no official attempt for a course only in progress', () => {
     const r = one(ungraded('ZZ1', 4, 'in_progress'));
     expect(r.official).toBeNull();

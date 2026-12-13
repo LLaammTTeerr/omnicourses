@@ -7,7 +7,7 @@ import { DAY_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { ARGON2_OPTIONS, AuthService, hashToken, REFRESH_GRACE_MS } from './auth.service.js';
-import { Session } from './session.entity.js';
+import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 
 const THIRTY_DAYS_MS = 30 * DAY_MS;
 
@@ -152,6 +152,17 @@ describe('AuthService', () => {
     });
   });
 
+  describe('user agent', () => {
+    it.each([
+      ['cut to the column length', 'a'.repeat(USER_AGENT_MAX_LENGTH + 1), 'a'.repeat(USER_AGENT_MAX_LENGTH)],
+      ['whole when it fits', 'Firefox', 'Firefox'],
+      ['as null when the request sends none', undefined, null],
+    ])('is stored %s', async (_, userAgent, stored) => {
+      await service.signUp({ email: 'student@example.com', password: 'correct horse battery', displayName: 'Test Student', acceptedTerms: true }, userAgent);
+      expect((sessions.save.mock.calls[0]![0] as Session).userAgent).toBe(stored);
+    });
+  });
+
   describe('session lifetime', () => {
     afterEach(() => vi.unstubAllEnvs());
 
@@ -245,6 +256,15 @@ describe('AuthService', () => {
       expect(result.accountRestored).toBe(false);
       expect(users.cancelDeletion).not.toHaveBeenCalled();
     });
+
+    it('refuses an account that signs in with Google, whatever password is given, and issues no session', async () => {
+      users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash: null, googleSub: 'synthetic-google-subject' }));
+      const refused = await service
+        .signIn({ email: 'student@example.com', password: 'any password at all' })
+        .catch((error: UnauthorizedException) => error.getResponse());
+      expect(refused).toEqual({ statusCode: 401, code: 'invalid_credentials', message: 'Invalid email or password' });
+      expect(sessions.save).not.toHaveBeenCalled();
+    });
   });
 
   describe('verifyPassword', () => {
@@ -321,6 +341,14 @@ describe('AuthService', () => {
       sessions.find.mockResolvedValue([makeSession({ createdAt, expiresAt: new Date(createdAt.getTime() + 40 * DAY_MS) })]);
       const [listed] = await service.listSessions(makeUser().id, 'other');
       expect(listed?.expiresAt).toEqual(new Date(createdAt.getTime() + THIRTY_DAYS_MS));
+    });
+
+    it('does not list a session the moment it reaches the 30-day cap, when authenticate refuses it', async () => {
+      const atCap = makeSession({ createdAt: new Date(currentNow.getTime() - THIRTY_DAYS_MS), expiresAt: new Date(currentNow.getTime() + DAY_MS) });
+      sessions.findOne.mockResolvedValue(atCap);
+      sessions.find.mockResolvedValue([atCap]);
+      await expect(service.authenticate('token')).resolves.toBeNull();
+      await expect(service.listSessions(makeUser().id, 'other')).resolves.toEqual([]);
     });
 
     it('does not list a session created 31 days ago', async () => {
@@ -405,6 +433,13 @@ describe('AuthService', () => {
         where: { previousTokenHash: hashToken('token'), rotatedAt: MoreThan(new Date(currentNow.getTime() - REFRESH_GRACE_MS)) },
         relations: { user: true },
       });
+    });
+
+    it('takes a header\'s previous token only when the caller accepts it', async () => {
+      const session = makeSession({ createdAt: new Date(currentNow.getTime() - DAY_MS), expiresAt: new Date(currentNow.getTime() + DAY_MS) });
+      sessions.findOne.mockImplementation(async ({ where }: { where: { previousTokenHash?: string } }) => (where.previousTokenHash ? session : null));
+      await expect(service.authenticateHeader('Bearer token')).resolves.toBeNull();
+      await expect(service.authenticateHeader('Bearer token', true)).resolves.toEqual({ user: session.user, session });
     });
 
     it('refuses a revoked session found by its previous token', async () => {

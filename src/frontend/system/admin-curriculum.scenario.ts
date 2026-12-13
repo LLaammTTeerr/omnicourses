@@ -74,12 +74,12 @@ test('a program administrator can inspect offering terms and cancel the edit', a
 test('a program administrator opens and cancels changes to a cohort', async ({ page }) => {
   await makeAdmin(page, 'program_admin');
   await page.goto(CURRICULUM);
-  await page.getByRole('button', { name: /Edit the details of the cohort/ }).click();
+  await page.getByRole('button', { name: /Edit the cohort/ }).click();
   const dialog = page.getByRole('dialog');
   const initialName = await dialog.getByLabel('Vietnamese name').inputValue();
   await dialog.getByLabel('Vietnamese name').fill('Synthetic proposed cohort name');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('button', { name: /Edit the details of the cohort/ }).click();
+  await page.getByRole('button', { name: /Edit the cohort/ }).click();
   await expect(dialog.getByLabel('Vietnamese name')).toHaveValue(initialName);
 });
 
@@ -117,7 +117,7 @@ test('a program administrator previews a CSV course link and removes it after co
   await page.getByLabel('Group name').fill(group);
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
-  await page.getByRole('button', { name: `Open the group ${group}` }).click();
+  await expect(page.getByRole('button', { name: `Open now: the group ${group}` })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('link', { name: 'Import group courses from a CSV file' }).click();
   const header = await page.getByTestId('import-header').inputValue();
   await page.getByTestId('import-file').setInputFiles({

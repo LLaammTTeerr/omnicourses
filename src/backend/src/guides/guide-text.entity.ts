@@ -7,10 +7,10 @@ import { Guide } from './guide.entity.js';
 @Check('ck_guide_texts_status', `"status" IN ('published', 'withdrawn')`)
 @Check('ck_guide_texts_version', `"version" >= 1`)
 export class GuideText {
-  @PrimaryColumn({ name: 'guide_id', type: 'varchar', length: 64 })
+  @PrimaryColumn({ name: 'guide_id', type: 'varchar', length: 64, primaryKeyConstraintName: 'guide_texts_pkey' })
   guideId!: string;
 
-  @PrimaryColumn({ type: 'varchar', length: 2 })
+  @PrimaryColumn({ type: 'varchar', length: 2, primaryKeyConstraintName: 'guide_texts_pkey' })
   lang!: GuideLang;
 
   @ManyToOne(() => Guide, { onDelete: 'CASCADE' })

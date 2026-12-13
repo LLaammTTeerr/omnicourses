@@ -138,15 +138,18 @@ async function saveGroup(entered: GroupValues): Promise<void> {
         const saved = (await readSaved(at)).requirementGroups.find((group) => group.id === id);
         return saved !== undefined && groupMatches(saved, entered);
       },
+      body,
     );
     await finish(result, text.value.groupSaved(name));
     return;
   }
   const before = new Set(onScreen(at) ? groups.value.map((group) => group.id) : []);
   const isNew = (group: RequirementGroup) => !before.has(group.id) && groupMatches(group, entered);
+  const body = newGroupBody(entered);
   const result = await dialogWrites.send(
-    () => createGroup(at.ref, newGroupBody(entered)),
+    () => createGroup(at.ref, body),
     async () => (await readSaved(at)).requirementGroups.some(isNew),
+    body,
   );
   if (await finish(result, text.value.groupCreated(name))) {
     const created = result.outcome === 'saved' ? result.value.id : groups.value.find(isNew)?.id;
@@ -220,6 +223,7 @@ async function saveRegistration(rule: RegistrationRuleBody | null): Promise<void
       const saved = courseIn(await readSaved(at), code);
       return saved !== null && sameRule(saved.registrationRule, rule);
     },
+    rule ?? {},
   );
   await finish(result, rule ? text.value.registrationSaved(code) : text.value.registrationCleared(code));
 }
