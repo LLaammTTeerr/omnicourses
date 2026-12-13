@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { degreeAudit } from './audit.js';
-import type { DegreeAudit, GroupCoverage } from './types.js';
+import type { DegreeAudit, GroupCoverage, TermSummary } from './types.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { course, EXPECTED_NOT_CHECKED_CONDITIONS, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from './testing/fixtures.js';
@@ -123,6 +123,29 @@ describe('degree audit', () => {
       graded('ZZT3', 5, 3, term(2025, 2)),
       ungraded('ZZT3', 5, 'in_progress', term(2025, 3)),
     ];
+    const capstone1GradedLater = [
+      graded('ZZA1', 4, 8, term(2024, 1)),
+      ungraded('ZZT2', 5, 'in_progress', term(2025, 1)),
+      graded('ZZT2', 5, 8, term(2025, 2)),
+      graded('ZZT3', 5, 7, term(2025, 3)),
+    ];
+    const expectAsOfItsAudit = (rules: CurriculumRules, rows: TranscriptEntry[], t: TermSummary) => {
+      const asOf = degreeAudit(rules, rows, t.term);
+      expect(t.cumulativeRemaining).toBe(asOf.credits.remaining);
+      expect(t.cumulativeGroups).toEqual(
+        asOf.groups.map((g) => ({
+          id: g.id,
+          passedCredits: g.passedCredits,
+          inProgressCredits: g.inProgressCredits,
+          overflowInCredits: g.overflowInCredits,
+          remainingCredits: g.remainingCredits,
+          courses: g.courses.map((c) => ({ code: c.code, credits: c.credits, status: c.status, grade: c.grade })),
+        })),
+      );
+      expect(t.cumulativeCombinedMinimums).toEqual(
+        asOf.combinedMinimums.map((c) => ({ id: c.id, credits: c.credits, inProgressCredits: c.inProgressCredits, remainingCredits: c.remainingCredits })),
+      );
+    };
 
     it('lists every sitting of the term with its result, by course code, and the group it counts in', () => {
       expect(full.terms[0].attempts).toEqual([
@@ -210,29 +233,25 @@ describe('degree audit', () => {
         [withGraduationOptions, capstone2Running],
       ];
       for (const [rules, rows] of cases) {
-        for (const t of degreeAudit(rules, rows).terms) {
-          const asOf = degreeAudit(rules, rows, t.term);
-          expect(t.cumulativeRemaining).toBe(asOf.credits.remaining);
-          expect(t.cumulativeGroups).toEqual(
-            asOf.groups.map((g) => ({
-              id: g.id,
-              passedCredits: g.passedCredits,
-              inProgressCredits: g.inProgressCredits,
-              overflowInCredits: g.overflowInCredits,
-              remainingCredits: g.remainingCredits,
-              courses: g.courses.map((c) => ({ code: c.code, credits: c.credits, status: c.status, grade: c.grade })),
-            })),
-          );
-          expect(t.cumulativeCombinedMinimums).toEqual(
-            asOf.combinedMinimums.map((c) => ({ id: c.id, credits: c.credits, inProgressCredits: c.inProgressCredits, remainingCredits: c.remainingCredits })),
-          );
-        }
+        for (const t of degreeAudit(rules, rows).terms) expectAsOfItsAudit(rules, rows, t);
       }
       const first = full.terms[0];
       expect(first.cumulativeGroups.find((g) => g.id === 'a-bb')).toMatchObject({ passedCredits: 4, remainingCredits: 4 });
       expect(first.cumulativeGroups.find((g) => g.id === 'a-bb')!.courses.find((c) => c.code === 'ZZA1')).toEqual({ code: 'ZZA1', credits: 4, status: 'failed', grade: 3 });
       expect(full.terms[1].cumulativeGroups.find((g) => g.id === 'a-bb')!.courses.find((c) => c.code === 'ZZA1')).toMatchObject({ status: 'passed', grade: 8 });
       expect(full.terms[2].cumulativeGroups.find((g) => g.id === 'tn')!.courses.find((c) => c.code === 'ZZT1')!.status).toBe('in_progress');
+    });
+
+    it('counts capstone 1 in no term before the term it passed, and from that term once capstone 2 passes (ADR 0022)', () => {
+      const terms = degreeAudit(withGraduationOptions, capstone1GradedLater).terms;
+      const capstone1Passes = terms.findIndex((t) => t.attempts.some((a) => a.code === 'ZZT2' && a.passed));
+      for (const t of terms.slice(0, capstone1Passes)) expectAsOfItsAudit(withGraduationOptions, capstone1GradedLater, t);
+      expect(terms.map((t) => t.cumulativeGroups.find((g) => g.id === 'tn')!).map((g) => [g.passedCredits, g.inProgressCredits, g.remainingCredits])).toEqual([
+        [0, 0, 10],
+        [0, 0, 10],
+        [5, 0, 5],
+        [10, 0, 0],
+      ]);
     });
 
     it('gives passed credits per term that add up to the accumulated credits when no course is sat again after a pass (decision R3)', () => {

@@ -213,8 +213,12 @@ function termCombinedMinimumCoverage({ id, credits, inProgressCredits, remaining
 
 const rowCredits = (rows: readonly TranscriptEntry[]): number => rows.reduce((sum, e) => sum + e.credits, 0);
 
+const earnedFromItsPassingTerm = (recordToDate: CourseRecord | undefined, credit: OptionCredit | undefined): boolean => credit === 'earned' && recordToDate?.passed === true;
+
 function optionCreditsToDate(rules: CurriculumRules, recordsToDate: ReadonlyMap<string, CourseRecord>, options: ReadonlyMap<string, OptionCredit>): Map<string, OptionCredit> {
-  return new Map([...optionCredits(rules, recordsToDate)].map(([code, credit]): [string, OptionCredit] => [code, options.get(code) === 'earned' ? 'earned' : credit]));
+  return new Map(
+    [...optionCredits(rules, recordsToDate)].map(([code, credit]): [string, OptionCredit] => [code, earnedFromItsPassingTerm(recordsToDate.get(code), options.get(code)) ? 'earned' : credit]),
+  );
 }
 
 function termSummary(
