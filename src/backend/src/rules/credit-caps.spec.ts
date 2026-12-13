@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
 import type { TrainingType } from '../curriculum/curriculum-rules.js';
-import { checkTermLoad, countsInTermLoad, creditCaps, everyRowExempt, termKind } from './credit-caps.js';
+import { checkTermLoad, countsInTermLoad, creditCaps, everyRowExempt, mainTermMaximum, termKind } from './credit-caps.js';
 import { term } from './testing/fixtures.js';
 
 const CAP_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2';
@@ -85,6 +85,11 @@ describe('credit caps (Điều 7.2)', () => {
 
   it('counts retakes in the load (Điều 7.1.b): the load is every course given', () => {
     expect(checkTermLoad(cohort2024('advanced'), term(2025, 1), load(4, 4, 4, 4, 4, 4)).credits).toBe(24);
+  });
+
+  it('gives the maximum of a main term: 25 for đại trà, 22 for every other training type', () => {
+    expect(mainTermMaximum('standard')).toBe(25);
+    for (const type of ['advanced', 'joint', 'high_quality'] as const) expect(mainTermMaximum(type)).toBe(22);
   });
 
   it('checks no cap when the training type is not recorded', () => {

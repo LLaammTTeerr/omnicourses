@@ -8,7 +8,7 @@ OmniCourse is a web app for HCMUS students (APCS first): degree audit, curriculu
 
 ## Stack (pinned exactly, do not use ranges)
 
-PostgreSQL 18.6 · NestJS 12.1.3, Nest CLI 12.0.8, Swagger 12.0.2 · Vue 3.5.44 · OpenAPI 3.2.0 · Vitest 5.0.4 · Vite 8.3.4 · TypeScript 6.0.3 · TypeORM 1.1.2 · Node 22.22.1 (`.nvmrc`) · **npm 11.21.1** (npm 10 crashes on this tree). Rationale: [ADR 0001](docs/analysis-and-design/adr/0001-technology-stack.md). Add new dependencies with exact versions (`npm i -E`).
+PostgreSQL 18.6 · NestJS 12.1.3, Nest CLI 12.0.8, Swagger 12.0.2 · Vue 3.5.44 · OpenAPI 3.2.0 · Vitest 5.0.4 · Vite 8.3.4 · TypeScript 6.0.3 · TypeORM 1.1.2 · Node 22.22.1 (`.nvmrc`) · **npm 11.21.1** (npm 10 crashes on this tree). Rationale: [ADR 0001](docs/analysis-and-design/adr/0001-technology-stack.md). Add new dependencies with exact versions (`npm i -E`). A dependency's install script runs only once someone has reviewed it (`npm install-scripts approve <pkg>`, or `npm deny-scripts <pkg>`); `npm ci` fails on one nobody has reviewed (ADR 0001, note of 2026-12-11).
 
 ## Commands
 
@@ -92,7 +92,9 @@ async ask(@CurrentUser() user: User, @Body() dto: AskDto): Promise<AdvisorAnswer
 
 ## Testing
 
-**Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
+**Every behaviour change ships with a Vitest test**, and every bug fix with a test that failed before the fix. Each e2e file seeds what it needs in `beforeAll`, so it passes alone on a fresh database, the way an agent runs the file it touched. The rule engine must keep **≥ 80 % statement coverage** (Vision NFR). Never delete or weaken a test to make CI pass.
+
+The frontend's unit and browser specs run in Honolulu time (`TIME_ZONE_FAR_FROM_VIETNAM`, `src/frontend/src/testing/time-zone.ts`), 17 hours from Vietnam, so code that takes the machine's date for Vietnam's fails there. Expect a time as `formatDateTime` writes it, or stub `TZ` in a test about one zone.
 
 ## Agent skills
 

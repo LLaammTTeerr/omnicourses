@@ -31,6 +31,7 @@ const layout = computed(() => {
   return wanted;
 });
 const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
+const routeResolved = computed(() => route.matched.length > 0);
 
 watch(
   () => auth.signedIn,
@@ -68,7 +69,7 @@ watch(
         </RouterView>
       </main>
     </div>
-    <PublicFooter v-if="layout === 'public'" />
+    <PublicFooter v-if="layout === 'public' && routeResolved" />
   </div>
   <MobileBars v-if="layout === 'app'" part="tabs" />
   <ToastHost />

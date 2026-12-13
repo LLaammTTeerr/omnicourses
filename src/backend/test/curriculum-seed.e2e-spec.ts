@@ -5,7 +5,7 @@ import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/ind
 import { AddAuditRulesToCurriculum1794300000000 } from '../src/database/migrations/1794300000000-add-audit-rules-to-curriculum.js';
 import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from '../src/database/migrations/1796200000000-add-course-registration-rule-directly-after.js';
 import { AddCurriculumsOffered1796300000000 } from '../src/database/migrations/1796300000000-add-curriculums-offered.js';
-import { seedCurricula } from '../src/curriculum/seed-curricula.js';
+import { seed, seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { privateSchema } from './support/schema.js';
 
 const TABLES = [
@@ -63,6 +63,38 @@ const EXPECTED_AUDIT_RULES = {
 const DECIDED_APCS_SEEDS = CURRICULUM_SEEDS.filter((s) => s.no_prerequisites);
 const APCS_OPTION_ROWS_PER_CURRICULUM = 3;
 const APCS_RULE_ROWS_PER_CURRICULUM = 4;
+const SEEDED_GROUPS = CURRICULUM_SEEDS.flatMap((s) => s.groups);
+const AT_LEAST_BLOCKS = CURRICULUM_SEEDS.flatMap((s) => s.blocks.filter((b) => b.at_least));
+
+const FIRST_LOAD_ROWS = {
+  programs: new Set(CURRICULUM_SEEDS.map((s) => s.program.code)).size,
+  curriculums: CURRICULUM_SEEDS.length,
+  requirement_groups: SEEDED_GROUPS.length,
+  courses: new Set(SEEDED_GROUPS.flatMap((g) => g.rows.map((r) => r.code))).size,
+  requirement_group_courses: SEEDED_GROUPS.flatMap((g) => g.rows).length,
+  combined_minimums: AT_LEAST_BLOCKS.length,
+  combined_minimum_groups: AT_LEAST_BLOCKS.flatMap((b) => b.groups).length,
+  requirement_group_overflows: SEEDED_GROUPS.filter((g) => g.overflow_to !== undefined).length,
+  course_prerequisite_lists: DECIDED_APCS_SEEDS.flatMap((s) => [...new Set(s.groups.flatMap((g) => g.rows.map((r) => r.code)))]).length,
+  course_prerequisites: DECIDED_APCS_SEEDS.flatMap((s) => s.no_prerequisites!.except.flatMap((e) => e.requires)).length,
+  course_offering_terms: 0,
+  requirement_group_option_courses: APCS_OPTION_ROWS_PER_CURRICULUM * DECIDED_APCS_SEEDS.length,
+  course_registration_rules: APCS_RULE_ROWS_PER_CURRICULUM * DECIDED_APCS_SEEDS.length,
+};
+
+const FIRST_LOAD_INSERTED = {
+  programs: FIRST_LOAD_ROWS.programs,
+  curriculums: FIRST_LOAD_ROWS.curriculums,
+  requirement_groups: FIRST_LOAD_ROWS.requirement_groups,
+  courses: FIRST_LOAD_ROWS.courses,
+  links: FIRST_LOAD_ROWS.requirement_group_courses,
+  group_options: FIRST_LOAD_ROWS.requirement_group_option_courses,
+  combined_minimums: FIRST_LOAD_ROWS.combined_minimums,
+  overflows: FIRST_LOAD_ROWS.requirement_group_overflows,
+  prerequisite_lists: FIRST_LOAD_ROWS.course_prerequisite_lists,
+  prerequisites: FIRST_LOAD_ROWS.course_prerequisites,
+  registration_rules: FIRST_LOAD_ROWS.course_registration_rules,
+};
 
 async function recordedPrerequisiteLists(dataSource: DataSource): Promise<Record<string, number>> {
   const rows: { code: string; n: number }[] = await dataSource.query(
@@ -123,38 +155,18 @@ describe('db:seed', () => {
   });
 
   it('loads every curriculum, then loads nothing more when run again', async () => {
-    const groups = CURRICULUM_SEEDS.flatMap((s) => s.groups);
-    const expected = {
-      programs: new Set(CURRICULUM_SEEDS.map((s) => s.program.code)).size,
-      curriculums: CURRICULUM_SEEDS.length,
-      requirement_groups: groups.length,
-      courses: new Set(groups.flatMap((g) => g.rows.map((r) => r.code))).size,
-      requirement_group_courses: groups.flatMap((g) => g.rows).length,
-      combined_minimums: CURRICULUM_SEEDS.flatMap((s) => s.blocks.filter((b) => b.at_least)).length,
-      combined_minimum_groups: CURRICULUM_SEEDS.flatMap((s) => s.blocks.filter((b) => b.at_least).flatMap((b) => b.groups)).length,
-      requirement_group_overflows: groups.filter((g) => g.overflow_to !== undefined).length,
-      course_prerequisite_lists: DECIDED_APCS_SEEDS.flatMap((s) => [...new Set(s.groups.flatMap((g) => g.rows.map((r) => r.code)))]).length,
-      course_prerequisites: DECIDED_APCS_SEEDS.flatMap((s) => s.no_prerequisites!.except.flatMap((e) => e.requires)).length,
-      course_offering_terms: 0,
-      requirement_group_option_courses: APCS_OPTION_ROWS_PER_CURRICULUM * DECIDED_APCS_SEEDS.length,
-      course_registration_rules: APCS_RULE_ROWS_PER_CURRICULUM * DECIDED_APCS_SEEDS.length,
-    };
     expect(DECIDED_APCS_SEEDS.map((s) => s.curriculum.code)).toEqual(['APCS2024', 'APCS2025']);
-    expect([expected.combined_minimums, expected.combined_minimum_groups, expected.requirement_group_overflows]).toEqual([2, 4, 4]);
+    expect([FIRST_LOAD_ROWS.combined_minimums, FIRST_LOAD_ROWS.combined_minimum_groups, FIRST_LOAD_ROWS.requirement_group_overflows]).toEqual([2, 4, 4]);
+    expect(FIRST_LOAD_ROWS.course_prerequisite_lists).toBeGreaterThan(0);
+    expect(FIRST_LOAD_ROWS.course_prerequisites).toBe(2);
 
     const first = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     const afterFirst = await counts(dataSource);
-    expect(afterFirst).toEqual(expected);
-    expect(first.inserted.links).toBe(expected.requirement_group_courses);
-    expect(first.inserted.prerequisite_lists).toBe(expected.course_prerequisite_lists);
-    expect(expected.course_prerequisite_lists).toBeGreaterThan(0);
-    expect(expected.course_prerequisites).toBe(2);
-    expect(first.inserted.prerequisites).toBe(expected.course_prerequisites);
+    expect(afterFirst).toEqual(FIRST_LOAD_ROWS);
+    expect(first.inserted).toEqual(FIRST_LOAD_INSERTED);
 
     const second = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     expect(await counts(dataSource)).toEqual(afterFirst);
-    expect(first.inserted.group_options).toBe(expected.requirement_group_option_courses);
-    expect(first.inserted.registration_rules).toBe(expected.course_registration_rules);
     expect(second.inserted).toEqual({
       programs: 0,
       curriculums: 0,
@@ -168,10 +180,10 @@ describe('db:seed', () => {
       prerequisites: 0,
       registration_rules: 0,
     });
-    expect(second.skipped.group_options).toBe(expected.requirement_group_option_courses);
-    expect(second.skipped.registration_rules).toBe(expected.course_registration_rules);
-    expect(second.skipped.prerequisite_lists).toBe(expected.course_prerequisite_lists);
-    expect(second.skipped.prerequisites).toBe(expected.course_prerequisites);
+    expect(second.skipped.group_options).toBe(FIRST_LOAD_ROWS.requirement_group_option_courses);
+    expect(second.skipped.registration_rules).toBe(FIRST_LOAD_ROWS.course_registration_rules);
+    expect(second.skipped.prerequisite_lists).toBe(FIRST_LOAD_ROWS.course_prerequisite_lists);
+    expect(second.skipped.prerequisites).toBe(FIRST_LOAD_ROWS.course_prerequisites);
   });
 
   it('writes the printed totals and the decided catalog values', async () => {
@@ -415,5 +427,18 @@ describe('db:seed', () => {
     broken.groups.push({ ...structuredClone(broken.groups[0]), name: 'Broken group', kind: 'other' as 'elective' });
     await expect(seedCurricula(dataSource, [broken], CATALOG_DECISIONS)).rejects.toThrow(/ck_requirement_groups_kind/);
     expect(await counts(dataSource)).toEqual(before);
+  });
+});
+
+describe('seed, what db:seed runs for the curricula (e2e)', () => {
+  it('loads the shipped curricula into an empty database and prints what it inserted and what it left untouched', async () => {
+    const { dataSource, drop } = await privateSchema('seed_cli_e2e');
+    try {
+      const printed = await seed(dataSource);
+      expect(await counts(dataSource)).toEqual(FIRST_LOAD_ROWS);
+      expect(printed).toEqual([`Inserted: ${JSON.stringify(FIRST_LOAD_INSERTED)}`, expect.stringMatching(/^Already present, left untouched: \{/)]);
+    } finally {
+      await drop();
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { HttpException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { CATALOG_COURSES_HEADER, CSV_MAX_BYTES, CSV_MAX_RECORDS, GROUP_LINKS_HEADER, readCsv } from './csv-file.js';
+import { CATALOG_COURSES_HEADER, CSV_MAX_ALL_RECORDS, CSV_MAX_BYTES, CSV_MAX_RECORDS, GROUP_LINKS_HEADER, readCsv } from './csv-file.js';
 
 const LINKS = 'requirement_group_name,course_code';
 const COURSES = CATALOG_COURSES_HEADER.join(',');
@@ -137,5 +137,25 @@ describe('readCsv', () => {
     expect(readCsv(records(CSV_MAX_RECORDS), GROUP_LINKS_HEADER).rows).toHaveLength(1000);
     const answer = refusal(() => readCsv(records(CSV_MAX_RECORDS + 1), GROUP_LINKS_HEADER));
     expect([answer.status, answer.code]).toEqual([413, 'payload_too_large']);
+  });
+
+  it('reads 2,000 records after the header, empty ones included, refuses 2,001 with 413, and still counts data records below that', () => {
+    const mostlyEmpty = (records: number) => `${LINKS}\nGroup A,ZZ101\n${',\n'.repeat(records - 1)}`;
+    expect(readCsv(mostlyEmpty(CSV_MAX_ALL_RECORDS), GROUP_LINKS_HEADER).rows).toHaveLength(1);
+    expect(refusal(() => readCsv(mostlyEmpty(CSV_MAX_ALL_RECORDS + 1), GROUP_LINKS_HEADER))).toEqual({
+      status: 413,
+      statusCode: 413,
+      code: 'payload_too_large',
+      message: 'The CSV has more than 2000 records, empty ones included',
+    });
+    const dataRecords = `${LINKS}\n${Array.from({ length: CSV_MAX_RECORDS + 1 }, (_, i) => `Group A,ZZ${i}`).join('\n')}\n`;
+    expect(refusal(() => readCsv(dataRecords, GROUP_LINKS_HEADER)).message).toBe('The CSV has more than 1000 data records');
+  });
+
+  it('refuses 1 MiB of lines that hold one space with 413 at the record ceiling', () => {
+    const head = `${LINKS}\n`;
+    const csv = head + ' \n'.repeat(Math.floor((CSV_MAX_BYTES - Buffer.byteLength(head, 'utf8')) / 2));
+    expect(Buffer.byteLength(csv, 'utf8')).toBeLessThanOrEqual(CSV_MAX_BYTES);
+    expect(refusal(() => readCsv(csv, GROUP_LINKS_HEADER))).toMatchObject({ status: 413, message: 'The CSV has more than 2000 records, empty ones included' });
   });
 });

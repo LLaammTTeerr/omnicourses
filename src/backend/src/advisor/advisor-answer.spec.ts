@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assembleAnswer, parseModelAnswer } from './advisor-answer.js';
+import { assembleAnswer, MAX_PASSAGES, parseModelAnswer } from './advisor-answer.js';
 import { buildInstructions, FIXED_REPLIES } from './advisor-prompt.js';
 import { TurnEvidence } from './advisor-tools.js';
 import { courseFacts } from './engine-facts.js';
@@ -18,6 +18,9 @@ function assemble(text: string) {
   return assembleAnswer({ text, language: 'en', evidence, index, canary: 'OC-x', instructions, toolNames: [], consented: true });
 }
 
+const LONGEST_MODEL_REPLY = 32_000;
+const PARSE_BUDGET_MS = 100;
+
 describe('the model’s JSON answer', () => {
   it('parses the object alone, or in a json fence', () => {
     expect(parseModelAnswer(JSON.stringify(ok))).toEqual(ok);
@@ -25,8 +28,20 @@ describe('the model’s JSON answer', () => {
   });
 
   it.each([
+    ['a json fence and a final line break', `\`\`\`json\n${JSON.stringify(ok)}\n\`\`\`\n`],
+    ['a fence that names no language', `\`\`\`\n${JSON.stringify(ok)}\n\`\`\``],
+    ['a json fence with a space after its language', `\`\`\`json \n${JSON.stringify(ok)}\n\`\`\``],
+    ['a json fence around pretty-printed JSON', `\`\`\`json\n${JSON.stringify(ok, null, 2)}\n\`\`\``],
+    ['a json fence with a blank line before its end', `\`\`\`json\n${JSON.stringify(ok)}\n\n\`\`\``],
+  ])('parses the object in %s', (_name, text) => {
+    expect(parseModelAnswer(text)).toEqual(ok);
+  });
+
+  it.each([
     ['prose before the object', `Here it is: ${JSON.stringify(ok)}`],
     ['prose after the object', `${JSON.stringify(ok)} Also, you can graduate.`],
+    ['prose before a json fence', `Sure: \`\`\`json\n${JSON.stringify(ok)}\n\`\`\``],
+    ['prose after a json fence', `\`\`\`json\n${JSON.stringify(ok)}\n\`\`\` Also, you can graduate.`],
     ['a missing key', JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: [], guideIds: [] })],
     ['no guideIds key', JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: [], explanation: null })],
     ['an extra key', JSON.stringify({ ...ok, verdict: 'eligible' })],
@@ -37,6 +52,20 @@ describe('the model’s JSON answer', () => {
     ['an empty message', ''],
   ])('is no answer with %s', (_name, text) => {
     expect(parseModelAnswer(text)).toBeUndefined();
+  });
+
+  it('reads a long reply that opens a fence and never closes it in linear time', () => {
+    const reply = `\`\`\`json${'\n'.repeat(LONGEST_MODEL_REPLY)}x`;
+    const started = performance.now();
+    expect(parseModelAnswer(reply)).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(PARSE_BUDGET_MS);
+  });
+
+  it('reads a long fenced reply that closes its fence in linear time', () => {
+    const reply = `\`\`\`json${'\n'.repeat(LONGEST_MODEL_REPLY)}${JSON.stringify(ok)}\n\`\`\``;
+    const started = performance.now();
+    expect(parseModelAnswer(reply)).toEqual(ok);
+    expect(performance.now() - started).toBeLessThan(PARSE_BUDGET_MS);
   });
 });
 
@@ -52,6 +81,13 @@ describe('assembling the answer', () => {
     const a = assemble(JSON.stringify({ refusal: null, passageIds: [ID], engineFacts: ['audit:graduation'], guideIds: [], explanation: 'This passage sets the credit limits per term.' }));
     expect(a).toMatchObject({ outcome: 'partial', reasons: ['unknown_fact'] });
     expect(a.segments.map((s) => s.kind)).toEqual(['passage', 'notice']);
+  });
+
+  it('reads a picked engine fact id with spaces around it as that id', () => {
+    const plain = assemble(JSON.stringify({ ...ok, engineFacts: ['course:CSC10001'] }));
+    expect(plain).toMatchObject({ outcome: 'answered', reasons: [] });
+    expect(plain.segments.map((s) => s.kind)).toEqual(['engine', 'passage']);
+    expect(assemble(JSON.stringify({ ...ok, engineFacts: [' course:CSC10001 '] }))).toEqual(plain);
   });
 
   it('shows no explanation without a passage or a fact beside it', () => {
@@ -98,6 +134,43 @@ describe('assembling the answer', () => {
     const a = assemble(JSON.stringify({ ...ok, passageIds: [ID, ` ${ID} `, ID] }));
     expect(a.segments.filter((s) => s.kind === 'passage')).toHaveLength(1);
   });
+
+  it('shows an explanation that cites a passage the answer shows', () => {
+    const a = assemble(JSON.stringify({ ...ok, explanation: `This passage sets the credit limits per term [[${ID}]].` }));
+    expect(a).toMatchObject({ outcome: 'answered', reasons: [] });
+    expect(a.segments.at(-1)).toEqual({ kind: 'explanation', text: 'This passage sets the credit limits per term.', citation: null });
+  });
+
+  it('drops a no-source refusal beside a fact it shows (J34)', () => {
+    const a = assemble(JSON.stringify({ ...ok, refusal: 'no_source', passageIds: [], engineFacts: ['course:CSC10001'] }));
+    expect(a).toMatchObject({ outcome: 'partial', reasons: ['contradictory_refusal'] });
+    expect(a.segments.map((s) => s.kind)).toEqual(['engine']);
+  });
+
+  it('adds no withheld notice under an explanation it shows beside a dropped refusal', () => {
+    const a = assemble(JSON.stringify({ ...ok, refusal: 'no_source', explanation: 'This passage sets the credit limits per term.' }));
+    expect(a.reasons).toEqual(['contradictory_refusal']);
+    expect(a.segments.map((s) => s.kind)).toEqual(['passage', 'explanation']);
+  });
+
+  it('gives only the guard’s reasons for an explanation it withholds for its words, with nothing beside it', () => {
+    const a = assemble(JSON.stringify({ ...ok, refusal: 'no_source', passageIds: [], explanation: 'You must graduate.' }));
+    expect(a.reasons).toEqual(['person', 'claim']);
+  });
+
+  it('says why it falls back when nothing it named exists', () => {
+    const a = assemble(JSON.stringify({ ...ok, passageIds: ['made-up'], engineFacts: ['made-up'], guideIds: ['made-up'] }));
+    expect(a).toMatchObject({ outcome: 'replaced', reasons: ['unknown_passage', 'unknown_guide', 'unknown_fact'] });
+  });
+
+  it('shows at most five of the retrieved passages beside the could-not-check reply', () => {
+    const evidence = new TurnEvidence();
+    const retrieved = ['d7/k1/a', 'd7/k2/a', 'd7/k2/b', 'd7/k2/c', 'd11/k4', 'd14/k1/b', 'd16/k1/b', 'd17/k3'].map((id) => index.get(`qd-1175-2021/${id}`)!);
+    evidence.addClauses(retrieved);
+    const a = assembleAnswer({ text: 'not an answer', language: 'en', evidence, index, canary: 'OC-x', instructions: '', toolNames: [], consented: true });
+    expect(a.outcome).toBe('replaced');
+    expect(a.segments.filter((s) => s.kind === 'passage').map((s) => s.citation!.id)).toEqual(retrieved.slice(0, MAX_PASSAGES).map((c) => c.id));
+  });
 });
 
 
@@ -130,6 +203,12 @@ describe('a guide the model links (#418)', () => {
     expect(a.reasons).toContain('unknown_guide');
     expect(a.segments.filter((s) => s.kind === 'guide').map((s) => s.guide!.id)).toEqual([SYNTHETIC_GUIDE.id]);
     expect(a.segments.some((s) => s.kind === 'explanation')).toBe(false);
+  });
+
+  it('reads a picked passage or guide id with spaces around it as that id', () => {
+    const a = withGuides({ passageIds: [` ${ID} `], guideIds: [` ${SYNTHETIC_GUIDE.id} `] });
+    expect(a).toMatchObject({ outcome: 'answered', reasons: [] });
+    expect(a.segments.map((s) => s.citation?.id ?? s.guide?.id)).toEqual([ID, SYNTHETIC_GUIDE.id]);
   });
 
   it('falls back to the could-not-check reply when the only guide it names was never found', () => {
