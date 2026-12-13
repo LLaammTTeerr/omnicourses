@@ -44,7 +44,7 @@ useTopBarHeight(useTemplateRef<HTMLElement>('head'));
 .pub-nav { display: flex; gap: 4px; }
 .pub-nav a { text-decoration: none; font-weight: 600; font-size: 14.5px; padding: 8px 12px; border-radius: 10px; color: var(--ink-2); }
 .pub-nav a:hover, .pub-nav a.router-link-active { background: var(--surface); color: var(--ink); }
-.pub-head .end { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.pub-head .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .lang-btn, .theme-btn { cursor: pointer; }
 .pub-head :deep(.ico) { display: grid; place-items: center; }
 .pub-head :deep(.ico .icon) { width: 16px; height: 16px; }
