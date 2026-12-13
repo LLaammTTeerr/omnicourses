@@ -61,13 +61,18 @@ describe('AdminWriteService.read', () => {
     const read = vi.fn();
     const refusal = await service.read(A, need as Need, read).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(ForbiddenException);
-    expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
+    expect((refusal as ForbiddenException).getResponse()).toStrictEqual({ statusCode: 403, code: 'permission_required', message: 'This needs a permission' });
     expect(read).not.toHaveBeenCalled();
   });
 
   it('lets an active caller past the deletion check to the permission check', async () => {
     const { service } = reader([{ deletionRequestedAt: null }]);
     const refusal = await service.read(A, { permission: 'catalog_maintainer' }, vi.fn()).catch((error: unknown) => error);
-    expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
+    expect((refusal as ForbiddenException).getResponse()).toStrictEqual({
+      statusCode: 403,
+      code: 'permission_required',
+      permission: 'catalog_maintainer',
+      message: 'This needs the catalog_maintainer permission',
+    });
   });
 });
