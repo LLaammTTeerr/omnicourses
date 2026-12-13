@@ -2,6 +2,7 @@ import { type INestApplication, Injectable, Logger } from '@nestjs/common';
 import { json, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service.js';
+import { JSON_BODY_LIMIT_BYTES } from '../common/body-limits.js';
 import { logFailure } from '../common/failure-kind.js';
 import { compressedBody, payloadTooLarge } from './admin-errors.js';
 import { inMiB, MIB } from './csv-file.js';
@@ -12,12 +13,11 @@ export const COHORT_IMPORTS = 'admin/programs/:programId/cohorts/:curriculumId/i
 const IMPORT_STEPS = ['preview', 'confirm'] as const;
 
 export const IMPORT_JSON_LIMIT_BYTES = 7 * MIB;
-const DEFAULT_JSON_LIMIT_BYTES = 100 * 1024;
 
 const logger = new Logger('ImportBodyGate');
 
-const fitsTheDefaultParser = (request: Request): boolean =>
-  request.headers['transfer-encoding'] === undefined && Number(request.headers['content-length'] ?? 0) <= DEFAULT_JSON_LIMIT_BYTES;
+const fitsTheAppParser = (request: Request): boolean =>
+  request.headers['transfer-encoding'] === undefined && Number(request.headers['content-length'] ?? 0) <= JSON_BODY_LIMIT_BYTES;
 
 type LargeBodyGate = (authorization: string | undefined, need: Need) => Promise<boolean>;
 
@@ -30,7 +30,7 @@ function importJsonBody(globalPrefix: string, mayUseLargeParser: LargeBodyGate):
     if (!route) return next();
     const encoding = request.headers['content-encoding']?.trim().toLowerCase();
     if (encoding && encoding !== 'identity') return next(compressedBody());
-    if (fitsTheDefaultParser(request)) return next();
+    if (fitsTheAppParser(request)) return next();
 
     const programId = route.groups?.programId;
     const need: Need = programId ? { program: programId.toLowerCase() } : { permission: 'catalog_maintainer' };

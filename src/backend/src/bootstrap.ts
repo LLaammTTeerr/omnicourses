@@ -1,7 +1,8 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
-import type { NextFunction, Request, Response } from 'express';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import { compressedBodyRefused } from './common/api-errors.js';
+import { JSON_BODY_LIMIT_BYTES } from './common/body-limits.js';
 import { CodedErrorFilter } from './common/coded-error.filter.js';
 import { apiDocs, corsOrigin, trustProxy } from './config/env.js';
 import { FEATURE_SETUPS } from './features.js';
@@ -18,6 +19,7 @@ export function configureApp(app: INestApplication): OpenAPIObject {
   configureExpress(app);
   for (const setup of FEATURE_SETUPS) setup(app, API_PREFIX);
   app.use(refuseEncodedBody);
+  app.use(json({ limit: JSON_BODY_LIMIT_BYTES }));
   return buildDocument(app);
 }
 
