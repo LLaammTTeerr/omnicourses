@@ -6,6 +6,16 @@ import { expect, test } from './fixtures.ts';
 import { addCourse, importTranscript, openPlan, saveTranscript, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 const WCAG_21_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const BEST_PRACTICE_RULES = [
+  'heading-order',
+  'aria-allowed-role',
+  'empty-heading',
+  'landmark-one-main',
+  'landmark-unique',
+  'landmark-no-duplicate-banner',
+  'landmark-no-duplicate-main',
+  'landmark-no-duplicate-contentinfo',
+];
 const GATE_BROWSER = 'chromium';
 const WIDE: ViewportSize = { width: 1280, height: 800 };
 const NARROW: ViewportSize = { width: 360, height: 800 };
@@ -65,8 +75,13 @@ async function scan(page: Page, { viewport, theme }: Variant): Promise<string[]>
   }, theme);
   await settle(page);
   const results = await page.evaluate(
-    (tags) => window.axe!.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] }),
-    WCAG_21_AA_TAGS,
+    ({ tags, rules }) =>
+      window.axe!.run(document, {
+        runOnly: { type: 'tag', values: tags },
+        rules: Object.fromEntries(rules.map((id) => [id, { enabled: true }])),
+        resultTypes: ['violations'],
+      }),
+    { tags: WCAG_21_AA_TAGS, rules: BEST_PRACTICE_RULES },
   );
   return findings(results.violations);
 }
