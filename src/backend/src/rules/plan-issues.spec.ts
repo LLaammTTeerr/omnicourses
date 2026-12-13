@@ -4,7 +4,7 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
-import { checkPlan, projectedTranscript } from './plan-issues.js';
+import { checkPlan, courseCodesOf, projectedTranscript } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
@@ -242,6 +242,11 @@ describe('checkPlan', () => {
         expect(loadIssues(report)[0].message).toContain('not checked against the maximum of 22.');
       });
 
+      it('cites only the cap it could not check: Điều 7.2 for the maximum, without the letter that lowers the minimum the load already reaches', () => {
+        const report = check([at(term(2026, 1), course('ZZA1'), course('ZZA2'), course('ZZC1'), course('ZZGONE'))], options);
+        expect(loadIssues(report)).toEqual([expect.objectContaining({ code: 'load_not_checked', credits: 12, citation: CAP_CITATION })]);
+      });
+
       it('still flags a known load already above the maximum, and checks nothing else', () => {
         const report = check([at(term(2025, 1), course('ZZT1'), course('ZZA1'), course('ZZA2'), course('ZZC1'), course('ZZC2'), course('ZZGONE'))], options);
         expect(loadIssues(report)).toMatchObject([{ code: 'load_above_maximum', kind: 'flag', credits: 26, limit: 22 }]);
@@ -260,6 +265,7 @@ describe('checkPlan', () => {
           { code: 'load_not_checked', term: term(2025, 3), credits: 4 },
         ]);
         expect(loadIssues(report)[0].message).toContain('not checked against the minimum of 14.');
+        expect(loadIssues(report)[0].citation).toBe(CAP_CITATION);
         expect(loadIssues(report)[2].message).toContain('not checked against the maximum of 12.');
       });
 
@@ -350,6 +356,22 @@ describe('checkPlan', () => {
       it('leaves them out of every other term', () => {
         const report = checkNow(at(NOW), at(term(2025, 2), course('ZZC1')));
         expect(report.terms.map((t) => t.credits)).toEqual([7, 4]);
+      });
+
+      it('leaves out a course the transcript has already graded in the current term', () => {
+        expect(check([at(NOW, course('ZZA2'))], { transcript: [graded('ZZA1', 4, 8, NOW)], currentTerm: NOW }).terms[0].credits).toBe(4);
+      });
+
+      it('leaves a course in progress outside the cohort total out of the đại trà minimum, as a planned one would be', () => {
+        const inProgress = [ungraded('ZZPE1', 2, 'in_progress', NOW), ungraded('ZZA1', 4, 'in_progress', NOW), ungraded('ZZA2', 4, 'in_progress', NOW), ungraded('ZZN1', 4, 'in_progress', NOW)];
+        const report = check([at(NOW)], { rules: zzCurriculum({ trainingType: 'standard' }), transcript: inProgress, currentTerm: NOW });
+        expect(report.terms[0].credits).toBe(14);
+        expect(termIssues(report.issues)).toMatchObject([{ code: 'load_below_minimum', credits: 12, limit: 14 }]);
+      });
+
+      it('counts a course in progress that the curriculum does not list, at its transcript credits', () => {
+        const report = check([at(NOW, course('ZZC1'))], { transcript: [...IN_PROGRESS, ungraded('ZZX9', 3, 'in_progress', NOW)], currentTerm: NOW });
+        expect(report.terms[0].credits).toBe(14);
       });
 
       it('leaves out a course the transcript still shows in progress in an earlier term', () => {
@@ -462,6 +484,17 @@ describe('checkPlan', () => {
       ]);
     });
 
+    it('does not name a passed course counted in another compulsory group as missing', () => {
+      const rules = zzCurriculum({
+        groups: [group('p', 'compulsory', 8, [fixtureCourse('ZZP1', 4), fixtureCourse('ZZS1', 4)]), group('q', 'compulsory', 8, [fixtureCourse('ZZQ1', 4), fixtureCourse('ZZS1', 4)])],
+        combinedMinimums: [],
+        totalCreditsMin: 12,
+      });
+      const report = check([at(term(2025, 1), course('ZZP1'))], { rules, transcript: [graded('ZZS1', 4, 8)], prerequisites: { ZZP1: [] }, offering: { ZZP1: [1] } });
+      const groups = report.issues.filter((i) => i.code === 'requirement_not_covered' && i.requirementGroupId !== null);
+      expect(groups.map((i) => [i.requirementGroupId, i.missingCourseCodes])).toEqual([['q', ['ZZQ1']]]);
+    });
+
     it('reports each group, combined minimum and the total still short, after the term issues', () => {
       const report = check([at(term(2025, 1), course('ZZA1'), course('ZZB1'), course('ZZT2'))]);
       const coverage = report.issues.filter((i) => i.code === 'requirement_not_covered');
@@ -493,6 +526,14 @@ describe('checkPlan', () => {
       expect(report.coverage.groups.find((g) => g.id === 'a-tc')).toMatchObject({ credits: 8, met: true });
       expect(report.coverage.groups.find((g) => g.id === 'c')).toMatchObject({ credits: 8, met: true });
       expect(report.coverage).toMatchObject({ totalCredits: 38, graduation: 'done' });
+    });
+
+    it('counts slots of two groups each in its own group', () => {
+      const report = check([at(term(2027, 1), slot('b', 4)), at(term(2027, 2), slot('a-tc', 4))]);
+      expect(report.coverage.groups.filter((g) => g.id === 'b' || g.id === 'a-tc')).toMatchObject([
+        { id: 'a-tc', credits: 4, met: true },
+        { id: 'b', credits: 4, met: true },
+      ]);
     });
 
     it('counts a slot toward the total only when every course of its group counts toward it', () => {
@@ -788,5 +829,11 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
     expect(creditIssues([at(term(2025, 1), course('ZZB1')), ...capstones], TWELVE, rules).map((i) => i.courseCode)).toEqual(['ZZT2']);
     const passedCapstone1 = [...TWELVE, graded('ZZT2', 5, 8, term(2024, 2))];
     expect(creditIssues([at(term(2025, 1), course('ZZT3'))], passedCapstone1, rules).map((i) => [i.courseCode, i.credits])).toEqual([['ZZT3', 12]]);
+  });
+});
+
+describe('courseCodesOf', () => {
+  it('lists the courses a board places, in board order, and never a slot', () => {
+    expect(courseCodesOf([at(term(2025, 1), slot('b', 2), course('ZZA1')), at(term(2025, 2), course('ZZB1'))])).toEqual(['ZZA1', 'ZZB1']);
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
-import { graded, term, ungraded, zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
+import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
 import type { Term } from '../terms/term.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
 
@@ -50,6 +50,16 @@ describe('a group with graduation options (#449, ADR 0022)', () => {
     expect(graduation(audit)).toMatchObject({ met: false, passedCredits: 0, remainingCredits: 10 });
     expect(graduation(audit).options[1]).toEqual({ courseCodes: [CAPSTONE_1, CAPSTONE_2], passed: false, started: true });
     expect([audit.credits.accumulated, audit.credits.towardTotal]).toEqual([CREDITS_BEFORE_GRADUATION + PHYSICAL_EDUCATION_CREDITS, CREDITS_BEFORE_GRADUATION]);
+  });
+
+  it('is not met by a course outside every option, though it reaches the credits', () => {
+    const OUTSIDE_OPTIONS = 'ZZT4';
+    const rules = zzCurriculum({
+      groups: withOptions().groups.map((g) => (g.id === GRADUATION_GROUP ? { ...g, courses: [...g.courses, course(OUTSIDE_OPTIONS, CREDITS[THESIS]!)] } : g)),
+    });
+    const audit = auditWith(rules, graded(OUTSIDE_OPTIONS, CREDITS[THESIS]!, 8, WORK_TERM));
+    expect(graduation(audit)).toMatchObject({ met: false, passedCredits: 10 });
+    expect(audit.graduation.unmet.map((c) => c.id)).toContain(`group:${GRADUATION_GROUP}`);
   });
 
   it('gives capstone 1 no credit and no grade while capstone 2 is in progress, and counts it as progress toward the option', () => {
@@ -130,5 +140,80 @@ describe('a group with graduation options (#449, ADR 0022)', () => {
       return [graduation(audit).passedCredits, audit.credits.towardTotal, audit.gpa];
     };
     expect(counted(withOptions())).toEqual(counted(zzCurriculum()));
+  });
+});
+
+describe('a course in two graduation options (ADR 0022)', () => {
+  const SHARED = 'ZZO1';
+  const FIRST_PARTNER = 'ZZO2';
+  const SECOND_PARTNER = 'ZZO3';
+  const OPTION_COURSE_CREDITS = 2;
+  const rules = zzCurriculum({
+    groups: [{ ...group('o', 'elective', 4, [SHARED, FIRST_PARTNER, SECOND_PARTNER].map((code) => course(code, OPTION_COURSE_CREDITS))), options: [[SHARED, FIRST_PARTNER], [SHARED, SECOND_PARTNER]] }],
+    combinedMinimums: [],
+    totalCreditsMin: null,
+  });
+  const optionGroup = (audit: DegreeAudit): GroupCoverage => audit.groups.find((g) => g.id === 'o')!;
+
+  it('earns its credits through either option it belongs to, though the other is not passed', () => {
+    const audit = degreeAudit(rules, [graded(SHARED, OPTION_COURSE_CREDITS, 8), graded(FIRST_PARTNER, OPTION_COURSE_CREDITS, 8)]);
+    expect(optionGroup(audit)).toMatchObject({ passedCredits: 4, met: true });
+    expect(audit.credits.towardTotal).toBe(4);
+  });
+
+  it('counts its credits as in progress while the partner of either option is in progress', () => {
+    const audit = degreeAudit(rules, [graded(SHARED, OPTION_COURSE_CREDITS, 8), ungraded(FIRST_PARTNER, OPTION_COURSE_CREDITS, 'in_progress', term(2024, 2))]);
+    expect(optionGroup(audit)).toMatchObject({ passedCredits: 0, inProgressCredits: 4 });
+  });
+});
+
+describe('requirement coverage (ADR 0013)', () => {
+  const withGroups = (groups: CurriculumRules['groups']): CurriculumRules => zzCurriculum({ groups, combinedMinimums: [], totalCreditsMin: null });
+  const groupOf = (audit: DegreeAudit, id: string): GroupCoverage => audit.groups.find((g) => g.id === id)!;
+  const named = (name: string, g: CurriculumRules['groups'][number]) => ({ ...g, name });
+
+  describe('a course listed in several groups counts in one: a compulsory group first, then by name, then by id', () => {
+    it('counts it in the compulsory group though the curriculum lists the elective one first', () => {
+      const audit = degreeAudit(withGroups([group('e', 'elective', 4, [course('ZZS1', 4)]), group('k', 'compulsory', 4, [course('ZZS1', 4)])]), [graded('ZZS1', 4, 8)]);
+      expect(groupOf(audit, 'k').passedCredits).toBe(4);
+      expect(groupOf(audit, 'e')).toMatchObject({ passedCredits: 0, courses: [expect.objectContaining({ status: 'counted_in_other_group', countedInGroupId: 'k' })] });
+    });
+
+    it('counts it in the group whose name comes first between two of one kind, whatever the curriculum order', () => {
+      const rules = withGroups([named('Zeta', group('z', 'elective', 4, [course('ZZS1', 4)])), named('Alpha', group('y', 'elective', 4, [course('ZZS1', 4)]))]);
+      expect(groupOf(degreeAudit(rules, [graded('ZZS1', 4, 8)]), 'y').passedCredits).toBe(4);
+    });
+
+    it('counts it in the group with the lower id between two of one kind and one name', () => {
+      const rules = withGroups([named('Same', group('q', 'elective', 4, [course('ZZS1', 4)])), named('Same', group('p', 'elective', 4, [course('ZZS1', 4)]))]);
+      expect(groupOf(degreeAudit(rules, [graded('ZZS1', 4, 8)]), 'p').passedCredits).toBe(4);
+    });
+  });
+
+  describe('overflow', () => {
+    it('subtracts the overflow in from the remaining credits of the target group', () => {
+      const rules = withGroups([group('src', 'elective', 4, [course('ZZS1', 4), course('ZZS2', 4)], 'dst'), group('dst', 'elective', 10, [course('ZZD1', 2)])]);
+      const audit = degreeAudit(rules, [graded('ZZS1', 4, 8), graded('ZZS2', 4, 8), graded('ZZD1', 2, 8)]);
+      expect(groupOf(audit, 'dst')).toMatchObject({ overflowInCredits: 4, remainingCredits: 4, met: false });
+    });
+
+    it('sends nothing from a group with no minimum of its own, which has no excess', () => {
+      const rules = withGroups([group('src', 'elective', null, [course('ZZS1', 4)], 'dst'), group('dst', 'elective', 4, [course('ZZD1', 4)])]);
+      const audit = degreeAudit(rules, [graded('ZZS1', 4, 8)]);
+      expect(groupOf(audit, 'dst')).toMatchObject({ overflowInCredits: 0, met: false });
+      expect(groupOf(audit, 'src').overflowOutCredits).toBe(0);
+    });
+
+    it('ignores a group that names itself as its overflow target', () => {
+      const audit = degreeAudit(withGroups([group('self', 'elective', 4, [course('ZZS1', 4), course('ZZS2', 4)], 'self')]), [graded('ZZS1', 4, 8), graded('ZZS2', 4, 8)]);
+      expect(groupOf(audit, 'self')).toMatchObject({ passedCredits: 8, overflowInCredits: 0, overflowOutCredits: 0 });
+    });
+  });
+
+  it('adds the in-progress credits of its groups to a combined minimum, and subtracts them from what remains', () => {
+    const audit = degreeAudit(zzCurriculum(), [ungraded('ZZB1', 4, 'in_progress')]);
+    expect(audit.combinedMinimums).toEqual([
+      { id: 'bc', name: 'B + C', creditsMin: 12, officialNotes: null, groupIds: ['b', 'c'], credits: 0, inProgressCredits: 4, remainingCredits: 8, met: false },
+    ]);
   });
 });
