@@ -108,6 +108,7 @@ watch(
 const lang = computed(() => locale.lang);
 const kindOf = (term: Term): TermKind | null => dash.value?.kindOf(term) ?? null;
 const short = (term: Term): string => termShort(term, kindOf(term), locale.lang);
+const termLabel = (term: Term, now: boolean): string => short(term) + (now ? m.value.now : '');
 const snap = computed(() => dash.value?.snapshot(Math.min(view.value, dash.value.nowIndex), lang.value) ?? null);
 const segs = computed(() => (snap.value ? segments(snap.value.rows) : []));
 const strip = computed(() => dash.value?.strip(lang.value) ?? []);
@@ -390,7 +391,7 @@ onBeforeUnmount(() => {
       <div v-if="dash && snap" class="db-scrub-wrap">
         <button v-if="sel !== nowIndex" class="btn sm ghost" type="button" data-test="back-to-now" @click="pick(nowIndex)"><Icon name="undo" />{{ m.backToNow }}</button>
         <div class="db-scrub" role="group" :aria-label="m.viewTerm" @keydown="onScrubberKey">
-          <span class="sr-only" role="status">{{ short(snap.term) }}{{ snap.live ? m.now : '' }}</span>
+          <span class="sr-only" role="status">{{ termLabel(snap.term, snap.live) }}</span>
           <button type="button" :aria-label="m.previousTerm" :disabled="sel === 0" data-test="previous-term" @click="pick(sel - 1)"><Icon name="left" /></button>
           <span class="db-tpick-wrap">
             <button
@@ -403,7 +404,7 @@ onBeforeUnmount(() => {
               data-test="term-label"
               @click="setPicker(!pickerOpen)"
             >
-              {{ short(snap.term) }}{{ snap.live ? m.now : '' }}<small v-if="view !== sel">{{ m.preview }}</small>
+              {{ termLabel(snap.term, snap.live) }}<small v-if="view !== sel">{{ m.preview }}</small>
             </button>
             <span
               id="db-tpick"
@@ -651,14 +652,14 @@ onBeforeUnmount(() => {
                   :class="['db-term', { now: t.now, sel: t.index !== null && t.index === view }]"
                   :to="plannerTo"
                   :data-hi="t.index ?? undefined"
-                  :aria-label="m.termAria(short(t.term), t.credits)"
+                  :aria-label="m.termAria(termLabel(t.term, t.now), t.credits)"
                 >
                   <span class="cells">
                     <template v-for="(c, n) in t.cells" :key="n">
                       <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
                     </template>
                   </span>
-                  <span class="lb">{{ short(t.term) }}{{ t.now ? m.now : '' }}</span>
+                  <span class="lb">{{ termLabel(t.term, t.now) }}</span>
                 </RouterLink>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
@@ -804,7 +805,7 @@ onBeforeUnmount(() => {
 .db-attn a { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); text-decoration: none; color: inherit; transition: background 0.15s; }
 .db-attn a:hover { background: var(--surface-3); }
 .db-attn .tl { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font: 700 18px var(--display); }
-.db-attn .bad .tl { background: color-mix(in oklab, var(--bad) 13%, var(--surface)); color: var(--bad); }
+.db-attn .bad .tl { background: color-mix(in oklab, var(--bad) 13%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .db-attn .warn .tl { background: color-mix(in oklab, var(--eng) 22%, var(--surface)); color: color-mix(in oklab, var(--warn) 85%, var(--ink)); }
 .db-attn .info .tl { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: var(--info); }
 .db-attn b { display: block; font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -821,7 +822,7 @@ onBeforeUnmount(() => {
 .db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 8px; border-radius: 12px; text-decoration: none; color: var(--ink-3); }
 .db-term:hover { background: var(--surface-2); }
 .db-term.now { background: color-mix(in oklab, var(--info) 9%, var(--surface)); color: var(--info); }
-.db-term.sel { outline: 2px solid var(--info); outline-offset: -2px; }
+.db-term.sel:not(:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }
 .db-term[data-hi] { cursor: pointer; }
 .db-term .cells { display: grid; grid-template-columns: repeat(5, 11px); grid-auto-rows: 11px; gap: 3px; align-content: start; min-height: 67px; }
 .db-term .cells i { border-radius: 3px; background: var(--c); }
@@ -864,8 +865,9 @@ onBeforeUnmount(() => {
 }
 .db-tpick.open { display: grid; gap: 2px; }
 .db-scrub .db-tpick button { width: auto; height: auto; display: grid; grid-template-columns: 84px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 9px; text-align: left; font: 500 13.5px var(--font); color: var(--ink-2); box-shadow: none; }
-.db-scrub .db-tpick button:hover, .db-scrub .db-tpick button:focus-visible { background: var(--surface-2); color: var(--ink); box-shadow: none; outline: none; }
-.db-scrub .db-tpick button[aria-selected='true'] { background: var(--surface-3); color: var(--ink); }
+.db-scrub .db-tpick button:hover, .db-scrub .db-tpick button:focus-visible { background: var(--surface-2); color: var(--ink); box-shadow: none; }
+.db-scrub .db-tpick button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.db-scrub .db-tpick button[aria-selected='true']:not(:focus-visible) { background: var(--surface-3); color: var(--ink); }
 .db-tpick b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 .db-tpick span { font-variant-numeric: tabular-nums; }
 .db-tpick em { font-style: normal; font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: var(--info); color: #fff; }

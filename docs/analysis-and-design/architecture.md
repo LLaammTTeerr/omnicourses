@@ -242,6 +242,8 @@ The code does these things; this list says why.
 - 2026-11-26: **Dates.** A `YYYY-MM-DD` date is a calendar date, not an instant, so it is formatted in UTC and no time zone moves it.
 - 2026-11-26: **Select menus.** `SelectMenu.vue` follows the WAI-ARIA "select-only combobox" pattern. Its list is fixed to the viewport, so a table or a scrolling card never clips it.
 - 2026-11-26: **Accessibility.** Colour is never the only cue: each status, refusal and requirement group is also given in words or a glyph. A page has one `main` landmark, the one in `App.vue`, so a view uses a `div`. On a narrow screen, each row of an administration table becomes a card. The column heads are hidden from view but stay in the page, so screen readers still read them. Each value shows its column's name from its `data-label` attribute. A live region is in the page from the start, so its text is announced when it appears. When an action removes the control that had the focus, the focus goes to a control that is still there, or to the title of the page or dialog. The privacy link on sign-up is outside the consent label, so a click opens the notice and does not tick the box.
+- 2026-12-13: **Focus under forced colours.** Forced colours (Windows High Contrast) drop box shadows and author backgrounds, so a focus or active state shown only by a glow or a tint also sets `outline: var(--forced-colours-ring)`, a transparent outline that only forced colours draw. Where a scrolling list would clip it, the outline sits inside the element (`outline-offset: -2px`). A selected style gives way to the keyboard focus (`:not(:focus-visible)`), so the focus shows on the selected item as on any other.
+- 2026-12-13: **Focus in lists.** A tint stays under the 3:1 that WCAG 1.4.11 asks of a focus indicator, so the option the keyboard reaches in a list also draws the app's ring, `2px solid var(--info)`, inside the option. The term picker draws it on `:focus-visible`. A select list keeps the focus on its trigger, so it draws the ring on the active option while the trigger is `:focus-visible`. The option under the pointer keeps the tint alone.
 
 ### App shell and navigation
 
@@ -343,6 +345,7 @@ Each ADR file states its own status; this table does not copy it. Number 0016 is
 | [0020 Module boundaries, their owners and how they are enforced](adr/0020-module-boundaries-and-their-enforcement.md) | `scripts/layers.mjs` and `scripts/lint.mjs`; `common`, `config`, `users/account-state.ts`, `admin-access`, `curriculum/curriculum-rules.ts`; the frontend layers, each feature's `routes.ts`, `dashboard`; the contract checks of the frontend specs |
 | [0021 System tests and coverage of the running app](adr/0021-system-tests-and-coverage-of-the-running-app.md) | Playwright system tests in `src/frontend/system/`; the instrumented Vite build; the backend under `NODE_V8_COVERAGE`; `npm run test:all` |
 | [0022 Registration rules and graduation options as curriculum data](adr/0022-registration-rules-and-graduation-options.md) | `curriculum`; `course_registration_rules` and `requirement_group_option_courses`, their seed and their F12 references |
+| [0024 Accessibility checks in the system scenarios](adr/0024-accessibility-checks-in-the-system-scenarios.md) | `src/frontend/system/accessibility.scenario.ts`; axe-core in `src/frontend` |
 
 ### Revisions in this version
 
