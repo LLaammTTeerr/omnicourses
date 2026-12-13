@@ -99,7 +99,7 @@ function refusal<F extends string>(failure: Failure, m: AdminText, fields: reado
     case 'too_large':
       return { code: COMMON_ERROR_CODES.payloadTooLarge, text: m.problem.tooLarge, items: [], fields: {} };
     case 'compressed':
-      return { code: ADMIN.unsupportedContentEncoding, text: m.problem.compressed, items: [], fields: {} };
+      return { code: COMMON_ERROR_CODES.unsupportedContentEncoding, text: m.problem.compressed, items: [], fields: {} };
     case 'cycle':
       return { code: ADMIN.prerequisiteCycle, text: m.problem.cycle(failure.cycle), items: [], fields: {} };
     case 'permission':

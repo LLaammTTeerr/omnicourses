@@ -243,6 +243,7 @@ async function jumpTo(key: number): Promise<void> {
   ring(el, 'flash');
 }
 function ring(el: HTMLElement, cls: 'flash' | 'shake'): void {
+  if (reducedMotion()) return;
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
@@ -262,7 +263,7 @@ function showInExplorer(code: string): void {
 async function revealRow(index: number): Promise<void> {
   await nextTick();
   const el = boardEl.value?.querySelectorAll<HTMLElement>('.trow')[index];
-  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: scrollBehaviour() });
 }
 
 function pickRow(tile: Tile, from: number, step: -1 | 1): void {
@@ -485,7 +486,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
 
       <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
-        <div ref="boardEl" class="planner-main" :class="{ dragging: !!moving, 'is-locked': locked }">
+        <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">
           <section
             class="card tray"
             :class="{ 'ok-drop': draggingPlaced, over: draggingPlaced && over === 'pool' }"
@@ -855,7 +856,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 }
 .ghost-tile .ptile-acts, .ghost-tile .add-btn { display: none; }
 @keyframes lift { from { box-shadow: var(--shadow-sm); } }
-:global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; }
+@media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; } }
 .tile-ph {
   align-self: stretch; min-height: 64px; border-radius: 10px; border: 2px dashed var(--c, var(--ink-3)); background: var(--c-air, var(--surface-2));
   display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 12px; color: var(--c-ink, var(--ink-2));
