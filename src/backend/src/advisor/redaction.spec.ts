@@ -102,6 +102,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['an address right after the cue and a comma, with no space', 'Địa chỉ,12 Hẻm Synthetic, Phường 4.', `Địa chỉ${PLACEHOLDERS.address}.`],
     ['a short student ID after "của mình" and a comma', 'MSSV của mình, 2112700', `MSSV của mình, ${PLACEHOLDERS.studentId}`],
     ['an address with a space before its full stop', 'Địa chỉ: 12 Hẻm Synthetic, Phường 4 . Cảm ơn', `Địa chỉ: ${PLACEHOLDERS.address} . Cảm ơn`],
+    ['an address with no street word after words that follow the cue', 'Địa chỉ của mình là 12 Synthetic, P4, Q5.', `Địa chỉ của mình là ${PLACEHOLDERS.address}.`],
+    ['a street name with no street word, then P.4, Q.5, after words that follow the cue', 'Địa chỉ nhà em là 227 Synthetic Văn Mẫu, P.4, Q.5', `Địa chỉ nhà em là ${PLACEHOLDERS.address}`],
+    ['a course count after an address cue with no comma, taken for an address', 'Em cập nhật địa chỉ rồi học kỳ này là 3 môn được không?', `Em cập nhật địa chỉ rồi học kỳ này là ${PLACEHOLDERS.address}?`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -137,9 +140,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['credits in the clause after an address cue', 'Em muốn đổi địa chỉ, môn CS162 là 4 tín chỉ đúng không?'],
     ['credits in the clause after "địa chỉ email"', 'Địa chỉ email trường thay đổi rồi, môn CS300 là 4 tín chỉ phải không?'],
     ['a course count in the clause after an address cue', 'Em cập nhật địa chỉ rồi, học kỳ này là 3 môn được không?'],
-    ['a course count after an address cue with no comma', 'Em cập nhật địa chỉ rồi học kỳ này là 3 môn được không?'],
     ['a GPA in the clause after "email address"', 'My email address changed, and my GPA is 3 points short, right?'],
-  ])('keeps %s',(_name, text) => {
+  ])('keeps %s', (_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
 
