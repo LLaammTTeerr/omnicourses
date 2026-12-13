@@ -9,6 +9,7 @@ import { createAppRouter } from './router.js';
 import { HEALTHY } from './testing/health.js';
 import { restoreMocksAfterCheckingCalls } from './testing/fetch.js';
 
+const WHOLE_PIXEL_SCROLL_ROUNDINGS = [Math.floor, Math.round];
 const title = (n: string) => `Hướng dẫn thử ${n}`;
 const LIST: GuideListItem[] = Array.from({ length: 20 }, (_, i) => {
   const n = String(i + 1).padStart(2, '0');
@@ -84,9 +85,10 @@ it('scrolls to the element a #main address names, as the skip link uses', async 
   const main = document.getElementById('main')!;
   expect(main.offsetTop, 'the header sits above the main content').toBeGreaterThan(0);
   expect(window.scrollY).toBeGreaterThan(main.offsetTop);
+  const mainTop = main.getBoundingClientRect().top + window.scrollY;
 
   await router.push({ hash: '#main' });
-  await expect.poll(() => window.scrollY).toBe(main.offsetTop);
+  await expect.poll(() => window.scrollY).toBeOneOf(WHOLE_PIXEL_SCROLL_ROUNDINGS.map((round) => round(mainTop)));
 });
 
 it('names the tab after the home page when the reader goes home from a guide', async () => {
