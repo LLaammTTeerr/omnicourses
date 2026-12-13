@@ -119,6 +119,7 @@ const pickTrigger = ref<HTMLButtonElement | null>(null);
 const pickerList = ref<HTMLElement | null>(null);
 const detailTitle = ref<HTMLHeadingElement | null>(null);
 const upcomingList = ref<HTMLElement | null>(null);
+let opener: HTMLElement | null = null;
 let openedFromUpcoming = false;
 function weekItem(monday: string) {
   const found = weekOfTerm(monday);
@@ -204,14 +205,15 @@ const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today).sl
 const selected = computed(() => events.value.find((e) => e.id === selectedId.value) ?? null);
 
 const inShownWeek = (e: CalendarEvent) => e.endsOn >= week.value && e.startsOn <= sundayOf(week.value);
-function select(e: CalendarEvent): void {
+function select(e: CalendarEvent, press: Event): void {
   selectedId.value = selectedId.value === e.id ? null : e.id;
+  opener = press.currentTarget instanceof HTMLElement ? press.currentTarget : null;
   openedFromUpcoming = false;
   if (selectedId.value && mode.value === 'week' && !inShownWeek(e)) week.value = mondayOf(e.startsOn);
 }
 
-function selectUpcoming(e: CalendarEvent): void {
-  select(e);
+function selectUpcoming(e: CalendarEvent, press: Event): void {
+  select(e, press);
   openedFromUpcoming = true;
   void focusOnceRendered(detailTitle);
 }
@@ -220,8 +222,8 @@ async function closeDetail(): Promise<void> {
   const id = selectedId.value;
   selectedId.value = null;
   await nextTick();
-  const opener = openedFromUpcoming ? upcomingList.value : scroller.value;
-  (opener?.querySelector<HTMLElement>(`[data-event-id="${id}"]`) ?? pickTrigger.value)?.focus();
+  const returnTo = openedFromUpcoming ? upcomingList.value?.querySelector<HTMLElement>(`[data-event-id="${id}"]`) : opener;
+  (returnTo?.isConnected ? returnTo : pickTrigger.value)?.focus();
 }
 
 const updatedOn = (e: CalendarEvent) => new Intl.DateTimeFormat(LANGUAGES[locale.lang].tag, LANGUAGES[locale.lang].date).format(new Date(e.updatedAt));
@@ -315,8 +317,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                :data-event-id="e.id"
-                @click="select(e)"
+                @click="select(e, $event)"
               >
                 <template v-if="continues(e, day)"><i></i><span>{{ titleOf(e) }}</span></template>
                 <template v-else>
@@ -341,8 +342,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                :data-event-id="e.id"
-                @click="select(e)"
+                @click="select(e, $event)"
               >
                 <i></i>{{ titleOf(e) }}
               </button>
@@ -412,7 +412,7 @@ usePageTitle(() => m.value.title);
               :class="EVENT_KIND_GROUP[e.kind]"
               data-test="upcoming-item"
               :data-event-id="e.id"
-              @click="selectUpcoming(e)"
+              @click="selectUpcoming(e, $event)"
             >
               <span class="d"><b>{{ dayOfMonth(firstDayShown(e)) }}</b><small>{{ m.monthShort(firstDayShown(e)) }}</small></span>
               <span class="t">

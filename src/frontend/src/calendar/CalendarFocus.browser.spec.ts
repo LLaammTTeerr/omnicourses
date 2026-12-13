@@ -6,12 +6,15 @@ import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
-import { calendar, event } from './testing/fixtures.js';
+import { calendar, event, REGISTRATION } from './testing/fixtures.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const BUSY_DAY = '2026-11-18';
 const EVENTS_ON_BUSY_DAY = 5;
 const EVENTS = Array.from({ length: EVENTS_ON_BUSY_DAY }, (_unused, i) => event({ id: `zz-${i}`, kind: 'other', startsOn: BUSY_DAY, title: `Sự kiện thử ${i + 1}` }));
+const THIRD_DAY_OF_REGISTRATION = '2026-11-12';
+const NEXT_MONDAY = '2026-11-16';
+const focusedDay = () => document.activeElement?.closest('[data-day]')?.getAttribute('data-day') ?? focused();
 
 describe('CalendarView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
@@ -27,8 +30,8 @@ describe('CalendarView in a real browser: where focus goes when the pressed cont
     vi.restoreAllMocks();
   });
 
-  async function render(): Promise<VueWrapper> {
-    mockApi({ 'GET /academic-calendar': calendar(EVENTS) });
+  async function render(events = EVENTS): Promise<VueWrapper> {
+    mockApi({ 'GET /academic-calendar': calendar(events) });
     const app = await setup('/calendar');
     wrapper = mount(CalendarView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => wrapper!.find('[data-test="week"]').exists()).toBe(true);
@@ -73,5 +76,27 @@ describe('CalendarView in a real browser: where focus goes when the pressed cont
     await expect.poll(() => w.find('[data-test="detail"]').exists()).toBe(false);
     await expect.poll(focused).toBe('event');
     expect(document.activeElement).toBe(chip.element);
+  });
+
+  it('moves focus back to the day of a multi-day event that opened its details, not to its first day', async () => {
+    const w = await render([REGISTRATION]);
+    const opener = w.get(`[data-day="${THIRD_DAY_OF_REGISTRATION}"] [data-test="event"]`);
+    await pressEnterOn(opener.element);
+    await expect.poll(() => w.find('[data-test="detail"]').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="close"]').element);
+    await expect.poll(() => w.find('[data-test="detail"]').exists()).toBe(false);
+    await expect.poll(focusedDay).toBe(THIRD_DAY_OF_REGISTRATION);
+    expect(document.activeElement).toBe(opener.element);
+  });
+
+  it('moves focus to the week picker once the details close after the day that opened them left the screen', async () => {
+    const w = await render([REGISTRATION]);
+    await pressEnterOn(w.get(`[data-day="${THIRD_DAY_OF_REGISTRATION}"] [data-test="event"]`).element);
+    await expect.poll(() => w.find('[data-test="detail"]').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="next"]').element);
+    await expect.poll(() => w.find(`[data-day="${NEXT_MONDAY}"] [data-test="event"]`).exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="close"]').element);
+    await expect.poll(() => w.find('[data-test="detail"]').exists()).toBe(false);
+    await expect.poll(focused).toBe('range');
   });
 });
