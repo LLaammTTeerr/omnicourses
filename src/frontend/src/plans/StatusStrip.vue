@@ -11,6 +11,8 @@ import { PLANNER_MESSAGES } from './messages.js';
 const props = defineProps<{
   attached: AttachedIssues | null;
   fresh: boolean;
+  checking: boolean;
+  groupCount: number;
   saveState: 'saved' | 'saving' | 'failed' | 'signed_out';
 }>();
 const m = useMessages(PLANNER_MESSAGES);
@@ -34,6 +36,10 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
         <b>{{ m.graduation[graduation] }}</b>
       </div>
     </div>
+    <div v-else-if="checking" class="est placeholder" aria-hidden="true" data-test="strip-placeholder">
+      <span class="est-ic" />
+      <div><small><span class="bar" /></small><b><span class="bar" /></b></div>
+    </div>
     <ul v-if="report" class="cov" :class="{ stale: !fresh }" data-test="strip-coverage">
       <li
         v-for="g in report.coverage.groups"
@@ -46,6 +52,9 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
         <span class="sr-only">{{ m.coverageTitle(g.name, g.credits, g.requiredCredits) }}</span>
         <span aria-hidden="true"><b class="num">{{ g.credits }}</b><template v-if="g.requiredCredits !== null">/{{ g.requiredCredits }}</template></span>
       </li>
+    </ul>
+    <ul v-else-if="checking" class="cov placeholder" aria-hidden="true" data-test="strip-placeholder">
+      <li v-for="n in groupCount" :key="n"><span class="glyph sm" /><span class="bar" /></li>
     </ul>
     <span
       class="chip"
@@ -74,5 +83,10 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 .status-strip .cov li.miss { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .status-strip .num { font-weight: 750; }
 .status-strip .stale { opacity: 0.55; }
+.status-strip .placeholder .est-ic, .status-strip .placeholder .glyph, .status-strip .placeholder .bar { background: var(--surface-3); }
+.status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: 999px; }
+.status-strip .est.placeholder small .bar { width: 10em; }
+.status-strip .est.placeholder b .bar { width: 7em; }
+.status-strip .cov.placeholder .bar { width: 4.5ch; }
 @media (max-width: 900px) { .status-strip { grid-template-columns: 1fr; } .status-strip > .chip { justify-self: start; } }
 </style>

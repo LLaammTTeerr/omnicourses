@@ -822,7 +822,7 @@ onBeforeUnmount(() => {
 .db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 8px; border-radius: 12px; text-decoration: none; color: var(--ink-3); }
 .db-term:hover { background: var(--surface-2); }
 .db-term.now { background: color-mix(in oklab, var(--info) 9%, var(--surface)); color: var(--info); }
-.db-term.sel { outline: 2px solid var(--info); outline-offset: -2px; }
+.db-term.sel:not(:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }
 .db-term[data-hi] { cursor: pointer; }
 .db-term .cells { display: grid; grid-template-columns: repeat(5, 11px); grid-auto-rows: 11px; gap: 3px; align-content: start; min-height: 67px; }
 .db-term .cells i { border-radius: 3px; background: var(--c); }
@@ -865,8 +865,9 @@ onBeforeUnmount(() => {
 }
 .db-tpick.open { display: grid; gap: 2px; }
 .db-scrub .db-tpick button { width: auto; height: auto; display: grid; grid-template-columns: 84px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 9px; text-align: left; font: 500 13.5px var(--font); color: var(--ink-2); box-shadow: none; }
-.db-scrub .db-tpick button:hover, .db-scrub .db-tpick button:focus-visible { background: var(--surface-2); color: var(--ink); box-shadow: none; outline: none; }
-.db-scrub .db-tpick button[aria-selected='true'] { background: var(--surface-3); color: var(--ink); }
+.db-scrub .db-tpick button:hover, .db-scrub .db-tpick button:focus-visible { background: var(--surface-2); color: var(--ink); box-shadow: none; }
+.db-scrub .db-tpick button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.db-scrub .db-tpick button[aria-selected='true']:not(:focus-visible) { background: var(--surface-3); color: var(--ink); }
 .db-tpick b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 .db-tpick span { font-variant-numeric: tabular-nums; }
 .db-tpick em { font-style: normal; font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: var(--info); color: #fff; }

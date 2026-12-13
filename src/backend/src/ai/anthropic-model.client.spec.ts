@@ -44,6 +44,17 @@ function fakeStream(message: Anthropic.Message, deltas: string[] = []) {
   };
 }
 
+function failingStream(error: Error) {
+  return {
+    abort: vi.fn(),
+    finalMessage: vi.fn(),
+    async *[Symbol.asyncIterator]() {
+      yield* [];
+      throw error;
+    },
+  };
+}
+
 function fakeSdk() {
   return { messages: { create: vi.fn(), stream: vi.fn() } };
 }
@@ -335,6 +346,12 @@ describe('AnthropicModelClient', () => {
       expect(toStreamParams({ ...request, toolChoice: 'auto' }, MAX_OUTPUT_TOKENS).tool_choice).toEqual({ type: 'auto' });
     });
 
+    it('sends each tool with its name, description and input schema', () => {
+      const parameters = { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] };
+      const request = { model: 'm', messages: [{ role: 'user' as const, content: 'hi' }], tools: [{ name: 'lookup', description: 'Finds a rule', parameters }], toolChoice: 'auto' as const };
+      expect(toStreamParams(request, MAX_OUTPUT_TOKENS).tools).toEqual([{ name: 'lookup', description: 'Finds a rule', input_schema: parameters }]);
+    });
+
     it('logs the block types and stop reason of a reply with no text, never its content', async () => {
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const sdk = fakeSdk();
@@ -352,6 +369,29 @@ describe('AnthropicModelClient', () => {
       sdk.messages.stream.mockReturnValueOnce(stream);
       for await (const _event of clientWith(sdk).stream({ model: 'm', messages: [{ role: 'user', content: 'hi' }], tools: [] })) break;
       expect(stream.abort).toHaveBeenCalled();
+    });
+
+    it('releases a streamed call the provider refuses before the model runs, so it does not count', async () => {
+      const sdk = fakeSdk();
+      sdk.messages.stream.mockReturnValueOnce(failingStream(apiError(402)));
+      const { llm, guard } = gatewayWith(clientWith(sdk));
+      await expect(drain(llm.chat({ context, instructions: 'rules', messages: [{ role: 'user', content: 'caps?' }], tools: [] }))).rejects.toThrow(
+        new AiUnavailableError(AI_REASONS.creditUsedUp, { billed: false }),
+      );
+      expect(guard.release).toHaveBeenCalledWith('usage-row');
+      expect(guard.finish).not.toHaveBeenCalled();
+    });
+
+    it('treats a declined streamed reply as unusable, and counts it with its tokens', async () => {
+      const sdk = fakeSdk();
+      const declined = reply([text('I cannot help with that')], { stop_reason: 'refusal', stop_details: { type: 'refusal', category: 'cyber', explanation: null } });
+      sdk.messages.stream.mockReturnValueOnce(fakeStream(declined));
+      const { llm, guard } = gatewayWith(clientWith(sdk));
+      await expect(drain(llm.chat({ context, instructions: 'rules', messages: [{ role: 'user', content: 'caps?' }], tools: [] }))).rejects.toThrow(
+        new AiUnavailableError(AI_REASONS.unusableReply, { usage: { inputTokens: 15, outputTokens: 5 } }),
+      );
+      expect(guard.release).not.toHaveBeenCalled();
+      expect(guard.finish).toHaveBeenCalledWith('usage-row', expect.objectContaining({ inputTokens: 15, outputTokens: 5, succeeded: false }));
     });
   });
 

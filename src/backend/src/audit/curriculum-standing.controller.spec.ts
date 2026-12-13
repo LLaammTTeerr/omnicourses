@@ -22,6 +22,7 @@ describe('CurriculumStandingController', () => {
   it.each([
     ['APCS', '24'],
     ['APCS', 'abcd'],
+    ['APCS', '99999999999'],
     ['AP\u0000CS', '2024'],
   ])('throws 404 before querying rules when program=%j or cohort=%j is malformed', async (program, cohort) => {
     const standingFor = vi.fn();
@@ -34,14 +35,5 @@ describe('CurriculumStandingController', () => {
     const standingFor = vi.fn().mockResolvedValue(null);
     const controller = new CurriculumStandingController({ standingFor } as unknown as RulesService);
     await expect(controller.get(user, 'APCS', '1999')).rejects.toBeInstanceOf(NotFoundException);
-  });
-});
-
-describe('CurriculumStandingController with a cohort longer than four digits', () => {
-  it('throws 404 before querying rules, so the number never reaches the integer column', async () => {
-    const standingFor = vi.fn();
-    const controller = new CurriculumStandingController({ standingFor } as unknown as RulesService);
-    await expect(controller.get(user, 'APCS', '99999999999')).rejects.toBeInstanceOf(NotFoundException);
-    expect(standingFor).not.toHaveBeenCalled();
   });
 });
