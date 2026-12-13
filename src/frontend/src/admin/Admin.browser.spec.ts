@@ -25,6 +25,7 @@ import {
   curriculum,
   CURRICULUM_ID,
   EVERY_GRANT,
+  globalGrant,
   grants,
   group,
   GROUP_BASE_ID,
@@ -813,12 +814,17 @@ describe('where focus goes when a Try again or Reload button of administration r
     await pressAndExpectFocusOn('dialog[open] [data-test="admin-reload"]', 'dialog[open] [data-test="admin-problem"]');
   });
 
-  it('moves focus from Reload under a grant to the problem it rewrote, once the reload button goes', async () => {
+  it.each([
+    { where: 'the problem it rewrote', found: 'not saved', landed: false, target: '[data-test="access-user"] [data-test="admin-problem"]' },
+    { where: 'the heading of the grants', found: 'saved', landed: true, target: '[data-test="access-user"] h3' },
+  ])('moves focus from Reload under a lost grant to $where, once the reload finds it $found', async ({ landed, target }) => {
     let offline = false;
+    let saved = grants({ userId: OTHER_USER_ID });
     await open('/admin/access', {
-      [OTHER_GRANTS]: () => (offline ? lost() : Response.json(grants({ userId: OTHER_USER_ID }))),
+      [OTHER_GRANTS]: () => (offline ? lost() : Response.json(saved)),
       [`PUT /admin/access/users/${OTHER_USER_ID}/global/catalog_maintainer`]: () => {
         offline = true;
+        if (landed) saved = grants({ userId: OTHER_USER_ID, permissions: [globalGrant('catalog_maintainer')] });
         return lost();
       },
     });
@@ -827,6 +833,23 @@ describe('where focus goes when a Try again or Reload button of administration r
     document.querySelector<HTMLButtonElement>('[data-test="access-grant-catalog_maintainer"]')!.click();
     await expect.poll(() => document.querySelector('[data-test="access-user"] [data-test="admin-reload"]')).not.toBeNull();
     offline = false;
-    await pressAndExpectFocusOn('[data-test="access-user"] [data-test="admin-reload"]', '[data-test="access-user"] [data-test="admin-problem"]');
+    await pressAndExpectFocusOn('[data-test="access-user"] [data-test="admin-reload"]', target);
+  });
+
+  it('moves focus from Reload under a lost course link to the code box, once the reload finds it saved', async () => {
+    let offline = false;
+    let saved = WIDE;
+    await open('/admin/curriculum', {
+      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(saved)),
+      [`PUT ${COHORT}/requirement-groups/${GROUP_BASE_ID}/courses/ZZ104`]: () => {
+        offline = true;
+        saved = curriculum([{ ...BASE_GROUP, courses: [...BASE_GROUP.courses, course('ZZ104')] }]);
+        return lost();
+      },
+    });
+    await lookUp('#link-code', 'ZZ104');
+    await expect.poll(() => document.querySelector('[data-test="group-panel"] [data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="group-panel"] [data-test="admin-reload"]', '#link-code');
   });
 });

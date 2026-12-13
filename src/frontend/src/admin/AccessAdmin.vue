@@ -107,6 +107,7 @@ type Revocation = { type: 'program'; grant: ProgramGrant } | { type: 'global'; p
 const notice = ref(false);
 const stale = ref(false);
 const heading = ref<HTMLHeadingElement | null>(null);
+const grantsHeading = ref<HTMLHeadingElement | null>(null);
 const programsHeading = ref<HTMLHeadingElement | null>(null);
 const retryFind = runThenFocus(find, heading);
 const retryPrograms = runThenFocus(programs.reload, programsHeading);
@@ -248,7 +249,9 @@ const programProblem = computed(() => {
 const inlineProblem = computed(() => (inlineWrites.problem.value ? describeProblem(inlineWrites.problem.value, m.value) : null));
 const dialogProblem = computed(() => (dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null));
 async function recheckInline(): Promise<void> {
-  if ((await inlineWrites.recheck())?.outcome === 'confirmed') notice.value = true;
+  if ((await inlineWrites.recheck())?.outcome !== 'confirmed') return;
+  notice.value = true;
+  await focusOnceRendered(grantsHeading);
 }
 async function recheckDialog(): Promise<void> {
   if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
@@ -295,7 +298,7 @@ async function recheckDialog(): Promise<void> {
 
       <div v-if="grants" class="access-user" data-test="access-user" :data-user-id="grants.userId">
         <div class="access-head">
-          <h3>{{ text.grantsOf }} <span class="mono" data-test="access-shown-id">{{ grants.userId }}</span></h3>
+          <h3 ref="grantsHeading" tabindex="-1">{{ text.grantsOf }} <span class="mono" data-test="access-shown-id">{{ grants.userId }}</span></h3>
           <span v-if="own" class="chip info" data-test="access-own">{{ text.ownAccount }}</span>
         </div>
         <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
