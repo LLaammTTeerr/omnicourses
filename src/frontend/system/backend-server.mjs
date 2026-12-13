@@ -22,6 +22,7 @@ import {
 const MAIN = path.join(BACKEND_DIR, 'dist/main.js');
 const PREPARE_STEPS = [['dist/database/migrate.js'], ['dist/database/seed.js', '--guide-fixtures']];
 const COVERAGE_PRELOAD = path.join(import.meta.dirname, 'backend-coverage-preload.mjs');
+const MODEL_PRELOAD = path.join(import.meta.dirname, 'backend-model-preload.mjs');
 const RATE_LIMITS_PRELOAD = path.join(import.meta.dirname, 'backend-rate-limits.mjs');
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'];
 const DATABASE_UNREACHABLE_EXIT_CODE = 1;
@@ -62,7 +63,9 @@ const env = {
   LISTEN_HOST: LOOPBACK_HOST,
   NODE_ENV: 'test',
   CORS_ORIGIN: FRONTEND_URL,
-  AI_API_KEY: '',
+  AI_BASE_URL: 'https://openrouter.ai/api/v1',
+  AI_API_KEY: 'system-fixture-only',
+  AI_MODEL_CHAT: 'pa5-system-model',
   OPENROUTER_API_KEY: '',
 };
 
@@ -75,7 +78,7 @@ rmSync(BACKEND_RAW_COVERAGE_DIR, { recursive: true, force: true });
 rmSync(BACKEND_COVERAGE_PORT_FILE, { force: true });
 mkdirSync(BACKEND_RAW_COVERAGE_DIR, { recursive: true });
 
-const server = spawn(process.execPath, ['--import', pathToFileURL(COVERAGE_PRELOAD).href, '--import', pathToFileURL(RATE_LIMITS_PRELOAD).href, MAIN], {
+const server = spawn(process.execPath, ['--import', pathToFileURL(COVERAGE_PRELOAD).href, '--import', pathToFileURL(RATE_LIMITS_PRELOAD).href, '--import', pathToFileURL(MODEL_PRELOAD).href, MAIN], {
   cwd: BACKEND_DIR,
   env: { ...env, NODE_V8_COVERAGE: BACKEND_RAW_COVERAGE_DIR },
   stdio: 'inherit',

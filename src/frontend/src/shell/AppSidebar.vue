@@ -47,7 +47,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <aside class="side">
+  <header class="side">
     <BrandLink :to="HOME_SIGNED_IN" />
     <nav class="nav" :aria-label="m.nav">
       <RouterLink v-for="item in main" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
@@ -69,14 +69,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <span class="tx"><b>{{ auth.user.displayName }}</b><small>{{ auth.user.email }}</small></span>
       </RouterLink>
     </div>
-  </aside>
+  </header>
 </template>
 
 <style scoped>
 .side {
+  --rail-time: 0.3s;
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px;
   padding: 20px 16px; background: var(--surface); border-right: 1px solid var(--edge);
-  overflow-y: auto; overflow-x: hidden; scrollbar-width: none; transition: padding 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: none; transition: padding var(--rail-time) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .side :deep(.brand) { padding: 2px 6px 16px; }
 .nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
@@ -97,7 +98,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .side-foot { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-top: 16px; }
 .me { display: flex; align-items: center; gap: 10px; padding: 10px; margin-top: 6px; border-radius: 14px; background: var(--surface-2); text-decoration: none; overflow: hidden; }
 .me .tx { min-width: 0; }
-.me b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+.me b { display: block; font-size: 14px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; transition: white-space 0s var(--rail-time) allow-discrete; }
 .me small { display: block; color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .avatar {
   width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
@@ -108,6 +109,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .side-mini .side :deep(.brand .name), .side-mini .side :deep(.tx) { opacity: 0; transition-delay: 0s; }
 .side-mini .nav-label { height: 0; padding: 6px 0 0; margin: 6px 10px; border-top: 1px solid var(--edge); }
 .side-mini .me { background: none; padding: 3px; }
+.side-mini .me b { white-space: nowrap; transition: none; }
 .nav a :deep(.badge) { margin-left: auto; }
 .side-mini .nav a :deep(.badge) { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px; }
 .side-mini .nav a, .side-mini .side-toggle { width: 40px; height: 36px; padding: 0; justify-content: center; justify-self: center; gap: 0; }

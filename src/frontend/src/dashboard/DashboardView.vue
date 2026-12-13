@@ -567,19 +567,19 @@ onBeforeUnmount(() => {
                   </summary>
                   <div class="db-spoil">
                     <div v-if="x.cur.length" class="db-sec">
-                      <h4><span>{{ m.inProgress }}</span><span>{{ m.credits(x.c) }}</span></h4>
+                      <h3><span>{{ m.inProgress }}</span><span>{{ m.credits(x.c) }}</span></h3>
                       <div v-for="c in x.cur" :key="c.code" class="db-item">
                         <span class="sq cur"></span><span class="n">{{ c.name }}<template v-if="c.retaken"> <span class="chip bad">{{ m.retake }}</span></template></span><span class="cd">{{ c.code }}</span><span class="r">{{ m.cr(c.credits) }}</span>
                       </div>
                     </div>
                     <div v-if="x.fail.length" class="db-sec">
-                      <h4><span>{{ m.failed }}</span><span>{{ m.credits(x.fail.reduce((t, c) => t + c.credits, 0)) }}</span></h4>
+                      <h3><span>{{ m.failed }}</span><span>{{ m.credits(x.fail.reduce((t, c) => t + c.credits, 0)) }}</span></h3>
                       <div v-for="c in x.fail" :key="c.code" class="db-item">
                         <span class="sq fail"></span><span class="n">{{ c.name }}</span><span class="cd">{{ c.code }}</span><span class="r">{{ c.grade === null ? '—' : m.grade(grade(c.grade)) }}</span>
                       </div>
                     </div>
                     <div v-for="t in x.todo" :key="`${t.term.year}-${t.term.number}`" class="db-sec">
-                      <h4><span>{{ m.termSection(t.term, kindOf(t.term)) }}</span><span>{{ m.credits(t.credits) }}</span></h4>
+                      <h3><span>{{ m.termSection(t.term, kindOf(t.term)) }}</span><span>{{ m.credits(t.credits) }}</span></h3>
                       <template v-for="(c, n) in t.lines" :key="n">
                         <div v-if="'slot' in c" class="db-item"><span class="sq todo"></span><span class="n t3">{{ m.slot }}</span><span class="cd">—</span><span class="r">{{ m.cr(c.credits) }}</span></div>
                         <div v-else class="db-item">
@@ -588,11 +588,11 @@ onBeforeUnmount(() => {
                       </template>
                     </div>
                     <div v-if="x.unplaced" class="db-sec">
-                      <h4><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h4>
+                      <h3><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h3>
                       <p class="db-none">{{ m.dragMore(shortName(x), x.row.required) }}</p>
                     </div>
                     <div v-if="x.done.length" class="db-sec">
-                      <h4><span>{{ m.passed }}</span><span>{{ m.credits(x.d) }}</span></h4>
+                      <h3><span>{{ m.passed }}</span><span>{{ m.credits(x.d) }}</span></h3>
                       <div v-for="c in x.done" :key="c.code" class="db-item">
                         <span class="sq"></span><span class="n">{{ c.name }}<template v-if="c.retaken"> <span class="chip bad">{{ m.retake }}</span></template></span><span class="cd">{{ c.code }}</span><span class="r">{{ c.grade === null ? '—' : m.grade(shortGrade(c.grade)) }}</span>
                       </div>
@@ -730,7 +730,7 @@ onBeforeUnmount(() => {
 .db-key a { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); text-decoration: none; padding: 4px 6px; border-radius: 6px; min-width: 0; }
 .db-key a:hover, .db-key a:focus-visible, .db-key a.on { background: var(--surface-2); color: var(--ink); }
 .db-key i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
-.db-key span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-key span { overflow-wrap: anywhere; }
 
 .db-tip { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; min-width: 190px; padding: 10px 12px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 12.5px; box-shadow: var(--shadow-lg); opacity: 0; transition: opacity 0.12s; }
 .db-tip.show { opacity: 1; }
@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
 .db-g summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(120px, 1.1fr) 20px; gap: 18px; align-items: center; padding: 14px 10px; cursor: pointer; border-radius: 12px; }
 .db-g summary::-webkit-details-marker { display: none; }
 .db-g summary:hover { background: var(--surface-2); }
-.db-g .nm { font-weight: 650; font-size: 15px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-g .nm { font-weight: 650; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
 .db-g .cnt { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 14px; white-space: nowrap; }
 .db-g .cnt b { font: 650 22px var(--display); color: var(--ink); letter-spacing: -0.02em; }
 .db-g .chev { color: var(--ink-3); transition: transform 0.2s; }
@@ -782,8 +782,8 @@ onBeforeUnmount(() => {
 .db-bar .c { background: var(--c-half); }
 .db-spoil { background: var(--surface-2); border-radius: 16px; padding: 4px 22px 12px; margin: 2px 0 12px; }
 .db-sec + .db-sec { margin-top: 6px; }
-.db-sec h4 { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); padding: 16px 0 4px; letter-spacing: 0; }
-.db-sec h4 span:last-child { color: var(--ink-3); font-weight: 500; }
+.db-sec h3 { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); padding: 16px 0 4px; letter-spacing: 0; }
+.db-sec h3 span:last-child { color: var(--ink-3); font-weight: 500; }
 .db-item { display: grid; grid-template-columns: 11px minmax(0, 1fr) auto 70px; gap: 12px; align-items: center; padding: 10px 0; font-size: 15px; }
 .db-item + .db-item { border-top: 1px solid var(--edge); }
 .db-item .n { min-width: 0; }
@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
 .db-attn .bad .tl { background: color-mix(in oklab, var(--bad) 13%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .db-attn .warn .tl { background: color-mix(in oklab, var(--eng) 22%, var(--surface)); color: color-mix(in oklab, var(--warn) 85%, var(--ink)); }
 .db-attn .info .tl { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: var(--info); }
-.db-attn b { display: block; font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-attn b { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
 .db-attn small { display: block; font-size: 13.5px; font-weight: 600; color: var(--info); }
 .db-attn .chev { color: var(--ink-3); }
 .db-attn .copy { min-width: 0; }

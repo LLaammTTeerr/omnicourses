@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Page } from '@playwright/test';
@@ -22,6 +23,12 @@ export async function withFixtureDatabase<T>(work: (client: pg.Client) => Promis
 
 async function writeFixture(sql: string, values: string[]): Promise<void> {
   await withFixtureDatabase((client) => client.query(sql, values));
+}
+
+export async function addFixtureCourse(): Promise<string> {
+  const code = `PA5${randomUUID().slice(0, 8).toUpperCase()}`;
+  await writeFixture("INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Synthetic PA5 course', 3)", [code]);
+  return code;
 }
 
 export async function makeAdmin(page: Page, permission: 'program_admin' | 'catalog_maintainer' | 'access_manager'): Promise<string> {
