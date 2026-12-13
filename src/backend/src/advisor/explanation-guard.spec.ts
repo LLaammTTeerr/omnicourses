@@ -292,6 +292,14 @@ describe('explanation guard', () => {
     expect(check(explanation).reasons).toContain(reason);
   });
 
+  it.each(['MC', 'MV', 'CM', 'MI', 'CV', 'XL'])('withholds capitals made only of numeral letters, %s, as a number (ADR 0016 R21)', (capitals) => {
+    expect(check(`The passage covers the ${capitals} form.`).reasons).toContain('number');
+  });
+
+  it.fails.each(['CD', 'DC', 'DCC', 'MD'])('withholds a Roman numeral with a D, %s, as a number (ADR 0016 R21)', (numeral) => {
+    expect(check(`The passage covers ${numeral}.`).reasons).toContain('number');
+  });
+
   it.each([
     ['vi', 'a negation typed without marks', 'Doan nay khong ap dung cho hoc lai.', 'claim'],
     ['vi', 'a tense word typed without marks', 'Doan nay da noi ve hoc lai.', 'time'],
