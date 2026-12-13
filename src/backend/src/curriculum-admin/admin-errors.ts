@@ -1,6 +1,6 @@
-import { BadRequestException, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { ApiErrorDto, codedError, conflict, type FieldErrorDto, FieldErrorValuesDto, ValidationFailedDto } from '../common/api-errors.js';
+import { ApiErrorDto, codedError, compressedBodyRefused, conflict, type FieldErrorDto, FieldErrorValuesDto, ValidationFailedDto } from '../common/api-errors.js';
 import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import type { ImportColumnRule, ImportRowRule } from './import-row-rules.js';
@@ -82,8 +82,7 @@ export const importRejected = (message: string, errors: ImportRowErrorDto[]) => 
 
 export const payloadTooLarge = (message: string) => codedError(PayloadTooLargeException, 413, COMMON_ERROR_CODES.payloadTooLarge, message);
 
-export const compressedBody = () =>
-  codedError(UnsupportedMediaTypeException, 415, CURRICULUM_ADMIN_ERROR_CODES.unsupportedContentEncoding, 'The import routes do not accept a compressed request body');
+export const compressedBody = () => compressedBodyRefused('The import routes do not accept a compressed request body');
 
 export const referencedItem = (message: string, references: string[]) => conflict(CURRICULUM_ADMIN_ERROR_CODES.referencedItem, message, { references });
 

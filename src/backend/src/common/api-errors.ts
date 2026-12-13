@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, NotFoundException, UnauthorizedException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { COMMON_ERROR_CODES } from './error-codes.js';
 
@@ -86,6 +86,8 @@ class TooManyRequestsException extends HttpException {
 const FALLBACK_CLIENT_ERROR_CODE = 'client_error';
 
 export const notFound = (message: string) => codedError(NotFoundException, 404, COMMON_ERROR_CODES.notFound, message);
+
+export const compressedBodyRefused = (message: string) => codedError(UnsupportedMediaTypeException, 415, COMMON_ERROR_CODES.unsupportedContentEncoding, message);
 
 export const validationFailed = (message: string | string[]) => codedError(BadRequestException, 400, COMMON_ERROR_CODES.validationFailed, message);
 
