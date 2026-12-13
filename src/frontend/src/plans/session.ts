@@ -220,6 +220,8 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     'the plan',
     async () => {
       const mine: Opened = (opened = { id: id(), saving: false });
+      const userId = auth.user?.id;
+      const stillOpening = () => mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
       issues.value = savedIssues = null;
       saveState.value = 'saved';
@@ -227,10 +229,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       hooks.reset();
       const found = await fetchPlan(mine.id);
       const target = await graduationTarget();
-      if (mine !== opened) return found;
+      if (!stillOpening()) return found;
       const start = boardOf(found.terms, rowsFor(found.terms, currentTermNow(), target), newKey);
       await Promise.race([check(start), wait(FIRST_CHECK_WAIT_MS)]);
-      if (mine !== opened) return found;
+      if (!stillOpening()) return found;
       plan.value = found;
       rememberLastPlan(found.id);
       board.value = start;

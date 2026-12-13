@@ -1,17 +1,20 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
+import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
+import { readLastPlan, rememberLastPlan } from './last-plan.js';
 import { FIRST_CHECK_WAIT_MS, usePlanSession, type PlanSession } from './session.js';
-import { PLAN_ID, plan, report } from './testing/fixtures.js';
+import { OTHER_ID, PLAN_ID, plan, report } from './testing/fixtures.js';
 
 const HOOKS = { reset: () => undefined, opened: () => undefined, revert: () => undefined };
 const PLAN_PATH = `/plans/${PLAN_ID}`;
 const ISSUES_PATH = `${PLAN_PATH}/issues`;
+const OTHER_ACCOUNT = user({ id: '00000000-0000-4000-8000-000000000002', email: 'zz-other-student@example.com' });
 
 function openPlan(): PlanSession {
   let session: PlanSession | null = null;
@@ -34,8 +37,16 @@ function held() {
   };
 }
 
+function signInAs(account: typeof OTHER_ACCOUNT): void {
+  const auth = useAuth();
+  auth.clear();
+  auth.token = 'zz-other-token';
+  auth.user = account;
+}
+
 describe('opening a plan', () => {
   beforeEach(() => {
+    localStorage.clear();
     signedInPinia();
     useOnboarding().seed(user().id, onboarding());
   });
@@ -91,5 +102,33 @@ describe('opening a plan', () => {
     expect(session.issues.value?.report).toEqual(report());
     expect(session.issuesStatus.value).toBe('idle');
     expect(issueRequests()).toHaveLength(1);
+  });
+
+  it('neither shows nor remembers the plan when its first check finds the student signed out', async () => {
+    rememberLastPlan(OTHER_ID);
+    mockApi({ [`GET ${PLAN_PATH}`]: plan(), [`GET ${ISSUES_PATH}`]: status(401) });
+
+    const session = openPlan();
+    await flushPromises();
+
+    expect(useAuth().signedIn).toBe(false);
+    expect(readLastPlan()).toBeNull();
+    expect(session.plan.value).toBeNull();
+  });
+
+  it('neither shows nor remembers a plan that arrives after another account signed in', async () => {
+    const answer = held();
+    const fetch = mockApi({ [`GET ${PLAN_PATH}`]: answer.respond, [`GET ${ISSUES_PATH}`]: report() });
+    const issueRequests = () => fetch.mock.calls.filter(([input]) => String(input).endsWith(ISSUES_PATH));
+
+    const session = openPlan();
+    await flushPromises();
+    signInAs(OTHER_ACCOUNT);
+    answer.answer(Response.json(plan()));
+    await flushPromises();
+
+    expect(readLastPlan()).toBeNull();
+    expect(session.plan.value).toBeNull();
+    expect(issueRequests()).toHaveLength(0);
   });
 });
