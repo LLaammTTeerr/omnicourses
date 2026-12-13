@@ -2,10 +2,19 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, onMounted, ref } from 'vue';
-import { createMemoryHistory, isNavigationFailure, NavigationFailureType, RouterLink, RouterView, type RouteMeta, type Router } from 'vue-router';
+import {
+  createMemoryHistory,
+  isNavigationFailure,
+  NavigationFailureType,
+  RouterLink,
+  RouterView,
+  type RouteComponent,
+  type RouteMeta,
+  type Router,
+} from 'vue-router';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult } from './auth/testing/fixtures.js';
-import { CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnStaleChunk } from './router.js';
+import { CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnPreloadError, reloadOnStaleChunk } from './router.js';
 import { NOT_STARTED } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
@@ -16,20 +25,36 @@ const PRIVATE_PAGE: RouteMeta = { auth: 'required', onboarding: 'optional' };
 
 const staleChunk = (asset = 'Dashboard-123.js') => new TypeError(`Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/${asset}`);
 
-function routeLoading(router: Router, path: string, meta: RouteMeta = {}) {
+function viewLoading() {
   let fail: (error: Error) => void = () => {};
-  const requested = new Promise<void>((loadStarted) =>
-    router.addRoute({
-      path,
-      meta,
-      component: () =>
-        new Promise((_, reject) => {
-          fail = reject;
-          loadStarted();
-        }),
-    }),
-  );
-  return { requested, fail: (error: Error) => fail(error) };
+  let loadStarted: () => void = () => {};
+  const requested = new Promise<void>((started) => (loadStarted = started));
+  const load = () =>
+    new Promise<RouteComponent>((_, reject) => {
+      fail = reject;
+      loadStarted();
+    });
+  return { load, requested, fail: (error: Error) => fail(error) };
+}
+
+function routeLoading(router: Router, path: string, meta: RouteMeta = {}) {
+  const view = viewLoading();
+  router.addRoute({ path, meta, component: view.load });
+  return view;
+}
+
+function dispatchPreloadError(error: Error): Event {
+  const event = Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: error });
+  window.dispatchEvent(event);
+  return event;
+}
+
+function builtByVite(load: () => Promise<RouteComponent>): () => Promise<RouteComponent> {
+  const resolvesNothingOncePrevented = () =>
+    load().catch((error: Error) => {
+      if (!dispatchPreloadError(error).defaultPrevented) throw error;
+    });
+  return resolvesNothingOncePrevented as () => Promise<RouteComponent>;
 }
 
 describe('router guard (issue #13)', () => {
@@ -83,6 +108,13 @@ describe('router guard (issue #13)', () => {
     expect(withViews.length).toBeGreaterThanOrEqual(22);
     for (const record of withViews) {
       expect(typeof record.components!.default, `route ${String(record.name ?? record.path)} should be lazy`).toBe('function');
+    }
+  });
+
+  it("gives every route at most one view, so the guard follows each view's code until it has settled", () => {
+    const router = createAppRouter(createMemoryHistory());
+    for (const record of router.getRoutes()) {
+      expect(Object.keys(record.components ?? {}).length, `route ${String(record.name ?? record.path)}`).toBeLessThanOrEqual(1);
     }
   });
 
@@ -217,6 +249,17 @@ describe('loading a page while the saved session is restored', () => {
     expect(asked).toEqual(['session', 'page']);
   });
 
+  it('opens a page under a parent route that redirects, and loads the page once', async () => {
+    const router = createAppRouter(createMemoryHistory());
+    const load = vi.fn(async () => ({ render: () => null }));
+    router.addRoute({ path: '/zz-parent', redirect: '/zz-parent/child', children: [{ path: 'child', component: load }] });
+
+    await router.push('/zz-parent/child');
+
+    expect(router.currentRoute.value.fullPath).toBe('/zz-parent/child');
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('does not load a private page for a visitor with no saved session, who goes to sign-in instead', async () => {
     const router = createAppRouter(createMemoryHistory());
     const load = lazyRoute(router, '/zz-private', 'required');
@@ -279,6 +322,132 @@ describe('loading a page while the saved session is restored', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/dashboard');
     expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('a page whose code fails in a production build, where Vite reports the failure before the import settles', () => {
+  const reloads: string[] = [];
+  const reloadOnBuildError = (event: Event) => reloadOnPreloadError(event, (url) => reloads.push(url));
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    setActivePinia(createPinia());
+    window.dispatchEvent(new Event('pointerdown'));
+    reloads.length = 0;
+    window.addEventListener('vite:preloadError', reloadOnBuildError);
+  });
+  afterEach(() => {
+    window.removeEventListener('vite:preloadError', reloadOnBuildError);
+    history.replaceState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  function heldRefresh(savedToken: string) {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, savedToken);
+    let answer: (response: Response) => void = () => {};
+    mockApi({ 'POST /auth/refresh': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    return { restore: () => answer(Response.json(authResult())), expire: () => answer(new Response(null, { status: 401 })) };
+  }
+
+  function builtRoute(router: Router, path: string) {
+    const view = viewLoading();
+    router.addRoute({ path, meta: PRIVATE_PAGE, component: builtByVite(view.load) });
+    return view;
+  }
+
+  it('sends a visitor whose saved session expired to sign-in with no reload, though the page failed before the session was checked', async () => {
+    const refresh = heldRefresh('zz-expired');
+    history.replaceState(null, '', '/zz-private');
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    const page = builtRoute(router, '/zz-private');
+
+    const navigation = router.push('/zz-private');
+    await page.requested;
+    page.fail(staleChunk('Private-123.js'));
+    await flushPromises();
+    refresh.expire();
+    await navigation;
+
+    expect(reloads).toEqual([]);
+    expect(router.currentRoute.value.name).toBe('sign-in');
+  });
+
+  it('reloads once, to the page asked for, when its code fails for a student whose session is restored', async () => {
+    const refresh = heldRefresh('zz-old');
+    history.replaceState(null, '', '/zz-from');
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    const page = builtRoute(router, '/zz-private');
+
+    const navigation = router.push('/zz-private');
+    await page.requested;
+    page.fail(staleChunk('Private-123.js'));
+    refresh.restore();
+
+    await expect(navigation).rejects.toThrow(/Failed to fetch dynamically imported module/);
+    expect(reloads).toEqual(['/zz-private']);
+  });
+
+  it('never reloads for a navigation a newer one replaced, when its page fails after the newer one opened', async () => {
+    const refresh = heldRefresh('zz-old');
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    const replacedPage = builtRoute(router, '/zz-a');
+    router.addRoute({ path: '/zz-b', meta: PRIVATE_PAGE, component: async () => ({ render: () => null }) });
+
+    const replaced = router.push('/zz-a');
+    await replacedPage.requested;
+    const newer = router.push('/zz-b');
+    refresh.restore();
+    await newer;
+    replacedPage.fail(staleChunk('A-123.js'));
+    const outcome = await replaced.catch((error: unknown) => error);
+
+    expect(reloads).toEqual([]);
+    expect(isNavigationFailure(outcome, NavigationFailureType.cancelled)).toBe(true);
+  });
+
+  it('leaves every view of a nested page to the guard until the last one has failed, so an expired session still means no reload', async () => {
+    const refresh = heldRefresh('zz-expired');
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    const layout = viewLoading();
+    const section = viewLoading();
+    router.addRoute({ path: '/zz-nest', meta: PRIVATE_PAGE, component: builtByVite(layout.load), children: [{ path: 'part', component: builtByVite(section.load) }] });
+
+    const navigation = router.push('/zz-nest/part');
+    await Promise.all([layout.requested, section.requested]);
+    section.fail(staleChunk('Section-123.js'));
+    await flushPromises();
+    layout.fail(staleChunk('Layout-123.js'));
+    await flushPromises();
+    refresh.expire();
+    await navigation;
+
+    expect(reloads).toEqual([]);
+    expect(router.currentRoute.value.name).toBe('sign-in');
+  });
+
+  it('still reloads the page the student is on when code fails while no page is loading', () => {
+    history.replaceState(null, '', '/zz-here?tab=2#part');
+
+    const event = dispatchPreloadError(staleChunk('Chart-123.js'));
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(reloads).toEqual(['/zz-here?tab=2#part']);
+  });
+
+  it('reloads on such a failure again once the page the guard was loading has failed and been left', async () => {
+    const refresh = heldRefresh('zz-expired');
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    const page = builtRoute(router, '/zz-private');
+    const navigation = router.push('/zz-private');
+    await page.requested;
+    page.fail(staleChunk('Private-123.js'));
+    refresh.expire();
+    await navigation;
+    history.replaceState(null, '', '/sign-in');
+
+    dispatchPreloadError(staleChunk('Chart-123.js'));
+
+    expect(reloads).toEqual(['/sign-in']);
   });
 });
 

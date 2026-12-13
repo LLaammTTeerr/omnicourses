@@ -136,6 +136,31 @@ export function reloadOnStaleChunk(targetPath: string, reload: (url: string) => 
   return true;
 }
 
+function currentAddress(): string {
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
+}
+
+let pageCodeLoadsInFlight = 0;
+
+function loadEachView(to: RouteLocationNormalized): Promise<unknown>[] {
+  return to.matched.filter((record) => !record.redirect).map((record) => loadRouteLocation({ ...to, matched: [record] }));
+}
+
+function loadPageCode(to: RouteLocationNormalized): Promise<unknown> {
+  const views = loadEachView(to);
+  pageCodeLoadsInFlight += 1;
+  void Promise.allSettled(views).then(() => {
+    pageCodeLoadsInFlight -= 1;
+  });
+  return Promise.all(views);
+}
+
+export function reloadOnPreloadError(event: Event, reload?: (url: string) => void): void {
+  if (pageCodeLoadsInFlight > 0) return;
+  event.preventDefault();
+  reloadOnStaleChunk(currentAddress(), reload);
+}
+
 export function createAppRouter(
   history: RouterHistory = createWebHistory(),
   onChunkReload?: (url: string) => void,
@@ -148,7 +173,7 @@ export function createAppRouter(
     const auth = getActivePinia() ? useAuth() : null;
     const likely = likelyShown(to, auth?.mayBeSignedIn() ?? false);
     const restoring = auth?.start();
-    const page = likely ? awaitedLater(loadRouteLocation(to)) : null;
+    const page = likely ? awaitedLater(loadPageCode(to)) : null;
     await restoring;
     const signedIn = auth?.signedIn ?? false;
     if (to.meta.auth === 'required' && !signedIn) return { name: 'sign-in', query: { redirect: to.fullPath } };
