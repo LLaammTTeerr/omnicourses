@@ -80,7 +80,7 @@ export interface IdentifiedFact {
 }
 
 const MAX_RECORD_COURSES = 60;
-const MAX_PLAN_ISSUES = 20;
+export const MAX_PLAN_ISSUES = 20;
 
 export function courseFacts(result: unknown): IdentifiedFact[] {
   const course = CourseSchema.safeParse(result);
@@ -130,10 +130,25 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   if (answer.data.engine === 'unavailable') return [{ id: 'plan:unavailable', fact: { kind: 'engine_unavailable', what: 'plan', reason: answer.data.reason } }];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
-  const { issues } = report.data;
-  const shown: IdentifiedFact[] = issues.slice(0, MAX_PLAN_ISSUES).map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', issue } }));
-  const cut = issues.length - shown.length;
-  return cut > 0 ? [...shown, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: cut } }] : shown;
+  const { shown, notShown } = citable(report.data.issues);
+  const facts: IdentifiedFact[] = shown.map((issue, i) => ({ id: `plan:issue:${i + 1}`, fact: { kind: 'plan_issue', issue } }));
+  return notShown > 0 ? [...facts, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: notShown } }] : facts;
+}
+
+function citable<T>(issues: readonly T[]): { shown: T[]; notShown: number } {
+  const shown = issues.slice(0, MAX_PLAN_ISSUES);
+  return { shown, notShown: issues.length - shown.length };
+}
+
+const ListedPlanIssues = z.looseObject({ issues: z.array(z.unknown()) });
+
+export function citablePlanCheck(check: unknown): unknown {
+  const answer = EngineAnswer.safeParse(check);
+  if (!answer.success || answer.data.engine === 'unavailable') return check;
+  const report = ListedPlanIssues.safeParse(answer.data.result);
+  if (!report.success) return check;
+  const { shown, notShown } = citable(report.data.issues);
+  return { engine: 'available', result: { ...report.data, issues: shown, ...(notShown > 0 && { issuesNotShown: notShown }) } };
 }
 
 export function graduationSummary({ status, unmet, notChecked }: Extract<EngineFact, { kind: 'graduation' }>['graduation']): EngineFact {
