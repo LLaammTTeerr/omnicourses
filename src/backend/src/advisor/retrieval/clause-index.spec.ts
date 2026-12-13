@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ClauseIndex, queryTerms } from './clause-index.js';
+import type { HandbookDocument } from '../handbook/handbook-document.js';
+import { ClauseIndex, handbookClauses, queryTerms } from './clause-index.js';
 import { HANDBOOK_QUESTIONS, type LabelledQuestion, REGULATION_QUESTIONS } from './labelled-questions.js';
 import { corpusIndex, loadCorpus } from './regulation-corpus.js';
 import { cleanInput, contentWords, fold, words } from './text.js';
@@ -96,5 +97,40 @@ describe('text folding', () => {
     expect(terms('GPA')).toEqual(expect.arrayContaining(['~điểm_trung', '~trung_bình']));
     expect(terms('dieu kien')).toEqual(['dieu', 'kien', 'dieu_kien']);
     expect(terms('how many credits')).not.toContain('da_tin');
+  });
+});
+
+describe('handbookClauses', () => {
+  const passage = (id: string, article: { number: number; title: string } | null, heading: string | null) => ({
+    id,
+    label: id,
+    section: { id: 'zz', title: 'Synthetic section' },
+    heading,
+    article,
+    khoan: null,
+    pages: [1],
+    text: 'Văn bản thử.',
+  });
+
+  it("titles a passage by its article, else by its heading, else with nothing", () => {
+    const document = {
+      id: 'zz-book',
+      shortName: 'ZZ',
+      passages: [passage('zz-book/d1', { number: 1, title: 'Điều thử' }, 'Mục thử'), passage('zz-book/p1', null, 'Mục thử'), passage('zz-book/p2', null, null)],
+    } as unknown as HandbookDocument;
+    expect(handbookClauses(document).map((c) => c.title)).toEqual(['Điều thử', 'Mục thử', '']);
+  });
+});
+
+describe('ClauseIndex scoring', () => {
+  const tiny = (id: string, text: string) => ({ id, label: '', documentId: 'zz', documentShortName: 'ZZ', article: null, title: '', pages: [1], text });
+  const index = new ClauseIndex([tiny('zz/a', 'alpha'), tiny('zz/b', 'beta'), tiny('zz/c', 'gamma')]);
+
+  it('returns only the clauses that share a word with the question', () => {
+    expect(index.search('alpha').hits.map((h) => h.clause.id)).toEqual(['zz/a']);
+  });
+
+  it('weighs a word by the BM25 idf log(1 + (N − df + 0.5) / (df + 0.5))', () => {
+    expect(index.search('alpha').hits[0].score).toBeCloseTo(Math.log(1 + (3 - 1 + 0.5) / (1 + 0.5)), 10);
   });
 });
