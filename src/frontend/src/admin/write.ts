@@ -11,12 +11,28 @@ type Refusal = Exclude<Failure, { kind: 'no_answer' }>;
 
 export type WriteOutcome<T> =
   | { outcome: 'saved'; value: T }
-  | { outcome: 'refused'; failure: Refusal }
+  | { outcome: 'refused'; failure: Refusal; emptyFields?: string[] }
   | { outcome: 'confirmed' }
   | { outcome: 'not_applied' }
   | { outcome: 'unknown' };
 
 export type Problem = Exclude<WriteOutcome<never>, { outcome: 'saved' | 'confirmed' }>;
+
+const isBlank = (value: unknown): boolean => value === null || (typeof value === 'string' && value.trim() === '');
+const isNested = (value: unknown): value is object => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export function emptyFields(sent: object, path = ''): string[] {
+  return Object.entries(sent).flatMap(([key, value]) => {
+    const field = `${path}${key}`;
+    if (isNested(value)) return emptyFields(value, `${field}.`);
+    return isBlank(value) ? [field] : [];
+  });
+}
+
+function withEmptyFields<T>(result: WriteOutcome<T>, sent: object): WriteOutcome<T> {
+  const empty = emptyFields(sent);
+  return result.outcome === 'refused' && empty.length > 0 ? { ...result, emptyFields: empty } : result;
+}
 
 export async function settleWrite<T>(write: () => Promise<T>, landed: () => Promise<boolean>): Promise<WriteOutcome<T>> {
   let lost: unknown;
@@ -54,7 +70,7 @@ export function useWrites() {
     problem.value = settled ? null : (result as Problem);
   }
 
-  async function send<T>(write: () => Promise<T>, landed: () => Promise<boolean>): Promise<WriteOutcome<T>> {
+  async function send<T>(write: () => Promise<T>, landed: () => Promise<boolean>, sent: object = {}): Promise<WriteOutcome<T>> {
     if (problem.value?.outcome === 'unknown') return { outcome: 'unknown' };
     if (!auth.token) {
       problem.value = null;
@@ -64,7 +80,7 @@ export function useWrites() {
     problem.value = null;
     lastLanded = landed;
     try {
-      const result = await settleWrite(write, landed);
+      const result = withEmptyFields(await settleWrite(write, landed), sent);
       if (result.outcome === 'refused' && result.failure.kind === 'permission') {
         access.refusal = { permission: result.failure.permission };
         void access.load({ fresh: true });

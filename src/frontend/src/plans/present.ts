@@ -58,6 +58,7 @@ export interface RowView {
   placeholder: Placeholder | null;
   issues: PlanIssue[];
   tiles: TileView[];
+  inProgress: (PlanCourses['inProgressNow']['value'][number] & { placement: TileView | null })[];
 }
 
 export function commonestCredits(group: RequirementGroup): number {
@@ -285,12 +286,18 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     const load = previewed ?? base;
     const baseCredits = base?.credits ?? 0;
     const capIssues = previewed ? (hoverPreview.value?.attached?.byTerm.get(key) ?? []) : rowIssues;
+    const now = compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0;
+    const inProgress = now ? inProgressNow.value.map((course) => {
+      const tile = row.tiles.find(({ placement }) => placement.courseCode === course.code);
+      return { ...course, placement: tile ? tileView(tile, name) : null };
+    }) : [];
+    const visibleTiles = row.tiles.filter(({ placement }) => !inProgress.some(({ code }) => code === placement.courseCode));
     return {
       row,
       key,
       name,
       summer: load?.kind === 'summer',
-      now: compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0,
+      now,
       when: m.value.termWeekOne(weekOneOf(row.term)),
       load: load && {
         atLeast: rowIssues.some((i) => i.code === 'load_not_checked'),
@@ -305,7 +312,8 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       drop: dropOf(key),
       placeholder: placeholderIn(key),
       issues: rowIssues,
-      tiles: row.tiles.map((tile) => tileView(tile, name)),
+      tiles: visibleTiles.map((tile) => tileView(tile, name)),
+      inProgress,
     };
   }
   const rows = computed(() => board.value.map(rowView));

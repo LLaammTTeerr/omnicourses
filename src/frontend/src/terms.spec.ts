@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as backendTerms from '../../backend/src/terms/term.js';
-import { currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate, weekOneOf } from './terms.js';
+import { academicYearStart, currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate, weekOneOf } from './terms.js';
 
 const DAY_MS = 86_400_000;
 
@@ -31,6 +31,16 @@ describe('currentTerm', () => {
     ['2027-01-04', { year: 2026, number: 2 }],
   ])('on %s is %j (#426)', (day, term) => {
     expect(currentTerm(day)).toEqual(term);
+  });
+
+  it.each(['2026-09-28T00:00', ' 2026-09-28', '28/09/2026', ''])('refuses %j, which is not a calendar day', (day) => {
+    expect(() => currentTerm(day)).toThrow(new RangeError(`Not a date: ${day}`));
+  });
+});
+
+describe('academicYearStart', () => {
+  it('writes the first of September as an ISO date (ADR 0009)', () => {
+    expect(academicYearStart(2026)).toBe('2026-09-01');
   });
 });
 
@@ -66,11 +76,14 @@ describe('termKey', () => {
     expect(parseTermKey('2026-3')).toEqual({ year: 2026, number: 3 });
     expect(parseTermKey('2026-4')).toBeNull();
     expect(parseTermKey('none')).toBeNull();
+    expect(parseTermKey('x2026-3')).toBeNull();
+    expect(parseTermKey('2026-31')).toBeNull();
   });
 
   it('compares terms by value', () => {
     expect(sameTerm({ year: 2026, number: 1 }, { year: 2026, number: 1 })).toBe(true);
     expect(sameTerm({ year: 2026, number: 1 }, null)).toBe(false);
+    expect(sameTerm(null, { year: 2026, number: 1 })).toBe(false);
   });
 });
 

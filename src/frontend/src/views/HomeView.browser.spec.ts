@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { createMemoryHistory } from 'vue-router';
 import { API_URL } from '../api.js';
+import { LANG_STORAGE_KEY } from '../locale.js';
 import { createAppRouter } from '../router.js';
 import { HEALTHY } from '../testing/health.js';
 import HomeView from './HomeView.vue';
@@ -24,23 +25,24 @@ describe('HomeView in a real browser', () => {
     wrapper?.unmount();
     wrapper = undefined;
     host.remove();
+    localStorage.clear();
     restoreMocksAfterCheckingCalls();
   });
 
-  it('shows the home page while loading, then the API and database status', async () => {
+  it('shows the home page while loading, then the server and database status, in Vietnamese', async () => {
     let respond!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { respond = resolve; });
     const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(response);
     wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByRole('heading', { level: 1, name: 'Biết chính xác còn thiếu gì để tốt nghiệp.' })).toBeVisible();
-    await expect.element(page.getByText('Checking API…')).toBeVisible();
+    await expect.element(page.getByText('Đang kiểm tra máy chủ…')).toBeVisible();
     expect(fetch).toHaveBeenCalledWith(`${API_URL}/health`, expect.objectContaining({ method: 'GET', headers: {} }));
 
     respond(Response.json(HEALTHY));
 
-    await expect.element(page.getByText('API ok · database up')).toBeVisible();
-    await expect.element(page.getByText('Checking API…')).not.toBeInTheDocument();
+    await expect.element(page.getByText('Máy chủ và cơ sở dữ liệu đang hoạt động.')).toBeVisible();
+    await expect.element(page.getByText('Đang kiểm tra máy chủ…')).not.toBeInTheDocument();
   });
 
   it('offers the roadmap planner and the advisor as available, with nothing marked coming soon', async () => {
@@ -58,20 +60,35 @@ describe('HomeView in a real browser', () => {
     );
     wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
-    await expect.element(page.getByText('API degraded · database down')).toBeVisible();
+    await expect.element(page.getByText('Máy chủ đang hoạt động nhưng chưa kết nối được cơ sở dữ liệu.')).toBeVisible();
   });
 
   it('shows an unsuccessful HTTP response', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 503 }));
     wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
-    await expect.element(page.getByText('API unreachable: GET /health failed: 503')).toBeVisible();
+    await expect.element(page.getByText('Chưa kết nối được máy chủ.')).toBeVisible();
+    expect(host.textContent).not.toContain('GET /health failed');
   });
 
   it('shows a network failure', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
     wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
-    await expect.element(page.getByText('API unreachable: Failed to fetch')).toBeVisible();
+    await expect.element(page.getByText('Chưa kết nối được máy chủ.')).toBeVisible();
+    expect(host.textContent).not.toContain('Failed to fetch');
+  });
+
+  it.each([
+    ['while it checks', () => new Promise<Response>(() => {}), 'Checking the server…'],
+    ['when the server and the database are up', async () => Response.json(HEALTHY), 'The server and the database are up.'],
+    ['when the database is down', async () => Response.json({ status: 'degraded', database: 'down' }, { status: 503 }), 'The server is up but cannot reach the database.'],
+    ['when the server cannot be reached', async () => { throw new TypeError('Failed to fetch'); }, 'Could not reach the server.'],
+  ])('says the status in English %s, when the page is in English', async (_when, answer, text) => {
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    vi.spyOn(globalThis, 'fetch').mockImplementationOnce(answer);
+    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible();
   });
 });
