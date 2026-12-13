@@ -298,4 +298,15 @@ describe('Academic calendar API (e2e)', () => {
       expect(row).toEqual({ created_by: null, updated_by: null });
     });
   });
+
+  describe('a date that starts first but ends last', () => {
+    it('comes first: the list is ordered by start date before end date', async () => {
+      const post = async (startsOn: string, endsOn: string, title: string) =>
+        (await as(adminB.token).post(events(programB), { ...valid, kind: 'other', startsOn, endsOn, title }).expect(201)).body as Event;
+      const inner = await post('2026-09-10', '2026-09-20', 'Inner');
+      const outer = await post('2026-09-05', '2026-09-25', 'Outer');
+      const { body } = await as(student.token).get(calendar(`?program=${codeB}&from=2026-09-01&to=2026-09-30`)).expect(200);
+      expect((body.events as Event[]).map((e) => e.id)).toEqual([outer.id, inner.id]);
+    });
+  });
 });
