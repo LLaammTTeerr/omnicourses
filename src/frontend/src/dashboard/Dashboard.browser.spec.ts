@@ -9,6 +9,7 @@ import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
+import { browserForcesColours, drawsRing, expectVisibleRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 import { setup } from '../testing/signed-in.js';
 import DashboardView from './DashboardView.vue';
 
@@ -18,7 +19,7 @@ const CHANGES = [0.12, -0.12];
 const TEXT_CONTRAST_MIN = 4.5;
 const DESKTOP = 1280;
 const HEIGHT = 800;
-const CHIP_DRAWN_TIMEOUT_MS = 10_000;
+const DRAWN_TIMEOUT_MS = 10_000;
 const PARKING_SPOT_PX = 4;
 
 async function parkPointerInTheBottomRightCorner(): Promise<void> {
@@ -81,11 +82,91 @@ describe('DashboardView in a real browser', () => {
     vi.restoreAllMocks();
   });
 
+  describe('keyboard focus on the terms', () => {
+    const background = (el: Element) => getComputedStyle(el).backgroundColor;
+
+    async function drawn(selector: string): Promise<HTMLElement> {
+      const w = await render(CHANGES[0]!);
+      await vi.waitFor(() => expect(w.find(selector).exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
+      return w.get(selector).element as HTMLElement;
+    }
+
+    async function openTermPicker(): Promise<HTMLElement> {
+      (await drawn('[data-test="term-label"]')).focus();
+      await userEvent.keyboard('{Enter}');
+      await expect.poll(() => document.activeElement?.getAttribute('aria-selected')).toBe('true');
+      return document.activeElement as HTMLElement;
+    }
+
+    async function focusNextTerm(from: HTMLElement): Promise<HTMLElement> {
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.poll(() => document.activeElement).not.toBe(from);
+      return document.activeElement as HTMLElement;
+    }
+
+    it('shows on the selected term of the picker as on any other term', async () => {
+      const selected = await openTermPicker();
+      const focusedSelected = background(selected);
+
+      const other = await focusNextTerm(selected);
+
+      expect(focusedSelected).toBe(background(other));
+      expect(focusedSelected).not.toBe(background(selected));
+    });
+
+    it('shows on the selected term of the strip as on any other term', async () => {
+      const selected = (await drawn('[data-test="terms"]')).querySelector<HTMLElement>('.sel')!;
+      const unfocused = outlineOf(selected);
+      selected.focus();
+      await userEvent.tab();
+      const otherFocused = outlineOf(document.activeElement!);
+
+      await userEvent.tab({ shift: true });
+
+      expect(document.activeElement).toBe(selected);
+      expect(outlineOf(selected)).toEqual(otherFocused);
+      expect(outlineOf(selected)).not.toEqual(unfocused);
+    });
+
+    it.each(THEMES)('rings the focused term of the picker at 3:1, selected or not (%s)', async (theme) => {
+      document.documentElement.dataset.theme = theme;
+      const selected = await openTermPicker();
+      await expectVisibleRing(selected, 'selected term');
+
+      await expectVisibleRing(await focusNextTerm(selected), 'other term');
+    });
+
+    it('leaves a hovered term of the picker without a ring', async () => {
+      const selected = await openTermPicker();
+      const other = [...document.querySelectorAll<HTMLElement>('#db-tpick [role="option"]')].find((option) => option !== selected)!;
+
+      await userEvent.hover(other);
+
+      await expect.poll(() => other.matches(':hover')).toBe(true);
+      expect(outlineOf(other)).not.toSatisfy(drawsRing);
+    });
+
+    describe.runIf(browserForcesColours)('under forced colours, which drop the highlight', () => {
+      afterEach(() => forceColours(false));
+
+      it('rings the focused term of the picker and no other', async () => {
+        await forceColours(true);
+        const ringed = () => [...document.querySelectorAll<HTMLElement>('#db-tpick [role="option"]')].filter((option) => drawsRing(outlineOf(option))).map((option) => option.dataset.pick);
+        const selected = await openTermPicker();
+        expect(ringed()).toEqual([selected.dataset.pick]);
+
+        const other = await focusNextTerm(selected);
+
+        expect(ringed()).toEqual([other.dataset.pick]);
+      });
+    });
+  });
+
   it.each(THEMES)('keeps the GPA change chip at 4.5:1, up or down (%s, #119)', async (theme) => {
     document.documentElement.dataset.theme = theme;
     for (const change of CHANGES) {
       const w = await render(change);
-      await vi.waitFor(() => expect(w.find('[data-test="gpa-change"]').exists()).toBe(true), { timeout: CHIP_DRAWN_TIMEOUT_MS });
+      await vi.waitFor(() => expect(w.find('[data-test="gpa-change"]').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
       const chip = w.get('[data-test="gpa-change"]').element;
       await Promise.all(chip.getAnimations({ subtree: true }).map((a) => a.finished));
       expect(textContrast(chip), String(change)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);

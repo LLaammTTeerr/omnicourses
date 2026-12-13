@@ -2,7 +2,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADDRESS_FLOOD_CEILING, PASSWORD_ATTEMPTS, REQUESTER_LIMIT } from '../src/auth/rate-limits.js';
+import { AuthService } from '../src/auth/auth.service.js';
+import { ADDRESS_FLOOD_CEILING, DROP_PREVIEW_LIMIT, PASSWORD_ATTEMPTS, REQUESTER_LIMIT } from '../src/auth/rate-limits.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -37,6 +38,16 @@ describe('Rate limits (e2e)', () => {
     await http().get('/api/plans').set(auth).expect(200);
   });
 
+  it('refuses a student the drag preview past its own lower limit, while the one-board check still answers', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    const plan = `/api/plans/${randomUUID()}`;
+    const dropPreview = () => http().post(`${plan}/issues/drops`).set(auth).send({});
+    for (let i = 0; i < DROP_PREVIEW_LIMIT.limit; i++) await dropPreview().expect(400);
+    await dropPreview().expect(429);
+    await http().post(`${plan}/issues`).set(auth).send({}).expect(400);
+  });
+
   it('refuses the 121st guess of a shared-plan link within a minute', async () => {
     const guess = () => http().get(`/api/shared-plans/${randomBytes(32).toString('base64url')}`);
     for (let i = 0; i < 120; i++) await guess().expect(404);
@@ -49,6 +60,7 @@ describe('Rate limits (e2e)', () => {
 describe('Rate limits per student behind one campus address (e2e)', () => {
   const CAMPUS = '203.0.113.50';
   const ELSEWHERE = '198.51.100.20';
+  const FLOOD_PAST_THE_CEILING = 50;
   let app: INestApplication;
 
   beforeEach(async () => {
@@ -61,7 +73,7 @@ describe('Rate limits per student behind one campus address (e2e)', () => {
     vi.unstubAllEnvs();
   });
 
-  const send = (from: string, method: 'put' | 'delete', path: string, token: string) =>
+  const send = (from: string, method: 'put' | 'delete' | 'post', path: string, token: string) =>
     request(app.getHttpServer())[method](path).set('X-Forwarded-For', from).set('Authorization', `Bearer ${token}`);
   const save = (token: string, from = CAMPUS) => send(from, 'put', `/api/plans/${randomUUID()}/placements`, token).send({ terms: [] });
   const deleteAccount = (token: string) => send(CAMPUS, 'delete', '/api/users/me', token).send({ password: 'wrong password!' });
@@ -83,6 +95,15 @@ describe('Rate limits per student behind one campus address (e2e)', () => {
     expect(Number(headers['retry-after'])).toBeGreaterThan(0);
     await save(token).expect(429);
     await save(token, ELSEWHERE).expect(404);
+  });
+
+  it('stops a flood of bad tokens on an import route at the ceiling, with no session lookup once it answers 429', async () => {
+    const lookups = vi.spyOn(app.get(AuthService), 'authenticate');
+    const badToken = () => randomBytes(32).toString('base64url');
+    const preview = () => send(CAMPUS, 'post', '/api/admin/catalog/imports/preview', badToken()).send({});
+    for (let i = 0; i < ADDRESS_FLOOD_CEILING.limit; i++) await preview().expect(401);
+    for (let i = 0; i < FLOOD_PAST_THE_CEILING; i++) await preview().expect(429);
+    expect(lookups).toHaveBeenCalledTimes(ADDRESS_FLOOD_CEILING.limit);
   });
 
   it('keeps the password limit per address: students behind one address share its ten attempts', async () => {

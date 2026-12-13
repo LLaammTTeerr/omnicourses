@@ -2,7 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, TransformFnParams } from 'class-transformer';
 import { MAX_INTEGER } from './column-limits.js';
-import { buildMessage, IsInt, IsNotEmpty, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
+import { buildMessage, IS_NUMBER, IsInt, IsNotEmpty, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
 
 export const MaxCodePoints = (max: number) =>
   ValidateBy({
@@ -29,6 +29,16 @@ export const NoControlCharacter = ValidateBy({
     defaultMessage: buildMessage((each) => `${each}$property must not contain a control character`),
   },
 });
+
+export const IsNumberRoundedTo = (decimalPlaces: number) =>
+  ValidateBy({
+    name: IS_NUMBER,
+    constraints: [{ maxDecimalPlaces: decimalPlaces }],
+    validator: {
+      validate: (value: unknown) => typeof value === 'number' && Number.isFinite(value) && Number(value.toFixed(decimalPlaces)) === value,
+      defaultMessage: buildMessage((each) => `${each}$property must be a number conforming to the specified constraints`),
+    },
+  });
 
 export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? value.trim() : value);
 

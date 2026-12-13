@@ -116,4 +116,10 @@ describe('graduationStatus (ADR 0011, ADR 0013)', () => {
     const conditions = [...verdict.met, ...verdict.unmet, ...verdict.notChecked];
     expect(conditions.map((c) => c.kind).sort()).toEqual([...GRADUATION_CONDITION_KINDS].sort());
   });
+
+  it('keeps a compulsory group a condition when its credit total is not recorded, since its courses must still be passed (ADR 0013)', () => {
+    const verdict = graduationStatus([makeGroup({ requiredCredits: null, remainingCredits: null, met: false })], [], makeCredits({ towardTotal: 163, remaining: 0 }));
+    expect(verdict.status).toBe('not_yet');
+    expect(verdict.unmet.map((c) => c.id)).toEqual(['group:00000000-0000-4000-8000-000000000001']);
+  });
 });
