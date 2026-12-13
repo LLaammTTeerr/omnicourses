@@ -2,7 +2,9 @@ import { getActivePinia } from 'pinia';
 import {
   createRouter,
   createWebHistory,
+  isNavigationFailure,
   loadRouteLocation,
+  NavigationFailureType,
   type NavigationGuardReturn,
   type RouteLocationNormalized,
   type RouteRecordRaw,
@@ -14,7 +16,7 @@ import {
 import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
 import { advisorRoutes } from './advisor/routes.js';
-import { awaitedLater, newestOnly } from './async-load.js';
+import { awaitedLater } from './async-load.js';
 import { auditRoutes } from './audit/routes.js';
 import { afterSignIn, HOME_SIGNED_IN, isSameSitePath } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
@@ -85,12 +87,12 @@ function likelyShown(to: RouteLocationNormalized, mayBeSignedIn: boolean): boole
   return true;
 }
 
-async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unknown> | null, isLatest: () => boolean): Promise<NavigationGuardReturn> {
+async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unknown> | null, stillPending: () => boolean): Promise<NavigationGuardReturn> {
   if (verdict !== true) return verdict;
   try {
     await page;
   } catch (error) {
-    if (isLatest()) throw error;
+    if (stillPending()) throw error;
   }
   return verdict;
 }
@@ -161,15 +163,28 @@ export function reloadOnPreloadError(event: Event, reload?: (url: string) => voi
   reloadOnStaleChunk(currentAddress(), reload);
 }
 
+const STOPPED_BEFORE_THE_GUARD = NavigationFailureType.aborted | NavigationFailureType.duplicated;
+
+function followPendingNavigation(router: Router): (to: RouteLocationNormalized) => boolean {
+  let pending: RouteLocationNormalized | null = null;
+  router.beforeEach((to) => {
+    pending = to;
+  });
+  router.afterEach((to, _from, failure) => {
+    if (isNavigationFailure(failure, STOPPED_BEFORE_THE_GUARD)) pending = to;
+  });
+  return (to) => to === pending;
+}
+
 export function createAppRouter(
   history: RouterHistory = createWebHistory(),
   onChunkReload?: (url: string) => void,
 ): Router {
   const router = createRouter({ history, routes, scrollBehavior });
-  const navigations = newestOnly();
+  const isPending = followPendingNavigation(router);
   watchForLeavingPage();
   router.beforeEach(async (to) => {
-    const isLatest = navigations.start();
+    const stillPending = () => isPending(to);
     const auth = getActivePinia() ? useAuth() : null;
     const likely = likelyShown(to, auth?.mayBeSignedIn() ?? false);
     const restoring = auth?.start();
@@ -178,8 +193,8 @@ export function createAppRouter(
     const signedIn = auth?.signedIn ?? false;
     if (to.meta.auth === 'required' && !signedIn) return { name: 'sign-in', query: { redirect: to.fullPath } };
     if (to.meta.auth === 'guest' && signedIn) return afterSignIn(to.query.redirect);
-    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return admitOnceLoaded(await onboardingFirst(to), page, isLatest);
-    return admitOnceLoaded(true, page, isLatest);
+    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return admitOnceLoaded(await onboardingFirst(to), page, stillPending);
+    return admitOnceLoaded(true, page, stillPending);
   });
   router.afterEach((to, from, failure) => {
     if (!failure && openedAnotherPage(to, from)) focusMain();
@@ -190,9 +205,7 @@ export function createAppRouter(
     } catch {}
   });
   router.onError((error, to) => {
-    if (isChunkLoadError(error)) {
-      reloadOnStaleChunk(to.fullPath, onChunkReload);
-    }
+    if (isChunkLoadError(error) && isPending(to)) reloadOnStaleChunk(to.fullPath, onChunkReload);
   });
   return router;
 }
