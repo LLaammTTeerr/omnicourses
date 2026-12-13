@@ -4,8 +4,9 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
-import { hashToken, REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
+import { accountAttemptKey, hashToken, REFRESH_GRACE_MS } from '../src/auth/auth.service.js';
 import { ACCOUNT_LOCKOUT } from '../src/auth/rate-limits.js';
+import { NAMESPACED_LOCKS } from '../src/common/advisory-locks.js';
 import { Clock } from '../src/config/clock.js';
 import { SECOND_MS } from '../src/config/time.js';
 import { bootApp } from './support/app.js';
@@ -147,6 +148,36 @@ describe('Account lock after wrong passwords (e2e)', () => {
 
   beforeEach(() => {
     clock.at = new Date();
+  });
+
+  it('counts the attempts of a sign-in still in progress before letting the next one try a password', async () => {
+    const { email } = await signedInUser(app);
+    const attemptKey = accountAttemptKey(email);
+    const db = app.get(DataSource);
+    const other = db.createQueryRunner();
+    await other.connect();
+    let signingIn!: Promise<request.Response>;
+    try {
+      await other.startTransaction();
+      const pid = await backendPid(other);
+      await other.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [NAMESPACED_LOCKS.signInAttempt, attemptKey]);
+      await other.query('INSERT INTO sign_in_attempts (attempt_key, attempted_at) SELECT $1, $2 FROM generate_series(1, $3)', [
+        attemptKey,
+        clock.at,
+        ACCOUNT_LOCKOUT.failedAttempts,
+      ]);
+
+      signingIn = signIn(email, password, '198.51.100.70').then((response) => response);
+      await waitUntilConnectionsQueuedBehind(db, pid);
+      await other.commitTransaction();
+    } finally {
+      if (other.isTransactionActive) await other.rollbackTransaction();
+      await other.release();
+    }
+
+    const answer = await signingIn;
+    expect(answer.status).toBe(429);
+    expect(answer.body.code).toBe('too_many_sign_in_attempts');
   });
 
   it('locks an account for 15 minutes after 10 wrong passwords from 10 addresses', async () => {
