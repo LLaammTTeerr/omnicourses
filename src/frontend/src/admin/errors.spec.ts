@@ -54,6 +54,12 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
     });
   });
 
+  it('keeps the limit a max rule names, and drops one that is not a number', () => {
+    const entry = { field: 'count', rule: 'max', each: false, message: 'count must not be greater than 9' };
+    const failure = readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: [entry.message], fieldErrors: [{ ...entry, values: { max: 9 } }, { ...entry, values: { max: '9' } }] }));
+    expect(failure).toEqual({ kind: 'validation', details: [entry.message], fieldErrors: [{ ...entry, values: { max: 9 } }, { ...entry, values: {} }] });
+  });
+
   it('reads a prerequisite cycle by its code, though it is a 400 and not a 409', () => {
     const failure = readFailure(answer(400, { statusCode: 400, code: 'prerequisite_cycle', cycle: ['ZZ101', 'ZZ103', 'ZZ102', 'ZZ101'], message: 'Prerequisite cycle: ZZ101 → ZZ103 → ZZ102 → ZZ101' }));
     expect(failure).toEqual({ kind: 'cycle', cycle: ['ZZ101', 'ZZ103', 'ZZ102', 'ZZ101'] });
@@ -71,6 +77,10 @@ describe('readFailure (ADR 0011, "Validation, errors and removal")', () => {
   it('reads not found from the admin routes and from the read routes, which send no code', () => {
     expect(readFailure(answer(404, { statusCode: 404, code: 'not_found', message: 'No account has this ID' }))).toEqual({ kind: 'not_found' });
     expect(readFailure(answer(404, { statusCode: 404, message: 'No course has this code', error: 'Not Found' }))).toEqual({ kind: 'not_found' });
+  });
+
+  it('reads a 400 that names no code as a validation failure with its messages', () => {
+    expect(readFailure(answer(400, { statusCode: 400, message: ['name must be a string'], error: 'Bad Request' }))).toEqual({ kind: 'validation', details: ['name must be a string'] });
   });
 
   it.each(['duplicate_name', 'duplicate_code', 'duplicate_internship', 'last_access_manager', 'recipient_deletion_pending'] as const)('reads the 409 reason %s', (code) => {
@@ -230,6 +240,14 @@ describe('readFailure for the CSV import and the program routes (UC-11 A1, A2, A
         { record: 2, field: null, rule: '', values: {}, message: 'from an older server' },
       ],
     });
+  });
+
+  it('keeps the record a duplicate points to and the field counts of a short record, and drops values that are not numbers', () => {
+    const duplicate = { record: 4, field: 'code', rule: 'duplicateCourse', values: { record: 2 }, message: 'record 2 already names this course' };
+    const short = { record: 5, field: null, rule: 'fieldCount', values: { count: 7, expected: 8 }, message: 'the record has 7 fields, the template 8' };
+    const garbled = { record: 6, field: null, rule: 'fieldCount', values: { record: '2', count: '7', expected: null }, message: 'x' };
+    const failure = readFailure(answer(400, { statusCode: 400, code: 'validation_failed', message: 'The file has errors', errors: [duplicate, short, garbled] }));
+    expect(failure).toEqual({ kind: 'file', details: ['The file has errors'], errors: [duplicate, short, { ...garbled, values: {} }] });
   });
 
   it('reads a 409 impact_changed without a new review as a changed import, to preview again', () => {

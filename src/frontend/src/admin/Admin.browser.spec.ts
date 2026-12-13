@@ -12,6 +12,7 @@ import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi } from '../testing/fetch.js';
+import { outlineOf } from '../testing/forced-colours.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { ACCESS_MANAGER, accessPrograms, adminPrograms, BASE_GROUP, CATALOG_MAINTAINER, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
 
@@ -202,6 +203,24 @@ describe('the administration section links', () => {
     const links = [...element.querySelectorAll('a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual(allPaths);
     expect(new Set(links.map((link) => link.getBoundingClientRect().top)).size).toBe(1);
+  });
+
+  it('shows the focus on the current section link as on any other', async () => {
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await open('/admin/curriculum', CALENDAR_ROUTES);
+    const nav = sections();
+    await expect.element(nav).toBeVisible();
+    const current = nav.element().querySelector<HTMLElement>('[aria-current="page"]')!;
+    const unfocused = outlineOf(current);
+    current.focus();
+    await userEvent.tab();
+    const otherFocused = outlineOf(document.activeElement!);
+
+    await userEvent.tab({ shift: true });
+
+    expect(document.activeElement).toBe(current);
+    expect(outlineOf(current)).toEqual(otherFocused);
+    expect(outlineOf(current)).not.toEqual(unfocused);
   });
 });
 

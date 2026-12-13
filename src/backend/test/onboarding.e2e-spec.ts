@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findUserTables } from '../src/account/account-export.js';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { vietnamDate } from '../src/config/time.js';
+import { seedCurricula } from '../src/curriculum/seed-curricula.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { OnboardingService } from '../src/onboarding/onboarding.service.js';
 import { currentTerm } from '../src/terms/term.js';
 import { bootApp } from './support/app.js';
@@ -38,6 +40,7 @@ describe('Onboarding against PostgreSQL (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp();
     db = app.get(DataSource);
+    await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
   });
 
   afterAll(async () => {

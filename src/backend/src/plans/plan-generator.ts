@@ -4,7 +4,7 @@ import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { courseRecords, type CourseRecord } from '../rules/attempts.js';
 import { creditCaps, mainTermMaximum, minimumCitation, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
-import { checkPlan, type PlanCheckInput, projectedAudit, projectedRegistrationCredits } from '../rules/plan-issues.js';
+import { checkPlan, type PlanCheckInput, projectedRegistrationCredits, projectedRequirementCoverage } from '../rules/plan-issues.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from '../rules/prerequisites.js';
 import {
   checkDirectlyAfter,
@@ -16,7 +16,7 @@ import {
   registrationTermOf,
   takenTermsOf,
 } from '../rules/registration.js';
-import { type BoardTerm, CITATIONS, type DegreeAudit, type Placement, type PlanIssuesReport } from '../rules/types.js';
+import { type BoardTerm, CITATIONS, type Placement, type PlanIssuesReport, type RequirementCoverage } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
@@ -182,12 +182,12 @@ function chooseElectives(ctx: Context, chosen: Map<string, PlannedItem>): Planne
   return slots;
 }
 
-function projected(ctx: Context, items: readonly PlannedItem[]): DegreeAudit {
+function projected(ctx: Context, items: readonly PlannedItem[]): RequirementCoverage {
   const board: BoardTerm[] = [{ term: nextTerm(ctx.input.currentTerm), placements: items.map((i) => i.placement) }];
-  return projectedAudit(checkInputOf(ctx.input, []), ctx.counted, board);
+  return projectedRequirementCoverage(checkInputOf(ctx.input, []), ctx.counted, board);
 }
 
-function remainingIn(audit: DegreeAudit, gapId: string): number {
+function remainingIn(audit: RequirementCoverage, gapId: string): number {
   if (gapId === COHORT_TOTAL) return Math.max(0, (audit.credits.totalRequired ?? 0) - audit.credits.towardTotal);
   const group = audit.groups.find((g) => g.id === gapId);
   if (group) return group.met ? 0 : (group.remainingCredits ?? 0);
@@ -234,7 +234,7 @@ function candidatesFor(ctx: Context, items: readonly PlannedItem[], gap: Shortfa
   return [...courses, ...slotFor(ctx, gap).map((slot) => [slot])];
 }
 
-function startedOptionCourses(audit: DegreeAudit, gap: Shortfall): Set<string> {
+function startedOptionCourses(audit: RequirementCoverage, gap: Shortfall): Set<string> {
   const options = audit.groups.filter((g) => gap.groupIds.includes(g.id)).flatMap((g) => g.options);
   return new Set(options.filter((o) => o.started && !o.passed).flatMap((o) => o.courseCodes));
 }
