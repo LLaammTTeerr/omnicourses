@@ -1,5 +1,6 @@
+import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { isCalendarDate, yearOf } from './field-validators.js';
+import { isCalendarDate, IsNumberRoundedTo, yearOf } from './field-validators.js';
 
 describe('isCalendarDate', () => {
   it('accepts a YYYY-MM-DD date that exists, leap days included', () => {
@@ -16,5 +17,21 @@ describe('isCalendarDate', () => {
 
   it('reads the calendar year', () => {
     expect(yearOf('2027-01-15')).toBe(2027);
+  });
+});
+
+describe('IsNumberRoundedTo', () => {
+  class OneDecimal {
+    @IsNumberRoundedTo(1)
+    value!: unknown;
+  }
+  const passes = async (value: unknown) => (await validate(Object.assign(new OneDecimal(), { value }))).length === 0;
+
+  it('accepts a number with at most that many decimal places, however JavaScript writes it', async () => {
+    for (const value of [8, 8.5, 1.1, 0, -0.5, 1e21]) expect(await passes(value)).toBe(true);
+  });
+
+  it('refuses more decimal places, numbers too small to write without an exponent, NaN, Infinity and non-numbers, without throwing', async () => {
+    for (const value of [7.25, 0.1 + 0.2, 1e-7, Number.MIN_VALUE, NaN, Infinity, '8.5', null]) expect(await passes(value)).toBe(false);
   });
 });
