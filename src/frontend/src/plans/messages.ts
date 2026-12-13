@@ -58,7 +58,7 @@ interface PlannerMessages {
   signedOutNotSaved: string;
   saveSessionEnded: string;
   saveFailed: string;
-  saveRefused: (details: string) => string;
+  saveRefused: { lead: string; rest: string };
   checking: string;
   checkFailed: string;
   courses: string;
@@ -232,7 +232,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     signedOutNotSaved: 'Hết phiên · chưa lưu',
     saveSessionEnded: 'Phiên đăng nhập đã kết thúc — thay đổi vừa rồi chưa được lưu. Hãy đăng nhập lại.',
     saveFailed: 'Chưa lưu được thay đổi. Kế hoạch đã trở về lần lưu gần nhất.',
-    saveRefused: (details) => `Máy chủ không nhận thay đổi này (${details}). Kế hoạch đã trở về lần lưu gần nhất.`,
+    saveRefused: { lead: 'Máy chủ không nhận thay đổi này', rest: 'Kế hoạch đã trở về lần lưu gần nhất.' },
     checking: 'Đang kiểm tra…',
     checkFailed: 'Chưa kiểm tra được kế hoạch.',
     courses: 'Học phần trong chương trình',
@@ -440,7 +440,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     signedOutNotSaved: 'Session expired · not saved',
     saveSessionEnded: 'Your session has ended — your last change was not saved. Please sign in again.',
     saveFailed: 'The change could not be saved. The plan is back to its last saved state.',
-    saveRefused: (details) => `The server refused this change (${details}). The plan is back to its last saved state.`,
+    saveRefused: { lead: 'The server refused this change', rest: 'The plan is back to its last saved state.' },
     checking: 'Checking…',
     checkFailed: 'The plan could not be checked.',
     courses: 'Courses of the curriculum',

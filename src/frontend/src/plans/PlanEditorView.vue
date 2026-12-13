@@ -488,7 +488,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
       <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
+      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error">
+        <Icon name="alert" />
+        <span v-if="saveError.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveError.serverText }}</span>). {{ m.saveRefused.rest }}</span>
+        <span v-else>{{ m.saveFailed }}</span>
+      </p>
 
       <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
         <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">
