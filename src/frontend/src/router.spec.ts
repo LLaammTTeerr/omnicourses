@@ -2,7 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, onMounted, ref } from 'vue';
-import { createMemoryHistory, RouterLink, RouterView, type Router } from 'vue-router';
+import { createMemoryHistory, isNavigationFailure, NavigationFailureType, RouterLink, RouterView, type RouteMeta, type Router } from 'vue-router';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult } from './auth/testing/fixtures.js';
 import { CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnStaleChunk } from './router.js';
@@ -11,6 +11,26 @@ import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
 import { MAIN_ID } from './shell/skip.js';
 import { setup } from './testing/signed-in.js';
+
+const PRIVATE_PAGE: RouteMeta = { auth: 'required', onboarding: 'optional' };
+
+const staleChunk = (asset = 'Dashboard-123.js') => new TypeError(`Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/${asset}`);
+
+function routeLoading(router: Router, path: string, meta: RouteMeta = {}) {
+  let fail: (error: Error) => void = () => {};
+  const requested = new Promise<void>((loadStarted) =>
+    router.addRoute({
+      path,
+      meta,
+      component: () =>
+        new Promise((_, reject) => {
+          fail = reject;
+          loadStarted();
+        }),
+    }),
+  );
+  return { requested, fail: (error: Error) => fail(error) };
+}
 
 describe('router guard (issue #13)', () => {
   beforeEach(() => {
@@ -96,23 +116,6 @@ describe('router guard (issue #13)', () => {
   });
 
   describe('a chunk that fails because the student is leaving the page (#402)', () => {
-    const staleChunk = () => new TypeError('Failed to fetch dynamically imported module: https://omnicourses.lamter.cc/assets/Dashboard-123.js');
-
-    function routeLoading(router: ReturnType<typeof createAppRouter>, path: string) {
-      let fail: (error: Error) => void = () => {};
-      const requested = new Promise<void>((loadStarted) =>
-        router.addRoute({
-          path,
-          component: () =>
-            new Promise((_, reject) => {
-              fail = reject;
-              loadStarted();
-            }),
-        }),
-      );
-      return { requested, fail: (error: Error) => fail(error) };
-    }
-
     it('does not reload, so the page the student asked for opens instead of the old one', async () => {
       const reloads: string[] = [];
       const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
@@ -239,6 +242,31 @@ describe('loading a page while the saved session is restored', () => {
 
     expect(router.currentRoute.value.name).toBe('sign-in');
     expect(reloads).toEqual([]);
+  });
+
+  it('never reloads the address of a navigation a newer one replaced, when its page fails after the newer one opened', async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    let refreshed: (answer: Response) => void = () => {};
+    mockApi({ 'POST /auth/refresh': () => new Promise<Response>((resolve) => (refreshed = resolve)) });
+    const reloads: string[] = [];
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    const errors = vi.fn();
+    router.onError(errors);
+    const replacedPage = routeLoading(router, '/zz-a', PRIVATE_PAGE);
+    lazyRoute(router, '/zz-b', 'required');
+
+    const replaced = router.push('/zz-a');
+    await replacedPage.requested;
+    const newer = router.push('/zz-b');
+    refreshed(Response.json(authResult()));
+    await newer;
+    replacedPage.fail(staleChunk('A-123.js'));
+    const outcome = await replaced.catch((error: unknown) => error);
+
+    expect(reloads).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    expect(isNavigationFailure(outcome, NavigationFailureType.cancelled)).toBe(true);
+    expect(router.currentRoute.value.fullPath).toBe('/zz-b');
   });
 
   it('does not load a guest page for a student whose saved session is restored, who goes on to the app instead', async () => {

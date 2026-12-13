@@ -14,7 +14,7 @@ import {
 import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
 import { advisorRoutes } from './advisor/routes.js';
-import { awaitedLater } from './async-load.js';
+import { awaitedLater, newestOnly } from './async-load.js';
 import { auditRoutes } from './audit/routes.js';
 import { afterSignIn, HOME_SIGNED_IN, isSameSitePath } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
@@ -85,8 +85,13 @@ function likelyShown(to: RouteLocationNormalized, mayBeSignedIn: boolean): boole
   return true;
 }
 
-async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unknown> | null): Promise<NavigationGuardReturn> {
-  if (verdict === true) await page;
+async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unknown> | null, isLatest: () => boolean): Promise<NavigationGuardReturn> {
+  if (verdict !== true) return verdict;
+  try {
+    await page;
+  } catch (error) {
+    if (isLatest()) throw error;
+  }
   return verdict;
 }
 
@@ -136,8 +141,10 @@ export function createAppRouter(
   onChunkReload?: (url: string) => void,
 ): Router {
   const router = createRouter({ history, routes, scrollBehavior });
+  const navigations = newestOnly();
   watchForLeavingPage();
   router.beforeEach(async (to) => {
+    const isLatest = navigations.start();
     const auth = getActivePinia() ? useAuth() : null;
     const likely = likelyShown(to, auth?.mayBeSignedIn() ?? false);
     const restoring = auth?.start();
@@ -146,8 +153,8 @@ export function createAppRouter(
     const signedIn = auth?.signedIn ?? false;
     if (to.meta.auth === 'required' && !signedIn) return { name: 'sign-in', query: { redirect: to.fullPath } };
     if (to.meta.auth === 'guest' && signedIn) return afterSignIn(to.query.redirect);
-    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return admitOnceLoaded(await onboardingFirst(to), page);
-    return admitOnceLoaded(true, page);
+    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return admitOnceLoaded(await onboardingFirst(to), page, isLatest);
+    return admitOnceLoaded(true, page, isLatest);
   });
   router.afterEach((to, from, failure) => {
     if (!failure && openedAnotherPage(to, from)) focusMain();
