@@ -27,7 +27,7 @@ const ADDRESS_CUE =
   'dia chi|nha (?:minh|toi|em|tui|tao) (?:o|tai)|(?:minh|toi|em|tui) (?:dang )?(?:song|o|tro) (?:o |tai )?|i live (?:at|in|on)|i stay at|live at|my (?:home )?address(?: is)?|home address(?: is)?|address(?: is)?';
 
 const SPACE_OR_COMMA = '[\\s,]';
-const filler = (n: number) => `(?:${SPACE_OR_COMMA}+(?!(?:la|is|was|are|=)(?!${L}))[^\\s,:="'“”‘’.!?;]+){0,${n}}?`;
+const filler = (n: number, gap = SPACE_OR_COMMA) => `(?:${gap}+(?!(?:la|is|was|are|=)(?!${L}))[^\\s,:="'“”‘’.!?;]+){0,${n}}?`;
 const WORDS_BEFORE_SEPARATOR = 10;
 const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
 const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
@@ -88,12 +88,19 @@ const RULES: Rule[] = [
 
 const DIGIT_GROUPS = /(?<![\d.,/-])\d{1,4}(?:[ -]\d{1,4}){2,}(?![\d]|[.,]\d)/g;
 const ADDRESS_START = g(cue(ADDRESS_CUE));
-const ADDRESS_PART =
-  /^\s*(?:\d+[a-z]?(?:\/\d+)*\s+\S|so\s+\d|(?:duong|pho|phuong|quan|huyen|xa|thi xa|thi tran|tinh|thanh pho|tp|hem|ngo|ngach|kiet|ap|khu pho|kp|chung cu|toa|street|st|road|rd|avenue|ave|lane|alley|ward|district|dist|city|province|village|block|apartment|apt)(?![\p{L}]))/u;
+const STREET_WORD =
+  '(?:duong|pho|phuong|quan|huyen|xa|thi xa|thi tran|tinh|thanh pho|tp|hem|ngo|ngach|kiet|ap|khu pho|kp|chung cu|toa|street|st|road|rd|avenue|ave|lane|alley|ward|district|dist|city|province|village|block|apartment|apt)(?![\\p{L}])';
+const ADDRESS_PART = new RegExp(`^\\s*(?:\\d+[a-z]?(?:\\/\\d+)*\\s+\\S|so\\s+\\d|${STREET_WORD})`, 'u');
+const NAMES_A_STREET = new RegExp(`(?<![\\p{L}])${STREET_WORD}`, 'u');
 const ADDRESS_PART_BREAK = /[,;.!?\n]/gu;
 const ADDRESS_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is)(?!${L})|:)`;
 const SEPARATOR_RIGHT_AFTER_CUE = new RegExp(`^(?:${ADDRESS_SEPARATOR})?\\s*`, 'u');
-const WORDS_THEN_SEPARATOR = new RegExp(`^${filler(WORDS_BEFORE_SEPARATOR)}${ADDRESS_SEPARATOR}\\s*`, 'u');
+const BLANK = '\\s';
+const WORDS_THEN_SEPARATOR = new RegExp(`^${filler(WORDS_BEFORE_SEPARATOR, BLANK)}${ADDRESS_SEPARATOR}\\s*`, 'u');
+const ADDRESS_LEADS = [
+  { lead: SEPARATOR_RIGHT_AFTER_CUE, isAddress: () => true },
+  { lead: WORDS_THEN_SEPARATOR, isAddress: (address: string) => NAMES_A_STREET.test(address) },
+];
 
 type Span = [start: number, end: number, kind: Kind];
 
@@ -160,11 +167,12 @@ function spansOf(text: string, view: string): Span[] {
   const addressEnd = addressEnds(view);
   for (const m of view.matchAll(ADDRESS_START)) {
     const cueEnd = m.index + m[0].length;
-    for (const lead of [SEPARATOR_RIGHT_AFTER_CUE, WORDS_THEN_SEPARATOR]) {
+    for (const { lead, isAddress } of ADDRESS_LEADS) {
       const skipped = lead.exec(view.slice(cueEnd));
       if (!skipped) continue;
       const start = cueEnd + skipped[0].length;
       const end = addressEnd(start);
+      if (!isAddress(view.slice(start, end))) continue;
       take(start, end, 'address');
       if (end > start) break;
     }

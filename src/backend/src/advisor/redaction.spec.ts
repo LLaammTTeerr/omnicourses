@@ -134,7 +134,12 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['clock times after a login cue', 'Đăng nhập lúc 7:30-8:00 có bị nghẽn không?'],
     ['an error code in the sentence after a login cue', 'Mình quên mật khẩu đăng nhập. ERR-401 là lỗi gì?'],
     ['a question about changing an address', 'Where do I change my address?'],
-  ])('keeps %s', (_name, text) => {
+    ['credits in the clause after an address cue', 'Em muốn đổi địa chỉ, môn CS162 là 4 tín chỉ đúng không?'],
+    ['credits in the clause after "địa chỉ email"', 'Địa chỉ email trường thay đổi rồi, môn CS300 là 4 tín chỉ phải không?'],
+    ['a course count in the clause after an address cue', 'Em cập nhật địa chỉ rồi, học kỳ này là 3 môn được không?'],
+    ['a course count after an address cue with no comma', 'Em cập nhật địa chỉ rồi học kỳ này là 3 môn được không?'],
+    ['a GPA in the clause after "email address"', 'My email address changed, and my GPA is 3 points short, right?'],
+  ])('keeps %s',(_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
 
