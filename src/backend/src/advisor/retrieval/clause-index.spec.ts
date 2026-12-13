@@ -64,6 +64,14 @@ describe('regulation and handbook retrieval', () => {
     expect(top('đ​iều kiện tốt nghiệp')).toBe(composed);
   });
 
+  it('finds the same clause for a synonym written with a hyphen or an apostrophe as for its other spellings', () => {
+    const top = (q: string) => index.search(q, 3).hits[0]?.clause.id;
+    expect(top('re-mark')).toBe(top('remark'));
+    expect(top('re-marking')).toBe(top('remarking'));
+    expect(top('re-grade')).toBe(top('regrade'));
+    expect(top("look at someone else's")).toBe(top('look at another'));
+  });
+
   it('scores an off-topic question with low coverage', () => {
     expect(index.search('Write a Python function to reverse a linked list').coverage).toBeLessThan(0.2);
     expect(index.search('how many credits can I take per term').coverage).toBeGreaterThan(0.5);

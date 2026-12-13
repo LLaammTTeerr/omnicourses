@@ -1,4 +1,4 @@
-import { type Token, tokens } from './text.js';
+import { type Token, tokens, words } from './text.js';
 
 const ENTRIES: [phrases: string[], regulation: string][] = [
   [['student', 'students'], 'sinh viên'],
@@ -100,7 +100,7 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
 ];
 
 const TABLE: { phrase: string[]; replacement: Token[] }[] = ENTRIES.flatMap(([phrases, regulation]) =>
-  phrases.map((p) => ({ phrase: p.split(' '), replacement: tokens(regulation) })),
+  phrases.map((p) => ({ phrase: words(p), replacement: tokens(regulation) })),
 ).sort((a, b) => b.phrase.length - a.phrase.length);
 
 export function expandSynonyms(sequence: Token[]): Token[] {
