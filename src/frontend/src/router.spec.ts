@@ -6,6 +6,7 @@ import {
   createMemoryHistory,
   isNavigationFailure,
   NavigationFailureType,
+  onBeforeRouteLeave,
   RouterLink,
   RouterView,
   type RouteComponent,
@@ -322,6 +323,100 @@ describe('loading a page while the saved session is restored', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/dashboard');
     expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('a page whose code fails after a navigation that never reached the guard replaced it', () => {
+  const Page = defineComponent({ render: () => h('h1', 'Page') });
+  const reloads: string[] = [];
+  let wrapper: VueWrapper | undefined;
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    setActivePinia(createPinia());
+    window.dispatchEvent(new Event('pointerdown'));
+    reloads.length = 0;
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.restoreAllMocks();
+  });
+
+  function routerWithPage(path: string): Router {
+    const router = createAppRouter(createMemoryHistory(), (url) => reloads.push(url));
+    router.addRoute({ path, component: Page });
+    return router;
+  }
+
+  it.each([
+    ['the page the student is on', '/zz-home'],
+    ['an old address that redirects to the page the student is on', '/zz-old-home'],
+  ])('never reloads it when the student clicks %s', async (_, clicked) => {
+    const router = routerWithPage('/zz-home');
+    router.addRoute({ path: '/zz-old-home', redirect: '/zz-home' });
+    const errors = vi.fn();
+    router.onError(errors);
+    const slowPage = routeLoading(router, '/zz-slow');
+    await router.push('/zz-home');
+
+    const slow = router.push('/zz-slow');
+    await slowPage.requested;
+    const again = await router.push(clicked);
+    slowPage.fail(staleChunk('Slow-123.js'));
+    const outcome = await slow.catch((error: unknown) => error);
+
+    expect(isNavigationFailure(again, NavigationFailureType.duplicated)).toBe(true);
+    expect(reloads).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    expect(isNavigationFailure(outcome, NavigationFailureType.cancelled)).toBe(true);
+    expect(router.currentRoute.value.fullPath).toBe('/zz-home');
+  });
+
+  it('never reloads it when the page the student is on refuses to let a newer navigation leave', async () => {
+    const router = routerWithPage('/zz-other');
+    let mayLeave = true;
+    const Editor = defineComponent({
+      setup() {
+        onBeforeRouteLeave(() => mayLeave);
+        return () => h('h1', 'Editor');
+      },
+    });
+    router.addRoute({ path: '/zz-editor', component: Editor });
+    const slowPage = routeLoading(router, '/zz-slow');
+    await router.push('/zz-editor');
+    wrapper = mount(RouterView, { global: { plugins: [router] } });
+    await flushPromises();
+
+    const slow = router.push('/zz-slow');
+    await slowPage.requested;
+    mayLeave = false;
+    const refused = await router.push('/zz-other');
+    slowPage.fail(staleChunk('Slow-123.js'));
+    const outcome = await slow.catch((error: unknown) => error);
+
+    expect(isNavigationFailure(refused, NavigationFailureType.aborted)).toBe(true);
+    expect(reloads).toEqual([]);
+    expect(isNavigationFailure(outcome, NavigationFailureType.cancelled)).toBe(true);
+    expect(router.currentRoute.value.fullPath).toBe('/zz-editor');
+  });
+
+  it('never reloads a page vue-router loads itself once a click on the page the student is on has replaced it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    mockApi({ 'POST /auth/refresh': status(503) });
+    const router = routerWithPage('/zz-home');
+    const guestPage = routeLoading(router, '/zz-guest', { auth: 'guest' });
+    await router.push('/zz-home');
+
+    const guest = router.push('/zz-guest');
+    await guestPage.requested;
+    await router.push('/zz-home');
+    guestPage.fail(staleChunk('Guest-123.js'));
+    await guest.catch(() => undefined);
+
+    expect(reloads).toEqual([]);
+    expect(router.currentRoute.value.fullPath).toBe('/zz-home');
   });
 });
 
