@@ -2159,7 +2159,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved\n\n`prerequisite_cycle` names the cycle; `validation_failed` for a code outside the curriculum",
+            "description": "`validation_failed`: a malformed ID or code, an unknown field or an invalid value; nothing is saved\n\n`prerequisite_cycle` names the cycle; `validation_failed` for a code outside the curriculum; `bad_request` for a body that is not JSON",
             "content": {
               "application/json": {
                 "schema": {
@@ -2178,6 +2178,23 @@
                               "type": "string",
                               "enum": [
                                 "validation_failed"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ApiErrorDto"
+                        },
+                        {
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "bad_request"
                               ]
                             }
                           }

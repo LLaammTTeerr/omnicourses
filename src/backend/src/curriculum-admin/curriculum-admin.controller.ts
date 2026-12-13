@@ -1,7 +1,7 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiNoContentResponse, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
-import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
+import { ApiErrorDto, clientErrorCode, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { User } from '../users/user.entity.js';
@@ -21,6 +21,7 @@ import { UserGrantsDto } from './access-admin.dto.js';
 import { CurriculumAdminService } from './curriculum-admin.service.js';
 
 export const COHORT_PATH = 'admin/programs/:programId/cohorts/:curriculumId';
+const BODY_NOT_JSON = clientErrorCode(HttpStatus.BAD_REQUEST, 'Unexpected end of JSON input');
 
 @ApiTags('curriculum-admin')
 @Authenticated()
@@ -124,9 +125,10 @@ export class CurriculumAdminController {
       oneOf: [
         { $ref: getSchemaPath(PrerequisiteCycleDto) },
         { allOf: [{ $ref: getSchemaPath(ValidationFailedDto) }, { properties: { code: { type: 'string', enum: [COMMON_ERROR_CODES.validationFailed] } } }] },
+        { allOf: [{ $ref: getSchemaPath(ApiErrorDto) }, { properties: { code: { type: 'string', enum: [BODY_NOT_JSON] } } }] },
       ],
     },
-    description: '`prerequisite_cycle` names the cycle; `validation_failed` for a code outside the curriculum',
+    description: '`prerequisite_cycle` names the cycle; `validation_failed` for a code outside the curriculum; `bad_request` for a body that is not JSON',
   })
   @AdminErrors()
   setPrerequisites(
