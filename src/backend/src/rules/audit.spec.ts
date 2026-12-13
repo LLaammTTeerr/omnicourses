@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { degreeAudit } from './audit.js';
+import { degreeAudit, requirementCoverage } from './audit.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
@@ -621,6 +621,20 @@ describe('degree audit', () => {
       expect(audit.terms.map((t) => t.passedCredits)).toEqual([4, 0]);
       expect(audit.credits.accumulated).toBe(0);
     });
+  });
+});
+
+describe('requirement coverage, which the planner reads without the rest of the audit', () => {
+  const coverageIn = ({ credits, groups, combinedMinimums, graduation }: DegreeAudit) => ({ credits, groups, combinedMinimums, graduation });
+  const withFailureAndCourseInProgress = [...zzGraduatingTranscript(), graded('ZZB2', 4, 3, term(2025, 1)), ungraded('ZZC3', 4, 'in_progress', term(2025, 2))];
+
+  it.each([
+    ['a graduating transcript', zzGraduatingTranscript(), null],
+    ['that transcript as of its second term', zzGraduatingTranscript(), term(2024, 2)],
+    ['a failed course and a course in progress', withFailureAndCourseInProgress, null],
+    ['no transcript', [], null],
+  ])('is the coverage of the degree audit for %s', (_, transcript, asOf) => {
+    expect(requirementCoverage(zzCurriculum(), transcript, asOf)).toEqual(coverageIn(degreeAudit(zzCurriculum(), transcript, asOf)));
   });
 });
 
