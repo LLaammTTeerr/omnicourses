@@ -106,6 +106,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['an address with no street word after words that follow the cue', 'Địa chỉ của mình là 12 Synthetic, P4, Q5.', `Địa chỉ của mình là ${PLACEHOLDERS.address}.`],
     ['a street name with no street word, then P.4, Q.5, after words that follow the cue', 'Địa chỉ nhà em là 227 Synthetic Văn Mẫu, P.4, Q.5', `Địa chỉ nhà em là ${PLACEHOLDERS.address}`],
     ['a course count after an address cue with no comma, taken for an address', 'Em cập nhật địa chỉ rồi học kỳ này là 3 môn được không?', `Em cập nhật địa chỉ rồi học kỳ này là ${PLACEHOLDERS.address}?`],
+    ['a student ID right after "của"', 'MSSV của 99999001 nhé', `MSSV của ${PLACEHOLDERS.studentId} nhé`],
+    ['a citizen ID typed with one digit too many', 'CCCD của 0000000000001', `CCCD của ${PLACEHOLDERS.nationalId}`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -142,6 +144,7 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['credits in the clause after "địa chỉ email"', 'Địa chỉ email trường thay đổi rồi, môn CS300 là 4 tín chỉ phải không?'],
     ['a course count in the clause after an address cue', 'Em cập nhật địa chỉ rồi, học kỳ này là 3 môn được không?'],
     ['a GPA in the clause after "email address"', 'My email address changed, and my GPA is 3 points short, right?'],
+    ['a question about how long a student ID is', 'MSSV của mình có 8 chữ số, đúng không?'],
   ])('keeps %s', (_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
@@ -191,6 +194,16 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
 
   it('has a notice in both languages with no digits', () => {
     for (const text of Object.values(REDACTION_NOTICE)) expect(text).not.toMatch(/\d/);
+  });
+
+  it('leaves no digit of a student or citizen ID after its cue, however the ID is joined to the cue or split', () => {
+    const cues = ['MSSV', 'Mã số sinh viên', 'ma sv', 'student ID', 'CCCD', 'CMND', 'Số định danh', 'passport'];
+    const joins = [' ', ': ', ' - ', ' của ', ' cua ', ' của #', ' của mình là '];
+    const ids = ['999999001', '9999999999001', '9 9 9 9 9 9 0 0 1', '999 999 001', '9999-99-9001'];
+    const leaks = cues
+      .flatMap((cue) => joins.flatMap((join) => ids.map((id) => redactPersonalData(`${cue}${join}${id} nhé`).text)))
+      .filter((text) => /\d/.test(text));
+    expect(leaks).toEqual([]);
   });
 
   it('removes the whole of a password that the window after a login cue ends inside', () => {
