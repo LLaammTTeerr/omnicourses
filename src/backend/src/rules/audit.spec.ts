@@ -289,7 +289,7 @@ describe('degree audit', () => {
     ]);
   });
 
-  it('takes the last row of a course in progress more than once in a term', () => {
+  it('takes the last row of a course in progress more than once in a term by transcript row order, a tie the regulation does not decide', () => {
     const audit = degreeAudit(zzCurriculum(), [ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 3, 'in_progress')]);
     expect(audit.terms[0].credits).toBe(3);
   });

@@ -66,7 +66,7 @@ describe('retakes (Điều 14)', () => {
     expect(one(graded('ZZ1', 4, 0, term(2024, 1)), ungraded('ZZ1', 4, 'fail', term(2024, 1))).official?.result).toBe('fail');
   });
 
-  it('keeps the first of two completed attempts in the same term that are equally bad', () => {
+  it('keeps the first of two equally bad completed attempts in the same term by transcript row order, a tie the regulation does not decide', () => {
     const r = one(ungraded('ZZ1', 4, 'pass', term(2024, 1)), ungraded('ZZ1', 3, 'exempt', term(2024, 1)));
     expect([r.official?.result, r.official?.credits]).toEqual(['pass', 4]);
   });
