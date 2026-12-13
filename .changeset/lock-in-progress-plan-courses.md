@@ -1,5 +1,4 @@
 ---
-"@omnicourse/backend": patch
 "@omnicourse/frontend": patch
 ---
 

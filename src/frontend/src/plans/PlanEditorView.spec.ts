@@ -1197,6 +1197,45 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(document.activeElement).toBe(current.get('h3').element);
     });
 
+    it('takes the student to the locked tile for an issue on a saved in-progress course', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const check = report({
+        issues: [issue({ code: 'not_offered', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ101', offeredTermNumbers: [2] })],
+      });
+      const { w } = await render({ routes: { 'GET /users/me/audit': audit }, reports: [check] });
+      const lockedTile = w.get('[data-test="now-ZZ101"]');
+
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(lockedTile.element);
+      expect(lockedTile.classes()).toContain('flash');
+      expect(lockedTile.get('.flag-badge').text()).toBe('!');
+      expect(lockedTile.attributes('tabindex')).toBe('-1');
+      expect(lockedTile.find('button').exists()).toBe(false);
+    });
+
+    it('focuses the next editable tile after removing a course beside a locked placement', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w } = await render({
+        routes: {
+          'GET /users/me/audit': audit,
+          [`GET /plans/${PLAN_ID}`]: plan([{ term: t1, placements: [course('ZZ102'), course('ZZ101'), course('ZZ201')] }]),
+        },
+        reports: [report()],
+      });
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(tile(w, 'ZZ201').element);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    });
+
     it('shows the terms taken, the courses in progress now (locked), and keeps passed courses in the tray, marked', async () => {
       const audit = {
         credits: { accumulated: 9, towardTotal: 8, inProgressTowardTotal: 4, totalRequired: 20, remaining: 12, yearLevel: 1 },
