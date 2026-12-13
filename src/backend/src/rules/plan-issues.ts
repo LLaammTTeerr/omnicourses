@@ -94,7 +94,6 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const records = courseRecords(input.transcript);
   const recorded = { records, currentTerm: input.currentTerm };
   const counted = countedPlacements(recorded, terms);
-  const planned = firstOf(counted);
   const placed = placements(input.rules);
   const plan: PlanContext = {
     rules: input.rules,

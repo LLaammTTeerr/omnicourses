@@ -6,7 +6,7 @@ import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import { fetchCurriculum, type CurriculumCourse } from '../curriculum/api.js';
-import { useLocale, useMessages } from '../locale.js';
+import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -20,7 +20,6 @@ import { MAX_ROWS, normalizeCode, problems, toRow, yearChoices, type DraftRow, t
 
 const auth = useAuth();
 const onboarding = useOnboarding();
-const locale = useLocale();
 const toast = useToast();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
