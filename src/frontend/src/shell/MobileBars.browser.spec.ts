@@ -99,6 +99,7 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
   for (const tab of tabs) {
     expect.soft(tab.lines, `${tab.text} wraps only when it cannot fit on one line`).toBe(tab.fitsOneLine ? 1 : 2);
     expect.soft(tab.inside, `${tab.text} inside its tab`).toBe(true);
+    if (lang === 'en') expect.soft(tab.lines, `${tab.text} is one word, so it stays whole on one line`).toBe(1);
   }
   const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
   expect(reserve).toBeGreaterThanOrEqual(window.innerHeight - bar.top);
