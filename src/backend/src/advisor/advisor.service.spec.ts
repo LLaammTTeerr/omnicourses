@@ -186,6 +186,15 @@ describe('AdvisorService', () => {
     expect(audit?.schema.safeParse({ userId: '00000000-0000-4000-8000-000000000002' }).success).toBe(false);
   });
 
+  it.each(['get_my_audit', 'get_my_plan_issues'])('tells the model that %s returns a summary of the degree audit (#633)', async (name) => {
+    const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
+    const { advisor } = advisorFor({ llm });
+    await ask(advisor, 'en', q(CAP));
+    const description = llm.chatCalls[0].tools!.find((t) => t.name === name)!.description;
+    expect(description).toContain('a summary of the degree audit');
+    expect(description).not.toContain("the rule engine's degree audit");
+  });
+
   it('cleans invisible characters from messages before the model sees them', async () => {
     const llm = new FakeLlmService().replyChat(reply({ passageIds: ['qd-1175-2021/d14/k1/a'] }));
     const { advisor } = advisorFor({ llm });

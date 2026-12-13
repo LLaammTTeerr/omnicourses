@@ -95,7 +95,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ...tools,
     tool(
       'get_my_audit',
-      "The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms) and the rule engine's degree audit and plan check. Takes no arguments: it always reads the signed-in student. Put the \"factIds\" you want shown in \"engineFacts\".",
+      "The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms) and a summary of the degree audit and the rule engine's plan check. Takes no arguments: it always reads the signed-in student. Put the \"factIds\" you want shown in \"engineFacts\".",
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
@@ -105,7 +105,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ),
     tool(
       'get_my_plan_issues',
-      "The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements) and its degree audit. Takes no arguments. The facts name each plan by a number the server adds; to point to a plan, put its fact in \"engineFacts\", and never write a plan number or name in the explanation. Put the \"factIds\" you want shown in \"engineFacts\".",
+      "The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements) and a summary of the degree audit. Takes no arguments. The facts name each plan by a number the server adds; to point to a plan, put its fact in \"engineFacts\", and never write a plan number or name in the explanation. Put the \"factIds\" you want shown in \"engineFacts\".",
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
