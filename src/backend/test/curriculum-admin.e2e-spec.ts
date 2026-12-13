@@ -12,7 +12,7 @@ import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/ind
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { authed, grantGlobal, runSuffix } from './support/admin.js';
 import { bootApp } from './support/app.js';
-import { STILL_WAITING, within } from './support/locks.js';
+import { backendPid, STILL_WAITING, waitUntilConnectionsQueuedBehind, within } from './support/locks.js';
 import { privateSchema } from './support/schema.js';
 import { signedInUser } from './support/users.js';
 
@@ -550,7 +550,8 @@ describe('Access-manager bootstrap and grant lifecycle (e2e)', () => {
   let access: AccessAdminService;
   const newUser = async (): Promise<string> =>
     (await schema.dataSource.query(`INSERT INTO users (email, password_hash, display_name, consent_at) VALUES ($1, 'x', 'Test Student', now()) RETURNING id`, [`e2e-${randomUUID()}@example.com`]))[0].id;
-  const requestDeletion = (id: string) => schema.dataSource.query(`UPDATE users SET deletion_requested_at = now(), purge_after = now() + interval '30 days' WHERE id = $1`, [id]);
+  const requestDeletion = (id: string, runner: Pick<DataSource, 'query'> = schema.dataSource) =>
+    runner.query(`UPDATE users SET deletion_requested_at = now(), purge_after = now() + interval '30 days' WHERE id = $1`, [id]);
   const globalGrants = (id: string) => schema.dataSource.query('SELECT permission, granted_by FROM global_admin_grants WHERE user_id = $1 ORDER BY permission', [id]);
   const programGrants = (id: string) => schema.dataSource.query('SELECT program_id, granted_by FROM program_admin_grants WHERE user_id = $1', [id]);
 
@@ -620,6 +621,28 @@ describe('Access-manager bootstrap and grant lifecycle (e2e)', () => {
     await expect(access.grantProgram(lead, leaving, randomUUID())).rejects.toMatchObject({ response: { code: 'recipient_deletion_pending' } });
     await expect(access.grantGlobal(lead, randomUUID(), 'catalog_maintainer')).rejects.toMatchObject({ response: { code: 'not_found' } });
     expect(await globalGrants(leaving)).toEqual([]);
+  });
+
+  it('makes a grant wait for a deletion request of its recipient that has not committed yet, then refuses it and stores nothing', async () => {
+    await schema.dataSource.query(`DELETE FROM global_admin_grants`);
+    const lead = await newUser();
+    const leaving = await newUser();
+    const [{ id: program }] = await schema.dataSource.query(`INSERT INTO programs (code, name_vi) VALUES ('ZZ-RACE', 'Chương trình thử') RETURNING id`);
+    await bootstrapAccessManager(schema.dataSource, lead);
+    const deletion = schema.dataSource.createQueryRunner();
+    await deletion.startTransaction();
+    try {
+      const pid = await backendPid(deletion);
+      await requestDeletion(leaving, deletion);
+      const granting = access.grantProgram(lead, leaving, program).catch((error: unknown) => error);
+      await waitUntilConnectionsQueuedBehind(schema.dataSource, pid);
+      await deletion.commitTransaction();
+      expect(await granting).toMatchObject({ response: { code: 'recipient_deletion_pending' } });
+    } finally {
+      if (deletion.isTransactionActive) await deletion.rollbackTransaction();
+      await deletion.release();
+    }
+    expect(await programGrants(leaving)).toEqual([]);
   });
 
   it("keeps a grant when its granter is purged, and deletes it with its recipient's account", async () => {

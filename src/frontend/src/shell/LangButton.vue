@@ -13,7 +13,6 @@ const other = computed(() => LANGUAGES[locale.lang].other);
     type="button"
     class="lang-btn"
     :lang="other"
-    :aria-label="short ? LANGUAGES[other].name : undefined"
     :title="title ?? (short ? LANGUAGES[other].name : undefined)"
     @click="locale.set(other)"
   >

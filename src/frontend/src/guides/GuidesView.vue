@@ -145,7 +145,8 @@ usePageTitle(() => m.value.listTitle);
   background: var(--surface);
 }
 .search input:focus {
-  outline: none;
+  outline: var(--forced-colours-ring);
+  outline-offset: 0;
   border-color: var(--info);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent);
 }

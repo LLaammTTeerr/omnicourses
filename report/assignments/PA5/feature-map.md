@@ -111,6 +111,24 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `admin-access.scenario.ts` › the only access manager cannot revoke their own access grant | UC-18 Manage administration access | F12 |
 | `admin-access.scenario.ts` › a student without a grant cannot manage administration access | UC-18 Manage administration access | F12 |
 | `admin-access.scenario.ts` › an access manager creates a program and opens its first cohort editor after granting access | UC-18 Manage administration access | F12 |
+| `admin-calendar.scenario.ts` › a program administrator adds, updates and removes a school date | UC-12 Receive notifications | F10 |
+| `admin-calendar.scenario.ts` › a program administrator is told when a school date ends before it begins | UC-12 Receive notifications | F10 |
+| `advisor.scenario.ts` › a student can grant record sharing and finds it still enabled after reopening the advisor | UC-08 Ask the advisor chat | F8 |
+| `advisor.scenario.ts` › a student can withdraw record sharing and the advisor asks again after reopening | UC-08 Ask the advisor chat | F8 |
+| `advisor.scenario.ts` › the advisor declines an unrelated question without an AI provider | UC-08 Ask the advisor chat | F8 |
+| `advisor.scenario.ts` › the advisor asks for consent before checking the student’s GPA | UC-08 Ask the advisor chat | F8 |
+| `advisor.scenario.ts` › an unavailable advisor keeps the question and offers the manual guides | UC-08 Ask the advisor chat | F8 |
+| `plan-generator-goals.scenario.ts` › a student sees that the generator caps an oversized credit goal | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `plan-generator-goals.scenario.ts` › a student sees a warning when the generator keeps a goal below the minimum load | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `plan-generator-goals.scenario.ts` › a student sees the first available graduation goal is out of reach without a transcript | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `plan-generator-goals.scenario.ts` › a student sees an in-progress course kept in the current term of a generated plan | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `admin-registration.scenario.ts` › a program administrator validates options and saves then clears a registration rule for a synthetic course | UC-11 Maintain curriculum | F12 |
+| `plan-generator.scenario.ts` › a student generates a plan and opens the saved courses in the planner | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `advisor.scenario.ts` › the advisor displays checked catalog credits from a synthetic provider turn | UC-08 Ask the advisor chat | F8 |
+| `advisor.scenario.ts` › the advisor keeps citations and a guide while dropping an unsupported credit claim | UC-08 Ask the advisor chat | F8 |
+| `advisor.scenario.ts` › after consent the advisor displays GPA computed by the rule engine | UC-08 Ask the advisor chat | F8 |
+| `plan-generator-goals.scenario.ts` › the generator rejects inconsistent preferences and an out-of-window graduation goal | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `plan-generator-goals.scenario.ts` › the generator schedules the requested capstone courses in prerequisite order | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
 
 ## Features (from the Vision)
 
@@ -121,9 +139,9 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | F3 | Degree audit dashboard | UC-03, UC-19 | yes |
 | F4 | Curriculum explorer | UC-04, UC-19 | yes |
 | F5 | Semester roadmap planner | UC-05, UC-19 | yes |
-| F6 | AI plan generator | UC-07 | no (not built) |
+| F6 | AI plan generator | UC-07 | yes |
 | F7 | What-if simulator | UC-06 | no (not built) |
-| F8 | AI academic advisor chat | UC-08 | no (not built) |
+| F8 | AI academic advisor chat | UC-08 | yes |
 | F9 | Plan export and sharing | UC-09, UC-16 | yes |
 | F10 | Notifications | UC-12 | yes |
 | F11 | Quicklinks and guides | UC-10 | yes |
@@ -136,13 +154,13 @@ feature coverage  = features with at least one passing scenario / features built
 use-case coverage = use cases with at least one passing scenario / use cases built
 ```
 
-"Built" follows the feature table in [README.md](../../../README.md#what-is-built): F6, F7 and F8 are not built, so the denominator is 9 features. "Built" use cases are the 15 the [use-case index](../../../docs/requirements/use-cases/README.md) counts: UC-01 to UC-05, UC-09 to UC-14 and UC-16 to UC-19. UC-06, UC-07, UC-08 and UC-15 are not counted. Count a scenario only if it passed in the run whose figures you report.
+The 4 December run covered all 9 features and 15 use cases built at the time. The current denominator adds the implemented workflows for F6 (UC-07, manual goals and preview) and F8 (UC-08, consent, checked replies and the unavailable-provider fallback). The advisor scenarios exercise the gateway with synthetic provider replies. [Current feature table](../../../README.md#what-is-built)
 
-The verified Linux run on 4 December 2026 passed all 105 scenarios in Chromium, the only browser project at the time.
+The single Linux Chromium run verified in #607 passed all 135 scenarios.
 
-- Feature coverage = 9 / 9 = 100 %.
-- Use-case coverage = 15 / 15 = 100 %.
+- Feature coverage = 11 / 11 = 100 %.
+- Use-case coverage = 17 / 17 = 100 %.
 
-See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026).
+See the [single-run PA5 verification](README.md#single-run-verification).
 
 The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its six scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake), and each also counts for its own screen's use case.

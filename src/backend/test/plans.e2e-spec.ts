@@ -5,7 +5,9 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountPurgeService } from '../src/account/account-purge.service.js';
 import { Clock } from '../src/config/clock.js';
+import { grantGlobal, grantProgram } from './support/admin.js';
 import { bootApp } from './support/app.js';
+import { backendPid, waitUntilConnectionsQueuedBehind } from './support/locks.js';
 import { PASSWORD as password, signedInUser } from './support/users.js';
 
 const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -13,6 +15,8 @@ const program = `ZZP${tag}`;
 const code = (n: number) => `ZZ${tag}${String(n).padStart(2, '0')}`;
 
 interface Catalog {
+  programId: string;
+  curriculum2030: string;
   group2030: string;
   group2031: string;
 }
@@ -21,6 +25,9 @@ const course = (courseCode: string) => ({ kind: 'course', courseCode, requiremen
 const slot = (requirementGroupId: string, credits: number) => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
 
 const OFFERED_YEAR = 2030;
+
+const HOLD_PLAN_PLACEMENTS = 'SELECT 1 FROM plan_placements WHERE plan_id = $1 FOR UPDATE';
+const HOLD_CURRICULUM = 'SELECT 1 FROM curriculums WHERE id = $1 FOR UPDATE';
 
 const CLOCK_BEFORE_THE_2030_BOARDS = new Date('2029-06-01T05:00:00Z');
 
@@ -46,6 +53,31 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     return response.body;
   }
 
+  async function deletableGroup() {
+    const admin = await signedInUser(app);
+    await grantProgram(db, admin.userId, catalog.programId);
+    const [{ id }] = await db.query(`INSERT INTO requirement_groups (curriculum_id, name, kind, credits_total_min) VALUES ($1, $2, 'elective', 8) RETURNING id`, [catalog.curriculum2030, `Electives ${randomUUID()}`]);
+    const deletion = () => http().delete(`/api/admin/programs/${catalog.programId}/cohorts/${catalog.curriculum2030}/requirement-groups/${id}`).set('Authorization', `Bearer ${admin.token}`);
+    return { id: id as string, deletion };
+  }
+
+  async function deleteWhileWriteWaits(hold: { sql: string; id: string }, write: () => request.Test, deletion: () => request.Test) {
+    const holder = db.createQueryRunner();
+    await holder.startTransaction();
+    try {
+      await holder.query(hold.sql, [hold.id]);
+      const written = Promise.resolve(write());
+      await waitUntilConnectionsQueuedBehind(db, await backendPid(holder));
+      const deleted = Promise.resolve(deletion());
+      await waitUntilConnectionsQueuedBehind(db, await backendPid(holder), 2);
+      await holder.commitTransaction();
+      return { written: (await written).status, deleted: (await deleted).status };
+    } finally {
+      if (holder.isTransactionActive) await holder.rollbackTransaction();
+      await holder.release();
+    }
+  }
+
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => CLOCK_BEFORE_THE_2030_BOARDS }));
     db = app.get(DataSource);
@@ -54,8 +86,9 @@ describe('Plans API against PostgreSQL (e2e)', () => {
       (await db.query(`INSERT INTO curriculums (program_id, cohort_year, code, name_vi, offered) VALUES ($1, $2, $3, 'CTĐT thử', $4) RETURNING id`, [programId, year, `${program}${year}`, year === OFFERED_YEAR]))[0].id;
     const group = async (curriculumId: string) =>
       (await db.query(`INSERT INTO requirement_groups (curriculum_id, name, kind, credits_total_min) VALUES ($1, 'Electives', 'elective', 8) RETURNING id`, [curriculumId]))[0].id;
-    catalog = { group2030: await group(await curriculum(2030)), group2031: await group(await curriculum(2031)) };
-    for (const n of [1, 2, 3, 4]) await db.query(`INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Học phần thử', 4)`, [code(n)]);
+    const curriculum2030 = await curriculum(2030);
+    catalog = { programId, curriculum2030, group2030: await group(curriculum2030), group2031: await group(await curriculum(2031)) };
+    for (const n of [1, 2, 3, 4, 5]) await db.query(`INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Học phần thử', 4)`, [code(n)]);
   });
 
   afterAll(async () => {
@@ -250,5 +283,50 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     await newPlan(auth, { terms: board() });
     await expect(db.query('DELETE FROM requirement_groups WHERE id = $1', [catalog.group2030])).rejects.toThrow(/plan_placements_requirement_group_id_fkey/);
     await expect(db.query('DELETE FROM curriculums WHERE code = $1', [`${program}2030`])).rejects.toThrow(/plans_curriculum_id_fkey|plan_placements_requirement_group_id_fkey/);
+  });
+
+  it('keeps a catalog delete from passing a board save that has checked the course, so the delete answers 409', async () => {
+    const admin = await signedInUser(app);
+    await grantGlobal(db, admin.userId, 'catalog_maintainer');
+    const { auth } = await student();
+    const term = { year: 2030, number: 1 };
+    const plan = await newPlan(auth, { terms: [{ term, placements: [course(code(1))] }] });
+
+    const statuses = await deleteWhileWriteWaits(
+      { sql: HOLD_PLAN_PLACEMENTS, id: plan.id },
+      () => http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: [{ term, placements: [course(code(1)), course(code(5))] }] }),
+      () => http().delete(`/api/admin/catalog/courses/${code(5)}`).set('Authorization', `Bearer ${admin.token}`),
+    );
+    expect(statuses).toEqual({ written: 200, deleted: 409 });
+    expect(await db.query('SELECT 1 FROM courses WHERE code = $1', [code(5)])).toHaveLength(1);
+  });
+
+  it('keeps a group delete from passing a board save that has checked the group, so the delete answers 409', async () => {
+    const group = await deletableGroup();
+    const { auth } = await student();
+    const term = { year: 2030, number: 1 };
+    const plan = await newPlan(auth, { terms: [{ term, placements: [course(code(1))] }] });
+
+    const statuses = await deleteWhileWriteWaits(
+      { sql: HOLD_PLAN_PLACEMENTS, id: plan.id },
+      () => http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: [{ term, placements: [course(code(1)), slot(group.id, 3)] }] }),
+      group.deletion,
+    );
+    expect(statuses).toEqual({ written: 200, deleted: 409 });
+    expect(await db.query('SELECT 1 FROM requirement_groups WHERE id = $1', [group.id])).toHaveLength(1);
+  });
+
+  it('keeps a group delete from passing a plan create that has checked the group, so the delete answers 409', async () => {
+    const group = await deletableGroup();
+    const { auth } = await student();
+    const terms = [{ term: { year: 2030, number: 1 }, placements: [slot(group.id, 3)] }];
+
+    const statuses = await deleteWhileWriteWaits(
+      { sql: HOLD_CURRICULUM, id: catalog.curriculum2030 },
+      () => http().post('/api/plans').set(auth).send({ name: 'Main plan', programCode: program, cohortYear: OFFERED_YEAR, terms }),
+      group.deletion,
+    );
+    expect(statuses).toEqual({ written: 201, deleted: 409 });
+    expect(await db.query('SELECT 1 FROM requirement_groups WHERE id = $1', [group.id])).toHaveLength(1);
   });
 });

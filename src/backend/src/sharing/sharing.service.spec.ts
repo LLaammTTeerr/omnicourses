@@ -32,7 +32,8 @@ const labels = { code: 'ZZ2030', cohortYear: 2030, nameVi: 'CTĐT thử', nameEn
 function service(found: { share?: Record<string, unknown> | null; plan?: PlanDto | null; labels?: typeof labels | null } = {}) {
   const share = found.share === undefined ? { planId: 'p1', userId: 'u1', ownerName: null } : found.share;
   const tx = { query: vi.fn() };
-  const db = { query: vi.fn().mockResolvedValue(share ? [share] : []), transaction: vi.fn((work: (t: typeof tx) => unknown) => work(tx)) };
+  const shares = { delete: vi.fn() };
+  const db = { query: vi.fn().mockResolvedValue(share ? [share] : []), transaction: vi.fn((work: (t: typeof tx) => unknown) => work(tx)), getRepository: vi.fn().mockReturnValue(shares) };
   const plans = { find: vi.fn().mockResolvedValue(found.plan === undefined ? plan : found.plan), get: vi.fn().mockResolvedValue(plan) };
   const catalog = {
     catalogCourses: vi.fn().mockResolvedValue(new Map([['ZZ001', { nameVi: 'Học phần thử', nameEn: null, credits: 4 }]])),
@@ -40,7 +41,7 @@ function service(found: { share?: Record<string, unknown> | null; plan?: PlanDto
   };
   const issues = { issuesFor: vi.fn().mockResolvedValue(report), issuesForBoards: vi.fn() };
   const svc = new SharingService(db as unknown as DataSource, plans as unknown as PlansService, catalog as unknown as CurriculumService, issues as unknown as RulesService);
-  return { svc, db, tx, plans, catalog, issues };
+  return { svc, db, tx, shares, plans, catalog, issues };
 }
 
 describe('SharingService.read', () => {
@@ -155,6 +156,22 @@ describe('SharingService, the owner’s side', () => {
     const { svc, db } = service();
     db.query.mockResolvedValueOnce([{ ...row, show_name: true, show_transcript_checks: true }]);
     await expect(svc.shareOf('u1', 'p1')).resolves.toEqual({ token: row.share_token, showName: true, showTranscriptChecks: true, createdAt: row.created_at });
+  });
+
+  it('reads the live link only among the student’s own links, not by the plan alone', async () => {
+    const { svc, db } = service();
+    db.query.mockResolvedValueOnce([row]);
+    await svc.shareOf('u1', 'p1');
+    const [sql, params] = db.query.mock.calls[0]!;
+    expect(sql).toMatch(/WHERE "plan_id" = \$1 AND "user_id" = \$2$/);
+    expect(params).toEqual(['p1', 'u1']);
+  });
+
+  it('stops only the student’s own link of the plan', async () => {
+    const { svc, db, shares } = service();
+    await svc.stop('u1', 'p1');
+    expect(db.getRepository).toHaveBeenCalledExactlyOnceWith(PlanShare);
+    expect(shares.delete).toHaveBeenCalledExactlyOnceWith({ planId: 'p1', userId: 'u1' });
   });
 
   it('shares nothing for an account waiting for deletion', async () => {

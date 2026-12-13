@@ -122,6 +122,11 @@ describe('OnboardingService.save', () => {
     internshipTerm: 'none',
     finished: true,
   };
+  const saving = (saved: OnboardingDto | null) => {
+    const query = vi.fn().mockResolvedValue(undefined);
+    const findOneBy = vi.fn().mockResolvedValue(saved && asRow(saved, new Date()));
+    return { query, service: new OnboardingService(databaseWith(query), { findOneBy } as unknown as Repository<OnboardingAnswers>, clock) };
+  };
 
   it('writes every column in one upsert, then reads the answers back', async () => {
     const query = vi.fn().mockResolvedValue(undefined);
@@ -159,11 +164,6 @@ describe('OnboardingService.save', () => {
   });
 
   describe('goal term window, from the current term to term 3 eight academic years ahead (B1 §6 item 4)', () => {
-    const saving = (saved: OnboardingDto | null) => {
-      const query = vi.fn().mockResolvedValue(undefined);
-      const findOneBy = vi.fn().mockResolvedValue(saved && asRow(saved, new Date()));
-      return { query, service: new OnboardingService(databaseWith(query), { findOneBy } as unknown as Repository<OnboardingAnswers>, clock) };
-    };
     const refusal = (fields: string[]) => ({
       response: { statusCode: 400, code: 'validation_failed', message: fields.map((field) => `${field} must be from 2026–2027 term 1 (the current term) to 2034–2035 term 3`) },
     });
@@ -222,6 +222,20 @@ describe('OnboardingService.save', () => {
       await expect(service.save('u1', { ...passed, targetGraduationTerm: { year: 2025, number: 2 }, internshipTerm: { year: 2025, number: 1 } })).rejects.toMatchObject(
         refusal(['targetGraduationTerm', 'internshipTerm']),
       );
+    });
+  });
+
+  describe('clearing saved answers', () => {
+    it('clears a saved program and cohort', async () => {
+      const { query, service } = saving(dto);
+      await service.save('u1', { ...dto, program: null, cohort: null });
+      expect(query).toHaveBeenCalledOnce();
+    });
+
+    it('clears a saved target graduation term', async () => {
+      const { query, service } = saving(dto);
+      await service.save('u1', { ...dto, targetGraduationTerm: null });
+      expect(query).toHaveBeenCalledOnce();
     });
   });
 });

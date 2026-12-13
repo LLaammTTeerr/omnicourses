@@ -93,7 +93,7 @@ export class CatalogAdminService {
   deleteCourse(callerId: string, rawCode: string): Promise<void> {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { permission: 'catalog_maintainer' }, async (em) => {
-      if (!(await em.getRepository(Course).existsBy({ code }))) throw notFound(noCatalogCode(code));
+      if (!(await em.getRepository(Course).findOne({ select: { code: true }, where: { code }, lock: { mode: 'pessimistic_write' } }))) throw notFound(noCatalogCode(code));
       const references = [...(await affectedCurricula(em, code)).map((curriculum) => REFERENCES.linkedIn(curriculum.curriculumCode)), ...(await countedReferences(em, code))];
       if (references.length) throw referencedItem(`${code} is still referenced`, references);
       await em.getRepository(Course).delete({ code });

@@ -3,7 +3,7 @@ import { IsNotEmpty, IsString } from 'class-validator';
 import { MaxCodePoints } from '../common/field-validators.js';
 import { CourseDto } from '../curriculum/curriculum.dto.js';
 import { AffectedCurriculumDto, ImportRowErrorDto } from './admin-errors.js';
-import { CSV_MAX_BYTES, CSV_MAX_RECORDS, inMiB } from './csv-file.js';
+import { CSV_MAX_ALL_RECORDS, CSV_MAX_BYTES, CSV_MAX_RECORDS, inMiB } from './csv-file.js';
 import { COURSE_FIELDS, type CourseField } from './catalog-admin.dto.js';
 
 export const REVIEW_VERSION_MAX_LENGTH = 128;
@@ -11,7 +11,7 @@ export const REVIEW_VERSION_MAX_LENGTH = 128;
 export const CATALOG_FILE = 'catalog_courses';
 export const GROUP_LINKS_FILE = 'group_links';
 
-const CSV_DESCRIPTION = `The whole file as text: UTF-8, optional BOM, comma-delimited, LF or CRLF, fields quoted with doubled quotes where needed. At most ${inMiB(CSV_MAX_BYTES)} and ${CSV_MAX_RECORDS.toLocaleString('en')} data records.`;
+const CSV_DESCRIPTION = `The whole file as text: UTF-8, optional BOM, comma-delimited, LF or CRLF, fields quoted with doubled quotes where needed. At most ${inMiB(CSV_MAX_BYTES)} and ${CSV_MAX_RECORDS.toLocaleString('en')} data records. At most ${CSV_MAX_ALL_RECORDS.toLocaleString('en')} records in all, empty ones included.`;
 
 export class ImportPreviewRequestDto {
   @ApiProperty({ description: CSV_DESCRIPTION })

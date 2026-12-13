@@ -4,7 +4,7 @@ import { GuidesService } from '../guides/guides.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
 import { RulesService } from '../rules/rules.service.js';
-import type { PlanIssue, PlanIssuesReport } from '../rules/types.js';
+import type { DegreeAudit, PlanIssue, PlanIssuesReport } from '../rules/types.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from './advisor-sources.js';
 
@@ -56,6 +56,38 @@ export class PublishedGuideSource extends GuideSource {
   }
 }
 
+export function auditSummary(audit: DegreeAudit) {
+  return {
+    programCode: audit.programCode,
+    cohortYear: audit.cohortYear,
+    asOfTerm: audit.asOfTerm,
+    credits: audit.credits,
+    gpa: audit.gpa,
+    graduation: audit.graduation,
+    groups: audit.groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      kind: g.kind,
+      requiredCredits: g.requiredCredits,
+      passedCredits: g.passedCredits,
+      inProgressCredits: g.inProgressCredits,
+      remainingCredits: g.remainingCredits,
+      met: g.met,
+    })),
+    combinedMinimums: audit.combinedMinimums.map((m) => ({
+      id: m.id,
+      name: m.name,
+      creditsMin: m.creditsMin,
+      credits: m.credits,
+      inProgressCredits: m.inProgressCredits,
+      remainingCredits: m.remainingCredits,
+      met: m.met,
+    })),
+    unmatchedCourseCodes: audit.unmatchedCourses.map((c) => c.code),
+    registration: audit.registration,
+  };
+}
+
 @Injectable()
 export class DegreeAuditSource extends AuditSource {
   constructor(private readonly rules: RulesService) {
@@ -64,7 +96,7 @@ export class DegreeAuditSource extends AuditSource {
 
   async auditFor(userId: string): Promise<EngineResult<unknown>> {
     const outcome = await this.rules.auditFor(userId);
-    return outcome.status === 'ok' ? { engine: 'available', result: outcome.audit } : { engine: 'unavailable', reason: outcome.status };
+    return outcome.status === 'ok' ? { engine: 'available', result: auditSummary(outcome.audit) } : { engine: 'unavailable', reason: outcome.status };
   }
 }
 

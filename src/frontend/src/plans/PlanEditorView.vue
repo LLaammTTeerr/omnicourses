@@ -80,7 +80,7 @@ const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, sho
 const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview(session);
 
 const courses = usePlanCourses(plan);
-const { curriculum, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
+const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
 
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
@@ -176,11 +176,16 @@ function moveBy(tile: Tile, step: -1 | 1): void {
 
 function remove(tile: Tile, moveFocus = true): void {
   const found = findTile(board.value, tile.key);
-  const beside = found ? (found.row.tiles[found.index + 1] ?? found.row.tiles[found.index - 1]) : undefined;
+  const visibleTiles = rows.value.find(({ row }) => row === found?.row)?.tiles ?? [];
+  const index = visibleTiles.findIndex(({ tile: visible }) => visible.key === tile.key);
+  const beside = index < 0 ? undefined : visibleTiles[index + 1] ?? visibleTiles[index - 1];
   change(removeTile(board.value, tile.key), m.value.removed(tileTitle(tile)));
   if (!moveFocus || !found) return;
-  const next = beside ? `tile-${beside.key}` : `term-${termKey(found.row.term)}`;
-  void nextTick(() => document.getElementById(next)?.focus({ preventScroll: true }));
+  const termId = `term-${termKey(found.row.term)}`;
+  void nextTick(() => {
+    const next = (beside && document.getElementById(`tile-${beside.tile.key}`)) || document.getElementById(termId);
+    next?.focus({ preventScroll: true });
+  });
 }
 
 function addFromTray(code: string): void {
@@ -243,6 +248,7 @@ async function jumpTo(key: number): Promise<void> {
   ring(el, 'flash');
 }
 function ring(el: HTMLElement, cls: 'flash' | 'shake'): void {
+  if (reducedMotion()) return;
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
@@ -262,7 +268,7 @@ function showInExplorer(code: string): void {
 async function revealRow(index: number): Promise<void> {
   await nextTick();
   const el = boardEl.value?.querySelectorAll<HTMLElement>('.trow')[index];
-  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: scrollBehaviour() });
 }
 
 function pickRow(tile: Tile, from: number, step: -1 | 1): void {
@@ -480,12 +486,16 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :save-state="saveState" />
+      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
+      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error">
+        <Icon name="alert" />
+        <span v-if="saveError.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveError.serverText }}</span>). {{ m.saveRefused.rest }}</span>
+        <span v-else>{{ m.saveFailed }}</span>
+      </p>
 
       <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
-        <div ref="boardEl" class="planner-main" :class="{ dragging: !!moving, 'is-locked': locked }">
+        <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">
           <section
             class="card tray"
             :class="{ 'ok-drop': draggingPlaced, over: draggingPlaced && over === 'pool' }"
@@ -610,7 +620,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           </section>
 
           <TransitionGroup name="row" tag="div" class="rows" role="list" :aria-label="m.termsLabel" data-drop-gap>
-            <section
+            <div
               v-for="(row, r) in rows"
               :key="row.key"
               role="listitem"
@@ -651,18 +661,28 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 </ul>
               </div>
               <ul class="tiles">
-                <template v-if="row.now">
-                  <li v-for="c in inProgressNow" :key="`now-${c.code}`" :class="['ptile', 'locked', groupClass(c.colour)]" :data-test="`now-${c.code}`">
-                    <div class="ptile-body">
-                      <span class="top">
-                        <span class="k">{{ c.code }}</span>
-                        <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
-                      </span>
-                      <span v-if="c.name" class="nm">{{ c.name }}</span>
-                      <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
-                    </div>
-                  </li>
-                </template>
+                <li
+                  v-for="c in row.inProgress"
+                  :id="c.placement ? `tile-${c.placement.tile.key}` : undefined"
+                  :key="`now-${c.code}`"
+                  :class="[c.placement?.classes ?? ['ptile', groupClass(c.colour)], 'locked']"
+                  :tabindex="c.placement ? -1 : undefined"
+                  :title="c.placement?.tip || undefined"
+                  :aria-label="c.placement?.label"
+                  :aria-describedby="c.placement ? `tile-${c.placement.tile.key}-body` : undefined"
+                  :data-test="`now-${c.code}`"
+                >
+                  <span v-if="c.placement?.bad" class="flag-badge" aria-hidden="true">!</span>
+                  <div :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" class="ptile-body">
+                    <span class="top">
+                      <span class="k">{{ c.code }}</span>
+                      <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
+                    </span>
+                    <span v-if="c.name" class="nm">{{ c.name }}</span>
+                    <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
+                    <span v-if="c.placement?.tip" class="sr-only">{{ c.placement.tip }}</span>
+                  </div>
+                </li>
                 <li
                   v-for="t in row.tiles"
                   :id="`tile-${t.tile.key}`"
@@ -716,7 +736,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 </li>
                 <li v-else-if="row.tiles.length === 0 && !row.now" class="drop-hint">{{ m.dropHere }}</li>
               </ul>
-            </section>
+            </div>
           </TransitionGroup>
           <button v-if="board.length" class="add-row" type="button" :disabled="board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
             <Icon name="plus" size="sm" />{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}
@@ -800,19 +820,18 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .pcourse .top, .ptile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pcourse .k, .ptile .k, .tile-ph .k { font: 700 12px var(--mono); letter-spacing: 0.02em; opacity: 0.9; }
 .pcourse .cr, .ptile .cr { font: 650 11.5px var(--display); padding: 1px 7px; border-radius: 999px; background: var(--c, var(--surface-3)); color: var(--on, var(--ink)); white-space: nowrap; }
-.pcourse, .ptile, .tile-ph { height: var(--tile-h, 102px); }
-.pcourse, .ptile-body { grid-template-rows: auto minmax(0, 1fr) auto; }
-.ptile-body { height: 100%; }
+.ptile, .tile-ph { height: var(--tile-h, 102px); }
+.ptile-body { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
 .pcourse .nm, .ptile .nm {
   font-weight: 650; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; align-self: start;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
+.ptile .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .pcourse .sub, .ptile .sub { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
 .pcourse .sub > *, .ptile .sub > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ptile .sub .rt { flex: none; max-width: 100%; }
 .pcourse .sub .icon, .ptile .sub .icon, .ptile .rt .icon { width: 13px; height: 13px; }
 .pcourse .mark { display: inline-flex; align-items: center; gap: 4px; }
-.pcourse { padding-right: 34px; }
+.pcourse { min-height: var(--tile-h, 102px); grid-template-rows: auto 1fr auto; padding-right: 34px; }
 .pcourse .add-btn {
   position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0;
   border: 0; border-radius: 8px; background: var(--c-soft); color: var(--c-ink); cursor: pointer; opacity: 0.85; transition: background 0.15s, color 0.15s, transform 0.15s;
@@ -855,7 +874,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 }
 .ghost-tile .ptile-acts, .ghost-tile .add-btn { display: none; }
 @keyframes lift { from { box-shadow: var(--shadow-sm); } }
-:global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; }
+@media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; } }
 .tile-ph {
   align-self: stretch; min-height: 64px; border-radius: 10px; border: 2px dashed var(--c, var(--ink-3)); background: var(--c-air, var(--surface-2));
   display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 12px; color: var(--c-ink, var(--ink-2));
