@@ -11,6 +11,7 @@ import { setup } from '../testing/signed-in.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
+import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const LONG_INTERACTION_TIMEOUT_MS = 60_000;
@@ -843,6 +844,24 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     expect(w.find('[data-test="estimate"]').exists()).toBe(true);
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+  });
+
+  it('draws the board with its check pending when the first check is slow, and fills the check in from that request', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+    vi.setSystemTime(FIRST_OCTOBER_2026_IN_VIETNAM);
+    const issues = held();
+    const { w, fetch } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: issues.respond } });
+    expect(w.findAll('.trow')).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(FIRST_CHECK_WAIT_MS);
+    await flushPromises();
+    expect(rowCodes(w)[0]).toBe('HK1 2026–2027: ZZ101 ZZ102');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true);
+    expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+    issues.answer(Response.json(REPORT));
+    await flushPromises();
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(fetch.mock.calls.filter(([input]) => String(input).endsWith(`/plans/${PLAN_ID}/issues`))).toHaveLength(1);
   });
 
   it('settles the issues when a term is added while a check is in flight', async () => {

@@ -30,6 +30,7 @@ import { rememberLastPlan } from './last-plan.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
 export const SAVE_RETRY_MS = [2000, 5000, 10000];
+export const FIRST_CHECK_WAIT_MS = 1_000;
 
 export interface SessionHooks {
   reset(): void;
@@ -228,7 +229,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       const target = await graduationTarget();
       if (mine !== opened) return found;
       const start = boardOf(found.terms, rowsFor(found.terms, currentTermNow(), target), newKey);
-      await check(start);
+      await Promise.race([check(start), wait(FIRST_CHECK_WAIT_MS)]);
       if (mine !== opened) return found;
       plan.value = found;
       rememberLastPlan(found.id);

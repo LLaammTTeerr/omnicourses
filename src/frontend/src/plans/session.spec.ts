@@ -6,7 +6,7 @@ import { useOnboarding } from '../onboarding/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
-import { usePlanSession, type PlanSession } from './session.js';
+import { FIRST_CHECK_WAIT_MS, usePlanSession, type PlanSession } from './session.js';
 import { PLAN_ID, plan, report } from './testing/fixtures.js';
 
 const HOOKS = { reset: () => undefined, opened: () => undefined, revert: () => undefined };
@@ -26,25 +26,33 @@ function openPlan(): PlanSession {
   return session!;
 }
 
+function held() {
+  let answer: (response: Response) => void = () => undefined;
+  return {
+    respond: () => new Promise<Response>((resolve) => (answer = resolve)),
+    answer: (response: Response) => answer(response),
+  };
+}
+
 describe('opening a plan', () => {
   beforeEach(() => {
     signedInPinia();
     useOnboarding().seed(user().id, onboarding());
   });
-  afterEach(() => restoreMocksAfterCheckingCalls());
+  afterEach(() => {
+    vi.useRealTimers();
+    restoreMocksAfterCheckingCalls();
+  });
 
   it('shows the plan only once its first check is in, so the board is drawn with its check', async () => {
-    let answerIssues: (answer: Response) => void = () => undefined;
-    mockApi({
-      [`GET ${PLAN_PATH}`]: plan(),
-      [`GET ${ISSUES_PATH}`]: () => new Promise<Response>((resolve) => (answerIssues = resolve)),
-    });
+    const issues = held();
+    mockApi({ [`GET ${PLAN_PATH}`]: plan(), [`GET ${ISSUES_PATH}`]: issues.respond });
 
     const session = openPlan();
     await flushPromises();
     expect(session.plan.value).toBeNull();
 
-    answerIssues(Response.json(report()));
+    issues.answer(Response.json(report()));
     await flushPromises();
     expect(session.plan.value?.id).toBe(PLAN_ID);
     expect(session.issues.value?.report).toEqual(report());
@@ -59,5 +67,29 @@ describe('opening a plan', () => {
 
     expect(session.plan.value?.id).toBe(PLAN_ID);
     expect(session.issuesStatus.value).toBe('failed');
+  });
+
+  it('shows the plan with its check pending once the check has taken FIRST_CHECK_WAIT_MS, and takes the issues from that same request', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const issues = held();
+    const fetch = mockApi({ [`GET ${PLAN_PATH}`]: plan(), [`GET ${ISSUES_PATH}`]: issues.respond });
+    const issueRequests = () => fetch.mock.calls.filter(([input]) => String(input).endsWith(ISSUES_PATH));
+
+    const session = openPlan();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(FIRST_CHECK_WAIT_MS - 1);
+    expect(session.plan.value).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await flushPromises();
+    expect(session.plan.value?.id).toBe(PLAN_ID);
+    expect(session.issuesStatus.value).toBe('loading');
+    expect(session.issues.value).toBeNull();
+
+    issues.answer(Response.json(report()));
+    await flushPromises();
+    expect(session.issues.value?.report).toEqual(report());
+    expect(session.issuesStatus.value).toBe('idle');
+    expect(issueRequests()).toHaveLength(1);
   });
 });
