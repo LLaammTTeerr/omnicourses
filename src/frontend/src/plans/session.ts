@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, shallowRef } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue';
 import { HttpError, statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -60,6 +60,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const board = shallowRef<Board>([]);
   const saved = shallowRef<Board>([]);
   let opened: Opened = { id: id(), saving: false };
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+  });
   let nextKey = 0;
   const newKey = () => nextKey++;
 
@@ -221,7 +225,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     async () => {
       const mine: Opened = (opened = { id: id(), saving: false });
       const userId = auth.user?.id;
-      const stillOpening = () => mine === opened && auth.user?.id === userId;
+      const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
       issues.value = savedIssues = null;
       saveState.value = 'saved';

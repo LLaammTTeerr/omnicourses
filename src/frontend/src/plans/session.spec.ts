@@ -14,19 +14,24 @@ import { OTHER_ID, PLAN_ID, plan, report } from './testing/fixtures.js';
 const HOOKS = { reset: () => undefined, opened: () => undefined, revert: () => undefined };
 const PLAN_PATH = `/plans/${PLAN_ID}`;
 const ISSUES_PATH = `${PLAN_PATH}/issues`;
+const OTHER_PATH = `/plans/${OTHER_ID}`;
 const OTHER_ACCOUNT = user({ id: '00000000-0000-4000-8000-000000000002', email: 'zz-other-student@example.com' });
 
-function openPlan(): PlanSession {
+function openEditor(planId: string) {
   let session: PlanSession | null = null;
-  mount(
+  const editor = mount(
     defineComponent({
       setup() {
-        session = usePlanSession(() => PLAN_ID, HOOKS);
+        session = usePlanSession(() => planId, HOOKS);
         return () => h('div');
       },
     }),
   );
-  return session!;
+  return { session: session!, editor };
+}
+
+function openPlan(): PlanSession {
+  return openEditor(PLAN_ID).session;
 }
 
 function held() {
@@ -129,6 +134,55 @@ describe('opening a plan', () => {
 
     expect(readLastPlan()).toBeNull();
     expect(session.plan.value).toBeNull();
+    expect(issueRequests()).toHaveLength(0);
+  });
+
+  it.each([
+    ['its first check answers', (checkOfLeft: ReturnType<typeof held>) => checkOfLeft.answer(Response.json(report()))],
+    ['FIRST_CHECK_WAIT_MS runs out', () => vi.advanceTimersByTimeAsync(FIRST_CHECK_WAIT_MS)],
+  ])('neither shows nor remembers a plan whose editor was left before it opened, when %s after another plan opened', async (_, settle) => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const checkOfLeft = held();
+    mockApi({
+      [`GET ${PLAN_PATH}`]: plan(),
+      [`GET ${ISSUES_PATH}`]: checkOfLeft.respond,
+      [`GET ${OTHER_PATH}`]: plan([], { id: OTHER_ID }),
+      [`GET ${OTHER_PATH}/issues`]: report(),
+    });
+
+    const left = openEditor(PLAN_ID);
+    await flushPromises();
+    left.editor.unmount();
+    openEditor(OTHER_ID);
+    await flushPromises();
+    expect(readLastPlan()).toBe(OTHER_ID);
+    await settle(checkOfLeft);
+    await flushPromises();
+
+    expect(readLastPlan()).toBe(OTHER_ID);
+    expect(left.session.plan.value).toBeNull();
+  });
+
+  it('neither checks nor remembers a plan whose editor was left before the plan arrived', async () => {
+    const planOfLeft = held();
+    const fetch = mockApi({
+      [`GET ${PLAN_PATH}`]: planOfLeft.respond,
+      [`GET ${ISSUES_PATH}`]: report(),
+      [`GET ${OTHER_PATH}`]: plan([], { id: OTHER_ID }),
+      [`GET ${OTHER_PATH}/issues`]: report(),
+    });
+    const issueRequests = () => fetch.mock.calls.filter(([input]) => String(input).endsWith(ISSUES_PATH));
+
+    const left = openEditor(PLAN_ID);
+    await flushPromises();
+    left.editor.unmount();
+    openEditor(OTHER_ID);
+    await flushPromises();
+    planOfLeft.answer(Response.json(plan()));
+    await flushPromises();
+
+    expect(readLastPlan()).toBe(OTHER_ID);
+    expect(left.session.plan.value).toBeNull();
     expect(issueRequests()).toHaveLength(0);
   });
 });
