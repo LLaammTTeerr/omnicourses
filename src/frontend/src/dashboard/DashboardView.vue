@@ -108,6 +108,7 @@ watch(
 const lang = computed(() => locale.lang);
 const kindOf = (term: Term): TermKind | null => dash.value?.kindOf(term) ?? null;
 const short = (term: Term): string => termShort(term, kindOf(term), locale.lang);
+const termLabel = (term: Term, now: boolean): string => short(term) + (now ? m.value.now : '');
 const snap = computed(() => dash.value?.snapshot(Math.min(view.value, dash.value.nowIndex), lang.value) ?? null);
 const segs = computed(() => (snap.value ? segments(snap.value.rows) : []));
 const strip = computed(() => dash.value?.strip(lang.value) ?? []);
@@ -390,7 +391,7 @@ onBeforeUnmount(() => {
       <div v-if="dash && snap" class="db-scrub-wrap">
         <button v-if="sel !== nowIndex" class="btn sm ghost" type="button" data-test="back-to-now" @click="pick(nowIndex)"><Icon name="undo" />{{ m.backToNow }}</button>
         <div class="db-scrub" role="group" :aria-label="m.viewTerm" @keydown="onScrubberKey">
-          <span class="sr-only" role="status">{{ short(snap.term) }}{{ snap.live ? m.now : '' }}</span>
+          <span class="sr-only" role="status">{{ termLabel(snap.term, snap.live) }}</span>
           <button type="button" :aria-label="m.previousTerm" :disabled="sel === 0" data-test="previous-term" @click="pick(sel - 1)"><Icon name="left" /></button>
           <span class="db-tpick-wrap">
             <button
@@ -403,7 +404,7 @@ onBeforeUnmount(() => {
               data-test="term-label"
               @click="setPicker(!pickerOpen)"
             >
-              {{ short(snap.term) }}{{ snap.live ? m.now : '' }}<small v-if="view !== sel">{{ m.preview }}</small>
+              {{ termLabel(snap.term, snap.live) }}<small v-if="view !== sel">{{ m.preview }}</small>
             </button>
             <span
               id="db-tpick"
@@ -651,14 +652,14 @@ onBeforeUnmount(() => {
                   :class="['db-term', { now: t.now, sel: t.index !== null && t.index === view }]"
                   :to="plannerTo"
                   :data-hi="t.index ?? undefined"
-                  :aria-label="m.termAria(short(t.term), t.credits)"
+                  :aria-label="m.termAria(termLabel(t.term, t.now), t.credits)"
                 >
                   <span class="cells">
                     <template v-for="(c, n) in t.cells" :key="n">
                       <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
                     </template>
                   </span>
-                  <span class="lb">{{ short(t.term) }}{{ t.now ? m.now : '' }}</span>
+                  <span class="lb">{{ termLabel(t.term, t.now) }}</span>
                 </RouterLink>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>

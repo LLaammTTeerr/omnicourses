@@ -4,6 +4,7 @@ import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
+import { CALENDAR_MESSAGES } from './messages.js';
 import { calendar, event, EXAMS, HOLIDAY, PROGRAM, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
@@ -53,6 +54,11 @@ describe('CalendarView (F10 school dates)', () => {
     expect(next.text()).toBe('Đăng ký học phần học kỳ 2');
     expect(cell(w, '2026-11-12').classes()).toContain('today');
     expect(cell(w, '2026-11-15').findAll('[data-test="event"]')).toHaveLength(1);
+  });
+
+  it('puts the calendar grid in the tab order with a name, so a keyboard can scroll it when no date in it takes focus', async () => {
+    const { w } = await render();
+    expect(w.get('.cal-scroll').attributes()).toMatchObject({ role: 'region', tabindex: '0', 'aria-label': CALENDAR_MESSAGES.vi.grid });
   });
 
   it('opens on the week holding today on a weekend, with today marked', async () => {

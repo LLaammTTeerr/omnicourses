@@ -128,6 +128,12 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(w.findAll('[data-test="course-row"]').map((row) => row.attributes('data-course'))).toEqual(['ZZ101', 'ZZ102', 'ZZ103']);
   });
 
+  it('names each program, cohort and group button with the words it shows, open or not, so a speech user can say them', async () => {
+    const { w } = await render();
+    const groupButtons = [BASE_GROUP.name, ELECTIVE_GROUP.name].flatMap((name) => groupRow(w, name).findAll('button'));
+    for (const button of [get(w, 'program-edit'), get(w, 'cohort-edit'), ...groupButtons]) expect(button.attributes('aria-label') ?? button.text()).toContain(button.text());
+  });
+
   it('builds no control for what has no route: no program creation here, no credit-total or training-type box', async () => {
     const { w } = await render();
     expect(w.text()).not.toMatch(/Thêm chương trình/);
