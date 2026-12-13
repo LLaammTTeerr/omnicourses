@@ -139,9 +139,9 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | F3 | Degree audit dashboard | UC-03, UC-19 | yes |
 | F4 | Curriculum explorer | UC-04, UC-19 | yes |
 | F5 | Semester roadmap planner | UC-05, UC-19 | yes |
-| F6 | AI plan generator | UC-07 | manual goal and preview workflow |
+| F6 | AI plan generator | UC-07 | yes |
 | F7 | What-if simulator | UC-06 | no (not built) |
-| F8 | AI academic advisor chat | UC-08 | consent, grounded replies from a synthetic provider, and provider-unavailable fallback |
+| F8 | AI academic advisor chat | UC-08 | yes |
 | F9 | Plan export and sharing | UC-09, UC-16 | yes |
 | F10 | Notifications | UC-12 | yes |
 | F11 | Quicklinks and guides | UC-10 | yes |
@@ -154,13 +154,13 @@ feature coverage  = features with at least one passing scenario / features built
 use-case coverage = use cases with at least one passing scenario / use cases built
 ```
 
-The original 4 December denominator was 9 built features and 15 built use cases. The current map also records the manual plan generator and advisor workflows now listed in the [feature table](../../../README.md#what-is-built). The advisor exercises the real gateway against synthetic upstream replies and makes no external model calls. Count a scenario only if it passed in the run whose figures you report.
+The 4 December run covered all 9 features and 15 use cases built at the time. The current denominator adds the implemented workflows for F6 (UC-07, manual goals and preview) and F8 (UC-08, consent, checked replies and the unavailable-provider fallback). The advisor scenarios exercise the gateway with synthetic provider replies. [Current feature table](../../../README.md#what-is-built)
 
-The verified Linux run on 4 December 2026 passed all 105 scenarios in Chromium, the only browser project at the time.
+The single Linux Chromium run verified in #607 passed all 135 scenarios.
 
-- Feature coverage = 9 / 9 = 100 %.
-- Use-case coverage = 15 / 15 = 100 %.
+- Feature coverage = 11 / 11 = 100 %.
+- Use-case coverage = 17 / 17 = 100 %.
 
-See the [PA5 coverage figures](README.md#2-verified-figures-4-december-2026).
+See the [single-run PA5 verification](README.md#single-run-verification).
 
 The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its six scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake), and each also counts for its own screen's use case.

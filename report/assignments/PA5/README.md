@@ -51,7 +51,7 @@ Figures are statements / branches / functions, in percent.
 
 How to read them:
 
-- The frontend system figure counts only the code that the scenarios loaded: a screen that no scenario opens is not in the denominator yet. The backend report includes source files that the server did not load, using the existing exclusions in the report script.
+- The frontend system figure counts only the code that the scenarios loaded. The default backend report uses the scope in [section 3](#3-backend-system-coverage-scope), which also explains how to generate the wider report.
 - c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
 - The backend report leaves out the seed code (`SEED_CODE` in `src/frontend/system/report.mjs`): the seed routines (`database/seed.ts`, `database/seed-options.ts`, `common/seeder.ts`, `curriculum/seed-curricula.ts`, `guides/seed-guides.ts`), the curriculum seed data (`curriculum/seeds/**`) and the guide content (`guides/content/**`). This code ships: every deploy runs `node dist/database/seed.js` (`deploy/server/omnicourse-deploy`). The system tests cannot measure it, because the launcher runs the seeder as a separate child process without `NODE_V8_COVERAGE`, before the measured server starts (`src/frontend/system/backend-server.mjs`). Its tests are the unit tests (`curriculum-seeds.spec.ts`, `clc-2025-courses.spec.ts`, `seed-options.spec.ts`, `seed-guides.spec.ts`, `content.spec.ts`), whose report still counts it, and the backend e2e tests that seed a real database (`curriculum-seed.e2e-spec.ts`, `guide-seed.e2e-spec.ts`). The figures in the table above still include it. One local run by Thắng on 7 December 2026 (CachyOS Linux, kernel 6.18, Node 22.23.4, PostgreSQL 18.6 from `npm run db:up`), with the 106 scenarios in Chromium only (`npx playwright test --project=chromium`), reported both ways:
 
@@ -59,7 +59,7 @@ How to read them:
   | --- | --- | --- |
   | System, backend | 49.90 / 72.30 / 62.05 (21,208 lines) | 63.50 / 73.64 / 63.85 (16,665 lines) |
 
-  Branch coverage moves a little between runs: an earlier run of 6 December gave 73.47 % with the same statement and function figures. The 80 % backend target stays open.
+  An earlier run on 6 December gave 73.47 % branch coverage with the same statement and function figures. The single-run verification in [section 3](#single-run-verification) reaches the 80 % backend statement target under the agreed scope.
 - The fixture waits for the network to go quiet before the final capture. Coverage can vary slightly with browser timing.
 - The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
 
@@ -83,15 +83,15 @@ The earlier `regulation.ts` and `handbook.ts` files were replaced by the documen
 
 The system advisor tests use synthetic OpenRouter-format replies inside the test server's process. They exercise the gateway, rule-engine tools, answer checks and browser rendering without network calls to the provider or a real API key. The routes still read the synthetic student's own data through the running API and database.
 
-### Verification on 13 December 2026
+### Single-run verification
 
-| System statement coverage | Before the additions | After the additions |
-| --- | --- | --- |
-| Backend, scoped | 72.31% (12,072 / 16,693) | **80.36% (13,415 / 16,693)** |
-| Backend, including unloaded files | 67.64% (12,072 / 17,845) | 75.17% (13,415 / 17,845) |
-| Frontend | 78.83% (6,659 / 8,447) | **80.48% (7,103 / 8,825)** |
+| System statement coverage | Linux Chromium run |
+| --- | --- |
+| Backend, scoped | **80.51% (13,576 / 16,861)** |
+| Backend, including unloaded files | 75.36% (13,576 / 18,013) |
+| Frontend | **81.54% (7,582 / 9,298)** |
 
-On Windows, the baseline `npm run test:all` passed 306 of 324 browser runs and generated all coverage reports despite 18 browser failures and a backend unit check that failed on Windows paths. Targeted runs passed all 17 new scenarios in Chromium, Firefox and WebKit. The after figures combine the baseline statement maps with those targeted runs for the backend and with a fresh Chromium run of the changed journeys for the frontend. The backend runs used the same product sources.
+During the #607 review, all 135 scenarios passed in one Linux Chromium run against a fresh PostgreSQL 18.6 database. The reviewer combined PR head `cd5948a0` with main at `f4219859`, built the backend, ran `npm run test:system -w src/frontend -- --project=chromium`, and generated both report scopes from that capture. [Review evidence](https://github.com/LLaammTTeerr/omnicourses/pull/607#pullrequestreview-6320742112)
 
 ## 4. Add a scenario
 
