@@ -294,10 +294,13 @@ usePageTitle(() => m.value.title);
                 data-test="event"
                 @click="select(e)"
               >
-                <template v-if="continues(e, day)"><i></i><span>{{ titleOf(e) }}</span></template>
+                <template v-if="continues(e, day)">
+                  <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
+                  <i></i><span class="event-title">{{ titleOf(e) }}</span>
+                </template>
                 <template v-else>
                   <span class="code"><i></i><span>{{ m.kinds[e.kind] }}</span></span>
-                  <b>{{ titleOf(e) }}</b>
+                  <b class="event-title">{{ titleOf(e) }}</b>
                   <span class="room">{{ spanOf(e) }}<template v-if="e.term"> · {{ m.termShort(e.term) }}</template></span>
                 </template>
               </button>
@@ -319,7 +322,8 @@ usePageTitle(() => m.value.title);
                 data-test="event"
                 @click="select(e)"
               >
-                <i></i>{{ titleOf(e) }}
+                <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
+                <i></i><span class="event-title">{{ titleOf(e) }}</span>
               </button>
               <button v-if="hiddenOn(day)" type="button" class="more" :aria-label="m.moreLabel(hiddenOn(day), day)" @click="openWeek(day)">{{ m.more(hiddenOn(day)) }}</button>
             </div>
