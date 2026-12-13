@@ -315,9 +315,6 @@ usePageTitle(() => m.value.auditTitle);
 .au-violation { display: grid; gap: 4px; justify-items: start; }
 .au-violation + .au-violation { margin-top: 8px; }
 .au-violation .chip { white-space: normal; }
-@media (max-width: 960px) {
-  .audit-page :is(#graduation, .au-group, .au-list > li[id]) { scroll-margin-top: 72px; }
-}
 @media (max-width: 760px) {
   .audit-page .au-sum-row { grid-template-columns: minmax(0, 1fr); }
 }
