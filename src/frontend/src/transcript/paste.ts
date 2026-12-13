@@ -44,12 +44,24 @@ type CellDelimiter = '\t' | '|' | ';' | null;
 
 const occurrences = (line: string, character: string): number => line.split(character).length - 1;
 
-function detectDelimiter(line: string): CellDelimiter {
-  if (line.includes('\t')) return '\t';
+const MIN_ROW_CELLS = 5;
+
+function detectTextDelimiter(line: string): CellDelimiter {
   const pipes = occurrences(line, '|');
   const semicolons = occurrences(line, ';');
   if (pipes === 0 && semicolons === 0) return null;
   return pipes >= semicolons ? '|' : ';';
+}
+
+function isTableLine(line: string, delimiter: CellDelimiter): boolean {
+  return delimiter !== null && splitCells(line, delimiter).length >= MIN_ROW_CELLS;
+}
+
+function pasteDelimiter(lines: readonly string[]): CellDelimiter {
+  const filled = lines.filter((line) => line.trim() !== '');
+  if (filled.some((line) => isTableLine(line, '\t'))) return '\t';
+  const found = filled.map(detectTextDelimiter);
+  return found.find((delimiter, i) => isTableLine(filled[i]!, delimiter)) ?? found.find((delimiter) => delimiter !== null) ?? null;
 }
 
 function splitCells(line: string, delimiter: CellDelimiter): string[] {
@@ -231,7 +243,7 @@ export function parseTranscriptPaste(raw: string): PasteParseResult {
   const errors: PasteLineError[] = [];
   const lines = raw.split(/\r?\n/);
   const firstIndex = lines.findIndex((line) => line.trim() !== '');
-  const delimiter = lines.map(detectDelimiter).find((found) => found !== null) ?? null;
+  const delimiter = pasteDelimiter(lines);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;

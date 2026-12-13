@@ -344,6 +344,7 @@ Each ADR file states its own status; this table does not copy it. Number 0016 is
 | [0021 System tests and coverage of the running app](adr/0021-system-tests-and-coverage-of-the-running-app.md) | Playwright system tests in `src/frontend/system/`; the instrumented Vite build; the backend under `NODE_V8_COVERAGE`; `npm run test:all` |
 | [0022 Registration rules and graduation options as curriculum data](adr/0022-registration-rules-and-graduation-options.md) | `curriculum`; `course_registration_rules` and `requirement_group_option_courses`, their seed and their F12 references |
 | [0023 Mutation testing of the rule engine](adr/0023-mutation-testing-of-the-rule-engine.md) | `rules` specs; `src/backend/stryker.config.json`; `npm run test:mutation -w src/backend` |
+| [0024 Accessibility checks in the system scenarios](adr/0024-accessibility-checks-in-the-system-scenarios.md) | `src/frontend/system/accessibility.scenario.ts`; axe-core in `src/frontend` |
 
 ### Revisions in this version
 
