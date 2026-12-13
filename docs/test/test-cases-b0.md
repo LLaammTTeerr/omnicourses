@@ -112,7 +112,7 @@ All **Screen**, through the real API. If #13 is not merged by 1 November: **not 
 | --- | --- | --- |
 | DB-01a | Locally, with an empty test database: `npm run build`, then `npm run db:migrate -w src/backend`. Run the migrate command a second time. | Both runs finish without an error. The second applies nothing new. |
 | DB-01b | Open `<API>/api/health` in the browser. | `{"status":"ok","database":"up","postgresVersion":"18.6"}`. The version starts with 18. |
-| DB-01c | Stop the database container (`podman stop` or `docker stop`) and open `/api/health` again. Then open the app's home page. Start the database again and wait a minute. | With the database stopped: **503**, with `"status":"degraded"` and `"database":"down"` and no PostgreSQL version (case updated, #207: a 503 lets the deploy roll back), and the home page says "API degraded · database down". After the restart: `"status":"ok"` again without restarting the API. |
+| DB-01c | Stop the database container (`podman stop` or `docker stop`) and open `/api/health` again. Then open the app's home page. Start the database again and wait a minute. | With the database stopped: **503**, with `"status":"degraded"` and `"database":"down"` and no PostgreSQL version (case updated, #207: a 503 lets the deploy roll back), and the home page says the server cannot reach the database (case updated, #588: the line is in the page's language). After the restart: `"status":"ok"` again without restarting the API. |
 | DB-01d | Open `<API>/api/docs`. Then open `<API>/api/docs-json`. | The docs page lists the `health`, `auth` and `users` groups and has an **Authorize** button. The JSON starts with `"openapi": "3.2.0"`. |
 | DB-01e | Without Authorize, call every route on the docs page except health, sign-up and sign-in. | Each answers **401**. No route is open by accident (ADR 0002, default deny). |
 | DB-01f | Curriculum constraints from PR #23: a duplicate cohort, a course code that breaks `^[A-Z0-9]{2,20}$`, and two requirement groups with the same name in one curriculum. | Each is refused by the database. The detailed steps are written when #23 lands. If #23 is not merged by 1 November: **not run: feature not merged** ([test plan §7](test-plan.md#7-when-a-build-is-ready)). |
@@ -125,7 +125,7 @@ No staging server exists yet: no host is chosen (issue #24), and `deploy.yml` on
 
 | ID | Do this | Expect |
 | --- | --- | --- |
-| DEP-01a | Open the staging site's address. | The address starts with `https://`. The home page shows "API ok · database up (PostgreSQL 18.x)". |
+| DEP-01a | Open the staging site's address. | The address starts with `https://`. The home page says the server and the database are up (case updated, #588: the line is in the page's language). |
 | DEP-01b | Open the staging `<API>/api/health`. | `"status":"ok"`, `"database":"up"`. |
 | DEP-01c | With DevTools **Console** open, load the site and sign in. | No CORS errors and no other red errors. |
 | DEP-01d | Run AUTH-01a and AUTH-01k on staging, and UI-01b once #13 is deployed, with a new `example.com` email. | Sign-up and sign-in work end to end on staging. |
