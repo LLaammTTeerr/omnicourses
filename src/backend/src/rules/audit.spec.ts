@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { degreeAudit } from './audit.js';
+import { degreeAudit, requirementCoverage } from './audit.js';
 import type { DegreeAudit, GroupCoverage, TermSummary } from './types.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
@@ -276,6 +276,45 @@ describe('degree audit', () => {
       expect({ ...before, asOfTerm: null }).toEqual(degreeAudit(zzCurriculum(), []));
       expect({ ...degreeAudit(zzCurriculum(), transcript, term(2030, 1)), asOfTerm: null }).toEqual(full);
     });
+  });
+
+  describe('the order of each term summary', () => {
+    it('puts the terms in term order and gives each change against the term before, whatever the transcript order', () => {
+      const audit = degreeAudit(zzCurriculum(), [graded('ZZA2', 4, 8, term(2024, 2)), graded('ZZA1', 4, 6, term(2024, 1))]);
+      expect(audit.terms.map((t) => [t.term, t.cumulativeAccumulatedAverage, t.cumulativeAccumulatedAverageChange])).toEqual([
+        [term(2024, 1), 6, null],
+        [term(2024, 2), 7, 1],
+      ]);
+    });
+
+    it('lists the sittings, the failed courses and the courses in progress of a term by course code, whatever the transcript order', () => {
+      const audit = degreeAudit(zzCurriculum(), [graded('ZZA2', 4, 3), graded('ZZA1', 4, 3), ungraded('ZZB2', 4, 'in_progress'), ungraded('ZZB1', 4, 'in_progress')]);
+      expect(audit.terms[0].attempts.map((a) => a.code)).toEqual(['ZZA1', 'ZZA2', 'ZZB1', 'ZZB2']);
+      expect(audit.terms[0].failedCourseCodes).toEqual(['ZZA1', 'ZZA2']);
+      expect(audit.terms[0].inProgressCourseCodes).toEqual(['ZZB1', 'ZZB2']);
+    });
+  });
+
+  it('lists only the courses in progress of a term as in progress, not the completed ones beside them', () => {
+    const audit = degreeAudit(zzCurriculum(), [graded('ZZA1', 4, 8), ungraded('ZZA2', 4, 'in_progress')]);
+    expect(audit.terms[0].inProgressCourseCodes).toEqual(['ZZA2']);
+  });
+
+  it('has no change once the cumulative average is gone again, when the only passed course is retaken and failed (Điều 14.1.a)', () => {
+    const audit = degreeAudit(zzCurriculum(), [graded('ZZA1', 4, 8, term(2024, 1)), graded('ZZA1', 4, 3, term(2024, 2))]);
+    expect(audit.terms.map((t) => [t.cumulativeAccumulatedAverage, t.cumulativeAccumulatedAverageChange])).toEqual([
+      [8, null],
+      [null, null],
+    ]);
+  });
+
+  it('takes the last row of a course in progress more than once in a term', () => {
+    const audit = degreeAudit(zzCurriculum(), [ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 4, 'in_progress'), ungraded('ZZA1', 3, 'in_progress')]);
+    expect(audit.terms[0].credits).toBe(3);
+  });
+
+  it('gives no same-term warning for a course only in progress', () => {
+    expect(degreeAudit(zzCurriculum(), [ungraded('ZZA1', 4, 'in_progress')]).warnings).toEqual([]);
   });
 
   it('counts exempt and pass results in credits but not in the GPA (Điều 13.3)', () => {
@@ -604,6 +643,20 @@ describe('degree audit', () => {
   });
 });
 
+describe('requirement coverage, which the planner reads without the rest of the audit', () => {
+  const coverageIn = ({ credits, groups, combinedMinimums, graduation }: DegreeAudit) => ({ credits, groups, combinedMinimums, graduation });
+  const withFailureAndCourseInProgress = [...zzGraduatingTranscript(), graded('ZZB2', 4, 3, term(2025, 1)), ungraded('ZZC3', 4, 'in_progress', term(2025, 2))];
+
+  it.each([
+    ['a graduating transcript', zzGraduatingTranscript(), null],
+    ['that transcript as of its second term', zzGraduatingTranscript(), term(2024, 2)],
+    ['a failed course and a course in progress', withFailureAndCourseInProgress, null],
+    ['no transcript', [], null],
+  ])('is the coverage of the degree audit for %s', (_, transcript, asOf) => {
+    expect(requirementCoverage(zzCurriculum(), transcript, asOf)).toEqual(coverageIn(degreeAudit(zzCurriculum(), transcript, asOf)));
+  });
+});
+
 describe('degree audit: registration rules (#449, ADR 0022)', () => {
   const NO_MINIMUM = { creditMinimum: null, creditMinimumFrom: null, credits: null, creditStatus: null };
 
@@ -637,6 +690,11 @@ describe('degree audit: registration rules (#449, ADR 0022)', () => {
     const short = zzGraduatingTranscript().filter((e) => e.courseCode !== 'ZZC2');
     expect([ofT1(short).credits, ofT1(short).creditStatus]).toEqual([34, 'not_met']);
     expect(degreeAudit(rules, zzGraduatingTranscript()).registration.find((r) => r.courseCode === 'ZZB2')).toMatchObject({ creditMinimum: null, credits: null, creditStatus: null });
+  });
+
+  it('lists the courses by code whatever order the curriculum records the rules in', () => {
+    const registrationRules = new Map([...zzRegistrationRules()].reverse());
+    expect(degreeAudit(zzCurriculum({ registrationRules }), []).registration.map((r) => r.courseCode)).toEqual(['ZZB2', 'ZZT1', 'ZZT2', 'ZZT3']);
   });
 
   it('lists nothing for a curriculum without rules, and does not change the graduation status', () => {
