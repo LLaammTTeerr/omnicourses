@@ -243,6 +243,7 @@ async function jumpTo(key: number): Promise<void> {
   ring(el, 'flash');
 }
 function ring(el: HTMLElement, cls: 'flash' | 'shake'): void {
+  if (reducedMotion()) return;
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
@@ -262,7 +263,7 @@ function showInExplorer(code: string): void {
 async function revealRow(index: number): Promise<void> {
   await nextTick();
   const el = boardEl.value?.querySelectorAll<HTMLElement>('.trow')[index];
-  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: scrollBehaviour() });
 }
 
 function pickRow(tile: Tile, from: number, step: -1 | 1): void {
