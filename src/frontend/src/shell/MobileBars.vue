@@ -95,10 +95,10 @@ function backdrop(event: MouseEvent): void {
 .mobile-top, .tabbar { display: none; }
 @media (max-width: 960px) {
   .mobile-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px; padding: 10px 16px;
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
-  .mobile-top .end { display: flex; align-items: center; gap: 6px; }
+  .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .mobile-top :deep(.ico) { display: grid; place-items: center; }
   .mobile-top :deep(.ico .icon) { width: 16px; height: 16px; }
   .mobile-top .bell { position: relative; }
@@ -114,7 +114,7 @@ function backdrop(event: MouseEvent): void {
   }
   .tabbar a, .tabbar button {
     display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
-    text-decoration: none; text-align: center; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink-3);
+    text-decoration: none; text-align: center; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink-3); overflow-wrap: anywhere;
   }
   .tabbar [aria-current='page'] { background: var(--c); color: var(--on); }
 }

@@ -730,7 +730,7 @@ onBeforeUnmount(() => {
 .db-key a { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); text-decoration: none; padding: 4px 6px; border-radius: 6px; min-width: 0; }
 .db-key a:hover, .db-key a:focus-visible, .db-key a.on { background: var(--surface-2); color: var(--ink); }
 .db-key i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
-.db-key span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-key span { overflow-wrap: anywhere; }
 
 .db-tip { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; min-width: 190px; padding: 10px 12px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 12.5px; box-shadow: var(--shadow-lg); opacity: 0; transition: opacity 0.12s; }
 .db-tip.show { opacity: 1; }
@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
 .db-g summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(120px, 1.1fr) 20px; gap: 18px; align-items: center; padding: 14px 10px; cursor: pointer; border-radius: 12px; }
 .db-g summary::-webkit-details-marker { display: none; }
 .db-g summary:hover { background: var(--surface-2); }
-.db-g .nm { font-weight: 650; font-size: 15px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-g .nm { font-weight: 650; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
 .db-g .cnt { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 14px; white-space: nowrap; }
 .db-g .cnt b { font: 650 22px var(--display); color: var(--ink); letter-spacing: -0.02em; }
 .db-g .chev { color: var(--ink-3); transition: transform 0.2s; }
@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
 .db-attn .bad .tl { background: color-mix(in oklab, var(--bad) 13%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .db-attn .warn .tl { background: color-mix(in oklab, var(--eng) 22%, var(--surface)); color: color-mix(in oklab, var(--warn) 85%, var(--ink)); }
 .db-attn .info .tl { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: var(--info); }
-.db-attn b { display: block; font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-attn b { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
 .db-attn small { display: block; font-size: 13.5px; font-weight: 600; color: var(--info); }
 .db-attn .chev { color: var(--ink-3); }
 .db-attn .copy { min-width: 0; }
