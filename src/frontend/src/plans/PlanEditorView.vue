@@ -611,7 +611,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           </section>
 
           <TransitionGroup name="row" tag="div" class="rows" role="list" :aria-label="m.termsLabel" data-drop-gap>
-            <section
+            <div
               v-for="(row, r) in rows"
               :key="row.key"
               role="listitem"
@@ -717,7 +717,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 </li>
                 <li v-else-if="row.tiles.length === 0 && !row.now" class="drop-hint">{{ m.dropHere }}</li>
               </ul>
-            </section>
+            </div>
           </TransitionGroup>
           <button v-if="board.length" class="add-row" type="button" :disabled="board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
             <Icon name="plus" size="sm" />{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}

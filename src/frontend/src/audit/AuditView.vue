@@ -70,7 +70,8 @@ usePageTitle(() => m.value.auditTitle);
 
     <AuditGate :status="status" :data="data" :error="error" @retry="reload">
       <template #default="{ audit: a }">
-        <section id="graduation" class="card au-summary" :aria-label="m.graduation">
+        <section id="graduation" class="card au-summary" aria-labelledby="au-graduation-title">
+          <h2 id="au-graduation-title" class="sr-only">{{ m.graduation }}</h2>
           <div class="au-sum-row">
             <div class="au-fig" data-test="graduation">
               <span class="label">{{ m.graduation }}</span>

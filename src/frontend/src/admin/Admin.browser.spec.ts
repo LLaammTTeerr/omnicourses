@@ -118,7 +118,7 @@ describe('the administration screens at a phone width and on a desktop', () => {
   it('lists Administration in the sidebar for a grant holder, and under More on a phone, never for a student', async () => {
     await page.viewport(1280, 800);
     await open('/admin');
-    const link = page.getByRole('complementary').getByRole('link', { name: 'Quản trị' });
+    const link = page.getByRole('banner').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
     await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
     await expect.element(link).toHaveAttribute('aria-current', 'page');
@@ -134,8 +134,8 @@ describe('the administration screens at a phone width and on a desktop', () => {
 
     await page.viewport(1280, 800);
     await open('/settings', { 'GET /admin/grants': NO_GRANTS, 'GET /auth/sessions': [], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false } });
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
   });
 });
 

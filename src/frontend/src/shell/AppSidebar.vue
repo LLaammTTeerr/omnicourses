@@ -47,7 +47,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <aside class="side">
+  <header class="side">
     <BrandLink :to="HOME_SIGNED_IN" />
     <nav class="nav" :aria-label="m.nav">
       <RouterLink v-for="item in main" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
@@ -69,7 +69,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <span class="tx"><b>{{ auth.user.displayName }}</b><small>{{ auth.user.email }}</small></span>
       </RouterLink>
     </div>
-  </aside>
+  </header>
 </template>
 
 <style scoped>
