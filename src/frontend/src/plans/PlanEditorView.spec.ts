@@ -345,6 +345,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
   }, LONG_INTERACTION_TIMEOUT_MS);
 
+  it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
+    const { w } = await render();
+    await tile(w, 'ZZ101').trigger('keydown', { key: ' ' });
+    expect(tile(w, 'ZZ101').classes()).toContain('lifted');
+    expect(w.get('.planner-main').classes()).not.toContain('dragging');
+  });
+
   it('places a course dragged from the list, and removes a tile dragged back to it', async () => {
     const { w, sent } = await render();
     await press(w.get('[data-test="pool-ZZ414"]'));
