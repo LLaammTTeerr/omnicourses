@@ -209,7 +209,10 @@ function onKey(e: KeyboardEvent): void {
   else selectedId.value = null;
 }
 function onClick(e: MouseEvent): void {
-  if (pickerOpen.value && !pickWrap.value?.contains(e.target as Node)) pickerOpen.value = false;
+  if (!pickWrap.value?.contains(e.target as Node)) closePicker();
+}
+function onPickerFocusOut(e: FocusEvent): void {
+  if (!(e.relatedTarget instanceof Node) || !pickWrap.value?.contains(e.relatedTarget)) closePicker();
 }
 onMounted(() => {
   document.addEventListener('keydown', onKey);
@@ -241,7 +244,7 @@ usePageTitle(() => m.value.title);
     <div v-else class="cal-wrap" :class="{ 'with-detail': selected }" :data-mode="mode">
       <section class="cal-main" :aria-label="m.title">
         <div class="cal-bar">
-          <div ref="pickWrap" class="cal-pick-wrap">
+          <div ref="pickWrap" class="cal-pick-wrap" @focusout="onPickerFocusOut">
             <button
               ref="pickTrigger"
               class="cal-pick"
@@ -462,7 +465,7 @@ usePageTitle(() => m.value.title);
 .cal-md.out .n { color: var(--ink-3); }
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {
-  display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
+  display: flex; align-items: center; gap: 5px; min-width: 24px; min-height: 24px; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
   background: color-mix(in oklab, var(--c, var(--ink-3)) 14%, var(--surface)); color: var(--c-ink, var(--ink-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cal-chip.on { box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 45%, transparent); }
