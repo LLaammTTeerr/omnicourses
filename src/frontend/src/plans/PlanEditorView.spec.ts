@@ -648,6 +648,16 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(rowCodes(w)[0]).toBe('HK1 2026–2027: ZZ101 ZZ102');
   });
 
+  it('marks the server’s English reason as English inside a Vietnamese refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });
+    await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
+    await flushPromises();
+    const refusal = w.get('[data-test="save-error"]');
+    expect(refusal.text()).toBe('Máy chủ không nhận thay đổi này (courseCode is not in the catalog). Kế hoạch đã trở về lần lưu gần nhất.');
+    expect(refusal.get('[lang="en"]').text()).toBe('courseCode is not in the catalog');
+  });
+
   it('offers a retry when the plan cannot be checked', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ reports: [500, REPORT] });
