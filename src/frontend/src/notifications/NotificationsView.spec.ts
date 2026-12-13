@@ -323,6 +323,15 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeDefined();
   });
 
+  it.each([
+    ['vi', 'thanh bên'],
+    ['en', 'sidebar'],
+  ] as const)('points an empty inbox to no sidebar, which a phone hides (%s)', async (lang, sidebar) => {
+    useLocale().set(lang);
+    const { w } = await render({ 'GET /notifications': list([]), 'GET /notifications/unread-count': { unread: 0 } });
+    expect(w.get('[data-test="empty"]').text()).not.toContain(sidebar);
+  });
+
   it('says it is loading, and offers a retry when the list cannot be read', async () => {
     hang();
     const app = await setup('/notifications');
