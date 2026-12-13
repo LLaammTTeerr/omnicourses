@@ -32,7 +32,6 @@ const CALENDAR_ROUTES = {
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
-const REFLOW_WIDTH = 320;
 const VIEWPORT_HEIGHT = 780;
 
 let app: VueApp | undefined;
@@ -550,6 +549,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
   });
 });
 
+const REFLOW_WIDTH = 320;
 const PHONE_FOCUS_WALKS = [
   ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
   ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
