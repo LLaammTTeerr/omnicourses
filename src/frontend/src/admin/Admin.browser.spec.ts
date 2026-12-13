@@ -642,8 +642,8 @@ describe('keyboard focus above the phone tab bar', () => {
 
   it('lifts a control whose lower edge is under the bar when Tab reaches it', async () => {
     await openAtPhoneWidthInVietnamese('/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length);
-    const from = document.querySelectorAll<HTMLElement>('[data-test="event-delete"]')[2];
-    const target = document.querySelectorAll<HTMLElement>('[data-test="event-edit"]')[3];
+    const from = document.querySelectorAll<HTMLElement>('[data-test="event-delete"]')[2]!;
+    const target = document.querySelectorAll<HTMLElement>('[data-test="event-edit"]')[3]!;
     const bar = document.querySelector('.tabbar')!.getBoundingClientRect();
     from.focus({ preventScroll: true });
     window.scrollBy(0, target.getBoundingClientRect().bottom - bar.top - UNDER_THE_BAR_PX);
