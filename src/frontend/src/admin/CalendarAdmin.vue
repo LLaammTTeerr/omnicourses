@@ -100,14 +100,17 @@ async function saveEvent(entered: CalendarEventValues): Promise<void> {
         const found = (await readSaved(at)).events.find((item) => item.id === id);
         return found !== undefined && calendarEventMatches(found, entered);
       },
+      body,
     );
     await finish(result, text.value.saved(title));
     return;
   }
   const before = new Set(onScreen(at) ? events.value.map((item) => item.id) : []);
+  const body = newCalendarEventBody(entered);
   const result = await dialogWrites.send(
-    () => createCalendarEvent(at.programId, newCalendarEventBody(entered)),
+    () => createCalendarEvent(at.programId, body),
     async () => (await readSaved(at)).events.some((item) => !before.has(item.id) && calendarEventMatches(item, entered)),
+    body,
   );
   await finish(result, text.value.created(title));
 }
