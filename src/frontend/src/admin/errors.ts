@@ -155,7 +155,7 @@ export function readFailure(error: unknown): Failure {
     if (code === ADMIN.impactChanged) return { kind: 'review_changed' };
   }
   if (status === 413) return { kind: 'too_large' };
-  if (status === 415 || code === ADMIN.unsupportedContentEncoding) return { kind: 'compressed' };
+  if (status === 415 || code === COMMON_ERROR_CODES.unsupportedContentEncoding) return { kind: 'compressed' };
   if ((CONFLICT_CODES as readonly (string | null)[]).includes(code)) return { kind: 'conflict', code: code as ConflictCode, references: strings(body.references) };
   if (code === COMMON_ERROR_CODES.notFound || (kind === 'not_found' && code === null)) return { kind: 'not_found' };
   if (kind === 'invalid' && code === null) return { kind: 'validation', details };

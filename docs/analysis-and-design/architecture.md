@@ -343,6 +343,7 @@ Each ADR file states its own status; this table does not copy it. Number 0016 is
 | [0020 Module boundaries, their owners and how they are enforced](adr/0020-module-boundaries-and-their-enforcement.md) | `scripts/layers.mjs` and `scripts/lint.mjs`; `common`, `config`, `users/account-state.ts`, `admin-access`, `curriculum/curriculum-rules.ts`; the frontend layers, each feature's `routes.ts`, `dashboard`; the contract checks of the frontend specs |
 | [0021 System tests and coverage of the running app](adr/0021-system-tests-and-coverage-of-the-running-app.md) | Playwright system tests in `src/frontend/system/`; the instrumented Vite build; the backend under `NODE_V8_COVERAGE`; `npm run test:all` |
 | [0022 Registration rules and graduation options as curriculum data](adr/0022-registration-rules-and-graduation-options.md) | `curriculum`; `course_registration_rules` and `requirement_group_option_courses`, their seed and their F12 references |
+| [0024 Accessibility checks in the system scenarios](adr/0024-accessibility-checks-in-the-system-scenarios.md) | `src/frontend/system/accessibility.scenario.ts`; axe-core in `src/frontend` |
 
 ### Revisions in this version
 

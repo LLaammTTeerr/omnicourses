@@ -1,12 +1,14 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
+import { compressedBodyRefused } from './common/api-errors.js';
 import { CodedErrorFilter } from './common/coded-error.filter.js';
 import { apiDocs, corsOrigin, trustProxy } from './config/env.js';
 import { FEATURE_SETUPS } from './features.js';
 
 const API_PREFIX = 'api';
 const OPENAPI_VERSION = '3.2.0';
+const UNENCODED = 'identity';
 
 export function configureApp(app: INestApplication): OpenAPIObject {
   app.setGlobalPrefix(API_PREFIX);
@@ -15,6 +17,7 @@ export function configureApp(app: INestApplication): OpenAPIObject {
   app.enableCors({ origin: corsOrigin() });
   configureExpress(app);
   for (const setup of FEATURE_SETUPS) setup(app, API_PREFIX);
+  app.use(refuseEncodedBody);
   return buildDocument(app);
 }
 
@@ -29,6 +32,11 @@ function configureExpress(app: INestApplication): void {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+}
+
+function refuseEncodedBody(request: Request, _response: Response, next: NextFunction): void {
+  const encoding = request.headers['content-encoding']?.trim().toLowerCase();
+  next(encoding && encoding !== UNENCODED ? compressedBodyRefused('The server does not accept a compressed request body') : undefined);
 }
 
 function buildDocument(app: INestApplication): OpenAPIObject {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { academicYearOf } from '../terms.js';
-import { academicYearMonths, addDays, eventsByDay, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekday } from './dates.js';
-import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_START } from './testing/fixtures.js';
+import { academicYearMonths, addDays, eventsByDay, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekDays, weekday } from './dates.js';
+import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const events = calendar().events;
 
@@ -14,6 +14,10 @@ describe('calendar dates', () => {
     expect(mondayOf('2026-11-15')).toBe('2026-11-09');
     expect(monthStart('2026-12-15', 1)).toBe('2027-01-01');
     expect(monthStart('2027-01-15', -1)).toBe('2026-12-01');
+  });
+
+  it('marks Saturday and Sunday as the weekend, and no other day', () => {
+    expect(weekDays('2026-11-09').map(isWeekend)).toEqual([false, false, false, false, false, true, true]);
   });
 
   it('shows whole weeks for a month: five rows when they fit, six when they do not', () => {
@@ -51,6 +55,26 @@ describe('calendar dates', () => {
     expect(termWeek('2027-01-04', [TERM_START])).toBeNull();
   });
 
+  it('counts weeks from the start of a numbered term, never from a start with no term number', () => {
+    const unnumbered = event({ id: 'e-unnumbered', kind: 'term_start', term: null, startsOn: '2026-10-01', title: 'Khai giảng thử' });
+    expect(termWeek('2026-11-12', [TERM_START, unnumbered, TERM_END])).toEqual({ term: { year: 2026, number: 1 }, week: 10 });
+  });
+
+  it('ends a term only at the end date of that same term, after it starts', () => {
+    const decoys = [
+      event({ id: 'e-other-term', kind: 'term_end', term: 2, startsOn: '2026-10-01', title: 'Kết thúc HK2 thử' }),
+      event({ id: 'e-other-year', kind: 'term_end', academicYear: 2025, startsOn: '2026-10-01', title: 'Kết thúc HK1 năm trước' }),
+      event({ id: 'e-earlier', kind: 'term_end', startsOn: '2026-01-10', title: 'Kết thúc HK1 cũ' }),
+    ];
+    expect(termWeek('2026-11-12', [TERM_START, ...decoys, TERM_END])?.week).toBe(10);
+  });
+
+  it('ends a one-day term on the day it starts', () => {
+    const oneDay = [event({ id: 'e-start-28', kind: 'term_start', startsOn: '2026-09-28', title: 'Bắt đầu thử' }), event({ id: 'e-end-28', kind: 'term_end', startsOn: '2026-09-28', title: 'Kết thúc thử' })];
+    expect(termWeek('2026-09-28', oneDay)?.week).toBe(1);
+    expect(termWeek('2026-10-05', oneDay)).toBeNull();
+  });
+
   it('puts each event on every day it covers inside the range, in the API order', () => {
     const days = eventsByDay(events, '2026-11-16', '2026-11-22');
     expect(days.get('2026-11-16')?.map((e) => e.id)).toEqual([REGISTRATION.id]);
@@ -58,6 +82,8 @@ describe('calendar dates', () => {
     expect(days.has('2026-11-21')).toBe(false);
     const exams = eventsByDay([EXAMS], '2026-12-28', '2027-01-31');
     expect([...exams.keys()]).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    const pastRange = event({ id: 'e-long', kind: 'other', startsOn: '2026-11-20', endsOn: '2026-11-25', title: 'Dài thử' });
+    expect([...eventsByDay([pastRange], '2026-11-16', '2026-11-22').keys()]).toEqual(['2026-11-20', '2026-11-21', '2026-11-22']);
     expect(eventsByDay([event({ id: 'x', kind: 'other', startsOn: '2026-01-01', title: 'x' })], '2026-11-01', '2026-11-30').size).toBe(0);
   });
 });
