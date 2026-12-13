@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import { importTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
 
@@ -9,13 +9,13 @@ test.beforeEach(async ({ page }) => {
 test('a student sees one unread notification after saving a transcript', async ({ page }) => {
   await triggerNotification(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: 'Notifications 1 unread' }).first()).toBeVisible();
+  await expect(inboxLinkWithOneUnread(page)).toBeVisible();
 });
 
 test('a student opens the inbox and reads why they received a notification', async ({ page }) => {
   await triggerNotification(page);
   await page.goto('/dashboard');
-  await page.getByRole('link', { name: 'Notifications 1 unread' }).first().click();
+  await inboxLinkWithOneUnread(page).click();
   await expect(page.getByRole('heading', { name: 'Your transcript changed' })).toBeVisible();
   await expect(page.getByTestId('notification')).toContainText('Check your degree audit again.');
 });
@@ -48,6 +48,12 @@ async function triggerNotification(page: Page): Promise<void> {
   await importTranscript(page);
   await page.getByLabel(/^Grade \(out of 10\), row 1/).fill('9.1');
   await saveTranscript(page);
+}
+
+function inboxLinkWithOneUnread(page: Page): Locator {
+  const inSidebar = page.getByRole('link', { name: 'Notifications 1 unread', exact: true });
+  const inPhoneTopBar = page.getByRole('link', { name: 'Notifications, 1 unread', exact: true });
+  return inSidebar.or(inPhoneTopBar);
 }
 
 test('a student marks every unread notification as read at once', async ({ page }) => {

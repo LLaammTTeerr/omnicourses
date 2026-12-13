@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures.ts';
 import { signUpAndOnboard } from './journeys.ts';
 
-test('a student generates a plan and opens the saved courses in the planner', async ({ page }) => {
+test('a student generates a plan and opens the saved courses in the planner', async ({ page, isMobile }) => {
   await signUpAndOnboard(page);
+  if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('link', { name: 'Generate a plan', exact: true }).click();
   await expect(page).toHaveURL('/plans/generate');
   await expect(page.getByTestId('generator-no-transcript')).toBeVisible();
