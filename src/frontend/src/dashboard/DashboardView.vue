@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
 .db-attn a { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); text-decoration: none; color: inherit; transition: background 0.15s; }
 .db-attn a:hover { background: var(--surface-3); }
 .db-attn .tl { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font: 700 18px var(--display); }
-.db-attn .bad .tl { background: color-mix(in oklab, var(--bad) 13%, var(--surface)); color: var(--bad); }
+.db-attn .bad .tl { background: color-mix(in oklab, var(--bad) 13%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .db-attn .warn .tl { background: color-mix(in oklab, var(--eng) 22%, var(--surface)); color: color-mix(in oklab, var(--warn) 85%, var(--ink)); }
 .db-attn .info .tl { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: var(--info); }
 .db-attn b { display: block; font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

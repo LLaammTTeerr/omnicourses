@@ -87,6 +87,7 @@
   --c-soft: color-mix(in oklab, var(--c) 20%, var(--surface));
   --c-ink: color-mix(in oklab, var(--c) 62%, var(--ink));
 }
+:root:not([data-theme='dark']) .g-eng { --c-ink: color-mix(in oklab, var(--c) 55%, var(--ink)); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
