@@ -152,6 +152,22 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(w.get('#generator-credits-error').text()).toBe(GOAL_MESSAGES.en.creditsProblems.whole);
   });
 
+  it('keeps its Vietnamese field errors in the page’s language, not marked as English (400)', async () => {
+    const { w } = await render({ [GENERATE]: status(400, {
+      code: 'validation_failed',
+      message: ['targetGraduationTerm must be a term or null', 'creditsPerTerm must not be greater than 2147483647', 'internshipTerm must be a term, "none" or null'],
+      fieldErrors: [
+        { field: 'targetGraduationTerm', rule: 'isObject', each: false, values: {}, message: 'targetGraduationTerm must be a term or null' },
+        { field: 'creditsPerTerm', rule: 'max', each: false, values: {}, message: 'creditsPerTerm must not be greater than 2147483647' },
+        { field: 'internshipTerm', rule: 'isObject', each: false, values: {}, message: 'internshipTerm must be a term, "none" or null' },
+      ],
+    }) });
+    await generate(w);
+    const errors = ['graduation', 'credits', 'internship'].map((field) => w.get(`#generator-${field}-error`));
+    expect(errors.map((error) => error.text())).toEqual([labels.invalidTerm.graduation, labels.creditsProblems.tooLarge, labels.invalidTerm.internship]);
+    expect(errors.map((error) => error.element.closest('[lang]')?.getAttribute('lang'))).toEqual(['vi', 'vi', 'vi']);
+  });
+
   it('focuses a form error on a response without a matching input', async () => {
     const { w } = await render({ [GENERATE]: status(400, { code: 'unknown_course', message: 'Course not found' }) });
     await generate(w);

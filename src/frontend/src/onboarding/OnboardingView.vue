@@ -180,6 +180,7 @@ usePageTitle(() => m.value.title);
               id-prefix="onboarding"
               :fields="[...goalFields]"
               :errors="goalErrors"
+              errors-lang="en"
             />
           </div>
           <p v-if="step === 2" class="small t3">{{ m.graduationNote }}</p>
