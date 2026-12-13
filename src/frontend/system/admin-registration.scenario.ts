@@ -13,8 +13,8 @@ test('a program administrator validates options and saves then clears a registra
   await page.getByLabel('Group name').fill(name);
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
-  await page.getByRole('button', { name: `Open the group ${name}` }).click();
   const panel = page.getByTestId('group-panel');
+  await expect(panel.getByRole('heading', { name: `${name} · 0 courses` })).toBeVisible();
   await panel.getByLabel('Course code').fill(code);
   await panel.getByTestId('link-submit').click();
   const course = panel.getByTestId('course-row').filter({ hasText: code });
