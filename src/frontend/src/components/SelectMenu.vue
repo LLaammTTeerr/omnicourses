@@ -217,6 +217,7 @@ onBeforeUnmount(() => {
   font-size: 14px; cursor: pointer; color: var(--ink); white-space: nowrap;
 }
 .ui-select-list li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
+.ui-select-trigger:focus-visible ~ .ui-select-list li.active { outline: 2px solid var(--info); }
 .ui-select-list li[aria-selected='true'] { font-weight: 650; color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
 .ui-select-list li[aria-selected='true'] :deep(.icon) { color: var(--info); }
 .ui-select-list li[aria-disabled='true'] { color: var(--ink-3); cursor: not-allowed; }

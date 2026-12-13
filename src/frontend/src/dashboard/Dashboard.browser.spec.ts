@@ -8,7 +8,7 @@ import type { Theme } from '../shell/theme.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi } from '../testing/fetch.js';
-import { browserForcesColours, drawsRing, forceColours, outlineOf } from '../testing/forced-colours.js';
+import { browserForcesColours, drawsRing, expectVisibleRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 import { setup } from '../testing/signed-in.js';
 import DashboardView from './DashboardView.vue';
 
@@ -81,7 +81,7 @@ describe('DashboardView in a real browser', () => {
     vi.restoreAllMocks();
   });
 
-  describe('focus on the selected term', () => {
+  describe('keyboard focus on the terms', () => {
     const background = (el: Element) => getComputedStyle(el).backgroundColor;
 
     async function drawn(selector: string): Promise<HTMLElement> {
@@ -103,7 +103,7 @@ describe('DashboardView in a real browser', () => {
       return document.activeElement as HTMLElement;
     }
 
-    it('shows it in the term picker as on any other term', async () => {
+    it('shows on the selected term of the picker as on any other term', async () => {
       const selected = await openTermPicker();
       const focusedSelected = background(selected);
 
@@ -113,7 +113,7 @@ describe('DashboardView in a real browser', () => {
       expect(focusedSelected).not.toBe(background(selected));
     });
 
-    it('shows it in the strip of terms as on any other term', async () => {
+    it('shows on the selected term of the strip as on any other term', async () => {
       const selected = (await drawn('[data-test="terms"]')).querySelector<HTMLElement>('.sel')!;
       const unfocused = outlineOf(selected);
       selected.focus();
@@ -125,6 +125,24 @@ describe('DashboardView in a real browser', () => {
       expect(document.activeElement).toBe(selected);
       expect(outlineOf(selected)).toEqual(otherFocused);
       expect(outlineOf(selected)).not.toEqual(unfocused);
+    });
+
+    it.each(THEMES)('rings the focused term of the picker at 3:1, selected or not (%s)', async (theme) => {
+      document.documentElement.dataset.theme = theme;
+      const selected = await openTermPicker();
+      await expectVisibleRing(selected, 'selected term');
+
+      await expectVisibleRing(await focusNextTerm(selected), 'other term');
+    });
+
+    it('leaves a hovered term of the picker without a ring', async () => {
+      const selected = await openTermPicker();
+      const other = [...document.querySelectorAll<HTMLElement>('#db-tpick [role="option"]')].find((option) => option !== selected)!;
+
+      await userEvent.hover(other);
+
+      await expect.poll(() => other.matches(':hover')).toBe(true);
+      expect(outlineOf(other)).not.toSatisfy(drawsRing);
     });
 
     describe.runIf(browserForcesColours)('under forced colours, which drop the highlight', () => {

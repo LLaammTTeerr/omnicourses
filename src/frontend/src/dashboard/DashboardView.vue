@@ -865,7 +865,8 @@ onBeforeUnmount(() => {
 }
 .db-tpick.open { display: grid; gap: 2px; }
 .db-scrub .db-tpick button { width: auto; height: auto; display: grid; grid-template-columns: 84px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 9px; text-align: left; font: 500 13.5px var(--font); color: var(--ink-2); box-shadow: none; }
-.db-scrub .db-tpick button:hover, .db-scrub .db-tpick button:focus-visible { background: var(--surface-2); color: var(--ink); box-shadow: none; outline: var(--forced-colours-ring); outline-offset: -2px; }
+.db-scrub .db-tpick button:hover, .db-scrub .db-tpick button:focus-visible { background: var(--surface-2); color: var(--ink); box-shadow: none; }
+.db-scrub .db-tpick button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
 .db-scrub .db-tpick button[aria-selected='true']:not(:focus-visible) { background: var(--surface-3); color: var(--ink); }
 .db-tpick b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 .db-tpick span { font-variant-numeric: tabular-nums; }

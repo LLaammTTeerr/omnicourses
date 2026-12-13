@@ -1,5 +1,6 @@
+import { expect } from 'vitest';
 import { commands, server } from 'vitest/browser';
-import { colourAlpha } from './contrast.js';
+import { colourAlpha, ringContrast } from './contrast.js';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -15,6 +16,7 @@ interface Outline {
 }
 
 const RING_MIN_PX = 2;
+const NON_TEXT_CONTRAST_MIN = 3;
 const BROWSERS_THAT_NEVER_FORCE_COLOURS: readonly string[] = ['webkit'];
 
 export const browserForcesColours = !BROWSERS_THAT_NEVER_FORCE_COLOURS.includes(server.browser);
@@ -27,3 +29,9 @@ export function outlineOf(el: Element): Outline {
 }
 
 export const drawsRing = ({ style, width, colour }: Outline): boolean => style !== 'none' && width >= RING_MIN_PX && colourAlpha(colour) > 0;
+
+export async function expectVisibleRing(option: Element, which: string): Promise<void> {
+  await Promise.all(option.parentElement!.getAnimations({ subtree: true }).map((a) => a.finished));
+  expect.soft(outlineOf(option), which).toSatisfy(drawsRing);
+  expect.soft(ringContrast(option), which).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MIN);
+}

@@ -39,12 +39,13 @@ function background(el: Element): Rgba {
 
 const ratio = ([r1, g1, b1]: Rgba, [r2, g2, b2]: Rgba): number => contrastRatio([r1, g1, b1], [r2, g2, b2]);
 
-export function textContrast(el: Element): number {
-  const under = background(el);
-  return ratio(over(faded(rgba(getComputedStyle(el).color), effectiveOpacity(el)), under), under);
-}
+const paintContrast = (colour: string, el: Element, under: Rgba): number => ratio(over(faded(rgba(colour), effectiveOpacity(el)), under), under);
 
-export function borderContrast(el: Element): number {
-  const under = background(el.parentElement!);
-  return ratio(over(faded(rgba(getComputedStyle(el).borderTopColor), effectiveOpacity(el)), under), under);
+export const textContrast = (el: Element): number => paintContrast(getComputedStyle(el).color, el, background(el));
+
+export const borderContrast = (el: Element): number => paintContrast(getComputedStyle(el).borderTopColor, el, background(el.parentElement!));
+
+export function ringContrast(el: Element): number {
+  const ring = getComputedStyle(el).outlineColor;
+  return Math.min(paintContrast(ring, el, background(el)), paintContrast(ring, el, background(el.parentElement!)));
 }
