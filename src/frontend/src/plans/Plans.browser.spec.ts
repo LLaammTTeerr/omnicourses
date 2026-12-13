@@ -6,8 +6,9 @@ import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { applyTextSpacing } from '../testing/text-spacing.js';
 import type { PlanIssues, PlanTerm } from './api.js';
-import { CORE_GROUP, course, CURRICULUM, ELECTIVE_GROUP, issue, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
+import { CORE_GROUP, course, CURRICULUM, curriculumCourse, ELECTIVE_GROUP, issue, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const PHONE = 360;
 const DESKTOP = 1280;
@@ -75,12 +76,12 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     vi.restoreAllMocks();
   });
 
-  async function render(width: number, audit: unknown = NO_AUDIT) {
+  async function render(width: number, audit: unknown = NO_AUDIT, curriculum = CURRICULUM) {
     await page.viewport(width, HEIGHT);
     mockApi({
       [`GET /plans/${PLAN_ID}`]: plan(SAVED),
       [`GET /plans/${PLAN_ID}/issues`]: REPORT,
-      'GET /programs/APCS/curricula/2024': CURRICULUM,
+      'GET /programs/APCS/curricula/2024': curriculum,
       'GET /users/me/transcript': { rows: [] },
       'GET /plans': { plans: [summary(), summary({ id: OTHER_ID, name: 'Kế hoạch so sánh tải học kỳ' })] },
       'GET /users/me/audit': audit,
@@ -92,6 +93,26 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   }
 
   const box = (el: Element) => el.getBoundingClientRect();
+
+  it.each([PHONE, DESKTOP])('keeps the full tray course name above its group and inside the card with wider spacing at %i px', async (width) => {
+    const longName = 'Xác suất thống kê ứng dụng dành cho kỹ sư và nhà khoa học trong nghiên cứu thực nghiệm';
+    const [core, ...otherGroups] = CURRICULUM.requirementGroups;
+    const longCourse = curriculumCourse('ZZ999', longName);
+    const curriculum = { ...CURRICULUM, requirementGroups: [{ ...core!, courses: [...core!.courses, longCourse] }, ...otherGroups] };
+    const spacing = applyTextSpacing();
+    try {
+      const w = await render(width, NO_AUDIT, curriculum);
+      const tile = w.get('[data-test="pool-ZZ999"]');
+      const name = tile.get<HTMLElement>('.nm').element;
+      expect(name.textContent).toBe(longName);
+      expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
+      expect(box(name).bottom).toBeLessThanOrEqual(box(tile.get('.sub').element).top);
+      expect(box(tile.get('.sub').element).bottom).toBeLessThanOrEqual(box(tile.element).bottom);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    } finally {
+      spacing.remove();
+    }
+  });
 
   it.each([PHONE, DESKTOP])('renders the plan editor and status strip at %i px with no sideways scroll', async (width) => {
     const w = await render(width);
