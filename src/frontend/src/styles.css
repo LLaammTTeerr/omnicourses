@@ -32,6 +32,7 @@
   --thesis: #41495b;
 
   --r: 14px;
+  --forced-colours-ring: 2px solid transparent;
   --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --display: var(--font);
   --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
@@ -87,6 +88,7 @@
   --c-soft: color-mix(in oklab, var(--c) 20%, var(--surface));
   --c-ink: color-mix(in oklab, var(--c) 62%, var(--ink));
 }
+:root:not([data-theme='dark']) .g-eng { --c-ink: color-mix(in oklab, var(--c) 55%, var(--ink)); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -195,7 +197,7 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; }
   width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 9px;
   background: var(--surface); border: 1px solid var(--field-edge); outline: none;
 }
-.input:focus, .select:focus { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
+.input:focus, .select:focus { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); outline: var(--forced-colours-ring); outline-offset: 0; }
 .input[aria-invalid='true'], .select[aria-invalid='true'] { border-color: var(--bad); border-width: 2px; }
 .input:disabled, .select:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
@@ -252,12 +254,20 @@ dialog.modal .acts { display: flex; justify-content: flex-end; gap: 10px; flex-w
   background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-lg); transition: 0.2s; width: max-content; max-width: calc(100vw - 32px);
 }
 .toast.show { opacity: 1; transform: translateX(-50%); }
+html { --topbar-gap: 20px; }
+html:has(.frame-public) {
+  --topbar-reserve: calc(var(--topbar-height, 64px) + var(--topbar-gap));
+  scroll-padding-top: var(--topbar-reserve);
+}
 @media (max-width: 960px) {
   html:has(.frame-app) {
     --tabbar-offset: calc(10px + env(safe-area-inset-bottom, 0px));
     --tabbar-reserve: calc(var(--tabbar-offset) + 88px);
+    --topbar-reserve: calc(var(--topbar-height, 55px) + var(--topbar-gap));
+    scroll-padding-top: var(--topbar-reserve);
     scroll-padding-bottom: var(--tabbar-reserve);
   }
+  html:has(.frame-public) { --topbar-reserve: calc(var(--topbar-height, 104px) + var(--topbar-gap)); }
   .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
 }
 
@@ -283,4 +293,3 @@ dialog.modal .acts { display: flex; justify-content: flex-end; gap: 10px; flex-w
   45% { transform: translateX(-6px); }
   55% { transform: translateX(6px); }
 }
-@media (prefers-reduced-motion: reduce) { .flash, .shake { animation-duration: 0.01ms; } }

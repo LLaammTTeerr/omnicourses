@@ -237,6 +237,6 @@ usePageTitle(() => m.value.title);
 .wizard-nav { display: flex; justify-content: space-between; gap: 12px; }
 .wizard-nav .btn.primary { min-width: 140px; justify-content: center; }
 @media (max-width: 420px) {
-  .wizard-top :deep(.brand-name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .wizard-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 </style>

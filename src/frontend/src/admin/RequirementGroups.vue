@@ -69,7 +69,7 @@ function toggleNote(groupId: string): void {
               <td class="r" :data-label="text.columns.courses">{{ group.courses.length }}</td>
               <td class="r acts">
                 <div class="row-acts">
-                  <button class="btn sm" type="button" :aria-expanded="group.id === openId" :aria-controls="hasOpenGroup ? 'group-panel' : undefined" :aria-label="text.openLabel(group.name)" data-test="group-open" @click="emit('open', group.id)">
+                  <button class="btn sm" type="button" :aria-expanded="group.id === openId" :aria-controls="hasOpenGroup ? 'group-panel' : undefined" :aria-label="group.id === openId ? text.openedLabel(group.name) : text.openLabel(group.name)" data-test="group-open" @click="emit('open', group.id)">
                     {{ group.id === openId ? text.opened : text.open }}
                   </button>
                   <button class="btn sm" type="button" :disabled="stale" :aria-label="text.editGroupLabel(group.name)" data-test="group-edit" @click="emit('edit', group, $event)">
@@ -111,6 +111,7 @@ function toggleNote(groupId: string): void {
 
 <style scoped>
 .card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.card-head .head-acts .btn { white-space: normal; }
 .admin-note { padding: 0 22px 8px; }
 .admin-empty { padding: 24px 22px; }
 .admin-groups tr.on > * { background: var(--c-air); }
