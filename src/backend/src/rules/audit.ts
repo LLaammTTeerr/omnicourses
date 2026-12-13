@@ -213,6 +213,10 @@ function termCombinedMinimumCoverage({ id, credits, inProgressCredits, remaining
 
 const rowCredits = (rows: readonly TranscriptEntry[]): number => rows.reduce((sum, e) => sum + e.credits, 0);
 
+function optionCreditsToDate(rules: CurriculumRules, recordsToDate: ReadonlyMap<string, CourseRecord>, options: ReadonlyMap<string, OptionCredit>): Map<string, OptionCredit> {
+  return new Map([...optionCredits(rules, recordsToDate)].map(([code, credit]): [string, OptionCredit] => [code, options.get(code) === 'earned' ? 'earned' : credit]));
+}
+
 function termSummary(
   rules: CurriculumRules,
   term: Term,
@@ -226,15 +230,16 @@ function termSummary(
   const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
   const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
   const recordsToDate = new Map(asOf.map((r) => [r.code, r]));
+  const optionsToDate = optionCreditsToDate(rules, recordsToDate, options);
   const graded = entries.flatMap((e): (WeightedGrade & { passes: boolean })[] => {
     const place = placed.get(e.courseCode);
     if (!place || !place.course.countsTowardGpa || e.result !== 'graded' || e.grade === null) return [];
     if (gradeWithheld(records.get(e.courseCode)!, options.get(e.courseCode))) return [];
     return [{ grade: e.grade, credits: creditsOf(place.course, e.credits), passes: attemptPasses(e) }];
   });
-  const toDate = creditSummary(rules, recordsToDate, placed, options);
-  const groupsToDate = groupCoverage(rules, recordsToDate, placed, options);
-  const cumulative = weightedAverage(gpaCourses(asOf, placed, options, true));
+  const toDate = creditSummary(rules, recordsToDate, placed, optionsToDate);
+  const groupsToDate = groupCoverage(rules, recordsToDate, placed, optionsToDate);
+  const cumulative = weightedAverage(gpaCourses(asOf, placed, optionsToDate, true));
   const cumulativeAccumulatedAverage = cumulative?.value ?? null;
   const load = checkTermLoad(
     rules,

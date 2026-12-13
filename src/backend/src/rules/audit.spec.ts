@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degreeAudit } from './audit.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
+import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { course, EXPECTED_NOT_CHECKED_CONDITIONS, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from './testing/fixtures.js';
 
@@ -115,6 +116,13 @@ describe('degree audit', () => {
     ];
     const full = degreeAudit(zzCurriculum(), transcript);
     const sameTermRetake = [graded('ZZA1', 4, 6, term(2024, 1)), graded('ZZA1', 4, 4, term(2024, 1)), graded('ZZA1', 4, 9, term(2024, 2))];
+    const withGraduationOptions = zzCurriculum({ groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g)) });
+    const capstone2Running = [
+      graded('ZZA1', 4, 8, term(2024, 1)),
+      graded('ZZT2', 5, 8, term(2025, 1)),
+      graded('ZZT3', 5, 3, term(2025, 2)),
+      ungraded('ZZT3', 5, 'in_progress', term(2025, 3)),
+    ];
 
     it('lists every sitting of the term with its result, by course code, and the group it counts in', () => {
       expect(full.terms[0].attempts).toEqual([
@@ -195,9 +203,15 @@ describe('degree audit', () => {
     });
 
     it('gives the groups, combined minimums and remaining credits at the end of each term, as the audit of that term does', () => {
-      for (const rows of [transcript, zzGraduatingTranscript(), sameTermRetake]) {
-        for (const t of degreeAudit(zzCurriculum(), rows).terms) {
-          const asOf = degreeAudit(zzCurriculum(), rows, t.term);
+      const cases: [CurriculumRules, TranscriptEntry[]][] = [
+        [zzCurriculum(), transcript],
+        [zzCurriculum(), zzGraduatingTranscript()],
+        [zzCurriculum(), sameTermRetake],
+        [withGraduationOptions, capstone2Running],
+      ];
+      for (const [rules, rows] of cases) {
+        for (const t of degreeAudit(rules, rows).terms) {
+          const asOf = degreeAudit(rules, rows, t.term);
           expect(t.cumulativeRemaining).toBe(asOf.credits.remaining);
           expect(t.cumulativeGroups).toEqual(
             asOf.groups.map((g) => ({
