@@ -1,8 +1,20 @@
-import { expect } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 export function nameOf(control: Element): string | undefined {
   return control.getAttribute('aria-label') ?? control.getAttribute('data-test') ?? control.textContent?.trim();
+}
+
+export const TEXT_FIELD_CARET_INSET = 16;
+const MINIMUM_FONT_SIZE = 24;
+
+export const topReserve = () => Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+
+export function withMinimumFontSize(selector: string): void {
+  const style = document.createElement('style');
+  style.textContent = `${selector} * { font-size: ${MINIMUM_FONT_SIZE}px !important; }`;
+  document.head.append(style);
+  onTestFinished(() => style.remove());
 }
 
 export function onTopAtItsCentre(control: Element): boolean {
@@ -10,7 +22,7 @@ export function onTopAtItsCentre(control: Element): boolean {
   return control.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
 }
 
-const rendered = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+export const rendered = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 async function shiftTab(): Promise<void> {
   await userEvent.tab({ shift: true });

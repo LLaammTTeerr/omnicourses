@@ -8,7 +8,7 @@ import { SESSION_STORAGE_KEY } from '../auth/store.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { authResult } from '../auth/testing/fixtures.js';
-import { nameOf, onTopAtItsCentre, shiftTabBackThrough } from '../testing/focus-in-view.js';
+import { nameOf, onTopAtItsCentre, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
@@ -32,6 +32,7 @@ const CALENDAR_ROUTES = {
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
+const REFLOW_WIDTH = 320;
 const VIEWPORT_HEIGHT = 780;
 
 let app: VueApp | undefined;
@@ -573,16 +574,31 @@ describe('keyboard focus below the phone top bar', () => {
     expect([...main.querySelectorAll(selector)].filter((target) => !visited.has(target)).map(nameOf), 'Shift+Tab passes every target').toEqual([]);
   });
 
-  it.each(['en', 'vi'] as const)('reserves the height of the top bar when the page scrolls to a control, in %s', async (lang) => {
-    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+  it.each([
+    [REFLOW_WIDTH, 'en'],
+    [REFLOW_WIDTH, 'vi'],
+    [PHONE_WIDTH, 'en'],
+    [PHONE_WIDTH, 'vi'],
+  ] as const)('reserves the height of the top bar and a text field caret inset when the page scrolls to a control, at %i px in %s', async (width, lang) => {
+    await page.viewport(width, VIEWPORT_HEIGHT);
     localStorage.setItem(LANG_STORAGE_KEY, lang);
     await open('/admin/calendar', CALENDAR_ROUTES);
     await expect.poll(() => document.querySelectorAll('[data-test="event-delete"]').length).toBe(CALENDAR_EVENTS.length);
     await document.fonts.ready;
     expect(document.documentElement.lang).toBe(lang);
 
-    const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-    expect(reserve).toBeGreaterThanOrEqual(document.querySelector('.mobile-top')!.getBoundingClientRect().height);
+    const bar = document.querySelector('.mobile-top')!;
+    await expect.poll(() => topReserve() - bar.getBoundingClientRect().height).toBeGreaterThanOrEqual(TEXT_FIELD_CARET_INSET);
+  });
+
+  it('keeps the reserve below a top bar that a minimum font size makes taller', async () => {
+    await openAtPhoneWidthInVietnamese('/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length);
+    const bar = document.querySelector('.mobile-top')!;
+    const usual = bar.getBoundingClientRect().height;
+
+    withMinimumFontSize('.mobile-top');
+    await expect.poll(() => bar.getBoundingClientRect().height, { message: 'the bar grows' }).toBeGreaterThan(usual);
+    await expect.poll(() => topReserve() - bar.getBoundingClientRect().height, { message: 'the reserve below the taller bar' }).toBeGreaterThanOrEqual(TEXT_FIELD_CARET_INSET);
   });
 });
 

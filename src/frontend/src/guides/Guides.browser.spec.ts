@@ -4,7 +4,7 @@ import type { App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
-import { nameOf, shiftTabBackThrough } from '../testing/focus-in-view.js';
+import { nameOf, rendered, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { createAppRouter } from '../router.js';
 import type { Guide, GuideListItem } from './api.js';
 import { guideText, listText } from './testing/guide-fixtures.js';
@@ -128,10 +128,31 @@ describe('keyboard focus below the visitor header', () => {
     for (let width = NARROWEST_SUPPORTED_WIDTH; width <= DESKTOP_WIDTH; width += WIDTH_STEP) {
       await page.viewport(width, VIEWPORT_HEIGHT);
       await openShelf();
-      const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      const reserve = topReserve();
       const header = document.querySelector('.pub-head')!.getBoundingClientRect().height;
-      if (!(reserve >= header)) shortfalls.push(`${width} px: reserve ${reserve}, header ${header}`);
+      if (!(reserve >= header + TEXT_FIELD_CARET_INSET)) shortfalls.push(`${width} px: reserve ${reserve}, header ${header}`);
       unmountApp();
+    }
+    expect(shortfalls).toEqual([]);
+  });
+
+  it.each(['en', 'vi'] as const)('keeps the reserve below a header that a minimum font size makes taller, at every width, in %s', async (lang) => {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await openShelf();
+    const header = document.querySelector('.pub-head')!;
+    const usual = header.getBoundingClientRect().height;
+
+    withMinimumFontSize('.pub-head');
+    await expect.poll(() => header.getBoundingClientRect().height, { message: 'the header grows' }).toBeGreaterThan(usual);
+    const shortfalls: string[] = [];
+    for (let width = NARROWEST_SUPPORTED_WIDTH; width <= DESKTOP_WIDTH; width += WIDTH_STEP) {
+      await page.viewport(width, VIEWPORT_HEIGHT);
+      await rendered();
+      const reserve = topReserve();
+      const height = header.getBoundingClientRect().height;
+      if (!(reserve >= height + TEXT_FIELD_CARET_INSET)) shortfalls.push(`${width} px: reserve ${reserve}, header ${height}`);
     }
     expect(shortfalls).toEqual([]);
   });

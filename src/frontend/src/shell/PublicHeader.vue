@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue';
 import { RouterLink } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAuth } from '../auth/store.js';
@@ -8,14 +9,16 @@ import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { PUBLIC_NAV } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
+import { useTopBarHeight } from './top-bar.js';
 
 const auth = useAuth();
 const locale = useLocale();
 const m = useMessages(SHELL_MESSAGES);
+useTopBarHeight(useTemplateRef<HTMLElement>('head'));
 </script>
 
 <template>
-  <header class="pub-head">
+  <header ref="head" class="pub-head">
     <BrandLink :to="{ name: 'home' }" />
     <nav class="pub-nav" :aria-label="m.nav">
       <RouterLink v-for="item in PUBLIC_NAV" :key="item.route" :to="{ name: item.route }">{{ item.label[locale.lang] }}</RouterLink>
