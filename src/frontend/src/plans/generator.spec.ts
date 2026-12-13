@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { effectScope, type EffectScope } from 'vue';
 import { HttpError } from '../api.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
+import { hung, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { signedInPinia } from '../testing/signed-in.js';
 import type { GeneratedPlan, GeneratedTerm, PlanIssues } from './api.js';
-import { classifyGeneration, generatedPlanBody, generatorDraft, termsAfterTarget } from './generator.js';
+import { classifyGeneration, generatedPlanBody, generatorDraft, termsAfterTarget, useGenerator } from './generator.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { CORE_GROUP, ELECTIVE_GROUP, course, report } from './testing/fixtures.js';
 
@@ -66,6 +70,20 @@ describe('F6 generation errors', () => {
     expect(classifyGeneration(httpError(400, 'unknown_course', ['Bad code']), en)).toEqual({ kind: 'validation', fields: {}, other: [en.unknownCourse] });
   });
 
+  it('skips a structured error that names no field, and still says the request was invalid', () => {
+    const error = httpError(400, 'validation_failed', [], { fieldErrors: [null, { rule: 'isObject', message: 'No field' }] });
+    expect(classifyGeneration(error, en)).toEqual({ kind: 'validation', fields: {}, other: [en.invalid] });
+  });
+
+  it('says the request was invalid when the API names no field at all', () => {
+    expect(classifyGeneration(httpError(400, 'validation_failed'), en)).toEqual({ kind: 'validation', fields: {}, other: [en.invalid] });
+  });
+
+  it('keeps an unstructured message about no goal field beside the field messages', () => {
+    const error = httpError(400, 'validation_failed', ['creditsPerTerm: must be positive', 'name: must be shorter']);
+    expect(classifyGeneration(error, en)).toEqual({ kind: 'validation', fields: { credits: [en.creditsProblems.whole] }, other: [en.invalid] });
+  });
+
   it('uses the localized storage limit and only displays each error once', () => {
     const error = httpError(400, 'validation_failed', [], { fieldErrors: [
       { field: 'creditsPerTerm', rule: 'max', message: 'Credit number is too large' },
@@ -81,11 +99,98 @@ describe('F6 generation errors', () => {
     expect(classifyGeneration(httpError(409, code), en)).toEqual({ kind: 'unavailable', code });
   });
 
+  it('offers retry for a server error that carries a conflict code, and for a conflict of another kind', () => {
+    expect(classifyGeneration(httpError(500, 'onboarding_required'), en)).toEqual({ kind: 'retry' });
+    expect(classifyGeneration(httpError(409, 'plan_name_taken'), en)).toEqual({ kind: 'retry' });
+  });
+
   it('offers retry for throttling, server and network errors and stays quiet for cancellation and sign-out', () => {
     for (const error of [httpError(429, 'too_many_requests'), httpError(500, 'internal_error'), new TypeError(), new DOMException('', 'TimeoutError')]) {
       expect(classifyGeneration(error, en)).toEqual({ kind: 'retry' });
     }
     expect(classifyGeneration(httpError(401, 'unauthorized'), en)).toBeNull();
     expect(classifyGeneration(new DOMException('', 'AbortError'), en)).toBeNull();
+  });
+});
+
+describe('useGenerator', () => {
+  const GENERATE = 'POST /plans/generate';
+  const { planId: _planId, ...check } = report();
+  const PLAN: GeneratedPlan = { programCode: 'APCS', cohortYear: 2024, terms: [], check, leftOut: [], goalNotMet: [], estimatedGraduationTerm: null };
+  let scope: EffectScope;
+
+  beforeEach(() => {
+    signedInPinia();
+    scope = effectScope();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    scope.stop();
+    restoreMocksAfterCheckingCalls();
+  });
+
+  function deferred() {
+    const sent: { signal: AbortSignal; answer: (response: Response) => void }[] = [];
+    const respond = (init: RequestInit) => new Promise<Response>((answer) => sent.push({ signal: init.signal!, answer }));
+    return { sent, respond };
+  }
+
+  async function generator(answer: (init: RequestInit) => Response | Promise<Response>) {
+    mockApi({ 'GET /users/me/onboarding': onboarding(), [GENERATE]: answer });
+    const g = scope.run(() => useGenerator(() => en))!;
+    await flushPromises();
+    return g;
+  }
+
+  it('sends one request while a plan is being generated', async () => {
+    const { sent, respond } = deferred();
+    const g = await generator(respond);
+    void g.submit();
+    void g.submit();
+    await flushPromises();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('shows no plan from a request the student cancelled', async () => {
+    const { sent, respond } = deferred();
+    const g = await generator(respond);
+    const first = g.submit();
+    await flushPromises();
+    g.cancel();
+    sent[0]!.answer(Response.json(PLAN));
+    await first;
+    expect(g.preview.value).toBeNull();
+  });
+
+  it('keeps planning a new request when a cancelled one answers', async () => {
+    const { sent, respond } = deferred();
+    const g = await generator(respond);
+    const first = g.submit();
+    await flushPromises();
+    g.cancel();
+    void g.submit();
+    await flushPromises();
+    sent[0]!.answer(Response.json(PLAN));
+    await first;
+    expect(g.planning.value).toBe(true);
+  });
+
+  it('settles quietly when the student was signed out', async () => {
+    const g = await generator(status(401));
+    await expect(g.submit()).resolves.toBeUndefined();
+    expect(g.failure.value).toBeNull();
+  });
+
+  it('cancels the request in flight when the screen goes away', async () => {
+    const signals: AbortSignal[] = [];
+    const g = await generator((init) => {
+      signals.push(init.signal!);
+      return hung(init);
+    });
+    void g.submit();
+    await flushPromises();
+    scope.stop();
+    expect(signals[0]?.aborted).toBe(true);
   });
 });

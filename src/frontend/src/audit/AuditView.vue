@@ -297,8 +297,8 @@ usePageTitle(() => m.value.auditTitle);
 }
 .au-group { display: grid; gap: 12px; }
 .audit-page :is(#graduation, .au-group, .au-list > li[id]) { scroll-margin-top: 16px; }
-.au-group-head { display: flex; gap: 12px; align-items: flex-start; }
-.au-group-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.au-group-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.au-group-title { flex: 1 1 160px; min-width: 0; display: grid; gap: 2px; }
 .au-group-title h2 { overflow-wrap: anywhere; }
 .au-group-head > .chip { white-space: nowrap; }
 .au-missing { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; font-size: 14px; padding: 10px 12px; border-radius: 10px; background: var(--c-soft); }

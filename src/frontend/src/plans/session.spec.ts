@@ -33,25 +33,6 @@ describe('opening a plan', () => {
   });
   afterEach(() => restoreMocksAfterCheckingCalls());
 
-  it("asks for the plan's issues together with the plan, once, and shows them when the plan is there", async () => {
-    let answerPlan: (answer: Response) => void = () => undefined;
-    const fetch = mockApi({
-      [`GET ${PLAN_PATH}`]: () => new Promise<Response>((resolve) => (answerPlan = resolve)),
-      [`GET ${ISSUES_PATH}`]: report(),
-    });
-    const issueRequests = () => fetch.mock.calls.filter(([input]) => String(input).endsWith(ISSUES_PATH));
-
-    const session = openPlan();
-    await flushPromises();
-    expect(issueRequests()).toHaveLength(1);
-
-    answerPlan(Response.json(plan()));
-    await flushPromises();
-    expect(session.issues.value?.report).toEqual(report());
-    expect(session.issuesStatus.value).toBe('idle');
-    expect(issueRequests()).toHaveLength(1);
-  });
-
   it('shows the plan only once its first check is in, so the board is drawn with its check', async () => {
     let answerIssues: (answer: Response) => void = () => undefined;
     mockApi({
@@ -78,15 +59,5 @@ describe('opening a plan', () => {
 
     expect(session.plan.value?.id).toBe(PLAN_ID);
     expect(session.issuesStatus.value).toBe('failed');
-  });
-
-  it("drops the plan's issues without a stray failure when the plan itself cannot be opened", async () => {
-    mockApi({ [`GET ${PLAN_PATH}`]: status(404), [`GET ${ISSUES_PATH}`]: status(404) });
-
-    const session = openPlan();
-    await flushPromises();
-
-    expect(session.plan.value).toBeNull();
-    expect(session.issues.value).toBeNull();
   });
 });

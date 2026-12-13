@@ -186,6 +186,8 @@ export interface DegreeAudit {
   registration: CourseRegistrationStatus[];
 }
 
+export type RequirementCoverage = Pick<DegreeAudit, 'credits' | 'groups' | 'combinedMinimums' | 'graduation'>;
+
 export interface CourseRegistrationStatus {
   courseCode: string;
   isInternship: boolean;

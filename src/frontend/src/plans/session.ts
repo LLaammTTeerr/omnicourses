@@ -1,6 +1,6 @@
 import { computed, nextTick, ref, shallowRef } from 'vue';
 import { HttpError, statusOf } from '../api.js';
-import { awaitedLater, useAsyncLoad } from '../async-load.js';
+import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -85,11 +85,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     issuesStatus.value = 'idle';
   }
 
-  async function check(snapshot: Board, asked: Promise<PlanIssues> = fetchPlanIssues(opened.id)): Promise<void> {
+  async function check(snapshot: Board): Promise<void> {
     const call = ++checkCall;
     issuesStatus.value = 'loading';
     try {
-      const report = await asked;
+      const report = await fetchPlanIssues(opened.id);
       if (call !== checkCall) return;
       issues.value = savedIssues = attachIssues(snapshot, report);
       issuesStatus.value = 'idle';
@@ -224,12 +224,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       saveState.value = 'saved';
       saveError.value = null;
       hooks.reset();
-      const asked = awaitedLater(fetchPlanIssues(mine.id));
       const found = await fetchPlan(mine.id);
       const target = await graduationTarget();
       if (mine !== opened) return found;
       const start = boardOf(found.terms, rowsFor(found.terms, currentTermNow(), target), newKey);
-      await check(start, asked);
+      await check(start);
       if (mine !== opened) return found;
       plan.value = found;
       rememberLastPlan(found.id);
