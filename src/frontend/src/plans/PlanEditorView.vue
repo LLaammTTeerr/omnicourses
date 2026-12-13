@@ -80,7 +80,7 @@ const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, sho
 const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview(session);
 
 const courses = usePlanCourses(plan);
-const { curriculum, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
+const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
 
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
@@ -481,7 +481,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :save-state="saveState" />
+      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
       <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
 

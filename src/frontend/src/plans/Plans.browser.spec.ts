@@ -15,6 +15,7 @@ const HEIGHT = 800;
 const MOUSE_POINTER = '(hover: hover) and (pointer: fine)';
 const PAGE_DRAG_SELECTOR = 'body.dragging';
 const TEXT_CONTRAST_MIN = 4.5;
+const PIXEL_TOLERANCE = 1;
 const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
 const TAKEN_BEFORE = {
   credits: { accumulated: 0, towardTotal: 0, inProgressTowardTotal: 0, totalRequired: 20, remaining: 20, yearLevel: 1 },
@@ -75,7 +76,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     vi.restoreAllMocks();
   });
 
-  async function render(width: number, audit: unknown = NO_AUDIT) {
+  async function mountEditor(width: number, routes: Record<string, unknown> = {}) {
     await page.viewport(width, HEIGHT);
     mockApi({
       [`GET /plans/${PLAN_ID}`]: plan(SAVED),
@@ -83,15 +84,38 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
       'GET /programs/APCS/curricula/2024': CURRICULUM,
       'GET /users/me/transcript': { rows: [] },
       'GET /plans': { plans: [summary(), summary({ id: OTHER_ID, name: 'Kế hoạch so sánh tải học kỳ' })] },
-      'GET /users/me/audit': audit,
+      'GET /users/me/audit': NO_AUDIT,
+      ...routes,
     });
     const app = await setup(`/plans/${PLAN_ID}`);
     wrapper = mount(RouterView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.find('[data-test="estimate"]').exists()).toBe(true));
     return wrapper;
   }
 
+  async function render(width: number, audit: unknown = NO_AUDIT) {
+    const w = await mountEditor(width, { 'GET /users/me/audit': audit });
+    await vi.waitFor(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
+    return w;
+  }
+
+  const curriculumShown = (w: VueWrapper) => w.find('.tray-head .chip').exists();
+
+  async function renderWithCheckHeld(width: number) {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let answer!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => (answer = resolve));
+    let asked = 0;
+    const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 503 }) : pending) });
+    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
+    await vi.waitFor(() => expect(curriculumShown(w)).toBe(true));
+    await w.get('[data-test="issues-failed"] button').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true));
+    return { w, answer };
+  }
+
   const box = (el: Element) => el.getBoundingClientRect();
+  const boardTop = () => box(host.querySelector('.planner-layout')!).top;
+  const stripHeight = () => box(host.querySelector('[data-test="status-strip"]')!).height;
 
   it.each([PHONE, DESKTOP])('renders the plan editor and status strip at %i px with no sideways scroll', async (width) => {
     const w = await render(width);
@@ -119,6 +143,30 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const phoneSave = box(phone.get('[data-test="save-state"]').element);
     expect(phoneCov.top).toBeGreaterThanOrEqual(phoneEst.bottom);
     expect(phoneSave.top).toBeGreaterThanOrEqual(phoneCov.bottom);
+  });
+
+  it.each([PHONE, DESKTOP])('keeps the board where it is at %i px when the plan check arrives', async (width) => {
+    const { w, answer } = await renderWithCheckHeld(width);
+    const before = { board: boardTop(), strip: stripHeight() };
+    answer(Response.json(REPORT));
+    await vi.waitFor(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
+    expect.soft(Math.abs(boardTop() - before.board)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect.soft(Math.abs(stripHeight() - before.strip)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+  });
+
+  it('holds the strip’s room with bare placeholders while the plan is checked, and drops them when the check fails', async () => {
+    const { w, answer } = await renderWithCheckHeld(PHONE);
+    const placeholders = w.findAll('[data-test="strip-placeholder"]');
+    expect(placeholders.map((p) => [p.attributes('aria-hidden'), p.text()])).toEqual([
+      ['true', ''],
+      ['true', ''],
+    ]);
+    expect(w.findAll('[data-test="strip-placeholder"] li')).toHaveLength(CURRICULUM.requirementGroups.length);
+    answer(new Response(null, { status: 503 }));
+    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(w.find('[data-test="estimate"]').exists()).toBe(false);
+    expect(w.find('[data-test="strip-coverage"]').exists()).toBe(false);
   });
 
   it.each(['light', 'dark'])('keeps the "taken before" note of a tile at 4.5:1 or more in the %s theme, also while another tile of its row is lifted', async (theme) => {
