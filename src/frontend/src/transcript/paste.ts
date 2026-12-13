@@ -18,8 +18,7 @@ export interface PasteParseResult {
   errors: PasteLineError[];
 }
 
-const HEADER_WORD_PATTERN =
-  /(?<![\p{L}\p{N}])(?:mã(?:\s*(?:mh|môn|hp|học\s*phần))?|course(?:\s*(?:code|name|title))?|code|tín\s*chỉ|credits?)(?![\p{L}\p{N}])/iu;
+const HEADER_CELL_PATTERN = /^(?:mã(?:\s*(?:mh|môn|hp|học\s*phần))?|course(?:\s*(?:code|name|title))?|code|tín\s*chỉ|credits?)$/iu;
 
 const EXEMPT_TOKENS = new Set(['M', 'MIỄN', 'EXEMPT']);
 const PASS_TOKENS = new Set(['Đ', 'ĐẠT', 'PASS', 'P']);
@@ -41,6 +40,9 @@ function validTermNumber(n: number): n is Term['number'] {
 }
 
 type CellDelimiter = '\t' | '|' | ';' | null;
+
+const OPENING_PIPE = /^\|/;
+const CLOSING_PIPE = /\|$/;
 
 const occurrences = (line: string, character: string): number => line.split(character).length - 1;
 
@@ -67,9 +69,7 @@ function pasteDelimiter(lines: readonly string[]): CellDelimiter {
 function splitCells(line: string, delimiter: CellDelimiter): string[] {
   if (delimiter === null) return [line];
   if (delimiter !== '|') return line.split(delimiter);
-  const trimmed = line.trim();
-  const inner = trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.length >= 2 ? trimmed.slice(1, -1) : line;
-  return inner.split('|');
+  return line.trim().replace(OPENING_PIPE, '').replace(CLOSING_PIPE, '').split('|');
 }
 
 export function parseTermCell(raw: string): Term | null {
@@ -232,10 +232,15 @@ function hasDataCell(cells: readonly string[]): boolean {
   return false;
 }
 
-function isHeaderLine(line: string, cells: readonly string[]): boolean {
+const COURSE_NAME_COLUMNS_BY_CELL_COUNT: Readonly<Record<number, readonly number[]>> = { 5: [2], 6: [2, 3], 7: [3] };
+
+const isHeaderCell = (raw: string): boolean => HEADER_CELL_PATTERN.test(raw.normalize('NFC').trim());
+
+function isHeaderLine(cells: readonly string[]): boolean {
   if (cells.length < 2) return false;
   if (hasValidTermPrefix(cells) || hasDataCell(cells)) return false;
-  return HEADER_WORD_PATTERN.test(line.normalize('NFC'));
+  const courseNameColumns = COURSE_NAME_COLUMNS_BY_CELL_COUNT[cells.length] ?? [];
+  return cells.some((cell, column) => !courseNameColumns.includes(column) && isHeaderCell(cell));
 }
 
 export function parseTranscriptPaste(raw: string): PasteParseResult {
@@ -249,7 +254,7 @@ export function parseTranscriptPaste(raw: string): PasteParseResult {
     const line = lines[i]!;
     if (line.trim() === '') continue;
     const cells = splitCells(line, delimiter);
-    if (i === firstIndex && isHeaderLine(line, cells)) continue;
+    if (i === firstIndex && isHeaderLine(cells)) continue;
     const parsed = parseCells(cells);
     if (parsed.ok) rows.push(parsed.row);
     else errors.push({ line: i + 1, text: line, reason: parsed.reason });
