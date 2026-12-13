@@ -8,6 +8,7 @@ import {
   type Router,
   type RouterHistory,
   type RouterScrollBehavior,
+  START_LOCATION,
 } from 'vue-router';
 import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
@@ -25,6 +26,7 @@ import { onboardingRoutes } from './onboarding/routes.js';
 import { useOnboarding } from './onboarding/store.js';
 import { planRoutes } from './plans/routes.js';
 import { privacyRoutes } from './privacy/routes.js';
+import { MAIN_ID } from './shell/skip.js';
 import { sharingRoutes } from './sharing/routes.js';
 import { transcriptRoutes } from './transcript/routes.js';
 import { homeRoutes } from './views/routes.js';
@@ -50,6 +52,14 @@ export const routes: RouteRecordRaw[] = [
 ];
 
 const scrollBehavior: RouterScrollBehavior = (to, _from, saved) => saved ?? (to.hash ? { el: to.hash } : { top: 0 });
+
+function openedAnotherPage(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
+  return from !== START_LOCATION && to.path !== from.path;
+}
+
+function focusMain(): void {
+  document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+}
 
 async function onboardingFirst(to: RouteLocationNormalized): Promise<NavigationGuardReturn> {
   let finished: boolean;
@@ -123,7 +133,8 @@ export function createAppRouter(
     if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return onboardingFirst(to);
     return true;
   });
-  router.afterEach((to) => {
+  router.afterEach((to, from, failure) => {
+    if (!failure && openedAnotherPage(to, from)) focusMain();
     try {
       if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) {
         sessionStorage.removeItem(CHUNK_RELOAD_KEY);
