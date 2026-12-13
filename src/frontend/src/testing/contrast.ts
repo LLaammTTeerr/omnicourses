@@ -15,6 +15,8 @@ function rgba(css: string): Rgba {
   return [r!, g!, b!, a! / CHANNEL_MAX];
 }
 
+export const colourAlpha = (css: string): number => rgba(css)[3];
+
 function effectiveOpacity(el: Element): number {
   let product = 1;
   for (let e: Element | null = el; e; e = e.parentElement) product *= Number(getComputedStyle(e).opacity);

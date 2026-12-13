@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp, h, ref, type App } from 'vue';
+import '../styles.css';
+import { browserForcesColours, drawsRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 import SelectMenu from './SelectMenu.vue';
 
 const OPTIONS = [
@@ -56,5 +58,57 @@ describe('SelectMenu in a real browser', () => {
     await userEvent.click(page.getByText('Pick one', { exact: true }));
 
     await expect.element(page.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('adds no visible outline to a focused trigger in normal colours', () => {
+    render('div');
+    const trigger = page.getByRole('combobox').element() as HTMLElement;
+
+    trigger.focus();
+
+    expect(outlineOf(trigger)).not.toSatisfy(drawsRing);
+  });
+
+  describe.runIf(browserForcesColours)('under forced colours, which drop the glow and the highlight', () => {
+    afterEach(() => forceColours(false));
+
+    it('rings the trigger while it has the focus, closed and open', async () => {
+      await forceColours(true);
+      render('div');
+      const trigger = page.getByRole('combobox');
+      expect(outlineOf(trigger.element())).not.toSatisfy(drawsRing);
+
+      (trigger.element() as HTMLElement).focus();
+      expect(outlineOf(trigger.element())).toSatisfy(drawsRing);
+
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(outlineOf(trigger.element())).toSatisfy(drawsRing);
+    });
+
+    it('rings the trigger while its list is open from a click', async () => {
+      await forceColours(true);
+      render('div');
+      const trigger = page.getByRole('combobox');
+
+      await userEvent.click(trigger);
+
+      await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(outlineOf(trigger.element())).toSatisfy(drawsRing);
+    });
+
+    it('rings the active option and no other', async () => {
+      await forceColours(true);
+      render('div');
+      const trigger = page.getByRole('combobox');
+      (trigger.element() as HTMLElement).focus();
+
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+
+      const options = page.getByRole('option').elements();
+      await expect.element(trigger).toHaveAttribute('aria-activedescendant', options[1]!.id);
+      expect(options.map((option) => drawsRing(outlineOf(option)))).toEqual([false, true, false]);
+    });
   });
 });
