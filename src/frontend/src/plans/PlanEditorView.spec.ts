@@ -1,12 +1,14 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
+import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
@@ -35,6 +37,9 @@ const REPORT: PlanIssues = report({
 });
 
 let wrapper: VueWrapper | undefined;
+
+beforeAll(() => warmRoutes({ name: 'plan', params: { id: PLAN_ID } }), WARM_ROUTES_TIMEOUT_MS);
+enableAutoUnmount(afterEach);
 
 const savedPlan = (terms: PlanTerm[], check: PlanIssues, overrides: Partial<Plan> = {}) => ({ ...plan(terms, overrides), check });
 let savedAnswer: (terms: PlanTerm[]) => Response = () => {
@@ -131,8 +136,6 @@ describe('PlanEditorView (F5, UC-05)', () => {
     vi.setSystemTime(FIRST_OCTOBER_2026_IN_VIETNAM);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -343,6 +346,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
   }, LONG_INTERACTION_TIMEOUT_MS);
+
+  it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
+    const { w } = await render();
+    await tile(w, 'ZZ101').trigger('keydown', { key: ' ' });
+    expect(tile(w, 'ZZ101').classes()).toContain('lifted');
+    expect(w.get('.planner-main').classes()).not.toContain('dragging');
+  });
 
   it('places a course dragged from the list, and removes a tile dragged back to it', async () => {
     const { w, sent } = await render();
@@ -673,6 +683,42 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const zz102 = tile(w, 'ZZ102');
     expect(document.activeElement).toBe(zz102.element);
     expect(zz102.classes()).toContain('flash');
+  });
+
+  describe('when the student asks for reduced motion', () => {
+    const ORIGINAL_SCROLL = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    const scrolls = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+
+    beforeEach(() => {
+      askForReducedMotion();
+      Element.prototype.scrollIntoView = scrolls;
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      scrolls.mockReset();
+      if (ORIGINAL_SCROLL) Object.defineProperty(Element.prototype, 'scrollIntoView', ORIGINAL_SCROLL);
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('brings the term a lifted course would move to into view without a smooth scroll', async () => {
+      const { w } = await render();
+      const zz101 = tile(w, 'ZZ101');
+      await zz101.trigger('keydown', { key: ' ' });
+      await zz101.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+      expect(scrolls).toHaveBeenCalled();
+      expect(scrolls.mock.calls.map(([options]) => options?.behavior)).not.toContain('smooth');
+    });
+
+    it('takes the student from an issue to its course without a glow that would never end', async () => {
+      const { w } = await render();
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+      const zz102 = tile(w, 'ZZ102');
+      expect(document.activeElement).toBe(zz102.element);
+      expect(zz102.classes()).not.toContain('flash');
+    });
   });
 
   it('never writes this plan’s board into another plan opened in the same editor', async () => {

@@ -3,6 +3,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
 import { AdminWriteService, lockAdminWrite } from './admin-write.service.js';
+import type { Need } from './grants.js';
 
 const ADVISORY_LOCK = 'SELECT pg_advisory_xact_lock($1)';
 const ROW_LOCK_SQL = 'SELECT "id", "deletion_requested_at" AS "deletionRequestedAt" FROM "users" WHERE "id" = ANY($1::uuid[]) ORDER BY "id" FOR NO KEY UPDATE';
@@ -53,6 +54,15 @@ describe('AdminWriteService.read', () => {
       expect(query.mock.calls).toEqual([['SET TRANSACTION READ ONLY'], [CALLER_STATE, [A]]]);
       expect(read).not.toHaveBeenCalled();
     }
+  });
+
+  it.each([{}, { permission: '' }])('refuses an active caller a need that names no permission: %j', async (need) => {
+    const { service } = reader([{ deletionRequestedAt: null }]);
+    const read = vi.fn();
+    const refusal = await service.read(A, need as Need, read).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(ForbiddenException);
+    expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('lets an active caller past the deletion check to the permission check', async () => {

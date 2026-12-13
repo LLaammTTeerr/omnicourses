@@ -36,3 +36,12 @@ describe('CurriculumStandingController', () => {
     await expect(controller.get(user, 'APCS', '1999')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('CurriculumStandingController with a cohort longer than four digits', () => {
+  it('throws 404 before querying rules, so the number never reaches the integer column', async () => {
+    const standingFor = vi.fn();
+    const controller = new CurriculumStandingController({ standingFor } as unknown as RulesService);
+    await expect(controller.get(user, 'APCS', '99999999999')).rejects.toBeInstanceOf(NotFoundException);
+    expect(standingFor).not.toHaveBeenCalled();
+  });
+});

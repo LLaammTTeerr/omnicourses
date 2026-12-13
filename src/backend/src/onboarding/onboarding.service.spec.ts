@@ -225,3 +225,24 @@ describe('OnboardingService.save', () => {
     });
   });
 });
+
+describe('OnboardingService.save clearing saved answers', () => {
+  const saved: OnboardingDto = { program: 'APCS', cohort: 2024, targetGraduationTerm: { year: 2027, number: 2 }, creditsPerTerm: 18, internshipTerm: null, finished: true };
+  const savingOver = (answers: OnboardingDto) => {
+    const query = vi.fn().mockResolvedValue(undefined);
+    const findOneBy = vi.fn().mockResolvedValue(asRow(answers, new Date()));
+    return { query, service: new OnboardingService(databaseWith(query), { findOneBy } as unknown as Repository<OnboardingAnswers>, clock) };
+  };
+
+  it('clears a saved program and cohort', async () => {
+    const { query, service } = savingOver(saved);
+    await service.save('u1', { ...saved, program: null, cohort: null });
+    expect(query).toHaveBeenCalledOnce();
+  });
+
+  it('clears a saved target graduation term', async () => {
+    const { query, service } = savingOver(saved);
+    await service.save('u1', { ...saved, targetGraduationTerm: null });
+    expect(query).toHaveBeenCalledOnce();
+  });
+});

@@ -10,15 +10,19 @@ import { signUpAndOnboard, syntheticAccount } from './journeys.ts';
 const BOOTSTRAP_EMAIL_PREFIX = 'system-pa5-bootstrap-';
 const runFile = promisify(execFile);
 
-async function writeFixture(sql: string, values: string[]): Promise<void> {
+export async function withFixtureDatabase<T>(work: (client: pg.Client) => Promise<T>): Promise<T> {
   assertPrivateDatabase(SYSTEM_DATABASE_URL);
   const client = new pg.Client({ connectionString: SYSTEM_DATABASE_URL });
   await client.connect();
   try {
-    await client.query(sql, values);
+    return await work(client);
   } finally {
     await client.end();
   }
+}
+
+async function writeFixture(sql: string, values: string[]): Promise<void> {
+  await withFixtureDatabase((client) => client.query(sql, values));
 }
 
 export async function addFixtureCourse(): Promise<string> {
@@ -26,7 +30,6 @@ export async function addFixtureCourse(): Promise<string> {
   await writeFixture("INSERT INTO courses (code, name_vi, credits) VALUES ($1, 'Synthetic PA5 course', 3)", [code]);
   return code;
 }
-
 
 export async function makeAdmin(page: Page, permission: 'program_admin' | 'catalog_maintainer' | 'access_manager'): Promise<string> {
   const account = syntheticAccount();

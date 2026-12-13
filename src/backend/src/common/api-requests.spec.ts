@@ -31,3 +31,16 @@ describe('UuidOr404Pipe', () => {
     expect(pipe.transform('3F2B8C1E-0D4A-4C6B-9E1F-2A3B4C5D6E7F')).toBe('3f2b8c1e-0d4a-4c6b-9e1f-2a3b4c5d6e7f');
   });
 });
+
+describe('UuidOr404Pipe on a UUID with text around it', () => {
+  const pipe = new UuidOr404Pipe(() => new NotFoundException('No notification with this id'));
+  const id = '3f2b8c1e-0d4a-4c6b-9e1f-2a3b4c5d6e7f';
+
+  it('answers 404 when text follows the UUID', () => {
+    expect(() => pipe.transform(`${id}x`)).toThrow(NotFoundException);
+  });
+
+  it('answers 404 when text comes before the UUID', () => {
+    expect(() => pipe.transform(`x${id}`)).toThrow(NotFoundException);
+  });
+});
