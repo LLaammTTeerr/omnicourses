@@ -263,13 +263,13 @@ usePageTitle(() => m.value.title);
           </li>
         </ul>
       </section>
-      <StatusRegion>
-        <div v-if="shown.length === 0" class="card empty">
-          <b>{{ m.noMatch }}</b>
-          <p class="small t2">{{ m.noMatchHint }}</p>
-        </div>
-      </StatusRegion>
     </template>
+    <StatusRegion>
+      <div v-if="curriculum.data.value && shown.length === 0" class="card empty">
+        <b>{{ m.noMatch }}</b>
+        <p class="small t2">{{ m.noMatchHint }}</p>
+      </div>
+    </StatusRegion>
 
     <CourseDrawer
       :course="open?.course ?? null"

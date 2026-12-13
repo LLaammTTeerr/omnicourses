@@ -2,7 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CourseDetail, Curriculum, CurriculumCourse, Program, RequirementGroup } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
-import { mockApi, status } from '../testing/fetch.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
@@ -70,7 +71,7 @@ const DETAIL: CourseDetail = {
 
 let wrapper: VueWrapper | undefined;
 
-async function render(routes: Record<string, unknown> = {}, path = '/explorer') {
+async function render(routes: Record<string, unknown> = {}, path = '/explorer', options?: Parameters<typeof setup>[1]) {
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
     'GET /programs/APCS/curricula/2024': CURRICULUM,
@@ -93,7 +94,7 @@ async function render(routes: Record<string, unknown> = {}, path = '/explorer') 
     'GET /courses/ZZ414': DETAIL,
     ...routes,
   });
-  const app = await setup(path);
+  const app = await setup(path, options);
   wrapper = mount(ExplorerView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch, router: app.router };
@@ -182,6 +183,25 @@ describe('ExplorerView (F4)', () => {
     const message = w.get('.card.empty');
     expect(message.text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
     expect(regions).toContain(statusRegionOf(message));
+  });
+
+  it('says no course matches a search typed while the curriculum loads, in a status region that was there and empty before it arrived', async () => {
+    let answer!: (response: Response) => void;
+    const { w } = await render({ 'GET /programs/APCS/curricula/2024': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await w.get('input[type="search"]').setValue('khong co mon nay');
+    const regions = statusRegions(w);
+    expect(regions.map((region) => region.textContent)).toEqual(['']);
+
+    answer(Response.json(CURRICULUM));
+    await flushPromises();
+    const message = w.get('.card.empty');
+    expect(message.text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
+    expect(regions).toContain(statusRegionOf(message));
+  });
+
+  it('says nothing about matches while no curriculum is chosen yet', async () => {
+    const { w } = await render({ 'GET /programs': hung }, '/explorer', { onboarded: onboarding({ program: null, cohort: null }) });
+    expect(w.find('.card.empty').exists()).toBe(false);
   });
 
   it('filters by group colour, with a way back to all', async () => {
