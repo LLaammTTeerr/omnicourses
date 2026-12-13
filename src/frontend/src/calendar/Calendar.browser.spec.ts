@@ -1,5 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import '../styles.css';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
@@ -105,5 +106,29 @@ describe('CalendarView layout in a real browser', () => {
     await w.get('[data-test="tab-month"]').trigger('click');
     const scroll = w.get('[data-test="month"]').element.parentElement!;
     expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth);
+  });
+
+  it.each(['week', 'month'])('closes the %s picker when focus tabs to the calendar navigation', async (mode) => {
+    const w = await render(360);
+    await w.get(`[data-test="tab-${mode}"]`).trigger('click');
+    const trigger = w.get<HTMLButtonElement>('[data-test="range"]').element;
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}{End}');
+    expect(w.get('[role="listbox"]').element.contains(document.activeElement)).toBe(true);
+
+    await userEvent.tab();
+
+    expect(document.activeElement).toBe(w.get('[data-test="prev"]').element);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(w.find('[role="listbox"]').exists()).toBe(false);
+  });
+
+  it.each([360, 1280])('gives a past event a 24 by 24 pixel pointer target at %i px in month view', async (width) => {
+    const w = await render(width);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    const event = w.get('[data-day="2026-11-11"] .cal-chip').element.getBoundingClientRect();
+    const minimumTarget = 24;
+    expect(event.width).toBeGreaterThanOrEqual(minimumTarget);
+    expect(event.height).toBeGreaterThanOrEqual(minimumTarget);
   });
 });

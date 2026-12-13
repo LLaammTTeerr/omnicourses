@@ -284,6 +284,7 @@ const failureText = computed(() => {
 textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
 @media (max-width: 960px) {
+  .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .callout .btn { min-height: var(--tap-height); white-space: normal; }
 }
 @media (max-width: 620px) {
