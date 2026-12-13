@@ -12,6 +12,8 @@ import { CORE_GROUP, course, CURRICULUM, ELECTIVE_GROUP, issue, OTHER_ID, plan, 
 const PHONE = 360;
 const DESKTOP = 1280;
 const HEIGHT = 800;
+const MOUSE_POINTER = '(hover: hover) and (pointer: fine)';
+const PAGE_DRAG_SELECTOR = 'body.dragging';
 const TEXT_CONTRAST_MIN = 4.5;
 const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
 const TAKEN_BEFORE = {
@@ -137,5 +139,21 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     } finally {
       delete document.documentElement.dataset.theme;
     }
+  });
+
+  it('shows the grabbing cursor during a drag only where a mouse shows a cursor, so a touch drag does not restyle the whole page', async () => {
+    const w = await render(DESKTOP);
+    const tile = w.get('[data-test="tile-ZZ102"]').element;
+    document.body.classList.add('dragging');
+    try {
+      expect(getComputedStyle(tile).cursor).toBe('grabbing');
+    } finally {
+      document.body.classList.remove('dragging');
+    }
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    const namesPageDrag = (rule: CSSRule) => rule instanceof CSSStyleRule && rule.selectorText.includes(PAGE_DRAG_SELECTOR);
+    expect(rules.filter(namesPageDrag)).toEqual([]);
+    const gated = rules.filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && [...rule.cssRules].some(namesPageDrag));
+    expect(gated.map((rule) => rule.conditionText)).toEqual([MOUSE_POINTER]);
   });
 });

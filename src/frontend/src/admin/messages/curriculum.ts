@@ -28,6 +28,7 @@ export interface CurriculumMessages {
   open: string;
   opened: string;
   openLabel: (group: string) => string;
+  openedLabel: (group: string) => string;
   edit: string;
   editGroupLabel: (group: string) => string;
   delete: string;
@@ -145,6 +146,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     open: 'Mở',
     opened: 'Đang mở',
     openLabel: (group) => `Mở nhóm ${group}`,
+    openedLabel: (group) => `Đang mở nhóm ${group}`,
     edit: 'Sửa',
     editGroupLabel: (group) => `Sửa nhóm ${group}`,
     delete: 'Xóa',
@@ -260,6 +262,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     open: 'Open',
     opened: 'Open now',
     openLabel: (group) => `Open the group ${group}`,
+    openedLabel: (group) => `Open now: the group ${group}`,
     edit: 'Edit',
     editGroupLabel: (group) => `Edit the group ${group}`,
     delete: 'Delete',
