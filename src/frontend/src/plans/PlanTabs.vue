@@ -12,7 +12,6 @@ import { PLANNER_MESSAGES } from './messages.js';
 import PlanNameDialog from './PlanNameDialog.vue';
 
 const props = defineProps<{ id: string; name: string; curriculum: PlanCurriculum; busy?: boolean }>();
-const emit = defineEmits<{ deleted: [] }>();
 const router = useRouter();
 const toast = useToast();
 const m = useMessages(PLANNER_MESSAGES);
@@ -75,7 +74,6 @@ async function confirmDelete(): Promise<void> {
   if (!done) return;
   deleting.value = false;
   toast.show(m.value.deleted(name));
-  emit('deleted');
   await router.replace(next ? { name: 'plan', params: { id: next.id } } : { name: 'plan-list' });
 }
 </script>
