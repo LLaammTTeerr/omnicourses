@@ -50,12 +50,19 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
     curriculum as unknown as CurriculumService,
     onboarding as unknown as OnboardingService,
   );
-  return { svc, tx, plans, curriculum, onboarding };
+  return { svc, tx, plans, placements, curriculum, onboarding };
 }
 
 const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, terms });
 
 describe('PlansService', () => {
+  it('lists only the student’s plans and reads only their placements', async () => {
+    const { svc, plans, placements } = service();
+    await svc.list('u1');
+    expect(plans.find).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: { userId: 'u1' } }));
+    expect(placements.find).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: { userId: 'u1' } }));
+  });
+
   it('creates a plan with its placements against the cohort’s curriculum', async () => {
     const { svc, tx } = service();
     const plan = await create(svc, board(course('ZZ001'), slot('g1')));
