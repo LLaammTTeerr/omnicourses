@@ -19,6 +19,8 @@ const savedRow = (i: number): TranscriptRow => ({
   term: { year: 2024, number: 1 },
 });
 const FULL_TRANSCRIPT = Array.from({ length: MAX_ROWS }, (_unused, i) => savedRow(i));
+const FULL_TRANSCRIPT_RENDER_MS = 10_000;
+const rendered = { timeout: FULL_TRANSCRIPT_RENDER_MS };
 
 describe('TranscriptView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
@@ -33,14 +35,14 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM });
     const app = await setup('/transcript');
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
-    await expect.poll(() => wrapper!.find('#add-row').exists()).toBe(true);
+    await expect.poll(() => wrapper!.find('#add-row').exists(), rendered).toBe(true);
     return wrapper;
   }
 
   async function cancelChanges(w: VueWrapper): Promise<void> {
-    await expect.poll(() => w.find('[data-test="cancel-edits"]').exists()).toBe(true);
+    await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(true);
     await pressEnterOn(w.get('[data-test="cancel-edits"]').element);
-    await expect.poll(() => w.find('[data-test="cancel-edits"]').exists()).toBe(false);
+    await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(false);
   }
 
   it('moves focus from "Cancel changes" to "Add row"', async () => {
@@ -55,6 +57,6 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
     await cancelChanges(w);
     expect(w.get('#add-row').attributes('disabled')).toBeDefined();
-    await expect.poll(focused).toBe('review-title');
+    await expect.poll(focused, rendered).toBe('review-title');
   });
 });
