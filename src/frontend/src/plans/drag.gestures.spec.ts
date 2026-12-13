@@ -153,8 +153,13 @@ describe('pressing a tile', () => {
 
   it('listens to touch moves without the passive default, so a drag can stop the page scrolling', () => {
     const listen = vi.spyOn(window, 'addEventListener');
-    setup().down(at('pointerdown', PRESS.x, PRESS.y, 'touch'), source, 'ZZ101');
-    expect(listen.mock.calls.find(([type]) => type === 'touchmove')?.[2]).toEqual({ passive: false });
+    const drag = setup();
+    try {
+      drag.down(at('pointerdown', PRESS.x, PRESS.y, 'touch'), source, 'ZZ101');
+      expect(listen.mock.calls.find(([type]) => type === 'touchmove')?.[2]).toEqual({ passive: false });
+    } finally {
+      drag.stop();
+    }
   });
 });
 
