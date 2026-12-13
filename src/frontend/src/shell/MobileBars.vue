@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
@@ -16,6 +16,7 @@ import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
+import { useTopBarHeight } from './top-bar.js';
 
 defineProps<{ part: 'top' | 'tabs' }>();
 const auth = useAuth();
@@ -26,6 +27,7 @@ const m = useMessages(SHELL_MESSAGES);
 const notes = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
 const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
+useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
 const moreOpen = ref(false);
 const more = computed(() => listed(PHONE_MORE, access.any));
@@ -44,7 +46,7 @@ function backdrop(event: MouseEvent): void {
 </script>
 
 <template>
-  <header v-if="part === 'top'" class="mobile-top">
+  <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
     <span class="end">
       <ThemeButton icon-only class="btn sm ghost icon-only" />
