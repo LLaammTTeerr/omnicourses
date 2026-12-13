@@ -176,11 +176,16 @@ function moveBy(tile: Tile, step: -1 | 1): void {
 
 function remove(tile: Tile, moveFocus = true): void {
   const found = findTile(board.value, tile.key);
-  const beside = found ? (found.row.tiles[found.index + 1] ?? found.row.tiles[found.index - 1]) : undefined;
+  const visibleTiles = rows.value.find(({ row }) => row === found?.row)?.tiles ?? [];
+  const index = visibleTiles.findIndex(({ tile: visible }) => visible.key === tile.key);
+  const beside = index < 0 ? undefined : visibleTiles[index + 1] ?? visibleTiles[index - 1];
   change(removeTile(board.value, tile.key), m.value.removed(tileTitle(tile)));
   if (!moveFocus || !found) return;
-  const next = beside ? `tile-${beside.key}` : `term-${termKey(found.row.term)}`;
-  void nextTick(() => document.getElementById(next)?.focus({ preventScroll: true }));
+  const termId = `term-${termKey(found.row.term)}`;
+  void nextTick(() => {
+    const next = (beside && document.getElementById(`tile-${beside.tile.key}`)) || document.getElementById(termId);
+    next?.focus({ preventScroll: true });
+  });
 }
 
 function addFromTray(code: string): void {
@@ -652,18 +657,28 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 </ul>
               </div>
               <ul class="tiles">
-                <template v-if="row.now">
-                  <li v-for="c in inProgressNow" :key="`now-${c.code}`" :class="['ptile', 'locked', groupClass(c.colour)]" :data-test="`now-${c.code}`">
-                    <div class="ptile-body">
-                      <span class="top">
-                        <span class="k">{{ c.code }}</span>
-                        <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
-                      </span>
-                      <span v-if="c.name" class="nm">{{ c.name }}</span>
-                      <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
-                    </div>
-                  </li>
-                </template>
+                <li
+                  v-for="c in row.inProgress"
+                  :id="c.placement ? `tile-${c.placement.tile.key}` : undefined"
+                  :key="`now-${c.code}`"
+                  :class="[c.placement?.classes ?? ['ptile', groupClass(c.colour)], 'locked']"
+                  :tabindex="c.placement ? -1 : undefined"
+                  :title="c.placement?.tip || undefined"
+                  :aria-label="c.placement?.label"
+                  :aria-describedby="c.placement ? `tile-${c.placement.tile.key}-body` : undefined"
+                  :data-test="`now-${c.code}`"
+                >
+                  <span v-if="c.placement?.bad" class="flag-badge" aria-hidden="true">!</span>
+                  <div :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" class="ptile-body">
+                    <span class="top">
+                      <span class="k">{{ c.code }}</span>
+                      <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
+                    </span>
+                    <span v-if="c.name" class="nm">{{ c.name }}</span>
+                    <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
+                    <span v-if="c.placement?.tip" class="sr-only">{{ c.placement.tip }}</span>
+                  </div>
+                </li>
                 <li
                   v-for="t in row.tiles"
                   :id="`tile-${t.tile.key}`"

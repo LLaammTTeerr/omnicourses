@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
+import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -1237,6 +1238,64 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(row(w, '2026-2').classes()).toContain('checking');
       expect(w.findAll('[data-test="drop-reason"]').some((r) => r.text().includes('ZZ201'))).toBe(false);
       await release();
+    });
+
+    it('shows a saved current-term course in progress once and keeps its placement when saving other changes', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w, sent } = await render({ routes: { 'GET /users/me/audit': audit } });
+      const current = row(w, '2026-1');
+
+      expect(current.findAll('.ptile .k').map((code) => code.text())).toEqual(['ZZ101', 'ZZ102']);
+      const inProgress = current.get('[data-test="now-ZZ101"]');
+      expect(inProgress.classes()).toContain('locked');
+      expect(inProgress.find('button').exists()).toBe(false);
+      expect(current.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+      expect(sent).toEqual([[{ term: t1, placements: [course('ZZ101')] }]]);
+      expect(document.activeElement).toBe(current.get('h3').element);
+    });
+
+    it('takes the student to the locked tile for an issue on a saved in-progress course', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const check = report({
+        issues: [issue({ code: 'not_offered', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ101', offeredTermNumbers: [2] })],
+      });
+      const { w } = await render({ routes: { 'GET /users/me/audit': audit }, reports: [check] });
+      const lockedTile = w.get('[data-test="now-ZZ101"]');
+
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(lockedTile.element);
+      expect(lockedTile.classes()).toContain('flash');
+      expect(lockedTile.get('.flag-badge').text()).toBe('!');
+      expect(lockedTile.attributes('tabindex')).toBe('-1');
+      expect(lockedTile.find('button').exists()).toBe(false);
+    });
+
+    it('focuses the next editable tile after removing a course beside a locked placement', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w } = await render({
+        routes: {
+          'GET /users/me/audit': audit,
+          [`GET /plans/${PLAN_ID}`]: plan([{ term: t1, placements: [course('ZZ102'), course('ZZ101'), course('ZZ201')] }]),
+        },
+        reports: [report()],
+      });
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(tile(w, 'ZZ201').element);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     });
 
     it('shows the terms taken, the courses in progress now (locked), and keeps passed courses in the tray, marked', async () => {
