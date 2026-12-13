@@ -56,12 +56,6 @@ describe('AdminWriteService.read', () => {
     }
   });
 
-  it('lets an active caller past the deletion check to the permission check', async () => {
-    const { service } = reader([{ deletionRequestedAt: null }]);
-    const refusal = await service.read(A, { permission: 'catalog_maintainer' }, vi.fn()).catch((error: unknown) => error);
-    expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
-  });
-
   it.each([{}, { permission: '' }])('refuses an active caller a need that names no permission: %j', async (need) => {
     const { service } = reader([{ deletionRequestedAt: null }]);
     const read = vi.fn();
@@ -69,5 +63,11 @@ describe('AdminWriteService.read', () => {
     expect(refusal).toBeInstanceOf(ForbiddenException);
     expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it('lets an active caller past the deletion check to the permission check', async () => {
+    const { service } = reader([{ deletionRequestedAt: null }]);
+    const refusal = await service.read(A, { permission: 'catalog_maintainer' }, vi.fn()).catch((error: unknown) => error);
+    expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
   });
 });
