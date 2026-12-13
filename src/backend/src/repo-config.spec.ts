@@ -110,20 +110,22 @@ describe('pinned runtimes', () => {
     });
   });
 
-  it('states one npm version in both workflows, the server setup script and AGENTS.md', () => {
+  it('states one npm version in the workflows, the server setup script and AGENTS.md', () => {
     expectOneVersion({
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/release.yml': versionIn('.github/workflows/release.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
+      '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^NPM_VERSION=(\S+)$/m),
       ...versionsIn('AGENTS.md', /\bnpm (\d+\.\d+\.\d+)\b/),
       ...versionsIn('deploy/README.md', /\bnpm (\d+\.\d+\.\d+)\b/),
     });
   });
 
-  it('states one PostgreSQL version in compose.yaml, ci.yml, the server setup script and AGENTS.md', () => {
+  it('states one PostgreSQL version in compose.yaml, the workflows, the server setup script and AGENTS.md', () => {
     expectOneVersion({
       'compose.yaml': versionIn('compose.yaml', /image:\s*\S*postgres:(\S+)/),
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /image:\s*postgres:(\S+)/),
+      '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /image:\s*postgres:(\S+)/),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^PG_IMAGE=\S*postgres:(\S+)$/m),
       ...versionsIn('AGENTS.md', /PostgreSQL (\d+\.\d+)/),
       ...versionsIn('README.md', /PostgreSQL (\d+\.\d+)/),
