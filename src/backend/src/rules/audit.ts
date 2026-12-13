@@ -12,6 +12,7 @@ import {
   type DegreeAudit,
   type GpaSummary,
   type GroupCoverage,
+  type RequirementCoverage,
   type TermAttempt,
   type TermCombinedMinimumCoverage,
   type TermGroupCoverage,
@@ -28,13 +29,10 @@ import { earliestTermOf, registrationCredits } from './registration.js';
 const unique = (codes: string[]) => [...new Set(codes)].sort(byText);
 
 export function degreeAudit(rules: CurriculumRules, transcript: readonly TranscriptEntry[], asOf: Term | null = null): DegreeAudit {
-  const entries = asOf === null ? transcript : transcript.filter((e) => compareTerms(e.term, asOf) <= 0);
+  const entries = entriesAsOf(transcript, asOf);
   const records = courseRecords(entries);
   const placed = placements(rules);
-
-  const groups = groupCoverage(rules, records, placed);
-  const combinedMinimums = combinedMinimumCoverage(rules, groups);
-  const credits = creditSummary(rules, records, placed);
+  const { credits, groups, combinedMinimums, graduation } = coverageOf(rules, records, placed);
   return {
     programCode: rules.programCode,
     trainingType: rules.trainingType,
@@ -47,10 +45,23 @@ export function degreeAudit(rules: CurriculumRules, transcript: readonly Transcr
     groups,
     combinedMinimums,
     unmatchedCourses: unmatched(records, placed),
-    graduation: graduationStatus(groups, combinedMinimums, credits),
+    graduation,
     warnings: warnings(records, placed),
     registration: registrationStatuses(rules, credits),
   };
+}
+
+export const requirementCoverage = (rules: CurriculumRules, transcript: readonly TranscriptEntry[], asOf: Term | null = null): RequirementCoverage =>
+  coverageOf(rules, courseRecords(entriesAsOf(transcript, asOf)), placements(rules));
+
+const entriesAsOf = (transcript: readonly TranscriptEntry[], asOf: Term | null): readonly TranscriptEntry[] =>
+  asOf === null ? transcript : transcript.filter((e) => compareTerms(e.term, asOf) <= 0);
+
+function coverageOf(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): RequirementCoverage {
+  const groups = groupCoverage(rules, records, placed);
+  const combinedMinimums = combinedMinimumCoverage(rules, groups);
+  const credits = creditSummary(rules, records, placed);
+  return { credits, groups, combinedMinimums, graduation: graduationStatus(groups, combinedMinimums, credits) };
 }
 
 function registrationStatuses(rules: CurriculumRules, summary: CreditSummary): CourseRegistrationStatus[] {

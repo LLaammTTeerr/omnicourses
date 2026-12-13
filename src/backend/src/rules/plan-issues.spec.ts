@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
@@ -7,6 +7,11 @@ import { placements } from './coverage.js';
 import { checkPlan, projectedTranscript } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
+
+vi.mock('./audit.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./audit.js')>();
+  return { ...actual, degreeAudit: vi.fn(actual.degreeAudit) };
+});
 
 const PREREQUISITE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 3.1.c';
 const OFFERING_CITATION = 'QĐ 1175/QĐ-KHTN Điều 6.5, 7.1.a';
@@ -722,6 +727,12 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
   const TWELVE = [graded('ZZA1', 4, 8, term(2024, 1)), graded('ZZA2', 4, 7, term(2024, 1)), graded('ZZN1', 4, 9, term(2024, 1)), ungraded('ZZPE1', 2, 'pass', term(2024, 2))];
   const creditIssues = (terms: BoardTerm[], transcript: TranscriptEntry[] = TWELVE, rules = withMinimum()) =>
     check(terms, { rules, transcript, currentTerm: term(2024, 3) }).issues.filter((i) => i.code === 'registration_credits_below_minimum');
+
+  it('reads the credits at registration and the coverage without building the whole degree audit', () => {
+    vi.mocked(degreeAudit).mockClear();
+    creditIssues([at(term(2025, 1), course('ZZB1')), at(term(2025, 2), course('ZZT1'))]);
+    expect(degreeAudit).not.toHaveBeenCalled();
+  });
 
   it('reports a course registered with fewer credits finished than the minimum, as a violation naming both figures', () => {
     expect(creditIssues([at(term(2025, 2), course('ZZT1'))])).toEqual([
