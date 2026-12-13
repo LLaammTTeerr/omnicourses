@@ -2,6 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../styles.css';
 import { setup } from '../testing/signed-in.js';
+import { applyTextSpacing } from '../testing/text-spacing.js';
 import CalendarView from './CalendarView.vue';
 import { calendar, event, REGISTRATION } from './testing/fixtures.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
@@ -13,6 +14,7 @@ const LONG = event({
   id: 'zz-long',
   kind: 'other',
   startsOn: '2026-11-11',
+  endsOn: '2026-11-12',
   title: 'Hội thảo hướng nghiệp khoa Công nghệ Thông tin dành cho sinh viên năm ba và năm tư cùng các doanh nghiệp đối tác',
 });
 
@@ -43,14 +45,29 @@ describe('CalendarView layout in a real browser', () => {
     return wrapper;
   }
 
-  it('cuts a long title to three lines in the week view, with the whole title on hover', async () => {
-    const w = await render(560);
-    const card = w.get('[data-day="2026-11-11"] [data-test="event"]:not(.cont)');
-    const title = card.get('b').element as HTMLElement;
-    const line = parseFloat(getComputedStyle(title).lineHeight);
-    expect(title.clientHeight).toBeLessThanOrEqual(Math.ceil(line * 3) + 1);
-    expect(title.scrollHeight).toBeGreaterThan(title.clientHeight);
-    expect(card.attributes('title')).toBe(LONG.title);
+  it.each([360, 1280])('shows the whole week event title on its first day and continuation with wider spacing at %i px', async (width) => {
+    const spacing = applyTextSpacing();
+    try {
+      const w = await render(width);
+      const cards = w.findAll('[data-test="event"]').filter((card) => card.attributes('title') === LONG.title);
+      expect(cards).toHaveLength(2);
+      for (const card of cards) {
+        const title = card.get<HTMLElement>(card.classes('cont') ? 'span' : 'b').element;
+        expect(title.textContent).toBe(LONG.title);
+        expect(title.scrollHeight).toBeLessThanOrEqual(title.clientHeight);
+        expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+        expect(title.getBoundingClientRect().bottom).toBeLessThanOrEqual(card.element.getBoundingClientRect().bottom);
+      }
+    } finally {
+      spacing.remove();
+    }
+  });
+
+  it("marks the day it is in Vietnam as today while the browser's own date is still the day before", async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    expect(new Date().getDate()).toBe(14);
+    const w = await render(1000);
+    expect(w.get('.cal-cell.today').attributes('data-day')).toBe('2026-11-15');
   });
 
   it('scrolls the week to today on a phone, where the seven days do not fit', async () => {

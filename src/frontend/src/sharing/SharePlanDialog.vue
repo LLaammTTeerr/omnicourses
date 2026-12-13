@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -29,6 +29,8 @@ const busyWith = (kind: typeof pending.value) => busy.value && pending.value ===
 const copied = ref(false);
 const copyNotice = ref<string | null>(null);
 const urlInput = ref<HTMLInputElement | null>(null);
+const copyButton = ref<HTMLButtonElement | null>(null);
+const closeButton = ref<HTMLButtonElement | null>(null);
 
 const loads = newestOnly();
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -101,10 +103,11 @@ async function createLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'creating';
   clearCopyFeedback();
-  await run('Creating the share link', async () => {
+  const created = await run('Creating the share link', async () => {
     applyShare(await updatePlanShare(props.planId, { showName: showName.value, showTranscriptChecks: showTranscriptChecks.value }));
     toast.show(m.value.createdToast);
   });
+  if (created) await focusOnceShown(copyButton);
 }
 
 async function saveChoices(): Promise<void> {
@@ -174,11 +177,17 @@ async function revokeLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'stopping';
   clearCopyFeedback();
-  await run('Stopping the share link', async () => {
+  const stopped = await run('Stopping the share link', async () => {
     await stopPlanShare(props.planId);
     applyShare(null);
     toast.show(m.value.stoppedToast);
   });
+  if (stopped) await focusOnceShown(closeButton);
+}
+
+async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): Promise<void> {
+  await nextTick();
+  target.value?.focus();
 }
 </script>
 
@@ -286,7 +295,7 @@ async function revokeLink(): Promise<void> {
             data-test="share-url"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button class="btn" type="button" data-test="copy-share-link" @click="copyLink">
+          <button ref="copyButton" class="btn" type="button" data-test="copy-share-link" @click="copyLink">
             <Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}
           </button>
         </div>
@@ -336,7 +345,7 @@ async function revokeLink(): Promise<void> {
           </button>
         </template>
         <template v-else>
-          <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
+          <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
           <button
             class="btn primary"
             type="button"

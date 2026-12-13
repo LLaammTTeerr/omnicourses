@@ -206,6 +206,13 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('.db-center').text()).toContain('/ 20 tín chỉ');
   });
 
+  it('names each term link with the label it shows, the current term marker included, so a speech user can say it', async () => {
+    const { w } = await render();
+    const links = w.findAll('[data-test="terms"] .db-term:not(.grad)');
+    expect(links.map((link) => link.classes('now'))).toContain(true);
+    for (const link of links) expect(link.attributes('aria-label')).toContain(link.get('.lb').text());
+  });
+
   it('steps back to a past term and shows the audit as of that term, then returns with the arrow key', async () => {
     const { w, fetch } = await render();
     expect(text(w, 'term-label')).toBe('HK1 26–27 · nay');

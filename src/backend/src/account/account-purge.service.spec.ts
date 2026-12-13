@@ -13,11 +13,14 @@ function refused(): QueryFailedError {
   return new QueryFailedError('DELETE FROM "users" WHERE "id" = $1 -- ZZSECRET', ['ZZSECRET'], driverError);
 }
 
-function errorLines(): string[] {
+function linesOf(level: 'log' | 'error'): string[] {
   const lines: string[] = [];
-  vi.spyOn(Logger.prototype, 'error').mockImplementation((...args: unknown[]) => void lines.push(args.map(String).join(' ')));
+  vi.spyOn(Logger.prototype, level).mockImplementation((...args: unknown[]) => void lines.push(args.map(String).join(' ')));
   return lines;
 }
+
+const errorLines = (): string[] => linesOf('error');
+const infoLines = (): string[] => linesOf('log');
 
 const noSessions = (): AuthService => ({ deleteDeadSessions: vi.fn().mockResolvedValue(0) }) as unknown as AuthService;
 
@@ -53,9 +56,32 @@ describe('AccountPurgeService', () => {
     expect(lines[0]).not.toContain('ZZSECRET');
   });
 
+  it('logs how many accounts it purged, and how many it could not as an error', async () => {
+    const lines = errorLines();
+    const infos = infoLines();
+    const users = {
+      find: vi.fn().mockResolvedValue([{ id: 'synthetic-1' }, { id: 'synthetic-2' }, { id: 'synthetic-3' }]),
+      delete: vi.fn().mockRejectedValueOnce(refused()).mockResolvedValueOnce({ affected: 1 }).mockRejectedValueOnce(refused()),
+    } as unknown as Repository<User>;
+    await expect(new AccountPurgeService(new UsersService(users), noSessions(), new Clock()).purge()).resolves.toBe(1);
+    expect(infos).toEqual(['Purged 1 account(s) after the deletion grace period']);
+    expect(lines).toEqual([
+      'Could not purge an account: QueryFailedError, SQLSTATE 22P02',
+      'Could not purge an account: QueryFailedError, SQLSTATE 22P02',
+      '2 account(s) are past their deletion deadline and could not be purged; retrying next hour',
+    ]);
+  });
+
+  it('stays silent when no account is due', async () => {
+    const lines = errorLines();
+    const infos = infoLines();
+    const users = { find: vi.fn().mockResolvedValue([]) } as unknown as Repository<User>;
+    await expect(new AccountPurgeService(new UsersService(users), noSessions(), new Clock()).purge()).resolves.toBe(0);
+    expect([...infos, ...lines]).toEqual([]);
+  });
+
   it('logs only the count of removed sessions', async () => {
-    const infos: string[] = [];
-    vi.spyOn(Logger.prototype, 'log').mockImplementation((...args: unknown[]) => void infos.push(args.map(String).join(' ')));
+    const infos = infoLines();
     const auth = { deleteDeadSessions: vi.fn().mockResolvedValue(3) } as unknown as AuthService;
     const service = new AccountPurgeService({} as UsersService, auth, new Clock());
     await expect(service.removeDeadSessions()).resolves.toBe(3);
@@ -63,8 +89,7 @@ describe('AccountPurgeService', () => {
   });
 
   it('stays silent when no session was removed', async () => {
-    const infos: string[] = [];
-    vi.spyOn(Logger.prototype, 'log').mockImplementation((...args: unknown[]) => void infos.push(args.map(String).join(' ')));
+    const infos = infoLines();
     const service = new AccountPurgeService({} as UsersService, noSessions(), new Clock());
     await expect(service.removeDeadSessions()).resolves.toBe(0);
     expect(infos).toEqual([]);
