@@ -59,10 +59,11 @@ it('goes back to the same place in the guide list after reading a guide', async 
   const last = page.getByRole('link', { name: 'Hướng dẫn thử 20', exact: true });
   await expect.element(last).toBeInTheDocument();
   last.element().scrollIntoView();
-  const before = window.scrollY;
-  expect(before).toBeGreaterThan(0);
+  let scrollYAtClick = Number.NaN;
+  window.addEventListener('click', () => (scrollYAtClick = window.scrollY), { capture: true, once: true });
 
   await last.click();
+  expect(scrollYAtClick).toBeGreaterThan(0);
   await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thử 20' })).toBeVisible();
   await expect.poll(() => window.scrollY).toBe(0);
   await page.getByRole('button', { name: 'EN', exact: true }).click();
@@ -71,7 +72,7 @@ it('goes back to the same place in the guide list after reading a guide', async 
 
   window.history.back();
   await expect.element(last).toBeInTheDocument();
-  await expect.poll(() => window.scrollY).toBe(before);
+  await expect.poll(() => window.scrollY).toBe(scrollYAtClick);
   await expect.element(search).toHaveValue('Hướng dẫn');
   expect(document.title).toBe('School task guides · OmniCourse');
 });
