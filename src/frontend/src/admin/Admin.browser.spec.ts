@@ -8,11 +8,11 @@ import { SESSION_STORAGE_KEY } from '../auth/store.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { authResult } from '../auth/testing/fixtures.js';
+import { nameOf, onTopAtItsCentre, shiftTabBackThrough } from '../testing/focus-in-view.js';
 import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi } from '../testing/fetch.js';
-import { nameOf, onTopAtItsCentre, shiftTabBackThrough } from '../testing/focus.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { ACCESS_MANAGER, accessPrograms, adminPrograms, BASE_GROUP, CATALOG_MAINTAINER, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
 
@@ -564,25 +564,6 @@ async function openAtPhoneWidthInVietnamese(path: string, selector: string, coun
   return document.querySelector('main')!;
 }
 
-describe('keyboard focus above the phone tab bar', () => {
-  it.each(PHONE_FOCUS_WALKS)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
-    const main = await openAtPhoneWidthInVietnamese(path, selector, count);
-    const last = [...main.querySelectorAll(selector)].at(-1)!;
-    const tabbar = document.querySelector('.tabbar')!;
-    const visited = new Set<Element>();
-    main.focus();
-    do {
-      await userEvent.tab();
-      const focused = document.activeElement!;
-      expect(main.contains(focused) && !visited.has(focused), 'Tab reaches the target in the main content').toBe(true);
-      visited.add(focused);
-      const label = nameOf(focused);
-      expect.soft(focused.getBoundingClientRect().bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
-      expect.soft(onTopAtItsCentre(focused), label).toBe(true);
-    } while (document.activeElement !== last);
-  });
-});
-
 describe('keyboard focus below the phone top bar', () => {
   it.each(PHONE_FOCUS_WALKS)('keeps controls visible while shift-tabbing back through %s', async (path, selector, count) => {
     const main = await openAtPhoneWidthInVietnamese(path, selector, count);
@@ -602,5 +583,24 @@ describe('keyboard focus below the phone top bar', () => {
 
     const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
     expect(reserve).toBeGreaterThanOrEqual(document.querySelector('.mobile-top')!.getBoundingClientRect().height);
+  });
+});
+
+describe('keyboard focus above the phone tab bar', () => {
+  it.each(PHONE_FOCUS_WALKS)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
+    const main = await openAtPhoneWidthInVietnamese(path, selector, count);
+    const last = [...main.querySelectorAll(selector)].at(-1)!;
+    const tabbar = document.querySelector('.tabbar')!;
+    const visited = new Set<Element>();
+    main.focus();
+    do {
+      await userEvent.tab();
+      const focused = document.activeElement!;
+      expect(main.contains(focused) && !visited.has(focused), 'Tab reaches the target in the main content').toBe(true);
+      visited.add(focused);
+      const label = nameOf(focused);
+      expect.soft(focused.getBoundingClientRect().bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
+      expect.soft(onTopAtItsCentre(focused), label).toBe(true);
+    } while (document.activeElement !== last);
   });
 });

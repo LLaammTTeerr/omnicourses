@@ -4,11 +4,11 @@ import type { App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
+import { nameOf, shiftTabBackThrough } from '../testing/focus-in-view.js';
 import { createAppRouter } from '../router.js';
 import type { Guide, GuideListItem } from './api.js';
 import { guideText, listText } from './testing/guide-fixtures.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
-import { nameOf, shiftTabBackThrough } from '../testing/focus.js';
 
 const LONG = 'ĐăngkýhọcphầntrongthờigianmởcổngtheothôngbáocủaPhòngĐàotạo';
 const URL_LONG = `https://portal.example.com/${'DangKyHocPhan'.repeat(6)}`;
@@ -45,8 +45,7 @@ const WIDTH_STEP = 10;
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
 afterEach(() => {
-  close();
-  localStorage.clear();
+  unmountApp();
   restoreMocksAfterCheckingCalls();
 });
 
@@ -59,7 +58,7 @@ async function mountAt(path: string) {
   app.mount(host);
 }
 
-function close() {
+function unmountApp() {
   app?.unmount();
   host?.remove();
   app = host = undefined;
@@ -69,14 +68,7 @@ async function expectNoSidewaysScroll(path: string) {
   await mountAt(path);
   await expect.poll(() => document.body.textContent).toContain(LONG);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-  close();
-}
-
-async function openShelf(): Promise<HTMLElement> {
-  await mountAt('/guides');
-  await expect.poll(() => document.querySelectorAll('[data-test="title"]').length).toBe(SHELF.length);
-  await document.fonts.ready;
-  return document.querySelector('main')!;
+  unmountApp();
 }
 
 describe('guide pages in a real browser', () => {
@@ -104,6 +96,15 @@ describe('guide pages in a real browser', () => {
 });
 
 describe('keyboard focus below the visitor header', () => {
+  afterEach(() => localStorage.clear());
+
+  async function openShelf(): Promise<HTMLElement> {
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelectorAll('[data-test="title"]').length).toBe(SHELF.length);
+    await document.fonts.ready;
+    return document.querySelector('main')!;
+  }
+
   it.each([
     [NARROWEST_SUPPORTED_WIDTH, 'vi'],
     [NARROWEST_SUPPORTED_WIDTH, 'en'],
@@ -130,7 +131,7 @@ describe('keyboard focus below the visitor header', () => {
       const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
       const header = document.querySelector('.pub-head')!.getBoundingClientRect().height;
       if (!(reserve >= header)) shortfalls.push(`${width} px: reserve ${reserve}, header ${header}`);
-      close();
+      unmountApp();
     }
     expect(shortfalls).toEqual([]);
   });
