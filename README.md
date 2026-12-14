@@ -74,7 +74,7 @@ cp .env.example .env
 npm install
 npm run db:up            # PostgreSQL 18.6 on localhost:5432
 npm run build -w src/backend && npm run db:migrate -w src/backend
-npm run db:seed           # curriculum seed data (APCS, CLC), insert-only
+npm run db:seed           # curriculum seed data (APCS, CLC; insert-only) and the guides
 npm run dev:backend      # http://localhost:3000/api, Swagger at /api/docs
 npm run dev:frontend     # http://localhost:5173
 ```
@@ -84,6 +84,7 @@ Checks (the same ones CI runs):
 ```bash
 npm run verify                     # lint, typecheck, unit tests, build
 npm run test:e2e                   # needs the database
+npm run test:browser               # needs Playwright's Chromium: docs/test/browser-tests.md
 ```
 
 ### All tests with coverage (PA5)
