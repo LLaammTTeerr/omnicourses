@@ -54,6 +54,19 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   });
 
   it.each([
+    ['CCCD của mình 99999001 0000000000001', `CCCD của mình ${PLACEHOLDERS.nationalId}`],
+    ['CCCD của 99999999 9999999999999', `CCCD của ${PLACEHOLDERS.nationalId}`],
+    ['CCCD 0912 000000000000000001', `CCCD ${PLACEHOLDERS.nationalId}`],
+    ['CCCD 000000000001999999001', `CCCD ${PLACEHOLDERS.nationalId}`],
+    ['MSSV của 9999999999999999999901', `MSSV của ${PLACEHOLDERS.studentId}`],
+    ['MSSV: 99999001.99999002.99999003', `MSSV: ${PLACEHOLDERS.studentId}`],
+    ['CCCD của 000.000.000.000.000.000.001', `CCCD của ${PLACEHOLDERS.nationalId}`],
+    ['MSSV 999990019999900199999001', `MSSV ${PLACEHOLDERS.studentId}`],
+  ])('removes the whole run of digits after an ID cue, however long, in "%s"', (text, expected) => {
+    expect(redactPersonalData(text).text).toBe(expected);
+  });
+
+  it.each([
     ['a message with a password and an e-mail', 'Mật khẩu Synth3tic!Pass và email synthetic.student@example.com nhé', `Mật khẩu ${PLACEHOLDERS.password} và email ${PLACEHOLDERS.email} nhé`],
     [
       'a message with a phone, a student ID, a password and a birth date',
@@ -145,6 +158,10 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a course count in the clause after an address cue', 'Em cập nhật địa chỉ rồi, học kỳ này là 3 môn được không?'],
     ['a GPA in the clause after "email address"', 'My email address changed, and my GPA is 3 points short, right?'],
     ['a question about how long a student ID is', 'MSSV của mình có 8 chữ số, đúng không?'],
+    ['a question that starts "SV của" and names a course', 'SV của 2 khoa học chung môn CSC10001'],
+    ['a term and two school years after "SV của"', 'SV của học kỳ 3 năm 2025 2026 được đăng ký 25 tín?'],
+    ['a cohort and its credits after "SV của"', 'SV của K24 cần 140 tín chỉ'],
+    ['a question about how many digits a citizen ID has', 'CCCD của em có 12 số đúng không?'],
   ])('keeps %s', (_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
@@ -180,6 +197,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['"DOB" and blanks', longestMessage('DOB', ' ', 'x')],
     ['an e-mail address with a run of dots', longestMessage('a', '.', '@b.co')],
     ['spelled-out digits split by commas after two ID cues', longestMessage('CCCD MSSV một', ',', ' hai ba bốn năm sáu bảy tám')],
+    ['"CCCD" and one run of digits that a decimal comma ends', longestMessage('CCCD ', '9', ',5')],
+    ['"MSSV của" and one run of digits that a decimal comma ends', longestMessage('MSSV của ', '9', ',5')],
+    ['"CCCD" and one run of spaced digits', longestMessage('CCCD ', '9 ', '?')],
     ['"Em ở" and a house number, over and over', longestMessage('Em ở', ',1 Em ở')],
     ['"Em ở" and commas, over and over', longestMessage('', 'Em ở,,,,,')],
   ])(
@@ -198,8 +218,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
 
   it('leaves no digit of a student or citizen ID after its cue, however the ID is joined to the cue or split', () => {
     const cues = ['MSSV', 'Mã số sinh viên', 'ma sv', 'student ID', 'CCCD', 'CMND', 'Số định danh', 'passport'];
-    const joins = [' ', ': ', ' - ', ' của ', ' cua ', ' của #', ' của mình là '];
-    const ids = ['999999001', '9999999999001', '9 9 9 9 9 9 0 0 1', '999 999 001', '9999-99-9001'];
+    const joins = [' ', ': ', ' - ', ' của ', ' cua ', ' của #', ' của mình ', ' của mình là '];
+    const ids = ['999999001', '9999999999001', '9 9 9 9 9 9 0 0 1', '999 999 001', '9999-99-9001', '99999001 0000000000001', '000000000001999999001', '9999999999999999999901'];
     const leaks = cues
       .flatMap((cue) => joins.flatMap((join) => ids.map((id) => redactPersonalData(`${cue}${join}${id} nhé`).text)))
       .filter((text) => /\d/.test(text));
