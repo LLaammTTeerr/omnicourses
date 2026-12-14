@@ -193,7 +193,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor } = advisorFor({ llm });
     await ask(advisor, 'en', q(CAP));
-    const description = llm.chatCalls[0].tools!.find((t) => t.name === name)!.description;
+    const description = llm.chatCalls[0]!.tools!.find((t) => t.name === name)!.description;
     expect(description).toContain('a summary of the degree audit');
     expect(description).not.toContain("the rule engine's degree audit");
     expect(description).toContain(`the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest`);
@@ -203,7 +203,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource({ engine: 'available', result: { issues: syntheticPlanIssues(issueCount) } }) });
     await ask(advisor, 'en', q(CAP));
-    const tools = llm.chatCalls[0].tools!;
+    const tools = llm.chatCalls[0]!.tools!;
     return (await Promise.all(RECORD_TOOLS.map((name) => tools.find((t) => t.name === name)!.handler({})))) as { issues: unknown; factIds: string[] }[];
   };
   const NOT_SHOWN = 3;
@@ -227,7 +227,7 @@ describe('AdvisorService', () => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
     const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource(check as never) });
     await ask(advisor, 'en', q(CAP));
-    const tools = llm.chatCalls[0].tools!;
+    const tools = llm.chatCalls[0]!.tools!;
     for (const name of RECORD_TOOLS) expect(((await tools.find((t) => t.name === name)!.handler({})) as { issues: unknown }).issues).toEqual(check);
   });
 
