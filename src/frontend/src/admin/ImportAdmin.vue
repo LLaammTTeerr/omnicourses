@@ -20,7 +20,7 @@ import {
   type ImportPreview,
   type ImportRowError,
 } from './api.js';
-import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes, type OverLimit } from './csv-file.js';
 import { readFailure, type Failure } from './errors.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem, wordedImportRowError } from './problem.js';
@@ -80,6 +80,17 @@ const newestFile = newestOnly();
 
 const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KiB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
 
+function overLimitText(over: OverLimit): string {
+  switch (over.limit) {
+    case 'bytes':
+      return text.value.tooBig(size(over.bytes));
+    case 'records':
+      return text.value.tooMany(over.records);
+    case 'allRecords':
+      return text.value.tooManyInAll(over.records);
+  }
+}
+
 async function choose(): Promise<void> {
   const isNewestFile = newestFile.start();
   const file = fileInput.value?.files?.[0];
@@ -96,7 +107,7 @@ async function choose(): Promise<void> {
   }
   const over = overLimit(read.text);
   if (over) {
-    fileProblem.value = over.limit === 'bytes' ? text.value.tooBig(size(over.bytes)) : text.value.tooMany(over.records);
+    fileProblem.value = overLimitText(over);
     return;
   }
   if (hasSampleRows(read.text)) {

@@ -356,6 +356,20 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(posts(fetch)).toEqual([]);
   });
 
+  it('sends no file with more than 2,000 records, empty ones included, and says to delete the empty ones, in English too', async () => {
+    const { w, fetch } = await render('/admin/import?type=catalog_courses');
+    const withEmptyRecords = (count: number) => `${CATALOG_CSV}${',,,,,,,\r\n'.repeat(count)}`;
+    await choose(w, withEmptyRecords(1998));
+    expect(disabled(w, 'import-preview')).toBe(false);
+    await choose(w, withEmptyRecords(1999));
+    expect(get(w, 'import-file-problem').text()).toBe('Tệp có 2001 bản ghi, kể cả bản ghi trống, quá 2.000. Xóa các bản ghi trống, như các dòng chỉ có dấu phẩy hoặc dấu cách. Chưa gửi gì.');
+    expect(disabled(w, 'import-preview')).toBe(true);
+    useLocale().set('en');
+    await choose(w, withEmptyRecords(1999));
+    expect(get(w, 'import-file-problem').text()).toBe('The file has 2001 records, empty ones included, over 2,000. Delete the empty records, such as lines of only commas or spaces. Nothing was sent.');
+    expect(posts(fetch)).toEqual([]);
+  });
+
   describe('a confirmation whose answer is lost (UC-11 A7)', () => {
     beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
 
