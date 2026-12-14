@@ -1,9 +1,10 @@
+import { FRONTEND_URL } from './environment.mjs';
 import { expect, test, uncaughtErrorsIn } from './fixtures.ts';
 
 const LEFT_UNCAUGHT = ['thrown later', 'rejected with no handler', 'thrown in a second page'];
 
-test('a scenario sees every error a page of its context throws and nothing catches', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL });
+test('a scenario sees every error a page of its context throws and nothing catches', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: FRONTEND_URL });
   const errors = uncaughtErrorsIn(context);
   const page = await context.newPage();
   await page.goto('/');
