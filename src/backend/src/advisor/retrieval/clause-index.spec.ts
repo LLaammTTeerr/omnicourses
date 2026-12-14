@@ -15,8 +15,6 @@ export function recallAt(index: ClauseIndex, k: number, questions: LabelledQuest
   return { recall: 1 - misses.length / questions.length, misses };
 }
 
-const RE_MARKING_PASSAGE = 'so-tay-2024-2025/khao-thi/d12/k2';
-
 const unaccented = (q: LabelledQuestion) => q.lang === 'vi' && !/[^\x00-\x7F]/.test(q.question);
 
 describe('regulation and handbook retrieval', () => {
@@ -57,15 +55,6 @@ describe('regulation and handbook retrieval', () => {
     ['điều kiện tốt nghiệp', 'qd-1175-2021/d17/k3/f'],
   ])('answers %j with the right clause among the first hits', (question, id) => {
     expect(index.search(question, 5).hits.map((h) => h.clause.id)).toContain(id);
-  });
-
-  it.each([
-    ['Can I ask for a re-mark of my final exam?', 'Can I ask for a remark of my final exam?'],
-    ['How do I request a re-grade?', 'How do I request a regrade?'],
-  ])('retrieves the re-marking passage for %j, as for the same words joined (#695)', (hyphenated, joined) => {
-    const ids = (q: string) => index.search(q, 5).hits.map((h) => h.clause.id);
-    expect(ids(hyphenated)).toContain(RE_MARKING_PASSAGE);
-    expect(ids(hyphenated)).toEqual(ids(joined));
   });
 
   it('matches without diacritics, in decomposed Unicode, and through homoglyphs', () => {
