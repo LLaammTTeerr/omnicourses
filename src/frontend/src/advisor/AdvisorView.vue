@@ -15,6 +15,7 @@ import {
   conversation,
   fetchConsent,
   grantConsent,
+  secondsToWait,
   withdrawConsent,
   type AdvisorAnswer,
   type AdvisorConsent,
@@ -46,6 +47,7 @@ const choosing = computed(() => consent.status.value === 'loaded' && !consented.
 const turns = ref<Turn[]>([]);
 const draft = ref('');
 const failure = ref<AskFailure | null>(null);
+const waitSeconds = ref(0);
 const announcement = ref('');
 const box = ref<HTMLTextAreaElement | null>(null);
 let nextId = 0;
@@ -97,6 +99,7 @@ async function send(): Promise<void> {
     announcement.value = '';
     if (!reportFailure('Asking the advisor chat', e)) return;
     failure.value = askFailure(e);
+    waitSeconds.value = secondsToWait(e);
     void nextTick(() => document.getElementById('advisor-failure')?.scrollIntoView?.({ block: 'center' }));
   } finally {
     if (running === controller) running = null;
@@ -134,6 +137,7 @@ watch(
 
 const failureText = computed(() => {
   if (failure.value === 'daily_limit') return { title: m.value.dailyLimitTitle, text: m.value.dailyLimitText };
+  if (failure.value === 'rate_limited') return { title: m.value.rateLimitedTitle, text: m.value.rateLimitedText(waitSeconds.value) };
   if (failure.value === 'unavailable') return { title: m.value.unavailableTitle, text: m.value.unavailableText };
   return { title: m.value.failedTitle, text: m.value.failedText };
 });
@@ -200,7 +204,7 @@ const failureText = computed(() => {
       <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
 
       <div v-if="failure" id="advisor-failure" :class="['callout', failure === 'failed' ? 'bad' : 'warn']" role="alert" data-test="failure" :data-failure="failure">
-        <Icon :name="failure === 'daily_limit' ? 'clock' : 'alert'" />
+        <Icon :name="failure === 'daily_limit' || failure === 'rate_limited' ? 'clock' : 'alert'" />
         <div>
           <b>{{ failureText.title }}</b>
           <p>{{ failureText.text }}</p>
