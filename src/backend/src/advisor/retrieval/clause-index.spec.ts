@@ -131,6 +131,6 @@ describe('ClauseIndex scoring', () => {
   });
 
   it('weighs a word by the BM25 idf log(1 + (N − df + 0.5) / (df + 0.5))', () => {
-    expect(index.search('alpha').hits[0].score).toBeCloseTo(Math.log(1 + (3 - 1 + 0.5) / (1 + 0.5)), 10);
+    expect(index.search('alpha').hits[0]!.score).toBeCloseTo(Math.log(1 + (3 - 1 + 0.5) / (1 + 0.5)), 10);
   });
 });

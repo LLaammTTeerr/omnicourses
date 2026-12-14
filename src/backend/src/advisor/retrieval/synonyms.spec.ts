@@ -101,7 +101,7 @@ describe('expandSynonyms', () => {
       const expanded = expandSynonyms(tokens(phrase));
       expect(expanded.map((t) => t.raw).join(' '), phrase).toBe(wording.toLowerCase());
       expect(new Set(expanded.map((t) => t.group)).size, phrase).toBe(1);
-      expect(expanded[0].group, phrase).toBeDefined();
+      expect(expanded[0]!.group, phrase).toBeDefined();
     }
   });
 
