@@ -50,7 +50,7 @@ let savedAnswer: (terms: PlanTerm[]) => Response = () => {
 interface Options {
   routes?: Record<string, unknown>;
   reports?: (PlanIssues | number)[];
-  previews?: (terms: PlanTerm[]) => PlanIssues | number;
+  previews?: (terms: PlanTerm[]) => PlanIssues | number | Response;
 }
 
 async function render({ routes = {}, reports = [REPORT], previews = () => report() }: Options = {}) {
@@ -82,6 +82,7 @@ async function render({ routes = {}, reports = [REPORT], previews = () => report
         const board = terms.some(same) ? terms.map((t) => (same(t) ? { term: t.term, placements: [...t.placements, placement] } : t)) : [...terms, { term: target, placements: [placement] }];
         previewed.push(board);
         const answer = previews(board);
+        if (answer instanceof Response) return answer;
         if (typeof answer === 'number') return new Response(null, { status: answer });
         reports.push({ term: target, issues: answer });
       }
@@ -1428,7 +1429,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     it('asks again for a row whose preview failed when the pointer comes over it', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       let busy = true;
-      const { w, previewed } = await render({ previews: () => (busy ? 429 : report()) });
+      const { w, previewed } = await render({ previews: () => (busy ? 503 : report()) });
       await press(w.get('[data-test="pool-ZZ201"]'));
       await hover(null);
       expect(row(w, '2026-2').classes()).toContain('failed-drop');
@@ -1438,6 +1439,35 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await hover(row(w, '2026-2'));
       await flushPromises();
       expect(previewed.length).toBe(first + 1);
+      expect(row(w, '2026-2').classes()).toContain('ok-drop');
+      await release();
+    });
+
+    const DROP_PREVIEW_WINDOW_MS = 60_000;
+
+    it.each([
+      ['the wait its Retry-After names', { 'Retry-After': '20' }, 20_000],
+      ['a minute, the window of its limit, when it names none', {}, DROP_PREVIEW_WINDOW_MS],
+    ])('waits out a refused drag preview for %s: no failed row, no request and nothing logged until then (#638)', async (_, headers, waitMs) => {
+      let refused = true;
+      const { w, previewRequests } = await render({ previews: () => (refused ? new Response(null, { status: 429, headers }) : report()) });
+      const errors = vi.spyOn(console, 'error');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await press(w.get('[data-test="pool-ZZ201"]'));
+      await hover(null);
+      expect(previewRequests()).toBe(1);
+      expect(w.findAll('.trow.failed-drop, .trow.checking')).toHaveLength(0);
+      expect(errors).not.toHaveBeenCalled();
+
+      refused = false;
+      await hover(row(w, '2026-2'));
+      vi.advanceTimersByTime(waitMs - 1);
+      await hover(row(w, '2026-3'));
+      expect(previewRequests()).toBe(1);
+
+      vi.advanceTimersByTime(1);
+      await hover(row(w, '2026-2'));
+      expect(previewRequests()).toBe(2);
       expect(row(w, '2026-2').classes()).toContain('ok-drop');
       await release();
     });
