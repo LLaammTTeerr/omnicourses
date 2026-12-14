@@ -4,7 +4,7 @@ import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 @Index('idx_sign_in_attempts_key_time', ['attemptKey', 'attemptedAt'])
 @Index('idx_sign_in_attempts_time', ['attemptedAt'])
 export class SignInAttempt {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_sign_in_attempts' })
   id!: string;
 
   @Column({ name: 'attempt_key', type: 'char', length: 64 })

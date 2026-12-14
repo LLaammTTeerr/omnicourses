@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseCodesOf } from '../rules/plan-issues.js';
 import type { BoardTerm, Placement } from '../rules/types.js';
-import { boardProblems, groupIdsOf, MAX_BOARD_PLACEMENTS, toBoard, toRows, withPlacement } from './plan-board.js';
+import { boardProblems, groupIdsOf, MAX_BOARD_PLACEMENTS, MAX_TERM_PLACEMENTS, toBoard, toRows, withPlacement } from './plan-board.js';
 import type { PlanPlacement } from './plan-placement.entity.js';
 
 const course = (courseCode: string): Placement => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null });
@@ -36,6 +36,20 @@ describe('boardProblems', () => {
     }));
     expect(boardProblems(terms)).toEqual([`a plan holds at most ${MAX_BOARD_PLACEMENTS} placements`]);
   });
+
+  it(`accepts exactly ${MAX_BOARD_PLACEMENTS} placements`, () => {
+    const terms = Array.from({ length: MAX_BOARD_PLACEMENTS / MAX_TERM_PLACEMENTS }, (_, i): BoardTerm => ({
+      term: { year: 2030 + i, number: 1 },
+      placements: Array.from({ length: MAX_TERM_PLACEMENTS }, () => slot('g1', 1)),
+    }));
+    expect(boardProblems(terms)).toEqual([]);
+  });
+
+  it('checks for a course placed twice only among course placements that name a course', () => {
+    const slotNamingACourse: Placement = { kind: 'slot', courseCode: 'ZZ001', requirementGroupId: 'g1', credits: 3 };
+    const courseNamingNone: Placement = { kind: 'course', courseCode: null, requirementGroupId: null, credits: null };
+    expect(boardProblems([{ term: { year: 2030, number: 1 }, placements: [slotNamingACourse, course('ZZ001'), courseNamingNone, courseNamingNone] }])).toEqual([]);
+  });
 });
 
 describe('withPlacement (the drag preview boards)', () => {
@@ -44,12 +58,22 @@ describe('withPlacement (the drag preview boards)', () => {
     expect(withPlacement(board, course('ZZ009'), { year: 2031, number: 2 }).at(-1)).toEqual({ term: { year: 2031, number: 2 }, placements: [course('ZZ009')] });
     expect(board[0]!.placements).toHaveLength(2);
   });
+
+  it('leaves the other terms as they are', () => {
+    expect(withPlacement(board, course('ZZ009'), { year: 2030, number: 1 })[1]).toEqual(board[1]);
+  });
 });
 
 describe('board rows', () => {
   it('lists the course codes and the slot groups', () => {
     expect(courseCodesOf(board)).toEqual(['ZZ002', 'ZZ001', 'ZZ003']);
     expect(groupIdsOf(board)).toEqual(['g1']);
+  });
+
+  it('lists only the groups of slots that name one', () => {
+    const courseWithAGroup: Placement = { kind: 'course', courseCode: 'ZZ001', requirementGroupId: 'g2', credits: null };
+    const slotWithoutAGroup: Placement = { kind: 'slot', courseCode: null, requirementGroupId: null, credits: 3 };
+    expect(groupIdsOf([{ term: { year: 2030, number: 1 }, placements: [courseWithAGroup, slotWithoutAGroup, slot('g1', 3)] }])).toEqual(['g1']);
   });
 
   it('stores each placement with its position in its term, and reads the same board back in order', () => {
@@ -74,8 +98,25 @@ describe('board rows', () => {
     ]);
   });
 
+  it('keeps apart two terms with the same number in different years', () => {
+    const sameNumber: BoardTerm[] = [
+      { term: { year: 2030, number: 1 }, placements: [course('ZZ004')] },
+      { term: { year: 2031, number: 1 }, placements: [course('ZZ005')] },
+    ];
+    expect(toBoard(toRows('p1', 'u1', sameNumber) as PlanPlacement[])).toEqual(sameNumber);
+  });
+
   it('ignores the fields of the other kind when storing', () => {
-    const [row] = toRows('p1', 'u1', [{ term: { year: 2030, number: 1 }, placements: [{ kind: 'course', courseCode: 'ZZ001', requirementGroupId: 'g1', credits: 3 }] }]);
-    expect(row).toMatchObject({ courseCode: 'ZZ001', requirementGroupId: null, slotCredits: null });
+    const [courseRow, slotRow] = toRows('p1', 'u1', [
+      {
+        term: { year: 2030, number: 1 },
+        placements: [
+          { kind: 'course', courseCode: 'ZZ001', requirementGroupId: 'g1', credits: 3 },
+          { kind: 'slot', courseCode: 'ZZ002', requirementGroupId: 'g1', credits: 3 },
+        ],
+      },
+    ]);
+    expect(courseRow).toMatchObject({ courseCode: 'ZZ001', requirementGroupId: null, slotCredits: null });
+    expect(slotRow).toMatchObject({ courseCode: null, requirementGroupId: 'g1', slotCredits: 3 });
   });
 });

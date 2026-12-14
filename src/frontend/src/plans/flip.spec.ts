@@ -41,6 +41,20 @@ describe('tiles gliding to their new place', () => {
     expect(calls.get('c')).toEqual({ opacity: 0, transform: 'scale(.92)' });
   });
 
+  it('reads where every tile is before it starts any animation, so the board is laid out once', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<span data-flip="a"></span><span data-flip="b"></span><span data-flip="c"></span>';
+    const log: string[] = [];
+    for (const el of root.querySelectorAll<HTMLElement>('[data-flip]')) {
+      const name = el.dataset.flip!;
+      el.getBoundingClientRect = () => (log.push(`read ${name}`), { left: 0, top: 0 }) as DOMRect;
+      el.animate = (() => (log.push(`animate ${name}`), {})) as unknown as HTMLElement['animate'];
+    }
+    const away = { left: 0, top: 40 } as DOMRect;
+    play(root, new Map([['a', away], ['b', away]]));
+    expect(log).toEqual(['read a', 'read b', 'read c', 'animate a', 'animate b', 'animate c']);
+  });
+
   it('lands a dropped tile from where the ghost was, with a little spring', () => {
     const root = document.createElement('div');
     root.innerHTML = '<span data-flip="a"></span>';

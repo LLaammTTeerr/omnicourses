@@ -80,12 +80,12 @@ describe('conversation', () => {
   it('leaves a segment of an unknown kind out of the history', () => {
     const unknown = { kind: 'raw_model_text', text: 'unchecked', citation: null } as unknown as AdvisorSegment;
     const [, assistant] = conversation([{ question: 'q', answer: answerOf([unknown, { kind: 'notice', text: 'kept', citation: null }]) }], 'next');
-    expect(assistant.content).toBe('kept');
+    expect(assistant!.content).toBe('kept');
   });
 
   it('cuts an earlier answer to the longest one the server takes', () => {
     const [, assistant] = conversation([turn('q', 'x'.repeat(ADVISOR_LIMITS.answerLength + 10))], 'next');
-    expect(assistant.content).toHaveLength(ADVISOR_LIMITS.answerLength);
+    expect(assistant!.content).toHaveLength(ADVISOR_LIMITS.answerLength);
   });
 
   it('drops the oldest turns past the message limit, keeping the question last', () => {
@@ -126,7 +126,7 @@ describe('advisor calls', () => {
     const fetch = mockApi({ 'POST /advisor/ask': answer });
     const body: AskBody = { language: 'en', messages: [{ role: 'user', content: 'q' }] };
     await expect(ask(body, new AbortController().signal)).resolves.toEqual(answer);
-    const init = fetch.mock.calls[0][1];
+    const init = fetch.mock.calls[0]![1];
     expect(sentBody(init)).toEqual(body);
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer zz-token');
   });

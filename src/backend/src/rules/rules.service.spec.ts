@@ -7,7 +7,7 @@ import type { CurriculumService } from '../curriculum/curriculum.service.js';
 import type { OnboardingService, StudentCohort } from '../onboarding/onboarding.service.js';
 import type { PlanDto } from '../plans/plans.dto.js';
 import type { TranscriptService } from '../transcript/transcript.service.js';
-import { RulesService } from './rules.service.js';
+import { RulesService, rulesUnavailable } from './rules.service.js';
 import { zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
 
 const ANSWERS: StudentCohort = { programCode: 'ZZPROG', cohortYear: 2024 };
@@ -21,10 +21,11 @@ function service(
   cohort: StudentCohort | null,
   curricula: Record<string, ReturnType<typeof zzCurriculum>> = { 'ZZPROG-2024': zzCurriculum({ prerequisites: new Map([['ZZB1', ['ZZX9']]]) }) },
   now: Date = DURING_TERM_2026_1,
+  rulesById: Record<string, ReturnType<typeof zzCurriculum>> = curricula,
 ) {
   const reads: string[] = [];
   const transcriptReads: string[] = [];
-  const reader = { rulesFor: async (id: string) => (reads.push(`rules:${id}`), curricula[id] ?? null) } as unknown as CurriculumRulesReader;
+  const reader = { rulesFor: async (id: string) => (reads.push(`rules:${id}`), rulesById[id] ?? null) } as unknown as CurriculumRulesReader;
   const transcript = { rowsFor: async (userId: string) => (transcriptReads.push(userId), zzGraduatingTranscript()) } as unknown as TranscriptService;
   const onboarding = { cohortOf: async () => cohort } as unknown as OnboardingService;
   const catalog = {
@@ -60,6 +61,20 @@ describe('RulesService.auditFor', () => {
 
   it('says when the program and cohort have no curriculum', async () => {
     expect(await service({ ...ANSWERS, cohortYear: 2030 }).rules.auditFor('u')).toEqual({ status: 'curriculum_not_found', programCode: 'ZZPROG', cohortYear: 2030 });
+  });
+
+  it('reads no rules when the program and cohort have no curriculum', async () => {
+    const { rules, reads } = service({ ...ANSWERS, cohortYear: 2030 });
+    await rules.auditFor('u');
+    expect(reads).toEqual(['ZZPROG/2030']);
+  });
+});
+
+describe('rulesUnavailable', () => {
+  it('answers 409 with the outcome as its code, for onboarding and for a missing curriculum', () => {
+    const codeOf = (error: ReturnType<typeof rulesUnavailable>) => [error.getStatus(), (error.getResponse() as { code: string }).code];
+    expect(codeOf(rulesUnavailable({ status: 'onboarding_required' }))).toEqual([409, 'onboarding_required']);
+    expect(codeOf(rulesUnavailable({ status: 'curriculum_not_found', ...ANSWERS }))).toEqual([409, 'curriculum_not_found']);
   });
 });
 
@@ -101,6 +116,11 @@ describe('RulesService.standingFor', () => {
 
   it('is null when the curriculum has no rules', async () => {
     const { rules } = service(ANSWERS, { 'ZZPROG-2024': null as never });
+    await expect(rules.standingFor('user-1', 'ZZPROG', 2024)).resolves.toBeNull();
+  });
+
+  it('is null when the curriculum is found but its rules are not', async () => {
+    const { rules } = service(ANSWERS, undefined, undefined, {});
     await expect(rules.standingFor('user-1', 'ZZPROG', 2024)).resolves.toBeNull();
   });
 });

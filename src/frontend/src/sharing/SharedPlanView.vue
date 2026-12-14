@@ -186,11 +186,12 @@ function printPlan(): void {
 
       <div class="shared-layout">
         <div class="shared-main" data-test="shared-terms">
+          <h2 id="shared-terms-title" class="sr-only">{{ planner.termsLabel }}</h2>
           <div v-if="termRows.length === 0" class="card empty-terms t2" data-test="empty-terms">
             {{ m.emptyTerms }}
           </div>
-          <div v-else class="rows" role="list" :aria-label="planner.termsLabel">
-            <section
+          <div v-else class="rows" role="list" aria-labelledby="shared-terms-title">
+            <div
               v-for="row in termRows"
               :key="row.key"
               role="listitem"
@@ -253,7 +254,7 @@ function printPlan(): void {
                   </ul>
                 </li>
               </ul>
-            </section>
+            </div>
           </div>
         </div>
 
