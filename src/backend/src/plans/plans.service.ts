@@ -57,7 +57,7 @@ export class PlansService {
       if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw planLimitReached(MAX_PLANS_PER_USER);
       await this.checkBoard(curriculumId, terms, tx);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId, name: input.name });
-      const planId = identifiers[0].id as string;
+      const planId = identifiers[0]!.id as string;
       await insertBoard(tx, planId, userId, terms);
       return planId;
     });
@@ -82,7 +82,7 @@ export class PlansService {
       await lockAccountRow(tx, userId, ROW_LOCK.noKeyUpdate);
       if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw planLimitReached(MAX_PLANS_PER_USER);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId: source.curriculum_id, name: name ?? source.name });
-      const copyId = identifiers[0].id as string;
+      const copyId = identifiers[0]!.id as string;
       await tx.query(
         `INSERT INTO "plan_placements" ("plan_id", "user_id", "term_year", "term_number", "position", "course_code", "requirement_group_id", "slot_credits")
          SELECT $1, "user_id", "term_year", "term_number", "position", "course_code", "requirement_group_id", "slot_credits"

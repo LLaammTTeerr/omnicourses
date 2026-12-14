@@ -210,11 +210,11 @@ describe('shared course catalog', () => {
   });
 
   it('refuses to let the last cohort win when a code differs', () => {
-    const [first] = CURRICULUM_SEEDS;
+    const first = CURRICULUM_SEEDS[0]!;
     const changed: CurriculumSeed = structuredClone(first);
     changed.curriculum.cohort_year = 2099;
-    changed.groups[0].rows[0].credits += 1;
-    const code = changed.groups[0].rows[0].code;
+    changed.groups[0]!.rows[0]!.credits += 1;
+    const code = changed.groups[0]!.rows[0]!.code;
 
     let error: unknown;
     try {
@@ -260,7 +260,7 @@ describe('CLC 2025 specialisations', () => {
         const g = seed.groups.find((x) => x.name === name)!;
         return { name, kind: g.kind, total: g.credits_total, min: g.credits_total_min, codes: g.rows.map((r) => r.code) };
       });
-    for (const seed of clc) expect(shape(seed), seedLabel(seed)).toEqual(shape(clc[0]));
+    for (const seed of clc) expect(shape(seed), seedLabel(seed)).toEqual(shape(clc[0]!));
   });
 
   it('puts every course of a table PDF in exactly one group', () => {
@@ -415,8 +415,8 @@ describe('prerequisites', () => {
       expect(courses, code).toContain('CS469');
       const graduation = seed.groups.find((g) => g.name === 'Kiến thức tốt nghiệp')!;
       const [exception] = seed.no_prerequisites!.except;
-      expect(graduation.page, code).toBe(exception.pages[code]);
-      expect(graduation.official_notes!.toLowerCase(), code).toContain(`(iii) ${exception.printed.toLowerCase()}`);
+      expect(graduation.page, code).toBe(exception!.pages[code]);
+      expect(graduation.official_notes!.toLowerCase(), code).toContain(`(iii) ${exception!.printed.toLowerCase()}`);
     }
   });
 });

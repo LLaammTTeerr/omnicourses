@@ -101,10 +101,11 @@ type Span = [start: number, end: number, kind: Kind];
 
 function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [number, number] | undefined {
   for (let i = 1; i < match.length; i++) {
-    if (match[i] === undefined || !match.indices?.[i]) continue;
+    const group = match[i];
+    if (group === undefined || !match.indices?.[i]) continue;
     const [start, end] = match.indices[i]!;
-    const secret = trimEnd(match[i]);
-    if (accept && !accept(match[i])) return undefined;
+    const secret = trimEnd(group);
+    if (accept && !accept(group)) return undefined;
     return [start, start + secret.length || end];
   }
   return undefined;
@@ -117,7 +118,7 @@ function firstAbove(sorted: number[], value: number): number {
   let high = sorted.length;
   while (low < high) {
     const middle = Math.floor((low + high) / 2);
-    if (sorted[middle] > value) high = middle;
+    if (sorted[middle]! > value) high = middle;
     else low = middle + 1;
   }
   return low;
@@ -127,11 +128,11 @@ function addressEnds(view: string): (start: number) => number {
   const boundaries = [...Array.from(view.matchAll(ADDRESS_PART_BREAK), (m) => m.index), view.length];
   const runEnds: number[] = [];
   for (let i = boundaries.length - 1; i >= 0; i--)
-    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1] : boundaries[i];
+    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1]! : boundaries[i]!;
   return (start) => {
     const next = firstAbove(boundaries, start);
-    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next] : start;
-    while (end > start && /\s/.test(view[end - 1])) end--;
+    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next]! : start;
+    while (end > start && /\s/.test(view[end - 1]!)) end--;
     return end;
   };
 }

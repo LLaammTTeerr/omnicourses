@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { attemptPasses, courseRecords, courseStatus, recordAsOf, recordBefore } from './attempts.js';
 import { graded, term, ungraded } from './testing/fixtures.js';
 
-const one = (...entries: Parameters<typeof courseRecords>[0]) => [...courseRecords(entries).values()][0];
+const one = (...entries: Parameters<typeof courseRecords>[0]) => [...courseRecords(entries).values()][0]!;
 
 describe('what passes', () => {
   it('passes a grade of 5.0 or more, an exemption and a pass (Điều 11.4, 13.2)', () => {
