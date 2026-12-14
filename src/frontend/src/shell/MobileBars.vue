@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
@@ -16,6 +16,7 @@ import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
+import { useTopBarHeight } from './top-bar.js';
 
 defineProps<{ part: 'top' | 'tabs' }>();
 const auth = useAuth();
@@ -26,6 +27,7 @@ const m = useMessages(SHELL_MESSAGES);
 const notes = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
 const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
+useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
 const moreOpen = ref(false);
 const more = computed(() => listed(PHONE_MORE, access.any));
@@ -44,7 +46,7 @@ function backdrop(event: MouseEvent): void {
 </script>
 
 <template>
-  <header v-if="part === 'top'" class="mobile-top">
+  <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
     <span class="end">
       <ThemeButton icon-only class="btn sm ghost icon-only" />
@@ -95,10 +97,10 @@ function backdrop(event: MouseEvent): void {
 .mobile-top, .tabbar { display: none; }
 @media (max-width: 960px) {
   .mobile-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px; padding: 10px 16px;
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
-  .mobile-top .end { display: flex; align-items: center; gap: 6px; }
+  .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .mobile-top :deep(.ico) { display: grid; place-items: center; }
   .mobile-top :deep(.ico .icon) { width: 16px; height: 16px; }
   .mobile-top .bell { position: relative; }
@@ -108,7 +110,7 @@ function backdrop(event: MouseEvent): void {
     background: var(--surface-3); color: var(--ink); font-weight: 650; font-size: 13px; text-decoration: none;
   }
   .tabbar {
-    display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); position: fixed; left: 10px; right: 10px;
+    display: grid; grid-template-columns: repeat(var(--tabs), minmax(min-content, 1fr)); position: fixed; left: 10px; right: 10px;
     bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px;
   }

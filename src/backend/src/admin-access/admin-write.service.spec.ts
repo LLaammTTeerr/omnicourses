@@ -9,9 +9,13 @@ const ADVISORY_LOCK = 'SELECT pg_advisory_xact_lock($1)';
 const ROW_LOCK_SQL = 'SELECT "id", "deletion_requested_at" AS "deletionRequestedAt" FROM "users" WHERE "id" = ANY($1::uuid[]) ORDER BY "id" FOR NO KEY UPDATE';
 const CALLER_STATE = 'SELECT "deletion_requested_at" AS "deletionRequestedAt" FROM "users" WHERE "id" = $1';
 const [A, B] = ['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b'];
+const ANSWER = { synthetic: 'answer' };
 
-function manager(rows: unknown[] = []) {
-  const query = vi.fn(async (sql: string) => (sql.includes('"users"') ? rows : []));
+function manager(rows: unknown[] = [], globalGrants: unknown[] = []) {
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes('"users"')) return rows;
+    return sql.includes('"global_admin_grants"') ? globalGrants : [];
+  });
   return { em: { query } as unknown as EntityManager, query };
 }
 
@@ -38,10 +42,10 @@ describe('lockAdminWrite', () => {
 });
 
 describe('AdminWriteService.read', () => {
-  function reader(rows: unknown[]) {
-    const { em, query } = manager(rows);
-    const db = { transaction: vi.fn((_level: string, work: (m: EntityManager) => unknown) => work(em)) } as unknown as DataSource;
-    return { service: new AdminWriteService(db), query };
+  function reader(rows: unknown[], globalGrants: unknown[] = []) {
+    const { em, query } = manager(rows, globalGrants);
+    const transaction = vi.fn((_level: string, work: (m: EntityManager) => unknown) => work(em));
+    return { service: new AdminWriteService({ transaction } as unknown as DataSource), query, transaction, em };
   }
 
   it('reads the caller row without a lock and refuses a caller waiting for deletion or with no account', async () => {
@@ -69,5 +73,13 @@ describe('AdminWriteService.read', () => {
     const { service } = reader([{ deletionRequestedAt: null }]);
     const refusal = await service.read(A, { permission: 'catalog_maintainer' }, vi.fn()).catch((error: unknown) => error);
     expect((refusal as ForbiddenException).getResponse()).toMatchObject({ code: 'permission_required' });
+  });
+
+  it('runs an allowed read in one read-only snapshot and returns what it read', async () => {
+    const { service, transaction, em } = reader([{ deletionRequestedAt: null }], [{ permission: 'catalog_maintainer' }]);
+    const read = vi.fn(async () => ANSWER);
+    await expect(service.read(A, { permission: 'catalog_maintainer' }, read)).resolves.toBe(ANSWER);
+    expect(transaction).toHaveBeenCalledWith('REPEATABLE READ', expect.any(Function));
+    expect(read).toHaveBeenCalledWith(em);
   });
 });

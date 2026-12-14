@@ -3,10 +3,13 @@ import { page } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
+import { LANG_STORAGE_KEY } from '../locale.js';
+import { nameOf, rendered, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { createAppRouter } from '../router.js';
 import type { Guide, GuideListItem } from './api.js';
-import { guideText } from './testing/guide-fixtures.js';
+import { guideText, listText } from './testing/guide-fixtures.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
+import { browserForcesColours, drawsRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 
 const LONG = 'ĐăngkýhọcphầntrongthờigianmởcổngtheothôngbáocủaPhòngĐàotạo';
 const URL_LONG = `https://portal.example.com/${'DangKyHocPhan'.repeat(6)}`;
@@ -29,27 +32,44 @@ const text = guideText({
 });
 const LIST: GuideListItem[] = [{ id: 'zz-long', group: 'registration', texts: { vi: text } }];
 const GUIDE: Guide = { id: 'zz-long', group: 'registration', texts: { vi: text } };
+const MANY_GUIDES = 12;
+const SHELF: GuideListItem[] = Array.from({ length: MANY_GUIDES }, (_, index) => ({
+  id: `zz-shelf-${index}`,
+  group: 'registration',
+  texts: { vi: listText({ title: `Hướng dẫn thử ${index}` }) },
+}));
+const VIEWPORT_HEIGHT = 740;
+const NARROWEST_SUPPORTED_WIDTH = 360;
+const DESKTOP_WIDTH = 1280;
+const WIDTH_STEP = 10;
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
 afterEach(() => {
-  app?.unmount();
-  host?.remove();
+  unmountApp();
   restoreMocksAfterCheckingCalls();
 });
 
-async function expectNoSidewaysScroll(path: string) {
+async function mountAt(path: string) {
   const router = createAppRouter(createMemoryHistory());
   await router.push(path);
   host = document.createElement('div');
   document.body.append(host);
   app = createOmniCourseApp(router);
   app.mount(host);
+}
+
+function unmountApp() {
+  app?.unmount();
+  host?.remove();
+  app = host = undefined;
+}
+
+async function expectNoSidewaysScroll(path: string) {
+  await mountAt(path);
   await expect.poll(() => document.body.textContent).toContain(LONG);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-  app.unmount();
-  host.remove();
-  app = host = undefined;
+  unmountApp();
 }
 
 describe('guide pages in a real browser', () => {
@@ -65,12 +85,7 @@ describe('guide pages in a real browser', () => {
     const step = { text: 'Open the “Forget Password” page.', link: { label: 'The portal’s “Forget Password” page', url: 'https://portal.example.com/forget-password' } };
     const guide: Guide = { id: 'zz-step-link', group: 'accounts-and-portals', texts: { en: guideText({ steps: [{ text: 'Sign in.' }, step] }) } };
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(guide));
-    const router = createAppRouter(createMemoryHistory());
-    await router.push('/guides/zz-step-link');
-    host = document.createElement('div');
-    document.body.append(host);
-    app = createOmniCourseApp(router);
-    app.mount(host);
+    await mountAt('/guides/zz-step-link');
     await expect.poll(() => document.querySelector('[data-test=steps] a')).not.toBeNull();
 
     const item = document.querySelectorAll<HTMLLIElement>('[data-test=steps] > li')[1]!;
@@ -78,5 +93,85 @@ describe('guide pages in a real browser', () => {
     const number = parseFloat(getComputedStyle(item, '::before').width);
     expect(link.left).toBeGreaterThanOrEqual(item.getBoundingClientRect().left + number);
     expect(link.width).toBeGreaterThan(4 * number);
+  });
+
+  describe.runIf(browserForcesColours)('under forced colours, which drop the glow of the search field', () => {
+    afterEach(() => forceColours(false));
+
+    it('rings the search field only while it has the focus', async () => {
+      await forceColours(true);
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: LIST }));
+      await mountAt('/guides');
+      await expect.poll(() => document.getElementById('guide-search')).not.toBeNull();
+      const search = document.getElementById('guide-search')!;
+      expect(outlineOf(search)).not.toSatisfy(drawsRing);
+
+      search.focus();
+
+      expect(outlineOf(search)).toSatisfy(drawsRing);
+    });
+  });
+});
+
+describe('keyboard focus below the visitor header', () => {
+  afterEach(() => localStorage.clear());
+
+  async function openShelf(): Promise<HTMLElement> {
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelectorAll('[data-test="title"]').length).toBe(SHELF.length);
+    await document.fonts.ready;
+    return document.querySelector('main')!;
+  }
+
+  it.each([
+    [NARROWEST_SUPPORTED_WIDTH, 'vi'],
+    [NARROWEST_SUPPORTED_WIDTH, 'en'],
+    [DESKTOP_WIDTH, 'vi'],
+    [DESKTOP_WIDTH, 'en'],
+  ] as const)('keeps each guide link visible while shift-tabbing back up the list at %i px in %s', async (width, lang) => {
+    await page.viewport(width, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    const main = await openShelf();
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    document.querySelector<HTMLElement>('.pub-foot a')!.focus();
+    const visited = await shiftTabBackThrough(main, document.querySelector('.pub-head')!);
+    expect([...main.querySelectorAll('[data-test="title"]')].filter((title) => !visited.has(title)).map(nameOf), 'Shift+Tab passes every guide').toEqual([]);
+  });
+
+  it.each(['en', 'vi'] as const)('reserves the height of the header when the page scrolls to a control, at every width, in %s', async (lang) => {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    const shortfalls: string[] = [];
+    for (let width = NARROWEST_SUPPORTED_WIDTH; width <= DESKTOP_WIDTH; width += WIDTH_STEP) {
+      await page.viewport(width, VIEWPORT_HEIGHT);
+      await openShelf();
+      const reserve = topReserve();
+      const header = document.querySelector('.pub-head')!.getBoundingClientRect().height;
+      if (!(reserve >= header + TEXT_FIELD_CARET_INSET)) shortfalls.push(`${width} px: reserve ${reserve}, header ${header}`);
+      unmountApp();
+    }
+    expect(shortfalls).toEqual([]);
+  });
+
+  it.each(['en', 'vi'] as const)('keeps the reserve below a header that a minimum font size makes taller, at every width, in %s', async (lang) => {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await openShelf();
+    const header = document.querySelector('.pub-head')!;
+    const usual = header.getBoundingClientRect().height;
+
+    withMinimumFontSize('.pub-head');
+    await expect.poll(() => header.getBoundingClientRect().height, { message: 'the header grows' }).toBeGreaterThan(usual);
+    const shortfalls: string[] = [];
+    for (let width = NARROWEST_SUPPORTED_WIDTH; width <= DESKTOP_WIDTH; width += WIDTH_STEP) {
+      await page.viewport(width, VIEWPORT_HEIGHT);
+      await rendered();
+      const reserve = topReserve();
+      const height = header.getBoundingClientRect().height;
+      if (!(reserve >= height + TEXT_FIELD_CARET_INSET)) shortfalls.push(`${width} px: reserve ${reserve}, header ${height}`);
+    }
+    expect(shortfalls).toEqual([]);
   });
 });

@@ -47,8 +47,8 @@ describe('Guides API (e2e)', () => {
     const published = [...new Set(FIXTURES.filter((f) => f.status === 'published').map((f) => f.id))].sort();
     expect(guides.map((g) => g.id)).toEqual(published);
     const byId = Object.fromEntries(guides.map((g) => [g.id, g]));
-    expect(Object.keys(byId['zz-vi-only'].texts)).toEqual(['vi']);
-    expect(Object.keys(byId['zz-en-only'].texts)).toEqual(['en']);
+    expect(Object.keys(byId['zz-vi-only']!.texts)).toEqual(['vi']);
+    expect(Object.keys(byId['zz-en-only']!.texts)).toEqual(['en']);
     const fresh = fixture('zz-fresh', 'en');
     expect(byId['zz-fresh']).toEqual({
       id: 'zz-fresh',

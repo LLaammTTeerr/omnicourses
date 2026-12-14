@@ -3,6 +3,8 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { seedCurricula } from '../src/curriculum/seed-curricula.js';
+import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { type Account, authed, grantGlobal, grantProgram, runSuffix } from './support/admin.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
@@ -59,6 +61,7 @@ describe('Program and cohort administration API (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp();
     db = app.get(DataSource);
+    await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     [manager, adminA, adminB, maintainer, stranger] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
     users.push(manager, adminA, adminB, maintainer, stranger);
     await grantGlobal(db, manager.userId, 'access_manager');
@@ -130,8 +133,8 @@ describe('Program and cohort administration API (e2e)', () => {
     expect(racing.find((response) => response.status === 409)!.body.code).toBe('duplicate_code');
     const rows = await programRows();
     expect(rows.map((r) => r.code)).toEqual([codeA, codeB]);
-    programB = rows[1].id as string;
-    expect(racing.find((response) => response.status === 201)!.body).toMatchObject({ id: programB, code: codeB, nameVi: rows[1].name_vi });
+    programB = rows[1]!.id as string;
+    expect(racing.find((response) => response.status === 201)!.body).toMatchObject({ id: programB, code: codeB, nameVi: rows[1]!.name_vi });
     await grantProgram(db, adminB.userId, programB);
   });
 
@@ -153,9 +156,9 @@ describe('Program and cohort administration API (e2e)', () => {
       await as(manager).post(programsPath, { code: `${P}-C` }),
     ];
     for (const response of bad) expect([response.status, response.body.code]).toEqual([400, 'validation_failed']);
-    expect(bad[0].body.message).toContain('code: property code should not exist');
-    expect(bad[3].body.message).toContain('trainingType: property trainingType should not exist');
-    expect(bad[8].body.message).toContain('trainingType must be one of the following values: advanced, joint, high_quality, standard');
+    expect(bad[0]!.body.message).toContain('code: property code should not exist');
+    expect(bad[3]!.body.message).toContain('trainingType: property trainingType should not exist');
+    expect(bad[8]!.body.message).toContain('trainingType must be one of the following values: advanced, joint, high_quality, standard');
     expect(await programRows()).toEqual(before);
 
     expect((await as(adminA).patch(programPath(programA), {}).expect(200)).body).toMatchObject({ id: programA, nameEn: 'Trial Program A' });
@@ -247,15 +250,15 @@ describe('Program and cohort administration API (e2e)', () => {
       await as(adminA).post(cohortsPath(programA), { cohortYear: 2027, code: `${codeA} 2027`, nameVi: 'Khóa thử' }),
     ];
     for (const response of bad) expect([response.status, response.body.code]).toEqual([400, 'validation_failed']);
-    expect(bad[0].body.message).toContain('cohortYear: property cohortYear should not exist');
-    expect(bad[4].body.message).toContain('totalCreditsMin must not be less than 0');
-    expect(bad[5].body.message).toContain('totalCreditsMin must be an integer number');
+    expect(bad[0]!.body.message).toContain('cohortYear: property cohortYear should not exist');
+    expect(bad[4]!.body.message).toContain('totalCreditsMin must not be less than 0');
+    expect(bad[5]!.body.message).toContain('totalCreditsMin must be an integer number');
     expect(await cohortRows()).toEqual(before);
 
     await db.query('UPDATE curriculums SET total_credits_min = 120 WHERE id = $1', [a2024]);
     const edited = await as(adminA).patch(cohortPath(programA, a2024), { nameVi: 'Khóa thử 2024 (sửa)', nameEn: 'Trial 2024', language: ' vi ' }).expect(200);
     expect(edited.body).toEqual({ id: a2024, programId: programA, cohortYear: 2024, code: `${codeA}-2024`, nameVi: 'Khóa thử 2024 (sửa)', nameEn: 'Trial 2024', language: 'vi', totalCreditsMin: 120, offered: false, updatedAt: expect.any(String) });
-    expect(new Date(edited.body.updatedAt).getTime()).toBeGreaterThan((before[0].updated_at as Date).getTime());
+    expect(new Date(edited.body.updatedAt).getTime()).toBeGreaterThan((before[0]!.updated_at as Date).getTime());
     const after = await cohortRows();
     expect(after[0]).toMatchObject({ id: a2024, program_id: programA, cohort_year: 2024, code: `${codeA}-2024`, name_vi: 'Khóa thử 2024 (sửa)', name_en: 'Trial 2024', language: 'vi', total_credits_min: 120 });
     expect(after.slice(1)).toEqual(before.slice(1));
@@ -469,7 +472,8 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
 
   const suffix = runSuffix();
   const P = `ZZQ-${suffix}`;
-  const [C1, C2, C3, C4] = [1, 2, 3, 4].map((n) => `ZZQ${suffix}${n}`);
+  const testCode = (n: number) => `ZZQ${suffix}${n}`;
+  const [C1, C2, C3, C4] = [testCode(1), testCode(2), testCode(3), testCode(4)] as const;
   const users: Account[] = [];
   let manager: Account;
   let admin: Account;
@@ -484,6 +488,8 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
   const cohort = (curriculum: string) => cohortPath(program, curriculum);
   const rows = (sql: string, params: unknown[]) => db.query(sql, params) as Promise<Record<string, unknown>[]>;
   const ofCurriculum = (table: string, order: string) => rows(`SELECT * FROM ${table} WHERE curriculum_id = $1 ORDER BY ${order}`, [first]);
+  const FIRST_COHORT_RULE = { earliest: { yearOfStudy: 2, number: 1 }, creditMinimum: null, isInternship: false, directlyAfter: null };
+  const SECOND_COHORT_RULE = { earliest: { yearOfStudy: 3, number: 2 }, creditMinimum: null, isInternship: false, directlyAfter: null };
 
   async function firstCohort() {
     return {
@@ -499,6 +505,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
         prerequisiteLists: await ofCurriculum('course_prerequisite_lists', 'course_code'),
         prerequisites: await ofCurriculum('course_prerequisites', 'course_code, prerequisite_code'),
         offeringTerms: await ofCurriculum('course_offering_terms', 'course_code, term_number'),
+        registrationRules: await ofCurriculum('course_registration_rules', 'course_code'),
         courses: await rows('SELECT * FROM courses WHERE code = ANY($1) ORDER BY code', [[C1, C2, C3, C4]]),
         plans: await rows('SELECT * FROM plans WHERE user_id = $1', [student.userId]),
         placements: await rows('SELECT * FROM plan_placements WHERE user_id = $1 ORDER BY term_year, term_number, position', [student.userId]),
@@ -535,6 +542,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     await as(admin).put(`${cohort(first)}/courses/${C3}/prerequisites`, { prerequisites: [] }).expect(200);
     await as(admin).put(`${cohort(first)}/courses/${C1}/offering-terms`, { terms: [1] }).expect(200);
     await as(admin).put(`${cohort(first)}/courses/${C2}/offering-terms`, { terms: [2] }).expect(200);
+    await as(admin).put(`${cohort(first)}/courses/${C1}/registration-rule`, FIRST_COHORT_RULE).expect(200);
     await db.query(`UPDATE programs SET training_type = 'standard' WHERE id = $1`, [program]);
     await db.query('UPDATE curriculums SET total_credits_min = 12 WHERE id = $1', [first]);
     await db.query('UPDATE requirement_groups SET credits_total = 8 WHERE id = $1', [core]);
@@ -567,7 +575,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     const { stored, read } = before;
     expect([stored.groups.length, stored.links.length, stored.prerequisiteLists.length, stored.prerequisites.length, stored.offeringTerms.length]).toEqual([2, 4, 2, 1, 2]);
     expect([stored.plans.length, stored.placements.length]).toEqual([1, 2]);
-    expect(stored.plans[0].curriculum_id).toBe(first);
+    expect(stored.plans[0]!.curriculum_id).toBe(first);
     const courses = (read.curriculum.requirementGroups as { courses: { code: string; prerequisites: string[] | null; offeringTerms: number[] | null }[] }[]).flatMap((g) => g.courses);
     expect(Object.fromEntries(courses.map((c) => [c.code, [c.prerequisites, c.offeringTerms]]))).toEqual({ [C1]: [null, [1]], [C2]: [[C1], [2]], [C3]: [[], null], [C4]: [null, null] });
     expect(read.plan.curriculum).toEqual({ id: first, code: `${P}-2024`, programCode: P, cohortYear: 2024 });
@@ -596,6 +604,7 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     for (const code of [C1, C4]) await as(admin).put(`${cohort(second)}/requirement-groups/${group}/courses/${code}`).expect(204);
     await as(admin).put(`${cohort(second)}/courses/${C1}/prerequisites`, { prerequisites: [C4] }).expect(200);
     await as(admin).put(`${cohort(second)}/courses/${C1}/offering-terms`, { terms: [3] }).expect(200);
+    await as(admin).put(`${cohort(second)}/courses/${C1}/registration-rule`, SECOND_COHORT_RULE).expect(200);
     await as(admin).patch(cohort(second), { nameEn: 'Trial 2025', language: 'en' }).expect(200);
     expect(await firstCohort()).toEqual(before);
 
@@ -606,6 +615,6 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
       [2025, 'zz bắt buộc'],
     ]);
     const { body: read } = await as(student).get(`/api/programs/${P}/curricula/2025`).expect(200);
-    expect(read.requirementGroups).toMatchObject([{ id: group, name: 'zz bắt buộc', courses: [{ code: C1, prerequisites: [C4], offeringTerms: [3] }, { code: C4, prerequisites: null, offeringTerms: null }] }]);
+    expect(read.requirementGroups).toMatchObject([{ id: group, name: 'zz bắt buộc', courses: [{ code: C1, prerequisites: [C4], offeringTerms: [3], registrationRule: SECOND_COHORT_RULE }, { code: C4, prerequisites: null, offeringTerms: null, registrationRule: null }] }]);
   });
 });

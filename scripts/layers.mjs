@@ -147,6 +147,7 @@ export const frontendComposition = [
   'shell/TooltipHost.vue',
   'shell/nav.ts',
   'shell/sidebar.ts',
+  'shell/top-bar.ts',
 ];
 export const frontendLayerExceptions = [];
 export const frontendFeatureEdges = [

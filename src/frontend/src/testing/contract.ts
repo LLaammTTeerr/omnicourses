@@ -19,12 +19,24 @@ interface Schema {
 }
 const schemas = contract.components.schemas as Record<string, Schema>;
 
+function schemaOf(name: string): Schema {
+  const schema = schemas[name];
+  if (!schema) throw new Error(`Schema is not in openapi.json: ${name}`);
+  return schema;
+}
+
+function propertyOf(schema: string, name: string): Property {
+  const property = schemaOf(schema).properties[name];
+  if (!property) throw new Error(`Property is not in openapi.json: ${schema}.${name}`);
+  return property;
+}
+
 type Presence = 'required' | 'optional';
 
 export type Shape<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? 'optional' : 'required' };
 
 export function contractShape(schema: string): Record<string, Presence> {
-  const { properties, required = [] } = schemas[schema];
+  const { properties, required = [] } = schemaOf(schema);
   return Object.fromEntries(Object.keys(properties).map((name) => [name, required.includes(name) ? 'required' : 'optional']));
 }
 
@@ -38,7 +50,7 @@ function mayBeNull(property: Property): boolean {
 }
 
 export function contractNullable(schema: string): string[] {
-  return Object.entries(schemas[schema].properties)
+  return Object.entries(schemaOf(schema).properties)
     .filter(([, property]) => mayBeNull(property))
     .map(([name]) => name)
     .sort();
@@ -49,24 +61,24 @@ export function nullableKeys<T>(keys: Record<NullableKeys<T>, true>): string[] {
 }
 
 export function contractEnum(schema: string, property: string): (string | number | null)[] {
-  const { enum: values, items } = schemas[schema].properties[property];
+  const { enum: values, items } = propertyOf(schema, property);
   return [...(values ?? items?.enum ?? [])].sort();
 }
 
 export function contractMaxItems(schema: string, property: string): number | undefined {
-  return schemas[schema].properties[property].maxItems;
+  return propertyOf(schema, property).maxItems;
 }
 
 export function contractMaxLength(schema: string, property: string): number | undefined {
-  return schemas[schema].properties[property].maxLength;
+  return propertyOf(schema, property).maxLength;
 }
 
 export function contractMaximum(schema: string, property: string): number | undefined {
-  return schemas[schema].properties[property].maximum;
+  return propertyOf(schema, property).maximum;
 }
 
 export function contractMinimum(schema: string, property: string): number | undefined {
-  return schemas[schema].properties[property].minimum;
+  return propertyOf(schema, property).minimum;
 }
 
 export const contractSchemaNames = (): string[] => Object.keys(schemas);

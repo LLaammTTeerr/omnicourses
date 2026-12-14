@@ -56,7 +56,7 @@ describe('Plan issues API (e2e)', () => {
     electives = await group('Electives', 'elective', null, 8, [3, 4, 5]);
     for (const n of [1, 2]) await db.query(`INSERT INTO course_prerequisite_lists (curriculum_id, course_code) VALUES ($1, $2)`, [curriculumId, code(n)]);
     await db.query(`INSERT INTO course_prerequisites (curriculum_id, course_code, prerequisite_code) VALUES ($1, $2, $3)`, [curriculumId, code(2), code(1)]);
-    for (const [n, t] of [[1, 1], [2, 2], [3, 1], [3, 2], [3, 3]]) {
+    for (const [n, t] of [[1, 1], [2, 2], [3, 1], [3, 2], [3, 3]] as const) {
       await db.query(`INSERT INTO course_offering_terms (curriculum_id, course_code, term_number) VALUES ($1, $2, $3)`, [curriculumId, code(n), t]);
     }
   });

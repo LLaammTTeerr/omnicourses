@@ -185,7 +185,7 @@ const failureText = computed(() => {
 
       <ol v-if="turns.length" class="thread" :aria-label="m.title">
         <li v-for="turn in turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
-          <p class="question"><span class="sr-only">{{ m.youAsked }}: </span>{{ turn.question }}</p>
+          <h2 class="question"><span class="sr-only">{{ m.youAsked }}: </span>{{ turn.question }}</h2>
           <div v-if="turn.state === 'pending'" class="checking" data-test="checking">
             <span class="progress" aria-hidden="true"><i /></span>
             <b>{{ m.checking }}</b>
@@ -262,7 +262,7 @@ const failureText = computed(() => {
 .turn { display: grid; gap: 14px; scroll-margin-top: 16px; }
 .question {
   justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border-radius: 14px 14px 4px 14px;
-  background: var(--hi); white-space: pre-line; overflow-wrap: anywhere;
+  background: var(--hi); white-space: pre-line; overflow-wrap: anywhere; font: inherit; letter-spacing: inherit;
 }
 .checking { display: grid; gap: 4px; }
 .progress { display: block; height: 3px; width: 100%; max-width: 220px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-bottom: 6px; }
@@ -284,6 +284,7 @@ const failureText = computed(() => {
 textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
 .hint .keys { white-space: nowrap; }
 @media (max-width: 960px) {
+  .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .callout .btn { min-height: var(--tap-height); white-space: normal; }
 }
 @media (max-width: 620px) {

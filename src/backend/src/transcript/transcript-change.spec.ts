@@ -12,6 +12,10 @@ describe('sameEntries', () => {
     expect(sameEntries([], [])).toBe(true);
   });
 
+  it('ignores the order of the rows read before the save, not only of those read after it', () => {
+    expect(sameEntries([b, retake, a], [a, retake, b])).toBe(true);
+  });
+
   it('counts each row: a retake row or a duplicate row added or removed is a change', () => {
     expect(sameEntries([a, b], [a, retake, b])).toBe(false);
     expect(sameEntries([a, a, b], [a, b, b])).toBe(false);

@@ -34,7 +34,7 @@ describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
     const { service, query, writes } = rulesService();
     await expect(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'zz101', THESIS)).resolves.toEqual({ courseCode: 'ZZ101', registrationRule: THESIS });
     expect(writes.run).toHaveBeenCalledWith(CALLER, { program: PROGRAM }, expect.any(Function));
-    const [[sql, params]] = writesOf(query) as [string, unknown[]][];
+    const [sql, params] = (writesOf(query) as [string, unknown[]][])[0]!;
     expect(sql).toContain('ON CONFLICT ("curriculum_id", "course_code") DO UPDATE');
     expect(params).toEqual([COHORT, 'ZZ101', 4, 2, 140, 2026, 1, false, null]);
   });
@@ -84,7 +84,7 @@ describe('RegistrationRulesAdminService registration rules (ADR 0022)', () => {
     const { service, query } = rulesService();
     const capstone = { earliest: null, creditMinimum: null, isInternship: false, directlyAfter: 'zz101' };
     await expect(service.setRegistrationRule(CALLER, PROGRAM, COHORT, 'ZZ102', capstone)).resolves.toEqual({ courseCode: 'ZZ102', registrationRule: { ...capstone, directlyAfter: 'ZZ101' } });
-    const [[sql, params]] = writesOf(query) as [string, unknown[]][];
+    const [sql, params] = (writesOf(query) as [string, unknown[]][])[0]!;
     expect(sql).toContain('"directly_after_course_code" = EXCLUDED."directly_after_course_code"');
     expect(params).toEqual([COHORT, 'ZZ102', null, null, null, null, null, false, 'ZZ101']);
   });
