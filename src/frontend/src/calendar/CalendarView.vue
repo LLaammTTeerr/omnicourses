@@ -209,7 +209,10 @@ function onKey(e: KeyboardEvent): void {
   else selectedId.value = null;
 }
 function onClick(e: MouseEvent): void {
-  if (pickerOpen.value && !pickWrap.value?.contains(e.target as Node)) pickerOpen.value = false;
+  if (!pickWrap.value?.contains(e.target as Node)) closePicker();
+}
+function onPickerFocusOut(e: FocusEvent): void {
+  if (!(e.relatedTarget instanceof Node) || !pickWrap.value?.contains(e.relatedTarget)) closePicker();
 }
 onMounted(() => {
   document.addEventListener('keydown', onKey);
@@ -241,7 +244,7 @@ usePageTitle(() => m.value.title);
     <div v-else class="cal-wrap" :class="{ 'with-detail': selected }" :data-mode="mode">
       <section class="cal-main" :aria-label="m.title">
         <div class="cal-bar">
-          <div ref="pickWrap" class="cal-pick-wrap">
+          <div ref="pickWrap" class="cal-pick-wrap" @focusout="onPickerFocusOut">
             <button
               ref="pickTrigger"
               class="cal-pick"
@@ -447,13 +450,10 @@ usePageTitle(() => m.value.title);
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .cal-ev .code span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
-.cal-ev b {
-  font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-}
+.cal-ev b { font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .cal-ev .room { font: 600 12px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cal-ev.cont { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-style: dashed; font-size: 12px; font-weight: 600; color: var(--c-ink); }
-.cal-ev.cont span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cal-ev.cont span { min-width: 0; overflow-wrap: anywhere; }
 .cal-ev.exam { border-style: dashed; }
 
 .cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 480px; }
@@ -465,7 +465,7 @@ usePageTitle(() => m.value.title);
 .cal-md.out .n { color: var(--ink-3); }
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {
-  display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
+  display: flex; align-items: center; gap: 5px; min-width: 24px; min-height: 24px; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
   background: color-mix(in oklab, var(--c, var(--ink-3)) 14%, var(--surface)); color: var(--c-ink, var(--ink-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cal-chip.on { box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 45%, transparent); }

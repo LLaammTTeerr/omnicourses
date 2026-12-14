@@ -103,7 +103,7 @@ describe('AdvisorView (UC-08)', () => {
     it('sends the question in the UI language and shows facts, quoted passages with citations, the explanation and the badge', async () => {
       const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
       await askQuestion(w, '  Học kỳ sau mình đăng ký được bao nhiêu tín chỉ?  ');
-      const body = sentBody(calls(fetch, 'POST /advisor/ask')[0][1]) as AskBody;
+      const body = sentBody(calls(fetch, 'POST /advisor/ask')[0]![1]) as AskBody;
       expect(body).toEqual({ language: 'vi', messages: [{ role: 'user', content: 'Học kỳ sau mình đăng ký được bao nhiêu tín chỉ?' }] });
 
       const answer = w.get('[data-test="answer"]');
@@ -145,8 +145,8 @@ describe('AdvisorView (UC-08)', () => {
       expect(link.text()).toBe('Hướng dẫn thử <b>đóng học phí</b>');
       expect(link.find('b').exists()).toBe(false);
       const [fresh, stale] = run.findAll('li');
-      expect(fresh.find('[data-test="guide-out-of-date"]').exists()).toBe(false);
-      expect(stale.get('[data-test="guide-out-of-date"]').text()).toBe(GUIDE_MESSAGES.vi.outOfDateChip);
+      expect(fresh!.find('[data-test="guide-out-of-date"]').exists()).toBe(false);
+      expect(stale!.get('[data-test="guide-out-of-date"]').text()).toBe(GUIDE_MESSAGES.vi.outOfDateChip);
     });
 
     it('leaves a segment of a kind the screen does not know off the screen, the announcement and the history, and says so', async () => {
@@ -158,7 +158,7 @@ describe('AdvisorView (UC-08)', () => {
       expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
       expect(w.get('[data-test="announcement"]').text()).not.toContain('unchecked words');
       await askQuestion(w, 'next');
-      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1][1]) as AskBody;
+      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1]![1]) as AskBody;
       expect(messages[1]).toEqual({ role: 'assistant', content: 'fact' });
     });
 
@@ -182,10 +182,10 @@ describe('AdvisorView (UC-08)', () => {
       const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
       await askQuestion(w, 'first');
       await askQuestion(w, 'second');
-      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1][1]) as AskBody;
+      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[1]![1]) as AskBody;
       expect(messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
-      expect(messages[1].content).toContain('tối đa 22 tín chỉ');
-      expect(messages[2].content).toBe('second');
+      expect(messages[1]!.content).toContain('tối đa 22 tín chỉ');
+      expect(messages[2]!.content).toBe('second');
       expect(w.findAll('[data-test="turn"]')).toHaveLength(2);
     });
 
@@ -194,7 +194,7 @@ describe('AdvisorView (UC-08)', () => {
       useLocale().set('en');
       await nextTick();
       await askQuestion(w, 'How many credits?');
-      expect((sentBody(calls(fetch, 'POST /advisor/ask')[0][1]) as AskBody).language).toBe('en');
+      expect((sentBody(calls(fetch, 'POST /advisor/ask')[0]![1]) as AskBody).language).toBe('en');
       expect(w.get('[data-test="citation"]').text()).toBe('QĐ 1175/QĐ-KHTN, Điều 7.2.b, page 12');
     });
 

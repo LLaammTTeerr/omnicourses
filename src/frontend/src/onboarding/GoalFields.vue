@@ -9,7 +9,7 @@ import { GOAL_MESSAGES } from './messages.js';
 
 type Field = 'graduation' | 'credits' | 'internship';
 
-const props = withDefaults(defineProps<{ fields?: Field[]; idPrefix: string; errors?: Partial<Record<Field, string[]>>; errorsLang?: Lang }>(), {
+const props = withDefaults(defineProps<{ fields?: Field[]; idPrefix: string; errors?: Partial<Record<Field, string[] | undefined>> | undefined; errorsLang?: Lang }>(), {
   fields: () => ['graduation', 'credits', 'internship'],
   errors: () => ({}),
 });

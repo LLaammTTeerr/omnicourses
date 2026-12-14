@@ -31,8 +31,8 @@ describe('TranscriptDto validation', () => {
 
   it('normalises the course code to upper case without spaces', () => {
     const dto = plainToInstance(TranscriptDto, { rows: [row({ courseCode: ' csc10001 ', courseName: '  Intro  ' })] });
-    expect(dto.rows[0].courseCode).toBe('CSC10001');
-    expect(dto.rows[0].courseName).toBe('Intro');
+    expect(dto.rows[0]!.courseCode).toBe('CSC10001');
+    expect(dto.rows[0]!.courseName).toBe('Intro');
   });
 
   it.each([

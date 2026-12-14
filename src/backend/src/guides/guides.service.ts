@@ -35,7 +35,7 @@ export class GuidesService {
         : [];
     if (!rows.length) throw notFound('Guide not found');
     const today = vietnamDate(this.clock.now());
-    return { id, group: rows[0].guide.group, texts: Object.fromEntries(rows.map((row) => [row.lang, fullText(row, today)])) };
+    return { id, group: rows[0]!.guide.group, texts: Object.fromEntries(rows.map((row) => [row.lang, fullText(row, today)])) };
   }
 }
 

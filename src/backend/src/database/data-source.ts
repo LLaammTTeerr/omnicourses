@@ -12,7 +12,10 @@ export const dataSourceOptions = {
   installExtensions: false,
 } satisfies DataSourceOptions;
 
-export const connectionOptions = () => ({ ...dataSourceOptions, url: databaseUrl() });
+export function connectionOptions() {
+  const url = databaseUrl();
+  return { ...dataSourceOptions, ...(url === undefined ? {} : { url }) };
+}
 
 export const migrate = (dataSource: DataSource) => dataSource.runMigrations({ transaction: 'each' });
 

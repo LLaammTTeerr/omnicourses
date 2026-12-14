@@ -53,7 +53,7 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
   return { svc, tx, plans, placements, curriculum, onboarding };
 }
 
-const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, terms });
+const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, ...(terms === undefined ? {} : { terms }) });
 
 const USER_ROW_LOCK = ['SELECT 1 FROM "users" WHERE "id" = $1 FOR NO KEY UPDATE', ['u1']];
 
@@ -181,7 +181,7 @@ describe('PlansService', () => {
     await svc.replacePlacements('u1', 'p1', board(course('ZZ001')));
     expect(tx.query.mock.calls[0]).toEqual([expect.stringContaining('FOR NO KEY UPDATE'), ['p1', 'u1']]);
     expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { planId: 'p1' });
-    expect(tx.insert.mock.calls[0][1]).toEqual([expect.objectContaining({ planId: 'p1', userId: 'u1', courseCode: 'ZZ001', position: 0 })]);
+    expect(tx.insert.mock.calls[0]![1]).toEqual([expect.objectContaining({ planId: 'p1', userId: 'u1', courseCode: 'ZZ001', position: 0 })]);
   });
 
   it('copies a plan under the original name unless given one', async () => {

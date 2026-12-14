@@ -30,7 +30,7 @@ const SPECIALISATIONS: { key: string; groups: ClcOwnGroups; bbcn: Tally; tccn: T
 ];
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-const creditsOf = (members: ClcMember[]) => sum(members.map(([code]) => CLC_2025_COURSES[code].credits));
+const creditsOf = (members: ClcMember[]) => sum(members.map(([code]) => CLC_2025_COURSES[code]!.credits));
 const membersOf = (groups: ClcOwnGroups): ClcMember[] => [...Object.values(CLC_2025_COMMON_GROUPS), ...Object.values(groups)].flat();
 
 describe('CLC 2025 course table', () => {

@@ -32,7 +32,7 @@ function missingFrom(expected: string[], actual: string[]): string[] {
 }
 
 async function currentSchema(dataSource: DataSource): Promise<string> {
-  const [{ schema }]: { schema: string }[] = await dataSource.query('SELECT current_schema() AS schema');
+  const [{ schema }]: [{ schema: string }] = await dataSource.query('SELECT current_schema() AS schema');
   return schema;
 }
 
@@ -44,7 +44,7 @@ describe('Entities against migrations (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp();
     db = app.get(DataSource);
-    declared = await entitySchema('drift_e2e', db.options.entities);
+    declared = await entitySchema('drift_e2e', db.options.entities!);
   });
 
   afterAll(async () => {

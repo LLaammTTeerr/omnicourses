@@ -1,7 +1,7 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { connectionOptions, migrate } from '../../src/database/data-source.js';
 
-type SchemaOptions = { entities?: DataSourceOptions['entities']; uuidExtension?: 'pgcrypto'; installExtensions?: boolean };
+type SchemaOptions = { entities?: NonNullable<DataSourceOptions['entities']>; uuidExtension?: 'pgcrypto'; installExtensions?: boolean };
 
 type ScratchSchema = { schema: string; dataSource: DataSource; drop: () => Promise<void> };
 
@@ -9,7 +9,7 @@ export function privateSchema(prefix: string): Promise<ScratchSchema> {
   return scratchSchema(prefix, {}, migrate);
 }
 
-export function entitySchema(prefix: string, entities: DataSourceOptions['entities']): Promise<ScratchSchema> {
+export function entitySchema(prefix: string, entities: NonNullable<DataSourceOptions['entities']>): Promise<ScratchSchema> {
   const asMigrationsCreateIt = { entities, uuidExtension: 'pgcrypto', installExtensions: false } as const;
   return scratchSchema(prefix, asMigrationsCreateIt, (dataSource) => dataSource.synchronize());
 }

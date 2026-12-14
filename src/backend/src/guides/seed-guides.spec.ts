@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { guideFixtures } from './testing/guide-fixtures.js';
 import { contentHash, seed } from './seed-guides.js';
 
-const file = guideFixtures('2026-11-13')[0];
+const file = guideFixtures('2026-11-13')[0]!;
 
 describe('contentHash', () => {
   it('ignores key order', () => {
