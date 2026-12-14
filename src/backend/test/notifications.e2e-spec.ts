@@ -634,7 +634,7 @@ describe('Notification inbox (e2e)', () => {
       await save(owner, rows).expect(200);
       await save(owner, [rows[0]!]).expect(200);
       list = await inbox(owner);
-      [othersNotice] = await inbox(other);
+      othersNotice = (await inbox(other))[0]!;
     });
 
     it('lists newest first, and breaks a tie the same way on every read', async () => {

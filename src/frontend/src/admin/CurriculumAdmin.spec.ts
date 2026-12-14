@@ -236,6 +236,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await get(w, 'add-group').trigger('click');
     await flushPromises();
+    await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
+    await get(w.get('dialog[open]'), 'group-notes').setValue('Ghi chú thử');
     await submit(w);
 
     const dialog = w.get('dialog[open]');
@@ -1260,7 +1262,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let programsDown = true;
     let curriculumDown = true;
-    const fetch = mockApi({
+    mockApi({
       'GET /admin/grants': PROGRAM_ADMIN,
       'GET /admin/programs': () => (programsDown ? new Response(null, { status: 503 }) : Response.json({ programs: [adminPrograms().programs[1]] })),
       [READ]: () => (curriculumDown ? new Response(null, { status: 503 }) : Response.json(saved)),

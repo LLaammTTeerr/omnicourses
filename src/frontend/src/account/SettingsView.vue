@@ -108,6 +108,12 @@ async function saveProfile(): Promise<void> {
 }
 
 const userIdField = ref<HTMLInputElement | null>(null);
+function selectUserId(): void {
+  const field = userIdField.value;
+  field?.select();
+  if (field?.matches(':focus-visible')) field.scrollIntoView?.({ block: 'nearest' });
+}
+
 async function copyUserId(): Promise<void> {
   const id = auth.user?.id;
   if (!id) return;
@@ -162,7 +168,7 @@ usePageTitle(() => m.value.title);
           <div class="srow">
             <div class="txt"><label for="user-id"><b>{{ m.userId }}</b></label><p>{{ m.userIdNote }}</p></div>
             <div class="user-id">
-              <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="userIdField?.select()" />
+              <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="selectUserId" />
               <button class="btn sm" type="button" data-test="copy-user-id" @click="copyUserId"><Icon name="copy" size="sm" />{{ m.copy }}</button>
             </div>
           </div>

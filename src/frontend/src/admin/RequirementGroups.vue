@@ -111,6 +111,7 @@ function toggleNote(groupId: string): void {
 
 <style scoped>
 .card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.card-head .head-acts .btn { white-space: normal; }
 .admin-note { padding: 0 22px 8px; }
 .admin-empty { padding: 24px 22px; }
 .admin-groups tr.on > * { background: var(--c-air); }
