@@ -38,7 +38,7 @@ describe('redaction rules', () => {
   it.each([
     ['an address with a numeric local part', 'Email: 12345@example.edu.vn', 'email'],
     ['an address on a numeric host', 'Email: admin@192.168.1.1', 'email'],
-    ['a country code written without the plus', 'ĐT 84 28 3835 4080', 'phone'],
+    ['a country code written without the plus', 'ĐT 84 28 0000 0000', 'phone'],
     ['a number written without separators', 'Hotline 0901234567', 'phone'],
     ['a number in groups of two', 'Hotline 0901 23 45', 'phone'],
     ['a short number of two groups', 'Gọi 090 1234', 'phone'],
