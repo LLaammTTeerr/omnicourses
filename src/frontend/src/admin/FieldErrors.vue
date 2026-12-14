@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ id: string; errors: readonly string[] | undefined; english?: readonly string[] }>();
+defineProps<{ id: string; errors: readonly string[] | undefined; english?: readonly string[] | undefined }>();
 </script>
 
 <template>

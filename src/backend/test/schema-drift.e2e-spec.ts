@@ -44,7 +44,7 @@ describe('Entities against migrations (e2e)', () => {
   beforeAll(async () => {
     app = await bootApp();
     db = app.get(DataSource);
-    declared = await entitySchema('drift_e2e', db.options.entities);
+    declared = await entitySchema('drift_e2e', db.options.entities!);
   });
 
   afterAll(async () => {

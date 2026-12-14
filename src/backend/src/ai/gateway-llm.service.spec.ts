@@ -14,7 +14,7 @@ class ScriptedModel extends ModelClient {
   completions: Array<string | Error> = [];
   turns: Array<{ text?: string; toolCalls?: ModelToolCall[] } | Error> = [];
   completeCalls: Array<Parameters<ModelClient['complete']>[0]> = [];
-  streamCalls: Array<{ messages: ModelMessage[]; tools: ModelTool[]; toolChoice?: 'auto' | 'none'; signal?: AbortSignal }> = [];
+  streamCalls: Array<{ messages: ModelMessage[]; tools: ModelTool[]; toolChoice?: 'auto' | 'none' | undefined; signal?: AbortSignal | undefined }> = [];
 
   async complete(request: Parameters<ModelClient['complete']>[0]) {
     this.completeCalls.push(request);

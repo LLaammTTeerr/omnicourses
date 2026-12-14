@@ -100,7 +100,7 @@ export class FixedPlanIssuesSource extends PlanIssuesSource {
 export interface KitOptions {
   llm: LlmService;
   consented?: boolean;
-  audits?: AuditSource;
+  audits?: AuditSource | undefined;
   planIssues?: PlanIssuesSource;
   guides?: GuideSource;
   record?: AdvisorRecord;
@@ -225,7 +225,7 @@ export interface FaithfulInput {
   legacy: string;
   userTurns: string[];
   consented: boolean;
-  steps?: { tool: string; args: unknown }[];
+  steps?: { tool: string; args: unknown }[] | undefined;
   explanation: string | null;
   audit?: unknown;
 }
