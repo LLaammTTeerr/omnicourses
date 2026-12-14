@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from './App.vue';
 import { adminPrograms, curriculum, NO_GRANTS, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
-import { degreeAudit } from './audit/testing/fixtures.js';
+import { degreeAudit, GROUP_A } from './audit/testing/fixtures.js';
+import { CALENDAR_MESSAGES } from './calendar/messages.js';
 import { calendar, event, REGISTRATION } from './calendar/testing/fixtures.js';
 import { NOT_STARTED } from './onboarding/api.js';
 import CapMeter from './plans/CapMeter.vue';
 import { PLANNER_MESSAGES } from './plans/messages.js';
 import { CURRICULUM, course, plan, PLAN_ID, report, summary } from './plans/testing/fixtures.js';
+import type { SharedPlan } from './sharing/api.js';
 import './styles.css';
 import './forced-colours.css';
 import { mockApi, sentBody, status } from './testing/fetch.js';
@@ -78,6 +80,20 @@ function visibleMeter(track: Element, fill: Element): void {
   expect(getComputedStyle(fill).backgroundColor).toBe(systemColour('Highlight'));
 }
 
+function calendarLabelFits(card: HTMLElement): HTMLElement {
+  const label = card.querySelector<HTMLElement>('.forced-colours-label')!;
+  const title = card.querySelector<HTMLElement>('.event-title')!;
+  expect(label.textContent?.trim()).toBe(CALENDAR_MESSAGES.vi.kinds.registration);
+  const labelBox = label.getBoundingClientRect();
+  const titleBox = title.getBoundingClientRect();
+  expect(labelBox.height).toBeGreaterThan(0);
+  expect(labelBox.bottom).toBeLessThanOrEqual(titleBox.top);
+  expect(labelBox.width).toBeGreaterThan(titleBox.width);
+  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+  return label;
+}
+
 describe.skipIf(!browserForcesColours)('forced-colours states and indicators', () => {
   beforeEach(async () => {
     localStorage.clear();
@@ -101,6 +117,17 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     await page.viewport(width, HEIGHT);
     await open('/dashboard', { 'GET /users/me/audit': degreeAudit() });
     await selected(await drawn(`${nav} [aria-current="page"]`), await drawn(`${nav} a:not([aria-current])`));
+  });
+
+  it('marks the current page and its icon in the phone More dialog', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    await open('/calendar');
+    (await drawn('[data-test="more"]')).click();
+    const sheet = document.getElementById('more-sheet')!;
+    await expect.poll(() => sheet.matches('dialog[open]')).toBe(true);
+    const current = sheet.querySelector('[aria-current="page"]')!;
+    await selected(current, sheet.querySelector('.more-list a:not([aria-current])')!);
+    expect(getComputedStyle(current.querySelector('.icon')!).color).toBe(systemColour('HighlightText'));
   });
 
   it('distinguishes the active admin section and the open requirement group', async () => {
@@ -145,7 +172,15 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
   });
 
   it('draws dashboard progress tracks, group dots and a patterned in-progress key', async () => {
-    await open('/dashboard', { 'GET /users/me/audit': degreeAudit() });
+    const audit = degreeAudit();
+    const past = audit.terms[0]!;
+    past.attempts.push({ code: 'ZZ202', name: 'Học phần thử', result: 'graded', grade: 4.5, passed: false, inProgress: false, credits: 4, requirementGroupId: GROUP_A });
+    await open('/dashboard', {
+      'GET /users/me/audit': audit,
+      'GET /plans': { plans: [summary()] },
+      [`GET /plans/${PLAN_ID}`]: plan([{ term: { year: 2027, number: 1 }, placements: [course('ZZ202')] }]),
+      [`GET /plans/${PLAN_ID}/issues`]: report(),
+    });
     visibleMeter(await drawn('.db-bar'), await drawn('.db-bar .d'));
     outlined(await drawn('.db-key i'));
     const stripe = getComputedStyle(await drawn('.db-legend .cur')).backgroundImage;
@@ -155,27 +190,51 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     expect(courseLabels.textContent).toContain('ZZ101');
     expect(courseLabels.textContent).toContain('Toán');
     expect(getComputedStyle(courseLabels).display).toBe('grid');
+    for (const strip of ['.db-term .cells', '.db-terms-key']) {
+      const planned = getComputedStyle(await drawn(`${strip} .todo`));
+      const failed = getComputedStyle(await drawn(`${strip} .fail`));
+      expect(planned.borderTopStyle).toBe('dashed');
+      expect(failed.borderTopStyle).toBe('solid');
+      expect(failed.borderTopWidth).toBe('2px');
+      expect(planned.borderTopColor).toBe(systemColour('CanvasText'));
+      expect(failed.borderTopColor).toBe(systemColour('CanvasText'));
+    }
   });
 
   it('distinguishes calendar modes, ranges and dates and names event kinds when their colour is absent', async () => {
     const other = event({ id: 'zz-other', kind: 'holiday', startsOn: '2026-11-10', title: 'Ngày nghỉ thử' });
+    await page.viewport(PHONE, HEIGHT);
     await open('/calendar', { 'GET /academic-calendar': calendar([REGISTRATION, other]) });
     const week = await drawn('[data-test="tab-week"]');
     const month = await drawn('[data-test="tab-month"]');
     await selected(week, month);
+    week.focus();
+    expect(getComputedStyle(week).outlineColor).toBe(systemColour('CanvasText'));
     (await drawn('[data-test="range"]')).click();
     await selected(await drawn('.cal-picker [aria-selected="true"]'), await drawn('.cal-picker [aria-selected="false"]'));
     await userEvent.keyboard('{Escape}');
-    const first = await drawn('.cal-ev:not(.cont)');
+    const first = await drawn(`.cal-ev[title="${REGISTRATION.title}"]:not(.cont)`);
+    const unselected = await drawn(`.cal-ev[title="${other.title}"]`);
+    expect(getComputedStyle(unselected.querySelector('.code i')!).backgroundColor).toBe(systemColour('CanvasText'));
     first.click();
-    await selected(first, await drawn('.cal-ev[aria-pressed="false"]'));
+    await selected(first, unselected);
+    expect(getComputedStyle(first.querySelector('.code i')!).backgroundColor).toBe(systemColour('HighlightText'));
+    expect(getComputedStyle(first.querySelector('.room')!).color).toBe(systemColour('HighlightText'));
+    const kind = first.querySelector<HTMLElement>('.code span')!;
+    expect(kind.scrollWidth).toBeLessThanOrEqual(kind.clientWidth);
     const continued = await drawn('.cal-ev.cont');
-    expect(continued.querySelector('.forced-colours-label')?.getBoundingClientRect().height ?? 0).toBeGreaterThan(0);
+    expect(getComputedStyle(continued.querySelector('i')!).backgroundColor).toBe(systemColour('HighlightText'));
+    calendarLabelFits(continued);
     month.click();
     await selected(month, week);
-    const label = await drawn('.cal-chip .forced-colours-label');
-    expect(label.textContent?.trim().length).toBeGreaterThan(0);
-    expect(getComputedStyle(label).display).not.toBe('none');
+    const chip = await drawn(`.cal-chip[title="${REGISTRATION.title}"]`);
+    const otherChip = await drawn(`.cal-chip[title="${other.title}"]`);
+    expect(getComputedStyle(chip.querySelector('i')!).backgroundColor).toBe(systemColour('HighlightText'));
+    otherChip.click();
+    await selected(otherChip, chip);
+    expect(getComputedStyle(chip.querySelector('i')!).backgroundColor).toBe(systemColour('CanvasText'));
+    expect(getComputedStyle(otherChip.querySelector('i')!).backgroundColor).toBe(systemColour('HighlightText'));
+    const label = calendarLabelFits(chip);
     await forceColours(false);
     expect(getComputedStyle(label).display).toBe('none');
   });
@@ -199,20 +258,70 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     });
     await selected(await drawn('.pool-chips .chip[aria-pressed="true"]'), await drawn('.pool-chips .chip[aria-pressed="false"]'));
     visibleMeter(await drawn('.cap .track'), await drawn('.cap .fill'));
+    const ticks = wrapper!.findAll('.cap.in-editor .tick');
+    expect(ticks).toHaveLength(2);
+    for (const tick of ticks) expect(getComputedStyle(tick.element).backgroundColor).toBe(systemColour('CanvasText'));
+
+    const cap = await drawn('.cap.in-editor');
+    const projection = await drawn('.cap.in-editor .pre');
+    cap.classList.add('preview');
+    expect(getComputedStyle(projection).animationName).toBe('none');
+    expect(getComputedStyle(projection).opacity).toBe('1');
+    expect(getComputedStyle(projection).backgroundImage).toMatch(/^repeating-linear-gradient\(135deg/);
+    projection.classList.add('minus');
+    expect(getComputedStyle(projection).backgroundImage).toMatch(/^repeating-linear-gradient\(45deg/);
+    expect(getComputedStyle(projection).opacity).toBe('1');
+
     const marker = getComputedStyle(await drawn('[data-test="tile-ZZ101"]'), '::before');
     expect(marker.backgroundColor).toBe(systemColour('CanvasText'));
   });
 
-  it('draws the shared cap meter and labels a load below the minimum in the generator preview', async () => {
+  it.each([
+    ['under', 'load_below_minimum'],
+    ['over', 'load_above_maximum'],
+  ] as const)('draws the shared cap meter and labels an %s-cap load', async (cap, code) => {
     wrapper = mount(CapMeter, {
-      props: { variant: 'shared', cap: 'under', meter: METER },
+      props: { variant: 'shared', cap, meter: METER },
       attachTo: document.body,
       global: { plugins: [createPinia()] },
     });
     visibleMeter(await drawn('.cap .track'), await drawn('.cap .fill'));
     const label = await drawn('.cap-state');
-    expect(label.textContent?.trim()).toBe(PLANNER_MESSAGES.vi.issueTitle.load_below_minimum);
+    const ticks = wrapper!.findAll('.cap.in-shared .tick');
+    expect(ticks).toHaveLength(2);
+    for (const tick of ticks) expect(getComputedStyle(tick.element, '::before').backgroundColor).toBe(systemColour('CanvasText'));
+    expect(label.textContent?.trim()).toBe(PLANNER_MESSAGES.vi.issueTitle[code]);
     expect(getComputedStyle(label).display).not.toBe('none');
+  });
+
+  it('names the colour group on a shared slot and leaves an unclassified course unlabelled', async () => {
+    const token = 'zz-shared';
+    const shared: SharedPlan = {
+      name: 'Lộ trình thử',
+      ownerName: null,
+      curriculum: CURRICULUM,
+      updatedAt: '2026-11-12T03:00:00Z',
+      terms: [{
+        term: LOAD.term,
+        kind: 'main',
+        credits: 8,
+        caps: LOAD.caps,
+        placements: [
+          { kind: 'course', courseCode: 'ZZ101', nameVi: 'Học phần thử', nameEn: null, credits: 4, requirementGroupName: null },
+          { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Khóa luận tốt nghiệp' },
+        ],
+      }],
+      issues: [],
+      issueCodesNotShown: [],
+    };
+    await open(`/shared/${token}`, { [`GET /shared-plans/${token}`]: shared }, { signedIn: false });
+    const slot = await drawn('[data-test="placement-slot"]');
+    const label = slot.querySelector<HTMLElement>('.forced-colours-label');
+    expect(label?.textContent?.trim()).toBe('Khóa luận');
+    expect(getComputedStyle(label!).display).not.toBe('none');
+    expect((await drawn('[data-test="placement-ZZ101"]')).querySelector('.forced-colours-label')).toBeNull();
+    await forceColours(false);
+    expect(getComputedStyle(label!).display).toBe('none');
   });
 
   it('draws the password strength meter and retains its textual strength', async () => {

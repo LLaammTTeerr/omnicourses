@@ -2,7 +2,8 @@
 
 @media (forced-colors: active) {
   :root {
-    --forced-colours-stripes: repeating-linear-gradient(135deg, CanvasText 0 1px, Canvas 1px 3px);
+    --forced-colours-stripe-stops: CanvasText 0 1px, Canvas 1px 3px;
+    --forced-colours-stripes: repeating-linear-gradient(135deg, var(--forced-colours-stripe-stops));
   }
 
   :is(
@@ -58,9 +59,9 @@
     border: 1px solid CanvasText;
   }
 
-  .cap.preview .pre { animation: none; opacity: 1; }
+  .cap.preview .pre { animation: none !important; opacity: 1 !important; }
   .cap.preview .pre.minus {
-    background: repeating-linear-gradient(45deg, CanvasText 0 1px, Canvas 1px 3px) !important;
+    background: repeating-linear-gradient(45deg, var(--forced-colours-stripe-stops)) !important;
   }
   .cap.in-editor .tick, .cap.in-shared .tick::before { background: CanvasText !important; }
 
@@ -87,10 +88,4 @@
 
   .forced-colours-label { display: block; }
   .db-term .term-course-labels { display: grid; gap: 4px; font-size: 12px; }
-  .cal-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere; }
-  .cal-chip .forced-colours-label { grid-column: 1 / -1; }
-  .cal-ev .code span { white-space: normal; overflow-wrap: anywhere; }
-  .cal-ev.cont { flex-wrap: wrap; }
-  .cal-ev.cont .forced-colours-label { flex-basis: 100%; white-space: normal; }
-  .cal-ev.cont .event-title { flex: 1; white-space: normal; overflow-wrap: anywhere; }
 }

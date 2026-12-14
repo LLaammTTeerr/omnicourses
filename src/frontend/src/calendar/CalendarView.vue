@@ -505,6 +505,12 @@ usePageTitle(() => m.value.title);
 .cal-foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
 .cal-foot .icon { width: 15px; height: 15px; flex: none; }
 
+@media (forced-colors: active) {
+  .cal-chip, .cal-ev.cont { display: grid; grid-template-columns: auto minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere; }
+  :is(.cal-chip, .cal-ev.cont) .forced-colours-label { grid-column: 1 / -1; }
+  .cal-ev .code span { white-space: normal; overflow-wrap: anywhere; }
+}
+
 @media (max-width: 1180px) {
   .cal-wrap { grid-template-columns: 1fr; }
 }

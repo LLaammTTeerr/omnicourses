@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { groupColour } from '../curriculum/present.js';
-import { groupClass, groupGlyph } from '../groups.js';
+import { groupClass, groupGlyph, groupShort } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import type { PlanIssueKind } from '../plans/api.js';
@@ -239,6 +239,7 @@ function printPlan(): void {
                   </span>
                   <span v-if="tile.name" class="nm">{{ tile.name }}</span>
                   <span v-else-if="tile.slot" class="nm t3">{{ planner.slotNotChosen }}</span>
+                  <small v-if="tile.colour" class="forced-colours-label" aria-hidden="true">{{ groupShort(tile.colour, locale.lang) }}</small>
                   <ul v-if="tile.issues.length || tile.unknowns.length" class="tile-issues">
                     <li
                       v-for="(issue, i) in tile.issues"
