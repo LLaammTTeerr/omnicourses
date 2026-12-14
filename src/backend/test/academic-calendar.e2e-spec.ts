@@ -46,7 +46,7 @@ describe('Academic calendar API (e2e)', () => {
     app = await bootApp();
     db = app.get(DataSource);
     [adminA, adminB, manager, student, newcomer] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
-    const insertProgram = async (code: string) => ((await db.query(`INSERT INTO programs (code, name_vi) VALUES ($1, $2) RETURNING id`, [code, `Chương trình ${code}`])) as { id: string }[])[0].id;
+    const insertProgram = async (code: string) => ((await db.query(`INSERT INTO programs (code, name_vi) VALUES ($1, $2) RETURNING id`, [code, `Chương trình ${code}`])) as { id: string }[])[0]!.id;
     programA = await insertProgram(codeA);
     programB = await insertProgram(codeB);
     await grantProgram(db, adminA.userId, programA);
@@ -183,6 +183,16 @@ describe('Academic calendar API (e2e)', () => {
       expect((body.events as Event[]).map((e) => e.id)).toEqual([termStart.id, sameB.id, late.id]);
       await as(adminA.token).delete(`${events(programA)}/${late.id}`).expect(204);
       await as(adminA.token).delete(`${events(programA)}/${sameB.id}`).expect(204);
+    });
+
+    it('orders by start before end: a date that starts first but ends last comes first', async () => {
+      const post = async (startsOn: string, endsOn: string, title: string) =>
+        (await as(adminB.token).post(events(programB), { ...valid, kind: 'other', startsOn, endsOn, title }).expect(201)).body as Event;
+      const inner = await post('2026-09-10', '2026-09-20', 'Inner');
+      const outer = await post('2026-09-05', '2026-09-25', 'Outer');
+      const { body } = await as(student.token).get(calendar(`?program=${codeB}&from=2026-09-01&to=2026-09-30`)).expect(200);
+      expect((body.events as Event[]).map((e) => e.id)).toEqual([outer.id, inner.id]);
+      for (const event of [inner, outer]) await as(adminB.token).delete(`${events(programB)}/${event.id}`).expect(204);
     });
 
     it('lets anyone read another program by code', async () => {

@@ -125,6 +125,7 @@ async function create(values: CourseValues): Promise<void> {
       const saved = await refresh(stored);
       return saved !== null && courseHas(saved, body);
     },
+    body,
   );
   const created = result.outcome === 'saved' ? result.value.code : stored;
   if (await finish(result, created, text.value.created(created))) typed.value = created;
@@ -140,6 +141,7 @@ async function correct(body: ImpactReview['body'], confirming: ImpactReview | nu
       const saved = await refresh(of);
       return saved !== null && courseHas(saved, body);
     },
+    body,
   );
   if (result.outcome === 'refused' && result.failure.kind === 'impact') {
     const { affected, reviewVersion, changed } = result.failure;

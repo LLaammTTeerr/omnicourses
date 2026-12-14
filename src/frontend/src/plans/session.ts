@@ -115,7 +115,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const fresh = computed(() => shows(board.value));
 
   const saveState = ref<'saved' | 'saving' | 'failed' | 'signed_out'>('saved');
-  const saveError = ref<string | null>(null);
+  const saveError = ref<{ serverText: string | null } | null>(null);
   const busy = computed(() => saveState.value === 'saving');
 
   async function recoverSaved(mine: Opened, sending: Board): Promise<Plan | null> {
@@ -183,7 +183,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     saveState.value = 'failed';
     console.error('Saving the plan failed:', e);
     const details = e instanceof HttpError ? e.details.join('; ') : '';
-    saveError.value = code === 400 && details ? m.value.saveRefused(details) : m.value.saveFailed;
+    saveError.value = { serverText: code === 400 && details ? details : null };
     void check(saved.value);
   }
 

@@ -1,12 +1,15 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
+import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
+import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
@@ -35,6 +38,9 @@ const REPORT: PlanIssues = report({
 });
 
 let wrapper: VueWrapper | undefined;
+
+beforeAll(() => warmRoutes({ name: 'plan', params: { id: PLAN_ID } }), WARM_ROUTES_TIMEOUT_MS);
+enableAutoUnmount(afterEach);
 
 const savedPlan = (terms: PlanTerm[], check: PlanIssues, overrides: Partial<Plan> = {}) => ({ ...plan(terms, overrides), check });
 let savedAnswer: (terms: PlanTerm[]) => Response = () => {
@@ -131,8 +137,6 @@ describe('PlanEditorView (F5, UC-05)', () => {
     vi.setSystemTime(FIRST_OCTOBER_2026_IN_VIETNAM);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -344,6 +348,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
   }, LONG_INTERACTION_TIMEOUT_MS);
 
+  it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
+    const { w } = await render();
+    await tile(w, 'ZZ101').trigger('keydown', { key: ' ' });
+    expect(tile(w, 'ZZ101').classes()).toContain('lifted');
+    expect(w.get('.planner-main').classes()).not.toContain('dragging');
+  });
+
   it('places a course dragged from the list, and removes a tile dragged back to it', async () => {
     const { w, sent } = await render();
     await press(w.get('[data-test="pool-ZZ414"]'));
@@ -412,6 +423,8 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(row(w, '2026-2').classes()).toContain('stale');
+    expect(w.get('[data-test="estimate"]').classes()).toContain('stale');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
@@ -627,6 +640,16 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(rowCodes(w)[0]).toBe('HK1 2026–2027: ZZ101 ZZ102');
   });
 
+  it('marks the server’s English reason as English inside a Vietnamese refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });
+    await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
+    await flushPromises();
+    const refusal = w.get('[data-test="save-error"]');
+    expect(refusal.text()).toBe('Máy chủ không nhận thay đổi này (courseCode is not in the catalog). Kế hoạch đã trở về lần lưu gần nhất.');
+    expect(refusal.get('[lang="en"]').text()).toBe('courseCode is not in the catalog');
+  });
+
   it('offers a retry when the plan cannot be checked', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ reports: [500, REPORT] });
@@ -634,6 +657,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await w.get('[data-test="issues-failed"] button').trigger('click');
     await flushPromises();
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+  });
+
+  it('gives back the room the status strip held for the check when the session ends before it answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const check = held();
+    let asked = 0;
+    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 500 }) : check.respond()) } });
+    await w.get('[data-test="issues-failed"] button').trigger('click');
+    expect(w.findAll('[data-test="strip-placeholder"]')).toHaveLength(2);
+    check.answer(new Response(null, { status: 401 }));
+    await flushPromises();
+    expect(useAuth().signedIn).toBe(false);
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(w.find('[data-test="issues-failed"]').exists()).toBe(false);
   });
 
   it('still edits the plan when its curriculum cannot be loaded', async () => {
@@ -673,6 +710,42 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const zz102 = tile(w, 'ZZ102');
     expect(document.activeElement).toBe(zz102.element);
     expect(zz102.classes()).toContain('flash');
+  });
+
+  describe('when the student asks for reduced motion', () => {
+    const ORIGINAL_SCROLL = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    const scrolls = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+
+    beforeEach(() => {
+      askForReducedMotion();
+      Element.prototype.scrollIntoView = scrolls;
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      scrolls.mockReset();
+      if (ORIGINAL_SCROLL) Object.defineProperty(Element.prototype, 'scrollIntoView', ORIGINAL_SCROLL);
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('brings the term a lifted course would move to into view without a smooth scroll', async () => {
+      const { w } = await render();
+      const zz101 = tile(w, 'ZZ101');
+      await zz101.trigger('keydown', { key: ' ' });
+      await zz101.trigger('keydown', { key: 'ArrowDown' });
+      await flushPromises();
+      expect(scrolls).toHaveBeenCalled();
+      expect(scrolls.mock.calls.map(([options]) => options?.behavior)).not.toContain('smooth');
+    });
+
+    it('takes the student from an issue to its course without a glow that would never end', async () => {
+      const { w } = await render();
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+      const zz102 = tile(w, 'ZZ102');
+      expect(document.activeElement).toBe(zz102.element);
+      expect(zz102.classes()).not.toContain('flash');
+    });
   });
 
   it('never writes this plan’s board into another plan opened in the same editor', async () => {
@@ -1175,6 +1248,64 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(row(w, '2026-2').classes()).toContain('checking');
       expect(w.findAll('[data-test="drop-reason"]').some((r) => r.text().includes('ZZ201'))).toBe(false);
       await release();
+    });
+
+    it('shows a saved current-term course in progress once and keeps its placement when saving other changes', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w, sent } = await render({ routes: { 'GET /users/me/audit': audit } });
+      const current = row(w, '2026-1');
+
+      expect(current.findAll('.ptile .k').map((code) => code.text())).toEqual(['ZZ101', 'ZZ102']);
+      const inProgress = current.get('[data-test="now-ZZ101"]');
+      expect(inProgress.classes()).toContain('locked');
+      expect(inProgress.find('button').exists()).toBe(false);
+      expect(current.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+      expect(sent).toEqual([[{ term: t1, placements: [course('ZZ101')] }]]);
+      expect(document.activeElement).toBe(current.get('h3').element);
+    });
+
+    it('takes the student to the locked tile for an issue on a saved in-progress course', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const check = report({
+        issues: [issue({ code: 'not_offered', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ101', offeredTermNumbers: [2] })],
+      });
+      const { w } = await render({ routes: { 'GET /users/me/audit': audit }, reports: [check] });
+      const lockedTile = w.get('[data-test="now-ZZ101"]');
+
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(lockedTile.element);
+      expect(lockedTile.classes()).toContain('flash');
+      expect(lockedTile.get('.flag-badge').text()).toBe('!');
+      expect(lockedTile.attributes('tabindex')).toBe('-1');
+      expect(lockedTile.find('button').exists()).toBe(false);
+    });
+
+    it('focuses the next editable tile after removing a course beside a locked placement', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w } = await render({
+        routes: {
+          'GET /users/me/audit': audit,
+          [`GET /plans/${PLAN_ID}`]: plan([{ term: t1, placements: [course('ZZ102'), course('ZZ101'), course('ZZ201')] }]),
+        },
+        reports: [report()],
+      });
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(tile(w, 'ZZ201').element);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     });
 
     it('shows the terms taken, the courses in progress now (locked), and keeps passed courses in the tray, marked', async () => {

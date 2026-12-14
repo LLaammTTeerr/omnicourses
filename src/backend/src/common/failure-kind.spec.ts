@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
-import { failureKind, failureStack, isRefusal, logFailure, logWithStack, SQLSTATE } from './failure-kind.js';
+import { failureKind, failureStack, isRefusal, logFailure, logWithStack, SQLSTATE, stackFrames } from './failure-kind.js';
 
 describe('failureKind', () => {
   it('names the class of an error and nothing of its message', () => {
@@ -46,6 +46,19 @@ describe('failureStack', () => {
   it('gives nothing for a thrown value that is not an error, or an error without frames', () => {
     expect(failureStack('synthetic')).toBeUndefined();
     expect(failureStack(Object.assign(new Error('synthetic'), { stack: 'Error: synthetic' }))).toBeUndefined();
+  });
+});
+
+describe('stackFrames', () => {
+  const FRAMES = ['    at load (synthetic.ts:1:1)', '    at run (synthetic.ts:2:2)'];
+  const withStack = (message: string) => Object.assign(new Error(message), { stack: [`Error: ${message}`, ...FRAMES].join('\n') });
+
+  it('keeps each frame on its own line', () => {
+    expect(stackFrames(withStack('synthetic'))).toBe(FRAMES.join('\n'));
+  });
+
+  it('drops a message line that has " at " inside it', () => {
+    expect(stackFrames(withStack('import failed at 3pm'))).toBe(FRAMES.join('\n'));
   });
 });
 

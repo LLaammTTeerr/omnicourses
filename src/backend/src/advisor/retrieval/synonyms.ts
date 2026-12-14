@@ -113,7 +113,7 @@ export function expandSynonyms(sequence: Token[]): Token[] {
       out.push(...hit.replacement.map((t) => ({ ...t, group })));
       i += hit.phrase.length;
     } else {
-      out.push(sequence[i]);
+      out.push(sequence[i]!);
       i++;
     }
   }

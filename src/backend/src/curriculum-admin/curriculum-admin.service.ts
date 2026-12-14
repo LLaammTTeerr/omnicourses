@@ -110,7 +110,7 @@ export class CurriculumAdminService {
         [groupId],
       );
       if (links.length) throw referencedItem('The group still links courses; remove them from it first', links.map((link) => REFERENCES.links(link.course_code)));
-      const [{ n: plans }]: { n: number }[] = await em.query(
+      const [{ n: plans }]: [{ n: number }] = await em.query(
         'SELECT count(DISTINCT "plan_id")::int AS "n" FROM "plan_placements" WHERE "requirement_group_id" = $1',
         [groupId],
       );

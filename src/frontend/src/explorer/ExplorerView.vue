@@ -29,7 +29,7 @@ const onboarding = useOnboarding();
 const locale = useLocale();
 const m = useMessages(EXPLORER_MESSAGES);
 
-const { programs, choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
+const { choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
 const choices = computed(() => allChoices.value.filter((choice) => choice.offered));
 const picked = ref<{ program: string; cohort: number } | null>(null);
 const selection = computed(() => {
@@ -143,6 +143,7 @@ watch(
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView?.({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     el.focus({ preventScroll: true });
+    if (calm) return;
     el.classList.remove('flash');
     void el.offsetWidth;
     el.classList.add('flash');

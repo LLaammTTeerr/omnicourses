@@ -152,7 +152,7 @@ describe('the new screens at a phone width and on a desktop', () => {
   it('shows the sidebar on a desktop and the tab bar on a phone', async () => {
     await page.viewport(1280, 800);
     await open('/settings');
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Bảng điểm' })).toBeVisible();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Bảng điểm' })).toBeVisible();
     close();
 
     await page.viewport(400, 800);
@@ -162,7 +162,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     const items = [...(tabs.element() as HTMLElement).children] as HTMLElement[];
     expect(items.map((item) => item.textContent?.trim())).toEqual(['Tổng quan', 'Lộ trình', 'Tốt nghiệp', 'Chương trình', 'Thêm']);
     expect(new Set(items.map((item) => Math.round(item.getBoundingClientRect().top))).size).toBe(1);
-    await expect.element(page.getByRole('complementary')).not.toBeInTheDocument();
+    await expect.element(page.getByRole('navigation', { name: 'Điều hướng chính' })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -270,7 +270,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     await open('/transcript');
     await expect.element(page.getByRole('heading', { level: 1, name: 'Bảng điểm' })).toBeVisible();
     await userEvent.keyboard('[[');
-    const side = page.getByRole('complementary');
+    const side = page.getByRole('banner');
     await expect.poll(() => (side.element() as HTMLElement).getBoundingClientRect().width).toBeLessThan(100);
     await expect.element(side.getByRole('link', { name: 'Hướng dẫn' })).toBeInTheDocument();
     await expect.element(side.getByRole('button', { name: 'Thu gọn' })).toHaveAttribute('aria-pressed', 'true');

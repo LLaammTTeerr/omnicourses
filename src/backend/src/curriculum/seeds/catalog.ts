@@ -69,7 +69,7 @@ export function buildCatalog(seeds: CurriculumSeed[], decisions: CatalogDecision
   const conflicts: CatalogConflict[] = [];
   const catalog = new Map<string, CatalogCourse>();
   for (const [code, list] of sightings) {
-    const course: CatalogCourse = { ...list[0].course };
+    const course: CatalogCourse = { ...list[0]!.course };
     for (const field of CATALOG_FIELDS) {
       const printedValues = [...new Set(list.map((s) => s.course[field]).filter((v) => v !== null))];
       (course as unknown as Record<string, unknown>)[field] = printedValues.length ? printedValues[0] : null;

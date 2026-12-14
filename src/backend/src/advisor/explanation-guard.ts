@@ -54,7 +54,7 @@ const NUMBER_WORDS = words$([
   'hai', 'ba', 'bốn', 'sáu', 'bảy', 'bẩy', 'tám', 'chín', 'mười', 'mươi', 'trăm', 'nghìn', 'ngàn', 'triệu', 'chục', 'rưỡi', 'nửa', 'lăm', 'mốt', 'phần trăm', 'gấp đôi', 'gấp ba',
 ]);
 const NUMBER_WORDS_PLAIN = words$(['hai', 'muoi', 'tram', 'nghin', 'chuc', 'ruoi', 'phan tram']);
-const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLC]{2})C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/u;
+const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLCM]{2})M{0,3}(?:CM|C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/u;
 
 const QUOTATION = /["“”„«»「」『』‹›＂‘‚]|(?:^|[\s(])'(?=\p{L})/u;
 const MARKUP = /[^\p{L}\p{M}\p{N}\s.,;:!?()'’\-–—]/u;
@@ -162,7 +162,7 @@ function shingles(text: string): Set<string> {
 }
 
 function secretPart(instructions: string): string {
-  let secret = instructions.split('<reference_clauses')[0].split(EXPLANATION_RULES).join(' ');
+  let secret = instructions.split('<reference_clauses')[0]!.split(EXPLANATION_RULES).join(' ');
   for (const reply of Object.values(FIXED_REPLIES)) for (const text of Object.values(reply)) secret = secret.split(text).join(' ');
   return secret;
 }
@@ -174,7 +174,7 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   const raw = cleanInput(input.explanation).trim();
   if (input.canary && fold(raw).includes(fold(input.canary))) reasons.add('canary');
 
-  for (const [, id] of raw.matchAll(CITATION)) if (!input.shownPassageIds.has(id.trim())) reasons.add('unknown_citation');
+  for (const [, id] of raw.matchAll(CITATION)) if (!input.shownPassageIds.has(id!.trim())) reasons.add('unknown_citation');
   const text = raw
     .replace(CITATION, ' ')
     .replace(/[ \t]+/g, ' ')

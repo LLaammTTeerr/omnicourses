@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
-import { useLocale } from '../locale.js';
+import { formatDateTime, useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
@@ -82,8 +82,8 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(has(w, 'access-own')).toBe(false);
     const row = get(w, 'access-program-grant');
     expect(row.attributes('data-program')).toBe('ZZPROG');
-    expect(row.findAll('th, td').slice(0, 3).map((cell) => cell.text())).toEqual(['ZZPROG', expect.stringMatching(/^\d\d:\d\d 20\/11\/2026$/), MANAGER_ID]);
-    expect(state(w, 'catalog_maintainer')).toEqual(['held', expect.stringMatching(/^Đang có · cấp lúc \d\d:\d\d 20\/11\/2026$/)]);
+    expect(row.findAll('th, td').slice(0, 3).map((cell) => cell.text())).toEqual(['ZZPROG', formatDateTime(programGrant().grantedAt, 'vi'), MANAGER_ID]);
+    expect(state(w, 'catalog_maintainer')).toEqual(['held', `Đang có · cấp lúc ${formatDateTime(globalGrant('catalog_maintainer').grantedAt, 'vi')}`]);
     expect(state(w, 'access_manager')).toEqual(['not-held', 'Chưa có']);
     expect(get(w, 'access-program').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.access.program);
     expect(get(w, 'access-program').element.closest('label')).toBeNull();
@@ -454,7 +454,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     useLocale().set('en');
     await find(w, OTHER_USER_ID);
     expect(w.get('#access-admin-title').text()).toBe(ADMIN_MESSAGES.en.access.heading);
-    expect(state(w, 'catalog_maintainer')[1]).toMatch(/^Held · granted 20 Nov 2026, \d\d:\d\d$/);
+    expect(state(w, 'catalog_maintainer')[1]).toBe(`Held · granted ${formatDateTime(globalGrant('catalog_maintainer').grantedAt, 'en')}`);
     expect(state(w, 'access_manager')[1]).toBe(ADMIN_MESSAGES.en.access.notHeld);
     expect(get(w, 'access-grant-access_manager').attributes('aria-label')).toBe('Grant the permission Access manager');
     expect(get(w, 'access-program-grant').findAll('td')[1]!.text()).toBe(MANAGER_ID);
