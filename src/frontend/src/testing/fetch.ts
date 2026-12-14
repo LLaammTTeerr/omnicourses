@@ -13,7 +13,7 @@ function pathOf(input: unknown): string {
 function refuseRoutesOutsideContract(routes: Record<string, Answer>): void {
   for (const key of Object.keys(routes)) {
     const [method, path] = key.split(' ');
-    if (path === undefined || !contractHasRoute(method, path)) throw new Error(`Route is not in openapi.json: ${key}`);
+    if (path === undefined || !contractHasRoute(method!, path)) throw new Error(`Route is not in openapi.json: ${key}`);
   }
 }
 
