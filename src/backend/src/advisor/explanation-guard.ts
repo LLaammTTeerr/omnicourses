@@ -162,7 +162,7 @@ function shingles(text: string): Set<string> {
 }
 
 function secretPart(instructions: string): string {
-  let secret = instructions.split('<reference_clauses')[0].split(EXPLANATION_RULES).join(' ');
+  let secret = instructions.split('<reference_clauses')[0]!.split(EXPLANATION_RULES).join(' ');
   for (const reply of Object.values(FIXED_REPLIES)) for (const text of Object.values(reply)) secret = secret.split(text).join(' ');
   return secret;
 }
@@ -174,7 +174,7 @@ export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
   const raw = cleanInput(input.explanation).trim();
   if (input.canary && fold(raw).includes(fold(input.canary))) reasons.add('canary');
 
-  for (const [, id] of raw.matchAll(CITATION)) if (!input.shownPassageIds.has(id.trim())) reasons.add('unknown_citation');
+  for (const [, id] of raw.matchAll(CITATION)) if (!input.shownPassageIds.has(id!.trim())) reasons.add('unknown_citation');
   const text = raw
     .replace(CITATION, ' ')
     .replace(/[ \t]+/g, ' ')

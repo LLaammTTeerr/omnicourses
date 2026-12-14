@@ -72,8 +72,16 @@ describe('parseLabel', () => {
     expect(parseLabel('Điều 10, khoản 3, điểm a (thứ hai)')).toEqual({ article: 10, khoan: 3, khoanOccurrence: 1, diem: 'a', diemOccurrence: 2 });
     expect(idFromLabel('x', parseLabel('Điều 8, khoản 3 (thứ hai), điểm đ')!)).toBe('x/d8/k3-2/dd');
   });
+  it('numbers the third and fourth occurrence of a khoản or điểm, and reads khoản numbers of two digits', () => {
+    expect(idFromLabel('x', parseLabel('Điều 8, khoản 3 (thứ ba)')!)).toBe('x/d8/k3-3');
+    expect(idFromLabel('x', parseLabel('Điều 8, khoản 3, điểm a (thứ tư)')!)).toBe('x/d8/k3/a-4');
+    expect(parseLabel('Điều 8, khoản 12')?.khoan).toBe(12);
+  });
+  it('gives a whole article an id with no khoản or điểm part', () => {
+    expect(idFromLabel('x', parseLabel('Điều 7')!)).toBe('x/d7');
+  });
   it('rejects anything else', () => {
-    for (const label of ['Điều 7 khoản 2', 'điều 7', 'Điều 7, điểm a', 'Điều 7, khoản 2, điểm B', 'Article 7']) {
+    for (const label of ['Xem Điều 7', 'Điều 7 khoản 2', 'điều 7', 'Điều 7, điểm a', 'Điều 7, khoản 2, điểm B', 'Article 7']) {
       expect(parseLabel(label), label).toBeNull();
     }
   });

@@ -100,7 +100,7 @@ export class FixedPlanIssuesSource extends PlanIssuesSource {
 export interface KitOptions {
   llm: LlmService;
   consented?: boolean;
-  audits?: AuditSource;
+  audits?: AuditSource | undefined;
   planIssues?: PlanIssuesSource;
   guides?: GuideSource;
   record?: AdvisorRecord;
@@ -162,7 +162,7 @@ export function structuredFrom(text: string, engineFacts: string[] = []): ModelA
     rest = rest.split(fixed).join(' ');
     refusal ??= REFUSAL_OF[key] ?? null;
   }
-  const passageIds = [...new Set([...text.matchAll(/\[\[([^\]]{0,120})\]\]/g)].map((m) => m[1].trim()))].slice(0, 5);
+  const passageIds = [...new Set([...text.matchAll(/\[\[([^\]]{0,120})\]\]/g)].map((m) => m[1]!.trim()))].slice(0, 5);
   const explanation = rest.replace(/\s+/g, ' ').trim();
   return { refusal, passageIds, engineFacts, guideIds: [], explanation: /[^\s\p{P}]/u.test(explanation.replace(/\[\[[^\]]*\]\]/g, '')) ? explanation : null };
 }
@@ -225,7 +225,7 @@ export interface FaithfulInput {
   legacy: string;
   userTurns: string[];
   consented: boolean;
-  steps?: { tool: string; args: unknown }[];
+  steps?: { tool: string; args: unknown }[] | undefined;
   explanation: string | null;
   audit?: unknown;
 }

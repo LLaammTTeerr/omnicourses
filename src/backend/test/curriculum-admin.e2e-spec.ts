@@ -39,7 +39,8 @@ describe('Curriculum administration API (e2e)', () => {
   const as = authed(() => app);
 
   const suffix = runSuffix();
-  const [A, B, C, D, E, F] = ['A', 'B', 'C', 'D', 'E', 'F'].map((x) => `ZZ${suffix}${x}`);
+  const testCode = (letter: string) => `ZZ${suffix}${letter}`;
+  const [A, B, C, D, E, F] = [testCode('A'), testCode('B'), testCode('C'), testCode('D'), testCode('E'), testCode('F')] as const;
   const groupName = `zz-e2e ${suffix}`;
 
   let admin: { token: string; userId: string };
@@ -73,7 +74,7 @@ describe('Curriculum administration API (e2e)', () => {
     await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     [admin, stranger, manager, maintainer] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
 
-    const id = async (sql: string, params: unknown[]) => ((await db.query(sql, params)) as { id: string }[])[0].id;
+    const id = async (sql: string, params: unknown[]) => ((await db.query(sql, params)) as { id: string }[])[0]!.id;
     apcs = await id(`SELECT id FROM programs WHERE code = 'APCS'`, []);
     apcs2024 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2024', [apcs]);
     apcs2025 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2025', [apcs]);
@@ -477,8 +478,8 @@ describe('Curriculum administration API (e2e)', () => {
       await as(admin.token).patch(path, { creditsTotal: 1.5 }),
     ];
     for (const response of refused) expect([response.status, response.body.code]).toEqual([400, 'validation_failed']);
-    expect(refused[0].body.message).toContain('creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)');
-    expect(refused[2].body.message).toContain('creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)');
+    expect(refused[0]!.body.message).toContain('creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)');
+    expect(refused[2]!.body.message).toContain('creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)');
     expect(await stored()).toEqual([{ kind: 'compulsory', credits_total: 12, credits_total_min: null }]);
     expect(await db.query('SELECT 1 FROM requirement_groups WHERE name = $1', [`${name} 2`])).toEqual([]);
 

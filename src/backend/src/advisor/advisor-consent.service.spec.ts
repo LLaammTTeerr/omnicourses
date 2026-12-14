@@ -33,6 +33,12 @@ describe('AdvisorConsentService', () => {
     expect(await setup(null).service.hasConsented(USER_ID)).toBe(false);
   });
 
+  it('looks for the consent of the student asked about, not of any student', async () => {
+    const { repo, service } = setup();
+    await service.hasConsented(USER_ID);
+    expect(repo.existsBy).toHaveBeenCalledExactlyOnceWith({ userId: USER_ID });
+  });
+
   it('records consent once, keeping the first time, and returns the new status', async () => {
     const { insert, service } = setup();
     await expect(service.grant(USER_ID)).resolves.toMatchObject({ consented: true });

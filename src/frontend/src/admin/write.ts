@@ -1,10 +1,8 @@
 import { computed, nextTick, ref, shallowRef, type Ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 import { useAuth } from '../auth/store.js';
-import { useMessages } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { readFailure, type Failure } from './errors.js';
-import { ADMIN_MESSAGES } from './messages.js';
 import { useAdminAccess } from './access.js';
 
 type Refusal = Exclude<Failure, { kind: 'no_answer' }>;
@@ -125,7 +123,7 @@ interface AdminDialogOptions {
 
 interface FinishOptions {
   before?: (result: WriteOutcome<unknown>) => Promise<void> | void;
-  fallback?: string;
+  fallback?: string | undefined;
 }
 
 function useFocusReturn(stale: AdminDialogOptions['stale']) {
@@ -147,7 +145,6 @@ function useFocusReturn(stale: AdminDialogOptions['stale']) {
 
 export function useAdminDialog<D>(options: AdminDialogOptions) {
   const toast = useToast();
-  const m = useMessages(ADMIN_MESSAGES);
   const writes = useWrites();
   const dialog = shallowRef<D | null>(null);
   const settling = ref(false);

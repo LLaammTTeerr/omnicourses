@@ -23,7 +23,7 @@ export class ProgramAdminService {
       const programs = em.getRepository(Program);
       if (await programs.existsBy({ code: dto.code })) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateCode, `A program already has the code ${dto.code}`);
       const { identifiers } = await programs.insert({ code: dto.code, nameVi: dto.nameVi, nameEn: trimmedOrNull(dto.nameEn), faculty: trimmedOrNull(dto.faculty), trainingType: dto.trainingType ?? null });
-      return programDto(await programs.findOneByOrFail({ id: identifiers[0].id as string }));
+      return programDto(await programs.findOneByOrFail({ id: identifiers[0]!.id as string }));
     });
   }
 
@@ -66,7 +66,7 @@ export class ProgramAdminService {
         totalCreditsMin: dto.totalCreditsMin ?? null,
         offered: dto.offered ?? false,
       });
-      return cohortDto(await curriculums.findOneByOrFail({ id: identifiers[0].id as string }));
+      return cohortDto(await curriculums.findOneByOrFail({ id: identifiers[0]!.id as string }));
     });
   }
 

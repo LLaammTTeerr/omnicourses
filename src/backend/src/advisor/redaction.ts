@@ -34,9 +34,14 @@ const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
 const WORD_AND_ITS_COMMAS = '[^\\s,]+,*(?!,)';
 const QUOTED = `["'“‘]([^"'”’\\n]{1,64})["'”’]`;
 const BARE = `([^\\s"'“”‘’]{1,64})`;
-const DIGITS = (min: number, max: number) => `(\\d(?:[\\s.\\-/]?\\d){${min - 1},${max - 1}})(?![\\d]|[.,]\\d)`;
+const LONGEST_ID_DIGITS = 20;
+const FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE = 9;
+const FEWEST_DIGITS_AFTER_STUDENT_ID_CUE = 5;
+const DIGIT_GAP = '[\\s.\\-/]';
+const NOT_INSIDE_A_NUMBER = `(?<!\\d${DIGIT_GAP}?)`;
+const WHOLE_DIGIT_RUN = (fewest: number) => `${NOT_INSIDE_A_NUMBER}(\\d(?:${DIGIT_GAP}?\\d){${fewest - 1},})(?![\\d]|[.,]\\d)`;
 const DIGIT_WORD = '(?:khong|linh|le|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|zero|oh|o|one|two|three|four|five|six|seven|eight|nine|\\d)(?![\\p{L}\\p{N}])';
-const SPELLED_DIGITS = `(${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){7,19})`;
+const SPELLED_DIGITS = `(${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){7,${LONGEST_ID_DIGITS - 1}})`;
 const MONTH = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
 const DATE =
   `\\d{1,2}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{2,4}|\\d{4}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{1,2}` +
@@ -78,8 +83,8 @@ const RULES: Rule[] = [
   { kind: 'email', pattern: g(`(${LOCAL}\\s+at\\s+${LABEL}(?:${DOT}${LABEL})*${DOT_WORD}${LABEL}(?:${DOT}${LABEL})*)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*@\\s*${LABEL}(?:\\.${LABEL})+)`) },
   { kind: 'dateOfBirth', pattern: g(`${cue(DOB_CUE)}(?:\\s+(?:la|is|on|in|vao|ngay|nam|:)(?!${L}))?(?:\\s*:)?\\s*(${DATE})(?![\\d])`) },
-  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${DIGITS(9, 12)}`) },
-  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua\\s+${WORD_AND_ITS_COMMAS})?(?:${ID_SEPARATOR})?\\s*${DIGITS(5, 12)}`) },
+  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE)}`) },
+  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua(?:\\s+${WORD_AND_ITS_COMMAS})?)?(?:${ID_SEPARATOR})?\\s*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_STUDENT_ID_CUE)}`) },
   { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'phone', pattern: g(`(?<![\\d.,])((?:\\(\\s*\\+?84\\s*\\)|\\+?84|0)(?:[\\s./-]?\\d){9,10})(?![\\d]|[.,]\\d)`) },
@@ -101,10 +106,11 @@ type Span = [start: number, end: number, kind: Kind];
 
 function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [number, number] | undefined {
   for (let i = 1; i < match.length; i++) {
-    if (match[i] === undefined || !match.indices?.[i]) continue;
+    const group = match[i];
+    if (group === undefined || !match.indices?.[i]) continue;
     const [start, end] = match.indices[i]!;
-    const secret = trimEnd(match[i]);
-    if (accept && !accept(match[i])) return undefined;
+    const secret = trimEnd(group);
+    if (accept && !accept(group)) return undefined;
     return [start, start + secret.length || end];
   }
   return undefined;
@@ -117,7 +123,7 @@ function firstAbove(sorted: number[], value: number): number {
   let high = sorted.length;
   while (low < high) {
     const middle = Math.floor((low + high) / 2);
-    if (sorted[middle] > value) high = middle;
+    if (sorted[middle]! > value) high = middle;
     else low = middle + 1;
   }
   return low;
@@ -127,11 +133,11 @@ function addressEnds(view: string): (start: number) => number {
   const boundaries = [...Array.from(view.matchAll(ADDRESS_PART_BREAK), (m) => m.index), view.length];
   const runEnds: number[] = [];
   for (let i = boundaries.length - 1; i >= 0; i--)
-    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1] : boundaries[i];
+    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1]! : boundaries[i]!;
   return (start) => {
     const next = firstAbove(boundaries, start);
-    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next] : start;
-    while (end > start && /\s/.test(view[end - 1])) end--;
+    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next]! : start;
+    while (end > start && /\s/.test(view[end - 1]!)) end--;
     return end;
   };
 }

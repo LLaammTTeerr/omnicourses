@@ -65,7 +65,7 @@ describe('SharingService.read', () => {
   it('reads a link only of an account with no deletion waiting', async () => {
     const { svc, db } = service({ share: null });
     await expect(svc.read(newShareToken())).rejects.toEqual(NOT_SHARED);
-    expect(db.query.mock.calls[0][0]).toContain('WHERE s."share_token" = $1 AND u."deletion_requested_at" IS NULL');
+    expect(db.query.mock.calls[0]![0]).toContain('WHERE s."share_token" = $1 AND u."deletion_requested_at" IS NULL');
   });
 
   it('answers "not shared" when the plan is gone by the time it is read', async () => {
@@ -139,7 +139,7 @@ describe('SharingService, the owner’s side', () => {
   });
 
   it('passes on each choice exactly as it was sent, and nothing for a choice left out', async () => {
-    const sent = async (choices: { showName?: boolean; showTranscriptChecks?: boolean }) => {
+    const sent = async (choices: { showName?: boolean | undefined; showTranscriptChecks?: boolean | undefined }) => {
       const { svc, tx } = service();
       tx.query.mockResolvedValueOnce([{}]).mockResolvedValueOnce([row]);
       await svc.share('u1', 'p1', choices);

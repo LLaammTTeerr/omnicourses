@@ -50,7 +50,7 @@ describe('Curriculum API (e2e)', () => {
       offeredCohortYears: [2024, 2025],
     });
     for (const seed of CURRICULUM_SEEDS) {
-      const { cohortYears, offeredCohortYears } = byCode[seed.program.code];
+      const { cohortYears, offeredCohortYears } = byCode[seed.program.code]!;
       expect(cohortYears).toContain(seed.curriculum.cohort_year);
       expect([seed.program.code, offeredCohortYears.includes(seed.curriculum.cohort_year)]).toEqual([seed.program.code, seed.offered]);
     }
@@ -162,7 +162,7 @@ describe('Curriculum API (e2e)', () => {
   });
 
   it('returns a course with the groups that link to it, across cohorts', async () => {
-    const code = apcs2024.groups.find((g) => g.name === 'Kiến thức Math')!.rows[0].code;
+    const code = apcs2024.groups.find((g) => g.name === 'Kiến thức Math')!.rows[0]!.code;
     expect(code).toBe(FIRST_MATH_COURSE.code);
     const { body } = await get(`/api/courses/${code}`).expect(200);
     expect(body).toMatchObject(FIRST_MATH_COURSE);

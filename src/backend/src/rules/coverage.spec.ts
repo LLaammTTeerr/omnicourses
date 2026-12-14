@@ -180,8 +180,8 @@ describe('requirement coverage (ADR 0013)', () => {
     });
 
     it('counts it in the group whose name comes first between two of one kind, whatever the curriculum order', () => {
-      const rules = withGroups([named('Zeta', group('z', 'elective', 4, [course('ZZS1', 4)])), named('Alpha', group('y', 'elective', 4, [course('ZZS1', 4)]))]);
-      expect(groupOf(degreeAudit(rules, [graded('ZZS1', 4, 8)]), 'y').passedCredits).toBe(4);
+      const rules = withGroups([named('Zeta', group('a', 'elective', 4, [course('ZZS1', 4)])), named('Alpha', group('b', 'elective', 4, [course('ZZS1', 4)]))]);
+      expect(groupOf(degreeAudit(rules, [graded('ZZS1', 4, 8)]), 'b').passedCredits).toBe(4);
     });
 
     it('counts it in the group with the lower id between two of one kind and one name', () => {
