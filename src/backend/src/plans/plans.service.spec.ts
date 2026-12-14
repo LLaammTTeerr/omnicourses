@@ -65,13 +65,6 @@ function queriesBeforeCounting({ query, count }: ReturnType<typeof service>['tx'
 }
 
 describe('PlansService', () => {
-  it('lists only the student’s plans and reads only their placements', async () => {
-    const { svc, plans, placements } = service();
-    await svc.list('u1');
-    expect(plans.find).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: { userId: 'u1' } }));
-    expect(placements.find).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: { userId: 'u1' } }));
-  });
-
   it('creates a plan with its placements against the cohort’s curriculum', async () => {
     const { svc, tx } = service();
     const plan = await create(svc, board(course('ZZ001'), slot('g1')));
@@ -281,13 +274,13 @@ describe('PlansService.list', () => {
   it("reads only the student's plans, oldest first with the id breaking a tie, with their curriculum and program", async () => {
     const { svc, plans } = service({ plans: [] });
     await svc.list('u1');
-    expect(plans.find).toHaveBeenCalledWith({ where: { userId: 'u1' }, relations: { curriculum: { program: true } }, order: { createdAt: 'ASC', id: 'ASC' } });
+    expect(plans.find).toHaveBeenCalledExactlyOnceWith({ where: { userId: 'u1' }, relations: { curriculum: { program: true } }, order: { createdAt: 'ASC', id: 'ASC' } });
   });
 
   it("reads only the four placement columns a preview needs, of the student's own placements", async () => {
     const { svc, placements } = service({ plans: [] });
     await svc.list('u1');
-    expect(placements.find).toHaveBeenCalledWith({ where: { userId: 'u1' }, select: { planId: true, termYear: true, termNumber: true, courseCode: true } });
+    expect(placements.find).toHaveBeenCalledExactlyOnceWith({ where: { userId: 'u1' }, select: { planId: true, termYear: true, termNumber: true, courseCode: true } });
   });
 
   it('previews each plan from its own placements: distinct terms, courses, slots, and the first and last term whatever the row order', async () => {
