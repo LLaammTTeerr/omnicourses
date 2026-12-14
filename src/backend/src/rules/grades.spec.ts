@@ -32,6 +32,10 @@ describe('grades (QĐ 1175/QĐ-KHTN)', () => {
     expect(fourPointTenths(grade)).toBe(four);
   });
 
+  it.each([-1, NaN])('gives the lowest 4-point value to %s, a grade off the 10-point scale', (grade) => {
+    expect(fourPointTenths(grade)).toBe(0);
+  });
+
   it('does not pass D+ or D even though they have a 4-point value', () => {
     expect(fourPointTenths(4.5)).toBeGreaterThan(0);
     expect(isPassingGrade(4.5)).toBe(false);
