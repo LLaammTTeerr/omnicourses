@@ -121,6 +121,23 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a course count after an address cue with no comma, taken for an address', 'Em cập nhật địa chỉ rồi học kỳ này là 3 môn được không?', `Em cập nhật địa chỉ rồi học kỳ này là ${PLACEHOLDERS.address}?`],
     ['a student ID right after "của"', 'MSSV của 99999001 nhé', `MSSV của ${PLACEHOLDERS.studentId} nhé`],
     ['a citizen ID typed with one digit too many', 'CCCD của 0000000000001', `CCCD của ${PLACEHOLDERS.nationalId}`],
+    ['a password that holds a student ID, after a login word', 'login Synth!12345678ab nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password that holds a phone number, after a login word', 'login Synth#0900000000xy nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password that holds a spaced phone number, after a login word', 'login Synth#0900 000 000 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password with a bracket, after a login word', 'login Synth3tic!Pa(ss99 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password with a comma, after a login word', 'login Synth3tic!Pa,ss99 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password with a semicolon, braces and a quote, after a login word', 'login Synth3tic!Pa;{s}<s>"99 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password shaped like one only across its bracket, after a login word', 'login Synth!(abc99x nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a quoted password after a login name, keeping its quotes', 'login "Synth3tic!Pass". Đúng không?', `login "${PLACEHOLDERS.password}". Đúng không?`],
+    ['a password of letters only longer than 64 characters', `password: ${'Synthetic'.repeat(10)} nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['a shaped password longer than 64 characters', `password: ${'Synth3tic!'.repeat(10)}x nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['digit groups that start inside a password, after a login word', 'login Abc1!pass;123 456 789 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['digit groups that start inside a password after its cue', 'password: abc!123 456 789 nhé', `password: ${PLACEHOLDERS.password} nhé`],
+    ['a short-cue password whose only digit comes after 64 characters', `mk: ${'x'.repeat(70)}1 nhé`, `mk: ${PLACEHOLDERS.password} nhé`],
+    ['a password after a cue inside a long run', `password: ${'x'.repeat(70)};pw: Synth3tic nhé`, `password: ${PLACEHOLDERS.password}: ${PLACEHOLDERS.password} nhé`],
+    ['a long password that holds a verification code', `password: ${'x'.repeat(70)};otp:123456 nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['an e-mail that starts inside a long password', `password: ${'x'.repeat(70)};synthetic.student @example.com nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['a quoted password longer than 64 characters', `password: "${'Synthetic'.repeat(10)}" nhé`, `password: "${PLACEHOLDERS.password}" nhé`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -202,6 +219,12 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['"CCCD" and one run of spaced digits', longestMessage('CCCD ', '9 ', '?')],
     ['"Em ở" and a house number, over and over', longestMessage('Em ở', ',1 Em ở')],
     ['"Em ở" and commas, over and over', longestMessage('', 'Em ở,,,,,')],
+    ['"pw" and commas in one run with no spaces', longestMessage('', 'pw,')],
+    ['"pw" and hyphens in one run with no spaces', longestMessage('', 'pw-')],
+    ['a password cue and a quote that never closes, over and over', longestMessage('', 'mk “')],
+    ['a password cue and a colon in one run with no spaces', longestMessage('', 'pw:')],
+    ['"pw", a shaped piece and commas in one run with no spaces', longestMessage('', 'pw1!,')],
+    ['a login word, a digit, a symbol and a bracket in one run with no spaces', longestMessage('', 'user1!(')],
   ])(
     'finishes a whole request of %s in under 250 ms',
     (_shape, message) => {
@@ -232,5 +255,10 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
       const before = `login ${'x'.repeat(CHARS_AFTER_LOGIN_CUE - 2 - inside)} `;
       expect(redactPersonalData(`${before}${secret} ok`).text).toBe(`${before}${PLACEHOLDERS.password} ok`);
     }
+  });
+
+  it.each(['.', '!', '?'])('removes a password that starts with "%s" as the last character of the window after a login cue', (mark) => {
+    const before = `login ${'x'.repeat(CHARS_AFTER_LOGIN_CUE - 3)} `;
+    expect(redactPersonalData(`${before}${mark}Synth3tic#Pass ok`).text).toBe(`${before}${PLACEHOLDERS.password} ok`);
   });
 });
