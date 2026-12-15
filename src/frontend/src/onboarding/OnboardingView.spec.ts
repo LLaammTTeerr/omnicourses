@@ -191,6 +191,24 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(router.currentRoute.value.name).toBe('onboarding');
   });
 
+  it('marks the API’s English message under a field as English inside the Vietnamese page (400)', async () => {
+    const { w } = await render(onboarding({ finished: false }), {
+      'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['creditsPerTerm is too large to store'] }),
+    });
+    await next(w);
+    expect(w.get('[data-test="credits-error"]').attributes('lang')).toBe('en');
+  });
+
+  it('marks a refused answer’s English reason as English under the Vietnamese lead (400)', async () => {
+    const { w } = await render(onboarding({ finished: false }), {
+      'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['cohort must be a cohort of the program'] }),
+    });
+    await next(w);
+    const rejected = w.get('[data-test="rejected"]');
+    expect(rejected.text()).toContain('Máy chủ chưa nhận câu trả lời này:');
+    expect(rejected.findAll('[lang="en"]').map((p) => p.text())).toEqual(['cohort must be a cohort of the program']);
+  });
+
   it('keeps the answers when saving fails for another reason', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render(onboarding({ finished: false }), { 'PUT /users/me/onboarding': status(503) });
