@@ -33,10 +33,11 @@ const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
 const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
 const WORD_AND_ITS_COMMAS = '[^\\s,]+,*(?!,)';
 const LONGEST_CAPTURE = 64;
-const QUOTED = `["'“‘]([^"'”’\\n]{1,${LONGEST_CAPTURE}}|[^"'“”‘’\\n]{${LONGEST_CAPTURE + 1},})["'”’]`;
+const QUOTED = `["'“‘]([^"'”’\\n]{1,${LONGEST_CAPTURE}}|[^\\s"'“”‘’]{${LONGEST_CAPTURE + 1},})["'”’]`;
 const BARE_CHAR = `[^\\s"'“”‘’]`;
 const BARE = `(${BARE_CHAR}{1,${LONGEST_CAPTURE}})`;
 const REST_OF_BARE = new RegExp(`${BARE_CHAR}*`, 'uy');
+const REST_OF_RUN = /\S*/uy;
 const LONGEST_ID_DIGITS = 20;
 const FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE = 9;
 const FEWEST_DIGITS_AFTER_STUDENT_ID_CUE = 5;
@@ -123,9 +124,9 @@ const WORDS_THEN_SEPARATOR = new RegExp(`^${filler(WORDS_BEFORE_SEPARATOR, BLANK
 
 type Span = [start: number, end: number, kind: Kind];
 
-function restOfBare(input: string, from: number): string {
-  REST_OF_BARE.lastIndex = from;
-  return REST_OF_BARE.exec(input)![0];
+function restFrom(rest: RegExp, input: string, from: number): string {
+  rest.lastIndex = from;
+  return rest.exec(input)![0];
 }
 
 function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [number, number] | undefined {
@@ -133,10 +134,11 @@ function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [n
     const group = match[i];
     if (group === undefined || !match.indices?.[i]) continue;
     const [start, end] = match.indices[i]!;
-    const whole = accept && group.length >= LONGEST_CAPTURE ? group + restOfBare(match.input, end) : group;
-    const secret = trimEnd(whole);
-    if (accept && !accept(whole)) return undefined;
-    return [start, start + secret.length || end];
+    if (!accept) return [start, start + trimEnd(group).length || end];
+    const beforeQuote = group.length >= LONGEST_CAPTURE ? group + restFrom(REST_OF_BARE, match.input, end) : group;
+    if (!accept(beforeQuote)) return undefined;
+    const run = beforeQuote + restFrom(REST_OF_RUN, match.input, start + beforeQuote.length);
+    return [start, start + Math.max(trimEnd(beforeQuote).length, run.replace(TRAILING_WRAPPERS, '').length)];
   }
   return undefined;
 }

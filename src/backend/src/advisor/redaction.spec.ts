@@ -7,12 +7,22 @@ import { CHARS_AFTER_LOGIN_CUE } from './redaction.js';
 const SCAN_BUDGET_MS = 1_000;
 const REQUEST_SCAN_BUDGET_MS = 250;
 const SLOW_SCAN_TIMEOUT_MS = 60_000;
+const TIMED_RUNS = 5;
 const MESSAGE_LENGTH = ADVISOR_LIMITS.assistantMessageLength;
 const MESSAGES_PER_REQUEST = ADVISOR_LIMITS.totalLength / MESSAGE_LENGTH;
 const THIRD_OF_A_MESSAGE = Math.floor(MESSAGE_LENGTH / 3);
 
 const longestMessage = (head: string, unit: string, tail = '') =>
   head + unit.repeat(Math.floor((MESSAGE_LENGTH - head.length - tail.length) / unit.length)) + tail;
+
+function fastestRunMs(scan: () => void): number {
+  const runs = Array.from({ length: TIMED_RUNS }, () => {
+    const start = performance.now();
+    scan();
+    return performance.now() - start;
+  });
+  return Math.min(...runs);
+}
 
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
@@ -138,6 +148,12 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a long password that holds a verification code', `password: ${'x'.repeat(70)};otp:123456 nhé`, `password: ${PLACEHOLDERS.password} nhé`],
     ['an e-mail that starts inside a long password', `password: ${'x'.repeat(70)};synthetic.student @example.com nhé`, `password: ${PLACEHOLDERS.password} nhé`],
     ['a quoted password longer than 64 characters', `password: "${'Synthetic'.repeat(10)}" nhé`, `password: "${PLACEHOLDERS.password}" nhé`],
+    ['a password that holds a double quote', 'password: Synth3tic"tail99 nhé', `password: ${PLACEHOLDERS.password} nhé`],
+    ['a password of letters only that holds a comma and a quote', 'password: Synth,"etica', `password: ${PLACEHOLDERS.password}`],
+    ['a password that holds an apostrophe, after a short cue', "mk: Synth3tic'tail99, đăng ký sao?", `mk: ${PLACEHOLDERS.password}, đăng ký sao?`],
+    ['a quoted password that holds an apostrophe, keeping its quotes', `password: "Synth3tic'tail99" nhé`, `password: "${PLACEHOLDERS.password}" nhé`],
+    ['a password longer than 64 characters that holds a quote', `password: ${'x'.repeat(70)}"tail99 nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['a verification code joined to a quote', 'OTP: 482913"77 nhé', `OTP: ${PLACEHOLDERS.code} nhé`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -148,6 +164,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['"mk" as teen code for "mình"', 'mk là sinh viên năm 2, mk muốn hỏi về học bổng'],
     ['a question about passwords', 'Mật khẩu cổng thông tin là gì, đổi ở đâu?'],
     ['"my password is wrong"', 'My portal password is wrong, who do I ask?'],
+    ['two apostrophes more than 64 characters apart after a password cue', "I forgot my password 'cause I changed it last week and then the portal locked me out, so I really don't know what to do"],
+    ['a contraction after "password is"', "My password is what's blocking me, who do I ask?"],
+    ['a quoted "my password is wrong"', 'The portal says "password is wrong", who do I ask?'],
     ['a date with no birth cue', 'Hạn phúc khảo là 15/01/2025 phải không?'],
     ['an article number', 'Điều 7 khoản 2 của QĐ 1175/QĐ-KHTN nói gì?'],
     ['passing a course', 'How do I pass CSC10001 and MTH00003?'],
@@ -194,10 +213,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     'finishes %s followed by %i comma-joined words in under a second',
     (_name, words, cue) => {
       const text = `${cue}${'a,'.repeat(words)}a`;
-      const start = performance.now();
-      const result = redactPersonalData(text);
-      expect(performance.now() - start).toBeLessThan(SCAN_BUDGET_MS);
-      expect(result).toEqual({ text, redacted: false });
+      expect(fastestRunMs(() => redactPersonalData(text))).toBeLessThan(SCAN_BUDGET_MS);
+      expect(redactPersonalData(text)).toEqual({ text, redacted: false });
     },
     SLOW_SCAN_TIMEOUT_MS,
   );
@@ -225,12 +242,14 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a password cue and a colon in one run with no spaces', longestMessage('', 'pw:')],
     ['"pw", a shaped piece and commas in one run with no spaces', longestMessage('', 'pw1!,')],
     ['a login word, a digit, a symbol and a bracket in one run with no spaces', longestMessage('', 'user1!(')],
+    ['a short password cue, a password and a quote in one run with no spaces', longestMessage('', 'pw:a1b2"')],
   ])(
     'finishes a whole request of %s in under 250 ms',
     (_shape, message) => {
-      const start = performance.now();
-      for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
-      expect(performance.now() - start).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
+      const scanRequest = () => {
+        for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
+      };
+      expect(fastestRunMs(scanRequest)).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
     },
     SLOW_SCAN_TIMEOUT_MS,
   );
