@@ -1,4 +1,4 @@
-import { HttpError } from '../api.js';
+import { failureKind, HttpError, retryAfterOf, SECOND_MS, type FailureKind } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import type { Lang } from '../locale.js';
 
@@ -72,14 +72,22 @@ export const ADVISOR_LIMITS = {
 
 export const ANSWER_TIMEOUT_MS = 180_000;
 
+const ASK_LIMIT_WINDOW_MS = 15 * SECOND_MS;
 const AI_UNAVAILABLE_STATUS = 503;
 const DAILY_LIMIT = 'daily_limit' satisfies AiUnavailableReason;
+const RATE_LIMITED = 'rate_limited' satisfies FailureKind;
 
-export type AskFailure = typeof DAILY_LIMIT | 'unavailable' | 'failed';
+export type AskFailure = typeof DAILY_LIMIT | typeof RATE_LIMITED | 'unavailable' | 'failed';
 
 export function askFailure(error: unknown): AskFailure {
+  if (failureKind(error) === RATE_LIMITED) return RATE_LIMITED;
   if (!(error instanceof HttpError) || error.status !== AI_UNAVAILABLE_STATUS) return 'failed';
   return error.body?.reason === DAILY_LIMIT ? DAILY_LIMIT : 'unavailable';
+}
+
+export function secondsToWait(error: unknown): number {
+  const waitMs = retryAfterOf(error) ?? ASK_LIMIT_WINDOW_MS;
+  return Math.ceil(Math.max(waitMs, SECOND_MS) / SECOND_MS);
 }
 
 export const knownSegments = (answer: AdvisorAnswer): AdvisorSegment[] => answer.segments.filter((s) => SEGMENT_KINDS.includes(s.kind));

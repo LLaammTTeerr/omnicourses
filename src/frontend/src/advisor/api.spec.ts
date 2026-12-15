@@ -13,6 +13,7 @@ import {
   fetchConsent,
   grantConsent,
   MESSAGE_ROLES,
+  secondsToWait,
   SEGMENT_KINDS,
   withdrawConsent,
   type AdvisorAnswer,
@@ -116,6 +117,28 @@ describe('askFailure', () => {
 
   it('reads the reason field, not the wording of the message', () => {
     expect(askFailure(unavailable({ statusCode: 503, code: 'ai_unavailable', message: 'Daily AI limit reached, try again tomorrow' }))).toBe('unavailable');
+  });
+
+  it('tells the short-window limit’s 429 from the daily limit’s 503', () => {
+    expect(askFailure(new HttpError('/advisor/ask', 429, 'POST', ['ThrottlerException: Too Many Requests'], 'too_many_requests'))).toBe('rate_limited');
+  });
+});
+
+describe('secondsToWait', () => {
+  const ADVISOR_WINDOW_SECONDS = 15;
+  const refusal = (retryAfterMs: number | null) => new HttpError('/advisor/ask', 429, 'POST', [], 'too_many_requests', null, retryAfterMs);
+
+  it.each([
+    [9_000, 9],
+    [8_001, 9],
+    [0, 1],
+  ])('rounds a wait of %i ms up to %i whole seconds, at least one', (retryAfterMs, seconds) => {
+    expect(secondsToWait(refusal(retryAfterMs))).toBe(seconds);
+  });
+
+  it('waits the limit’s whole window when the refusal names no wait', () => {
+    expect(secondsToWait(refusal(null))).toBe(ADVISOR_WINDOW_SECONDS);
+    expect(secondsToWait(new TypeError('Failed to fetch'))).toBe(ADVISOR_WINDOW_SECONDS);
   });
 });
 

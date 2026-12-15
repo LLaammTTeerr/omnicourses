@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { json, type NextFunction, type Request, type Response } from 'express';
+import { STANDARD_RETRY_AFTER } from './auth/rate-limits.js';
 import { compressedBodyRefused } from './common/api-errors.js';
 import { JSON_BODY_LIMIT_BYTES } from './common/body-limits.js';
 import { CodedErrorFilter } from './common/coded-error.filter.js';
@@ -15,7 +16,7 @@ export function configureApp(app: INestApplication): OpenAPIObject {
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new CodedErrorFilter(app.getHttpAdapter()));
-  app.enableCors({ origin: corsOrigin() });
+  app.enableCors({ origin: corsOrigin(), exposedHeaders: [STANDARD_RETRY_AFTER] });
   configureExpress(app);
   for (const setup of FEATURE_SETUPS) setup(app, API_PREFIX);
   app.use(refuseEncodedBody);

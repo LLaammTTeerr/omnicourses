@@ -145,3 +145,29 @@ describe('Rate limits behind a proxy (e2e)', () => {
     }
   });
 });
+
+describe('Rate limits read by a screen served from another origin (e2e)', () => {
+  const SCREEN = 'https://omnicourse.example';
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    vi.stubEnv('CORS_ORIGIN', SCREEN);
+    app = await bootApp();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    vi.unstubAllEnvs();
+  });
+
+  it('lets the allowed origin read the Retry-After of a refused drag preview (#639)', async () => {
+    const { token } = await signedInUser(app);
+    const dropPreview = () =>
+      request(app.getHttpServer()).post(`/api/plans/${randomUUID()}/issues/drops`).set('Origin', SCREEN).set('Authorization', `Bearer ${token}`).send({});
+    for (let i = 0; i < DROP_PREVIEW_LIMIT.limit; i++) await dropPreview().expect(400);
+    const refused = await dropPreview().expect(429);
+    expect(refused.headers['access-control-allow-origin']).toBe(SCREEN);
+    expect(refused.headers['access-control-expose-headers']).toBe('Retry-After');
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+  });
+});

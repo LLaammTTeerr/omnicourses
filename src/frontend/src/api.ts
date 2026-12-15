@@ -13,10 +13,45 @@ export class HttpError extends Error {
     readonly details: string[] = [],
     readonly code: string | null = null,
     readonly body: Readonly<Record<string, unknown>> | null = null,
+    readonly retryAfterMs: number | null = null,
   ) {
     super(`${method} ${path} failed: ${status}`);
     this.name = 'HttpError';
   }
+}
+
+export const SECOND_MS = 1000;
+const RETRY_AFTER = 'Retry-After';
+const DELAY_SECONDS = /^\d+$/;
+const HTTP_DATES = [
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (?<day>\d\d) (?<month>\w{3}) (?<year>\d{4}) (?<hour>\d\d):(?<minute>\d\d):(?<second>\d\d) GMT$/,
+  /^(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, (?<day>\d\d)-(?<month>\w{3})-(?<year>\d\d) (?<hour>\d\d):(?<minute>\d\d):(?<second>\d\d) GMT$/,
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?<month>\w{3}) (?<day>\d\d| \d) (?<hour>\d\d):(?<minute>\d\d):(?<second>\d\d) (?<year>\d{4})$/,
+];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const YEARS_PER_CENTURY = 100;
+const MOST_YEARS_AHEAD_OF_A_TWO_DIGIT_YEAR = 50;
+
+function fullYear(digits: string, now: number): number {
+  if (digits.length > 2) return Number(digits);
+  const thisYear = new Date(now).getUTCFullYear();
+  const year = thisYear - (thisYear % YEARS_PER_CENTURY) + Number(digits);
+  return year - thisYear > MOST_YEARS_AHEAD_OF_A_TWO_DIGIT_YEAR ? year - YEARS_PER_CENTURY : year;
+}
+
+function httpDate(value: string, now: number): number | null {
+  const parts = HTTP_DATES.map((format) => format.exec(value)?.groups).find((groups) => groups !== undefined);
+  const month = MONTHS.indexOf(parts?.month ?? '');
+  if (!parts || month < 0) return null;
+  const { year = '', day, hour, minute, second } = parts;
+  return Date.UTC(fullYear(year, now), month, Number(day), Number(hour), Number(minute), Number(second));
+}
+
+function retryAfterMs(value: string | null, now: number): number | null {
+  if (value === null) return null;
+  if (DELAY_SECONDS.test(value)) return Number(value) * SECOND_MS;
+  const until = httpDate(value, now);
+  return until === null ? null : Math.max(0, until - now);
 }
 
 export interface RequestOptions {
@@ -52,8 +87,9 @@ export async function send(method: string, path: string, { body, token, signal, 
     ...(signals.length > 0 && { signal: signals.length === 1 ? signals[0] : AbortSignal.any(signals) }),
   });
   if (!res.ok) {
+    const wait = retryAfterMs(res.headers.get(RETRY_AFTER), Date.now());
     const { details, code, body } = await errorBody(res);
-    throw new HttpError(path, res.status, method, details, code, body);
+    throw new HttpError(path, res.status, method, details, code, body, wait);
   }
   return res;
 }
@@ -80,6 +116,8 @@ export async function fetchHealth(): Promise<Health> {
 }
 
 export const statusOf = (e: unknown): number | null => (e instanceof HttpError ? e.status : null);
+
+export const retryAfterOf = (e: unknown): number | null => (e instanceof HttpError ? e.retryAfterMs : null);
 
 export type FailureKind =
   | 'unauthorized'
