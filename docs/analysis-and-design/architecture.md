@@ -332,7 +332,7 @@ Each ADR file states its own status; this table does not copy it. Number 0016 is
 | [0005 Curriculum cohorting and course catalog](adr/0005-curriculum-cohort-and-course-catalog.md) | `database` curriculum schema and seeds; `curriculum`, `curriculum-admin`, `rules` read it |
 | [0006 How the plan generator builds a plan](adr/0006-plan-generator.md) | `plan-generator`; the planner's interface to `RulesService` |
 | [0007 Storing the transcript](adr/0007-transcript.md) | `transcript`; its `rowsFor()` contract to `audit` and `advisor` |
-| [0008 Real-browser test provider](adr/0008-browser-testing.md) | SPA browser tests (Vitest browser mode, Playwright Chromium); CI frontend job |
+| [0008 Real-browser test provider](adr/0008-browser-testing.md) | SPA browser tests (Vitest browser mode, Playwright Chromium, Firefox and WebKit); CI frontend job |
 | [0009 Term encoding](adr/0009-term-encoding.md) | `terms/`; `transcript`, `plans`, offering terms, `plan-generator` |
 | [0010 Public pages and guide content](adr/0010-public-pages-and-guide-content.md) | `guides`, `sharing`; the public routes allow-list and its e2e test; guides as content files plus seed |
 | [0011 Curriculum administration and program-scoped permissions](adr/0011-curriculum-administration.md) | `curriculum-admin`; grant tables; `admin:bootstrap` CLI; administration screens |

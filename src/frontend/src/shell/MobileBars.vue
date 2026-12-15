@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
@@ -18,7 +18,7 @@ import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
 import { useTopBarHeight } from './top-bar.js';
 
-defineProps<{ part: 'top' | 'tabs' }>();
+const props = defineProps<{ part: 'top' | 'tabs' }>();
 const auth = useAuth();
 const access = useAdminAccess();
 const locale = useLocale();
@@ -43,6 +43,24 @@ function backdrop(event: MouseEvent): void {
   if (pressedOnBackdrop && event.target === event.currentTarget) moreOpen.value = false;
   pressedOnBackdrop = false;
 }
+
+function reachesTabBarReserve(control: Element): boolean {
+  const viewport = document.documentElement;
+  const reserve = Number.parseFloat(getComputedStyle(viewport).scrollPaddingBottom);
+  if (Number.isNaN(reserve)) return false;
+  const roomAbove = viewport.clientHeight - reserve;
+  const { bottom, height } = control.getBoundingClientRect();
+  return bottom > roomAbove && height <= roomAbove;
+}
+
+function liftTabbedControl(event: KeyboardEvent): void {
+  const control = document.activeElement;
+  if (event.key === 'Tab' && control && !control.closest('dialog') && reachesTabBarReserve(control)) control.scrollIntoView({ block: 'nearest' });
+}
+onMounted(() => {
+  if (props.part === 'tabs') document.addEventListener('keyup', liftTabbedControl);
+});
+onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
 </script>
 
 <template>
