@@ -6,6 +6,7 @@ import { HANDBOOK_DIR, handbookIds, readHandbookSource } from './handbook-files.
 import { redactionRule } from './handbook-redaction.js';
 
 const MAX_PASSAGE = 1500;
+const STUDENT_AFFAIRS_PAGE = 'https://hcmus.edu.vn/phong-cong-tac-sinh-vien/';
 
 describe.each(handbookIds())('handbook %s', (id) => {
   const source = readHandbookSource(id);
@@ -71,5 +72,10 @@ describe.each(handbookIds())('handbook %s', (id) => {
     const urls = document.passages.flatMap((p) => p.text.match(/\b(?:https?:\/\/|www\.)\S+/gu) ?? []);
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect(url).toMatch(/hcmus|facebook\.com|fb\.me|zalo\.me|youtube\.com/);
+  });
+
+  it('gives every student affairs link the address that opens', () => {
+    const urls = document.passages.flatMap((p) => p.text.match(/https:\/\/hcmus\.edu\.vn\/phong-cong-tac\S+/gu) ?? []);
+    for (const url of urls) expect(url).toBe(STUDENT_AFFAIRS_PAGE);
   });
 });
