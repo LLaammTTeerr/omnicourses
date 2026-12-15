@@ -1,6 +1,6 @@
 import type { Lang } from '../../locale.js';
 import type { ImportFileType } from '../api.js';
-import { MAX_MIB, maxRecords } from './shared.js';
+import { MAX_MIB, maxAllRecords, maxRecords } from './shared.js';
 
 export interface ImportMessages {
   heading: string;
@@ -26,6 +26,7 @@ export interface ImportMessages {
   unreadable: string;
   tooBig: (size: string) => string;
   tooMany: (count: number) => string;
+  tooManyInAll: (count: number) => string;
   preview: string;
   previewing: string;
   previewFailed: string;
@@ -78,6 +79,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     unreadable: 'Chưa đọc được tệp này. Chọn lại tệp. Chưa gửi gì.',
     tooBig: (size) => `Tệp nặng ${size}, quá ${MAX_MIB}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
     tooMany: (count) => `Tệp có ${count} bản ghi, quá ${maxRecords('vi')}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
+    tooManyInAll: (count) => `Tệp có ${count} bản ghi, kể cả bản ghi trống, quá ${maxAllRecords('vi')}. Xóa các bản ghi trống, như các dòng chỉ có dấu phẩy hoặc dấu cách. Chưa gửi gì.`,
     preview: 'Xem trước',
     previewing: 'Đang xem trước…',
     previewFailed: 'Chưa xem trước được: máy chủ không trả lời. Thử lại.',
@@ -128,6 +130,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     unreadable: 'Could not read this file. Choose it again. Nothing was sent.',
     tooBig: (size) => `The file is ${size}, over ${MAX_MIB}. Split it into smaller files. Nothing was sent.`,
     tooMany: (count) => `The file has ${count} records, over ${maxRecords('en')}. Split it into smaller files. Nothing was sent.`,
+    tooManyInAll: (count) => `The file has ${count} records, empty ones included, over ${maxAllRecords('en')}. Delete the empty records, such as lines of only commas or spaces. Nothing was sent.`,
     preview: 'Preview',
     previewing: 'Previewing…',
     previewFailed: 'Could not preview: the server did not answer. Try again.',

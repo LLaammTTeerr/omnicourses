@@ -1,4 +1,4 @@
-import { IMPORT_FILE_TYPES, IMPORT_HEADERS, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, type ImportFileType } from './api.js';
+import { IMPORT_FILE_TYPES, IMPORT_HEADERS, IMPORT_MAX_ALL_RECORDS, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, type ImportFileType } from './api.js';
 
 type ReadFile = { ok: true; text: string } | { ok: false; reason: 'not_utf8' | 'unreadable' };
 
@@ -23,6 +23,7 @@ function* csvRecords(text: string): Generator<string[]> {
   let record: string[] = [];
   let field = '';
   let quoted = false;
+  let recordStart = 0;
   const endField = () => {
     record.push(field.trim());
     field = '';
@@ -38,13 +39,16 @@ function* csvRecords(text: string): Generator<string[]> {
     } else if (char === '"') quoted = true;
     else if (char === ',') endField();
     else if (char === '\n' || (char === '\r' && text[i + 1] === '\n')) {
+      const blankLine = i === recordStart;
       if (char === '\r') i++;
+      recordStart = i + 1;
+      if (blankLine) continue;
       endField();
       yield record;
       record = [];
     } else field += char;
   }
-  if (!quoted) {
+  if (!quoted && recordStart < text.length) {
     endField();
     yield record;
   }
@@ -66,13 +70,24 @@ export function countDataIn(records: Iterable<readonly string[]>): number {
 
 export const countDataRecords = (text: string): number => countDataIn(csvRecords(text));
 
-type OverLimit = { limit: 'bytes'; bytes: number } | { limit: 'records'; records: number };
+const HEADER_RECORDS = 1;
+
+export function countRecordsAfterHeader(text: string): number {
+  const records = csvRecords(text);
+  let count = 0;
+  while (!records.next().done) count++;
+  return Math.max(0, count - HEADER_RECORDS);
+}
+
+export type OverLimit = { limit: 'bytes'; bytes: number } | { limit: 'records' | 'allRecords'; records: number };
 
 export function overLimit(text: string): OverLimit | null {
   const bytes = utf8Bytes(text);
   if (bytes > IMPORT_MAX_BYTES) return { limit: 'bytes', bytes };
   const records = countDataRecords(text);
-  return records > IMPORT_MAX_RECORDS ? { limit: 'records', records } : null;
+  if (records > IMPORT_MAX_RECORDS) return { limit: 'records', records };
+  const allRecords = countRecordsAfterHeader(text);
+  return allRecords > IMPORT_MAX_ALL_RECORDS ? { limit: 'allRecords', records: allRecords } : null;
 }
 
 export const headerLine = (type: ImportFileType): string => IMPORT_HEADERS[type].join(',');
