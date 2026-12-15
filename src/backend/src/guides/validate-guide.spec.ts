@@ -124,6 +124,15 @@ describe('validateGuideFile', () => {
     }
   });
 
+  it('refuses an https address that does not parse as a URL, drafts too', () => {
+    for (const url of ['https://a:99999', 'https://[']) {
+      expect(validateGuideFile(skeleton({ portal: { name: '', url, account: '' }, related: [{ label: 'x', url }] }), TODAY)).toEqual([
+        'zz-sample.en: related[0].url must be an https address or an OmniCourse path starting with /',
+        'zz-sample.en: portal.url must be an https address',
+      ]);
+    }
+  });
+
   it('refuses a typed credit number (AGENTS.md hard rule 1)', () => {
     for (const text of ['Register up to 25 credits.', 'Đăng ký 14–25 TC mỗi kỳ.', 'Tối đa 20 tín chỉ.']) {
       expect(validateGuideFile(published({ summary: text }), TODAY)).toEqual([
@@ -195,6 +204,17 @@ describe('portalsMissingFromBoard', () => {
   it('reports a guide whose portal is not on the board', () => {
     const elsewhere = published({ id: 'pay-tuition', portal: { name: 'Fees', url: 'https://fees.example.com/pay', account: 'Student account' } });
     expect(portalsMissingFromBoard([board, elsewhere])).toEqual(['pay-tuition.en: fees.example.com is not on the portal board']);
+  });
+
+  it('leaves an address that does not parse to the file checks, instead of throwing', () => {
+    const typo = 'https://a:99999';
+    const boardWithTypo = published({ ...board, portals: [...(board.portals ?? []), { name: 'Typo', url: typo, account: 'Student account', purpose: 'Typo' }] });
+    const guideWithTypo = published({ id: 'pay-tuition', portal: { name: 'Fees', url: typo, account: 'Student account' } });
+    expect(portalsMissingFromBoard([boardWithTypo, published(), guideWithTypo])).toEqual([]);
+    expect(validateGuideSet([boardWithTypo, guideWithTypo], TODAY)).toEqual([
+      'accounts-and-portals.en: portals[1].url must be an https address',
+      'pay-tuition.en: portal.url must be an https address',
+    ]);
   });
 
   it('checks nothing while no board is published', () => {
