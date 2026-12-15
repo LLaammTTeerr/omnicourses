@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue';
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -30,6 +30,10 @@ const program = computed(() => {
   const answers = onboarding.answers;
   return answers?.program && answers.cohort ? { code: answers.program, cohort: answers.cohort } : null;
 });
+
+const root = useTemplateRef<HTMLElement>('root');
+const heading = useTemplateRef<HTMLHeadingElement>('heading');
+const newPlanButton = useTemplateRef<HTMLButtonElement>('newPlanButton');
 
 const naming = shallowRef<{ plan: PlanSummary | null } | null>(null);
 const deleting = shallowRef<PlanSummary | null>(null);
@@ -81,12 +85,23 @@ function askDelete(plan: PlanSummary): void {
 async function confirmDelete(): Promise<void> {
   const plan = deleting.value;
   if (!plan) return;
+  const position = plans.value.findIndex((p) => p.id === plan.id);
   const done = await attempt('Deleting the plan', async () => {
     await deletePlanIfThere(plan.id);
     plans.value = plans.value.filter((p) => p.id !== plan.id);
     toast.show(m.value.deleted(plan.name));
   });
-  if (done) deleting.value = null;
+  if (!done) return;
+  deleting.value = null;
+  await nextTick();
+  focusAfterDelete(position);
+}
+
+function focusAfterDelete(position: number): void {
+  const names = [...(root.value?.querySelectorAll<HTMLElement>('.plan-name') ?? [])];
+  const neighbour = names[Math.min(position, names.length - 1)];
+  const create = newPlanButton.value?.disabled ? null : newPlanButton.value;
+  (neighbour ?? create ?? heading.value)?.focus();
 }
 
 function previewOf(plan: PlanListItem): { span: string | null; counts: string } {
@@ -105,14 +120,14 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div class="page plans-page">
+  <div ref="root" class="page plans-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p>{{ m.listLead }}</p>
       </div>
       <div class="head-actions">
-        <button class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null)">
+        <button ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
       </div>
