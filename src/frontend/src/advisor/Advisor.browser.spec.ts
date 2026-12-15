@@ -1,15 +1,16 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import { afterEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import '../styles.css';
 import type { Theme } from '../shell/theme.js';
 import { textContrast } from '../testing/contrast.js';
-import { mockApi } from '../testing/fetch.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
+import { focused, pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
 import AdvisorView from './AdvisorView.vue';
 import AnswerCard from './AnswerCard.vue';
-import { CHECKED_ANSWER, CONSENTED } from './testing/fixtures.js';
+import { CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
 
 const THEMES: readonly Theme[] = ['light', 'dark'];
 const TEXT_CONTRAST_MIN = 4.5;
@@ -47,5 +48,79 @@ describe('the advisor text box (UC-08 usability)', () => {
     const box = wrapper.get('[data-test="question"]').element.getBoundingClientRect();
     expect(send.width).toBe(send.height);
     expect(send.bottom).toBe(box.bottom);
+  });
+});
+
+describe('the advisor in a real browser: where focus goes when a control removes itself (APG dialog pattern, note 2)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function render(routes: Parameters<typeof mockApi>[0], selector: string) {
+    mockApi(routes);
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find(selector).exists()).toBe(true);
+    return wrapper;
+  }
+
+  async function ask(w: VueWrapper, question: string) {
+    await w.get('[data-test="question"]').setValue(question);
+    await pressEnterOn(w.get('[data-test="question"]').element);
+  }
+
+  it.each(['agree', 'not-now'])('moves focus to the question box after "%s" on the consent card', async (choice) => {
+    const w = await render({ 'GET /advisor/consent': NOT_CONSENTED, 'PUT /advisor/consent': CONSENTED }, `[data-test="${choice}"]`);
+    await pressEnterOn(w.get(`[data-test="${choice}"]`).element);
+    await expect.poll(() => w.find('[data-test="consent"]').exists()).toBe(false);
+    await expect.poll(focused).toBe('question');
+  });
+
+  it('moves focus to the page heading after trying the consent again', async () => {
+    let attempt = 0;
+    const w = await render({ 'GET /advisor/consent': () => (attempt++ ? Response.json(CONSENTED) : status(500)()) }, '[data-test="consent-failed"] button');
+    await pressEnterOn(w.get('[data-test="consent-failed"] button').element);
+    await expect.poll(() => w.find('[data-test="question"]').exists()).toBe(true);
+    await expect.poll(focused).toBe('h1');
+  });
+
+  it('moves focus between "Share my record" and "Stop sharing my record"', async () => {
+    const w = await render({ 'GET /advisor/consent': CONSENTED, 'DELETE /advisor/consent': NOT_CONSENTED, 'PUT /advisor/consent': CONSENTED }, '[data-test="toggle-sharing"]');
+    await pressEnterOn(w.get('[data-test="toggle-sharing"]').element);
+    await expect.poll(() => w.find('[data-test="general-mode"]').exists()).toBe(true);
+    await expect.poll(focused).toBe('toggle-sharing');
+    expect(document.activeElement!.closest('[data-test="general-mode"]')).not.toBeNull();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => w.find('[data-test="general-mode"]').exists()).toBe(false);
+    await expect.poll(focused).toBe('toggle-sharing');
+    expect(document.activeElement!.closest('[data-test="mode"]')).not.toBeNull();
+  });
+
+  it('moves focus to the question box after "New conversation"', async () => {
+    const w = await render({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': () => Response.json(CHECKED_ANSWER) }, '[data-test="question"]');
+    await ask(w, 'q');
+    await expect.poll(() => w.find('[data-test="new-conversation"]').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="new-conversation"]').element);
+    await expect.poll(() => w.find('[data-test="turn"]').exists()).toBe(false);
+    await expect.poll(focused).toBe('question');
+  });
+
+  it('moves focus to the question box after "Ask again"', async () => {
+    let attempt = 0;
+    const w = await render({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': () => (attempt++ ? Response.json(CHECKED_ANSWER) : status(500)()) }, '[data-test="question"]');
+    await ask(w, 'q');
+    await expect.poll(() => w.find('[data-test="ask-again"]').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="ask-again"]').element);
+    await expect.poll(() => w.find('[data-test="failure"]').exists()).toBe(false);
+    await expect.poll(focused).toBe('question');
+  });
+
+  it('moves focus to the question box after Send and after Stop', async () => {
+    const w = await render({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': hung }, '[data-test="question"]');
+    await w.get('[data-test="question"]').setValue('q');
+    await pressEnterOn(w.get('[data-test="send"]').element);
+    await expect.poll(() => w.find('[data-test="stop"]').exists()).toBe(true);
+    await expect.poll(focused).toBe('question');
+    await pressEnterOn(w.get('[data-test="stop"]').element);
+    await expect.poll(() => w.find('[data-test="stopped"]').exists()).toBe(true);
+    await expect.poll(focused).toBe('question');
   });
 });

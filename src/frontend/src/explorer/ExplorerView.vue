@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { useRoute } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
@@ -63,6 +64,9 @@ const curriculum = useAsyncLoad(
   async () => (selection.value ? fetchCurriculum(selection.value!.program, selection.value!.cohort) : null),
   () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
 );
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(curriculum.reload, heading);
 
 const standings = shallowRef<ReadonlyMap<string, CourseStanding> | null>(null);
 const latestStanding = newestOnly();
@@ -159,7 +163,7 @@ usePageTitle(() => m.value.title);
   <div class="page explorer-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p v-if="curriculum.data.value" data-test="summary">
           {{ (locale.lang === 'en' && curriculum.data.value.nameEn) || curriculum.data.value.nameVi }} ·
           {{ m.summary(courseCount, curriculum.data.value.totalCreditsMin) }}
@@ -213,7 +217,7 @@ usePageTitle(() => m.value.title);
       <Icon name="alert" />
       <div>
         <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="curriculum.reload">{{ m.retry }}</button>
+        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
       </div>
     </div>
     <template v-else>

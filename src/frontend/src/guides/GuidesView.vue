@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
@@ -15,6 +16,9 @@ const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
 
 const { status, data: guides, reload } = useAsyncLoad('the guides', fetchGuides);
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 const query = ref('');
 
 const sections = computed(() => {
@@ -46,7 +50,7 @@ usePageTitle(() => m.value.listTitle);
 
 <template>
   <section class="guides" :aria-busy="status === 'loading'">
-    <h1>{{ m.listTitle }}</h1>
+    <h1 ref="heading" tabindex="-1">{{ m.listTitle }}</h1>
     <p class="intro">{{ m.listIntro }}</p>
     <p class="note">{{ m.noPortalAccess }}</p>
 
@@ -65,7 +69,7 @@ usePageTitle(() => m.value.listTitle);
     </div>
 
     <div id="guide-results">
-      <LoadFailed v-if="status === 'failed'" @retry="reload" />
+      <LoadFailed v-if="status === 'failed'" @retry="retry" />
       <p v-else-if="guides === null">{{ m.loading }}</p>
       <p v-else-if="guides.length === 0">{{ m.noGuides }}</p>
       <div v-else-if="sections.length === 0" class="card" role="status" data-test="no-match">

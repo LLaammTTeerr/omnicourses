@@ -5,6 +5,7 @@ import { newestOnly } from '../async-load.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
   BYTES_PER_KIB,
@@ -52,6 +53,9 @@ const picker = useProgramPicker('the programs to import into', {
   curriculumId: typeof route.query.cohort === 'string' ? route.query.cohort : null,
 });
 const { programList, programsStatus, loadPrograms, picked, program, cohort } = picker;
+const heading = ref<HTMLHeadingElement | null>(null);
+const retryPrograms = runThenFocus(loadPrograms, heading);
+const retryPreview = runThenFocus(previewDraft, heading);
 reloadProgramsOnGrantChange(picker);
 watch(
   type,
@@ -280,7 +284,7 @@ function pickCohort(curriculumId: string): void {
   <section class="admin-section" aria-labelledby="import-admin-title">
     <div class="card flush">
       <div class="card-head">
-        <h2 id="import-admin-title">{{ text.heading }}</h2>
+        <h2 id="import-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
       </div>
       <div class="admin-tools import-tools">
         <p class="small t2">{{ text.lead }}</p>
@@ -299,7 +303,7 @@ function pickCohort(curriculumId: string): void {
         <template v-if="type === 'group_links'">
           <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
           <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="import-programs-failed">
-            <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="loadPrograms()">{{ m.retry }}</button></span>
+            <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
           </p>
           <p v-else-if="!program" class="callout" role="status" data-test="import-no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
           <div v-else class="import-target" role="group" :aria-label="text.target">
@@ -351,7 +355,7 @@ function pickCohort(curriculumId: string): void {
 
         <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         <p v-if="previewLost" class="callout bad" role="alert" data-test="import-preview-failed">
-          <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="previewDraft">{{ m.retry }}</button></span>
+          <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="retryPreview">{{ m.retry }}</button></span>
         </p>
         <ProblemNote :problem="refusalView" />
         <ProblemNote v-if="!preview && !errors.length" :problem="confirmProblem" />

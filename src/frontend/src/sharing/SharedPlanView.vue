@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
@@ -58,6 +59,9 @@ const { status, data: shared, error, reload } = useAsyncLoad(
   () => fetchSharedPlan(props.token),
   () => props.token,
 );
+const page = ref<HTMLElement | null>(null);
+
+const retry = runThenFocus(reload, page);
 
 const notShared = computed(() => status.value === 'loaded' && shared.value === null);
 
@@ -87,14 +91,14 @@ function printPlan(): void {
 </script>
 
 <template>
-  <div class="page shared-plan-page" :aria-busy="status === 'loading'">
+  <div ref="page" class="page shared-plan-page" tabindex="-1" :aria-busy="status === 'loading'">
     <p v-if="status === 'loading'" class="t3" role="status" data-test="shared-loading">{{ m.viewLoading }}</p>
 
     <div v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="shared-failed">
       <Icon name="alert" />
       <div class="failed-body">
         <p>{{ statusOf(error) === 429 ? m.rateLimited : m.viewLoadFailed }}</p>
-        <button class="btn sm" type="button" data-test="retry" @click="reload">{{ m.retry }}</button>
+        <button class="btn sm" type="button" data-test="retry" @click="retry">{{ m.retry }}</button>
       </div>
     </div>
 
