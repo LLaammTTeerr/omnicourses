@@ -29,6 +29,8 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, timeout: SCENARIO_TIMEOUT_MS * WEBKIT_SLOWDOWN },
+    { name: 'phone-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'phone-webkit', use: { ...devices['iPhone 15'] }, timeout: SCENARIO_TIMEOUT_MS * WEBKIT_SLOWDOWN },
   ],
   webServer: [
     {
