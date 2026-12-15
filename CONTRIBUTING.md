@@ -58,11 +58,13 @@ Branch prefix = the type of the PR. The changeset bump usually follows the type:
 git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
+echo "$(git config user.email) namespaces=\"git\" $(cat ~/.ssh/id_ed25519.pub)" >> ~/.ssh/allowed_signers
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 ```
 
 Then add the **same public key a second time** on GitHub as a **Signing key** (Settings → SSH and GPG keys → New SSH key → Key type: *Signing Key*). An authentication key alone does not make commits *Verified*.
 
-Check: `git log --show-signature -1`, and the *Verified* badge on GitHub.
+Check: `git log --show-signature -1` prints `Good "git" signature`, and GitHub shows the *Verified* badge.
 
 If you already pushed unsigned commits: `git rebase --exec 'git commit --amend --no-edit -S' main` then `git push --force-with-lease`.
 
