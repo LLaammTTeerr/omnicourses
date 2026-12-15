@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import {
   fetchCurriculum,
   fetchCurriculumStanding,
@@ -266,11 +267,13 @@ usePageTitle(() => m.value.title);
           </li>
         </ul>
       </section>
-      <div v-if="shown.length === 0" class="card empty" role="status">
+    </template>
+    <StatusRegion>
+      <div v-if="curriculum.data.value && shown.length === 0" class="card empty">
         <b>{{ m.noMatch }}</b>
         <p class="small t2">{{ m.noMatchHint }}</p>
       </div>
-    </template>
+    </StatusRegion>
 
     <CourseDrawer
       :course="open?.course ?? null"

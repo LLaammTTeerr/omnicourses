@@ -4,6 +4,7 @@ import { byField } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -301,7 +302,9 @@ async function recheckDialog(): Promise<void> {
           <h3 ref="grantsHeading" tabindex="-1">{{ text.grantsOf }} <span class="mono" data-test="access-shown-id">{{ grants.userId }}</span></h3>
           <span v-if="own" class="chip info" data-test="access-own">{{ text.ownAccount }}</span>
         </div>
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
         <p v-if="stale" class="callout warn" role="alert" data-test="access-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="access-reload" class="btn sm" type="button" data-test="access-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
@@ -413,7 +416,9 @@ async function recheckDialog(): Promise<void> {
       </div>
       <div class="admin-tools">
         <p class="small t2">{{ m.programs.programsLead }}</p>
-        <p v-if="programNotice" class="callout ok" role="status" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="programNotice" class="callout ok" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
       </div>
     </section>
 

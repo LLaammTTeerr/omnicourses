@@ -8,9 +8,11 @@ import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegions } from '../testing/status-region.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
+import { PLANNER_MESSAGES } from './messages.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const LONG_INTERACTION_TIMEOUT_MS = 60_000;
@@ -262,6 +264,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.findAll('[data-test="in-transcript"]')).toHaveLength(1);
     await w.get('#course-search').setValue('giai thuat');
     expect(w.findAll('.pcourse:not(.slot) .k').map((k) => k.text())).toEqual(['ZZ201']);
+    const regions = statusRegions(w.get('[data-test="tray"]'));
     await chooseOption(w.get('[data-test="add-to"]'), 'HK2 2026–2027');
     await w.get('[data-test="add-ZZ201"]').trigger('click');
     await flushPromises();
@@ -275,6 +278,18 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(rowCodes(w)[1]).toBe('HK2 2026–2027: ZZ201');
     expect(w.get('[data-test="announcer"]').text()).toBe('Đã thêm ZZ201 vào HK2 2026–2027.');
     expect(w.get('[data-test="tray"] [role="status"]').text()).toBe('Không có môn nào khớp.');
+    expect(regions.map((region) => region.textContent)).toContain('Không có môn nào khớp.');
+  });
+
+  it('says every course is placed inside a status region the tray held before the last course left it', async () => {
+    const { w } = await render();
+    const regions = statusRegions(w.get('[data-test="tray"]'));
+    await chooseOption(w.get('[data-test="add-to"]'), 'HK2 2026–2027');
+    for (const code of ['ZZ201', 'ZZ414']) {
+      await w.get(`[data-test="add-${code}"]`).trigger('click');
+      await flushPromises();
+    }
+    expect(regions.map((region) => region.textContent)).toContain(PLANNER_MESSAGES.vi.allPlaced);
   });
 
   it('keeps the focus on a control in view after adding from the tray or removing a term’s last course (A11Y-01b, #119)', async () => {

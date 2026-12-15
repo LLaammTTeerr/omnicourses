@@ -6,6 +6,7 @@ import { PLAN_ID } from '../plans/testing/fixtures.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { PlanShare } from './api.js';
 import SharePlanDialog from './SharePlanDialog.vue';
 
@@ -155,10 +156,12 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
 
     const inputEl = w.get('[data-test="share-url"]').element as HTMLInputElement;
     const selectSpy = vi.spyOn(inputEl, 'select');
+    const regions = statusRegions(w);
     await w.get('[data-test="copy-share-link"]').trigger('click');
     await flushPromises();
     expect(selectSpy).toHaveBeenCalled();
     expect(w.get('[data-test="copy-fallback-notice"]').text()).toContain('Ctrl+C');
+    expect(regions).toContain(statusRegionOf(w.get('[data-test="copy-fallback-notice"]')));
   });
 
   it('revokes the live share link via DELETE /plans/:id/share', async () => {

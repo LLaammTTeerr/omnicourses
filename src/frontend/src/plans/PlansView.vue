@@ -6,6 +6,7 @@ import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { termName } from '../terms.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import { deletePlanIfThere, fitPlanName, usePlanActions } from './actions.js';
@@ -152,25 +153,29 @@ usePageTitle(() => m.value.title);
         <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
       </div>
     </div>
-    <div v-else-if="plans.length === 0" class="card empty" role="status" data-test="empty">
-      <b>{{ m.empty }}</b>
-      <p class="small t2">{{ m.emptyHint }}</p>
-    </div>
-    <ul v-else class="plan-list">
-      <li v-for="plan in plans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
-        <div class="plan-card-main">
-          <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
-          <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span"><Icon name="cap" size="sm" />{{ previewOf(plan).span }}</p>
-          <p class="plan-counts" data-test="plan-counts">{{ previewOf(plan).counts }}</p>
-          <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
+    <template v-else>
+      <StatusRegion>
+        <div v-if="plans.length === 0" class="card empty" data-test="empty">
+          <b>{{ m.empty }}</b>
+          <p class="small t2">{{ m.emptyHint }}</p>
         </div>
-        <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
-          <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
-          <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
-          <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
-        </div>
-      </li>
-    </ul>
+      </StatusRegion>
+      <ul v-if="plans.length > 0" class="plan-list">
+        <li v-for="plan in plans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
+          <div class="plan-card-main">
+            <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
+            <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span"><Icon name="cap" size="sm" />{{ previewOf(plan).span }}</p>
+            <p class="plan-counts" data-test="plan-counts">{{ previewOf(plan).counts }}</p>
+            <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
+          </div>
+          <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
+            <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
+            <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
+            <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+          </div>
+        </li>
+      </ul>
+    </template>
 
     <PlanNameDialog
       :open="naming !== null"

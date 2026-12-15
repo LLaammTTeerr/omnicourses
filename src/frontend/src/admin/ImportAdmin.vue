@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly } from '../async-load.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { runThenFocus } from '../focus.js';
@@ -350,10 +351,14 @@ function pickCohort(curriculumId: string): void {
           </button>
         </form>
         <p v-if="type" id="import-file-hint" class="hint">{{ text.fileHint }}</p>
-        <p v-if="draft" class="small t2" role="status" data-test="import-file-read">{{ text.fileChosen(draft.name, size(draft.bytes)) }}</p>
+        <StatusRegion>
+          <p v-if="draft" class="small t2" data-test="import-file-read">{{ text.fileChosen(draft.name, size(draft.bytes)) }}</p>
+        </StatusRegion>
         <p v-if="fileProblem" id="import-file-problem" class="callout bad" role="alert" data-test="import-file-problem"><Icon name="alert" /><span>{{ fileProblem }}</span></p>
 
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
         <p v-if="previewLost" class="callout bad" role="alert" data-test="import-preview-failed">
           <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="retryPreview">{{ m.retry }}</button></span>
         </p>

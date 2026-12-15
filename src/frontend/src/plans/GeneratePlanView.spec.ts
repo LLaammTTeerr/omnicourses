@@ -8,6 +8,7 @@ import { onboarding } from '../onboarding/testing/fixtures.js';
 import { termKey, termName, goalTerms } from '../terms.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan } from './api.js';
 import { nextTerm } from './board.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
@@ -253,8 +254,11 @@ describe('GeneratePlanView (F6, UC-07)', () => {
   it('cancels an in-flight request without losing what the student entered', async () => {
     const { w, fetch } = await render({ [GENERATE]: hung });
     await w.get('#generator-credits').setValue('22');
+    const regions = statusRegions(w);
     await generate(w);
-    expect(w.get('[data-test="generator-planning"]').attributes()).toMatchObject({ role: 'status', 'aria-busy': 'true' });
+    const planning = w.get('[data-test="generator-planning"]');
+    expect(planning.attributes('aria-busy')).toBe('true');
+    expect(regions).toContain(statusRegionOf(planning));
     expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined();
     const signal = generationCalls(fetch)[0]![1]!.signal!;
     await click(w, labels.cancel);

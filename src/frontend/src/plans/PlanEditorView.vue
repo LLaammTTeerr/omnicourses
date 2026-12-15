@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { courseName, matches } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -548,40 +549,44 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 <button class="btn sm" type="button" @click="retryCourses">{{ m.retry }}</button>
               </div>
             </div>
-            <p v-else-if="unplaced.length === 0" class="small t2" role="status">{{ m.allPlaced }}</p>
-            <p v-else-if="shown.length === 0" class="small t2" role="status">{{ m.noMatch }}</p>
-            <ul v-else class="tray-list">
-              <li
-                v-for="{ course, colour } in shown"
-                :key="course.code"
-                :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
-                :data-flip="`pool-${course.code}`"
-                :data-test="`pool-${course.code}`"
-                @pointerdown="grab($event, { code: course.code })"
-              >
-                <span class="top">
-                  <span class="k">{{ course.code }}</span>
-                  <span class="cr">{{ m.credits(course.credits) }}</span>
-                </span>
-                <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
-                <span class="sub">
-                  <span class="glabel">{{ shortName(colour) }}</span>
-                  <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
-                  <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
-                </span>
-                <button
-                  class="add-btn"
-                  type="button"
-                  :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                  :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                  :id="`add-${course.code}`"
-                  :data-test="`add-${course.code}`"
-                  @click="addFromTray(course.code)"
+            <template v-else>
+              <StatusRegion>
+                <p v-if="unplaced.length === 0" class="small t2">{{ m.allPlaced }}</p>
+                <p v-else-if="shown.length === 0" class="small t2">{{ m.noMatch }}</p>
+              </StatusRegion>
+              <ul v-if="shown.length > 0" class="tray-list">
+                <li
+                  v-for="{ course, colour } in shown"
+                  :key="course.code"
+                  :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
+                  :data-flip="`pool-${course.code}`"
+                  :data-test="`pool-${course.code}`"
+                  @pointerdown="grab($event, { code: course.code })"
                 >
-                  <Icon name="plus" size="sm" />
-                </button>
-              </li>
-            </ul>
+                  <span class="top">
+                    <span class="k">{{ course.code }}</span>
+                    <span class="cr">{{ m.credits(course.credits) }}</span>
+                  </span>
+                  <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
+                  <span class="sub">
+                    <span class="glabel">{{ shortName(colour) }}</span>
+                    <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
+                    <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
+                  </span>
+                  <button
+                    class="add-btn"
+                    type="button"
+                    :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :id="`add-${course.code}`"
+                    :data-test="`add-${course.code}`"
+                    @click="addFromTray(course.code)"
+                  >
+                    <Icon name="plus" size="sm" />
+                  </button>
+                </li>
+              </ul>
+            </template>
             <div v-if="slotOffers.length && curriculum.status.value === 'loaded'" class="slot-offers">
               <h3 class="xs t3">{{ m.slotsTitle }}</h3>
               <ul class="tray-list">
