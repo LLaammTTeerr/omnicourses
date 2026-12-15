@@ -4,6 +4,13 @@ import Icon from '../shell/Icon.vue';
 
 defineOptions({ inheritAttrs: false });
 
+const ROOM_TO_OPEN_DOWN_PX = 220;
+const LIST_EDGE_MARGIN_PX = 8;
+const LIST_WIDTH_RESERVED_PX = 180;
+const LIST_GAP_PX = 6;
+const TYPE_AHEAD_RESET_MS = 700;
+const PAGE_JUMP_OPTIONS = 10;
+
 interface SelectOption<V> {
   value: V;
   label: string;
@@ -53,9 +60,9 @@ function measure(): void {
   if (!el) return;
   const r = el.getBoundingClientRect();
   const room = window.innerHeight - r.bottom;
-  const up = room < 220 && r.top > room;
-  const left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8));
-  place.value = { top: up ? r.top - 6 : r.bottom + 6, left, width: r.width, up };
+  const up = room < ROOM_TO_OPEN_DOWN_PX && r.top > room;
+  const left = Math.max(LIST_EDGE_MARGIN_PX, Math.min(r.left, window.innerWidth - Math.max(r.width, LIST_WIDTH_RESERVED_PX) - LIST_EDGE_MARGIN_PX));
+  place.value = { top: up ? r.top - LIST_GAP_PX : r.bottom + LIST_GAP_PX, left, width: r.width, up };
 }
 
 function show(at = enabled(chosen.value) ? chosen.value : first()): void {
@@ -85,7 +92,7 @@ let typed = '';
 let typedAt = 0;
 function typeAhead(key: string): void {
   const now = Date.now();
-  typed = now - typedAt > 700 ? key : typed + key;
+  typed = now - typedAt > TYPE_AHEAD_RESET_MS ? key : typed + key;
   typedAt = now;
   const want = typed.toLocaleLowerCase();
   const order = [...props.options.keys()].map((k) => (k + Math.max(active.value, 0) + (typed.length === 1 ? 1 : 0)) % props.options.length);
@@ -112,8 +119,8 @@ function onKey(event: KeyboardEvent): void {
   else if (key === 'ArrowUp') active.value = step(active.value, -1);
   else if (key === 'Home') active.value = first();
   else if (key === 'End') active.value = last();
-  else if (key === 'PageDown') active.value = Array.from({ length: 10 }).reduce<number>((i) => step(i, 1), active.value);
-  else if (key === 'PageUp') active.value = Array.from({ length: 10 }).reduce<number>((i) => step(i, -1), active.value);
+  else if (key === 'PageDown') active.value = Array.from({ length: PAGE_JUMP_OPTIONS }).reduce<number>((i) => step(i, 1), active.value);
+  else if (key === 'PageUp') active.value = Array.from({ length: PAGE_JUMP_OPTIONS }).reduce<number>((i) => step(i, -1), active.value);
   else if (key === 'Enter' || key === ' ') pick(active.value);
   else if (key === 'Escape') hide();
   else if (key === 'Tab') {

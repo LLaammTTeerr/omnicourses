@@ -16,6 +16,8 @@ import { isSidebarKey, useSidebar } from './sidebar.js';
 import { useTheme } from './theme.js';
 import ThemeButton from './ThemeButton.vue';
 
+const AVATAR_INITIALS = 2;
+
 const auth = useAuth();
 const access = useAdminAccess();
 const locale = useLocale();
@@ -31,7 +33,7 @@ const initials = computed(() =>
   (auth.user?.displayName ?? '')
     .split(/\s+/)
     .filter(Boolean)
-    .slice(-2)
+    .slice(-AVATAR_INITIALS)
     .map((word) => word[0]!.toUpperCase())
     .join(''),
 );
