@@ -117,6 +117,81 @@ describe('ExplorerView (F4)', () => {
     vi.restoreAllMocks();
   });
 
+  it('opens a shared graph, selects its dependency chain, and returns drawer focus to the node', async () => {
+    const graphCurriculum = {
+      ...CURRICULUM,
+      requirementGroups: [
+        group('0b01', 'Thesis', 'elective', [
+          { ...course('CS469', 'Thesis preparation'), prerequisites: [] },
+          { ...course('CS470', 'Thesis'), prerequisites: ['CS469'] },
+          { ...course('ZZ301', 'Follow-up'), prerequisites: ['CS470', 'ZZ999'] },
+          { ...course('ZZ302', 'Other chain'), prerequisites: ['CS469'] },
+          course('ZZ303', 'Unrecorded'),
+        ]),
+        group('0b02', 'Additional group', 'elective', [
+          { ...course('CS470', 'Thesis'), prerequisites: ['CS469', 'CS469'] },
+        ]),
+      ],
+    };
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': graphCurriculum,
+      'GET /courses/CS470': { ...DETAIL, code: 'CS470' },
+    }, '/explorer#graph');
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.get('#graph').text()).toBe('Prerequisite graph');
+    expect(w.get('#graph').attributes('aria-selected')).toBe('true');
+    expect(w.findAll('[data-test="graph-edge"]').map((edge) => [edge.attributes('data-from'), edge.attributes('data-to')])).toEqual([
+      ['CS469', 'CS470'], ['CS470', 'ZZ301'], ['ZZ999', 'ZZ301'], ['CS469', 'ZZ302'],
+    ]);
+    expect(w.get('[data-test="graph-node-ZZ999"]').text()).toContain('Outside this curriculum');
+    expect(w.get('[data-test="graph-coverage"]').text()).toContain('Prerequisite data is missing for 1 of 5 courses');
+    const node = w.get('[data-test="graph-node-CS470"]');
+    await node.trigger('click');
+    expect(node.attributes('aria-pressed')).toBe('true');
+    expect(w.get('[data-test="graph-chain"]').text()).toContain('CS469');
+    expect(w.get('[data-test="graph-chain"]').text()).toContain('ZZ301');
+    expect(w.findAll('[data-test="graph-edge"].highlighted')).toHaveLength(2);
+    expect(w.find('dialog[open]').exists()).toBe(false);
+
+    await node.trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open] h2').text()).toBe('Thesis');
+    await w.get('dialog[open] button[aria-label="Close"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(node.element);
+  });
+
+  it('switches tabs with the keyboard and explains the difference between an empty and an unknown graph', async () => {
+    const { w, router } = await render({
+      'GET /programs/APCS/curricula/2025': {
+        ...CURRICULUM,
+        requirementGroups: [group('0b01', 'Recorded', 'compulsory', [{ ...course('ZZ201', 'Course'), prerequisites: [] }])],
+      },
+    });
+    useLocale().set('en');
+    await flushPromises();
+    const listTab = w.get('#explorer-list-tab');
+    const graphTab = w.get('#graph');
+    expect(listTab.attributes('aria-selected')).toBe('true');
+    await listTab.trigger('keydown', { key: 'ArrowRight' });
+    await flushPromises();
+    expect(router.currentRoute.value.hash).toBe('#graph');
+    expect(document.activeElement).toBe(graphTab.element);
+    expect(w.get('[data-test="graph-empty"]').text()).toContain('No prerequisite links have been recorded');
+    expect(w.get('[data-test="graph-coverage"]').text()).toContain('missing for 3 of 4 courses');
+
+    await chooseOption(w.findAll('.head-actions [role="combobox"]')[1]!, 'Cohort 2025');
+    await flushPromises();
+    expect(w.get('[data-test="graph-empty"]').text()).toContain('This curriculum has no prerequisites');
+    expect(w.find('[data-test="graph-coverage"]').exists()).toBe(false);
+    await graphTab.trigger('keydown', { key: 'Home' });
+    await flushPromises();
+    expect(router.currentRoute.value.hash).toBe('');
+    expect(document.activeElement).toBe(listTab.element);
+    expect(w.get('[data-test="course-ZZ201"]').isVisible()).toBe(true);
+  });
+
   it('opens the curriculum of the student’s program and cohort, groups in colour order, without wrapping SelectMenu in label', async () => {
     const { w, fetch } = await render();
     expect(fetch.mock.calls.map(([url]) => String(url))).toContainEqual(expect.stringContaining('/programs/APCS/curricula/2024'));
