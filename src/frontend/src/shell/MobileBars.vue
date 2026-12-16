@@ -35,6 +35,11 @@ const currentNav = useCurrentNav();
 const inMore = computed(() => more.value.find((item) => item.route === currentNav.value));
 watch(() => route.fullPath, () => (moreOpen.value = false));
 
+function openMore(button: HTMLButtonElement): void {
+  button.focus({ preventScroll: true });
+  moreOpen.value = true;
+}
+
 let pressedOnBackdrop = false;
 function press(event: MouseEvent): void {
   pressedOnBackdrop = event.target === event.currentTarget;
@@ -88,7 +93,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
         aria-haspopup="dialog"
         aria-controls="more-sheet"
         :aria-expanded="moreOpen ? 'true' : 'false'"
-        @click="moreOpen = true"
+        @click="openMore($event.currentTarget as HTMLButtonElement)"
       >
         <Icon name="more" /><span>{{ m.more }}</span>
       </button>
