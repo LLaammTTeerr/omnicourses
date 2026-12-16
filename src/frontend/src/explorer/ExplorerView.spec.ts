@@ -9,6 +9,7 @@ import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import ExplorerView from './ExplorerView.vue';
+import PrerequisiteGraph from './PrerequisiteGraph.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import { warmRoutes } from '../testing/routes.js';
 
@@ -190,6 +191,90 @@ describe('ExplorerView (F4)', () => {
     expect(router.currentRoute.value.hash).toBe('');
     expect(document.activeElement).toBe(listTab.element);
     expect(w.get('[data-test="course-ZZ201"]').isVisible()).toBe(true);
+  });
+
+  it.each(['ArrowRight', 'ArrowLeft', 'Home', 'End'])('ignores Alt+%s on the tablist', async (key) => {
+    const { w, router } = await render();
+    const listTab = w.get('#explorer-list-tab');
+    const event = new KeyboardEvent('keydown', { key, altKey: true, cancelable: true, bubbles: true });
+    listTab.element.dispatchEvent(event);
+    await flushPromises();
+    expect(event.defaultPrevented).toBe(false);
+    expect(router.currentRoute.value.hash).toBe('');
+    expect(listTab.attributes('aria-selected')).toBe('true');
+  });
+
+  it('keeps focus on the list tab when switching from #graph by keyboard while ?course= is in the URL', async () => {
+    const { w, router } = await render({}, '/explorer?course=ZZ102#graph');
+    const listTab = w.get('#explorer-list-tab');
+    const graphTab = w.get('#graph');
+    await graphTab.trigger('keydown', { key: 'ArrowLeft' });
+    await flushPromises();
+    expect(router.currentRoute.value.hash).toBe('');
+    expect(document.activeElement).toBe(listTab.element);
+  });
+
+  it('keeps the graph chain live region atomic, excludes the details button from it, reports unrecorded prerequisites, and returns focus to the details button', async () => {
+    const graphCurriculum = {
+      ...CURRICULUM,
+      requirementGroups: [
+        group('0b01', 'Thesis', 'elective', [
+          course('CS469', 'Thesis preparation'),
+          { ...course('CS470', 'Thesis'), prerequisites: ['CS469'] },
+        ]),
+      ],
+    };
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': graphCurriculum,
+      'GET /courses/CS469': { ...DETAIL, code: 'CS469' },
+    }, '/explorer#graph');
+    useLocale().set('en');
+    await flushPromises();
+
+    const liveRegion = w.get('[aria-live="polite"]');
+    expect(liveRegion.attributes('aria-atomic')).toBe('true');
+
+    await w.get('[data-test="graph-node-CS469"]').trigger('click');
+    const chain = w.get('[data-test="graph-chain"]');
+    expect(liveRegion.text()).toContain(EXPLORER_MESSAGES.en.noPrerequisites);
+    expect(liveRegion.find('button').exists()).toBe(false);
+
+    const detailsButton = chain.get('button');
+    await detailsButton.trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open] h2').text()).toBe('Thesis preparation');
+    await w.get('dialog[open] button[aria-label="Close"]').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(detailsButton.element);
+  });
+
+  it('clears a stale graph selection when the groups prop updates without unmounting', async () => {
+    const app = await setup('/explorer#graph');
+    const initialGroups = [
+      group('0b01', 'Thesis', 'elective', [
+        { ...course('CS469', 'Thesis preparation'), prerequisites: [] },
+        { ...course('CS470', 'Thesis'), prerequisites: ['CS469'] },
+      ]),
+    ];
+    const nextGroups = [
+      group('0b02', 'Other', 'elective', [
+        { ...course('ZZ101', 'Math 1'), prerequisites: [] },
+        { ...course('ZZ102', 'Math 2'), prerequisites: ['ZZ101'] },
+      ]),
+    ];
+    wrapper = mount(PrerequisiteGraph, {
+      props: { groups: initialGroups },
+      global: { plugins: [app.pinia, app.router] },
+      attachTo: document.body,
+    });
+    await wrapper.get('[data-test="graph-node-CS470"]').trigger('click');
+    expect(wrapper.find('[data-test="graph-chain"]').exists()).toBe(true);
+
+    await wrapper.setProps({ groups: nextGroups });
+    expect(wrapper.find('[data-test="graph-chain"]').exists()).toBe(false);
+
+    await wrapper.setProps({ groups: initialGroups });
+    expect(wrapper.get('[data-test="graph-node-CS470"]').attributes('aria-pressed')).toBe('false');
   });
 
   it('opens the curriculum of the student’s program and cohort, groups in colour order, without wrapping SelectMenu in label', async () => {

@@ -136,10 +136,12 @@ function switchView(graph: boolean) {
 }
 
 async function moveTab(event: KeyboardEvent): Promise<void> {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const { key } = event;
   if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
   event.preventDefault();
   const graph = key === 'End' || (key !== 'Home' && !graphActive.value);
+  if (!graph && typeof route.query.course === 'string') shownCourse = route.query.course;
   await switchView(graph);
   (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
 }

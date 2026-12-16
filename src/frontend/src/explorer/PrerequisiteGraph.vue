@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
@@ -21,6 +21,11 @@ const columns = computed(() => dependencyColumns(graph.value.codes, graph.value.
 const chain = computed(() => selected.value ? dependencyChain(selected.value, graph.value.edges) : null);
 const selectedCourse = computed(() => selected.value ? graph.value.courses.get(selected.value) : undefined);
 const nameOf = (course: CurriculumCourse) => courseName(course, locale.lang);
+
+watch(graph, ({ codes, courses }) => {
+  const code = selected.value;
+  if (code && (!codes.includes(code) || !courses.has(code))) selected.value = null;
+});
 
 const NODE_WIDTH = 214;
 const NODE_HEIGHT = 104;
@@ -120,16 +125,16 @@ function openDetails(trigger: HTMLElement): void {
           </div>
         </div>
       </div>
-      <div aria-live="polite">
-        <div v-if="selected && chain" class="graph-chain" data-test="graph-chain">
-          <div>
+      <div class="graph-chain" :class="{ 'graph-chain-empty': !chain }" :data-test="chain ? 'graph-chain' : undefined">
+        <div aria-live="polite" aria-atomic="true">
+          <template v-if="selected && chain">
             <h2>{{ m.graphChain(selected) }}</h2>
             <p v-if="chain.upstream.size" class="small t2">{{ m.graphUpstream([...chain.upstream].sort().join(', ')) }}</p>
             <p v-else class="small t2">{{ selectedCourse?.course.prerequisites === null ? m.noPrerequisites : m.prerequisitesNone }}</p>
             <p v-if="chain.downstream.size" class="small t2">{{ m.graphDownstream([...chain.downstream].sort().join(', ')) }}</p>
-          </div>
-          <button class="btn sm" type="button" @click="openDetails($event.currentTarget as HTMLElement)">{{ m.graphDetails }}</button>
+          </template>
         </div>
+        <button v-if="chain" class="btn sm" type="button" @click="openDetails($event.currentTarget as HTMLElement)">{{ m.graphDetails }}</button>
       </div>
     </template>
   </div>
@@ -162,6 +167,7 @@ function openDetails(trigger: HTMLElement): void {
 .graph-node button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px currentColor; }
 .graph-scroll:focus-visible, .graph-node button:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; }
 .graph-chain { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.graph-chain-empty { position: absolute; }
 .graph-chain h2 { font-size: 15px; }
 @media (forced-colors: active) {
   .graph-edge, .graph-edge.highlighted { stroke: CanvasText; }
