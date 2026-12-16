@@ -6,6 +6,7 @@ import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import { useLocale } from '../locale.js';
 import '../styles.css';
 import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { axeFindings } from '../testing/axe.js';
 import { setup } from '../testing/signed-in.js';
 import { list, SOON } from './testing/fixtures.js';
 
@@ -31,8 +32,9 @@ it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', a
   const { pinia, router } = await setup('/notifications');
   useLocale().set('en');
   wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
-  const bell = page.getByRole('button', { name: 'Notifications, 2 unread' });
+  const bell = page.getByRole('button', { name: width === PHONE ? 'Notifications, 2 unread' : 'Notifications 2 unread', exact: true });
   await expect.element(bell).toBeVisible();
+  expect(await axeFindings(['label-content-name-mismatch'])).toEqual([]);
   expect(fetch.mock.calls.some(([url]) => String(url).endsWith('limit=5'))).toBe(false);
   const trigger = bell.element() as HTMLButtonElement;
   trigger.focus();
@@ -40,6 +42,7 @@ it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', a
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
   const recentLink = preview.getByRole('link', { name: /Course registration opens soon/ });
   await expect.element(recentLink).toBeVisible();
+  expect(await axeFindings(['label-content-name-mismatch'])).toEqual([]);
   await expect.element(bell).toHaveAttribute('aria-expanded', 'true');
   expect(fetch.mock.calls.some(([url]) => String(url).endsWith('limit=5'))).toBe(true);
   expect(recentLink.element().querySelector('time')?.dateTime).toBe(SOON.createdAt);
@@ -84,11 +87,12 @@ it('retries a failed preview and updates the open unread inbox after marking eve
   wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
 
   await page.getByRole('button', { name: 'Unread', exact: true }).click();
-  const bell = page.getByRole('button', { name: 'Notifications, 1 unread' });
+  const bell = page.getByRole('button', { name: 'Notifications 1 unread', exact: true });
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
   await bell.click();
   await expect.element(preview.getByRole('alert')).toHaveTextContent('Notifications could not be loaded. Try again');
   await preview.getByRole('button', { name: 'Try again' }).click();
+  await expect.element(preview.getByRole('heading', { name: 'Recent notifications' })).toHaveFocus();
   await expect.element(preview.getByRole('link', { name: /Unread: Course registration opens soon/ })).toBeVisible();
   await preview.getByRole('button', { name: 'Mark all as read' }).click();
   await expect.element(preview.getByRole('link', { name: /Unread: Course registration opens soon/ })).not.toBeInTheDocument();

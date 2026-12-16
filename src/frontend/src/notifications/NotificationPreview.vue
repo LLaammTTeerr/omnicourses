@@ -2,6 +2,7 @@
 import { nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
+import { runThenFocus } from '../focus.js';
 import { groupClass } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -26,6 +27,7 @@ const status = ref<'loading' | 'loaded' | 'failed'>('loading');
 const items = shallowRef<Notification[]>([]);
 const readIds = ref(new Set<string>());
 const requests = newestOnly();
+const retry = runThenFocus(load, heading);
 
 const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
@@ -99,13 +101,13 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     aria-haspopup="dialog"
     :aria-controls="id"
     :aria-expanded="open"
-    :aria-label="m.bell(unread.count)"
+    :aria-label="mobile ? m.bell(unread.count) : undefined"
     :title="compact ? m.title : undefined"
     data-test="bell"
   >
     <span :class="{ ico: !mobile }"><Icon name="bell" /></span>
     <span v-if="!mobile" class="tx">{{ m.title }}</span>
-    <UnreadBadge aria-hidden="true" />
+    <UnreadBadge :aria-hidden="mobile ? 'true' : undefined" />
   </button>
 
   <section
@@ -129,7 +131,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     </header>
     <p v-if="status === 'loading'" class="preview-message t3" role="status">{{ m.loading }}</p>
     <p v-else-if="status === 'failed'" class="preview-message" role="alert">
-      {{ m.loadFailed }} <button class="btn sm" type="button" @click="load">{{ m.retry }}</button>
+      {{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
     </p>
     <p v-else-if="items.length === 0" class="preview-message t3">{{ m.empty }}</p>
     <ul v-else class="preview-list">
