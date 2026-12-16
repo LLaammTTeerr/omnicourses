@@ -83,8 +83,18 @@ const session = usePlanSession(() => props.id, {
 });
 const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, saveError, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);
+const courses = usePlanCourses(plan);
+const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow, auditPending } = courses;
 
 const canSuggestMove = computed(() => auth.signedIn && fresh.value && issuesStatus.value === 'idle' && !busy.value && !locked.value && !moving.value);
+const unavailableMoveKeys = computed(() => {
+  const now = currentTermNow();
+  const currentTiles = board.value.find(({ term }) => compareTerms(term, now) === 0)?.tiles ?? [];
+  const inProgressCodes = new Set(inProgressNow.value.map(({ code }) => code));
+  return new Set(currentTiles
+    .filter(({ placement }) => placement.courseCode && (auditPending.value || inProgressCodes.has(placement.courseCode)))
+    .map(({ key }) => key));
+});
 const issueMove = shallowRef<{ issue: PlanIssue; result: IssueMoveResult | { status: 'checking' } } | null>(null);
 let moveCheck: AbortController | null = null;
 
@@ -97,8 +107,9 @@ function clearIssueMove(): void {
 watch([board, issues, canSuggestMove], clearIssueMove, { flush: 'sync' });
 
 function canCheckMove(issue: PlanIssue): boolean {
-  return canSuggestMove.value && issue.kind === 'violation' && issue.courseCode !== null
-    && (issue.code === 'not_offered' || issue.code === 'prerequisite_not_met') && !!issues.value?.tileOf.has(issue);
+  const key = issues.value?.tileOf.get(issue);
+  return canSuggestMove.value && key !== undefined && !unavailableMoveKeys.value.has(key) && issue.kind === 'violation' && issue.courseCode !== null
+    && (issue.code === 'not_offered' || issue.code === 'prerequisite_not_met');
 }
 
 const resultFor = (issue: PlanIssue) => issueMove.value?.issue === issue ? issueMove.value.result : null;
@@ -141,9 +152,6 @@ function applyIssueMove(issue: PlanIssue): void {
   showPreviewed(result.attached);
   void jumpTo(key);
 }
-
-const courses = usePlanCourses(plan);
-const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
 
 const retryPlan = runThenFocus(loaded.reload, heading);
 

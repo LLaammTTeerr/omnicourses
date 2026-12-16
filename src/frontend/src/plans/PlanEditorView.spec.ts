@@ -1068,6 +1068,68 @@ describe('PlanEditorView (F5, UC-05)', () => {
         expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
         expect(sent).toEqual([]);
       });
+
+      it.each([true, false])('waits for the audit before offering a current-term move (in progress: %s)', async (inProgress) => {
+        const audit = degreeAudit({
+          terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: inProgress ? ['ZZ101'] : [] }],
+        });
+        const auditGate = held();
+        const { w } = await render({
+          reports: [opened],
+          routes: { 'GET /users/me/audit': auditGate.respond },
+        });
+        expect(w.find('[data-test="check-issue-move"]').exists()).toBe(false);
+        auditGate.answer(Response.json(audit));
+        await flushPromises();
+        expect(w.find('[data-test="check-issue-move"]').exists()).toBe(!inProgress);
+        expect(w.find('[data-test="go-to"]').exists()).toBe(true);
+      });
+
+      it('keeps a verified move from a future term when the current-term audit arrives', async () => {
+        const auditGate = held();
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t2, 0)] })],
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: plan([
+              { term: t1, placements: [course('ZZ102')] },
+              { term: t2, placements: [course('ZZ101')] },
+            ]),
+            'GET /users/me/audit': auditGate.respond,
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+
+        auditGate.answer(Response.json(degreeAudit({
+          terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ102'] }],
+        })));
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+      });
+
+      it('skips a destination term with an unknown verdict and offers the next verified term', async () => {
+        const t3 = { year: 2026, number: 3 } as const;
+        const { w } = await render({
+          reports: [opened],
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: plan([
+              ...SAVED,
+              { term: t3, placements: [] },
+            ]),
+          },
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            if (to.year === t2.year && to.number === t2.number) {
+              return report({ issues: [issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: t2, position: 1, courseCode: 'ZZ101' })] });
+            }
+            return report();
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
+      });
     });
 
     it('shows the plans as tabs, and copies the plan open into a new one, opened at once', async () => {
