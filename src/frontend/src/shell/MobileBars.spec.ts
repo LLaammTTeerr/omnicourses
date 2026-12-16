@@ -161,10 +161,12 @@ describe('the phone top bar', () => {
     wrapper = undefined;
   });
 
-  it('has a bell that opens the inbox and says how many are unread', async () => {
+  it('has a bell that controls the preview and says how many are unread', async () => {
     const w = await render('/dashboard', 'top');
     const bell = w.get('[data-test="bell"]');
-    expect(bell.attributes('href')).toBe('/notifications');
+    expect(bell.attributes('aria-haspopup')).toBe('dialog');
+    expect(bell.attributes('aria-expanded')).toBe('false');
+    expect(bell.attributes('popovertarget')).toBe(w.get('[popover]').attributes('id'));
     expect(bell.attributes('aria-label')).toBe('Thông báo');
     expect(bell.find('[data-test="unread-badge"]').exists()).toBe(false);
     useUnread().set(3);

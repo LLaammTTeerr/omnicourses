@@ -7,8 +7,7 @@ import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
-import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
-import { useUnread } from '../notifications/store.js';
+import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
@@ -24,8 +23,6 @@ const access = useAdminAccess();
 const locale = useLocale();
 const route = useRoute();
 const m = useMessages(SHELL_MESSAGES);
-const notes = useMessages(NOTIFICATION_MESSAGES);
-const unread = useUnread();
 const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
 useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
@@ -66,14 +63,12 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
 <template>
   <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
-    <span class="end">
+    <div class="end">
       <ThemeButton icon-only class="btn sm ghost icon-only" />
       <LangButton short class="btn sm ghost" />
-      <RouterLink class="btn sm ghost icon-only bell" :to="{ name: 'notifications' }" :aria-label="notes.bell(unread.count)" data-test="bell">
-        <Icon name="bell" /><UnreadBadge aria-hidden="true" />
-      </RouterLink>
+      <NotificationPreview mobile />
       <RouterLink class="avatar" :to="{ name: 'settings' }" :aria-label="m.account">{{ initial }}</RouterLink>
-    </span>
+    </div>
   </header>
   <template v-else>
     <nav class="tabbar" :aria-label="m.tabs" :style="{ '--tabs': PHONE_TABS.length + 1 }">
@@ -121,8 +116,6 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .mobile-top :deep(.ico) { display: grid; place-items: center; }
   .mobile-top :deep(.ico .icon) { width: 16px; height: 16px; }
-  .mobile-top .bell { position: relative; }
-  .mobile-top .bell :deep(.badge) { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px; }
   .avatar {
     width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
     background: var(--surface-3); color: var(--ink); font-weight: 650; font-size: 13px; text-decoration: none;

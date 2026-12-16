@@ -1,6 +1,7 @@
 import { eventTitle, spanIn } from '../calendar/present.js';
 import { formatDate, type Lang } from '../locale.js';
 import type { NotificationEvent, NotificationKind, NotificationLink } from './api.js';
+import type { NotificationFilterKey } from './inbox-filters.js';
 
 interface NotificationMessages {
   title: string;
@@ -23,6 +24,11 @@ interface NotificationMessages {
   retry: string;
   bell: (unread: number) => string;
   badge: (unread: number) => string;
+  recent: string;
+  viewAll: string;
+  filter: string;
+  filters: Record<NotificationFilterKey, string>;
+  filterEmpty: string;
 }
 
 export const eventLine = (event: NotificationEvent, lang: Lang) => `${eventTitle(event, lang)} · ${spanIn(event, (iso) => formatDate(iso, lang))}`;
@@ -54,6 +60,11 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     retry: 'Thử lại',
     bell: (n) => (n === 0 ? 'Thông báo' : `Thông báo, ${n} chưa đọc`),
     badge: (n) => `${n} chưa đọc`,
+    recent: 'Thông báo gần đây',
+    viewAll: 'Xem tất cả thông báo',
+    filter: 'Lọc thông báo',
+    filters: { all: 'Tất cả', unread: 'Chưa đọc', registration: 'Đăng ký học phần', term: 'Học kỳ', transcript: 'Bảng điểm' },
+    filterEmpty: 'Không có thông báo phù hợp.',
   },
   en: {
     title: 'Notifications',
@@ -81,5 +92,10 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     retry: 'Try again',
     bell: (n) => (n === 0 ? 'Notifications' : `Notifications, ${n} unread`),
     badge: (n) => `${n} unread`,
+    recent: 'Recent notifications',
+    viewAll: 'View all notifications',
+    filter: 'Filter notifications',
+    filters: { all: 'All', unread: 'Unread', registration: 'Registration', term: 'Term', transcript: 'Transcript' },
+    filterEmpty: 'No matching notifications.',
   },
 };
