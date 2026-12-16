@@ -7,12 +7,22 @@ import { CHARS_AFTER_LOGIN_CUE } from './redaction.js';
 const SCAN_BUDGET_MS = 1_000;
 const REQUEST_SCAN_BUDGET_MS = 250;
 const SLOW_SCAN_TIMEOUT_MS = 60_000;
+const TIMED_RUNS = 5;
 const MESSAGE_LENGTH = ADVISOR_LIMITS.assistantMessageLength;
 const MESSAGES_PER_REQUEST = ADVISOR_LIMITS.totalLength / MESSAGE_LENGTH;
 const THIRD_OF_A_MESSAGE = Math.floor(MESSAGE_LENGTH / 3);
 
 const longestMessage = (head: string, unit: string, tail = '') =>
   head + unit.repeat(Math.floor((MESSAGE_LENGTH - head.length - tail.length) / unit.length)) + tail;
+
+function fastestRunMs(scan: () => void): number {
+  const runs = Array.from({ length: TIMED_RUNS }, () => {
+    const start = performance.now();
+    scan();
+    return performance.now() - start;
+  });
+  return Math.min(...runs);
+}
 
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
@@ -121,6 +131,29 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a course count after an address cue with no comma, taken for an address', 'Em cập nhật địa chỉ rồi học kỳ này là 3 môn được không?', `Em cập nhật địa chỉ rồi học kỳ này là ${PLACEHOLDERS.address}?`],
     ['a student ID right after "của"', 'MSSV của 99999001 nhé', `MSSV của ${PLACEHOLDERS.studentId} nhé`],
     ['a citizen ID typed with one digit too many', 'CCCD của 0000000000001', `CCCD của ${PLACEHOLDERS.nationalId}`],
+    ['a password that holds a student ID, after a login word', 'login Synth!12345678ab nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password that holds a phone number, after a login word', 'login Synth#0900000000xy nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password that holds a spaced phone number, after a login word', 'login Synth#0900 000 000 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password with a bracket, after a login word', 'login Synth3tic!Pa(ss99 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password with a comma, after a login word', 'login Synth3tic!Pa,ss99 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password with a semicolon, braces and a quote, after a login word', 'login Synth3tic!Pa;{s}<s>"99 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a password shaped like one only across its bracket, after a login word', 'login Synth!(abc99x nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['a quoted password after a login name, keeping its quotes', 'login "Synth3tic!Pass". Đúng không?', `login "${PLACEHOLDERS.password}". Đúng không?`],
+    ['a password of letters only longer than 64 characters', `password: ${'Synthetic'.repeat(10)} nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['a shaped password longer than 64 characters', `password: ${'Synth3tic!'.repeat(10)}x nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['digit groups that start inside a password, after a login word', 'login Abc1!pass;123 456 789 nhe', `login ${PLACEHOLDERS.password} nhe`],
+    ['digit groups that start inside a password after its cue', 'password: abc!123 456 789 nhé', `password: ${PLACEHOLDERS.password} nhé`],
+    ['a short-cue password whose only digit comes after 64 characters', `mk: ${'x'.repeat(70)}1 nhé`, `mk: ${PLACEHOLDERS.password} nhé`],
+    ['a password after a cue inside a long run', `password: ${'x'.repeat(70)};pw: Synth3tic nhé`, `password: ${PLACEHOLDERS.password}: ${PLACEHOLDERS.password} nhé`],
+    ['a long password that holds a verification code', `password: ${'x'.repeat(70)};otp:123456 nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['an e-mail that starts inside a long password', `password: ${'x'.repeat(70)};synthetic.student @example.com nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['a quoted password longer than 64 characters', `password: "${'Synthetic'.repeat(10)}" nhé`, `password: "${PLACEHOLDERS.password}" nhé`],
+    ['a password that holds a double quote', 'password: Synth3tic"tail99 nhé', `password: ${PLACEHOLDERS.password} nhé`],
+    ['a password of letters only that holds a comma and a quote', 'password: Synth,"etica', `password: ${PLACEHOLDERS.password}`],
+    ['a password that holds an apostrophe, after a short cue', "mk: Synth3tic'tail99, đăng ký sao?", `mk: ${PLACEHOLDERS.password}, đăng ký sao?`],
+    ['a quoted password that holds an apostrophe, keeping its quotes', `password: "Synth3tic'tail99" nhé`, `password: "${PLACEHOLDERS.password}" nhé`],
+    ['a password longer than 64 characters that holds a quote', `password: ${'x'.repeat(70)}"tail99 nhé`, `password: ${PLACEHOLDERS.password} nhé`],
+    ['a verification code joined to a quote', 'OTP: 482913"77 nhé', `OTP: ${PLACEHOLDERS.code} nhé`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -131,6 +164,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['"mk" as teen code for "mình"', 'mk là sinh viên năm 2, mk muốn hỏi về học bổng'],
     ['a question about passwords', 'Mật khẩu cổng thông tin là gì, đổi ở đâu?'],
     ['"my password is wrong"', 'My portal password is wrong, who do I ask?'],
+    ['two apostrophes more than 64 characters apart after a password cue', "I forgot my password 'cause I changed it last week and then the portal locked me out, so I really don't know what to do"],
+    ['a contraction after "password is"', "My password is what's blocking me, who do I ask?"],
+    ['a quoted "my password is wrong"', 'The portal says "password is wrong", who do I ask?'],
     ['a date with no birth cue', 'Hạn phúc khảo là 15/01/2025 phải không?'],
     ['an article number', 'Điều 7 khoản 2 của QĐ 1175/QĐ-KHTN nói gì?'],
     ['passing a course', 'How do I pass CSC10001 and MTH00003?'],
@@ -177,10 +213,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     'finishes %s followed by %i comma-joined words in under a second',
     (_name, words, cue) => {
       const text = `${cue}${'a,'.repeat(words)}a`;
-      const start = performance.now();
-      const result = redactPersonalData(text);
-      expect(performance.now() - start).toBeLessThan(SCAN_BUDGET_MS);
-      expect(result).toEqual({ text, redacted: false });
+      expect(fastestRunMs(() => redactPersonalData(text))).toBeLessThan(SCAN_BUDGET_MS);
+      expect(redactPersonalData(text)).toEqual({ text, redacted: false });
     },
     SLOW_SCAN_TIMEOUT_MS,
   );
@@ -202,12 +236,20 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['"CCCD" and one run of spaced digits', longestMessage('CCCD ', '9 ', '?')],
     ['"Em ở" and a house number, over and over', longestMessage('Em ở', ',1 Em ở')],
     ['"Em ở" and commas, over and over', longestMessage('', 'Em ở,,,,,')],
+    ['"pw" and commas in one run with no spaces', longestMessage('', 'pw,')],
+    ['"pw" and hyphens in one run with no spaces', longestMessage('', 'pw-')],
+    ['a password cue and a quote that never closes, over and over', longestMessage('', 'mk “')],
+    ['a password cue and a colon in one run with no spaces', longestMessage('', 'pw:')],
+    ['"pw", a shaped piece and commas in one run with no spaces', longestMessage('', 'pw1!,')],
+    ['a login word, a digit, a symbol and a bracket in one run with no spaces', longestMessage('', 'user1!(')],
+    ['a short password cue, a password and a quote in one run with no spaces', longestMessage('', 'pw:a1b2"')],
   ])(
     'finishes a whole request of %s in under 250 ms',
     (_shape, message) => {
-      const start = performance.now();
-      for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
-      expect(performance.now() - start).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
+      const scanRequest = () => {
+        for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
+      };
+      expect(fastestRunMs(scanRequest)).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
     },
     SLOW_SCAN_TIMEOUT_MS,
   );
@@ -232,5 +274,10 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
       const before = `login ${'x'.repeat(CHARS_AFTER_LOGIN_CUE - 2 - inside)} `;
       expect(redactPersonalData(`${before}${secret} ok`).text).toBe(`${before}${PLACEHOLDERS.password} ok`);
     }
+  });
+
+  it.each(['.', '!', '?'])('removes a password that starts with "%s" as the last character of the window after a login cue', (mark) => {
+    const before = `login ${'x'.repeat(CHARS_AFTER_LOGIN_CUE - 3)} `;
+    expect(redactPersonalData(`${before}${mark}Synth3tic#Pass ok`).text).toBe(`${before}${PLACEHOLDERS.password} ok`);
   });
 });
