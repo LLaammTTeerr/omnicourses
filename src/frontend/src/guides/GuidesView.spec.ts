@@ -78,6 +78,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
       portalGuide('localized', { vi: text('Local', [], { portal: { ...PORTAL, url: home.url + '/' } }) }),
       portalGuide('grades', { vi: text('Grades', [], { portal: grades }) }),
       portalGuide('stale', { vi: text('Stale', [], { portal: { ...PORTAL, url: 'https://example.com/stale' }, outOfDate: true }) }),
+      portalGuide('insecure', { vi: text('Insecure', [], { portal: { ...PORTAL, url: 'http://example.com/insecure' } }) }),
       portalGuide('placeholder', { vi: text('Placeholder', [], { portal: { ...PORTAL, url: '#' } }) }),
       portalGuide('invalid', { vi: text('Invalid', [], { portal: { ...PORTAL, url: 'https://:' } }) }),
     ]);
@@ -88,6 +89,12 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const links = directory.findAll('a');
     expect(links.map((a) => a.attributes('href')).sort()).toEqual([home.url + '/', grades.url]);
     expect(links.map((a) => a.get('[lang]').text())).toEqual([PORTAL.name, PORTAL.name]);
+    expect(links.map((a) => a.text())).toEqual([`${PORTAL.name} (mở ở tab mới)`, `${PORTAL.name} (mở ở tab mới)`]);
+    expect(directory.findAll('.portal-address').map((el) => el.text()).sort()).toEqual(['example.com/', 'example.com/grades']);
+    expect(links.map((link) => {
+      const descriptionId = link.attributes('aria-describedby') ?? '';
+      return document.getElementById(descriptionId)?.textContent?.trim();
+    })).toEqual(['example.com/', 'example.com/grades']);
     expect(links[0]!.attributes('target')).toBe('_blank');
     expect(links[0]!.attributes('rel')).toBe('noopener noreferrer');
 

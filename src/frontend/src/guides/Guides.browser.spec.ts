@@ -156,6 +156,28 @@ describe('keyboard focus below the visitor header', () => {
     expect([...main.querySelectorAll('[data-test="title"]')].filter((title) => !visited.has(title)).map(nameOf), 'Shift+Tab passes every guide').toEqual([]);
   });
 
+  it('keeps a directory portal link clear of the visitor header when shift-tabbing from search at 360 px in en', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await openShelf();
+    const bar = document.querySelector('.pub-head')!;
+    const directory = document.querySelector('#school-portal-directory')!;
+    const link = directory.querySelector<HTMLElement>('a')!;
+    const search = document.getElementById('guide-search')!;
+    const linkDocTop = link.getBoundingClientRect().top + window.scrollY;
+    const barHeight = bar.getBoundingClientRect().height;
+    const PARTIAL_HIDE_OFFSETS = [10, 20];
+    for (const offset of PARTIAL_HIDE_OFFSETS) {
+      window.scrollTo(0, linkDocTop - barHeight + offset);
+      await rendered();
+      search.focus();
+      await rendered();
+      const visited = await shiftTabBackThrough(directory, bar);
+      expect(visited.has(link)).toBe(true);
+    }
+  });
+
   it.each(['en', 'vi'] as const)('reserves the height of the header when the page scrolls to a control, at every width, in %s', async (lang) => {
     localStorage.setItem(LANG_STORAGE_KEY, lang);
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));

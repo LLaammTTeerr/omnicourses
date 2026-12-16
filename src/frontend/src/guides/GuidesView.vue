@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, useId } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
@@ -22,6 +22,7 @@ const heading = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
 const query = ref('');
+const portalAddressId = useId();
 
 const portalDirectory = computed(() => {
   const byUrl = new Map<string, { portal: GuidePortal; lang: GuideLang }>();
@@ -77,11 +78,11 @@ usePageTitle(() => m.value.listTitle);
     <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
       <h2 id="school-portal-heading">{{ m.board }}</h2>
       <ul class="entries">
-        <li v-for="{ portal, lang } in portalDirectory" :key="portal.url">
-          <ExternalLink class="portal directory-link" :href="portal.url">
+        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
+          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
             <span :lang="lang">{{ portal.name }}</span>
-            <span class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
           </ExternalLink>
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
         </li>
       </ul>
     </section>
@@ -258,7 +259,8 @@ usePageTitle(() => m.value.listTitle);
 }
 .meta,
 .title,
-.portal {
+.portal,
+.portal-address {
   overflow-wrap: anywhere;
 }
 .chips {
@@ -277,14 +279,15 @@ usePageTitle(() => m.value.listTitle);
   font-size: 14px;
   text-decoration: none;
 }
-.directory-link {
-  display: block;
+.directory-item {
+  display: grid;
+  gap: 2px;
+  align-content: start;
   padding: 8px 12px;
   border-radius: 10px;
   background: var(--surface-2);
 }
 .portal-address {
-  display: block;
   font-size: 13px;
   font-weight: 400;
   color: var(--ink-3);
