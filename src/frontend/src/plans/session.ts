@@ -6,7 +6,7 @@ import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { useToast } from '../shell/toast.js';
 import { currentTermNow, termKey, type Term } from '../terms.js';
-import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
+import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssue, type PlanIssues } from './api.js';
 import {
   attachIssues,
   boardBody,
@@ -14,6 +14,7 @@ import {
   boardWith,
   dropVerdict,
   isHome,
+  issueId,
   MAX_PLAN_TERMS,
   placementOf,
   PREVIEW_KEY,
@@ -266,6 +267,8 @@ export interface RowPreview {
   verdict: DropVerdict | null;
 }
 
+export type IssueMoveResult = { status: 'ready'; term: Term; attached: AttachedIssues } | { status: 'none' | 'failed' };
+
 const LOADING: RowPreview = { status: 'loading', attached: null, verdict: null };
 const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
 const UNASKED = null;
@@ -295,13 +298,32 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
     return !isHome(snapshot, what, termKey(term)) && boardWith(snapshot, what, term) !== snapshot;
   }
 
+  async function requestPreviews(snapshot: Board, what: Moving, targets: Term[], signal: AbortSignal): Promise<Map<string, RowPreview> | null> {
+    const placement = placementOf(snapshot, what);
+    if (!placement || Date.now() < refusedUntil) return null;
+    const tileKey = 'key' in what ? what.key : PREVIEW_KEY;
+    const without = 'key' in what ? removeTile(snapshot, what.key) : snapshot;
+    const before = issues.value;
+    try {
+      const { reports } = await previewPlanDrops(session.openedId(), { terms: boardBody(without), placement, targets }, signal);
+      return new Map(reports.map(({ term, issues: report }) => {
+        const attached = attachIssues(boardWith(snapshot, what, term), report);
+        return [termKey(term), { status: 'done', attached, verdict: dropVerdict(attached, tileKey, term, before) }];
+      }));
+    } catch (e) {
+      if (signal.aborted) return null;
+      if (!(e instanceof HttpError) || e.status !== TOO_MANY_REQUESTS) throw e;
+      refusedUntil = Date.now() + (e.retryAfterMs ?? DROP_PREVIEW_LIMIT_WINDOW_MS);
+      return null;
+    }
+  }
+
   function previewRows(what: Moving, terms: readonly Term[]): void {
     startFor(what);
     if (Date.now() < refusedUntil) return;
     const snapshot = board.value;
     const targets = terms.filter((term) => needsAsking(snapshot, what, term)).slice(0, MAX_PLAN_TERMS);
-    const placement = placementOf(snapshot, what);
-    if (!targets.length || !placement) return;
+    if (!targets.length || !placementOf(snapshot, what)) return;
     const setAll = (value: (term: Term) => RowPreview | typeof UNASKED) => {
       if (previewOf !== what) return;
       const next = new Map(previews.value);
@@ -313,34 +335,36 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       previews.value = next;
     };
     setAll(() => LOADING);
-    const tileKey = 'key' in what ? what.key : PREVIEW_KEY;
-    const without = 'key' in what ? removeTile(snapshot, what.key) : snapshot;
-    const before = issues.value;
     const { signal } = previewAbort!;
-    previewPlanDrops(session.openedId(), { terms: boardBody(without), placement, targets }, signal)
-      .then(({ reports }) => {
-        const byTerm = new Map(reports.map((r) => [termKey(r.term), r.issues]));
-        setAll((term) => {
-          const report = byTerm.get(termKey(term));
-          if (!report) return FAILED;
-          const attached = attachIssues(boardWith(snapshot, what, term), report);
-          return { status: 'done', attached, verdict: dropVerdict(attached, tileKey, term, before) };
-        });
-      })
+    requestPreviews(snapshot, what, targets, signal)
+      .then((results) => setAll((term) => results ? results.get(termKey(term)) ?? FAILED : UNASKED))
       .catch((e) => {
         if (signal.aborted) return;
         if (statusOf(e) === 401 || !auth.signedIn) {
           stopPreview();
           return;
         }
-        if (e instanceof HttpError && e.status === TOO_MANY_REQUESTS) {
-          refusedUntil = Date.now() + (e.retryAfterMs ?? DROP_PREVIEW_LIMIT_WINDOW_MS);
-          setAll(() => UNASKED);
-          return;
-        }
         console.error('Previewing a drop failed:', e);
         setAll(() => FAILED);
       });
+  }
+
+  async function checkIssueMove(issue: PlanIssue, key: number, signal: AbortSignal): Promise<IssueMoveResult> {
+    const snapshot = board.value;
+    const what = { key };
+    const targets = snapshot.map((row) => row.term).filter((term) => !isHome(snapshot, what, termKey(term))).slice(0, MAX_PLAN_TERMS);
+    if (!targets.length) return { status: 'none' };
+    const previousPlanViolations = new Set(issues.value?.plan.filter((i) => i.kind === 'violation').map(issueId));
+    const results = await requestPreviews(snapshot, what, targets, signal);
+    for (const term of targets) {
+      const result = results?.get(termKey(term));
+      if (!result?.attached || !result.verdict) continue;
+      if (result.verdict.issues.some((i) => i.kind === 'violation' || i.kind === 'unknown')) continue;
+      if (result.attached.byTile.get(key)?.some((i) => i.code === issue.code)) continue;
+      if (result.attached.plan.some((i) => i.kind === 'violation' && !previousPlanViolations.has(issueId(i)))) continue;
+      return { status: 'ready', term, attached: result.attached };
+    }
+    return { status: targets.every((term) => results?.has(termKey(term))) ? 'none' : 'failed' };
   }
 
   const previewRow = (what: Moving, term: Term) => previewRows(what, [term]);
@@ -353,5 +377,5 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
     previews.value = new Map();
   }
 
-  return { moving, previews, previewRow, previewAll, stopPreview };
+  return { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove };
 }

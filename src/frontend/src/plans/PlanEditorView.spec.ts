@@ -984,6 +984,92 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const t2 = { year: 2026, number: 2 } as const;
     const termOf = (terms: PlanTerm[], code: string) => terms.find((t) => t.placements.some((p) => p.courseCode === code))?.term;
 
+    describe('issue move suggestions', () => {
+      const misplaced = (term: PlanTerm['term'], position: number) =>
+        issue({ code: 'not_offered', kind: 'violation', term, position, courseCode: 'ZZ101', offeredTermNumbers: [2] });
+      const opened = report({ issues: [misplaced(t1, 0)] });
+      const checkMove = (w: VueWrapper) => w.get('[data-test="check-issue-move"]').trigger('click');
+
+      it('checks destinations in one batch and saves only when the student takes the verified move', async () => {
+        const { w, sent, previewRequests } = await render({
+          reports: [opened, report()],
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            return report({ issues: to.year === t2.year && to.number === t2.number ? [] : [misplaced(to, 0)] });
+          },
+        });
+        expect(previewRequests()).toBe(0);
+        await checkMove(w);
+        await flushPromises();
+        expect(previewRequests()).toBe(1);
+        expect(sent).toEqual([]);
+        const move = w.get('[data-test="apply-issue-move"]');
+        expect(move.text()).toContain('HK2 2026–2027');
+        await move.trigger('click');
+        await flushPromises();
+        expect(termOf(sent[0]!, 'ZZ101')).toEqual(t2);
+        expect(w.find('[data-test="issue-violation"]').exists()).toBe(false);
+        expect(document.activeElement).toBe(tile(w, 'ZZ101').element);
+        await w.get('[data-test="undo"]').trigger('click');
+        await flushPromises();
+        expect(sent[1]).toEqual(SAVED);
+      });
+
+      it('offers no destination when each move introduces a prerequisite violation elsewhere and keeps manual moves available', async () => {
+        const { w, sent } = await render({
+          reports: [opened],
+          previews: () => report({ issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] })] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveNone);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(termOf(sent[0]!, 'ZZ101')).toEqual(t2);
+      });
+
+      it('reports a failed check and allows the student to retry', async () => {
+        const answers = held();
+        const { w } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: answers.respond } });
+        await checkMove(w);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveChecking);
+        answers.answer(Response.json({}, { status: 429, headers: { 'Retry-After': '1' } }));
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveFailed);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        vi.setSystemTime(new Date(FIRST_OCTOBER_2026_IN_VIETNAM.getTime() + 1000));
+        await checkMove(w);
+        answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+      });
+
+      it('discards a pending suggestion when a manual edit changes the board', async () => {
+        const answers = held();
+        const { w, sent } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: answers.respond } });
+        await checkMove(w);
+        await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe('');
+        expect(termOf(sent[0]!, 'ZZ101')).toEqual(t1);
+      });
+
+      it('checks prerequisite violations and clears a ready suggestion when an empty term is added', async () => {
+        const { w, sent } = await render();
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK2 2026–2027');
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveReady('HK2 2026–2027'));
+        await w.get('[data-test="add-row"]').trigger('click');
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        expect(sent).toEqual([]);
+      });
+    });
+
     it('shows the plans as tabs, and copies the plan open into a new one, opened at once', async () => {
       const copy = plan(SAVED, { id: OTHER_ID, name: 'Giả định: Kế hoạch thử' });
       let body: unknown;
@@ -999,7 +1085,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         ['Kế hoạch thử', 'page'],
         ['Kế hoạch khác', null],
       ]);
-      expect(w.get('[data-test="what-if"]').text()).toBe('Giả định');
+      expect(w.get('[data-test="what-if"]').text()).toBe('Tạo bản sao giả định');
       await w.get('[data-test="what-if"]').trigger('click');
       await flushPromises();
       expect(body).toEqual({ name: 'Giả định: Kế hoạch thử' });

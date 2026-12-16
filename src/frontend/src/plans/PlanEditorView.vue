@@ -14,6 +14,7 @@ import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import SharePlanDialog from '../sharing/SharePlanDialog.vue';
 import { currentTermNow, termKey, type Term } from '../terms.js';
+import type { PlanIssue } from './api.js';
 import {
   addCourse,
   addSlot,
@@ -40,7 +41,7 @@ import { isLocked, setLocked } from './lock.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import PlanTabs from './PlanTabs.vue';
 import { usePlanCourses, usePlanView } from './present.js';
-import { useDropPreview, usePlanSession } from './session.js';
+import { useDropPreview, usePlanSession, type IssueMoveResult } from './session.js';
 import StatusStrip from './StatusStrip.vue';
 
 const HISTORY_MAX = 50;
@@ -81,7 +82,65 @@ const session = usePlanSession(() => props.id, {
   },
 });
 const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, saveError, busy, save, loaded } = session;
-const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview(session);
+const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);
+
+const canSuggestMove = computed(() => auth.signedIn && fresh.value && issuesStatus.value === 'idle' && !busy.value && !locked.value && !moving.value);
+const issueMove = shallowRef<{ issue: PlanIssue; result: IssueMoveResult | { status: 'checking' } } | null>(null);
+let moveCheck: AbortController | null = null;
+
+function clearIssueMove(): void {
+  moveCheck?.abort();
+  moveCheck = null;
+  issueMove.value = null;
+}
+
+watch([board, issues, canSuggestMove], clearIssueMove, { flush: 'sync' });
+
+function canCheckMove(issue: PlanIssue): boolean {
+  return canSuggestMove.value && issue.kind === 'violation' && issue.courseCode !== null
+    && (issue.code === 'not_offered' || issue.code === 'prerequisite_not_met') && !!issues.value?.tileOf.has(issue);
+}
+
+const resultFor = (issue: PlanIssue) => issueMove.value?.issue === issue ? issueMove.value.result : null;
+
+function issueMoveMessage(issue: PlanIssue): string {
+  const result = resultFor(issue);
+  switch (result?.status) {
+    case 'checking': return m.value.issueMoveChecking;
+    case 'ready': return m.value.issueMoveReady(nameOf(result.term));
+    case 'none': return m.value.issueMoveNone;
+    case 'failed': return m.value.issueMoveFailed;
+    default: return '';
+  }
+}
+
+async function suggestMove(issue: PlanIssue): Promise<void> {
+  if (!canCheckMove(issue) || resultFor(issue)?.status === 'checking') return;
+  clearIssueMove();
+  const key = issues.value!.tileOf.get(issue)!;
+  const pending = (moveCheck = new AbortController());
+  issueMove.value = { issue, result: { status: 'checking' } };
+  try {
+    const result = await checkIssueMove(issue, key, pending.signal);
+    if (!pending.signal.aborted) issueMove.value = { issue, result };
+  } catch (e) {
+    if (pending.signal.aborted) return;
+    console.error('Checking an issue move failed:', e);
+    issueMove.value = { issue, result: { status: 'failed' } };
+  }
+}
+
+function applyIssueMove(issue: PlanIssue): void {
+  const result = resultFor(issue);
+  if (!canCheckMove(issue) || result?.status !== 'ready') return;
+  const key = issues.value!.tileOf.get(issue)!;
+  const found = findTile(board.value, key);
+  if (!found) return;
+  const tile = found.row.tiles[found.index]!;
+  change(result.attached.board, m.value.moved(tileTitle(tile), nameOf(result.term)));
+  showPreviewed(result.attached);
+  void jumpTo(key);
+}
 
 const courses = usePlanCourses(plan);
 const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
@@ -447,6 +506,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', onBeforeUnload);
   drag.stop();
   stopPreview();
+  clearIssueMove();
 });
 
 usePageTitle(() => plan.value?.name ?? m.value.title);
@@ -765,7 +825,15 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           @retry="retryCheck"
           @focus-tile="jumpTo"
           @toggle="toggleRail"
-        />
+        >
+          <template #issue-action="{ issue }">
+            <div v-if="canCheckMove(issue)" class="issue-move-actions">
+              <button class="btn sm" type="button" data-test="check-issue-move" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)">{{ m.checkIssueMove }}</button>
+              <button v-if="issueMove?.issue === issue && issueMove.result.status === 'ready'" class="btn sm" type="button" data-test="apply-issue-move" @click="applyIssueMove(issue)">{{ m.moveToTerm(nameOf(issueMove.result.term)) }}</button>
+              <span class="small" :class="{ 'sr-only': !resultFor(issue) || resultFor(issue)?.status === 'ready' }" role="status" data-test="issue-move-status">{{ issueMoveMessage(issue) }}</span>
+            </div>
+          </template>
+        </IssuesPanel>
       </div>
     </template>
 
@@ -799,6 +867,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .planner-layout.rail-mini { --rail: 60px; }
 .planner-main { display: grid; gap: 14px; min-width: 0; }
 .planner-layout .issues-panel { position: sticky; top: 20px; max-height: calc(100vh - 40px); }
+.issue-move-actions { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .tray { position: relative; padding: 14px 16px 16px; display: grid; gap: 12px; transition: background 0.2s, box-shadow 0.2s, border-color 0.2s; }
 .tray-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
