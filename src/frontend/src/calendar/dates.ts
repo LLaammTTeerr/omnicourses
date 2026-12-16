@@ -19,7 +19,7 @@ const dayNumber = (iso: string): number => {
 const fromNumber = (n: number): string => new Date(n * DAY_MS).toISOString().slice(0, ISO_DATE_LENGTH);
 const isCalendarDay = (day: string): boolean => typeof day === 'string' && ISO_DAY.test(day) && fromNumber(dayNumber(day)) === day;
 
-export function hasValidDates({ startsOn, endsOn }: CalendarEvent): boolean {
+export function hasValidDates({ startsOn, endsOn }: Pick<CalendarEvent, 'startsOn' | 'endsOn'>): boolean {
   return isCalendarDay(startsOn) && isCalendarDay(endsOn) && startsOn <= endsOn;
 }
 
@@ -67,17 +67,17 @@ export interface TermWeek {
 }
 
 export function termWeek(day: string, events: readonly CalendarEvent[]): TermWeek | null {
-  const start = events.filter((e) => e.kind === 'term_start' && e.term !== null && e.startsOn <= day).at(-1);
+  const start = events.filter((e) => e.kind === 'term_start' && e.term !== null && hasValidDates(e) && e.startsOn <= day).at(-1);
   if (!start) return null;
   const term: Term = { year: start.academicYear, number: start.term! };
-  const end = events.find((e) => e.kind === 'term_end' && e.academicYear === term.year && e.term === term.number && e.endsOn >= start.startsOn);
+  const end = events.find((e) => e.kind === 'term_end' && e.academicYear === term.year && e.term === term.number && hasValidDates(e) && e.endsOn >= start.startsOn);
   if (end ? day > end.endsOn : !sameTerm(currentTerm(day), term)) return null;
   const week = Math.ceil(daysFromTo(mondayOf(start.startsOn), day) / DAYS_IN_WEEK);
   return { term, week, startsOn: start.startsOn, endsOn: end?.endsOn ?? null };
 }
 
 export function datedTermWeeks(active: TermWeek | null): string[] | null {
-  if (!active?.endsOn) return null;
+  if (!active?.endsOn || !hasValidDates({ startsOn: active.startsOn, endsOn: active.endsOn })) return null;
   const first = mondayOf(active.startsOn);
   const count = Math.ceil(daysFromTo(first, active.endsOn) / DAYS_IN_WEEK);
   return Array.from({ length: count }, (_, i) => addDays(first, i * DAYS_IN_WEEK));

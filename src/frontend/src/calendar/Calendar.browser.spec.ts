@@ -5,7 +5,7 @@ import '../styles.css';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import CalendarView from './CalendarView.vue';
-import { calendar, event, REGISTRATION } from './testing/fixtures.js';
+import { calendar, event, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
@@ -37,9 +37,9 @@ describe('CalendarView layout in a real browser', () => {
     restoreMocksAfterCheckingCalls();
   });
 
-  async function render(width: number) {
+  async function render(width: number, events = [REGISTRATION, LONG]) {
     host.style.width = `${width}px`;
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(calendar([REGISTRATION, LONG])));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(calendar(events)));
     const app = await setup('/calendar');
     wrapper = mount(CalendarView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
     await vi.waitFor(() => expect(wrapper!.find('[data-test="week"]').exists()).toBe(true));
@@ -128,6 +128,25 @@ describe('CalendarView layout in a real browser', () => {
 
     await userEvent.tab();
 
+    expect(document.activeElement).toBe(w.get('[data-test="prev"]').element);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(w.find('[role="listbox"]').exists()).toBe(false);
+  });
+
+  it('tabs straight out of a multi-week term picker from the selected week and stays open when clicking inside the scrollable listbox', async () => {
+    const w = await render(360, [TERM_START, REGISTRATION, TERM_END]);
+    const trigger = w.get<HTMLButtonElement>('[data-test="range"]').element;
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const listbox = w.get<HTMLElement>('[role="listbox"]').element;
+    expect(listbox.scrollHeight).toBeGreaterThan(listbox.clientHeight);
+    expect(document.activeElement?.querySelector('b')?.textContent).toBe('Tuần 10');
+
+    await userEvent.click(listbox, { position: { x: 3, y: 30 } });
+    expect(w.find('[role="listbox"]').exists()).toBe(true);
+
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.tab();
     expect(document.activeElement).toBe(w.get('[data-test="prev"]').element);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(w.find('[role="listbox"]').exists()).toBe(false);

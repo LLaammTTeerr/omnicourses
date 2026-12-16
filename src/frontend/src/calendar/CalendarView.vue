@@ -123,21 +123,22 @@ const detailTitle = ref<HTMLHeadingElement | null>(null);
 const upcomingList = ref<HTMLElement | null>(null);
 let opener: HTMLElement | null = null;
 let openedFromUpcoming = false;
-function weekItem(monday: string) {
-  const found = weekOfTerm(monday);
+function weekItem(monday: string, weekNumber?: number) {
+  const number = weekNumber ?? weekOfTerm(monday)?.week;
   return {
     key: monday,
-    label: found ? m.value.weekNumber(found.week) : m.value.day(monday),
+    label: number ? m.value.weekNumber(number) : m.value.day(monday),
     range: weekRange(monday),
     selected: monday === week.value,
     now: monday === homeWeek,
   };
 }
 const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth });
-const pickerWeeks = computed(() => datedTermWeeks(shownTermWeek.value) ?? monthWeeks(monthStart(thursdayOf(week.value))));
-const pickerItems = computed(() =>
-  mode.value === 'week' ? pickerWeeks.value.map(weekItem) : academicYearMonths(academicYearOf(month.value)).map(monthItem),
-);
+const pickerItems = computed(() => {
+  if (mode.value !== 'week') return academicYearMonths(academicYearOf(month.value)).map(monthItem);
+  const termWeeks = datedTermWeeks(shownTermWeek.value);
+  return termWeeks ? termWeeks.map((monday, i) => weekItem(monday, i + 1)) : monthWeeks(monthStart(thursdayOf(week.value))).map((monday) => weekItem(monday));
+});
 const pickerOptions = () => [...(pickerList.value?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
 async function openPicker(which: 'selected' | 'first' | 'last' = 'selected'): Promise<void> {
   pickerOpen.value = true;
@@ -287,12 +288,13 @@ usePageTitle(() => m.value.title);
               <b>{{ rangeLabel }}</b><Icon name="down" />
             </button>
             <p class="cal-subt" data-test="subtitle">{{ subtitle }}</p>
-            <div v-if="pickerOpen" id="cal-picker" ref="pickerList" class="cal-picker" role="listbox" :aria-label="mode === 'week' ? m.pickWeek : m.pickMonth" @keydown="onPickerKey">
+            <div v-if="pickerOpen" id="cal-picker" ref="pickerList" class="cal-picker" role="listbox" tabindex="-1" :aria-label="mode === 'week' ? m.pickWeek : m.pickMonth" @keydown="onPickerKey">
               <button
                 v-for="item in pickerItems"
                 :key="item.key"
                 type="button"
                 role="option"
+                tabindex="-1"
                 :aria-selected="item.selected"
                 :class="{ wide: mode === 'month' }"
                 @click="pick(item.key)"

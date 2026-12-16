@@ -263,6 +263,18 @@ describe('CalendarView (F10 school dates)', () => {
     expect(options[2]!.attributes('aria-selected')).toBe('true');
   });
 
+  it('numbers every week of the displayed term in order when adjacent terms share a boundary week', async () => {
+    vi.setSystemTime(new Date('2027-01-12T03:00:00Z'));
+    const term1End = event({ id: 'e-end-1', kind: 'term_end', term: 1, startsOn: '2027-01-06', title: 'Kết thúc HK1' });
+    const term2Start = event({ id: 'e-start-2', kind: 'term_start', term: 2, startsOn: '2027-01-07', title: 'Bắt đầu HK2' });
+    const term2End = event({ id: 'e-end-2', kind: 'term_end', term: 2, startsOn: '2027-01-24', title: 'Kết thúc HK2' });
+    const { w } = await render(calendar([TERM_START, term1End, term2Start, term2End]));
+    await w.get('[data-test="range"]').trigger('click');
+    const options = w.findAll('[role="option"]');
+    expect(options.map((o) => o.get('b').text())).toEqual(['Tuần 1', 'Tuần 2', 'Tuần 3']);
+    expect(options.map((o) => o.get('span').text())).toEqual(['4/1 – 10/1', '11/1 – 17/1', '18/1 – 24/1']);
+  });
+
   it('moves through the range picker with ArrowDown and ArrowUp, and returns focus to the button on Escape', async () => {
     const { w } = await render();
     const trigger = w.get('[data-test="range"]');
