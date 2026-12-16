@@ -366,14 +366,38 @@ describe('AdvisorView (UC-08)', () => {
     expect(browserStorage).not.toHaveBeenCalled();
   });
 
-  it('keeps the five most recently started conversations', async () => {
+  it('keeps the five most recently started conversations and describes the limit on New conversation', async () => {
     const { w } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
-    for (let n = 1; n <= 6; n++) {
+    for (let n = 1; n <= 5; n++) {
       if (n > 1) await w.get('[data-test="new-conversation"]').trigger('click');
       await askQuestion(w, `Question ${n}`);
+      const describedBy = w.get('[data-test="new-conversation"]').attributes('aria-describedby');
+      if (n < 5) expect(describedBy).toBeUndefined();
+      else expect(document.getElementById(describedBy!)?.textContent?.trim()).toBe(vi_.conversationLimit);
     }
 
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await askQuestion(w, 'Question 6');
+
     expect(w.findAll('[data-test="conversation"]').map((item) => item.text())).toEqual(['Question 2', 'Question 3', 'Question 4', 'Question 5', 'Question 6']);
+  });
+
+  it('locks examples and Ask again while a consent change is in flight', async () => {
+    const pendingConsent = pendingResponse();
+    const { w } = await render({ 'POST /advisor/ask': status(500), 'PUT /advisor/consent': () => pendingConsent.response }, NOT_CONSENTED);
+    await w.get('[data-test="not-now"]').trigger('click');
+    await askQuestion(w, 'Failed question');
+    expect(w.get('[data-test="ask-again"]').attributes()).not.toHaveProperty('disabled');
+
+    await w.get('[data-test="toggle-sharing"]').trigger('click');
+    expect(w.get('[data-test="ask-again"]').attributes()).toHaveProperty('disabled');
+    expect(w.findAll('[data-test="example"]').every((button) => 'disabled' in button.attributes())).toBe(true);
+    await w.get('[data-test="example"]').trigger('click');
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Failed question');
+
+    pendingConsent.finish(Response.json(CONSENTED));
+    await flushPromises();
+    expect(w.get('[data-test="ask-again"]').attributes()).not.toHaveProperty('disabled');
   });
 
   it('discards inactive conversations even if the original account immediately returns', async () => {

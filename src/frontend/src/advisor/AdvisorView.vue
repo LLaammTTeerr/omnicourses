@@ -171,6 +171,7 @@ const submit = runThenFocus(send, box);
 const stop = runThenFocus(() => running.value?.abort(), box);
 
 function useExample(question: string): void {
+  if (conversationLocked.value) return;
   chat.value.draft = question;
   box.value?.focus();
 }
@@ -255,7 +256,15 @@ const failureText = computed(() => {
       <section class="conversations" aria-labelledby="advisor-conversations-title">
         <div class="conversation-heading">
           <h2 id="advisor-conversations-title">{{ m.conversations }}</h2>
-          <button v-if="chats.length > 1 || chat.turns.length || chat.draft" class="btn sm" type="button" :disabled="conversationLocked" data-test="new-conversation" @click="newConversation">
+          <button
+            v-if="chats.length > 1 || chat.turns.length || chat.draft"
+            class="btn sm"
+            type="button"
+            :disabled="conversationLocked"
+            :aria-describedby="chats.length === MAX_CONVERSATIONS ? 'advisor-conversation-limit' : undefined"
+            data-test="new-conversation"
+            @click="newConversation"
+          >
             <Icon name="plus" size="sm" />{{ m.newConversation }}
           </button>
         </div>
@@ -266,7 +275,7 @@ const failureText = computed(() => {
             </button>
           </li>
         </ul>
-        <p v-if="chats.length === MAX_CONVERSATIONS" class="hint">{{ m.conversationLimit }}</p>
+        <p v-if="chats.length === MAX_CONVERSATIONS" id="advisor-conversation-limit" class="hint">{{ m.conversationLimit }}</p>
       </section>
 
       <section v-if="!chat.turns.length" class="empty" aria-labelledby="advisor-empty-title">
@@ -275,7 +284,7 @@ const failureText = computed(() => {
         <h3 class="examples-title">{{ m.examplesTitle }}</h3>
         <ul class="examples">
           <li v-for="example in m.examples" :key="example">
-            <button type="button" data-test="example" @click="useExample(example)">{{ example }}</button>
+            <button type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
           </li>
         </ul>
       </section>
@@ -302,7 +311,7 @@ const failureText = computed(() => {
           <b>{{ failureText.title }}</b>
           <p>{{ failureText.text }}</p>
           <p class="manual">
-            <button v-if="chat.failure === 'failed'" class="btn sm" type="button" data-test="ask-again" @click="submit">{{ m.askAgain }}</button>
+            <button v-if="chat.failure === 'failed'" class="btn sm" type="button" :disabled="conversationLocked" data-test="ask-again" @click="submit">{{ m.askAgain }}</button>
             <template v-else>
               <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
               <RouterLink class="link" :to="{ name: 'explorer' }" data-test="manual-explorer">{{ m.openExplorer }}</RouterLink>
