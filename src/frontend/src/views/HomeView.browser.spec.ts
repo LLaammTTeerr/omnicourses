@@ -6,6 +6,8 @@ import { createMemoryHistory } from 'vue-router';
 import { API_URL } from '../api.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { createAppRouter } from '../router.js';
+import '../styles.css';
+import { axeFindings } from '../testing/axe.js';
 import { HEALTHY } from '../testing/health.js';
 import HomeView from './HomeView.vue';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
@@ -13,10 +15,13 @@ import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 360;
 const VIEWPORT_HEIGHT = 800;
+const WALKTHROUGH_AXE_RULES = ['heading-order', 'aria-allowed-role', 'list', 'listitem'] as const;
 const WALKTHROUGH = [
   {
     lang: 'vi',
+    featuresHeading: 'Mọi thứ về việc học, xếp gọn trong một màn hình.',
     heading: 'Bắt đầu với ba bước',
+    promiseHeading: 'Ba điều không bao giờ làm.',
     steps: [
       ['Thiết lập hồ sơ', 'Chọn chương trình, khóa tuyển và mục tiêu học tập.'],
       ['Nhập bảng điểm', 'Dán bảng điểm hoặc nhập từng môn. Kiểm tra từng dòng trước khi lưu.'],
@@ -25,7 +30,9 @@ const WALKTHROUGH = [
   },
   {
     lang: 'en',
+    featuresHeading: 'Everything about your studies, on one screen.',
     heading: 'Get started in three steps',
+    promiseHeading: 'Three things we never do.',
     steps: [
       ['Set up your profile', 'Choose your program, cohort and study goals.'],
       ['Add your transcript', 'Paste your grades table or enter courses by hand. Review each row before saving.'],
@@ -45,11 +52,12 @@ describe('HomeView in a real browser', () => {
 
   const plugins = () => [createPinia(), createAppRouter(createMemoryHistory())];
 
-  afterEach(() => {
+  afterEach(async () => {
     wrapper?.unmount();
     wrapper = undefined;
     host.remove();
     localStorage.clear();
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
     restoreMocksAfterCheckingCalls();
   });
 
@@ -78,22 +86,41 @@ describe('HomeView in a real browser', () => {
     expect(host.textContent).not.toContain('Sắp có');
   });
 
-  describe.each(WALKTHROUGH)('the public walkthrough in $lang', ({ lang, heading, steps }) => {
+  describe.each(WALKTHROUGH)('the public walkthrough in $lang', ({ lang, featuresHeading, heading, promiseHeading, steps }) => {
     it.each([DESKTOP_WIDTH, PHONE_WIDTH])('shows all three steps in order at %i px', async (width) => {
       await page.viewport(width, VIEWPORT_HEIGHT);
       localStorage.setItem(LANG_STORAGE_KEY, lang);
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(HEALTHY));
       wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
+      const features = page.getByRole('region', { name: featuresHeading }).element();
       const walkthrough = page.getByRole('region', { name: heading });
+      const promises = page.getByRole('region', { name: promiseHeading }).element();
       await expect.element(walkthrough).toBeVisible();
+      const walkthroughElement = walkthrough.element();
+      expect(features.compareDocumentPosition(walkthroughElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(walkthroughElement.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      expect(walkthrough.getByRole('list').element().tagName).toBe('OL');
       const items = walkthrough.getByRole('listitem').elements();
       expect(items.map((item) => [item.querySelector('h3')?.textContent, item.querySelector('p')?.textContent])).toEqual(steps);
+      expect(
+        items.map((item) => [item.querySelector('.glyph')?.textContent, item.querySelector('.glyph')?.getAttribute('aria-hidden')]),
+      ).toEqual(steps.map((_, index) => [String(index + 1), 'true']));
 
       const bounds = items.map((item) => item.getBoundingClientRect());
       const rowCount = new Set(bounds.map(({ top }) => top)).size;
       expect(rowCount).toBe(width === PHONE_WIDTH ? steps.length : 1);
       expect(bounds.every(({ left, right }) => left >= 0 && right <= window.innerWidth)).toBe(true);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+      for (let index = 1; index < bounds.length; index++) {
+        const previous = bounds[index - 1]!;
+        const current = bounds[index]!;
+        if (width === PHONE_WIDTH) expect(previous.bottom).toBeLessThanOrEqual(current.top);
+        else expect(previous.right).toBeLessThanOrEqual(current.left);
+      }
+
+      expect(await axeFindings(WALKTHROUGH_AXE_RULES)).toEqual([]);
     });
   });
 
