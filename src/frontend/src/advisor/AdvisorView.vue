@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
+import { failureKind } from '../api.js';
+import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -32,6 +33,15 @@ interface Turn {
   answer: AdvisorAnswer | null;
 }
 
+interface Conversation {
+  id: number;
+  turns: Turn[];
+  draft: string;
+  failure: AskFailure | null;
+  waitSeconds: number;
+}
+
+const MAX_CONVERSATIONS = 5;
 const COUNT_SHOWN_FROM = 0.9 * ADVISOR_LIMITS.questionLength;
 
 const auth = useAuth();
@@ -39,34 +49,54 @@ const locale = useLocale();
 const m = useMessages(ADVISOR_MESSAGES);
 usePageTitle(() => m.value.title);
 
-const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), () => auth.user?.id);
-const choice = useAttempt(() => m.value.consentSaveFailed);
+const accountSession = ref(0);
+const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), accountSession);
+const savingConsent = ref(false);
+const consentError = ref<string | null>(null);
 const declined = ref(false);
 const consented = computed(() => consent.data.value?.consented === true);
-const choosing = computed(() => consent.status.value === 'loaded' && !consented.value && !declined.value);
+const choosing = computed(() => consent.data.value?.consented === false && !declined.value);
 
-const turns = ref<Turn[]>([]);
-const draft = ref('');
-const failure = ref<AskFailure | null>(null);
-const waitSeconds = ref(0);
+let nextConversationId = 1;
+let nextTurnId = 0;
+const emptyConversation = (): Conversation => ({ id: nextConversationId++, turns: [], draft: '', failure: null, waitSeconds: 0 });
+const chat = ref(emptyConversation());
+const chats = ref([chat.value]);
 const announcement = ref('');
 const box = ref<HTMLTextAreaElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
 const stopSharingButton = ref<HTMLButtonElement | null>(null);
-let nextId = 0;
-let running: AbortController | null = null;
-const pending = computed(() => turns.value.some((t) => t.state === 'pending'));
+const running = shallowRef<AbortController | null>(null);
+const pending = computed(() => running.value !== null);
+const conversationLocked = computed(() => pending.value || savingConsent.value);
 
-const save = (action: () => Promise<AdvisorConsent>) =>
-  choice.run('Saving the advisor consent', async () => {
-    consent.data.value = await action();
-  });
+async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boolean> {
+  if (!auth.user || savingConsent.value) return false;
+  const session = accountSession.value;
+  savingConsent.value = true;
+  consentError.value = null;
+  try {
+    const saved = await action();
+    if (session !== accountSession.value) return false;
+    if (consented.value && !saved.consented) {
+      clearConversations();
+      declined.value = true;
+    }
+    consent.data.value = saved;
+    return true;
+  } catch (error) {
+    if (session === accountSession.value && failureKind(error) !== 'unauthorized') consentError.value = m.value.consentSaveFailed;
+    return false;
+  } finally {
+    if (session === accountSession.value) savingConsent.value = false;
+  }
+}
 
 const retryConsent = runThenFocus(consent.reload, heading);
 
 async function agree(): Promise<void> {
-  if (await save(grantConsent)) await focusOnceRendered(box);
+  if (await saveConsent(grantConsent)) await focusOnceRendered(box);
 }
 
 function later(): void {
@@ -76,52 +106,57 @@ function later(): void {
 
 async function toggleSharing(): Promise<void> {
   if (!consented.value) {
-    if (await save(grantConsent)) await focusOnceRendered(stopSharingButton);
-  } else if (await save(withdrawConsent)) {
-    declined.value = true;
+    if (await saveConsent(grantConsent)) await focusOnceRendered(stopSharingButton);
+  } else if (await saveConsent(withdrawConsent)) {
     await focusOnceRendered(shareButton);
   }
 }
 
 async function shareFrom(turn: Turn): Promise<void> {
-  if (!(await save(grantConsent))) return;
-  if (!draft.value) draft.value = turn.question;
+  const current = chat.value;
+  if (pending.value || !(await saveConsent(grantConsent)) || current !== chat.value) return;
+  if (!current.draft) current.draft = turn.question;
   box.value?.focus();
 }
 
 const reveal = (turn: Turn) => nextTick(() => document.getElementById(`advisor-turn-${turn.id}`)?.scrollIntoView?.({ block: 'start' }));
 
 async function send(): Promise<void> {
-  const question = draft.value.trim();
-  if (!question || pending.value) return;
-  const earlier = turns.value.flatMap((t) => (t.state === 'answered' && t.answer ? [{ question: t.question, answer: t.answer }] : []));
-  turns.value.push({ id: nextId++, question, state: 'pending', answer: null });
-  const turn = turns.value.at(-1)!;
-  draft.value = '';
-  failure.value = null;
+  const current = chat.value;
+  const question = current.draft.trim();
+  if (!question || conversationLocked.value || !auth.user || !consent.data.value || choosing.value) return;
+  const earlier = current.turns.flatMap((t) => (t.state === 'answered' && t.answer ? [{ question: t.question, answer: t.answer }] : []));
+  current.turns.push({ id: nextTurnId++, question, state: 'pending', answer: null });
+  const turn = current.turns.at(-1)!;
+  current.draft = '';
+  current.failure = null;
   announcement.value = m.value.checking;
   void reveal(turn);
-  const controller = (running = new AbortController());
+  const controller = (running.value = new AbortController());
   try {
-    turn.answer = await ask({ language: locale.lang, messages: conversation(earlier, question) }, controller.signal);
+    const answer = await ask({ language: locale.lang, messages: conversation(earlier, question) }, controller.signal);
+    if (running.value !== controller) return;
+    controller.signal.throwIfAborted();
+    turn.answer = answer;
     turn.state = 'answered';
-    announcement.value = `${answerText(turn.answer)} ${turn.answer.badge}`;
+    announcement.value = `${answerText(answer)} ${answer.badge}`;
     void reveal(turn);
-  } catch (e) {
+  } catch (error) {
+    if (running.value !== controller) return;
     if (controller.signal.aborted) {
       turn.state = 'stopped';
       announcement.value = m.value.stopped;
       return;
     }
-    turns.value = turns.value.filter((t) => t !== turn);
-    draft.value = question;
+    current.turns = current.turns.filter((t) => t !== turn);
+    current.draft = question;
     announcement.value = '';
-    if (!reportFailure('Asking the advisor chat', e)) return;
-    failure.value = askFailure(e);
-    waitSeconds.value = secondsToWait(e);
+    if (failureKind(error) === 'unauthorized') return;
+    current.failure = askFailure(error);
+    current.waitSeconds = secondsToWait(error);
     void nextTick(() => document.getElementById('advisor-failure')?.scrollIntoView?.({ block: 'center' }));
   } finally {
-    if (running === controller) running = null;
+    if (running.value === controller) running.value = null;
   }
 }
 
@@ -133,35 +168,58 @@ function onEnter(event: KeyboardEvent): void {
 
 const submit = runThenFocus(send, box);
 
-const stop = runThenFocus(() => running?.abort(), box);
+const stop = runThenFocus(() => running.value?.abort(), box);
 
 function useExample(question: string): void {
-  draft.value = question;
+  chat.value.draft = question;
   box.value?.focus();
 }
 
-function newConversation(): void {
-  running?.abort();
-  turns.value = [];
-  failure.value = null;
+function openConversation(item: Conversation): void {
+  if (conversationLocked.value || chat.value.id === item.id) return;
+  chat.value = item;
   announcement.value = '';
+  void focusOnceRendered(box);
 }
 
-const startOver = runThenFocus(newConversation, box);
+function newConversation(): void {
+  if (conversationLocked.value) return;
+  const item = emptyConversation();
+  chats.value = [...chats.value, item].slice(-MAX_CONVERSATIONS);
+  openConversation(item);
+}
+
+function clearConversations(): void {
+  running.value?.abort();
+  running.value = null;
+  nextConversationId = 1;
+  chat.value = emptyConversation();
+  chats.value = [chat.value];
+  announcement.value = '';
+}
 
 watch(
   () => auth.user?.id,
   () => {
-    newConversation();
-    draft.value = '';
+    accountSession.value++;
+    consent.data.value = null;
+    savingConsent.value = false;
+    consentError.value = null;
     declined.value = false;
+    clearConversations();
   },
+  { flush: 'sync' },
 );
 
+onScopeDispose(() => {
+  accountSession.value++;
+  clearConversations();
+});
+
 const failureText = computed(() => {
-  if (failure.value === 'daily_limit') return { title: m.value.dailyLimitTitle, text: m.value.dailyLimitText };
-  if (failure.value === 'rate_limited') return { title: m.value.rateLimitedTitle, text: m.value.rateLimitedText(waitSeconds.value) };
-  if (failure.value === 'unavailable') return { title: m.value.unavailableTitle, text: m.value.unavailableText };
+  if (chat.value.failure === 'daily_limit') return { title: m.value.dailyLimitTitle, text: m.value.dailyLimitText };
+  if (chat.value.failure === 'rate_limited') return { title: m.value.rateLimitedTitle, text: m.value.rateLimitedText(chat.value.waitSeconds) };
+  if (chat.value.failure === 'unavailable') return { title: m.value.unavailableTitle, text: m.value.unavailableText };
   return { title: m.value.failedTitle, text: m.value.failedText };
 });
 </script>
@@ -178,28 +236,40 @@ const failureText = computed(() => {
     <p v-if="consent.status.value === 'failed'" class="callout bad" role="alert" data-test="consent-failed">
       {{ m.consentLoadFailed }} <button class="btn sm" type="button" @click="retryConsent">{{ m.retry }}</button>
     </p>
-    <ConsentCard v-else-if="choosing" :busy="choice.busy.value" :error="choice.error.value" @agree="agree" @later="later" />
-    <template v-else-if="consent.status.value === 'loaded'">
+    <ConsentCard v-else-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
+    <template v-else-if="consent.status.value === 'loaded' && consent.data.value">
       <section v-if="!consented" class="callout warn" aria-labelledby="advisor-general-title" data-test="general-mode">
         <Icon name="info" />
         <div>
           <h2 id="advisor-general-title" class="callout-title">{{ m.generalMode }}</h2>
           <p>{{ m.generalModeText }}</p>
-          <button ref="shareButton" class="btn sm" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
+          <button ref="shareButton" class="btn sm" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
         </div>
       </section>
-      <div v-if="consented || turns.length" class="mode" data-test="mode">
-        <template v-if="consented">
-          <span class="chip ok"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
-          <button ref="stopSharingButton" class="link" type="button" :disabled="choice.busy.value" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
-        </template>
-        <button v-if="turns.length" class="btn sm new" type="button" data-test="new-conversation" @click="startOver">
-          <Icon name="plus" size="sm" />{{ m.newConversation }}
-        </button>
+      <div v-if="consented" class="mode" data-test="mode">
+        <span class="chip ok"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
+        <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
       </div>
-      <p v-if="choice.error.value" class="field-error" role="alert">{{ choice.error.value }}</p>
+      <p v-if="consentError" class="field-error" role="alert">{{ consentError }}</p>
 
-      <section v-if="!turns.length" class="empty" aria-labelledby="advisor-empty-title">
+      <section class="conversations" aria-labelledby="advisor-conversations-title">
+        <div class="conversation-heading">
+          <h2 id="advisor-conversations-title">{{ m.conversations }}</h2>
+          <button v-if="chats.length > 1 || chat.turns.length || chat.draft" class="btn sm" type="button" :disabled="conversationLocked" data-test="new-conversation" @click="newConversation">
+            <Icon name="plus" size="sm" />{{ m.newConversation }}
+          </button>
+        </div>
+        <ul class="conversation-list">
+          <li v-for="item in chats" :key="item.id">
+            <button class="btn sm" type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
+              <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
+            </button>
+          </li>
+        </ul>
+        <p v-if="chats.length === MAX_CONVERSATIONS" class="hint">{{ m.conversationLimit }}</p>
+      </section>
+
+      <section v-if="!chat.turns.length" class="empty" aria-labelledby="advisor-empty-title">
         <h2 id="advisor-empty-title">{{ m.emptyTitle }}</h2>
         <p class="t2">{{ m.emptyText }}</p>
         <h3 class="examples-title">{{ m.examplesTitle }}</h3>
@@ -210,8 +280,8 @@ const failureText = computed(() => {
         </ul>
       </section>
 
-      <ol v-if="turns.length" class="thread" :aria-label="m.title">
-        <li v-for="turn in turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
+      <ol v-if="chat.turns.length" class="thread" :aria-label="m.title">
+        <li v-for="turn in chat.turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
           <h2 class="question"><span class="sr-only">{{ m.youAsked }}: </span>{{ turn.question }}</h2>
           <div v-if="turn.state === 'pending'" class="checking" data-test="checking">
             <span class="progress" aria-hidden="true"><i /></span>
@@ -221,18 +291,18 @@ const failureText = computed(() => {
           <p v-else-if="turn.state === 'stopped'" class="stopped" data-test="stopped">
             <span class="chip">{{ m.stopped }}</span><span class="t2 small">{{ m.stoppedNote }}</span>
           </p>
-          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="choice.busy.value" @share="shareFrom(turn)" />
+          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" @share="shareFrom(turn)" />
         </li>
       </ol>
       <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
 
-      <div v-if="failure" id="advisor-failure" :class="['callout', failure === 'failed' ? 'bad' : 'warn']" role="alert" data-test="failure" :data-failure="failure">
-        <Icon :name="failure === 'daily_limit' || failure === 'rate_limited' ? 'clock' : 'alert'" />
+      <div v-if="chat.failure" id="advisor-failure" :class="['callout', chat.failure === 'failed' ? 'bad' : 'warn']" role="alert" data-test="failure" :data-failure="chat.failure">
+        <Icon :name="chat.failure === 'daily_limit' || chat.failure === 'rate_limited' ? 'clock' : 'alert'" />
         <div>
           <b>{{ failureText.title }}</b>
           <p>{{ failureText.text }}</p>
           <p class="manual">
-            <button v-if="failure === 'failed'" class="btn sm" type="button" data-test="ask-again" @click="submit">{{ m.askAgain }}</button>
+            <button v-if="chat.failure === 'failed'" class="btn sm" type="button" data-test="ask-again" @click="submit">{{ m.askAgain }}</button>
             <template v-else>
               <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
               <RouterLink class="link" :to="{ name: 'explorer' }" data-test="manual-explorer">{{ m.openExplorer }}</RouterLink>
@@ -246,22 +316,22 @@ const failureText = computed(() => {
           <textarea
             id="advisor-question"
             ref="box"
-            v-model="draft"
+            v-model="chat.draft"
             class="input"
             rows="2"
             :maxlength="ADVISOR_LIMITS.questionLength"
             :placeholder="m.placeholder"
-            :readonly="pending"
+            :readonly="conversationLocked"
             aria-describedby="advisor-caution"
             data-test="question"
             @keydown.enter="onEnter"
           />
           <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="stop"><Icon name="stop" /></button>
-          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="!draft.trim()" data-test="send"><Icon name="send" /></button>
+          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
         </div>
         <p id="advisor-caution" class="hint">
           {{ m.caution }} <span class="keys">{{ m.keys }}</span>
-          <span v-if="draft.length >= COUNT_SHOWN_FROM" data-test="count"> {{ m.count(draft.length, ADVISOR_LIMITS.questionLength) }}</span>
+          <span v-if="chat.draft.length >= COUNT_SHOWN_FROM" data-test="count"> {{ m.count(chat.draft.length, ADVISOR_LIMITS.questionLength) }}</span>
         </p>
       </form>
     </template>
@@ -271,9 +341,18 @@ const failureText = computed(() => {
 <style scoped>
 .advisor { --tap-height: 48px; max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
 .mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mode .new { margin-left: auto; }
 .callout-title { font-size: 15px; }
 .callout .btn { margin-top: 10px; }
+
+.conversations { display: grid; gap: 8px; min-width: 0; }
+.conversation-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.conversation-heading h2 { font-size: 15px; }
+.conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.conversation-list li { min-width: 0; }
+.conversation-list .btn { width: 100%; justify-content: flex-start; }
+.conversations .btn { min-height: var(--tap-height); }
+.conversation-list .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-list .btn[aria-current="true"] { background: var(--hi); border-color: var(--info); font-weight: 650; }
 
 .empty { display: grid; gap: 10px; padding: 8px 0 4px; }
 .empty h2 { font-size: 22px; }

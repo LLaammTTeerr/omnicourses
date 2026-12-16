@@ -94,13 +94,23 @@ describe('the advisor in a real browser: where focus goes when a control removes
     expect(document.activeElement!.closest('[data-test="mode"]')).not.toBeNull();
   });
 
-  it('moves focus to the question box after "New conversation"', async () => {
+  it.each(WIDTHS)('starts and restores a conversation by keyboard at %i px', async (width) => {
+    await page.viewport(width, HEIGHT);
     const w = await render({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': () => Response.json(CHECKED_ANSWER) }, '[data-test="question"]');
-    await ask(w, 'q');
-    await expect.poll(() => w.find('[data-test="new-conversation"]').exists()).toBe(true);
+    const question = 'A long question about the regulations and the curriculum '.repeat(12).trim();
+    await ask(w, question);
+    await expect.poll(() => w.find('[data-test="new-conversation"]:enabled').exists()).toBe(true);
     await pressEnterOn(w.get('[data-test="new-conversation"]').element);
     await expect.poll(() => w.find('[data-test="turn"]').exists()).toBe(false);
     await expect.poll(focused).toBe('question');
+
+    const first = w.findAll('[data-test="conversation"]')[0]!;
+    expect(first.element.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+    expect(first.element.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
+    await pressEnterOn(first.element);
+    await expect.poll(() => w.find('[data-test="answer"]').exists()).toBe(true);
+    await expect.poll(focused).toBe('question');
+    expect(first.attributes('aria-current')).toBe('true');
   });
 
   it('moves focus to the question box after "Ask again"', async () => {

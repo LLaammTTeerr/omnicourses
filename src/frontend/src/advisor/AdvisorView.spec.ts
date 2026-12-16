@@ -37,6 +37,14 @@ async function askQuestion(w: VueWrapper, question: string) {
 
 const answering = (answer: AdvisorAnswer) => () => Response.json(answer);
 
+function pendingResponse() {
+  let finish!: (response: Response) => void;
+  const response = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  return { response, finish };
+}
+
 describe('AdvisorView (UC-08)', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -327,6 +335,109 @@ describe('AdvisorView (UC-08)', () => {
     useAuth().user = { ...user(), id: 'zz-other-user' };
     await flushPromises();
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('restores General conversations and drafts, sending only the selected conversation history', async () => {
+    const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) }, NOT_CONSENTED);
+    await w.get('[data-test="not-now"]').trigger('click');
+    const browserStorage = vi.spyOn(Storage.prototype, 'setItem');
+    await askQuestion(w, 'First regulations question');
+    await w.get('[data-test="question"]').setValue('First draft');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await askQuestion(w, 'Second regulations question');
+    let messages = (sentBody(calls(fetch, 'POST /advisor/ask')[1]![1]) as AskBody).messages;
+    expect(messages).toEqual([{ role: 'user', content: 'Second regulations question' }]);
+
+    const list = w.findAll('[data-test="conversation"]');
+    expect(list).toHaveLength(2);
+    const [first, second] = list;
+    expect(first!.text()).toBe('First regulations question');
+    expect(second!.attributes('aria-current')).toBe('true');
+    await first!.trigger('click');
+    expect(first!.attributes('aria-current')).toBe('true');
+    expect(w.get('[data-test="turn"]').text()).toContain('First regulations question');
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(1);
+    expect(w.find('[data-test="answer"]').exists()).toBe(true);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('First draft');
+    await askQuestion(w, 'First follow-up');
+    messages = (sentBody(calls(fetch, 'POST /advisor/ask')[2]![1]) as AskBody).messages;
+    expect(messages.filter((message) => message.role === 'user').map((message) => message.content)).toEqual(['First regulations question', 'First follow-up']);
+    expect(browserStorage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the five most recently started conversations', async () => {
+    const { w } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+    for (let n = 1; n <= 6; n++) {
+      if (n > 1) await w.get('[data-test="new-conversation"]').trigger('click');
+      await askQuestion(w, `Question ${n}`);
+    }
+
+    expect(w.findAll('[data-test="conversation"]').map((item) => item.text())).toEqual(['Question 2', 'Question 3', 'Question 4', 'Question 5', 'Question 6']);
+  });
+
+  it('discards inactive conversations even if the original account immediately returns', async () => {
+    const { w } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+    await askQuestion(w, 'First account question');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await askQuestion(w, 'Another first account question');
+    const auth = useAuth();
+    auth.user = { ...user(), id: 'zz-other-user' };
+    auth.user = user();
+    await flushPromises();
+
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.text()).not.toContain('First account question');
+  });
+
+  it('clears every conversation on withdrawal and ignores a personal reply that arrives afterward', async () => {
+    const replacement = answerOf([{ kind: 'notice', text: 'Late personal reply', citation: null }]);
+    const lateReply = pendingResponse();
+    let requestCount = 0;
+    const { w, fetch } = await render({
+      'POST /advisor/ask': () => (++requestCount === 2 ? lateReply.response : Response.json(CHECKED_ANSWER)),
+      'DELETE /advisor/consent': NOT_CONSENTED,
+    });
+    await askQuestion(w, 'First personal question');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await askQuestion(w, 'Pending personal question');
+    expect(w.get('[data-test="new-conversation"]').attributes()).toHaveProperty('disabled');
+    expect(w.findAll('[data-test="conversation"]').every((button) => 'disabled' in button.attributes())).toBe(true);
+
+    await w.get('[data-test="toggle-sharing"]').trigger('click');
+    await flushPromises();
+    expect(calls(fetch, 'DELETE /advisor/consent')).toHaveLength(1);
+    expect(calls(fetch, 'POST /advisor/ask')[1]![1]?.signal?.aborted).toBe(true);
+    lateReply.finish(Response.json(replacement));
+    await flushPromises();
+
+    expect(w.find('[data-test="general-mode"]').exists()).toBe(true);
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect(w.get('[data-test="announcement"]').text()).toBe('');
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+    expect(w.text()).not.toContain('personal question');
+    await askQuestion(w, 'New General question');
+    const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[2]![1]) as AskBody;
+    expect(messages).toEqual([{ role: 'user', content: 'New General question' }]);
+  });
+
+  it('does not reuse a consent response or question from a previous account', async () => {
+    const needsConsent = answerOf([{ kind: 'notice', text: 'needs consent', citation: null }], 'needs_consent');
+    const lateConsent = pendingResponse();
+    const { w } = await render({ 'POST /advisor/ask': answering(needsConsent), 'PUT /advisor/consent': () => lateConsent.response }, NOT_CONSENTED);
+    await w.get('[data-test="not-now"]').trigger('click');
+    await askQuestion(w, 'Can you check my record?');
+    await w.get('[data-test="share-from-answer"]').trigger('click');
+    useAuth().user = { ...user(), id: 'zz-other-user' };
+    await flushPromises();
+
+    lateConsent.finish(Response.json(CONSENTED));
+    await flushPromises();
+    expect(w.find('[data-test="mode"]').exists()).toBe(false);
+    await w.get('[data-test="not-now"]').trigger('click');
+    expect(w.find('[data-test="general-mode"]').exists()).toBe(true);
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
   });
 });
