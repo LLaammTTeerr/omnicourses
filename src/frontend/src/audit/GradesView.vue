@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import StatusRegion from '../components/StatusRegion.vue';
 import { matches } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -105,8 +106,10 @@ usePageTitle(() => m.value.gradesTitle);
               <input v-model="query" type="search" class="input" data-test="grade-search" />
             </label>
           </div>
-          <p v-if="!courses.length" class="small t2" role="status" data-test="grade-empty">{{ m.gradesNoResults }}</p>
-          <ul v-else class="grades-list course-list">
+          <StatusRegion>
+            <p v-if="!courses.length" class="small t2" data-test="grade-empty">{{ m.gradesNoResults }}</p>
+          </StatusRegion>
+          <ul v-if="courses.length" class="grades-list course-list">
             <li v-for="course in courses" :key="course.code" data-test="grade-course">
               <component :is="course.attempts.length > 1 ? 'details' : 'div'">
                 <summary v-if="course.attempts.length > 1" class="course-heading">
