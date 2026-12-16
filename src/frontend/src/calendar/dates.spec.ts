@@ -42,7 +42,7 @@ describe('calendar dates', () => {
   });
 
   it('counts term weeks from the week the term starts, and only inside the term', () => {
-    expect(termWeek('2026-09-07', events)).toEqual({ term: { year: 2026, number: 1 }, week: 1 });
+    expect(termWeek('2026-09-07', events)).toEqual({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: '2027-01-10' });
     expect(termWeek('2026-11-12', events)?.week).toBe(10);
     expect(termWeek('2027-01-10', events)?.week).toBe(18);
     expect(termWeek('2027-01-11', events)).toBeNull();
@@ -51,13 +51,13 @@ describe('calendar dates', () => {
 
   it('gives no term week without a term start, and ends a term with no end date when its term is over', () => {
     expect(termWeek('2026-11-12', [REGISTRATION, HOLIDAY])).toBeNull();
-    expect(termWeek('2026-12-31', [TERM_START])?.week).toBe(17);
+    expect(termWeek('2026-12-31', [TERM_START])).toEqual({ term: { year: 2026, number: 1 }, week: 17, startsOn: '2026-09-07', endsOn: null });
     expect(termWeek('2027-01-04', [TERM_START])).toBeNull();
   });
 
   it('counts weeks from the start of a numbered term, never from a start with no term number', () => {
     const unnumbered = event({ id: 'e-unnumbered', kind: 'term_start', term: null, startsOn: '2026-10-01', title: 'Khai giảng thử' });
-    expect(termWeek('2026-11-12', [TERM_START, unnumbered, TERM_END])).toEqual({ term: { year: 2026, number: 1 }, week: 10 });
+    expect(termWeek('2026-11-12', [TERM_START, unnumbered, TERM_END])).toEqual({ term: { year: 2026, number: 1 }, week: 10, startsOn: '2026-09-07', endsOn: '2027-01-10' });
   });
 
   it('ends a term only at the end date of that same term, after it starts', () => {

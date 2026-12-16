@@ -12,10 +12,12 @@ import { fetchAcademicCalendar, type CalendarEvent } from './api.js';
 import {
   academicYearMonths,
   addDays,
+  datedTermWeeks,
   DAYS_IN_WEEK,
   dayOfMonth,
   daysFromTo,
   eventsByDay,
+  hasValidDates,
   isWeekend,
   monthDays,
   monthStart,
@@ -37,7 +39,7 @@ const locale = useLocale();
 const m = useMessages(CALENDAR_MESSAGES);
 
 const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcademicCalendar);
-const events = computed(() => data.value?.events ?? []);
+const events = computed(() => data.value?.events.filter(hasValidDates) ?? []);
 const program = computed(() => data.value?.program ?? null);
 
 const today = vietnamDate(new Date());
@@ -132,8 +134,9 @@ function weekItem(monday: string) {
   };
 }
 const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth });
+const pickerWeeks = computed(() => datedTermWeeks(shownTermWeek.value) ?? monthWeeks(monthStart(thursdayOf(week.value))));
 const pickerItems = computed(() =>
-  mode.value === 'week' ? monthWeeks(monthStart(thursdayOf(week.value))).map(weekItem) : academicYearMonths(academicYearOf(month.value)).map(monthItem),
+  mode.value === 'week' ? pickerWeeks.value.map(weekItem) : academicYearMonths(academicYearOf(month.value)).map(monthItem),
 );
 const pickerOptions = () => [...(pickerList.value?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
 async function openPicker(which: 'selected' | 'first' | 'last' = 'selected'): Promise<void> {
