@@ -1,0 +1,97 @@
+\documentclass{article}
+\usepackage{../shared/omnicourse}
+\input{../shared/meta.tex}
+
+\renewcommand{\docshortname}{Weekly Report -- Week 10}
+\hypersetup{pdftitle={OmniCourse -- Weekly Report Week 10}}
+
+\begin{document}
+
+\weeklycover{Weekly Report \textbullet{} Week 10}{7 December -- 13 December 2026 \textbullet{} Sprint 5, Construction}
+             {Nguyễn Hữu Quốc Thắng}{ESE-PA5-WR-10}
+
+\pagestyle{fancy}
+\ocompact
+
+{\footnotesize\sffamily\color{ocGray}\bfseries SPRINT 5 \textbullet{} CONSTRUCTION \textbullet{} WEEK 2 OF 2 (BUILD
+B3)}\par\vspace{4pt}
+
+\noindent\hspace*{\tabcolsep}\begin{tabularx}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}XXXX@{}}
+  \kpi{236}{tasks worked on} & \kpi{188}{tasks finished} & \kpi{276}{unit/browser spec files} & \kpi{39}{issues closed}
+\end{tabularx}
+\par\vspace{0.45cm}
+
+\section{Team}
+The five members of the group, as registered in PA0. Week 10 finished build \texttt{B3}: the advisor chat screen, the plan
+generator and the 2026 registration rules. It then audited the code base and merged the first fixes from that audit.
+
+\par\vspace{5pt}
+{\color{ocRule}\rule{\textwidth}{0.4pt}}\par\vspace{4pt}
+\OmniCourseTeamShort
+
+\section{Achievements since last week}
+Work from the Week 9 cutoff (5 December 16:15 UTC) to 13 December 17:00 UTC (midnight in Vietnam). Finished tasks are the
+149 merged pull requests (1 is a bot release PR) plus 39 closed issues; worked on adds the 48 pull requests open at the
+cutoff.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.5cm}p{2.0cm}p{1.3cm}@{}}
+\hcell{No.} & \hcell{Task} & \hcell{Due date} & \hcell{Responsibility} & \hcell{Complete}\\\hdrline
+\endhead
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Phan Bình Nguyên Lâm}\\*
+1 & Week 9 report (\#391); removed unused code and shared helpers (\#432--\#435, \#443); recorded the first staging run of the advisor screen (\#467) & 09/12/2026 & Lâm & 100\%\\
+2 & Privacy and advisor fixes from the code audit: the model gets a summary of the degree audit, password and address leaks closed, 5 questions per 15 seconds (\#519, \#545, \#546, \#563, \#564) & 13/12/2026 & Lâm & 100\%\\
+3 & API and database fixes: deletes wait for plan saves, compressed bodies refused, CSV import stops at 2,000 records, contract matches the server, dependency updates (\#517, \#518, \#524, \#528, \#537, \#539, \#541, \#566, \#567, \#570, \#610, \#616, closes \#511) & 13/12/2026 & Lâm & 100\%\\
+4 & Frontend and accessibility fixes: focus after navigation, control names, contrast, 360 px audit, paste and import errors (\#515, \#516, \#520, \#525, \#526, \#552, \#555, \#557, \#558, \#573, \#582, \#583, \#588, \#592, \#604, \#648, closes \#553, \#556); faster drags and plan checks (\#601, \#609, \#620) & 13/12/2026 & Lâm & 100\%\\
+5 & Accessibility gate: axe-core checks every screen against WCAG 2.1 AA (\#559); tests for the faults that mutation testing found (\#521, \#538, \#543, \#547, \#551, \#571, \#577--\#581, \#584, \#593, \#594, \#598, \#602, \#611, \#615) & 13/12/2026 & Lâm & 100\%\\
+6 & Released v0.12.0 (\#382) and tagged build \texttt{B3} on \texttt{aca27e5a} & 10/12/2026 & Lâm & 100\%\\
+7 & Reviewed pull requests of the other members: 88 reviewed, 86 approved & 13/12/2026 & Lâm & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\*
+8 & More system scenarios for backend paths (calendar, catalog, curriculum, plan issues, sign-in) on branch \texttt{test/backend-path-coverage}; no pull request in the window & 08/12/2026 & Triết & Not merged\\
+9 & Confirmed that the 300 ms planner budget covers the result drawn from the drag preview (\#248) & 10/12/2026 & Triết & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\*
+10 & Advisor chat screen, F8 (\#419); topic gate treats English like Vietnamese and the daily limit has its own reason code (\#421, \#423, closes \#416) & 09/12/2026 & Thắng & 100\%\\
+11 & B3 test cases and two staging runs (\#414, \#424, \#498): planner edits PERF-01c--f at 17.0--30.7 ms median, 0 of 120 runs at or over 300 ms & 10/12/2026 & Thắng & 100\%\\
+12 & Four backend fixes and their review notes: unfinished AI reservations, sign-in during a deletion request, saved goal terms, future guide dates (\#436--\#440, closes \#428--\#431); seed code left out of the system coverage (\#413, \#417) & 07/12/2026 & Thắng & 100\%\\
+13 & Answered the academic-rule questions for the graduation options, earliest terms and the 140-credit condition (\#449) & 09/12/2026 & Thắng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\*
+14 & Plan generator for APCS, F6 (\#441, \#442, \#472); planner results drawn from the preview, term labels and checking state (\#457, \#459, \#490, \#507, closes \#248, \#458) & 10/12/2026 & Dũng & 100\%\\
+15 & Academic rules: graduation options, earliest terms, 140 credits, term minimums of 9 and 8, courses in progress (\#450, \#451, \#454, \#469, \#471, \#473, \#476--\#478, \#503, \#512, \#513, closes \#449, \#452, \#474, \#496, \#509, \#510) & 10/12/2026 & Dũng & 100\%\\
+16 & APCS 2026 curriculum, cohorts offered from data, dated terms, ``My program isn't listed'' (\#480, \#481, \#483, \#484, \#487, \#488, \#493, \#514, closes \#115, \#425--\#427) & 10/12/2026 & Dũng & 100\%\\
+17 & Advisor and AI gateway: Anthropic SDK, consent for own grades, answer language, guide links, checked course codes (\#390, \#396, \#399, \#455, \#461, \#468, \#479, \#489, \#491, \#492, \#494, \#497, \#500, \#504, closes \#418, \#420, \#422, \#465, \#466, \#482, \#495) & 10/12/2026 & Dũng & 100\%\\
+18 & Security: account lock after 10 failed sign-ins, rate limit per student, invalid settings stop the boot, Actions pinned by SHA (\#392, \#393, \#397, \#398, \#410--\#412, \#444, \#456, \#462, closes \#28, \#96) & 08/12/2026 & Dũng & 100\%\\
+19 & PA5 tests: one use-case numbering, every scenario in Firefox and WebKit, focus and stale-page fixes (\#394, \#395, \#403--\#405, \#407, \#409, closes \#378, \#401, \#402); explorer order and import error wording (\#501, \#502, \#506, closes \#154, \#375); test upkeep (\#445--\#447, \#505, \#659, closes \#460, \#657) & 13/12/2026 & Dũng & 100\%\\
+20 & Reviewed pull requests of the other members: 35 reviewed, 33 approved & 13/12/2026 & Dũng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\*
+21 & Plan generator screen, F6, and its follow-ups (\#448, \#453, \#486); one highlighted plan entry in the navigation, courses in progress shown once, tooltip and import wording fixes (\#415, \#485, \#508, \#603, closes \#373, \#464, \#599) & 13/12/2026 & Hoà & 100\%\\
+22 & PA5 system scenarios for the calendar, registration rules, generator and advisor, to reach the 80\% backend target (\#607, refs \#357) & 14/12/2026 & Hoà & In review\\
+23 & Reviewed pull requests of the other members: 33 reviewed, 27 approved & 13/12/2026 & Hoà & 100\%\\
+\end{xltabular}}
+
+\section{Issues and impacts}
+\begin{ocnote}{Issues of the week}
+\begin{itemize}
+    \item \textbf{Goals not met.} The B3 cases that need a model answer ran only in part, and there is no B3 acceptance report yet. The four UC-08 manual cases blocked on 4 December were not rerun, although staging's AI key worked on 9 December. This report was due on 13 December and was written on 16 December.
+    \item \textbf{Scope of B3.} The what-if simulator (F7) and the AI goal box of F6 are not built. The generator covers APCS only. Guides G02 and G06 are still drafts, because a person has to check them on the school portal (\#114).
+    \item \textbf{Review load.} The code audit opened many pull requests at once: 48 were open at the cutoff, and each needs one approval from another member (merge order in \#561).
+    \item \textbf{Privacy.} The audit found more shapes of personal data that the advisor's redaction misses (\#565, \#586, \#636). They stay open.
+    \item \textbf{Risks for a live edit.} Editing a seeded course name or credits stops later deploys at the seed step (\#530), and a renamed requirement group comes back at the next deploy (\#529). Nobody should edit seeded data on production until both are fixed.
+\end{itemize}
+\end{ocnote}
+
+\section{Next week's goals}
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
+\hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
+\endhead
+1 & Week 10 report and the PA5 tracker of issues and pull requests (\#360) & 16/12/2026 & Thắng\\
+2 & First version of the automated testing report and the slides, for the team's feedback (\#361) & 20/12/2026 & Thắng\\
+3 & Close the scenario task (\#357): \#607 merged on 14 December and reaches the 80\% backend target & 20/12/2026 & Hoà\\
+4 & Rerun the blocked UC-08 manual cases and \#375, then update the manual test report & 20/12/2026 & Thắng\\
+5 & Fix the two seed problems before the demo (\#529, \#530) & 20/12/2026 & Thắng\\
+6 & Agree on who presents which slides, at least 2 minutes each, and rehearse & 27/12/2026 & All\\
+7 & Presentation, then the PA5 submission (\#355) & 29/12/2026, 31/12/2026 & All\\
+\end{xltabular}}
+
+\end{document}
