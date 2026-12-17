@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, useId } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
+import { isSafeLink } from '../components/external-link.js';
 import StatusRegion from '../components/StatusRegion.vue';
 import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
-import { fetchGuides, GUIDE_GROUPS, type GuideGroup } from './api.js';
+import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuidePortal } from './api.js';
 import LoadFailed from './LoadFailed.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
@@ -21,6 +22,25 @@ const heading = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
 const query = ref('');
+const portalAddressId = useId();
+
+const portalDirectory = computed(() => {
+  const byUrl = new Map<string, { portal: GuidePortal; lang: GuideLang }>();
+  for (const guide of guides.value ?? []) {
+    const picked = pickText(guide.texts, locale.lang);
+    if (!picked || picked.text.outOfDate) continue;
+
+    const { portal } = picked.text;
+    if (!/^https:\/\//i.test(portal.url) || !isSafeLink(portal.url) || !URL.canParse(portal.url)) continue;
+
+    const key = new URL(portal.url).href;
+    const previous = byUrl.get(key);
+    if (!previous || (!picked.fallback && previous.lang !== locale.lang)) {
+      byUrl.set(key, { portal, lang: picked.lang });
+    }
+  }
+  return [...byUrl.values()];
+});
 
 const sections = computed(() => {
   const entries = (guides.value ?? [])
@@ -54,6 +74,18 @@ usePageTitle(() => m.value.listTitle);
     <h1 ref="heading" tabindex="-1">{{ m.listTitle }}</h1>
     <p class="intro">{{ m.listIntro }}</p>
     <p class="note">{{ m.noPortalAccess }}</p>
+
+    <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
+      <h2 id="school-portal-heading">{{ m.board }}</h2>
+      <ul class="entries">
+        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
+          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
+            <span :lang="lang">{{ portal.name }}</span>
+          </ExternalLink>
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
+        </li>
+      </ul>
+    </section>
 
     <div class="search">
       <label for="guide-search">{{ m.searchLabel }}</label>
@@ -227,7 +259,8 @@ usePageTitle(() => m.value.listTitle);
 }
 .meta,
 .title,
-.portal {
+.portal,
+.portal-address {
   overflow-wrap: anywhere;
 }
 .chips {
@@ -245,6 +278,19 @@ usePageTitle(() => m.value.listTitle);
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
+}
+.directory-item {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.portal-address {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 .portal:hover {
   text-decoration: underline;
