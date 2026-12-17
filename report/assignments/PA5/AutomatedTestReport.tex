@@ -1,0 +1,508 @@
+\documentclass{article}
+\usepackage{../../shared/omnicourse}
+\input{../../shared/meta.tex}
+
+\renewcommand{\docshortname}{Automated Test Report}
+\hypersetup{pdftitle={OmniCourse -- Automated Test Report (PA5)}}
+
+\graphicspath{{assignments/PA5/shots/}{shots/}{./}}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\makecover{Automated Test Report}{0.1}{16 December 2026}{ESE-PA5-ATR-0.1}{Project Assignment 5 (PA5)}
+
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\section*{Revision history}
+\vspace{-0.3em}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.2cm}p{1.3cm}Yp{3.6cm}@{}}
+\hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
+\endhead
+16/12/2026 & 0.1 & First version, for the team's feedback (\#361). & Nguyễn Hữu Quốc Thắng\\
+\end{xltabular}}
+
+\par\vspace{0.6cm}
+{\hypersetup{linkcolor=ocNavy}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\section{Summary}
+The figures in this report come from one run of \texttt{npm run test:all} on 16 December 2026, on \texttt{main} at
+\texttt{52642df9}, except where the text names another run or date.
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\hcell{Measure} & \hcell{Result}\\\hdrline
+Unit test cases, backend & 3,949\\
+Unit test cases, frontend & 2,108\\
+System scenarios & 135\\
+System scenario runs in five browser projects & 645\\
+\quad passed & 608\\
+\quad failed, all in the two WebKit projects & 37\\
+Functional coverage, features built & 11 of 11 (100\%)\\
+Functional coverage, all Vision features & 11 of 12 (91.7\%)\\
+Use cases covered, of those built & 17 of 17\\
+Unit statement coverage, backend and frontend & 96.71\% and 95.51\%\\
+System statement coverage, backend and frontend & 83.98\% and 81.51\%\\
+\end{tabular}
+\end{center}
+
+PA5 asks for at least 80\% functional coverage and at least 80\% statement coverage. Every one of these figures meets its target. The run itself did not pass:
+37 scenario runs failed in WebKit. In 36 of them the browser process stopped before the scenario reached the app. One is a
+problem in the page that came back in a rerun (section~\ref{sec:failures}). Every scenario passed in desktop Chromium, in Firefox
+(where it applies) and in the Chromium phone.
+
+\section{How the tests run}
+One command runs everything: \texttt{npm run test:all}, from the repository root. It runs the unit tests of both sides,
+builds the backend, starts the real API on a new PostgreSQL database, starts the app, plays every scenario in five
+browser projects and writes the coverage reports.
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{4.0cm}Y@{}}
+\hcell{Item} & \hcell{This run}\\\hdrline
+\endhead
+Commit & \texttt{52642df9} on \texttt{main}\\
+Machine & CachyOS (Linux), 8 cores, 16 GB of memory\\
+Runtime & Node.js 22.23.4 and npm 11.21.2. The repository pins 22.22.1 and 11.21.1.\\
+Database & PostgreSQL 18.6 in a container made for this run\\
+Unit tests & Vitest 5.0.4, coverage by V8\\
+System tests & Playwright 1.64.1: Chromium, Firefox and WebKit on a desktop, Chromium as a Pixel 7, WebKit as an iPhone 15\\
+AI provider & None. The system tests answer with synthetic replies inside the test server.\\
+Test data & Synthetic only\\
+\end{xltabular}}
+
+Playwright's WebKit is Safari's engine, not Safari itself, and the two phones are emulated.
+
+\section{Testing agents}
+An AI agent generated, ran and reported the unit tests of one component group at a time (\#358). Each group is one pull
+request, reviewed and merged by a member of the team. The agent wrote normal, boundary and error cases, replaced the
+dependencies with fakes, and used synthetic data. No existing test was changed or weakened.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{2.6cm}p{2.4cm}Yp{1.1cm}p{1.9cm}p{1.9cm}@{}}
+\hcell{Group} & \hcell{Agent} & \hcell{Components} & \hcell{PR} & \hcell{Before} & \hcell{After}\\\hdrline
+\endhead
+Identity & Claude Code (Sonnet 5.5) & auth, account, users, onboarding & \#384 & 82.16 / 81.34 / 77.27 & 83.03 / 81.84 / 78.99\\
+Planner and delivery & Claude Code (Sonnet 5.5) & plans, sharing, transcript, notifications, rule engine standing & \#385 & 83.03 / 81.84 / 78.99 & 83.93 / 82.09 / 80.62\\
+Advisor, guides and calendar & Claude Code (Sonnet 5.5) & advisor consent and controller, audit, guides, academic calendar & \#386 & 83.93 / 82.09 / 80.62 & 85.83 / 84.69 / 82.76\\
+Curriculum administration & Claude Code (Sonnet 5.5) & access, catalog, programs, curriculum, CSV import; frontend onboarding store and last-plan helper & \#387 & 85.83 / 84.69 / 82.76 & 94.18 / 90.74 / 94.01\\
+\end{xltabular}}
+
+Before and after are backend statements / branches / functions in percent, on 4 December 2026. The new and extended
+test files of each group are listed in \texttt{testing-agents.md}. Tests added since then belong to the pull requests of
+each change.
+
+\section{Unit test results}
+No unit test failed. The per-case list comes from a second run of the unit tests on the same commit. The name, script and result of each of the 6,057 cases are in
+the file \texttt{unit-results-2026-12-16.csv} in
+\texttt{docs/test/evidence/pa5/}, which is too long to print here. The tables below give the totals for each component.
+
+\subsection{Backend}
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}Y>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.7cm}>{\raggedleft\arraybackslash}p{1.7cm}@{}}
+\hcell{Component} & \hcell{Files} & \hcell{Cases} & \hcell{Stmts \%} & \hcell{Branch \%} & \hcell{Func \%}\\\hdrline
+\endhead
+Top-level files and setup & 4 & 44 & 91.5 & 75.0 & 85.7\\
+\texttt{academic-calendar} & 3 & 34 & 100.0 & 100.0 & 100.0\\
+\texttt{account} & 4 & 54 & 100.0 & 100.0 & 100.0\\
+\texttt{admin-access} & 2 & 12 & 82.1 & 91.3 & 70.6\\
+\texttt{advisor} & 31 & 1927 & 98.9 & 95.8 & 99.7\\
+\texttt{ai} & 5 & 119 & 98.9 & 90.8 & 100.0\\
+\texttt{audit} & 2 & 11 & 96.9 & 85.7 & 80.0\\
+\texttt{auth} & 6 & 93 & 97.5 & 96.4 & 93.3\\
+\texttt{common} & 8 & 101 & 98.7 & 95.2 & 99.0\\
+\texttt{config} & 2 & 53 & 100.0 & 100.0 & 100.0\\
+\texttt{curriculum} & 4 & 283 & 80.8 & 71.2 & 85.1\\
+\texttt{curriculum-admin} & 27 & 314 & 99.6 & 96.6 & 100.0\\
+\texttt{database} & 7 & 64 & 96.8 & 83.3 & 91.7\\
+\texttt{guides} & 7 & 70 & 72.3 & 78.3 & 84.3\\
+\texttt{health} & 1 & 2 & 100.0 & -- & 100.0\\
+\texttt{notifications} & 5 & 49 & 93.3 & 87.1 & 94.3\\
+\texttt{onboarding} & 4 & 75 & 100.0 & 100.0 & 100.0\\
+\texttt{plans} & 6 & 169 & 99.8 & 98.8 & 99.5\\
+\texttt{rules} & 12 & 293 & 100.0 & 99.2 & 100.0\\
+\texttt{sharing} & 3 & 48 & 99.1 & 91.8 & 97.4\\
+\texttt{terms} & 1 & 39 & 100.0 & 100.0 & 100.0\\
+\texttt{transcript} & 4 & 46 & 100.0 & 100.0 & 100.0\\
+\texttt{users} & 4 & 49 & 100.0 & 100.0 & 100.0\\
+\textbf{Total} & 152 & 3949 & 96.7 & 94.2 & 97.0\\
+\end{xltabular}}
+
+\begin{ocnote}{Expected failures}
+88 backend cases are marked as expected failures. They record known gaps of the advisor's explanation guard: wordings
+that a reviewer showed it lets through or blocks by mistake (ADR 0016, R16, R20 and R21). Vitest counts such a case as
+correct while the gap is there and fails the run once it is fixed. They are open limits of the advisor, not passed
+checks.
+\end{ocnote}
+
+\subsection{Frontend}
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}Y>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.5cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.7cm}>{\raggedleft\arraybackslash}p{1.7cm}@{}}
+\hcell{Component} & \hcell{Files} & \hcell{Cases} & \hcell{Stmts \%} & \hcell{Branch \%} & \hcell{Func \%}\\\hdrline
+\endhead
+Top-level files and setup & 14 & 251 & 97.7 & 95.9 & 97.4\\
+\texttt{account} & 3 & 53 & 94.1 & 91.8 & 89.7\\
+\texttt{admin} & 22 & 509 & 94.7 & 91.3 & 95.3\\
+\texttt{advisor} & 2 & 51 & 97.4 & 87.2 & 98.7\\
+\texttt{audit} & 3 & 94 & 100.0 & 90.0 & 100.0\\
+\texttt{auth} & 6 & 67 & 98.0 & 96.1 & 100.0\\
+\texttt{calendar} & 4 & 41 & 92.7 & 80.8 & 95.5\\
+\texttt{components} & 3 & 27 & 82.2 & 71.8 & 86.5\\
+\texttt{curriculum} & 3 & 59 & 100.0 & 94.4 & 100.0\\
+\texttt{dashboard} & 5 & 57 & 93.8 & 84.6 & 94.8\\
+\texttt{explorer} & 2 & 23 & 92.7 & 82.4 & 94.6\\
+\texttt{guides} & 5 & 67 & 100.0 & 95.6 & 100.0\\
+\texttt{notifications} & 4 & 42 & 99.4 & 97.7 & 100.0\\
+\texttt{onboarding} & 5 & 77 & 98.3 & 95.7 & 97.3\\
+\texttt{plans} & 18 & 301 & 96.7 & 90.0 & 97.1\\
+\texttt{privacy} & 1 & 5 & 100.0 & -- & 100.0\\
+\texttt{sharing} & 5 & 52 & 93.6 & 81.0 & 96.6\\
+\texttt{shell} & 8 & 63 & 92.3 & 83.1 & 95.8\\
+\texttt{testing} & 1 & 8 & -- & -- & --\\
+\texttt{transcript} & 5 & 261 & 98.1 & 93.9 & 98.2\\
+\textbf{Total} & 119 & 2108 & 95.5 & 89.5 & 96.3\\
+\end{xltabular}}
+
+\section{Features, use cases and functional coverage}
+A feature or use case counts as covered when at least one of its scenarios passes. A scenario that checks a result of
+the rule engine also counts for UC-19.
+
+\[
+\mbox{functional coverage} = \frac{\mbox{features with a passing scenario}}{\mbox{features}} = \frac{11}{12} = 91.7\%
+\]
+
+F7, the what-if simulator, is not built. Among the features that are built, the coverage is 100\%.
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.9cm}Yp{4.2cm}>{\raggedleft\arraybackslash}p{1.7cm}p{1.7cm}@{}}
+\hcell{No.} & \hcell{Feature} & \hcell{Use cases} & \hcell{Scenarios} & \hcell{Covered}\\\hdrline
+\endhead
+F1 & Account and onboarding & UC-01, UC-13, UC-14 & 16 & yes\\
+F2 & Transcript import & UC-02 & 9 & yes\\
+F3 & Degree audit dashboard & UC-03, UC-19 & 12 & yes\\
+F4 & Curriculum explorer & UC-04, UC-19 & 6 & yes\\
+F5 & Semester roadmap planner & UC-05, UC-19 & 14 & yes\\
+F6 & AI plan generator & UC-07 & 7 & yes\\
+F7 & What-if simulator & UC-06 & -- & not built\\
+F8 & AI academic advisor chat & UC-08 & 8 & yes\\
+F9 & Plan export and sharing & UC-09, UC-16 & 14 & yes\\
+F10 & Notifications & UC-12 & 9 & yes\\
+F11 & Quicklinks and guides & UC-10 & 5 & yes\\
+F12 & Curriculum administration & UC-11, UC-17, UC-18 & 25 & yes\\
+\end{xltabular}}
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{1.6cm}Y>{\raggedleft\arraybackslash}p{2.2cm}@{}}
+\hcell{Use case} & \hcell{Name} & \hcell{Scenarios}\\\hdrline
+\endhead
+UC-01 & Sign up and onboard & 6\\
+UC-02 & Import transcript & 9\\
+UC-03 & View degree audit & 12\\
+UC-04 & Explore curriculum & 6\\
+UC-05 & Build and edit a plan & 14\\
+UC-07 & Generate a plan & 7\\
+UC-08 & Ask the advisor chat & 8\\
+UC-09 & Share or export a plan & 9\\
+UC-10 & Follow a school-task guide & 5\\
+UC-11 & Maintain curriculum & 11\\
+UC-12 & Receive notifications & 9\\
+UC-13 & Sign in & 5\\
+UC-14 & Manage account and privacy & 5\\
+UC-16 & View a shared plan & 5\\
+UC-17 & Maintain the course catalog & 8\\
+UC-18 & Manage administration access & 6\\
+UC-19 & Evaluate academic rules & 13\\
+\end{xltabular}}
+
+The use-case index (\texttt{docs/requirements/use-cases/README.md}) still counts 15 built use cases. This report counts
+17, like the feature map, because the plan generator (UC-07) and the advisor chat (UC-08) have shipped since.
+
+\section{System test results}
+The scripts are in \texttt{src/frontend/system/}. F marks a failed run; section~\ref{sec:failures} explains the failures. Columns: C Chromium, F Firefox, W WebKit, PC the phone in
+Chromium, PW the phone in WebKit. P means passed, and -- means that the scenario does not run in that project: the
+accessibility scenarios run in the two Chromium projects only (ADR 0024). The same list, with the rerun,
+is in the file \texttt{system-results-2026-12-16.csv} in \texttt{docs/test/evidence/pa5/}.
+
+{\scriptsize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.9cm}p{0.42cm}p{0.42cm}p{0.42cm}p{0.42cm}p{0.42cm}@{}}
+\hcell{No.} & \hcell{Scenario} & \hcell{Use case} & \hcell{C} & \hcell{F} & \hcell{W} & \hcell{PC} & \hcell{PW}\\\hdrline
+\endhead
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{accessibility.scenario.ts}}\\*
+1 & A screen that redirects or shows an error fails its check & All & P & -- & -- & P & --\\
+2 & A screen whose data fails to load at its own address fails its check & All & P & -- & -- & P & --\\
+3 & Access manager: search results, grants and dialogs & All & P & -- & -- & P & --\\
+4 & Catalog maintainer: course dialogs and catalog import & All & P & -- & -- & P & --\\
+5 & Onboarding steps & All & P & -- & -- & P & --\\
+6 & Program admin: academic calendar & All & P & -- & -- & P & --\\
+7 & Program admin: curriculum and group-link import & All & P & -- & -- & P & --\\
+8 & Signed-out screens & All & P & -- & -- & P & --\\
+9 & Student calendar, notifications and dashboard with data & All & P & -- & -- & P & --\\
+10 & Student screens & All & P & -- & -- & P & --\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{account-and-privacy.scenario.ts}}\\*
+11 & A student downloads the account data as JSON & UC-14 & P & P & P & P & P\\
+12 & A student requests deletion and loses access during the grace period & UC-14 & P & P & P & P & P\\
+13 & A student revokes a second session from settings & UC-14 & P & P & \textbf{F} & P & \textbf{F}\\
+14 & A student saves their class in the account profile & UC-14 & P & P & P & P & P\\
+15 & A student signs in during the grace period to cancel deletion & UC-14 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{admin-access.scenario.ts}}\\*
+16 & A student without a grant cannot manage administration access & UC-18 & P & P & P & P & \textbf{F}\\
+17 & An access manager creates a program and opens its first cohort editor after granting access & UC-18 & P & P & P & P & P\\
+18 & An access manager finds their own account after recovering an abandoned bootstrap grant & UC-18 & P & P & P & P & \textbf{F}\\
+19 & An access manager grants a student administration of APCS & UC-18 & P & P & P & P & P\\
+20 & An access manager revokes a previously granted catalog permission & UC-18 & P & P & P & P & P\\
+21 & The only access manager cannot revoke their own access grant & UC-18 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{admin-calendar.scenario.ts}}\\*
+22 & A program administrator adds, updates and removes a school date & UC-12 & P & P & P & P & P\\
+23 & A program administrator is told when a school date ends before it begins & UC-12 & P & P & \textbf{F} & P & \textbf{F}\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{admin-catalog.scenario.ts}}\\*
+24 & A catalog maintainer adds a course and finds it by code after reloading & UC-17 & P & P & P & P & P\\
+25 & A catalog maintainer corrects multiple fields after validation refuses a new course & UC-17 & P & P & P & P & P\\
+26 & A catalog maintainer previews and confirms a CSV of new synthetic courses & UC-17 & P & P & \textbf{F} & P & P\\
+27 & A catalog maintainer reviews the impact of editing a shared course & UC-17 & P & P & P & P & P\\
+28 & A catalog maintainer sees a validation error for a malformed course code & UC-17 & P & P & P & P & P\\
+29 & A catalog maintainer sees which CSV record has invalid credits & UC-17 & P & P & P & P & \textbf{F}\\
+30 & A catalog maintainer updates the English title of a synthetic course & UC-17 & P & P & \textbf{F} & P & P\\
+31 & A student without a grant cannot open the course catalog editor & UC-17 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{admin-curriculum.scenario.ts}}\\*
+32 & A program administrator adds and renames a synthetic requirement group & UC-11 & P & P & P & P & P\\
+33 & A program administrator can inspect offering terms and cancel the edit & UC-11 & P & P & P & P & P\\
+34 & A program administrator can inspect the recorded prerequisites of a course & UC-11 & P & P & P & P & P\\
+35 & A program administrator is asked to remove example rows from the CSV template & UC-11 & P & P & P & P & P\\
+36 & A program administrator is refused when adding an unknown course to a group & UC-11 & P & P & P & P & \textbf{F}\\
+37 & A program administrator opens and cancels changes to a cohort & UC-11 & P & P & \textbf{F} & P & P\\
+38 & A program administrator opens their curriculum and sees requirement groups & UC-11 & P & P & P & P & P\\
+39 & A program administrator previews a CSV course link and removes it after confirming & UC-11 & P & P & P & P & \textbf{F}\\
+40 & A program administrator sees validation for an unnamed group & UC-11 & P & P & \textbf{F} & P & P\\
+41 & A student without a grant cannot open the curriculum editor & UC-11 & P & P & \textbf{F} & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{admin-registration.scenario.ts}}\\*
+42 & A program administrator validates options and saves then clears a registration rule for a synthetic course & UC-11 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{advisor.scenario.ts}}\\*
+43 & A student can grant record sharing and finds it still enabled after reopening the advisor & UC-08 & P & P & P & P & P\\
+44 & A student can withdraw record sharing and the advisor asks again after reopening & UC-08 & P & P & P & P & P\\
+45 & After consent the advisor displays GPA computed by the rule engine & UC-08 & P & P & P & P & \textbf{F}\\
+46 & An unavailable advisor keeps the question and offers the manual guides & UC-08 & P & P & P & P & P\\
+47 & The advisor asks for consent before checking the student's GPA & UC-08 & P & P & \textbf{F} & P & P\\
+48 & The advisor declines an unrelated question without an AI provider & UC-08 & P & P & P & P & P\\
+49 & The advisor displays checked catalog credits from a synthetic provider turn & UC-08 & P & P & P & P & P\\
+50 & The advisor keeps citations and a guide while dropping an unsupported credit claim & UC-08 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{curriculum-explorer.scenario.ts}}\\*
+51 & A student closes a course drawer and returns to the course list & UC-04 & P & P & \textbf{F} & P & \textbf{F}\\
+52 & A student filters the curriculum to one requirement group & UC-04 & P & P & P & P & P\\
+53 & A student finds courses after clearing a no-match search and choosing a cohort & UC-04 & P & P & P & P & P\\
+54 & A student searches by code and opens the matching course drawer & UC-04 & P & P & P & P & \textbf{F}\\
+55 & A student sees CS470 unlock after saving a passing CS469 result & UC-04, UC-19 & P & P & P & P & P\\
+56 & A student sees the curriculum summary and course cards & UC-04 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{degree-audit.scenario.ts}}\\*
+57 & A student follows a requirement group from the dashboard to its audit details & UC-03 & P & P & P & P & P\\
+58 & A student sees passed credits from the saved transcript count toward their degree & UC-03, UC-19 & P & P & P & P & P\\
+59 & A student sees the accumulated GPA and classification in the audit & UC-03, UC-19 & P & P & P & P & P\\
+60 & A student sees unmet graduation conditions after passing one course & UC-03, UC-19 & P & P & P & P & P\\
+61 & A student views past-term results and returns to current progress & UC-03 & P & P & P & P & P\\
+62 & A student with no transcript opens the degree audit and sees what is still missing & UC-03 & P & P & \textbf{F} & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{grades.scenario.ts}}\\*
+63 & A student expands a dashboard requirement group to see a failed course result & UC-03 & P & P & P & P & P\\
+64 & A student sees a grade outside the curriculum listed separately & UC-03 & P & P & P & P & P\\
+65 & A student sees that a failed course has no passing credit yet & UC-03 & P & P & P & P & P\\
+66 & A student sees the final grade and passing status for a completed course & UC-03 & P & P & P & P & \textbf{F}\\
+67 & A student sees the official passing attempt after a retake & UC-03, UC-19 & P & P & \textbf{F} & P & P\\
+68 & A student without grades sees no calculated GPA or term results & UC-03 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{notifications.scenario.ts}}\\*
+69 & A student can reload the inbox after a temporary connection failure & UC-12 & P & P & P & P & P\\
+70 & A student follows a transcript notification to the degree audit & UC-12 & P & P & P & P & P\\
+71 & A student marks a notification read and the change persists & UC-12 & P & P & P & P & P\\
+72 & A student marks every unread notification as read at once & UC-12 & P & P & P & P & P\\
+73 & A student opens the inbox and reads why they received a notification & UC-12 & P & P & P & P & P\\
+74 & A student sees one unread notification after saving a transcript & UC-12 & P & P & P & P & P\\
+75 & A student without any notifications sees the empty inbox & UC-12 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{plan-generator-goals.scenario.ts}}\\*
+76 & A student sees a warning when the generator keeps a goal below the minimum load & UC-07, UC-19 & P & P & P & P & P\\
+77 & A student sees an in-progress course kept in the current term of a generated plan & UC-07, UC-19 & P & P & P & P & \textbf{F}\\
+78 & A student sees that the generator caps an oversized credit goal & UC-07, UC-19 & P & P & P & P & P\\
+79 & A student sees the first available graduation goal is out of reach without a transcript & UC-07, UC-19 & P & P & \textbf{F} & P & P\\
+80 & The generator rejects inconsistent preferences and an out-of-window graduation goal & UC-07, UC-19 & P & P & P & P & P\\
+81 & The generator schedules the requested capstone courses in prerequisite order & UC-07, UC-19 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{plan-generator.scenario.ts}}\\*
+82 & A student generates a plan and opens the saved courses in the planner & UC-07, UC-19 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{plan-sharing.scenario.ts}}\\*
+83 & A student can select and copy a share URL when the browser refuses clipboard access & UC-09 & P & P & \textbf{F} & P & P\\
+84 & A student changes their share link to show the owner name & UC-09 & P & P & \textbf{F} & P & P\\
+85 & A student copies a plan and can open the copy separately & UC-09 & P & P & P & P & P\\
+86 & A student creates a second plan and deletes it from the plan list & UC-09 & P & P & P & P & P\\
+87 & A student creates a share link with the owner name hidden by default & UC-09 & P & P & P & P & P\\
+88 & A student opts in to sharing transcript-derived checks without sharing grades & UC-09 & P & P & P & P & P\\
+89 & A student renames a plan and the new name survives a reload & UC-09 & P & P & P & P & P\\
+90 & A student revokes a share link from the share dialog & UC-09 & P & P & P & P & P\\
+91 & A student sends the shared plan to the browser print command & UC-09 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{planner.scenario.ts}}\\*
+92 & A student adds an elective placeholder and sees it after reopening the plan & UC-05 & P & P & P & P & P\\
+93 & A student adds two courses and sees both after reopening the plan & UC-05 & P & P & P & P & \textbf{F}\\
+94 & A student can retry adding a course after a failed save rolls it back & UC-05 & P & P & P & P & P\\
+95 & A student cancels an active pointer drag without moving the course & UC-05 & P & P & P & P & P\\
+96 & A student collapses the issue panel and jumps from a prerequisite issue to its course & UC-05 & P & P & P & P & P\\
+97 & A student creates a plan from the editor tabs and switches back to their original plan & UC-05 & P & P & P & P & P\\
+98 & A student drags a placed course to another term and drops it in the removal bin & UC-05 & P & P & P & P & P\\
+99 & A student gets one default plan on their first visit & UC-05 & P & P & P & P & \textbf{F}\\
+100 & A student locks a plan to avoid making accidental edits & UC-05 & P & P & P & P & P\\
+101 & A student moves a course into a later term & UC-05 & P & P & P & P & P\\
+102 & A student previews a term move with the keyboard and cancels it & UC-05 & P & P & P & P & \textbf{F}\\
+103 & A student restores a removed course with undo & UC-05 & P & P & P & P & P\\
+104 & A student sees a keyboard drop's result before its save answers, and the save's check agrees (\#248) & UC-05 & P & P & P & P & P\\
+105 & A student sees the missing capstone prerequisite on their plan & UC-05, UC-19 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{school-guides.scenario.ts}}\\*
+106 & A signed-out visitor browses the school task guides & UC-10 & P & P & P & P & P\\
+107 & A visitor opens a guide and reads its steps in order & UC-10 & P & P & P & P & \textbf{F}\\
+108 & A visitor sees no matches after searching for an unknown task & UC-10 & P & P & P & P & P\\
+109 & A visitor sees the guide portal link is set to open in a new tab & UC-10 & P & P & P & P & \textbf{F}\\
+110 & A visitor sees the out-of-date note on a stale guide & UC-10 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{shared-plan.scenario.ts}}\\*
+111 & A signed-out visitor opens a valid shared plan & UC-16 & P & P & P & P & \textbf{F}\\
+112 & A visitor can read a shared plan without any planner edit controls & UC-16 & P & P & P & P & \textbf{F}\\
+113 & A visitor sees the courses and term saved by the plan owner & UC-16 & P & P & P & P & P\\
+114 & A visitor sees the unavailable page for a malformed shared token & UC-16 & P & P & P & P & P\\
+115 & A visitor sees the unavailable page for a revoked link & UC-16 & P & P & \textbf{F} & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{sign-in.scenario.ts}}\\*
+116 & A student sees a refusal after entering the wrong password & UC-13 & P & P & P & P & P\\
+117 & A student signs in with an uppercase email and returns to the requested page & UC-13 & P & P & P & P & P\\
+118 & A student signs in with valid credentials & UC-13 & P & P & P & P & P\\
+119 & A student signs out and is asked to sign in before opening the audit & UC-13 & P & P & \textbf{F} & P & P\\
+120 & A visitor sees the same refusal for an unknown email & UC-13 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{sign-up-and-onboarding.scenario.ts}}\\*
+121 & A new student signs up, answers the onboarding questions and lands on the dashboard & UC-01 & P & P & P & P & \textbf{F}\\
+122 & A new student who leaves while the dashboard is still loading opens the page they asked for (\#402) & UC-01 & P & P & \textbf{F} & P & P\\
+123 & A student leaves onboarding and resumes before opening the dashboard & UC-01 & P & P & P & P & P\\
+124 & A visitor is asked to consent before creating an account & UC-01 & P & P & P & P & P\\
+125 & A visitor is asked to lengthen a short password & UC-01 & P & P & P & P & P\\
+126 & A visitor is directed to sign in when their email is already registered & UC-01 & P & P & P & P & P\\
+\multicolumn{8}{@{}l}{\headingfont\color{ocNavy}\scriptsize\texttt{transcript-import.scenario.ts}}\\*
+127 & A student can review a pasted table with separate term, result and grade columns & UC-02 & P & P & P & P & P\\
+128 & A student cancels a preview without adding rows & UC-02 & P & P & P & P & P\\
+129 & A student chooses a transcript result with the keyboard and can back out of another selection & UC-02 & P & P & P & P & P\\
+130 & A student corrects a saved grade and sees the new grade after reloading & UC-02 & P & P & P & P & P\\
+131 & A student keeps unfinished rows by declining the leave warning & UC-02 & P & P & P & P & P\\
+132 & A student manually enters and saves a passing result & UC-02 & P & P & P & P & P\\
+133 & A student replaces saved rows with a revised grades table & UC-02 & P & P & P & P & P\\
+134 & A student reviews a pasted grades table and saves it & UC-02 & P & P & P & P & P\\
+135 & A student sees an invalid grade and cannot load the pasted row & UC-02 & P & P & P & P & P\\
+\end{xltabular}}
+
+\subsection{Failed runs}\label{sec:failures}
+37 runs failed, all in the WebKit projects. They have two causes:
+\begin{itemize}
+  \item \textbf{The browser stopped, 36 runs.} Playwright reported that the browser had closed, or that its page was gone, while
+        it was opening a page. The system log of the test machine shows WebKit's own process aborting at these times. These runs
+        say nothing about the app, for or against.
+  \item \textbf{An uncaught page error, 1 run.} ``A student adds two courses and sees both after reopening the plan'' fails
+        on the WebKit phone. Both courses are shown, but the page reports \emph{ResizeObserver loop completed with
+        undelivered notifications}, and the scenario allows no page error. It failed in the same way in the rerun. It has not been
+        fixed, and no issue has been opened for it yet.
+\end{itemize}
+
+The 37 failed runs were repeated once: 26 passed and 11 failed again. The totals and the table above keep the result of the
+first run. The 10 runs where the browser stopped twice have no valid result on this machine.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}Yp{1.4cm}p{4.0cm}@{}}
+\hcell{Scenario} & \hcell{Browser} & \hcell{Rerun}\\\hdrline
+\endhead
+A student revokes a second session from settings & PW & browser crashed again\\
+A student revokes a second session from settings & W & browser crashed again\\
+A student without a grant cannot manage administration access & PW & browser crashed again\\
+An access manager finds their own account after recovering an abandoned bootstrap grant & PW & browser crashed again\\
+A program administrator is told when a school date ends before it begins & PW & passed\\
+A program administrator is told when a school date ends before it begins & W & passed\\
+A catalog maintainer previews and confirms a CSV of new synthetic courses & W & passed\\
+A catalog maintainer sees which CSV record has invalid credits & PW & passed\\
+A catalog maintainer updates the English title of a synthetic course & W & passed\\
+A program administrator is refused when adding an unknown course to a group & PW & passed\\
+A program administrator opens and cancels changes to a cohort & W & passed\\
+A program administrator previews a CSV course link and removes it after confirming & PW & passed\\
+A program administrator sees validation for an unnamed group & W & passed\\
+A student without a grant cannot open the curriculum editor & W & passed\\
+After consent the advisor displays GPA computed by the rule engine & PW & passed\\
+The advisor asks for consent before checking the student's GPA & W & passed\\
+A student closes a course drawer and returns to the course list & PW & passed\\
+A student closes a course drawer and returns to the course list & W & passed\\
+A student searches by code and opens the matching course drawer & PW & browser crashed again\\
+A student with no transcript opens the degree audit and sees what is still missing & W & browser crashed again\\
+A student sees the final grade and passing status for a completed course & PW & passed\\
+A student sees the official passing attempt after a retake & W & browser crashed again\\
+A student sees an in-progress course kept in the current term of a generated plan & PW & passed\\
+A student sees the first available graduation goal is out of reach without a transcript & W & passed\\
+A student can select and copy a share URL when the browser refuses clipboard access & W & passed\\
+A student changes their share link to show the owner name & W & passed\\
+A student adds two courses and sees both after reopening the plan & PW & failed, same error\\
+A student gets one default plan on their first visit & PW & passed\\
+A student previews a term move with the keyboard and cancels it & PW & passed\\
+A visitor opens a guide and reads its steps in order & PW & passed\\
+A visitor sees the guide portal link is set to open in a new tab & PW & browser crashed again\\
+A signed-out visitor opens a valid shared plan & PW & passed\\
+A visitor can read a shared plan without any planner edit controls & PW & passed\\
+A visitor sees the unavailable page for a revoked link & W & passed\\
+A student signs out and is asked to sign in before opening the audit & W & browser crashed again\\
+A new student signs up, answers the onboarding questions and lands on the dashboard & PW & browser crashed again\\
+A new student who leaves while the dashboard is still loading opens the page they asked for (\#402) & W & passed\\
+\end{xltabular}}
+
+\section{Code coverage}
+The coverage was recorded during the first run, with its failed runs included.
+
+{\small
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}Y>{\raggedleft\arraybackslash}p{2.4cm}>{\raggedleft\arraybackslash}p{2.4cm}>{\raggedleft\arraybackslash}p{2.4cm}@{}}
+\hcell{Report} & \hcell{Statements \%} & \hcell{Branches \%} & \hcell{Functions \%}\\\hdrline
+\endhead
+Unit, backend & 96.71 & 94.24 & 97.04\\
+Unit, frontend & 95.51 & 89.49 & 96.34\\
+System, backend & 83.98 & 75.36 & 74.53\\
+System, frontend & 81.51 & 61.99 & 75.11\\
+\end{xltabular}}
+
+Two points on how to read the system figures:
+\begin{itemize}
+  \item The backend tool (c8) counts lines, so its statement figure is a line figure.
+  \item The backend figure leaves out the seed code and the files that the running server never loads, by the Project
+        Lead's decision of 7 December 2026 (\#357). The README of this folder lists each file and the test that covers
+        it. With the unloaded files counted, the figure is 78.63\%.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{cov-unit-backend.png}
+\caption{Unit coverage of the backend (Vitest)}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{cov-unit-frontend.png}
+\caption{Unit coverage of the frontend (Vitest)}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{cov-system-backend.png}
+\caption{System coverage of the backend (c8)}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{cov-system-frontend.png}
+\caption{System coverage of the frontend (nyc)}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{playwright-report.png}
+\caption{Playwright report of the run}
+\end{figure}
+
+\section{Known limits}
+\begin{itemize}
+  \item WebKit crashed often on the test machine, which runs CachyOS with the WebKit build that Playwright makes
+        for Ubuntu 24.04. The WebKit projects should be repeated on Ubuntu 24.04 before the final version.
+  \item The tests do not call a real AI model. The live advisor questions are part of the manual tests.
+  \item The unit figures include tests written by people and agents after 4 December, so the rise since then is not the
+        work of the four agent groups alone.
+  \item Statement coverage shows that the code ran, not that each result was checked. To test the tests themselves, the team
+        also used mutation testing on parts of the code in December. The check of the rule engine is still open (\#544).
+\end{itemize}
+
+\end{document}
