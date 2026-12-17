@@ -35,8 +35,15 @@ export interface UnreadCount {
   unread: number;
 }
 
-export function fetchNotifications(limit: number, before: string | null = null): Promise<NotificationList> {
+export interface NotificationFilter {
+  unread?: boolean;
+  kinds?: readonly NotificationKind[];
+}
+
+export function fetchNotifications(limit: number, before: string | null = null, filter: NotificationFilter = {}): Promise<NotificationList> {
   const query = new URLSearchParams({ limit: String(limit), ...(before && { before }) });
+  if (filter.unread !== undefined) query.set('unread', String(filter.unread));
+  for (const kind of filter.kinds ?? []) query.append('kind', kind);
   return requestAsUser<NotificationList>('GET', `/notifications?${query}`);
 }
 
