@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Router } from 'vue-router';
 import { useAdminAccess } from '../admin/access.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
@@ -34,6 +34,7 @@ describe('the phone tab bar', () => {
   afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
+    vi.restoreAllMocks();
   });
 
   it('shows four pages, then More, in both languages', async () => {
@@ -53,8 +54,10 @@ describe('the phone tab bar', () => {
     expect(more(w).attributes('aria-expanded')).toBe('false');
     expect(sheet(w).attributes('open')).toBeUndefined();
 
+    const focus = vi.spyOn(more(w).element as HTMLButtonElement, 'focus');
     await more(w).trigger('click');
     await flushPromises();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(more(w).attributes('aria-expanded')).toBe('true');
     expect(sheet(w).attributes('open')).toBeDefined();
     expect(sheet(w).attributes('aria-labelledby')).toBe('more-title');
@@ -159,6 +162,7 @@ describe('the phone top bar', () => {
   afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
+    vi.restoreAllMocks();
   });
 
   it('has a bell that controls the preview and says how many are unread', async () => {
