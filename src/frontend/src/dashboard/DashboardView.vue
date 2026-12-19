@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
-import { GROUPS } from '../groups.js';
+import { GROUPS, groupShort } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
@@ -18,7 +18,7 @@ import { currentTermNow, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
 import type { TermKind } from '../audit/api.js';
-import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type RowState } from './dashboard.js';
+import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type RowState } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
@@ -36,6 +36,7 @@ const retry = runThenFocus(reload, heading);
 usePageTitle(() => am.value.dashboardTitle);
 
 const NOTIFICATIONS_SHOWN = 10;
+const CELL_STATUS: Record<CellState, 'passed' | 'failed' | 'inProgress' | 'planned'> = { done: 'passed', fail: 'failed', cur: 'inProgress', todo: 'planned' };
 const SPARK_MARGIN = 0.5;
 const CENTER_SWAP_MS = 110;
 const LEAVE_ARC_MS = 90;
@@ -669,6 +670,11 @@ onBeforeUnmount(() => {
                     </template>
                   </span>
                   <span class="lb">{{ termLabel(t.term, t.now) }}</span>
+                  <span v-if="t.cells.length" class="forced-colours-label term-course-labels">
+                    <span v-for="(c, n) in t.cells" :key="n">
+                      {{ c.code || m.slot }} · {{ m[CELL_STATUS[c.state]] }}<template v-if="c.colour !== 'none'"> · {{ groupShort(c.colour, locale.lang) }}</template>
+                    </span>
+                  </span>
                 </RouterLink>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
