@@ -1,13 +1,16 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
+import { createMemoryHistory, type Router } from 'vue-router';
 import { CHECKED_ANSWER, CONSENTED } from './advisor/testing/fixtures.js';
 import { EVERY_GRANT, NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
 import { degreeAudit } from './audit/testing/fixtures.js';
-import { useAuth } from './auth/store.js';
-import { session, user } from './auth/testing/fixtures.js';
+import { SESSION_STORAGE_KEY, useAuth } from './auth/store.js';
+import { authResult, session, user } from './auth/testing/fixtures.js';
 import { CURRICULUM, PLAN_ID, plan, report } from './plans/testing/fixtures.js';
+import { createAppRouter } from './router.js';
 import { useSidebar } from './shell/sidebar.js';
 import { useToast } from './shell/toast.js';
 import { mockApi } from './testing/fetch.js';
@@ -237,6 +240,70 @@ describe('App shell', () => {
     expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+  });
+});
+
+describe('the frame of the first page while it loads', () => {
+  const STILL_LOADING = '/zz-still-loading';
+  const unanswered = () => new Promise<Response>(() => {});
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.restoreAllMocks();
+  });
+
+  function open(path: string, refresh: () => Promise<Response>): Router {
+    mockApi({
+      'POST /auth/refresh': refresh,
+      'GET /guides': { guides: [] },
+      'GET /admin/grants': NO_GRANTS,
+      'GET /notifications/unread-count': { unread: 0 },
+    });
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createAppRouter(createMemoryHistory());
+    router.addRoute({ path: STILL_LOADING, component: () => new Promise<never>(() => {}), meta: { layout: 'auto' } });
+    wrapper = mount(App, { global: { plugins: [pinia, router] }, attachTo: document.body });
+    void router.push(path);
+    return router;
+  }
+
+  it("frames a student's page with the app's sidebar and tab bar while the saved session is restored, so the frame stays when the page arrives", async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    open('/dashboard', unanswered);
+    await flushPromises();
+
+    expect(wrapper!.find('.side').exists()).toBe(true);
+    expect(wrapper!.find('.tabbar').exists()).toBe(true);
+    expect(wrapper!.find('.pub-head').exists()).toBe(false);
+  });
+
+  it('frames a page that follows the session with the app layout while a saved session is restored, and keeps it once the session is back', async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    let restore: (answer: Response) => void = () => {};
+    const router = open('/guides', () => new Promise<Response>((resolve) => (restore = resolve)));
+    await flushPromises();
+    expect(wrapper!.find('.side').exists()).toBe(true);
+
+    restore(Response.json(authResult()));
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe('/guides');
+    expect(wrapper!.find('.side').exists()).toBe(true);
+    expect(wrapper!.find('.pub-head').exists()).toBe(false);
+  });
+
+  it('frames a page that follows the session with the public header while it loads for a visitor with no saved session', async () => {
+    open(STILL_LOADING, unanswered);
+    await flushPromises();
+
+    expect(wrapper!.find('.pub-head').exists()).toBe(true);
+    expect(wrapper!.find('.side').exists()).toBe(false);
   });
 });
 

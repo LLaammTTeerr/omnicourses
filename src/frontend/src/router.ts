@@ -1,4 +1,5 @@
 import { getActivePinia } from 'pinia';
+import { shallowRef } from 'vue';
 import {
   createRouter,
   createWebHistory,
@@ -97,6 +98,24 @@ async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unk
   return verdict;
 }
 
+const arriving = shallowRef<RouteLocationNormalized | null>(null);
+
+export function arrivingRoute(): RouteLocationNormalized | null {
+  return arriving.value;
+}
+
+function forgetArrival(ended: RouteLocationNormalized): void {
+  if (arriving.value === ended) arriving.value = null;
+}
+
+function recordArrivals(router: Router): void {
+  router.beforeEach((to) => {
+    arriving.value = to;
+  });
+  router.afterEach(forgetArrival);
+  router.onError((_error, to) => forgetArrival(to));
+}
+
 export const CHUNK_RELOAD_KEY = 'omnicourse.chunk-reload';
 
 const CHUNK_ERROR_PATTERN =
@@ -180,6 +199,7 @@ export function createAppRouter(
   const router = createRouter({ history, routes, scrollBehavior });
   const isPending = followPendingNavigation(router);
   watchForLeavingPage();
+  recordArrivals(router);
   router.beforeEach(async (to) => {
     const stillPending = () => isPending(to);
     const auth = getActivePinia() ? useAuth() : null;
