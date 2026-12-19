@@ -126,10 +126,7 @@ function watchForLeavingPage(): void {
 export function reloadOnStaleChunk(targetPath: string, reload: (url: string) => void = (url) => window.location.assign(url)): boolean {
   if (leavingPage || !isSameSitePath(targetPath)) return false;
   try {
-    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === targetPath) {
-      sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-      return false;
-    }
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === targetPath) return false;
     sessionStorage.setItem(CHUNK_RELOAD_KEY, targetPath);
   } catch {
     return false;
@@ -197,7 +194,8 @@ export function createAppRouter(
     return admitOnceLoaded(true, page, stillPending);
   });
   router.afterEach((to, from, failure) => {
-    if (!failure && openedAnotherPage(to, from)) focusMain();
+    if (failure) return;
+    if (openedAnotherPage(to, from)) focusMain();
     try {
       if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) {
         sessionStorage.removeItem(CHUNK_RELOAD_KEY);
