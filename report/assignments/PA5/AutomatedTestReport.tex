@@ -60,7 +60,7 @@ Mutation score, rule engine & 95.33\% (threshold 93\%)\\
 PA5 asks for at least 80\% functional coverage and at least 80\% statement coverage. Every one of these figures meets its
 target. The run itself did not pass: 4 scenario runs failed, two notification scenarios on each phone, and they failed
 again in the rerun. On a phone the notification bell has been a button that opens a preview since \#700, and the
-scenarios still look for a link (section~\ref{sec:failures}). Every scenario passed in the three desktop browsers.
+scenarios still looked for a link. \#719 has fixed them since (section~\ref{sec:failures}). Every scenario passed in the three desktop browsers.
 3 browser-mode runs failed in Firefox under load and passed when rerun (section~\ref{sec:browser}).
 
 \section{How the tests run}
@@ -82,7 +82,7 @@ Browser-mode component tests & Vitest 5.0.4 browser mode with Playwright 1.64.1:
 System tests & Playwright 1.64.1: Chromium, Firefox and WebKit on a desktop, Chromium as a Pixel 7, WebKit as an iPhone 15\\
 AI provider & None. The system tests answer with synthetic replies inside the test server.\\
 Test data & Synthetic only\\
-Continuous integration & Every pull request runs the unit tests and the browser-mode component tests in Chromium, Firefox and WebKit (\texttt{ci.yml}), and the system scenarios in desktop Chromium only (\texttt{system.yml}, \texttt{--project=chromium}). A push to \texttt{main} runs no system scenario. The five-project run of this report is made by hand.\\
+Continuous integration & Every pull request runs the unit tests and the browser-mode component tests in Chromium, Firefox and WebKit (\texttt{ci.yml}), and the system scenarios in desktop Chromium and the Chromium phone (\texttt{system.yml}, \texttt{--project=chromium --project=phone-chromium}, since \#719 of 19 December 2026; before it, desktop Chromium only). A push to \texttt{main} runs no system scenario. The five-project run of this report is made by hand.\\
 \end{xltabular}}
 
 Playwright's WebKit is Safari's engine, not Safari itself, and the two phones are emulated.
@@ -445,9 +445,11 @@ notification bell on a phone. Since \#700 (17 December 2026) the phone's top bar
 ``Notifications, 1 unread'', that opens a preview of the inbox. ``A student sees one unread notification after saving a
 transcript'' and ``A student opens the inbox and reads why they received a notification'' still look for a link with
 that name. The first fails its check after 5 seconds; the second waits to click the link until the scenario times out.
-On a desktop the sidebar still has the link, so both pass there. CI runs the scenarios in desktop Chromium only, which is
-why \#700 merged with them failing on phones. The scenarios need to open the bell's preview on a phone; this report does
-not change them.
+On a desktop the sidebar still has the link, so both pass there. CI then ran the scenarios in desktop Chromium only, which
+is why \#700 merged with them failing on phones. \#719, merged while this run was going, makes the two scenarios open the
+inbox through the bell's preview on a phone and adds the Chromium phone to CI. With \#719 merged into
+this branch (\texttt{f504d3dd}), \texttt{notifications.scenario.ts} passed all 35 of its runs in the five projects. The
+tables keep the result of the run on \texttt{5876c482}.
 
 The WebKit crashes and the ResizeObserver error of version 0.1 are gone. The top bar caused the error; \#658 fixed it on
 19 December 2026 and now fails every scenario on an uncaught page error. ``A student adds two courses and sees both after
