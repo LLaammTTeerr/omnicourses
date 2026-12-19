@@ -34,6 +34,8 @@ Every scenario runs in five projects, for the Vision's compatibility requirement
 
 `accessibility.scenario.ts` scans every screen and dialog with axe-core against the WCAG 2.0 and 2.1 A and AA rules and eight best-practice rules on headings, roles and landmarks, in the two Chromium projects only (`chromium` and `phone-chromium`), and fails on any violation ([ADR 0024](../../../docs/analysis-and-design/adr/0024-accessibility-checks-in-the-system-scenarios.md)).
 
+`planner-touch.scenario.ts` moves a course by touch in the `phone-chromium` project only: Playwright's `page.touchscreen` only taps, so the scenario presses, holds and slides the finger through Chromium's DevTools protocol (`Input.dispatchTouchEvent`), and a desktop project has no touch screen to slide on.
+
 Known failures are marked in the scenario with `test.fail(browserName === '…', 'Known failure #N: …')`, never deleted or loosened. Playwright counts the expected failure as passed and fails the run once the scenario starts passing, so the mark is removed together with the fix. None is marked today. The first one, [#401](https://github.com/LLaammTTeerr/omnicourses/issues/401), was in WebKit: closing the course drawer left focus nowhere. It was fixed in the app, and its mark was removed in the same change.
 
 ## 2. Verified figures (4 December 2026, Chromium only)

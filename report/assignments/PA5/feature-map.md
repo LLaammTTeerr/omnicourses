@@ -45,6 +45,7 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `planner.scenario.ts` › a student can retry adding a course after a failed save rolls it back | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student collapses the issue panel and jumps from a prerequisite issue to its course | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student creates a plan from the editor tabs and switches back to their original plan | UC-05 Build and edit a plan | F5 |
+| `planner-touch.scenario.ts` › a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead | UC-05 Build and edit a plan | F5 |
 | `plan-sharing.scenario.ts` › a student creates a share link with the owner name hidden by default | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student revokes a share link from the share dialog | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student sends the shared plan to the browser print command | UC-09 Share or export a plan | F9 |

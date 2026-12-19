@@ -3,7 +3,7 @@ import type { Locator, Page, ViewportSize } from '@playwright/test';
 import { createAccessRecipient, makeAdmin, withFixtureDatabase } from './admin-journeys.ts';
 import { API_URL } from './environment.mjs';
 import { expect, test } from './fixtures.ts';
-import { addCourse, importTranscript, openPlan, saveTranscript, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
+import { addCourse, importTranscript, openPlan, saveTranscript, settle, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 const WCAG_21_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const BEST_PRACTICE_RULES = [
@@ -55,17 +55,6 @@ const describeVariant = (lang: Lang, { viewport, theme }: Variant) => `${viewpor
 
 function findings(violations: axe.Result[]): string[] {
   return violations.flatMap((rule) => rule.nodes.map((node) => `${rule.id} (${rule.impact}): ${node.target.flat().join(' ')}`));
-}
-
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
 }
 
 async function scan(page: Page, { viewport, theme }: Variant): Promise<string[]> {
