@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { failureKind } from '../api.js';
-import { useAsyncLoad } from '../async-load.js';
+import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -86,7 +85,7 @@ async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boole
     consent.data.value = saved;
     return true;
   } catch (error) {
-    if (session === accountSession.value && failureKind(error) !== 'unauthorized') consentError.value = m.value.consentSaveFailed;
+    if (session === accountSession.value && reportFailure('Saving the advisor consent', error)) consentError.value = m.value.consentSaveFailed;
     return false;
   } finally {
     if (session === accountSession.value) savingConsent.value = false;
@@ -151,7 +150,7 @@ async function send(): Promise<void> {
     current.turns = current.turns.filter((t) => t !== turn);
     current.draft = question;
     announcement.value = '';
-    if (failureKind(error) === 'unauthorized') return;
+    if (!reportFailure('Asking the advisor chat', error)) return;
     current.failure = askFailure(error);
     current.waitSeconds = secondsToWait(error);
     void nextTick(() => document.getElementById('advisor-failure')?.scrollIntoView?.({ block: 'center' }));
