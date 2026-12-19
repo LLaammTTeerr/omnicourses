@@ -3,8 +3,10 @@ import { computed, ref, watch } from 'vue';
 import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from '../calendar/present.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
   createCalendarEvent,
@@ -35,6 +37,8 @@ const text = computed(() => m.value.calendar);
 
 const picker = useProgramPicker('the programs to administer');
 const { programList, programsStatus, loadPrograms, picked, program } = picker;
+const heading = ref<HTMLHeadingElement | null>(null);
+const retryPrograms = runThenFocus(loadPrograms, heading);
 reloadProgramsOnGrantChange(picker);
 void loadPrograms();
 
@@ -50,6 +54,12 @@ const { document: calendar, status, stale, staleness, onScreen, readSaved, load,
   what: 'the academic calendar',
   reloadId: 'calendar-reload',
 });
+const retryCalendar = runThenFocus(load, heading);
+
+async function reloadStale(): Promise<void> {
+  await showSaved();
+  if (!stale.value) await focusOnceRendered(heading);
+}
 
 const events = computed(() => calendar.value?.events ?? []);
 const titleIn = (event: CalendarEvent) => eventTitle(event, locale.lang);
@@ -100,14 +110,17 @@ async function saveEvent(entered: CalendarEventValues): Promise<void> {
         const found = (await readSaved(at)).events.find((item) => item.id === id);
         return found !== undefined && calendarEventMatches(found, entered);
       },
+      body,
     );
     await finish(result, text.value.saved(title));
     return;
   }
   const before = new Set(onScreen(at) ? events.value.map((item) => item.id) : []);
+  const body = newCalendarEventBody(entered);
   const result = await dialogWrites.send(
-    () => createCalendarEvent(at.programId, newCalendarEventBody(entered)),
+    () => createCalendarEvent(at.programId, body),
     async () => (await readSaved(at)).events.some((item) => !before.has(item.id) && calendarEventMatches(item, entered)),
+    body,
   );
   await finish(result, text.value.created(title));
 }
@@ -146,11 +159,11 @@ watch(
 
 <template>
   <section class="admin-section" aria-labelledby="calendar-admin-title">
-    <h2 id="calendar-admin-title" class="sr-only">{{ text.heading }}</h2>
+    <h2 id="calendar-admin-title" ref="heading" class="sr-only" tabindex="-1">{{ text.heading }}</h2>
 
     <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
     <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="programs-failed">
-      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="loadPrograms()">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="!program" class="callout" role="status" data-test="no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
     <template v-else>
@@ -170,12 +183,14 @@ watch(
 
       <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
       <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="calendar-failed">
-        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="load">{{ m.retry }}</button></span>
+        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="retryCalendar">{{ m.retry }}</button></span>
       </p>
       <template v-else-if="calendar">
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
         <p v-if="stale" class="callout warn" role="alert" data-test="calendar-stale">
-          <Icon name="alert" /><span>{{ m.stale }} <button id="calendar-reload" class="btn sm" type="button" data-test="calendar-reload" @click="showSaved">{{ m.reload }}</button></span>
+          <Icon name="alert" /><span>{{ m.stale }} <button id="calendar-reload" class="btn sm" type="button" data-test="calendar-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
 
         <section class="card flush" aria-labelledby="calendar-events-title">

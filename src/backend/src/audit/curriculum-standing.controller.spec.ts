@@ -22,6 +22,7 @@ describe('CurriculumStandingController', () => {
   it.each([
     ['APCS', '24'],
     ['APCS', 'abcd'],
+    ['APCS', '99999999999'],
     ['AP\u0000CS', '2024'],
   ])('throws 404 before querying rules when program=%j or cohort=%j is malformed', async (program, cohort) => {
     const standingFor = vi.fn();

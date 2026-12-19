@@ -1,4 +1,4 @@
-import { MINUTE_MS } from '../config/time.js';
+import { MINUTE_MS, SECOND_MS } from '../config/time.js';
 
 export const ADDRESS_THROTTLER = 'address';
 export const REQUESTER_THROTTLER = 'default';
@@ -11,8 +11,18 @@ export const REQUESTER_LIMIT = { name: REQUESTER_THROTTLER, ttl: MINUTE_MS, limi
 
 export const THROTTLERS = [ADDRESS_FLOOD_CEILING, REQUESTER_LIMIT];
 
+export const DROP_PREVIEW_LIMIT = { ttl: MINUTE_MS, limit: 30 };
+
+export const DROP_PREVIEW_THROTTLE = { [REQUESTER_THROTTLER]: DROP_PREVIEW_LIMIT };
+
 export const PASSWORD_ATTEMPTS = { ttl: MINUTE_MS, limit: 10 };
 
 export const PASSWORD_LIMIT = { [ADDRESS_THROTTLER]: PASSWORD_ATTEMPTS };
 
 export const ACCOUNT_LOCKOUT = { failedAttempts: 10, windowMs: 15 * MINUTE_MS, lockMs: 15 * MINUTE_MS };
+
+export const ADVISOR_ASK_WINDOW_SECONDS = 15;
+
+export const ADVISOR_ASK_LIMIT = { ttl: ADVISOR_ASK_WINDOW_SECONDS * SECOND_MS, limit: 5 };
+
+export const ADVISOR_ASK_THROTTLE = { [REQUESTER_THROTTLER]: ADVISOR_ASK_LIMIT };

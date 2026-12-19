@@ -1,70 +1,75 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
-import { reportFailure, useAsyncLoad } from '../async-load.js';
-import { groupClass, type GroupId } from '../groups.js';
+import { RouterLink } from 'vue-router';
+import { newestOnly, useAsyncLoad } from '../async-load.js';
+import { runThenFocus } from '../focus.js';
+import { groupClass } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import type { IconName } from '../shell/icons.js';
-import { useToast } from '../shell/toast.js';
-import { fetchNotifications, markAllRead, markRead, type Notification, type NotificationKind, type NotificationLink } from './api.js';
+import { fetchNotifications, type Notification } from './api.js';
+import { INBOX_FILTERS, type NotificationFilterKey } from './inbox-filters.js';
 import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
+import { KIND_LOOK, LINK_ROUTES, opensElsewhere } from './present.js';
 import { useUnread } from './store.js';
 
 const PAGE_SIZE = 50;
-const MAIN_BUTTON = 0;
-
-const LINK_ROUTES: Record<NotificationLink, RouteLocationRaw> = { calendar: { name: 'calendar' }, planner: { name: 'plans' }, audit: { name: 'audit' } };
-const KIND_LOOK: Record<NotificationKind, { icon: IconName; group: GroupId }> = {
-  registration_soon: { icon: 'calendar', group: 'elec' },
-  registration_open: { icon: 'calendar', group: 'elec' },
-  term_start: { icon: 'calendar', group: 'core' },
-  transcript_changed: { icon: 'file', group: 'gen' },
-};
-
 const locale = useLocale();
 const m = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
-const toast = useToast();
 usePageTitle(() => m.value.title);
 
-const { status, data, reload } = useAsyncLoad('the notifications', () => fetchNotifications(PAGE_SIZE));
+const filter = ref<NotificationFilterKey>('all');
+const { status, data, reload } = useAsyncLoad('the notifications', () => fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]), filter);
+const newerRequests = newestOnly();
+const olderRequests = newestOnly();
 const items = ref<Notification[]>([]);
 const nextBefore = ref<string | null>(null);
 const olderStatus = ref<'idle' | 'loading' | 'failed'>('idle');
 const readIds = ref(new Set<string>());
-const busy = ref(false);
+const filters = useTemplateRef<HTMLDivElement>('filters');
 const heading = useTemplateRef<HTMLHeadingElement>('heading');
 const list = useTemplateRef<HTMLUListElement>('list');
+
+const retry = runThenFocus(reload, heading);
 
 watch(data, (list) => {
   items.value = list?.notifications ?? [];
   nextBefore.value = list?.nextBefore ?? null;
   olderStatus.value = 'idle';
-  readIds.value = new Set();
 });
 
 const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
 const unreadShown = computed(() => items.value.filter(isUnread).length);
+const visibleItems = computed(() => (filter.value === 'unread' ? items.value.filter(isUnread) : items.value));
 const anyUnread = computed(() => unreadShown.value > 0 || unread.count > 0);
 const titleId = (item: Notification) => `notification-${item.id}`;
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
 
-function replace(read: Notification): void {
-  items.value = items.value.map((item) => (item.id === read.id ? read : item));
+function selectFilter(value: NotificationFilterKey): void {
+  if (value === filter.value) return;
+  olderRequests.drop();
+  newerRequests.drop();
+  filter.value = value;
 }
 
-async function readOne(item: Notification): Promise<boolean> {
-  if (!isUnread(item)) return true;
-  try {
-    replace(await markRead(item.id));
-    return true;
-  } catch (e) {
-    if (reportFailure('Marking a notification read', e)) toast.show(m.value.markFailed);
-    return false;
+watch(() => unread.oneRead, (item) => {
+  if (item) readIds.value.add(item.id);
+});
+
+watch(() => unread.allRead, () => {
+  if (status.value === 'loading') {
+    void reload();
+    return;
   }
-}
+  olderRequests.drop();
+  newerRequests.drop();
+  olderStatus.value = 'idle';
+  for (const item of items.value) readIds.value.add(item.id);
+  if (filter.value === 'unread' && unread.count === 0) nextBefore.value = null;
+});
+
+const readOne = (item: Notification) => !isUnread(item) || unread.readOne(item.id);
 
 async function readAndCount(item: Notification): Promise<boolean> {
   const read = await readOne(item);
@@ -72,14 +77,15 @@ async function readAndCount(item: Notification): Promise<boolean> {
   return read;
 }
 
-async function readWithButton(item: Notification): Promise<void> {
-  if (!(await readAndCount(item))) return;
+async function focusItem(item: Notification): Promise<void> {
   await nextTick();
   const article = list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
-  (article?.querySelector<HTMLElement>('a') ?? article?.querySelector<HTMLElement>('h2'))?.focus();
+  (article?.querySelector<HTMLElement>('a') ?? article?.querySelector<HTMLElement>('h2') ?? filters.value?.querySelector<HTMLElement>('button[aria-pressed=true]'))?.focus();
 }
 
-const opensElsewhere = (event: MouseEvent) => event.button !== MAIN_BUTTON || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+async function readWithButton(item: Notification): Promise<void> {
+  if (await readAndCount(item)) await focusItem(item);
+}
 
 async function follow(event: MouseEvent, item: Notification, navigate: () => Promise<unknown>): Promise<void> {
   if (opensElsewhere(event)) {
@@ -92,25 +98,16 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 }
 
 async function readAll(): Promise<void> {
-  if (busy.value) return;
-  busy.value = true;
-  try {
-    const { unread: left } = await markAllRead();
-    readIds.value = new Set(items.value.map((item) => item.id));
-    unread.set(left);
-    toast.show(m.value.allRead);
-    await nextTick();
-    heading.value?.focus();
-  } catch (e) {
-    if (reportFailure('Marking every notification read', e)) toast.show(m.value.markFailed);
-  } finally {
-    busy.value = false;
-  }
+  if (!(await unread.readAll())) return;
+  await nextTick();
+  heading.value?.focus();
 }
 
 async function addNewer(): Promise<void> {
+  const isNewest = newerRequests.start();
   try {
-    const page = await fetchNotifications(PAGE_SIZE);
+    const page = await fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]);
+    if (!isNewest()) return;
     const known = new Set(items.value.map((item) => item.id));
     items.value = [...page.notifications.filter((item) => !known.has(item.id)), ...items.value];
   } catch (e) {
@@ -121,19 +118,24 @@ async function addNewer(): Promise<void> {
 watch(
   () => unread.count,
   (now, before) => {
-    if (status.value === 'loaded' && now > before && now > unreadShown.value) void addNewer();
+    if (status.value === 'loaded' && now > before && (filter.value !== 'all' || now > unreadShown.value)) void addNewer();
   },
 );
 
 async function loadOlder(): Promise<void> {
-  if (olderStatus.value === 'loading') return;
+  if (!nextBefore.value || olderStatus.value === 'loading') return;
+  const isNewest = olderRequests.start();
   olderStatus.value = 'loading';
   try {
-    const page = await fetchNotifications(PAGE_SIZE, nextBefore.value);
+    const page = await fetchNotifications(PAGE_SIZE, nextBefore.value, INBOX_FILTERS[filter.value]);
+    if (!isNewest()) return;
     items.value = [...items.value, ...page.notifications];
     nextBefore.value = page.nextBefore;
     olderStatus.value = 'idle';
+    const first = page.notifications[0];
+    if (!nextBefore.value && first) await focusItem(first);
   } catch (e) {
+    if (!isNewest()) return;
     console.error('Loading older notifications failed:', e);
     olderStatus.value = 'failed';
   }
@@ -147,25 +149,36 @@ async function loadOlder(): Promise<void> {
         <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p v-if="status === 'loaded'" class="t3" data-test="subtitle">{{ m.subtitle(unread.count) }}</p>
       </div>
-      <button v-if="status === 'loaded'" class="btn" type="button" :disabled="busy || !anyUnread" data-test="read-all" @click="readAll">
+      <button v-if="status === 'loaded'" class="btn" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
         <Icon name="check" />{{ m.markAllRead }}
       </button>
     </header>
 
+    <div ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
+      <button
+        v-for="(_, key) in INBOX_FILTERS"
+        :key="key"
+        type="button"
+        :aria-pressed="filter === key"
+        :data-test="`filter-${key}`"
+        @click="selectFilter(key)"
+      >{{ m.filters[key] }}</button>
+    </div>
+
     <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
 
-    <section v-else-if="items.length === 0" class="card inbox-empty" data-test="empty">
-      <Icon name="check" size="lg" />
-      <h2>{{ m.empty }}</h2>
-      <p class="t3">{{ m.emptyText }}</p>
-    </section>
-
     <template v-else>
-      <ul ref="list" class="card flush inbox-list" :aria-label="m.title">
-        <li v-for="item in items" :key="item.id" :class="['note', { unread: isUnread(item) }]" data-test="notification">
+      <section v-if="visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
+        <Icon name="check" size="lg" />
+        <h2>{{ m.empty }}</h2>
+        <p class="t3">{{ m.emptyText }}</p>
+      </section>
+      <p v-else-if="visibleItems.length === 0" class="card inbox-empty" role="status" data-test="filter-empty">{{ m.filterEmpty }}</p>
+      <ul v-else ref="list" class="card flush inbox-list" :aria-label="m.title">
+        <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: isUnread(item) }]" data-test="notification">
           <article :aria-labelledby="titleId(item)">
             <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]" aria-hidden="true"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
             <div class="note-body">
@@ -205,6 +218,7 @@ async function loadOlder(): Promise<void> {
 
 <style scoped>
 .inbox-page { display: grid; gap: 20px; max-width: 860px; }
+.inbox-filters { justify-self: start; display: flex; flex-wrap: wrap; }
 .inbox-list { list-style: none; margin: 0; overflow: hidden; }
 .inbox-list .note + .note { border-top: 1px solid var(--edge); }
 .inbox-list article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; padding: 16px 20px; align-items: start; }

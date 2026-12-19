@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue';
 import { RouterLink } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAuth } from '../auth/store.js';
@@ -8,14 +9,16 @@ import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { PUBLIC_NAV } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
+import { useTopBarHeight } from './top-bar.js';
 
 const auth = useAuth();
 const locale = useLocale();
 const m = useMessages(SHELL_MESSAGES);
+useTopBarHeight(useTemplateRef<HTMLElement>('head'));
 </script>
 
 <template>
-  <header class="pub-head">
+  <header ref="head" class="pub-head">
     <BrandLink :to="{ name: 'home' }" />
     <nav class="pub-nav" :aria-label="m.nav">
       <RouterLink v-for="item in PUBLIC_NAV" :key="item.route" :to="{ name: item.route }">{{ item.label[locale.lang] }}</RouterLink>
@@ -41,7 +44,7 @@ const m = useMessages(SHELL_MESSAGES);
 .pub-nav { display: flex; gap: 4px; }
 .pub-nav a { text-decoration: none; font-weight: 600; font-size: 14.5px; padding: 8px 12px; border-radius: 10px; color: var(--ink-2); }
 .pub-nav a:hover, .pub-nav a.router-link-active { background: var(--surface); color: var(--ink); }
-.pub-head .end { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.pub-head .end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .lang-btn, .theme-btn { cursor: pointer; }
 .pub-head :deep(.ico) { display: grid; place-items: center; }
 .pub-head :deep(.ico .icon) { width: 16px; height: 16px; }

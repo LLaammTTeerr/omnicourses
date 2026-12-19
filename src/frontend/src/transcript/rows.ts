@@ -9,6 +9,7 @@ export const MAX_NAME_LENGTH = 255;
 export const MIN_YEAR = 2000;
 export const MAX_YEAR = 2100;
 export const MAX_GRADE = 10;
+const YEAR_CHOICES_BACK = 10;
 
 export interface DraftRow {
   key: number;
@@ -85,7 +86,7 @@ export function blankRow(key: number, rows: readonly DraftRow[], today = new Dat
 export function yearChoices(rows: readonly DraftRow[], today = new Date()): number[] {
   const now = Number(vietnamDate(today).slice(0, 4));
   const years = new Set<number>();
-  for (let year = now - 10; year <= now + 1; year++) years.add(year);
+  for (let year = now - YEAR_CHOICES_BACK; year <= now + 1; year++) years.add(year);
   for (const row of rows) if (Number.isInteger(row.year)) years.add(row.year);
   return [...years].filter((year) => year >= MIN_YEAR && year <= MAX_YEAR).sort((a, b) => a - b);
 }

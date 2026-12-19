@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from './fixtures.ts';
 
 export interface SyntheticAccount {
@@ -62,6 +62,12 @@ export async function signOut(page: Page): Promise<void> {
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByText('Signed out.', { exact: true })).toBeVisible();
+}
+
+export function degreeAuditLink(page: Page): Locator {
+  const inSidebar = page.getByRole('link', { name: 'Degree audit', exact: true });
+  const inPhoneTabBar = page.getByRole('link', { name: 'Audit', exact: true });
+  return inSidebar.or(inPhoneTabBar);
 }
 
 export const PASSED_COURSE = '2024-1\tCS251\tSynthetic programming course\t4\t8.7';

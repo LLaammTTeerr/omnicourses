@@ -3,7 +3,7 @@ import { groupBy } from '../common/collections.js';
 import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
-import { degreeAudit } from './audit.js';
+import { requirementCoverage } from './audit.js';
 import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
@@ -23,13 +23,13 @@ import {
   CITATIONS,
   type CombinedMinimumCoverage,
   type CreditSummary,
-  type DegreeAudit,
   type GroupCoverage,
   type Placement,
   type PlanCoverage,
   type PlanIssue,
   type PlanIssuesReport,
   type PlanTermLoad,
+  type RequirementCoverage,
 } from './types.js';
 
 export interface PlanCheckInput {
@@ -94,7 +94,6 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const records = courseRecords(input.transcript);
   const recorded = { records, currentTerm: input.currentTerm };
   const counted = countedPlacements(recorded, terms);
-  const planned = firstOf(counted);
   const placed = placements(input.rules);
   const plan: PlanContext = {
     rules: input.rules,
@@ -446,15 +445,15 @@ export function projectedTranscript(input: PlanCheckInput, placed: ReadonlyMap<s
   return { entries, slotsByGroup };
 }
 
-export function projectedAudit(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], asOf: Term | null = null): DegreeAudit {
+export function projectedRequirementCoverage(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], asOf: Term | null = null): RequirementCoverage {
   const { rules } = input;
   const { entries, slotsByGroup } = projectedTranscript(input, placed, terms);
   const withSlots: CurriculumRules = { ...rules, groups: rules.groups.map((g) => ({ ...g, courses: [...g.courses, ...(slotsByGroup.get(g.id) ?? [])] })) };
-  return degreeAudit(withSlots, entries, asOf);
+  return requirementCoverage(withSlots, entries, asOf);
 }
 
 export const projectedRegistrationCredits = (input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[], placementTerm: Term): number =>
-  registrationCredits(projectedAudit(input, placed, terms, creditsFinishedBy(registrationTermOf(placementTerm))).credits);
+  registrationCredits(projectedRequirementCoverage(input, placed, terms, creditsFinishedBy(registrationTermOf(placementTerm))).credits);
 
 const projectedCredits = (g: GroupCoverage): number => g.passedCredits + g.overflowInCredits;
 
@@ -495,13 +494,13 @@ function totalNotCovered({ towardTotal, totalRequired }: CreditSummary): PlanIss
 }
 
 function projectedCoverage(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): { coverage: PlanCoverage; issues: PlanIssue[] } {
-  const audit = projectedAudit(input, placed, terms);
-  const issues = [...audit.groups.filter((g) => !g.met).map(groupNotCovered), ...audit.combinedMinimums.filter((m) => !m.met).map(minimumNotCovered), ...totalNotCovered(audit.credits)];
-  const groups = audit.groups.map((g) => ({ id: g.id, name: g.name, kind: g.kind, requiredCredits: g.requiredCredits, credits: projectedCredits(g), remainingCredits: g.remainingCredits, met: g.met }));
-  const combinedMinimums = audit.combinedMinimums.map((m) => ({ id: m.id, name: m.name, creditsMin: m.creditsMin, credits: m.credits, remainingCredits: m.remainingCredits, met: m.met }));
-  const { towardTotal, totalRequired, remaining } = audit.credits;
+  const projected = projectedRequirementCoverage(input, placed, terms);
+  const issues = [...projected.groups.filter((g) => !g.met).map(groupNotCovered), ...projected.combinedMinimums.filter((m) => !m.met).map(minimumNotCovered), ...totalNotCovered(projected.credits)];
+  const groups = projected.groups.map((g) => ({ id: g.id, name: g.name, kind: g.kind, requiredCredits: g.requiredCredits, credits: projectedCredits(g), remainingCredits: g.remainingCredits, met: g.met }));
+  const combinedMinimums = projected.combinedMinimums.map((m) => ({ id: m.id, name: m.name, creditsMin: m.creditsMin, credits: m.credits, remainingCredits: m.remainingCredits, met: m.met }));
+  const { towardTotal, totalRequired, remaining } = projected.credits;
   return {
-    coverage: { groups, combinedMinimums, totalRequired, totalCredits: towardTotal, totalRemaining: remaining, graduation: audit.graduation.status },
+    coverage: { groups, combinedMinimums, totalRequired, totalCredits: towardTotal, totalRemaining: remaining, graduation: projected.graduation.status },
     issues,
   };
 }

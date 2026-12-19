@@ -1,4 +1,4 @@
-import { type Token, tokens } from './text.js';
+import { type Token, tokens, words } from './text.js';
 
 const ENTRIES: [phrases: string[], regulation: string][] = [
   [['student', 'students'], 'sinh viên'],
@@ -66,7 +66,7 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
   [['appeal', 'appeal my grade', 're-mark', 'remark', 'remarking', 're-marking', 'regrade', 're-grade', 'recheck', 'review my exam', 'phuc khao'], 'phúc khảo'],
   [['complaint', 'complain'], 'khiếu nại'],
   [['dormitory', 'dormitories', 'dorm', 'dorms', 'residence hall', 'student housing', 'ktx'], 'ký túc xá nội trú'],
-  [['off-campus', 'off campus', 'rent a room', 'renting'], 'ngoại trú'],
+  [['off campus', 'rent a room', 'renting'], 'ngoại trú'],
   [['temporary residence', 'register my address', 'report my address', 'address'], 'tạm trú địa chỉ'],
   [['priority', 'prioritised', 'prioritized'], 'ưu tiên'],
   [['academic calendar', 'school calendar', 'calendar', 'school year plan'], 'kế hoạch năm học'],
@@ -100,7 +100,7 @@ const ENTRIES: [phrases: string[], regulation: string][] = [
 ];
 
 const TABLE: { phrase: string[]; replacement: Token[] }[] = ENTRIES.flatMap(([phrases, regulation]) =>
-  phrases.map((p) => ({ phrase: p.split(' '), replacement: tokens(regulation) })),
+  phrases.map((p) => ({ phrase: words(p), replacement: tokens(regulation) })),
 ).sort((a, b) => b.phrase.length - a.phrase.length);
 
 export function expandSynonyms(sequence: Token[]): Token[] {
@@ -113,7 +113,7 @@ export function expandSynonyms(sequence: Token[]): Token[] {
       out.push(...hit.replacement.map((t) => ({ ...t, group })));
       i += hit.phrase.length;
     } else {
-      out.push(sequence[i]);
+      out.push(sequence[i]!);
       i++;
     }
   }

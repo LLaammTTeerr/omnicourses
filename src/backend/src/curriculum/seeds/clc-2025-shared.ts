@@ -152,7 +152,7 @@ function clcBlocks(generalEducation: string[]): CurriculumSeed['blocks'] {
   ];
 }
 
-function clcSubtotals(mathScience: string[], generalEducation: string[]): CurriculumSeed['subtotals'] {
+function clcSubtotals(mathScience: string[], generalEducation: string[]): NonNullable<CurriculumSeed['subtotals']> {
   return [
     { name: '7.1.3 Toán - Khoa học tự nhiên - Công nghệ - Môi trường', credits: 36, groups: mathScience, page: 9 },
     { name: '7.1 Kiến thức giáo dục đại cương', credits: 56, groups: generalEducation, page: 7, note: SECTION_7_1_NOTE },

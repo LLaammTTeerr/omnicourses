@@ -1,5 +1,6 @@
-import { INestApplication } from '@nestjs/common';
+import { Body, Controller, INestApplication, Post, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { IsString } from 'class-validator';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildOpenApiConfig, configureApp } from './bootstrap.js';
@@ -17,6 +18,19 @@ describe('OpenAPI contract', () => {
   });
 });
 
+class EchoBody {
+  @IsString()
+  name!: string;
+}
+
+@Controller('echo')
+class EchoController {
+  @Post()
+  echo(@Body() body: EchoBody) {
+    return { keys: Object.keys(body), isEchoBody: body instanceof EchoBody };
+  }
+}
+
 describe('configureApp', () => {
   let app: INestApplication | undefined;
 
@@ -26,8 +40,8 @@ describe('configureApp', () => {
     vi.unstubAllEnvs();
   });
 
-  async function boot(): Promise<ReturnType<typeof request>> {
-    app = (await Test.createTestingModule({}).compile()).createNestApplication();
+  async function boot(controllers: Type<unknown>[] = []): Promise<ReturnType<typeof request>> {
+    app = (await Test.createTestingModule({ controllers }).compile()).createNestApplication();
     configureApp(app);
     await app.init();
     return request(app.getHttpServer());
@@ -65,5 +79,16 @@ describe('configureApp', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-frame-options']).toBe('DENY');
     expect(response.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('strips body properties the DTO does not declare, and hands the handler an instance of the DTO', async () => {
+    const response = await (await boot([EchoController])).post('/api/echo').send({ name: 'Synthetic', userId: 'someone-else' });
+    expect(response.body).toEqual({ keys: ['name'], isEchoBody: true });
+  });
+
+  it('names only the configured origin as allowed to read its answers in a browser', async () => {
+    vi.stubEnv('CORS_ORIGIN', 'https://omnicourse.example');
+    const response = await (await boot()).get('/api/anything').set('Origin', 'https://elsewhere.example');
+    expect(response.headers['access-control-allow-origin']).toBe('https://omnicourse.example');
   });
 });

@@ -12,6 +12,7 @@ import {
   type DegreeAudit,
   type GpaSummary,
   type GroupCoverage,
+  type RequirementCoverage,
   type TermAttempt,
   type TermCombinedMinimumCoverage,
   type TermGroupCoverage,
@@ -28,13 +29,10 @@ import { earliestTermOf, registrationCredits } from './registration.js';
 const unique = (codes: string[]) => [...new Set(codes)].sort(byText);
 
 export function degreeAudit(rules: CurriculumRules, transcript: readonly TranscriptEntry[], asOf: Term | null = null): DegreeAudit {
-  const entries = asOf === null ? transcript : transcript.filter((e) => compareTerms(e.term, asOf) <= 0);
+  const entries = entriesAsOf(transcript, asOf);
   const records = courseRecords(entries);
   const placed = placements(rules);
-
-  const groups = groupCoverage(rules, records, placed);
-  const combinedMinimums = combinedMinimumCoverage(rules, groups);
-  const credits = creditSummary(rules, records, placed);
+  const { credits, groups, combinedMinimums, graduation } = coverageOf(rules, records, placed);
   return {
     programCode: rules.programCode,
     trainingType: rules.trainingType,
@@ -47,10 +45,23 @@ export function degreeAudit(rules: CurriculumRules, transcript: readonly Transcr
     groups,
     combinedMinimums,
     unmatchedCourses: unmatched(records, placed),
-    graduation: graduationStatus(groups, combinedMinimums, credits),
+    graduation,
     warnings: warnings(records, placed),
     registration: registrationStatuses(rules, credits),
   };
+}
+
+export const requirementCoverage = (rules: CurriculumRules, transcript: readonly TranscriptEntry[], asOf: Term | null = null): RequirementCoverage =>
+  coverageOf(rules, courseRecords(entriesAsOf(transcript, asOf)), placements(rules));
+
+const entriesAsOf = (transcript: readonly TranscriptEntry[], asOf: Term | null): readonly TranscriptEntry[] =>
+  asOf === null ? transcript : transcript.filter((e) => compareTerms(e.term, asOf) <= 0);
+
+function coverageOf(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): RequirementCoverage {
+  const groups = groupCoverage(rules, records, placed);
+  const combinedMinimums = combinedMinimumCoverage(rules, groups);
+  const credits = creditSummary(rules, records, placed);
+  return { credits, groups, combinedMinimums, graduation: graduationStatus(groups, combinedMinimums, credits) };
 }
 
 function registrationStatuses(rules: CurriculumRules, summary: CreditSummary): CourseRegistrationStatus[] {
@@ -190,7 +201,7 @@ function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMa
 
 function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
   return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
-    if (courseRows.length === 1) return courseRows[0];
+    if (courseRows.length === 1) return courseRows[0]!;
     const resolved = resolve(code, courseRows);
     return resolved.official ?? resolved.attempts.at(-1)!;
   });
@@ -213,6 +224,14 @@ function termCombinedMinimumCoverage({ id, credits, inProgressCredits, remaining
 
 const rowCredits = (rows: readonly TranscriptEntry[]): number => rows.reduce((sum, e) => sum + e.credits, 0);
 
+const earnedFromItsPassingTerm = (recordToDate: CourseRecord | undefined, credit: OptionCredit | undefined): boolean => credit === 'earned' && recordToDate?.passed === true;
+
+function optionCreditsToDate(rules: CurriculumRules, recordsToDate: ReadonlyMap<string, CourseRecord>, options: ReadonlyMap<string, OptionCredit>): Map<string, OptionCredit> {
+  return new Map(
+    [...optionCredits(rules, recordsToDate)].map(([code, credit]): [string, OptionCredit] => [code, earnedFromItsPassingTerm(recordsToDate.get(code), options.get(code)) ? 'earned' : credit]),
+  );
+}
+
 function termSummary(
   rules: CurriculumRules,
   term: Term,
@@ -226,15 +245,16 @@ function termSummary(
   const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
   const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
   const recordsToDate = new Map(asOf.map((r) => [r.code, r]));
+  const optionsToDate = optionCreditsToDate(rules, recordsToDate, options);
   const graded = entries.flatMap((e): (WeightedGrade & { passes: boolean })[] => {
     const place = placed.get(e.courseCode);
     if (!place || !place.course.countsTowardGpa || e.result !== 'graded' || e.grade === null) return [];
     if (gradeWithheld(records.get(e.courseCode)!, options.get(e.courseCode))) return [];
     return [{ grade: e.grade, credits: creditsOf(place.course, e.credits), passes: attemptPasses(e) }];
   });
-  const toDate = creditSummary(rules, recordsToDate, placed, options);
-  const groupsToDate = groupCoverage(rules, recordsToDate, placed, options);
-  const cumulative = weightedAverage(gpaCourses(asOf, placed, options, true));
+  const toDate = creditSummary(rules, recordsToDate, placed, optionsToDate);
+  const groupsToDate = groupCoverage(rules, recordsToDate, placed, optionsToDate);
+  const cumulative = weightedAverage(gpaCourses(asOf, placed, optionsToDate, true));
   const cumulativeAccumulatedAverage = cumulative?.value ?? null;
   const load = checkTermLoad(
     rules,

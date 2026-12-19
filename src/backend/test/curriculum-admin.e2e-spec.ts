@@ -12,7 +12,7 @@ import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/ind
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { authed, grantGlobal, runSuffix } from './support/admin.js';
 import { bootApp } from './support/app.js';
-import { STILL_WAITING, within } from './support/locks.js';
+import { backendPid, STILL_WAITING, waitUntilConnectionsQueuedBehind, within } from './support/locks.js';
 import { privateSchema } from './support/schema.js';
 import { signedInUser } from './support/users.js';
 
@@ -39,7 +39,8 @@ describe('Curriculum administration API (e2e)', () => {
   const as = authed(() => app);
 
   const suffix = runSuffix();
-  const [A, B, C, D, E, F] = ['A', 'B', 'C', 'D', 'E', 'F'].map((x) => `ZZ${suffix}${x}`);
+  const testCode = (letter: string) => `ZZ${suffix}${letter}`;
+  const [A, B, C, D, E, F] = [testCode('A'), testCode('B'), testCode('C'), testCode('D'), testCode('E'), testCode('F')] as const;
   const groupName = `zz-e2e ${suffix}`;
 
   let admin: { token: string; userId: string };
@@ -73,7 +74,7 @@ describe('Curriculum administration API (e2e)', () => {
     await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     [admin, stranger, manager, maintainer] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
 
-    const id = async (sql: string, params: unknown[]) => ((await db.query(sql, params)) as { id: string }[])[0].id;
+    const id = async (sql: string, params: unknown[]) => ((await db.query(sql, params)) as { id: string }[])[0]!.id;
     apcs = await id(`SELECT id FROM programs WHERE code = 'APCS'`, []);
     apcs2024 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2024', [apcs]);
     apcs2025 = await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2025', [apcs]);
@@ -477,8 +478,8 @@ describe('Curriculum administration API (e2e)', () => {
       await as(admin.token).patch(path, { creditsTotal: 1.5 }),
     ];
     for (const response of refused) expect([response.status, response.body.code]).toEqual([400, 'validation_failed']);
-    expect(refused[0].body.message).toContain('creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)');
-    expect(refused[2].body.message).toContain('creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)');
+    expect(refused[0]!.body.message).toContain('creditsTotalMin: a compulsory group stores creditsTotal, not a minimum (ADR 0005)');
+    expect(refused[2]!.body.message).toContain('creditsTotal: an elective group stores creditsTotalMin, not a fixed total (ADR 0005)');
     expect(await stored()).toEqual([{ kind: 'compulsory', credits_total: 12, credits_total_min: null }]);
     expect(await db.query('SELECT 1 FROM requirement_groups WHERE name = $1', [`${name} 2`])).toEqual([]);
 
@@ -549,7 +550,8 @@ describe('Access-manager bootstrap and grant lifecycle (e2e)', () => {
   let access: AccessAdminService;
   const newUser = async (): Promise<string> =>
     (await schema.dataSource.query(`INSERT INTO users (email, password_hash, display_name, consent_at) VALUES ($1, 'x', 'Test Student', now()) RETURNING id`, [`e2e-${randomUUID()}@example.com`]))[0].id;
-  const requestDeletion = (id: string) => schema.dataSource.query(`UPDATE users SET deletion_requested_at = now(), purge_after = now() + interval '30 days' WHERE id = $1`, [id]);
+  const requestDeletion = (id: string, runner: Pick<DataSource, 'query'> = schema.dataSource) =>
+    runner.query(`UPDATE users SET deletion_requested_at = now(), purge_after = now() + interval '30 days' WHERE id = $1`, [id]);
   const globalGrants = (id: string) => schema.dataSource.query('SELECT permission, granted_by FROM global_admin_grants WHERE user_id = $1 ORDER BY permission', [id]);
   const programGrants = (id: string) => schema.dataSource.query('SELECT program_id, granted_by FROM program_admin_grants WHERE user_id = $1', [id]);
 
@@ -619,6 +621,28 @@ describe('Access-manager bootstrap and grant lifecycle (e2e)', () => {
     await expect(access.grantProgram(lead, leaving, randomUUID())).rejects.toMatchObject({ response: { code: 'recipient_deletion_pending' } });
     await expect(access.grantGlobal(lead, randomUUID(), 'catalog_maintainer')).rejects.toMatchObject({ response: { code: 'not_found' } });
     expect(await globalGrants(leaving)).toEqual([]);
+  });
+
+  it('makes a grant wait for a deletion request of its recipient that has not committed yet, then refuses it and stores nothing', async () => {
+    await schema.dataSource.query(`DELETE FROM global_admin_grants`);
+    const lead = await newUser();
+    const leaving = await newUser();
+    const [{ id: program }] = await schema.dataSource.query(`INSERT INTO programs (code, name_vi) VALUES ('ZZ-RACE', 'Chương trình thử') RETURNING id`);
+    await bootstrapAccessManager(schema.dataSource, lead);
+    const deletion = schema.dataSource.createQueryRunner();
+    await deletion.startTransaction();
+    try {
+      const pid = await backendPid(deletion);
+      await requestDeletion(leaving, deletion);
+      const granting = access.grantProgram(lead, leaving, program).catch((error: unknown) => error);
+      await waitUntilConnectionsQueuedBehind(schema.dataSource, pid);
+      await deletion.commitTransaction();
+      expect(await granting).toMatchObject({ response: { code: 'recipient_deletion_pending' } });
+    } finally {
+      if (deletion.isTransactionActive) await deletion.rollbackTransaction();
+      await deletion.release();
+    }
+    expect(await programGrants(leaving)).toEqual([]);
   });
 
   it("keeps a grant when its granter is purged, and deletes it with its recipient's account", async () => {

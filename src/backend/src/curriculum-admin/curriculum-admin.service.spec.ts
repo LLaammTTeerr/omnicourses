@@ -400,7 +400,7 @@ describe('CurriculumAdminService prerequisites', () => {
   it('saves an empty list as a recorded "no prerequisites" without inserting edges', async () => {
     const { service, query } = adminService({ rows: COURSES_IN_COHORT });
     await expect(service.setPrerequisites(CALLER, PROGRAM, COHORT, 'ZZ103', set([]))).resolves.toEqual({ courseCode: 'ZZ103', prerequisites: [] });
-    expect(writesOf(query).map((sql) => sql.split(' ')[0] + sql.split('"')[1])).toEqual(['INSERTcourse_prerequisite_lists', 'DELETEcourse_prerequisites']);
+    expect(writesOf(query).map((sql) => sql.split(' ')[0]! + sql.split('"')[1]!)).toEqual(['INSERTcourse_prerequisite_lists', 'DELETEcourse_prerequisites']);
   });
 
   it('answers 400 for a prerequisite listed twice or outside the cohort, and 404 for a course outside it, writing nothing', async () => {

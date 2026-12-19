@@ -2,9 +2,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CourseDetail, Curriculum, CurriculumCourse, Program, RequirementGroup } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
-import { mockApi, status } from '../testing/fetch.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
+import { askForReducedMotion } from '../testing/motion.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import ExplorerView from './ExplorerView.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import { warmRoutes } from '../testing/routes.js';
@@ -68,7 +71,7 @@ const DETAIL: CourseDetail = {
 
 let wrapper: VueWrapper | undefined;
 
-async function render(routes: Record<string, unknown> = {}, path = '/explorer') {
+async function render(routes: Record<string, unknown> = {}, path = '/explorer', options?: Parameters<typeof setup>[1]) {
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
     'GET /programs/APCS/curricula/2024': CURRICULUM,
@@ -91,7 +94,7 @@ async function render(routes: Record<string, unknown> = {}, path = '/explorer') 
     'GET /courses/ZZ414': DETAIL,
     ...routes,
   });
-  const app = await setup(path);
+  const app = await setup(path, options);
   wrapper = mount(ExplorerView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch, router: app.router };
@@ -139,6 +142,18 @@ describe('ExplorerView (F4)', () => {
     expect(tile.classes()).toContain('flash');
   });
 
+  it('focuses the linked course without a glow that would never end when the student asks for reduced motion', async () => {
+    askForReducedMotion();
+    try {
+      const { w } = await render({}, '/explorer?course=ZZ102');
+      const tile = w.get('[data-test="course-ZZ102"]');
+      expect(document.activeElement).toBe(tile.element);
+      expect(tile.classes()).not.toContain('flash');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows the linked course once: a later cohort switch keeps the student’s own search, and resets shownCourse so a linked course highlights in the switched cohort', async () => {
     const { w } = await render({ 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025 } }, '/explorer?course=ZZ102');
     await w.get('input[type="search"]').setValue('zz101');
@@ -163,8 +178,30 @@ describe('ExplorerView (F4)', () => {
     expect(codes(w)).toEqual(['ZZ414']);
     await search.setValue('zz10');
     expect(codes(w)).toEqual(['ZZ101', 'ZZ102']);
+    const regions = statusRegions(w);
     await search.setValue('khong co mon nay');
-    expect(w.get('[role="status"]').text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
+    const message = w.get('.card.empty');
+    expect(message.text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
+    expect(regions).toContain(statusRegionOf(message));
+  });
+
+  it('says no course matches a search typed while the curriculum loads, in a status region that was there and empty before it arrived', async () => {
+    let answer!: (response: Response) => void;
+    const { w } = await render({ 'GET /programs/APCS/curricula/2024': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await w.get('input[type="search"]').setValue('khong co mon nay');
+    const regions = statusRegions(w);
+    expect(regions.map((region) => region.textContent)).toEqual(['']);
+
+    answer(Response.json(CURRICULUM));
+    await flushPromises();
+    const message = w.get('.card.empty');
+    expect(message.text()).toContain(EXPLORER_MESSAGES.vi.noMatch);
+    expect(regions).toContain(statusRegionOf(message));
+  });
+
+  it('says nothing about matches while no curriculum is chosen yet', async () => {
+    const { w } = await render({ 'GET /programs': hung }, '/explorer', { onboarded: onboarding({ program: null, cohort: null }) });
+    expect(w.find('.card.empty').exists()).toBe(false);
   });
 
   it('filters by group colour, with a way back to all', async () => {

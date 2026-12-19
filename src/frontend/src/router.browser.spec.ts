@@ -9,6 +9,7 @@ import { createAppRouter } from './router.js';
 import { HEALTHY } from './testing/health.js';
 import { restoreMocksAfterCheckingCalls } from './testing/fetch.js';
 
+const WHOLE_PIXEL_SCROLL_ROUNDINGS = [Math.floor, Math.round];
 const title = (n: string) => `Hướng dẫn thử ${n}`;
 const LIST: GuideListItem[] = Array.from({ length: 20 }, (_, i) => {
   const n = String(i + 1).padStart(2, '0');
@@ -58,19 +59,20 @@ it('goes back to the same place in the guide list after reading a guide', async 
   const last = page.getByRole('link', { name: 'Hướng dẫn thử 20', exact: true });
   await expect.element(last).toBeInTheDocument();
   last.element().scrollIntoView();
-  const before = window.scrollY;
-  expect(before).toBeGreaterThan(0);
+  let scrollYAtClick = Number.NaN;
+  window.addEventListener('click', () => (scrollYAtClick = window.scrollY), { capture: true, once: true });
 
   await last.click();
+  expect(scrollYAtClick).toBeGreaterThan(0);
   await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thử 20' })).toBeVisible();
   await expect.poll(() => window.scrollY).toBe(0);
-  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
   await expect.element(page.getByRole('link', { name: 'Guides', exact: true }).first()).toBeVisible();
   expect(document.title).toBe('Hướng dẫn thử 20 · OmniCourse');
 
   window.history.back();
   await expect.element(last).toBeInTheDocument();
-  await expect.poll(() => window.scrollY).toBe(before);
+  await expect.poll(() => window.scrollY).toBe(scrollYAtClick);
   await expect.element(search).toHaveValue('Hướng dẫn');
   expect(document.title).toBe('School task guides · OmniCourse');
 });
@@ -84,9 +86,10 @@ it('scrolls to the element a #main address names, as the skip link uses', async 
   const main = document.getElementById('main')!;
   expect(main.offsetTop, 'the header sits above the main content').toBeGreaterThan(0);
   expect(window.scrollY).toBeGreaterThan(main.offsetTop);
+  const mainTop = main.getBoundingClientRect().top + window.scrollY;
 
   await router.push({ hash: '#main' });
-  await expect.poll(() => window.scrollY).toBe(main.offsetTop);
+  await expect.poll(() => window.scrollY).toBeOneOf(WHOLE_PIXEL_SCROLL_ROUNDINGS.map((round) => round(mainTop)));
 });
 
 it('names the tab after the home page when the reader goes home from a guide', async () => {
