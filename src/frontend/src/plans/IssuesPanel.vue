@@ -124,6 +124,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
             >
               {{ m.goTo }}<Icon name="right" size="sm" />
             </button>
+            <slot v-if="!preview" name="issue-action" :issue="c.issue" />
           </IssueCard>
         </TransitionGroup>
         <div v-else class="rail-empty" :class="{ open: short > 0 }" data-test="no-issues">

@@ -111,6 +111,13 @@ interface PlannerMessages {
   undone: (what: string) => string;
   nothingToUndo: string;
   whatIf: string;
+  checkIssueMove: string;
+  moveToTerm: (term: string) => string;
+  issueMoveChecking: string;
+  issueMoveReady: (term: string) => string;
+  issueMoveNone: string;
+  issueMoveFailed: string;
+  issueMoveLimited: (seconds: number) => string;
   whatIfName: (name: string) => string;
   whatIfHint: string;
   share: string;
@@ -284,7 +291,14 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     undo: 'Hoàn tác',
     undone: (what) => `Đã hoàn tác: ${what}`,
     nothingToUndo: 'Không còn gì để hoàn tác.',
-    whatIf: 'Giả định',
+    whatIf: 'Tạo bản sao giả định',
+    checkIssueMove: 'Tìm học kỳ phù hợp',
+    moveToTerm: (term) => `Chuyển đến ${term}`,
+    issueMoveChecking: 'Đang kiểm tra các học kỳ…',
+    issueMoveReady: (term) => `Học kỳ đề xuất: ${term}.`,
+    issueMoveNone: 'Chưa tìm được học kỳ phù hợp trong kế hoạch này.',
+    issueMoveFailed: 'Chưa kiểm tra được đề xuất. Hãy thử lại.',
+    issueMoveLimited: (seconds) => `Quá nhiều lần kiểm tra trong thời gian ngắn. Đợi ${seconds} giây rồi thử lại.`,
     whatIfName: (name) => `Giả định: ${name}`,
     whatIfHint: 'Thử thay đổi trên một bản sao. Kế hoạch này giữ nguyên.',
     share: 'Chia sẻ',
@@ -495,7 +509,14 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     undo: 'Undo',
     undone: (what) => `Undone: ${what}`,
     nothingToUndo: 'Nothing left to undo.',
-    whatIf: 'What-if',
+    whatIf: 'Make a what-if copy',
+    checkIssueMove: 'Find a term',
+    moveToTerm: (term) => `Move to ${term}`,
+    issueMoveChecking: 'Checking terms…',
+    issueMoveReady: (term) => `Suggested term: ${term}.`,
+    issueMoveNone: 'No suitable term found on this plan.',
+    issueMoveFailed: 'Could not check the move. Try again.',
+    issueMoveLimited: (seconds) => `Too many checks in a short time. Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, then try again.`,
     whatIfName: (name) => `What-if: ${name}`,
     whatIfHint: 'Try a change on a copy. This plan stays as it is.',
     share: 'Share',

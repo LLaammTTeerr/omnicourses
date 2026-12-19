@@ -5,7 +5,7 @@ import { RouterView } from 'vue-router';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
-import { mockApi, status } from '../testing/fetch.js';
+import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import type { PlanIssues, PlanListItem, PlanTerm } from './api.js';
@@ -118,6 +118,34 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   const box = (el: Element) => el.getBoundingClientRect();
   const boardTop = () => box(host.querySelector('.planner-layout')!).top;
   const stripHeight = () => box(host.querySelector('[data-test="status-strip"]')!).height;
+
+  it.each([PHONE, DESKTOP])('offers a checked issue move by keyboard within the viewport at %i px', async (width) => {
+    const destination = SAVED[1]!.term;
+    const checked = report();
+    const sent: PlanTerm[][] = [];
+    const w = await mountEditor(width, {
+      [`POST /plans/${PLAN_ID}/issues/drops`]: { reports: [{ term: destination, issues: checked }] },
+      [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+        const { terms } = sentBody(init) as { terms: PlanTerm[] };
+        sent.push(terms);
+        return Response.json({ ...plan(terms), check: checked });
+      },
+    });
+    const find = '[data-test="check-issue-move"]';
+    const apply = '[data-test="apply-issue-move"]';
+    await expect.poll(() => w.find(find).exists()).toBe(true);
+    w.get<HTMLButtonElement>(find).element.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => w.find(apply).exists()).toBe(true);
+    expect(sent).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(w.get(apply).element);
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]!.find((row) => row.term.number === destination.number)?.placements).toContainEqual(course('ZZ102'));
+    await expect.poll(() => document.activeElement).toBe(w.get('[data-test="tile-ZZ102"]').element);
+  });
 
   it.each([PHONE, DESKTOP])('keeps the full tray course name above its group and inside the card with wider spacing at %i px', async (width) => {
     const longName = 'Xác suất thống kê ứng dụng dành cho kỹ sư và nhà khoa học trong nghiên cứu thực nghiệm';
