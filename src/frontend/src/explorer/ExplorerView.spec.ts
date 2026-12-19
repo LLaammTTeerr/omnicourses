@@ -163,6 +163,30 @@ describe('ExplorerView (F4)', () => {
     expect(document.activeElement).toBe(node.element);
   });
 
+  it('draws only the one recorded link of an APCS curriculum, CS469 before CS470, with no coverage warning', async () => {
+    const noPrerequisite = (code: string) => ({ ...course(code, `Course ${code}`), prerequisites: [] });
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': {
+        ...CURRICULUM,
+        requirementGroups: [
+          group('0b01', 'Core', 'compulsory', ['ZZ101', 'ZZ102', 'ZZ201'].map(noPrerequisite)),
+          group('0b02', 'Thesis', 'elective', [noPrerequisite('CS469'), { ...course('CS470', 'Thesis'), prerequisites: ['CS469'] }]),
+        ],
+      },
+    }, '/explorer#graph');
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.findAll('[data-test="graph-edge"]').map((edge) => [edge.attributes('data-from'), edge.attributes('data-to')])).toEqual([['CS469', 'CS470']]);
+    expect(w.findAll('[data-test^="graph-node-"]').map((node) => node.attributes('data-test'))).toEqual(['graph-node-CS469', 'graph-node-CS470']);
+    expect(w.find('[data-test="graph-coverage"]').exists()).toBe(false);
+    expect(w.find('[data-test="graph-empty"]').exists()).toBe(false);
+
+    await w.get('[data-test="graph-node-CS469"]').trigger('click');
+    const chain = w.get('[data-test="graph-chain"]').text();
+    expect(chain).toContain(EXPLORER_MESSAGES.en.prerequisitesNone);
+    expect(chain).toContain(EXPLORER_MESSAGES.en.graphDownstream('CS470'));
+  });
+
   it('switches tabs with the keyboard and explains the difference between an empty and an unknown graph', async () => {
     const { w, router } = await render({
       'GET /programs/APCS/curricula/2025': {

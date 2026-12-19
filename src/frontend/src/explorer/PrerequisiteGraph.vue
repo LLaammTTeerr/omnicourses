@@ -172,6 +172,7 @@ function openDetails(trigger: HTMLElement): void {
 @media (forced-colors: active) {
   .graph-edge, .graph-edge.highlighted { stroke: CanvasText; }
   .arrow, .arrow.active { fill: CanvasText; }
+  .graph-node.related > * { border-color: Highlight; }
   .graph-node button[aria-pressed='true'] { outline: 3px double Highlight; outline-offset: -5px; }
 }
 </style>
