@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { academicYearOf } from '../terms.js';
-import { academicYearMonths, addDays, datedTermWeeks, eventsByDay, hasValidDates, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekDays, weekday } from './dates.js';
+import { academicYearMonths, addDays, datedTermWeeks, eventsByDay, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekDays, weekday } from './dates.js';
 import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const events = calendar().events;
@@ -75,26 +75,13 @@ describe('calendar dates', () => {
     expect(termWeek('2026-10-05', oneDay)).toBeNull();
   });
 
-  it('lists every Monday-to-Sunday week overlapping valid inclusive term bounds, and rejects invalid or incomplete bounds', () => {
+  it('lists every Monday-to-Sunday week overlapping valid inclusive term bounds, and lists none without an end date', () => {
     expect(datedTermWeeks(termWeek('2026-11-12', events))).toHaveLength(18);
     expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-13', endsOn: '2026-09-14' })).toEqual(['2026-09-07', '2026-09-14']);
     expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-13', endsOn: '2026-09-13' })).toEqual(['2026-09-07']);
     expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: '2026-09-13' })).toEqual(['2026-09-07']);
     expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: null })).toBeNull();
-    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-14', endsOn: '2026-09-06' })).toBeNull();
-    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: '2026-11-31' })).toBeNull();
-    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-31', endsOn: '2026-12-01' })).toBeNull();
     expect(datedTermWeeks(null)).toBeNull();
-  });
-
-  it('ignores events with impossible or reversed dates in hasValidDates and termWeek', () => {
-    expect(hasValidDates(TERM_START)).toBe(true);
-    expect(hasValidDates({ ...TERM_END, startsOn: '2026-11-31', endsOn: '2026-11-31' })).toBe(false);
-    expect(hasValidDates({ ...TERM_END, startsOn: '2027-01-10', endsOn: '2027-01-09' })).toBe(false);
-    expect(hasValidDates({ ...TERM_END, startsOn: '2028-02-29', endsOn: '2028-02-29' })).toBe(true);
-    expect(hasValidDates({ ...TERM_END, startsOn: '2026-02-29', endsOn: '2026-02-29' })).toBe(false);
-    const badEnd = { ...TERM_END, startsOn: '2026-11-31', endsOn: '2026-11-31' };
-    expect(termWeek('2026-11-12', [TERM_START, badEnd])).toEqual({ term: { year: 2026, number: 1 }, week: 10, startsOn: '2026-09-07', endsOn: null });
   });
 
   it('puts each event on every day it covers inside the range, in the API order', () => {

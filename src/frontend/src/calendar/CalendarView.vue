@@ -17,7 +17,6 @@ import {
   dayOfMonth,
   daysFromTo,
   eventsByDay,
-  hasValidDates,
   isWeekend,
   monthDays,
   monthStart,
@@ -39,7 +38,7 @@ const locale = useLocale();
 const m = useMessages(CALENDAR_MESSAGES);
 
 const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcademicCalendar);
-const events = computed(() => data.value?.events.filter(hasValidDates) ?? []);
+const events = computed(() => data.value?.events ?? []);
 const program = computed(() => data.value?.program ?? null);
 
 const today = vietnamDate(new Date());

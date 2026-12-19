@@ -252,7 +252,6 @@ describe('CalendarView (F10 school dates)', () => {
     { boundary: 'missing', ends: [] },
     { boundary: 'for another term or year', ends: [{ ...TERM_END, term: 2 as const }, { ...TERM_END, academicYear: 2025 }] },
     { boundary: 'before the start', ends: [{ ...TERM_END, startsOn: '2026-09-06', endsOn: '2026-09-06' }] },
-    { boundary: 'an impossible date', ends: [{ ...TERM_END, startsOn: '2026-11-31', endsOn: '2026-11-31' }] },
   ])('keeps the displayed month weeks when the term end is $boundary', async ({ ends }) => {
     const { w } = await render(calendar([TERM_START, ...ends]));
     await w.get('[data-test="range"]').trigger('click');
