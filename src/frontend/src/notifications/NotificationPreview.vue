@@ -1,0 +1,196 @@
+<script setup lang="ts">
+import { nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
+import { newestOnly, reportFailure } from '../async-load.js';
+import { runThenFocus } from '../focus.js';
+import { groupClass } from '../groups.js';
+import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
+import { fetchNotifications, type Notification } from './api.js';
+import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
+import { KIND_LOOK, LINK_ROUTES, opensElsewhere } from './present.js';
+import { useUnread } from './store.js';
+import UnreadBadge from './UnreadBadge.vue';
+
+defineProps<{ mobile?: boolean; compact?: boolean }>();
+
+const RECENT_LIMIT = 5;
+const id = useId();
+const route = useRoute();
+const locale = useLocale();
+const m = useMessages(NOTIFICATION_MESSAGES);
+const unread = useUnread();
+const panel = useTemplateRef<HTMLElement>('panel');
+const heading = useTemplateRef<HTMLHeadingElement>('heading');
+const open = ref(false);
+const status = ref<'loading' | 'loaded' | 'failed'>('loading');
+const items = shallowRef<Notification[]>([]);
+const readIds = ref(new Set<string>());
+const requests = newestOnly();
+const retry = runThenFocus(load, heading);
+
+const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
+const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
+const destination = (item: Notification) => (item.links[0] ? LINK_ROUTES[item.links[0]] : { name: 'notifications' });
+
+async function load(): Promise<void> {
+  const isNewest = requests.start();
+  status.value = 'loading';
+  try {
+    const result = await fetchNotifications(RECENT_LIMIT);
+    if (!isNewest()) return;
+    items.value = result.notifications;
+    status.value = 'loaded';
+  } catch (error) {
+    if (!isNewest()) return;
+    reportFailure('Loading recent notifications', error);
+    status.value = 'failed';
+  }
+}
+
+function toggle(event: Event): void {
+  open.value = (event as ToggleEvent).newState === 'open';
+  if (open.value) {
+    readIds.value.clear();
+    void load();
+  } else {
+    requests.drop();
+  }
+}
+
+function dismiss(): void {
+  if (open.value) panel.value?.hidePopover();
+}
+
+watch(() => route.fullPath, dismiss);
+watch(() => unread.oneRead, (item) => {
+  if (open.value && item) readIds.value.add(item.id);
+});
+watch(() => unread.allRead, () => {
+  if (!open.value) return;
+  if (status.value === 'loading') {
+    void load();
+    return;
+  }
+  for (const item of items.value) readIds.value.add(item.id);
+});
+
+async function readAll(): Promise<void> {
+  if (!(await unread.readAll())) return;
+  await nextTick();
+  if (open.value) heading.value?.focus();
+}
+
+async function follow(event: MouseEvent, item: Notification, navigate: () => Promise<unknown>): Promise<void> {
+  if (opensElsewhere(event)) {
+    if (isUnread(item) && await unread.readOne(item.id)) await unread.refresh();
+    return;
+  }
+  event.preventDefault();
+  if (isUnread(item) && await unread.readOne(item.id)) void unread.refresh();
+  dismiss();
+  await navigate();
+}
+</script>
+
+<template>
+  <button
+    type="button"
+    :class="mobile ? 'btn sm ghost icon-only bell' : 'side-toggle bell'"
+    :popovertarget="id"
+    aria-haspopup="dialog"
+    :aria-controls="id"
+    :aria-expanded="open"
+    :aria-label="mobile ? m.bell(unread.count) : undefined"
+    :title="compact ? m.title : undefined"
+    data-test="bell"
+  >
+    <span :class="{ ico: !mobile }"><Icon name="bell" /></span>
+    <span v-if="!mobile" class="tx">{{ m.title }}</span>
+    <UnreadBadge :aria-hidden="mobile ? 'true' : undefined" />
+  </button>
+
+  <section
+    :id="id"
+    ref="panel"
+    popover="auto"
+    :class="['notification-preview', { 'preview-mobile': mobile }]"
+    role="dialog"
+    :aria-labelledby="`${id}-title`"
+    @beforetoggle="toggle"
+  >
+    <header class="preview-head">
+      <h2 :id="`${id}-title`" ref="heading" tabindex="-1" autofocus>{{ m.recent }}</h2>
+      <button
+        v-if="status === 'loaded' && (unread.count > 0 || items.some(isUnread))"
+        class="btn sm"
+        type="button"
+        :disabled="unread.markingAll"
+        @click="readAll"
+      >{{ m.markAllRead }}</button>
+    </header>
+    <p v-if="status === 'loading'" class="preview-message t3" role="status">{{ m.loading }}</p>
+    <p v-else-if="status === 'failed'" class="preview-message" role="alert">
+      {{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
+    </p>
+    <p v-else-if="items.length === 0" class="preview-message t3">{{ m.empty }}</p>
+    <ul v-else class="preview-list">
+      <li v-for="item in items" :key="item.id">
+        <RouterLink :to="destination(item)" custom v-slot="{ href, navigate }">
+          <a :href="href" :class="{ unread: isUnread(item) }" @click="follow($event, item, navigate)" @auxclick.middle="follow($event, item, navigate)">
+            <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
+            <span class="preview-detail">
+              <strong><span v-if="isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}</strong>
+              <span>{{ detail(item) }}</span>
+              <time :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
+            </span>
+          </a>
+        </RouterLink>
+      </li>
+    </ul>
+    <RouterLink class="preview-all" :to="{ name: 'notifications' }" @click="dismiss">{{ m.viewAll }}<Icon name="right" size="sm" /></RouterLink>
+  </section>
+</template>
+
+<style scoped>
+.bell { position: relative; }
+.bell :deep(.badge) { margin-left: auto; }
+.bell.icon-only :deep(.badge) {
+  position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px;
+}
+:global(.side-mini) .bell:not(.icon-only) :deep(.badge) {
+  position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px;
+}
+.notification-preview {
+  position: fixed; margin: 0; inset: auto auto 16px calc(var(--side) + 8px); width: min(360px, calc(100vw - var(--side) - 24px));
+  max-height: calc(100dvh - 32px); overflow: auto; padding: 0; border: 1px solid var(--edge);
+  background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: var(--shadow-lg);
+}
+.preview-mobile {
+  inset: calc(var(--topbar-height, 55px) + 8px) 10px auto auto;
+  width: min(360px, calc(100vw - 20px)); max-height: calc(100dvh - var(--topbar-height, 55px) - 18px);
+}
+@media (max-width: 960px) { .notification-preview:not(.preview-mobile) { display: none; } }
+@media (min-width: 961px) { .preview-mobile { display: none; } }
+.preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 14px; }
+.preview-head h2 { margin: 0; font-size: 16px; }
+.preview-head h2:focus { outline: none; }
+.preview-message { margin: 0; padding: 10px 14px; }
+.preview-list { list-style: none; margin: 0; padding: 0; }
+.preview-list a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 10px 14px;
+  color: var(--ink); text-decoration: none; border-top: 1px solid var(--edge);
+}
+.preview-list a.unread { background: color-mix(in oklab, var(--acc) 6%, var(--surface)); }
+.preview-list a.unread strong::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--bad); vertical-align: middle;
+}
+.preview-detail { display: grid; gap: 3px; font-size: 13px; overflow-wrap: anywhere; }
+.preview-detail span, .preview-detail time { color: var(--ink-3); }
+.preview-all {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px;
+  color: var(--ink); font-weight: 650; text-decoration: none; border-top: 1px solid var(--edge);
+}
+.preview-list a:hover, .preview-all:hover { background: var(--surface-2); }
+.preview-list a:focus-visible, .preview-all:focus-visible { outline-offset: -3px; }
+</style>

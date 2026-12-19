@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { RouterLink, useRoute } from 'vue-router';
 import { courseName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
@@ -15,6 +16,9 @@ import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
 const { status, data, error, reload, audit } = useAudit();
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 
 const route = useRoute();
 watch(
@@ -59,18 +63,20 @@ usePageTitle(() => m.value.auditTitle);
   <div class="page audit-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.auditTitle }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.auditTitle }}</h1>
         <p>{{ m.auditLead }}</p>
         <p v-if="audit" class="small t3" data-test="who">{{ m.curriculum(audit.curriculumCode, audit.credits.yearLevel) }}</p>
       </div>
       <div class="head-actions">
+        <RouterLink class="btn" :to="{ name: 'grades' }">{{ m.gradesTitle }}</RouterLink>
         <RouterLink class="btn" :to="{ name: 'transcript' }"><Icon name="file" size="sm" />{{ m.openTranscript }}</RouterLink>
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" :error="error" @retry="reload">
+    <AuditGate :status="status" :data="data" :error="error" @retry="retry">
       <template #default="{ audit: a }">
-        <section id="graduation" class="card au-summary" :aria-label="m.graduation">
+        <section id="graduation" class="card au-summary" aria-labelledby="au-graduation-title">
+          <h2 id="au-graduation-title" class="sr-only">{{ m.graduation }}</h2>
           <div class="au-sum-row">
             <div class="au-fig" data-test="graduation">
               <span class="label">{{ m.graduation }}</span>
@@ -315,9 +321,6 @@ usePageTitle(() => m.value.auditTitle);
 .au-violation { display: grid; gap: 4px; justify-items: start; }
 .au-violation + .au-violation { margin-top: 8px; }
 .au-violation .chip { white-space: normal; }
-@media (max-width: 960px) {
-  .audit-page :is(#graduation, .au-group, .au-list > li[id]) { scroll-margin-top: 72px; }
-}
 @media (max-width: 760px) {
   .audit-page .au-sum-row { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termKey, termName } from '../terms.js';
@@ -22,6 +23,8 @@ const props = defineProps<{
 const emit = defineEmits<{ retry: []; focusTile: [key: number]; toggle: [] }>();
 const locale = useLocale();
 const m = useMessages(PLANNER_MESSAGES);
+const heading = ref<HTMLHeadingElement | null>(null);
+const retry = runThenFocus(() => emit('retry'), heading);
 
 const issues = computed(() => props.attached?.report.issues ?? []);
 const placed = computed(() => issues.value.filter((issue) => issue.term !== null));
@@ -73,7 +76,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
       >
         <Icon name="panel" size="sm" />
       </button>
-      <h2 id="issues-title">{{ m.issuesTitle }}</h2>
+      <h2 id="issues-title" ref="heading" tabindex="-1">{{ m.issuesTitle }}</h2>
       <span v-if="status === 'loading' && !attached" class="chip" role="status" data-test="checking">{{ m.checking }}</span>
       <span v-else-if="attached" :key="`count-${count}`" class="rail-n" :class="{ zero: count === 0 }" :title="m.kindsPlural.violation(count)" data-test="issues-mini-count">{{ count }}</span>
     </div>
@@ -91,7 +94,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
         <Icon name="alert" size="sm" />
         <div>
           <p>{{ m.checkFailed }}</p>
-          <button class="btn sm" type="button" @click="emit('retry')">{{ m.retry }}</button>
+          <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
         </div>
       </div>
 

@@ -3,8 +3,10 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly } from '../async-load.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
   BYTES_PER_KIB,
@@ -20,7 +22,7 @@ import {
   type ImportPreview,
   type ImportRowError,
 } from './api.js';
-import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes, type OverLimit } from './csv-file.js';
 import { readFailure, type Failure } from './errors.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem, wordedImportRowError } from './problem.js';
@@ -52,6 +54,9 @@ const picker = useProgramPicker('the programs to import into', {
   curriculumId: typeof route.query.cohort === 'string' ? route.query.cohort : null,
 });
 const { programList, programsStatus, loadPrograms, picked, program, cohort } = picker;
+const heading = ref<HTMLHeadingElement | null>(null);
+const retryPrograms = runThenFocus(loadPrograms, heading);
+const retryPreview = runThenFocus(previewDraft, heading);
 reloadProgramsOnGrantChange(picker);
 watch(
   type,
@@ -80,6 +85,17 @@ const newestFile = newestOnly();
 
 const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KiB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
 
+function overLimitText(over: OverLimit): string {
+  switch (over.limit) {
+    case 'bytes':
+      return text.value.tooBig(size(over.bytes));
+    case 'records':
+      return text.value.tooMany(over.records);
+    case 'allRecords':
+      return text.value.tooManyInAll(over.records);
+  }
+}
+
 async function choose(): Promise<void> {
   const isNewestFile = newestFile.start();
   const file = fileInput.value?.files?.[0];
@@ -96,7 +112,7 @@ async function choose(): Promise<void> {
   }
   const over = overLimit(read.text);
   if (over) {
-    fileProblem.value = over.limit === 'bytes' ? text.value.tooBig(size(over.bytes)) : text.value.tooMany(over.records);
+    fileProblem.value = overLimitText(over);
     return;
   }
   if (hasSampleRows(read.text)) {
@@ -280,7 +296,7 @@ function pickCohort(curriculumId: string): void {
   <section class="admin-section" aria-labelledby="import-admin-title">
     <div class="card flush">
       <div class="card-head">
-        <h2 id="import-admin-title">{{ text.heading }}</h2>
+        <h2 id="import-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
       </div>
       <div class="admin-tools import-tools">
         <p class="small t2">{{ text.lead }}</p>
@@ -299,7 +315,7 @@ function pickCohort(curriculumId: string): void {
         <template v-if="type === 'group_links'">
           <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
           <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="import-programs-failed">
-            <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="loadPrograms()">{{ m.retry }}</button></span>
+            <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
           </p>
           <p v-else-if="!program" class="callout" role="status" data-test="import-no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
           <div v-else class="import-target" role="group" :aria-label="text.target">
@@ -346,12 +362,16 @@ function pickCohort(curriculumId: string): void {
           </button>
         </form>
         <p v-if="type" id="import-file-hint" class="hint">{{ text.fileHint }}</p>
-        <p v-if="draft" class="small t2" role="status" data-test="import-file-read">{{ text.fileChosen(draft.name, size(draft.bytes)) }}</p>
+        <StatusRegion>
+          <p v-if="draft" class="small t2" data-test="import-file-read">{{ text.fileChosen(draft.name, size(draft.bytes)) }}</p>
+        </StatusRegion>
         <p v-if="fileProblem" id="import-file-problem" class="callout bad" role="alert" data-test="import-file-problem"><Icon name="alert" /><span>{{ fileProblem }}</span></p>
 
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
         <p v-if="previewLost" class="callout bad" role="alert" data-test="import-preview-failed">
-          <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="previewDraft">{{ m.retry }}</button></span>
+          <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="retryPreview">{{ m.retry }}</button></span>
         </p>
         <ProblemNote :problem="refusalView" />
         <ProblemNote v-if="!preview && !errors.length" :problem="confirmProblem" />

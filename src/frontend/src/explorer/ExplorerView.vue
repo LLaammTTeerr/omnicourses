@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { useRoute } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import {
   fetchCurriculum,
   fetchCurriculumStanding,
@@ -29,7 +31,7 @@ const onboarding = useOnboarding();
 const locale = useLocale();
 const m = useMessages(EXPLORER_MESSAGES);
 
-const { programs, choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
+const { choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
 const choices = computed(() => allChoices.value.filter((choice) => choice.offered));
 const picked = ref<{ program: string; cohort: number } | null>(null);
 const selection = computed(() => {
@@ -63,6 +65,9 @@ const curriculum = useAsyncLoad(
   async () => (selection.value ? fetchCurriculum(selection.value!.program, selection.value!.cohort) : null),
   () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
 );
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(curriculum.reload, heading);
 
 const standings = shallowRef<ReadonlyMap<string, CourseStanding> | null>(null);
 const latestStanding = newestOnly();
@@ -159,7 +164,7 @@ usePageTitle(() => m.value.title);
   <div class="page explorer-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p v-if="curriculum.data.value" data-test="summary">
           {{ (locale.lang === 'en' && curriculum.data.value.nameEn) || curriculum.data.value.nameVi }} ·
           {{ m.summary(courseCount, curriculum.data.value.totalCreditsMin) }}
@@ -213,7 +218,7 @@ usePageTitle(() => m.value.title);
       <Icon name="alert" />
       <div>
         <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="curriculum.reload">{{ m.retry }}</button>
+        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
       </div>
     </div>
     <template v-else>
@@ -262,11 +267,13 @@ usePageTitle(() => m.value.title);
           </li>
         </ul>
       </section>
-      <div v-if="shown.length === 0" class="card empty" role="status">
+    </template>
+    <StatusRegion>
+      <div v-if="curriculum.data.value && shown.length === 0" class="card empty">
         <b>{{ m.noMatch }}</b>
         <p class="small t2">{{ m.noMatchHint }}</p>
       </div>
-    </template>
+    </StatusRegion>
 
     <CourseDrawer
       :course="open?.course ?? null"

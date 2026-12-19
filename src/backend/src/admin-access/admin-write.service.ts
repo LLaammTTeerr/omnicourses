@@ -6,8 +6,12 @@ import { type AccountState, type DeletionState, deletionStateOf, isWaitingForDel
 import { ADMIN_ACCESS_ERROR_CODES } from './admin-access-error-codes.js';
 import { grantsOf, missingPermission, type Need, type PermissionKind } from './grants.js';
 
-const permissionRequired = (permission: PermissionKind) =>
-  forbidden(ADMIN_ACCESS_ERROR_CODES.permissionRequired, `This needs the ${permission} permission`, { permission });
+const UNNAMED_NEED_REFUSAL = 'This needs a permission';
+
+const permissionRequired = (permission: PermissionKind | undefined) =>
+  permission
+    ? forbidden(ADMIN_ACCESS_ERROR_CODES.permissionRequired, `This needs the ${permission} permission`, { permission })
+    : forbidden(ADMIN_ACCESS_ERROR_CODES.permissionRequired, UNNAMED_NEED_REFUSAL);
 
 const accountDeletionPending = () =>
   forbidden(ADMIN_ACCESS_ERROR_CODES.accountDeletionPending, 'An account waiting for deletion cannot administer curricula');
@@ -27,7 +31,7 @@ export async function lockAdminWrite(
 async function assertMay(em: EntityManager, caller: DeletionState | undefined, callerId: string, need: Need): Promise<void> {
   if (!caller || isWaitingForDeletion(caller)) throw accountDeletionPending();
   const missing = missingPermission(await grantsOf(em, callerId), need);
-  if (missing) throw permissionRequired(missing);
+  if (missing !== null) throw permissionRequired(missing);
 }
 
 @Injectable()

@@ -18,6 +18,11 @@ export function newestOnly() {
   };
 }
 
+export function awaitedLater<T>(promise: Promise<T>): Promise<T> {
+  promise.catch(() => undefined);
+  return promise;
+}
+
 const SIGNED_OUT_STATUS = 401;
 
 export function reportFailure(what: string, e: unknown): boolean {

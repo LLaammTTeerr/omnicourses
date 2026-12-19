@@ -1,0 +1,97 @@
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import App from '../App.vue';
+import { NO_GRANTS } from '../admin/testing/fixtures.js';
+import { session } from '../auth/testing/fixtures.js';
+import '../styles.css';
+import { mockApi } from '../testing/fetch.js';
+import { setup } from '../testing/signed-in.js';
+
+const PHONE_WIDTH = 360;
+const PHONE_HEIGHT = 740;
+const SCROLL_TOLERANCE_PX = 1;
+const CURRENT_SESSION = session({ id: '00000000-0000-4000-8000-0000000000b1', current: true, createdAt: '2026-11-01T08:00:00.000Z' });
+
+let wrapper: VueWrapper | undefined;
+let host: HTMLDivElement | undefined;
+
+async function mountSettings(sessions = [CURRENT_SESSION], paddingTop = 0) {
+  await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);
+  const fetch = mockApi({
+    'GET /auth/sessions': sessions,
+    'GET /programs': { programs: [] },
+    'GET /admin/grants': NO_GRANTS,
+    'GET /notifications/unread-count': { unread: 0 },
+  });
+  const { pinia, router } = await setup('/settings');
+  host = document.createElement('div');
+  if (paddingTop > 0) host.style.paddingTop = `${paddingTop}px`;
+  document.body.append(host);
+  wrapper = mount(App, { attachTo: host, global: { plugins: [pinia, router] } });
+  await expect.poll(() => wrapper!.find('#user-id').exists() && wrapper!.find('[data-test="sessions"]').exists()).toBe(true);
+  return { w: wrapper, fetch };
+}
+
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = undefined;
+  host?.remove();
+  host = undefined;
+  window.scrollTo(0, 0);
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+});
+
+it('keeps the Settings user ID visible above the phone tabs on forward Tab', async () => {
+  const { w } = await mountSettings([], PHONE_HEIGHT);
+  const input = w.get<HTMLInputElement>('#user-id').element;
+  const beforeField = w.get<HTMLAnchorElement>('.snav a[href="#data"]').element;
+  const tabBar = w.get('.tabbar').element;
+  const field = input.getBoundingClientRect();
+  const bar = tabBar.getBoundingClientRect();
+  beforeField.focus({ preventScroll: true });
+  window.scrollBy(0, field.top - bar.top);
+
+  await userEvent.tab();
+
+  expect(document.activeElement).toBe(input);
+  expect(input.selectionStart).toBe(0);
+  expect(input.selectionEnd).toBe(input.value.length);
+  const hit = input.getBoundingClientRect();
+  expect(document.elementFromPoint(hit.left + hit.width / 2, hit.top + hit.height / 2)).toBe(input);
+});
+
+it('restores focus to Delete account without scrolling or deleting when dismissed after pointer or keyboard open', async () => {
+  const { w, fetch } = await mountSettings();
+  const trigger = w.findAll('#data button').find((b) => b.text().includes('Xóa tài khoản'))!.element as HTMLButtonElement;
+  trigger.scrollIntoView({ block: 'center' });
+  const scrollBefore = window.scrollY;
+  expect(scrollBefore).toBeGreaterThan(0);
+
+  await userEvent.click(trigger);
+  await expect.poll(() => document.activeElement?.id).toBe('delete-password');
+  expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+  expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+  await userEvent.click(trigger);
+  await expect.poll(() => w.find('dialog[open]').exists()).toBe(true);
+  await userEvent.click(w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Giữ lại')!.element);
+  await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+  expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+  trigger.focus({ preventScroll: true });
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => document.activeElement?.id).toBe('delete-password');
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+
+  expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
+});

@@ -1,9 +1,6 @@
 import { createOmniCourseApp } from './app.js';
-import { reloadOnStaleChunk } from './router.js';
+import { reloadOnPreloadError } from './router.js';
 
-window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault();
-  reloadOnStaleChunk(`${window.location.pathname}${window.location.search}${window.location.hash}`);
-});
+window.addEventListener('vite:preloadError', (event) => reloadOnPreloadError(event));
 
 createOmniCourseApp().mount('#app');

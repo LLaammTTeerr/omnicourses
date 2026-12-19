@@ -92,4 +92,10 @@ describe('curriculumStanding (F4, ADR 0013)', () => {
     expect(withFailedRetake).toContainEqual({ code: 'CS469', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] });
     expect(withFailedRetake).toContainEqual({ code: 'CS470', transcriptStatus: null, readiness: 'locked', missingPrerequisites: ['CS469'] });
   });
+
+  it('lists the courses by code, whatever order the curriculum lists them in', () => {
+    const [core] = makeRules().groups;
+    const reversed = makeRules({ groups: [{ ...core!, courses: [...core!.courses].reverse() }] });
+    expect(curriculumStanding(reversed, []).map((c) => c.code)).toEqual(['CS160', 'CS469', 'CS470', 'ZZ999']);
+  });
 });

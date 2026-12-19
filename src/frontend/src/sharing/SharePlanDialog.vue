@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
+import { runThenFocus } from '../focus.js';
 import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePlanShare, type PlanShare } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
 
@@ -29,6 +31,8 @@ const busyWith = (kind: typeof pending.value) => busy.value && pending.value ===
 const copied = ref(false);
 const copyNotice = ref<string | null>(null);
 const urlInput = ref<HTMLInputElement | null>(null);
+const copyButton = ref<HTMLButtonElement | null>(null);
+const closeButton = ref<HTMLButtonElement | null>(null);
 
 const loads = newestOnly();
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -76,6 +80,8 @@ async function loadState(): Promise<void> {
     status.value = 'failed';
   }
 }
+const title = ref<HTMLHeadingElement | null>(null);
+const retryLoad = runThenFocus(loadState, title);
 
 watch(
   [() => props.open, () => props.planId],
@@ -101,10 +107,11 @@ async function createLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'creating';
   clearCopyFeedback();
-  await run('Creating the share link', async () => {
+  const created = await run('Creating the share link', async () => {
     applyShare(await updatePlanShare(props.planId, { showName: showName.value, showTranscriptChecks: showTranscriptChecks.value }));
     toast.show(m.value.createdToast);
   });
+  if (created) await focusOnceShown(copyButton);
 }
 
 async function saveChoices(): Promise<void> {
@@ -174,11 +181,17 @@ async function revokeLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'stopping';
   clearCopyFeedback();
-  await run('Stopping the share link', async () => {
+  const stopped = await run('Stopping the share link', async () => {
     await stopPlanShare(props.planId);
     applyShare(null);
     toast.show(m.value.stoppedToast);
   });
+  if (stopped) await focusOnceShown(closeButton);
+}
+
+async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): Promise<void> {
+  await nextTick();
+  target.value?.focus();
 }
 </script>
 
@@ -194,7 +207,7 @@ async function revokeLink(): Promise<void> {
   >
     <div class="modal-head">
       <div>
-        <h2 id="share-plan-title">{{ m.dialogTitle }}</h2>
+        <h2 id="share-plan-title" ref="title" tabindex="-1">{{ m.dialogTitle }}</h2>
         <p id="share-plan-lead" class="t2 small">{{ m.dialogLead(planName) }}</p>
       </div>
       <button
@@ -216,7 +229,7 @@ async function revokeLink(): Promise<void> {
       <Icon name="alert" size="sm" />
       <div class="failed-body">
         <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" data-test="share-retry" @click="loadState">{{ m.retry }}</button>
+        <button class="btn sm" type="button" data-test="share-retry" @click="retryLoad">{{ m.retry }}</button>
       </div>
     </div>
 
@@ -286,11 +299,13 @@ async function revokeLink(): Promise<void> {
             data-test="share-url"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button class="btn" type="button" data-test="copy-share-link" @click="copyLink">
+          <button ref="copyButton" class="btn" type="button" data-test="copy-share-link" @click="copyLink">
             <Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}
           </button>
         </div>
-        <p v-if="copyNotice" class="hint" role="status" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+        <StatusRegion>
+          <p v-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+        </StatusRegion>
         <p class="hint">{{ m.linkAnyoneNote }}</p>
       </div>
 
@@ -336,7 +351,7 @@ async function revokeLink(): Promise<void> {
           </button>
         </template>
         <template v-else>
-          <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
+          <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
           <button
             class="btn primary"
             type="button"

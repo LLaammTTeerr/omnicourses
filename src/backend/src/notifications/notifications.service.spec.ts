@@ -101,6 +101,17 @@ describe('NotificationsService', () => {
     });
   });
 
+  describe('list', () => {
+    it("pages only from the student's own notification, even if the cursor is checked first", async () => {
+      Object.assign(stored, { existsBy: vi.fn(async () => true) });
+      await service.list('u1', { before: 'n1' });
+      const builder = stored.createQueryBuilder.mock.results[0]!.value as Record<string, ReturnType<typeof vi.fn>>;
+      expect(builder.where).toHaveBeenCalledExactlyOnceWith('n.userId = :userId', { userId: 'u1' });
+      const [cursor] = builder.andWhere!.mock.calls.find(([sql]) => String(sql).includes(':before'))!;
+      expect(cursor).toContain('WHERE c."id" = :before AND c."user_id" = :userId)');
+    });
+  });
+
   describe('when creating fails', () => {
     const today = { kind: 'term_start', startsOn: '2090-03-13' } as const;
 

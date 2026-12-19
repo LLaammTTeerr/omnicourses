@@ -8,6 +8,7 @@ import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { UserGrants } from './grants.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { useAdminAccess } from './access.js';
@@ -236,6 +237,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await get(w, 'add-group').trigger('click');
     await flushPromises();
+    await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
+    await get(w.get('dialog[open]'), 'group-notes').setValue('Ghi chú thử');
     await submit(w);
 
     const dialog = w.get('dialog[open]');
@@ -779,11 +782,13 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
         },
       });
       const reads = calls(fetch, 'GET').length;
+      const regions = statusRegions(w);
       await editElective(w, 'Tự chọn thử B');
       expect(calls(fetch, 'GET').length).toBe(reads + 1);
       expect(calls(fetch, 'PATCH')).toHaveLength(1);
       expect(w.find('dialog[open]').exists()).toBe(false);
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
+      expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
       useLocale().set('en');
       await flushPromises();
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);
@@ -1260,7 +1265,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let programsDown = true;
     let curriculumDown = true;
-    const fetch = mockApi({
+    mockApi({
       'GET /admin/grants': PROGRAM_ADMIN,
       'GET /admin/programs': () => (programsDown ? new Response(null, { status: 503 }) : Response.json({ programs: [adminPrograms().programs[1]] })),
       [READ]: () => (curriculumDown ? new Response(null, { status: 503 }) : Response.json(saved)),

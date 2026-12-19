@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { importTranscript, PASSED_COURSE, previewTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
+import { degreeAuditLink, importTranscript, PASSED_COURSE, previewTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
 
 test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
@@ -41,7 +41,7 @@ test('a student keeps unfinished rows by declining the leave warning', async ({ 
     await dialog.dismiss();
     return dialog.message();
   });
-  await page.getByRole('link', { name: 'Degree audit' }).first().click();
+  await degreeAuditLink(page).click();
   expect(await warning).toContain('unsaved changes');
   await expect(page).toHaveURL('/transcript');
   await expect(page.getByTestId('row-0')).toBeVisible();

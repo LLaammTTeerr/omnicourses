@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
@@ -91,6 +92,9 @@ function setMode(next: 'week' | 'month'): void {
 }
 
 const scroller = ref<HTMLElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 function centre(box: HTMLElement, cell: HTMLElement): void {
   box.scrollLeft += cell.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - cell.offsetWidth) / 2;
 }
@@ -106,12 +110,17 @@ watch(status, (now) => now === 'loaded' && showToday(), { flush: 'post' });
 function openWeek(day: string): void {
   week.value = mondayOf(day);
   mode.value = 'week';
+  void focusOnceRendered(pickTrigger);
 }
 
 const pickerOpen = ref(false);
 const pickWrap = ref<HTMLElement | null>(null);
 const pickTrigger = ref<HTMLButtonElement | null>(null);
 const pickerList = ref<HTMLElement | null>(null);
+const detailTitle = ref<HTMLHeadingElement | null>(null);
+const upcomingList = ref<HTMLElement | null>(null);
+let opener: HTMLElement | null = null;
+let openedFromUpcoming = false;
 function weekItem(monday: string) {
   const found = weekOfTerm(monday);
   return {
@@ -196,9 +205,25 @@ const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today).sl
 const selected = computed(() => events.value.find((e) => e.id === selectedId.value) ?? null);
 
 const inShownWeek = (e: CalendarEvent) => e.endsOn >= week.value && e.startsOn <= sundayOf(week.value);
-function select(e: CalendarEvent): void {
+function select(e: CalendarEvent, press: Event): void {
   selectedId.value = selectedId.value === e.id ? null : e.id;
+  opener = press.currentTarget instanceof HTMLElement ? press.currentTarget : null;
+  openedFromUpcoming = false;
   if (selectedId.value && mode.value === 'week' && !inShownWeek(e)) week.value = mondayOf(e.startsOn);
+}
+
+function selectUpcoming(e: CalendarEvent, press: Event): void {
+  select(e, press);
+  openedFromUpcoming = true;
+  void focusOnceRendered(detailTitle);
+}
+
+async function closeDetail(): Promise<void> {
+  const id = selectedId.value;
+  selectedId.value = null;
+  await nextTick();
+  const returnTo = openedFromUpcoming ? upcomingList.value?.querySelector<HTMLElement>(`[data-event-id="${id}"]`) : opener;
+  (returnTo?.isConnected ? returnTo : pickTrigger.value)?.focus();
 }
 
 const updatedOn = (e: CalendarEvent) => new Intl.DateTimeFormat(LANGUAGES[locale.lang].tag, LANGUAGES[locale.lang].date).format(new Date(e.updatedAt));
@@ -206,10 +231,13 @@ const updatedOn = (e: CalendarEvent) => new Intl.DateTimeFormat(LANGUAGES[locale
 function onKey(e: KeyboardEvent): void {
   if (e.key !== 'Escape') return;
   if (pickerOpen.value) closePicker(true);
-  else selectedId.value = null;
+  else if (selectedId.value) void closeDetail();
 }
 function onClick(e: MouseEvent): void {
-  if (pickerOpen.value && !pickWrap.value?.contains(e.target as Node)) pickerOpen.value = false;
+  if (!pickWrap.value?.contains(e.target as Node)) closePicker();
+}
+function onPickerFocusOut(e: FocusEvent): void {
+  if (!(e.relatedTarget instanceof Node) || !pickWrap.value?.contains(e.relatedTarget)) closePicker();
 }
 onMounted(() => {
   document.addEventListener('keydown', onKey);
@@ -226,7 +254,7 @@ usePageTitle(() => m.value.title);
 <template>
   <div class="page cal-page">
     <header class="page-head">
-      <h1>{{ m.title }}</h1>
+      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div class="seg" role="group" :aria-label="m.view">
         <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
         <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
@@ -234,14 +262,14 @@ usePageTitle(() => m.value.title);
     </header>
 
     <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
 
     <div v-else class="cal-wrap" :class="{ 'with-detail': selected }" :data-mode="mode">
       <section class="cal-main" :aria-label="m.title">
         <div class="cal-bar">
-          <div ref="pickWrap" class="cal-pick-wrap">
+          <div ref="pickWrap" class="cal-pick-wrap" @focusout="onPickerFocusOut">
             <button
               ref="pickTrigger"
               class="cal-pick"
@@ -292,7 +320,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                @click="select(e)"
+                @click="select(e, $event)"
               >
                 <template v-if="continues(e, day)"><i></i><span>{{ titleOf(e) }}</span></template>
                 <template v-else>
@@ -317,7 +345,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                @click="select(e)"
+                @click="select(e, $event)"
               >
                 <i></i>{{ titleOf(e) }}
               </button>
@@ -334,10 +362,10 @@ usePageTitle(() => m.value.title);
           <div class="hd">
             <div>
               <p class="eyebrow">{{ m.kinds[selected.kind] }}</p>
-              <h2>{{ titleOf(selected) }}</h2>
+              <h2 ref="detailTitle" tabindex="-1" data-test="detail-title">{{ titleOf(selected) }}</h2>
               <p v-if="otherTitle(selected)" class="small t3">{{ otherTitle(selected) }}</p>
             </div>
-            <button class="btn sm ghost icon-only" type="button" :aria-label="m.close" data-test="close" @click="selectedId = null"><Icon name="x" /></button>
+            <button class="btn sm ghost icon-only" type="button" :aria-label="m.close" data-test="close" @click="closeDetail"><Icon name="x" /></button>
           </div>
           <div class="facts">
             <div class="fact">
@@ -378,7 +406,7 @@ usePageTitle(() => m.value.title);
             <p>{{ m.noDatesText }}</p>
           </div>
           <p v-else-if="upcoming.length === 0" class="cal-empty">{{ m.noUpcoming }}</p>
-          <div v-else data-test="upcoming">
+          <div v-else ref="upcomingList" data-test="upcoming">
             <button
               v-for="e in upcoming"
               :key="e.id"
@@ -386,7 +414,8 @@ usePageTitle(() => m.value.title);
               class="cal-up-item"
               :class="EVENT_KIND_GROUP[e.kind]"
               data-test="upcoming-item"
-              @click="select(e)"
+              :data-event-id="e.id"
+              @click="selectUpcoming(e, $event)"
             >
               <span class="d"><b>{{ dayOfMonth(firstDayShown(e)) }}</b><small>{{ m.monthShort(firstDayShown(e)) }}</small></span>
               <span class="t">
@@ -447,13 +476,10 @@ usePageTitle(() => m.value.title);
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .cal-ev .code span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
-.cal-ev b {
-  font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-}
+.cal-ev b { font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .cal-ev .room { font: 600 12px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cal-ev.cont { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-style: dashed; font-size: 12px; font-weight: 600; color: var(--c-ink); }
-.cal-ev.cont span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cal-ev.cont span { min-width: 0; overflow-wrap: anywhere; }
 .cal-ev.exam { border-style: dashed; }
 
 .cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 480px; }
@@ -465,7 +491,7 @@ usePageTitle(() => m.value.title);
 .cal-md.out .n { color: var(--ink-3); }
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {
-  display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
+  display: flex; align-items: center; gap: 5px; min-width: 24px; min-height: 24px; padding: 2px 6px; border: 0; border-radius: 6px; text-align: left; cursor: pointer; font: 600 11.5px var(--font);
   background: color-mix(in oklab, var(--c, var(--ink-3)) 14%, var(--surface)); color: var(--c-ink, var(--ink-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cal-chip.on { box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 45%, transparent); }

@@ -23,11 +23,11 @@ export type AiReasonCode = (typeof AI_REASON_CODES)[keyof typeof AI_REASON_CODES
 
 export class AiUnavailableError extends ServiceUnavailableException {
   readonly billed: boolean;
-  readonly usage?: ModelUsage;
+  readonly usage: ModelUsage | undefined;
 
   constructor(
     readonly reason: string = AI_REASONS.unavailable,
-    options: { billed?: boolean; usage?: ModelUsage; reasonCode?: AiReasonCode } = {},
+    options: { billed?: boolean; usage?: ModelUsage | undefined; reasonCode?: AiReasonCode } = {},
   ) {
     super({ statusCode: 503, code: 'ai_unavailable', message: reason, ...(options.reasonCode && { reason: options.reasonCode }) });
     this.billed = options.billed ?? true;

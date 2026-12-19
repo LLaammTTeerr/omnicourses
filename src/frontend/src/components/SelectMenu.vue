@@ -4,6 +4,13 @@ import Icon from '../shell/Icon.vue';
 
 defineOptions({ inheritAttrs: false });
 
+const ROOM_TO_OPEN_DOWN_PX = 220;
+const LIST_EDGE_MARGIN_PX = 8;
+const LIST_WIDTH_RESERVED_PX = 180;
+const LIST_GAP_PX = 6;
+const TYPE_AHEAD_RESET_MS = 700;
+const PAGE_JUMP_OPTIONS = 10;
+
 interface SelectOption<V> {
   value: V;
   label: string;
@@ -53,9 +60,9 @@ function measure(): void {
   if (!el) return;
   const r = el.getBoundingClientRect();
   const room = window.innerHeight - r.bottom;
-  const up = room < 220 && r.top > room;
-  const left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8));
-  place.value = { top: up ? r.top - 6 : r.bottom + 6, left, width: r.width, up };
+  const up = room < ROOM_TO_OPEN_DOWN_PX && r.top > room;
+  const left = Math.max(LIST_EDGE_MARGIN_PX, Math.min(r.left, window.innerWidth - Math.max(r.width, LIST_WIDTH_RESERVED_PX) - LIST_EDGE_MARGIN_PX));
+  place.value = { top: up ? r.top - LIST_GAP_PX : r.bottom + LIST_GAP_PX, left, width: r.width, up };
 }
 
 function show(at = enabled(chosen.value) ? chosen.value : first()): void {
@@ -85,7 +92,7 @@ let typed = '';
 let typedAt = 0;
 function typeAhead(key: string): void {
   const now = Date.now();
-  typed = now - typedAt > 700 ? key : typed + key;
+  typed = now - typedAt > TYPE_AHEAD_RESET_MS ? key : typed + key;
   typedAt = now;
   const want = typed.toLocaleLowerCase();
   const order = [...props.options.keys()].map((k) => (k + Math.max(active.value, 0) + (typed.length === 1 ? 1 : 0)) % props.options.length);
@@ -112,8 +119,8 @@ function onKey(event: KeyboardEvent): void {
   else if (key === 'ArrowUp') active.value = step(active.value, -1);
   else if (key === 'Home') active.value = first();
   else if (key === 'End') active.value = last();
-  else if (key === 'PageDown') active.value = Array.from({ length: 10 }).reduce<number>((i) => step(i, 1), active.value);
-  else if (key === 'PageUp') active.value = Array.from({ length: 10 }).reduce<number>((i) => step(i, -1), active.value);
+  else if (key === 'PageDown') active.value = Array.from({ length: PAGE_JUMP_OPTIONS }).reduce<number>((i) => step(i, 1), active.value);
+  else if (key === 'PageUp') active.value = Array.from({ length: PAGE_JUMP_OPTIONS }).reduce<number>((i) => step(i, -1), active.value);
   else if (key === 'Enter' || key === ' ') pick(active.value);
   else if (key === 'Escape') hide();
   else if (key === 'Tab') {
@@ -201,7 +208,7 @@ onBeforeUnmount(() => {
 }
 .ui-select-trigger:hover:not(:disabled) { border-color: var(--ink-3); }
 .ui-select-trigger:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); }
-.ui-select-trigger:focus-visible { outline: none; border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
+.ui-select-trigger:focus-visible { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select-trigger :deep(.icon) { color: var(--ink-3); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ui-select.open .ui-select-trigger { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
@@ -216,7 +223,8 @@ onBeforeUnmount(() => {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px;
   font-size: 14px; cursor: pointer; color: var(--ink); white-space: nowrap;
 }
-.ui-select-list li.active { background: var(--surface-2); }
+.ui-select-list li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
+.ui-select-trigger:focus-visible ~ .ui-select-list li.active { outline: 2px solid var(--info); }
 .ui-select-list li[aria-selected='true'] { font-weight: 650; color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
 .ui-select-list li[aria-selected='true'] :deep(.icon) { color: var(--info); }
 .ui-select-list li[aria-disabled='true'] { color: var(--ink-3); cursor: not-allowed; }

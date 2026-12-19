@@ -119,6 +119,7 @@ export const frontendKernel = [
   'auth/store.ts',
   'components/',
   'course-code.ts',
+  'focus.ts',
   'groups.ts',
   'locale.ts',
   'page-title.ts',
@@ -147,6 +148,7 @@ export const frontendComposition = [
   'shell/TooltipHost.vue',
   'shell/nav.ts',
   'shell/sidebar.ts',
+  'shell/top-bar.ts',
 ];
 export const frontendLayerExceptions = [];
 export const frontendFeatureEdges = [

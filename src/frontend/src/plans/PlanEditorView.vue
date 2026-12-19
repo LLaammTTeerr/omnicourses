@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { courseName, matches } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -56,6 +58,8 @@ const sharing = ref(false);
 const history = shallowRef<{ board: Board; said: string }[]>([]);
 const addTarget = ref('');
 const boardEl = ref<HTMLElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const trayTitle = ref<HTMLHeadingElement | null>(null);
 
 const session = usePlanSession(() => props.id, {
   reset() {
@@ -80,7 +84,11 @@ const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, sho
 const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview(session);
 
 const courses = usePlanCourses(plan);
-const { curriculum, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
+const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
+
+const retryPlan = runThenFocus(loaded.reload, heading);
+
+const retryCourses = runThenFocus(curriculum.reload, trayTitle);
 
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
@@ -176,11 +184,16 @@ function moveBy(tile: Tile, step: -1 | 1): void {
 
 function remove(tile: Tile, moveFocus = true): void {
   const found = findTile(board.value, tile.key);
-  const beside = found ? (found.row.tiles[found.index + 1] ?? found.row.tiles[found.index - 1]) : undefined;
+  const visibleTiles = rows.value.find(({ row }) => row === found?.row)?.tiles ?? [];
+  const index = visibleTiles.findIndex(({ tile: visible }) => visible.key === tile.key);
+  const beside = index < 0 ? undefined : visibleTiles[index + 1] ?? visibleTiles[index - 1];
   change(removeTile(board.value, tile.key), m.value.removed(tileTitle(tile)));
   if (!moveFocus || !found) return;
-  const next = beside ? `tile-${beside.key}` : `term-${termKey(found.row.term)}`;
-  void nextTick(() => document.getElementById(next)?.focus({ preventScroll: true }));
+  const termId = `term-${termKey(found.row.term)}`;
+  void nextTick(() => {
+    const next = (beside && document.getElementById(`tile-${beside.tile.key}`)) || document.getElementById(termId);
+    next?.focus({ preventScroll: true });
+  });
 }
 
 function addFromTray(code: string): void {
@@ -444,7 +457,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <header class="page-head">
       <div>
         <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" />{{ m.backToList }}</RouterLink>
-        <h1>{{ plan?.name ?? m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
         <p>{{ m.editorLead }}</p>
         <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint }}</p>
       </div>
@@ -474,16 +487,20 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       </div>
       <div v-else>
         <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="loaded.reload">{{ m.retry }}</button>
+        <button class="btn sm" type="button" @click="retryPlan">{{ m.retry }}</button>
       </div>
     </div>
 
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :save-state="saveState" />
+      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
+      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error">
+        <Icon name="alert" />
+        <span v-if="saveError.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveError.serverText }}</span>). {{ m.saveRefused.rest }}</span>
+        <span v-else>{{ m.saveFailed }}</span>
+      </p>
 
       <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
         <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">
@@ -495,7 +512,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             data-test="tray"
           >
             <div class="tray-head">
-              <h2 id="tray-title">{{ m.courses }}</h2>
+              <h2 id="tray-title" ref="trayTitle" tabindex="-1">{{ m.courses }}</h2>
               <span v-if="curriculum.status.value === 'loaded'" class="chip">{{ m.coursesCount(unplaced.length) }}</span>
               <div v-if="poolGroups.length > 1" class="pool-chips" role="group" :aria-label="m.groupFilter">
                 <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
@@ -529,43 +546,47 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               <Icon name="alert" size="sm" />
               <div>
                 <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed }}</p>
-                <button class="btn sm" type="button" @click="curriculum.reload">{{ m.retry }}</button>
+                <button class="btn sm" type="button" @click="retryCourses">{{ m.retry }}</button>
               </div>
             </div>
-            <p v-else-if="unplaced.length === 0" class="small t2" role="status">{{ m.allPlaced }}</p>
-            <p v-else-if="shown.length === 0" class="small t2" role="status">{{ m.noMatch }}</p>
-            <ul v-else class="tray-list">
-              <li
-                v-for="{ course, colour } in shown"
-                :key="course.code"
-                :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
-                :data-flip="`pool-${course.code}`"
-                :data-test="`pool-${course.code}`"
-                @pointerdown="grab($event, { code: course.code })"
-              >
-                <span class="top">
-                  <span class="k">{{ course.code }}</span>
-                  <span class="cr">{{ m.credits(course.credits) }}</span>
-                </span>
-                <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
-                <span class="sub">
-                  <span class="glabel">{{ shortName(colour) }}</span>
-                  <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
-                  <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
-                </span>
-                <button
-                  class="add-btn"
-                  type="button"
-                  :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                  :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                  :id="`add-${course.code}`"
-                  :data-test="`add-${course.code}`"
-                  @click="addFromTray(course.code)"
+            <template v-else>
+              <StatusRegion>
+                <p v-if="unplaced.length === 0" class="small t2">{{ m.allPlaced }}</p>
+                <p v-else-if="shown.length === 0" class="small t2">{{ m.noMatch }}</p>
+              </StatusRegion>
+              <ul v-if="shown.length > 0" class="tray-list">
+                <li
+                  v-for="{ course, colour } in shown"
+                  :key="course.code"
+                  :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
+                  :data-flip="`pool-${course.code}`"
+                  :data-test="`pool-${course.code}`"
+                  @pointerdown="grab($event, { code: course.code })"
                 >
-                  <Icon name="plus" size="sm" />
-                </button>
-              </li>
-            </ul>
+                  <span class="top">
+                    <span class="k">{{ course.code }}</span>
+                    <span class="cr">{{ m.credits(course.credits) }}</span>
+                  </span>
+                  <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
+                  <span class="sub">
+                    <span class="glabel">{{ shortName(colour) }}</span>
+                    <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
+                    <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
+                  </span>
+                  <button
+                    class="add-btn"
+                    type="button"
+                    :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :id="`add-${course.code}`"
+                    :data-test="`add-${course.code}`"
+                    @click="addFromTray(course.code)"
+                  >
+                    <Icon name="plus" size="sm" />
+                  </button>
+                </li>
+              </ul>
+            </template>
             <div v-if="slotOffers.length && curriculum.status.value === 'loaded'" class="slot-offers">
               <h3 class="xs t3">{{ m.slotsTitle }}</h3>
               <ul class="tray-list">
@@ -611,7 +632,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           </section>
 
           <TransitionGroup name="row" tag="div" class="rows" role="list" :aria-label="m.termsLabel" data-drop-gap>
-            <section
+            <div
               v-for="(row, r) in rows"
               :key="row.key"
               role="listitem"
@@ -652,18 +673,28 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 </ul>
               </div>
               <ul class="tiles">
-                <template v-if="row.now">
-                  <li v-for="c in inProgressNow" :key="`now-${c.code}`" :class="['ptile', 'locked', groupClass(c.colour)]" :data-test="`now-${c.code}`">
-                    <div class="ptile-body">
-                      <span class="top">
-                        <span class="k">{{ c.code }}</span>
-                        <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
-                      </span>
-                      <span v-if="c.name" class="nm">{{ c.name }}</span>
-                      <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
-                    </div>
-                  </li>
-                </template>
+                <li
+                  v-for="c in row.inProgress"
+                  :id="c.placement ? `tile-${c.placement.tile.key}` : undefined"
+                  :key="`now-${c.code}`"
+                  :class="[c.placement?.classes ?? ['ptile', groupClass(c.colour)], 'locked']"
+                  :tabindex="c.placement ? -1 : undefined"
+                  :title="c.placement?.tip || undefined"
+                  :aria-label="c.placement?.label"
+                  :aria-describedby="c.placement ? `tile-${c.placement.tile.key}-body` : undefined"
+                  :data-test="`now-${c.code}`"
+                >
+                  <span v-if="c.placement?.bad" class="flag-badge" aria-hidden="true">!</span>
+                  <div :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" class="ptile-body">
+                    <span class="top">
+                      <span class="k">{{ c.code }}</span>
+                      <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
+                    </span>
+                    <span v-if="c.name" class="nm">{{ c.name }}</span>
+                    <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
+                    <span v-if="c.placement?.tip" class="sr-only">{{ c.placement.tip }}</span>
+                  </div>
+                </li>
                 <li
                   v-for="t in row.tiles"
                   :id="`tile-${t.tile.key}`"
@@ -717,7 +748,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 </li>
                 <li v-else-if="row.tiles.length === 0 && !row.now" class="drop-hint">{{ m.dropHere }}</li>
               </ul>
-            </section>
+            </div>
           </TransitionGroup>
           <button v-if="board.length" class="add-row" type="button" :disabled="board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
             <Icon name="plus" size="sm" />{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}
@@ -801,19 +832,18 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .pcourse .top, .ptile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pcourse .k, .ptile .k, .tile-ph .k { font: 700 12px var(--mono); letter-spacing: 0.02em; opacity: 0.9; }
 .pcourse .cr, .ptile .cr { font: 650 11.5px var(--display); padding: 1px 7px; border-radius: 999px; background: var(--c, var(--surface-3)); color: var(--on, var(--ink)); white-space: nowrap; }
-.pcourse, .ptile, .tile-ph { height: var(--tile-h, 102px); }
-.pcourse, .ptile-body { grid-template-rows: auto minmax(0, 1fr) auto; }
-.ptile-body { height: 100%; }
+.ptile, .tile-ph { height: var(--tile-h, 102px); }
+.ptile-body { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
 .pcourse .nm, .ptile .nm {
   font-weight: 650; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; align-self: start;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
+.ptile .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .pcourse .sub, .ptile .sub { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
 .pcourse .sub > *, .ptile .sub > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ptile .sub .rt { flex: none; max-width: 100%; }
 .pcourse .sub .icon, .ptile .sub .icon, .ptile .rt .icon { width: 13px; height: 13px; }
 .pcourse .mark { display: inline-flex; align-items: center; gap: 4px; }
-.pcourse { padding-right: 34px; }
+.pcourse { min-height: var(--tile-h, 102px); grid-template-rows: auto 1fr auto; padding-right: 34px; }
 .pcourse .add-btn {
   position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0;
   border: 0; border-radius: 8px; background: var(--c-soft); color: var(--c-ink); cursor: pointer; opacity: 0.85; transition: background 0.15s, color 0.15s, transform 0.15s;

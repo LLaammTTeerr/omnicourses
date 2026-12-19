@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
@@ -16,6 +17,9 @@ const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
 
 const { status, data: guide, reload } = useAsyncLoad('the guide', () => fetchGuide(props.id), () => props.id);
+const page = ref<HTMLElement | null>(null);
+
+const retry = runThenFocus(reload, page);
 
 const picked = computed(() => (guide.value ? pickText(guide.value.texts, locale.lang) : null));
 const t = computed(() => picked.value?.text ?? null);
@@ -34,7 +38,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 </script>
 
 <template>
-  <section class="guide-page" :aria-busy="status === 'loading'">
+  <section ref="page" class="guide-page" tabindex="-1" :aria-busy="status === 'loading'">
     <p class="crumbs">
       <RouterLink :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
       <template v-if="guide && t"> / {{ m.groups[guide.group] }}</template>
@@ -45,7 +49,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       <p>{{ m.notFoundText }}</p>
       <RouterLink :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
     </div>
-    <LoadFailed v-else-if="status === 'failed'" @retry="reload" />
+    <LoadFailed v-else-if="status === 'failed'" @retry="retry" />
     <p v-else-if="t === null">{{ m.loading }}</p>
 
     <article v-else class="guide">

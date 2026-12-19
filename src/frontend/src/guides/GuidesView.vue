@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, useId } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
+import { isSafeLink } from '../components/external-link.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
-import { fetchGuides, GUIDE_GROUPS, type GuideGroup } from './api.js';
+import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuidePortal } from './api.js';
 import LoadFailed from './LoadFailed.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
@@ -15,7 +18,29 @@ const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
 
 const { status, data: guides, reload } = useAsyncLoad('the guides', fetchGuides);
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 const query = ref('');
+const portalAddressId = useId();
+
+const portalDirectory = computed(() => {
+  const byUrl = new Map<string, { portal: GuidePortal; lang: GuideLang }>();
+  for (const guide of guides.value ?? []) {
+    const picked = pickText(guide.texts, locale.lang);
+    if (!picked || picked.text.outOfDate) continue;
+
+    const { portal } = picked.text;
+    if (!/^https:\/\//i.test(portal.url) || !isSafeLink(portal.url) || !URL.canParse(portal.url)) continue;
+
+    const key = new URL(portal.url).href;
+    const previous = byUrl.get(key);
+    if (!previous || (!picked.fallback && previous.lang !== locale.lang)) {
+      byUrl.set(key, { portal, lang: picked.lang });
+    }
+  }
+  return [...byUrl.values()];
+});
 
 const sections = computed(() => {
   const entries = (guides.value ?? [])
@@ -46,9 +71,21 @@ usePageTitle(() => m.value.listTitle);
 
 <template>
   <section class="guides" :aria-busy="status === 'loading'">
-    <h1>{{ m.listTitle }}</h1>
+    <h1 ref="heading" tabindex="-1">{{ m.listTitle }}</h1>
     <p class="intro">{{ m.listIntro }}</p>
     <p class="note">{{ m.noPortalAccess }}</p>
+
+    <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
+      <h2 id="school-portal-heading">{{ m.board }}</h2>
+      <ul class="entries">
+        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
+          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
+            <span :lang="lang">{{ portal.name }}</span>
+          </ExternalLink>
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
+        </li>
+      </ul>
+    </section>
 
     <div class="search">
       <label for="guide-search">{{ m.searchLabel }}</label>
@@ -65,18 +102,9 @@ usePageTitle(() => m.value.listTitle);
     </div>
 
     <div id="guide-results">
-      <LoadFailed v-if="status === 'failed'" @retry="reload" />
+      <LoadFailed v-if="status === 'failed'" @retry="retry" />
       <p v-else-if="guides === null">{{ m.loading }}</p>
       <p v-else-if="guides.length === 0">{{ m.noGuides }}</p>
-      <div v-else-if="sections.length === 0" class="card" role="status" data-test="no-match">
-        <p><strong>{{ m.noMatch }}</strong></p>
-        <p>{{ m.browseGroups }}</p>
-        <ul class="groups">
-          <li v-for="group in groupsWithGuides" :key="group">
-            <button type="button" @click="browse(group)">{{ m.groups[group] }}</button>
-          </li>
-        </ul>
-      </div>
       <template v-else>
         <section v-for="{ group, entries } in sections" :key="group" class="group" :aria-labelledby="groupId(group)">
           <h2 :id="groupId(group)" tabindex="-1">{{ m.groups[group] }}</h2>
@@ -99,6 +127,17 @@ usePageTitle(() => m.value.listTitle);
           </ul>
         </section>
       </template>
+      <StatusRegion>
+        <div v-if="guides?.length && sections.length === 0" class="card" data-test="no-match">
+          <p><strong>{{ m.noMatch }}</strong></p>
+          <p>{{ m.browseGroups }}</p>
+          <ul class="groups">
+            <li v-for="group in groupsWithGuides" :key="group">
+              <button type="button" @click="browse(group)">{{ m.groups[group] }}</button>
+            </li>
+          </ul>
+        </div>
+      </StatusRegion>
     </div>
   </section>
 </template>
@@ -145,7 +184,8 @@ usePageTitle(() => m.value.listTitle);
   background: var(--surface);
 }
 .search input:focus {
-  outline: none;
+  outline: var(--forced-colours-ring);
+  outline-offset: 0;
   border-color: var(--info);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent);
 }
@@ -219,7 +259,8 @@ usePageTitle(() => m.value.listTitle);
 }
 .meta,
 .title,
-.portal {
+.portal,
+.portal-address {
   overflow-wrap: anywhere;
 }
 .chips {
@@ -237,6 +278,19 @@ usePageTitle(() => m.value.listTitle);
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
+}
+.directory-item {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.portal-address {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 .portal:hover {
   text-decoration: underline;

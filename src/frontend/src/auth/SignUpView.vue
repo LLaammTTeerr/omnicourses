@@ -20,7 +20,7 @@ const m = useMessages(AUTH_MESSAGES);
 
 type Field = 'displayName' | 'email' | 'password' | 'consent';
 const form = reactive({ displayName: '', email: '', password: '', consent: false });
-const errors = reactive<Partial<Record<Field, string>>>({});
+const errors = reactive<Partial<Record<Field, string | undefined>>>({});
 const failure = ref<'taken' | string | null>(null);
 const busy = ref(false);
 
@@ -32,7 +32,7 @@ const strengthText = computed(() => {
 });
 const strengthColour = computed(() => ({ short: 'var(--bad)', weak: 'var(--bad)', fair: 'var(--warn)', strong: 'var(--ok)', 'very-strong': 'var(--ok)' })[strength.value]);
 
-function check(): Partial<Record<Field, string>> {
+function check(): Partial<Record<Field, string | undefined>> {
   const name = form.displayName.trim();
   return {
     displayName: !name ? m.value.displayNameRequired : codePoints(name) > DISPLAY_NAME_MAX_LENGTH ? m.value.displayNameTooLong : undefined,

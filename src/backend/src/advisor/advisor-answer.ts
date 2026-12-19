@@ -22,10 +22,13 @@ export const ModelAnswerSchema = z.strictObject({
 });
 export type ModelAnswer = z.infer<typeof ModelAnswerSchema>;
 
+const CLOSING_FENCE = '\n```';
+const FENCED_ANSWER = /^```(?:json)?\s*\n([\s\S]*)\n```$/;
+
 export function parseModelAnswer(text: string): ModelAnswer | undefined {
   const trimmed = text.trim();
-  const fenced = /^```(?:json)?\s*\n([\s\S]*)\n```$/.exec(trimmed);
-  const body = (fenced ? fenced[1] : trimmed).trim();
+  const fenced = trimmed.endsWith(CLOSING_FENCE) ? FENCED_ANSWER.exec(trimmed) : null;
+  const body = (fenced ? fenced[1]! : trimmed).trim();
   if (!body.startsWith('{') || !body.endsWith('}')) return undefined;
   try {
     const parsed = ModelAnswerSchema.safeParse(JSON.parse(body));

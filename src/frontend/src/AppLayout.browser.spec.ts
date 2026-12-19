@@ -11,9 +11,10 @@ const VIEWPORTS = [
 ] as const;
 const PIXEL_TOLERANCE = 1;
 const SHORT_PAGE = 'ZZ short page';
+const TALL_PAGE = 'ZZ tall page';
 const TALL_HEIGHT = '3000px';
 const TallPage = defineComponent({
-  render: () => h('div', { 'data-test': 'tall-page', style: { height: TALL_HEIGHT } }, 'ZZ tall page'),
+  render: () => h('div', { 'data-test': 'tall-page', style: { height: TALL_HEIGHT } }, TALL_PAGE),
 });
 const ShortPage = defineComponent({ render: () => h('p', SHORT_PAGE) });
 
@@ -38,31 +39,48 @@ function open(component: typeof TallPage | (() => Promise<typeof ShortPage>)) {
 
 const footerBounds = () => document.querySelector('footer.pub-foot')!.getBoundingClientRect();
 
+async function openWhileFirstPageLoads() {
+  let resolvePage!: (component: typeof ShortPage) => void;
+  let startLoading!: () => void;
+  const loading = new Promise<void>((resolve) => { startLoading = resolve; });
+  const pendingPage = new Promise<typeof ShortPage>((resolve) => { resolvePage = resolve; });
+  const navigation = open(() => {
+    startLoading();
+    return pendingPage;
+  });
+  await loading;
+  await document.fonts.ready;
+  expect(document.querySelector('main')!.textContent).toBe('');
+  return { navigation, show: resolvePage };
+}
+
 describe('the public footer', () => {
-  it.each(VIEWPORTS)('stays at the viewport bottom while a short page loads at %i × %i', async (width, height) => {
+  it.each(VIEWPORTS)('waits for the first page, then stays at the viewport bottom under a short page at %i × %i', async (width, height) => {
     await page.viewport(width, height);
-    let resolvePage!: (component: typeof ShortPage) => void;
-    let startLoading!: () => void;
-    const loading = new Promise<void>((resolve) => { startLoading = resolve; });
-    const pendingPage = new Promise<typeof ShortPage>((resolve) => { resolvePage = resolve; });
-    const navigation = open(() => {
-      startLoading();
-      return pendingPage;
-    });
-    await loading;
-    await document.fonts.ready;
-    const before = footerBounds();
-    expect(document.querySelector('main')!.textContent).toBe('');
+    const first = await openWhileFirstPageLoads();
+    expect.soft(document.querySelector('.pub-head'), 'header while loading').not.toBeNull();
+    expect.soft(document.querySelector('footer.pub-foot'), 'footer while loading').toBeNull();
 
-    resolvePage(ShortPage);
-    await navigation;
+    first.show(ShortPage);
+    await first.navigation;
     await expect.element(page.getByText(SHORT_PAGE)).toBeVisible();
-    const after = footerBounds();
 
-    expect.soft(Math.abs(before.bottom - window.innerHeight), 'while loading').toBeLessThanOrEqual(PIXEL_TOLERANCE);
-    expect.soft(Math.abs(after.bottom - window.innerHeight), 'after loading').toBeLessThanOrEqual(PIXEL_TOLERANCE);
-    expect.soft(Math.abs(after.top - before.top), 'footer movement').toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect.soft(Math.abs(footerBounds().bottom - window.innerHeight), 'after loading').toBeLessThanOrEqual(PIXEL_TOLERANCE);
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight + PIXEL_TOLERANCE);
+  });
+
+  it.each(VIEWPORTS)('waits for the first page, then sits under a tall page at %i × %i', async (width, height) => {
+    await page.viewport(width, height);
+    const first = await openWhileFirstPageLoads();
+    expect.soft(document.querySelector('.pub-head'), 'header while loading').not.toBeNull();
+    expect.soft(document.querySelector('footer.pub-foot'), 'footer while loading').toBeNull();
+
+    first.show(TallPage);
+    await first.navigation;
+    await expect.element(page.getByText(TALL_PAGE)).toBeVisible();
+
+    const content = document.querySelector('[data-test="tall-page"]')!.getBoundingClientRect();
+    expect(footerBounds().top).toBeGreaterThanOrEqual(content.bottom);
   });
 
   it.each(VIEWPORTS)('follows tall content with a sticky header at %i × %i', async (width, height) => {

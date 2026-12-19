@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { HttpError, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
@@ -9,6 +10,7 @@ import { useAuth } from '../auth/store.js';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import GoalFields from '../onboarding/GoalFields.vue';
 import { usePageTitle } from '../page-title.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { termName, vietnamDate } from '../terms.js';
 import { fitPlanName } from './actions.js';
@@ -33,6 +35,8 @@ const unavailable = computed(() => failure.value?.kind === 'unavailable' ? failu
 const form = ref<HTMLFormElement | null>(null);
 const errorNotice = ref<HTMLElement | null>(null);
 const previewHeading = ref<HTMLElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const cancelButton = ref<HTMLButtonElement | null>(null);
 const naming = ref(false);
 const initialName = ref('');
 const saving = ref(false);
@@ -55,6 +59,9 @@ watch(preview, (value) => { if (value) previewHeading.value?.focus(); }, { flush
 function plan(): void {
   if (!submit()) invalidInput()?.focus();
 }
+
+const retryPlan = runThenFocus(plan, cancelButton);
+const retryAnswers = runThenFocus(answers.reload, heading);
 
 async function changeGoal(): Promise<void> {
   preview.value = null;
@@ -102,7 +109,7 @@ async function save(name: string): Promise<void> {
   <div class="page generator-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.heading }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.heading }}</h1>
         <p v-if="!preview">{{ m.lead }}</p>
       </div>
     </header>
@@ -120,7 +127,7 @@ async function save(name: string): Promise<void> {
       <Icon name="alert" />
       <div>
         <p>{{ m.loadFailed }}</p>
-        <button type="button" class="btn sm" @click="answers.reload">{{ m.retry }}</button>
+        <button type="button" class="btn sm" @click="retryAnswers">{{ m.retry }}</button>
       </div>
     </div>
     <div v-else-if="unavailable" ref="errorNotice" class="callout warn" role="alert" tabindex="-1" :data-test="unavailable">
@@ -152,7 +159,7 @@ async function save(name: string): Promise<void> {
         <Icon name="alert" />
         <div>
           <p>{{ m.failed }}</p>
-          <button type="button" class="btn sm" @click="plan">{{ m.retry }}</button>
+          <button type="button" class="btn sm" @click="retryPlan">{{ m.retry }}</button>
         </div>
       </div>
       <div v-if="validation?.other.length" ref="errorNotice" class="callout bad" role="alert" tabindex="-1" data-test="generator-validation">
@@ -165,9 +172,11 @@ async function save(name: string): Promise<void> {
         </fieldset>
         <div class="head-actions">
           <button type="submit" class="btn primary" :disabled="planning">{{ m.plan }}</button>
-          <button v-if="planning" type="button" class="btn" @click="cancelPlanning">{{ m.cancel }}</button>
+          <button v-if="planning" ref="cancelButton" type="button" class="btn" data-test="generator-cancel" @click="cancelPlanning">{{ m.cancel }}</button>
         </div>
-        <p v-if="planning" class="t3" role="status" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>
+        <StatusRegion>
+          <p v-if="planning" class="t3" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>
+        </StatusRegion>
       </form>
     </template>
   </div>

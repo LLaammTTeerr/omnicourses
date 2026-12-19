@@ -154,6 +154,34 @@ describe('describeProblem: each reason in words, in both languages', () => {
     it('puts a nested field or an array item under its form field', () => {
       expect(describeProblem(refused([error('terms.1', 'isInt')]), vi, fields, labels).fields).toEqual({ terms: ['Học kỳ mở phải là số nguyên'] });
     });
+
+    describe('a field the form left empty (#556)', () => {
+      const leftEmpty = (fieldErrors: FieldError[], emptyFields: string[]): Problem => ({ outcome: 'refused', failure: { kind: 'validation', details: [], fieldErrors }, emptyFields });
+      const emptyYear = [error('credits', 'max', { max: 2100 }), error('credits', 'min', { min: 2000 }), error('credits', 'isInt')];
+
+      it('says once that it must not be empty, in place of every rule the missing value broke', () => {
+        expect(describeProblem(leftEmpty(emptyYear, ['credits']), vi, fields, labels).fields).toEqual({ credits: ['Tín chỉ không được để trống'] });
+        expect(describeProblem(leftEmpty(emptyYear, ['credits']), en, fields).fields).toEqual({ credits: ['credits must not be empty'] });
+      });
+
+      it('says it for a rule worded in codes or in a wire format, and for a rule it has no wording for', () => {
+        const view = describeProblem(leftEmpty([error('code', 'isIn', { allowed: ['term_start', 'holiday'] }), error('sourceUrl', 'isCalendarDate'), error('nameVi', 'isEmail')], ['code', 'sourceUrl', 'nameVi']), vi, fields, labels);
+        expect(view).toMatchObject({
+          fields: { code: ['Mã chương trình không được để trống'], sourceUrl: ['Liên kết không được để trống'], nameVi: ['Tên tiếng Việt không được để trống'] },
+          english: [],
+          serverText: false,
+        });
+      });
+
+      it('keeps every rule a filled-in value broke', () => {
+        expect(describeProblem(leftEmpty([error('credits', 'min', { min: 2000 })], ['nameVi']), en, fields).fields).toEqual({ credits: ['credits must be at least 2000'] });
+      });
+
+      it('names the form field of an empty nested value', () => {
+        const view = describeProblem(leftEmpty([error('terms.from', 'isInt'), error('terms.from', 'min', { min: 1 })], ['terms.from']), vi, fields, labels);
+        expect(view.fields).toEqual({ terms: ['Học kỳ mở không được để trống'] });
+      });
+    });
   });
 
   it('says what still uses a referenced item, in the language on screen', () => {
@@ -230,6 +258,10 @@ describe('describeProblem: the row errors of a refused CSV file (#154)', () => {
     const view = describeProblem(file([later, bare]), vi);
     expect(view.items).toEqual(['Bản ghi 5: a later sentence', 'Bản ghi 6: has 3 fields; the template has 2']);
     expect(view.serverText).toBe(true);
+  });
+
+  it('words each row error by its rule even when the form left fields empty (#556)', () => {
+    expect(describeProblem({ outcome: 'refused', failure: { kind: 'file', details: [], errors: [CREDITS] }, emptyFields: ['credits'] }, en).items).toEqual(['Record 4, column credits: credits must be at least 1']);
   });
 
   it('marks as English only the items that kept the server’s sentence', () => {

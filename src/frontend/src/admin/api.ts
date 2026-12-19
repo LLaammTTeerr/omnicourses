@@ -202,6 +202,7 @@ export const BYTES_PER_MIB = 1024 * BYTES_PER_KIB;
 
 export const IMPORT_MAX_BYTES = BYTES_PER_MIB;
 export const IMPORT_MAX_RECORDS = 1000;
+export const IMPORT_MAX_ALL_RECORDS = 2 * IMPORT_MAX_RECORDS;
 export const SIGNED_OUT_BODY_MAX_KIB = 100;
 
 export interface ImportPreviewBody {

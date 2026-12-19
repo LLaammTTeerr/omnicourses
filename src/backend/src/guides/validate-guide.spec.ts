@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GuideFile } from './guide-file.js';
+import { type GuideFile, GUIDE_ID_MAX } from './guide-file.js';
 import { parseGuideSet, portalsMissingFromBoard, validateGuideFile, validateGuideSet } from './validate-guide.js';
 
 const TODAY = '2026-12-07';
@@ -124,6 +124,15 @@ describe('validateGuideFile', () => {
     }
   });
 
+  it('refuses an https address that does not parse as a URL, drafts too', () => {
+    for (const url of ['https://a:99999', 'https://[']) {
+      expect(validateGuideFile(skeleton({ portal: { name: '', url, account: '' }, related: [{ label: 'x', url }] }), TODAY)).toEqual([
+        'zz-sample.en: related[0].url must be an https address or an OmniCourse path starting with /',
+        'zz-sample.en: portal.url must be an https address',
+      ]);
+    }
+  });
+
   it('refuses a typed credit number (AGENTS.md hard rule 1)', () => {
     for (const text of ['Register up to 25 credits.', 'Đăng ký 14–25 TC mỗi kỳ.', 'Tối đa 20 tín chỉ.']) {
       expect(validateGuideFile(published({ summary: text }), TODAY)).toEqual([
@@ -197,7 +206,110 @@ describe('portalsMissingFromBoard', () => {
     expect(portalsMissingFromBoard([board, elsewhere])).toEqual(['pay-tuition.en: fees.example.com is not on the portal board']);
   });
 
+  it('leaves an address that does not parse to the file checks, instead of throwing', () => {
+    const typo = 'https://a:99999';
+    const boardWithTypo = published({ ...board, portals: [...(board.portals ?? []), { name: 'Typo', url: typo, account: 'Student account', purpose: 'Typo' }] });
+    const guideWithTypo = published({ id: 'pay-tuition', portal: { name: 'Fees', url: typo, account: 'Student account' } });
+    expect(portalsMissingFromBoard([boardWithTypo, published(), guideWithTypo])).toEqual([]);
+    expect(validateGuideSet([boardWithTypo, guideWithTypo], TODAY)).toEqual([
+      'accounts-and-portals.en: portals[1].url must be an https address',
+      'pay-tuition.en: portal.url must be an https address',
+    ]);
+  });
+
   it('checks nothing while no board is published', () => {
     expect(portalsMissingFromBoard([published()])).toEqual([]);
+  });
+});
+
+describe('validateGuideFile, every field it promises to check', () => {
+  const HTTPS_ONLY = 'must be an https address';
+  const SAFE_LINK = 'must be an https address or an OmniCourse path starting with /';
+  const CREDIT_NUMBER = 'types a credit number; cite the clause instead (AGENTS.md hard rule 1)';
+  const problemsOf = (file: GuideFile) => validateGuideFile(file, TODAY);
+  const sampleProblems = (...problems: string[]) => problems.map((problem) => `zz-sample.en: ${problem}`);
+
+  it('refuses a credit number written without a space or in the singular', () => {
+    for (const summary of ['Take 20credits.', 'Đăng ký 4tc.', 'Take 1 credit more.']) {
+      expect(problemsOf(published({ summary }))).toEqual(sampleProblems(`summary ${CREDIT_NUMBER}`));
+    }
+  });
+
+  it('refuses a credit number in every prose field a student reads', () => {
+    const typed = '20 credits';
+    const link = { label: typed, url: '/transcript' };
+    const file = published({
+      title: typed,
+      appliesTo: typed,
+      portal: { name: 'Sample portal', url: 'https://portal.example.com/register', account: typed },
+      keywords: [typed],
+      prepare: [{ text: typed }],
+      notes: [{ text: typed, source: { kind: 'team' } }],
+      ifPortalDown: typed,
+      portals: [{ name: 'Portal', url: 'https://portal.example.com', account: typed, purpose: typed }],
+      related: [link],
+    });
+    const fields = ['title', 'appliesTo', 'portal.account', 'keywords[0]', 'prepare[0].text', 'notes[0].text', 'ifPortalDown'];
+    const boardAndLinks = ['portals[0].purpose', 'portals[0].account', 'related[0].label'];
+    expect(problemsOf(file)).toEqual(sampleProblems(...[...fields, ...boardAndLinks].map((field) => `${field} ${CREDIT_NUMBER}`)));
+  });
+
+  it('refuses an unsafe address in every link, drafts too', () => {
+    const unsafe = { label: 'x', url: 'javascript:alert(1)' };
+    const file = skeleton({
+      when: { text: '', announcement: unsafe },
+      prepare: [{ text: '', link: unsafe }],
+      steps: [{ text: '', link: unsafe }],
+      related: [{ label: 'x', url: 'javascript:alert(1)//https://x' }],
+    });
+    const fields = ['when.announcement', 'prepare[0].link', 'steps[0].link', 'related[0]'];
+    expect(problemsOf(file)).toEqual(sampleProblems(...fields.map((field) => `${field}.url ${SAFE_LINK}`)));
+  });
+
+  it('refuses a portal address that is not one https address, drafts too', () => {
+    const file = skeleton({
+      portal: { name: '', url: 'https://portal.example.com x', account: '' },
+      portals: [{ name: '', url: 'http://portal.example.com', account: '', purpose: '' }],
+    });
+    expect(problemsOf(file)).toEqual(sampleProblems(`portal.url ${HTTPS_ONLY}`, `portals[0].url ${HTTPS_ONLY}`));
+  });
+
+  it('requires the label and the address of a published link', () => {
+    expect(problemsOf(published({ related: [{ label: '', url: '' }] }))).toEqual(sampleProblems('related[0].label is required', 'related[0].url is required'));
+  });
+
+  it('refuses a blank keyword next to a real one once published', () => {
+    expect(problemsOf(published({ keywords: ['sample', ' '] }))).toEqual(sampleProblems('keywords needs at least one word, and no empty ones'));
+  });
+
+  it(`accepts an id of ${GUIDE_ID_MAX} characters and refuses a longer one`, () => {
+    const longest = 'a'.repeat(GUIDE_ID_MAX);
+    expect(problemsOf(skeleton({ id: longest }))).toEqual([]);
+    expect(problemsOf(skeleton({ id: `${longest}a` }))).toEqual([
+      `${longest}a.en: id must be lower-case words joined by hyphens, at most ${GUIDE_ID_MAX} characters`,
+    ]);
+  });
+
+  it('refuses a language or a status the app does not know', () => {
+    expect(problemsOf(skeleton({ lang: 'fr' as GuideFile['lang'] }))).toEqual(['zz-sample.fr: lang must be vi or en']);
+    expect(problemsOf(skeleton({ status: 'live' as GuideFile['status'] }))).toEqual(sampleProblems('status must be draft, published or withdrawn'));
+  });
+});
+
+describe('validateGuideSet, drafts', () => {
+  const otherPortal = { name: '', url: 'https://other.example.com', account: '' };
+
+  it('lets a draft in one language link another portal than the published other language', () => {
+    expect(validateGuideSet([published({ lang: 'vi' }), skeleton({ portal: otherPortal })], TODAY)).toEqual([]);
+    expect(validateGuideSet([skeleton({ lang: 'vi', portal: otherPortal }), published()], TODAY)).toEqual([]);
+  });
+
+  it('leaves a draft whose portal is not on the board out of the board check', () => {
+    const board = published({
+      id: 'accounts-and-portals',
+      group: 'accounts-and-portals',
+      portals: [{ name: 'Portal', url: 'https://portal.example.com', account: 'Student account', purpose: 'Registration' }],
+    });
+    expect(portalsMissingFromBoard([board, skeleton({ id: 'pay-tuition', portal: otherPortal })])).toEqual([]);
   });
 });

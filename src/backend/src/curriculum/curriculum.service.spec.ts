@@ -8,7 +8,7 @@ import { CurriculumController } from './curriculum.controller.js';
 import { Curriculum } from './curriculum.entity.js';
 import { CurriculumService } from './curriculum.service.js';
 import type { Program } from './program.entity.js';
-import type { RequirementGroup, RequirementGroupCourse } from './requirement-group.entity.js';
+import { RequirementGroup, type RequirementGroupCourse } from './requirement-group.entity.js';
 import { seedCurricula } from './seed-curricula.js';
 
 const course = (code: string, credits = 4): Course =>
@@ -57,7 +57,7 @@ function service(overrides: { curriculum?: Curriculum | null; course?: Course | 
     findOneBy,
     courseRules,
     groupOptions,
-    svc: new CurriculumService(programs, repo<Curriculum>({ findOne }), repo<Course>({ findOneBy }), links, { courseRules, groupOptions } as unknown as CurriculumRulesReader),
+    svc: new CurriculumService(programs, repo<Curriculum>({ findOne }), repo<Course>({ findOneBy }), repo<RequirementGroup>({}), links, { courseRules, groupOptions } as unknown as CurriculumRulesReader),
   };
 }
 
@@ -80,7 +80,7 @@ describe('CurriculumService', () => {
       ['Bắt buộc', 'compulsory', 8, null, ['ZZ001', 'ZZ002']],
       ['Tự chọn', 'elective', null, 4, ['ZZ001', 'ZZ003']],
     ]);
-    expect(result.requirementGroups[0].courses[0]).toEqual({
+    expect(result.requirementGroups[0]!.courses[0]).toEqual({
       code: 'ZZ001',
       nameVi: 'Học phần ZZ001',
       nameEn: null,
@@ -112,7 +112,7 @@ describe('CurriculumService', () => {
       ['Bắt buộc', []],
       ['Tự chọn', [['ZZ001'], ['ZZ003']]],
     ]);
-    expect(result.requirementGroups[1].courses.map((c) => [c.code, c.registrationRule])).toEqual([
+    expect(result.requirementGroups[1]!.courses.map((c) => [c.code, c.registrationRule])).toEqual([
       ['ZZ001', null],
       ['ZZ003', rule],
     ]);
@@ -177,11 +177,12 @@ describe('CurriculumService', () => {
 
 describe('CurriculumService bulk reads for plans', () => {
   const repo = <T extends ObjectLiteral>(methods: Record<string, unknown>) => methods as unknown as Repository<T>;
-  function bulk(found: { curriculum?: Partial<Curriculum> | null; courses?: Course[] } = {}) {
-    const findOne = vi.fn().mockResolvedValue(found.curriculum === undefined ? { id: 'c1', requirementGroups: [{ id: 'g1' }, { id: 'g2' }] } : found.curriculum);
+  function bulk(found: { curriculum?: Partial<Curriculum> | null; courses?: Course[]; groups?: { id: string }[] } = {}) {
+    const findOne = vi.fn().mockResolvedValue(found.curriculum === undefined ? { id: 'c1' } : found.curriculum);
     const find = vi.fn().mockResolvedValue(found.courses ?? []);
-    const svc = new CurriculumService(repo<Program>({}), repo<Curriculum>({ findOne }), repo<Course>({ find }), repo<RequirementGroupCourse>({}), {} as CurriculumRulesReader);
-    return { svc, findOne, find };
+    const findGroups = vi.fn().mockResolvedValue(found.groups ?? [{ id: 'g1' }, { id: 'g2' }]);
+    const svc = new CurriculumService(repo<Program>({}), repo<Curriculum>({ findOne }), repo<Course>({ find }), repo<RequirementGroup>({ find: findGroups }), repo<RequirementGroupCourse>({}), {} as CurriculumRulesReader);
+    return { svc, findOne, find, findGroups };
   }
 
   it('finds the id of a cohort’s curriculum, or null', async () => {
@@ -196,7 +197,7 @@ describe('CurriculumService bulk reads for plans', () => {
     const { svc, find } = bulk({ courses: [{ ...course('ZZ001', 3), nameEn: 'Test course' }] });
     expect(await svc.catalogCourses(['ZZ001', 'ZZ002', 'ZZ001', 'zz003'])).toEqual(new Map([['ZZ001', { nameVi: 'Học phần ZZ001', nameEn: 'Test course', credits: 3 }]]));
     expect(find).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(find.mock.calls[0][0].where.code)).toContain('["ZZ001","ZZ002"]');
+    expect(JSON.stringify(find.mock.calls[0]![0].where.code)).toContain('["ZZ001","ZZ002"]');
     const none = bulk();
     expect(await none.svc.catalogCourses(['bad code'])).toEqual(new Map());
     expect(none.find).not.toHaveBeenCalled();
@@ -216,24 +217,28 @@ describe('CurriculumService bulk reads for plans', () => {
   });
 
   it('lists the requirement group ids of a curriculum, none for an unknown one', async () => {
-    expect(await bulk().svc.requirementGroupIds('c1')).toEqual(new Set(['g1', 'g2']));
-    expect(await bulk({ curriculum: null }).svc.requirementGroupIds('c9')).toEqual(new Set());
+    const { svc, findGroups } = bulk();
+    expect(await svc.requirementGroupIds('c1')).toEqual(new Set(['g1', 'g2']));
+    expect(findGroups).toHaveBeenCalledWith({ select: { id: true }, where: { curriculumId: 'c1' } });
+    expect(await bulk({ groups: [] }).svc.requirementGroupIds('c9')).toEqual(new Set());
   });
 
-  it('uses the transaction EntityManager when given to catalogCourses and requirementGroupIds', async () => {
-    const { svc, find, findOne } = bulk();
+  it('uses the transaction EntityManager when given to catalogCourses and requirementGroupIds, holding the courses and groups it finds against a delete', async () => {
+    const { svc, find, findGroups } = bulk();
     const txFind = vi.fn().mockResolvedValue([course('ZZ001', 4)]);
-    const txFindOne = vi.fn().mockResolvedValue({ id: 'c1', requirementGroups: [{ id: 'g9' }] });
+    const txFindGroups = vi.fn().mockResolvedValue([{ id: 'g9' }]);
     const manager = {
-      getRepository: vi.fn((entity: unknown) => (entity === Course ? { find: txFind } : entity === Curriculum ? { findOne: txFindOne } : {})),
+      getRepository: vi.fn((entity: unknown) => (entity === Course ? { find: txFind } : entity === RequirementGroup ? { find: txFindGroups } : {})),
     } as unknown as EntityManager;
 
     expect(await svc.catalogCourses(['ZZ001'], manager)).toEqual(new Map([['ZZ001', { nameVi: 'Học phần ZZ001', nameEn: null, credits: 4 }]]));
     expect(await svc.requirementGroupIds('c1', manager)).toEqual(new Set(['g9']));
     expect(find).not.toHaveBeenCalled();
-    expect(findOne).not.toHaveBeenCalled();
+    expect(findGroups).not.toHaveBeenCalled();
     expect(txFind).toHaveBeenCalledOnce();
-    expect(txFindOne).toHaveBeenCalledOnce();
+    expect(txFind).toHaveBeenCalledWith(expect.objectContaining({ lock: { mode: 'for_key_share' } }));
+    expect(txFindGroups).toHaveBeenCalledOnce();
+    expect(txFindGroups).toHaveBeenCalledWith({ select: { id: true }, where: { curriculumId: 'c1' }, lock: { mode: 'for_key_share' } });
   });
 });
 

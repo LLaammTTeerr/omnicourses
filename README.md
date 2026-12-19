@@ -21,7 +21,7 @@ This table is the one place that says what is built. It describes `main` as of 7
 | --- | --- | --- | --- |
 | F1 Account and onboarding | `auth/*`, `users/me` (`GET`, `PATCH`), `users/me/onboarding`, `users/me/export`, `DELETE users/me` | Sign-up, sign-in, onboarding, settings (student ID and class, sessions, export, deletion) | Google sign-in, email verification |
 | F2 Transcript import | `users/me/transcript` (`GET`, `PUT`) | Transcript page: paste a grades table (deterministic parser) or type rows in, with review, curriculum lookup and a diff summary before saving | File upload (out of scope: [ADR 0007](docs/analysis-and-design/adr/0007-transcript.md#amendment-15-november-2026-paste-or-type-no-file)) |
-| F3 Degree audit dashboard | `users/me/audit` | Dashboard, degree audit | Estimated graduation term, past-term view |
+| F3 Degree audit dashboard | `users/me/audit` | Dashboard, degree audit, Grades with term averages and attempt history | Estimated graduation term, past-term view |
 | F4 Curriculum explorer | `programs`, `programs/:program/curricula/:cohort`, `courses/:code` | Explorer, with recorded prerequisites, readiness states (`passed`, `in progress`, `failed`, `available`, `locked`) and downstream unlocked courses | Prerequisite graph |
 | F5 Semester roadmap planner | `plans`, `plans/:id`, `plans/:id/issues`, `plans/:id/issues/drops`, `plans/:id/placements`, `plans/:id/duplicate` | Plan list, plan editor with the rule engine's checks | Fix suggestions |
 | F6 AI plan generator | `plans/generate` (APCS only) | Manual goal form, generated preview with reasons and rule checks, save and reopen in the planner | AI goal box, course preferences on the form, other programs |
@@ -74,7 +74,7 @@ cp .env.example .env
 npm install
 npm run db:up            # PostgreSQL 18.6 on localhost:5432
 npm run build -w src/backend && npm run db:migrate -w src/backend
-npm run db:seed           # curriculum seed data (APCS, CLC), insert-only
+npm run db:seed           # curriculum seed data (APCS, CLC; insert-only) and the guides
 npm run dev:backend      # http://localhost:3000/api, Swagger at /api/docs
 npm run dev:frontend     # http://localhost:5173
 ```
@@ -84,6 +84,7 @@ Checks (the same ones CI runs):
 ```bash
 npm run verify                     # lint, typecheck, unit tests, build
 npm run test:e2e                   # needs the database
+npm run test:browser               # needs Playwright's Chromium: docs/test/browser-tests.md
 ```
 
 ### All tests with coverage (PA5)
@@ -92,7 +93,7 @@ npm run test:e2e                   # needs the database
 npm run test:all                   # unit tests, Playwright system tests, all four coverage reports
 ```
 
-It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend against a private database, `pa5_system`, which they create when it is missing (run `npm run db:up` first); they are not part of CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
+It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend against a private database, `pa5_system`, which they create when it is missing (run `npm run db:up` first). On a pull request the System workflow runs them in Chromium; it is not a required check, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
 
 ## Rules for changing `main`
 

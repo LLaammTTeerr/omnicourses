@@ -1,15 +1,18 @@
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
+import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegions } from '../testing/status-region.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
+import { PLANNER_MESSAGES } from './messages.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const LONG_INTERACTION_TIMEOUT_MS = 60_000;
@@ -49,7 +52,7 @@ let savedAnswer: (terms: PlanTerm[]) => Response = () => {
 interface Options {
   routes?: Record<string, unknown>;
   reports?: (PlanIssues | number)[];
-  previews?: (terms: PlanTerm[]) => PlanIssues | number;
+  previews?: (terms: PlanTerm[]) => PlanIssues | number | Response;
 }
 
 async function render({ routes = {}, reports = [REPORT], previews = () => report() }: Options = {}) {
@@ -81,6 +84,7 @@ async function render({ routes = {}, reports = [REPORT], previews = () => report
         const board = terms.some(same) ? terms.map((t) => (same(t) ? { term: t.term, placements: [...t.placements, placement] } : t)) : [...terms, { term: target, placements: [placement] }];
         previewed.push(board);
         const answer = previews(board);
+        if (answer instanceof Response) return answer;
         if (typeof answer === 'number') return new Response(null, { status: answer });
         reports.push({ term: target, issues: answer });
       }
@@ -261,6 +265,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.findAll('[data-test="in-transcript"]')).toHaveLength(1);
     await w.get('#course-search').setValue('giai thuat');
     expect(w.findAll('.pcourse:not(.slot) .k').map((k) => k.text())).toEqual(['ZZ201']);
+    const regions = statusRegions(w.get('[data-test="tray"]'));
     await chooseOption(w.get('[data-test="add-to"]'), 'HK2 2026–2027');
     await w.get('[data-test="add-ZZ201"]').trigger('click');
     await flushPromises();
@@ -274,6 +279,18 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(rowCodes(w)[1]).toBe('HK2 2026–2027: ZZ201');
     expect(w.get('[data-test="announcer"]').text()).toBe('Đã thêm ZZ201 vào HK2 2026–2027.');
     expect(w.get('[data-test="tray"] [role="status"]').text()).toBe('Không có môn nào khớp.');
+    expect(regions.map((region) => region.textContent)).toContain('Không có môn nào khớp.');
+  });
+
+  it('says every course is placed inside a status region the tray held before the last course left it', async () => {
+    const { w } = await render();
+    const regions = statusRegions(w.get('[data-test="tray"]'));
+    await chooseOption(w.get('[data-test="add-to"]'), 'HK2 2026–2027');
+    for (const code of ['ZZ201', 'ZZ414']) {
+      await w.get(`[data-test="add-${code}"]`).trigger('click');
+      await flushPromises();
+    }
+    expect(regions.map((region) => region.textContent)).toContain(PLANNER_MESSAGES.vi.allPlaced);
   });
 
   it('keeps the focus on a control in view after adding from the tray or removing a term’s last course (A11Y-01b, #119)', async () => {
@@ -422,6 +439,8 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(row(w, '2026-2').classes()).toContain('stale');
+    expect(w.get('[data-test="estimate"]').classes()).toContain('stale');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
@@ -637,6 +656,16 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(rowCodes(w)[0]).toBe('HK1 2026–2027: ZZ101 ZZ102');
   });
 
+  it('marks the server’s English reason as English inside a Vietnamese refusal', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });
+    await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
+    await flushPromises();
+    const refusal = w.get('[data-test="save-error"]');
+    expect(refusal.text()).toBe('Máy chủ không nhận thay đổi này (courseCode is not in the catalog). Kế hoạch đã trở về lần lưu gần nhất.');
+    expect(refusal.get('[lang="en"]').text()).toBe('courseCode is not in the catalog');
+  });
+
   it('offers a retry when the plan cannot be checked', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ reports: [500, REPORT] });
@@ -644,6 +673,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await w.get('[data-test="issues-failed"] button').trigger('click');
     await flushPromises();
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+  });
+
+  it('gives back the room the status strip held for the check when the session ends before it answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const check = held();
+    let asked = 0;
+    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 500 }) : check.respond()) } });
+    await w.get('[data-test="issues-failed"] button').trigger('click');
+    expect(w.findAll('[data-test="strip-placeholder"]')).toHaveLength(2);
+    check.answer(new Response(null, { status: 401 }));
+    await flushPromises();
+    expect(useAuth().signedIn).toBe(false);
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(w.find('[data-test="issues-failed"]').exists()).toBe(false);
   });
 
   it('still edits the plan when its curriculum cannot be loaded', async () => {
@@ -1223,6 +1266,64 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await release();
     });
 
+    it('shows a saved current-term course in progress once and keeps its placement when saving other changes', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w, sent } = await render({ routes: { 'GET /users/me/audit': audit } });
+      const current = row(w, '2026-1');
+
+      expect(current.findAll('.ptile .k').map((code) => code.text())).toEqual(['ZZ101', 'ZZ102']);
+      const inProgress = current.get('[data-test="now-ZZ101"]');
+      expect(inProgress.classes()).toContain('locked');
+      expect(inProgress.find('button').exists()).toBe(false);
+      expect(current.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+      expect(sent).toEqual([[{ term: t1, placements: [course('ZZ101')] }]]);
+      expect(document.activeElement).toBe(current.get('h3').element);
+    });
+
+    it('takes the student to the locked tile for an issue on a saved in-progress course', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const check = report({
+        issues: [issue({ code: 'not_offered', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ101', offeredTermNumbers: [2] })],
+      });
+      const { w } = await render({ routes: { 'GET /users/me/audit': audit }, reports: [check] });
+      const lockedTile = w.get('[data-test="now-ZZ101"]');
+
+      await w.get('[data-test="issue-violation"] [data-test="go-to"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(lockedTile.element);
+      expect(lockedTile.classes()).toContain('flash');
+      expect(lockedTile.get('.flag-badge').text()).toBe('!');
+      expect(lockedTile.attributes('tabindex')).toBe('-1');
+      expect(lockedTile.find('button').exists()).toBe(false);
+    });
+
+    it('focuses the next editable tile after removing a course beside a locked placement', async () => {
+      const audit = degreeAudit({
+        terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ101'] }],
+      });
+      const { w } = await render({
+        routes: {
+          'GET /users/me/audit': audit,
+          [`GET /plans/${PLAN_ID}`]: plan([{ term: t1, placements: [course('ZZ102'), course('ZZ101'), course('ZZ201')] }]),
+        },
+        reports: [report()],
+      });
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await tile(w, 'ZZ102').get('[data-test="remove"]').trigger('click');
+      await flushPromises();
+
+      expect(document.activeElement).toBe(tile(w, 'ZZ201').element);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    });
+
     it('shows the terms taken, the courses in progress now (locked), and keeps passed courses in the tray, marked', async () => {
       const audit = {
         credits: { accumulated: 9, towardTotal: 8, inProgressTowardTotal: 4, totalRequired: 20, remaining: 12, yearLevel: 1 },
@@ -1343,7 +1444,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     it('asks again for a row whose preview failed when the pointer comes over it', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       let busy = true;
-      const { w, previewed } = await render({ previews: () => (busy ? 429 : report()) });
+      const { w, previewed } = await render({ previews: () => (busy ? 503 : report()) });
       await press(w.get('[data-test="pool-ZZ201"]'));
       await hover(null);
       expect(row(w, '2026-2').classes()).toContain('failed-drop');
@@ -1353,6 +1454,35 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await hover(row(w, '2026-2'));
       await flushPromises();
       expect(previewed.length).toBe(first + 1);
+      expect(row(w, '2026-2').classes()).toContain('ok-drop');
+      await release();
+    });
+
+    const DROP_PREVIEW_WINDOW_MS = 60_000;
+
+    it.each([
+      ['the wait its Retry-After names', { 'Retry-After': '20' }, 20_000],
+      ['a minute, the window of its limit, when it names none', {}, DROP_PREVIEW_WINDOW_MS],
+    ])('waits out a refused drag preview for %s: no failed row, no request and nothing logged until then (#638)', async (_, headers, waitMs) => {
+      let refused = true;
+      const { w, previewRequests } = await render({ previews: () => (refused ? new Response(null, { status: 429, headers }) : report()) });
+      const errors = vi.spyOn(console, 'error');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await press(w.get('[data-test="pool-ZZ201"]'));
+      await hover(null);
+      expect(previewRequests()).toBe(1);
+      expect(w.findAll('.trow.failed-drop, .trow.checking')).toHaveLength(0);
+      expect(errors).not.toHaveBeenCalled();
+
+      refused = false;
+      await hover(row(w, '2026-2'));
+      vi.advanceTimersByTime(waitMs - 1);
+      await hover(row(w, '2026-3'));
+      expect(previewRequests()).toBe(1);
+
+      vi.advanceTimersByTime(1);
+      await hover(row(w, '2026-2'));
+      expect(previewRequests()).toBe(2);
       expect(row(w, '2026-2').classes()).toContain('ok-drop');
       await release();
     });

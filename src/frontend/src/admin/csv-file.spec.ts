@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IMPORT_MAX_BYTES, type ImportFileType } from './api.js';
-import { countDataIn, countDataRecords, hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
+import { countDataIn, countDataRecords, countRecordsAfterHeader, hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes } from './csv-file.js';
 
 const MON_IN_WINDOWS_1258 = new Uint8Array([0x4d, 0xf4, 0x6e]);
 
@@ -52,7 +52,15 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     expect(hasSampleRows([header, otherGroup, example].join('\n'))).toBe(true);
   });
 
-  it('stops only a file over a limit of the API: 1 MiB of UTF-8, or 1,000 data records', () => {
+  it('counts every record after the header as the API does: a record of commas, of spaces or of an empty quoted field is one, a blank line is not', () => {
+    expect(countRecordsAfterHeader('')).toBe(0);
+    expect(countRecordsAfterHeader('code,name\n\n\r\n')).toBe(0);
+    expect(countRecordsAfterHeader('code,name\nZZ101,a\n,\n \n""\n\r\n\nZZ102,b')).toBe(5);
+    expect(countRecordsAfterHeader('\n\r\ncode,name\r\n"two\n\nlines",x\r\n')).toBe(1);
+    expect(countRecordsAfterHeader('code,name\n\r')).toBe(1);
+  });
+
+  it('stops only a file over a limit of the API: 1 MiB of UTF-8, 1,000 data records, or 2,000 records after the header, empty ones included', () => {
     const header = 'requirement_group_name,course_code\n';
     expect(overLimit(header + 'Nhóm thử,ZZ101\n'.repeat(1000))).toBeNull();
     expect(overLimit(header + 'Nhóm thử,ZZ101\n'.repeat(1001))).toEqual({ limit: 'records', records: 1001 });
@@ -61,6 +69,13 @@ describe('reading an import file in the browser (UC-11 A9)', () => {
     const big = 'a'.repeat(IMPORT_MAX_BYTES);
     expect(overLimit(big)).toBeNull();
     expect(overLimit(`${big}ô`)).toEqual({ limit: 'bytes', bytes: IMPORT_MAX_BYTES + 2 });
+
+    const oneDataRecord = `${header}Nhóm thử,ZZ101\n`;
+    expect(overLimit(oneDataRecord + ',\n'.repeat(1999))).toBeNull();
+    expect(overLimit(oneDataRecord + '\n'.repeat(5000) + ',\n'.repeat(1999))).toBeNull();
+    expect(overLimit(oneDataRecord + ',\n'.repeat(2000))).toEqual({ limit: 'allRecords', records: 2001 });
+    expect(overLimit(oneDataRecord + ' \n'.repeat(1000) + '"",""\n'.repeat(1000))).toEqual({ limit: 'allRecords', records: 2001 });
+    expect(overLimit(header + 'Nhóm thử,ZZ101\n'.repeat(1001) + ',\n'.repeat(1000))).toEqual({ limit: 'records', records: 1001 });
   });
 
   it.each([
