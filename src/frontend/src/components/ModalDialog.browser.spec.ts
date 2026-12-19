@@ -31,7 +31,7 @@ describe('ModalDialog in a real browser', () => {
   let showModal: ReturnType<typeof vi.spyOn>;
 
   async function render(errorHandler?: (e: unknown) => void): Promise<HTMLDialogElement> {
-    wrapper = mount(Parent, { attachTo: host, global: { plugins: [createPinia()], config: { errorHandler } } });
+    wrapper = mount(Parent, { attachTo: host, global: { plugins: [createPinia()], config: errorHandler === undefined ? {} : { errorHandler } } });
     await expect.element(page.getByRole('dialog', { name: 'Xóa thử?' })).toBeVisible();
     const el = host.querySelector('dialog')!;
     el.addEventListener('cancel', (e) => events.push(`cancel:${e.cancelable}`));

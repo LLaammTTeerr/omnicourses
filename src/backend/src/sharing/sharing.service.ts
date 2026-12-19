@@ -32,8 +32,8 @@ const toShareDto = (row: ShareRow): PlanShareDto => ({ token: row.share_token, s
 const SHARE_COLUMNS = '"share_token", "show_name", "show_transcript_checks", "created_at"';
 
 interface ShareChoices {
-  showName?: boolean;
-  showTranscriptChecks?: boolean;
+  showName?: boolean | undefined;
+  showTranscriptChecks?: boolean | undefined;
 }
 
 @Injectable()

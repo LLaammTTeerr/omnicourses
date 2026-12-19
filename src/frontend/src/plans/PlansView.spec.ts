@@ -6,6 +6,7 @@ import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useToast } from '../shell/toast.js';
 import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { listItem, OTHER_ID, PLAN_ID, plan, report } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
@@ -184,6 +185,16 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(calls(fetch, 'DELETE')).toHaveLength(1);
     expect(names(w)).toEqual(['Kế hoạch thử']);
     expect(useToast().message).toBe('Đã xóa Nhẹ tải thử.');
+  });
+
+  it('says there is no plan left in a status region that was there before the last plan was deleted', async () => {
+    const { w } = await render({ 'GET /plans': { plans: [LIGHT] }, [`DELETE /plans/${OTHER_ID}`]: status(204) });
+    const regions = statusRegions(w);
+    await card(w, 0).get('[data-test="delete"]').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="confirm-delete"]').trigger('click');
+    await flushPromises();
+    expect(regions).toContain(statusRegionOf(w.get('[data-test="empty"]')));
   });
 
   it('keeps the delete dialog open until the deletion answers', async () => {

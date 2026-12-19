@@ -11,7 +11,9 @@ const TYPED_DATE = /\b\d{1,2}\/\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/u;
 
 const HTTPS_URL = /^https:\/\/\S+$/;
 const APP_PATH = /^\/(?![/\\])[^\s\\]*$/;
-const isSafeUrl = (url: string) => HTTPS_URL.test(url) || APP_PATH.test(url);
+const isHttpsUrl = (url: string) => HTTPS_URL.test(url) && URL.canParse(url);
+const isSafeUrl = (url: string) => isHttpsUrl(url) || APP_PATH.test(url);
+const hostsOf = (urls: string[]): string[] => urls.filter((url) => URL.canParse(url)).map((url) => new URL(url).host);
 const oneOf = (values: readonly string[]) => `${values.slice(0, -1).join(', ')} or ${values.at(-1)}`;
 
 export function validateGuideFile(file: GuideFile, today: string): string[] {
@@ -36,7 +38,7 @@ function linkProblems(file: GuideFile): string[] {
       .filter(([, link]) => link.url && !isSafeUrl(link.url))
       .map(([field]) => `${field}.url must be an https address or an OmniCourse path starting with /`),
     ...siteUrlsOf(file)
-      .filter(([, url]) => url && !HTTPS_URL.test(url))
+      .filter(([, url]) => url && !isHttpsUrl(url))
       .map(([field]) => `${field} must be an https address`),
   ];
 }
@@ -134,11 +136,11 @@ export function parseGuideSet(files: GuideFile[], today: string): { files: Loada
 
 export function portalsMissingFromBoard(files: GuideFile[]): string[] {
   const published = files.filter((f) => f.status === 'published');
-  const hosts = new Set(published.flatMap((f) => f.portals ?? []).map((p) => new URL(p.url).host));
-  if (!hosts.size) return [];
+  const board = new Set(hostsOf(published.flatMap((f) => f.portals ?? []).map((p) => p.url)));
+  if (!board.size) return [];
   return published
-    .filter((f) => !f.portals && !hosts.has(new URL(f.portal.url).host))
-    .map((f) => `${textKey(f)}: ${new URL(f.portal.url).host} is not on the portal board`);
+    .filter((f) => !f.portals)
+    .flatMap((f) => hostsOf([f.portal.url]).filter((host) => !board.has(host)).map((host) => `${textKey(f)}: ${host} is not on the portal board`));
 }
 
 function linksOf(file: GuideFile): [string, GuideLink][] {

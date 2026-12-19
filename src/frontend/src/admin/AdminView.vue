@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { ADMIN_SECTIONS, opens } from './sections.js';
 import { useAdminAccess } from './access.js';
@@ -14,12 +15,14 @@ const router = useRouter();
 const m = useMessages(ADMIN_MESSAGES);
 
 const checking = ref(true);
+const title = ref<HTMLHeadingElement | null>(null);
 async function check(): Promise<void> {
   checking.value = true;
   await access.load({ fresh: true });
   checking.value = false;
 }
 onMounted(check);
+const retryCheck = runThenFocus(check, title);
 
 const sections = computed(() => ADMIN_SECTIONS.filter((section) => opens(section, access.holds)));
 const wanted = computed(() => ADMIN_SECTIONS.find((section) => section.route === route.name) ?? null);
@@ -39,8 +42,7 @@ const pinned = computed(() => access.refusal !== null && pinnedRoute.value === r
 onBeforeUnmount(() => (access.refusal = null));
 async function release(): Promise<void> {
   access.refusal = null;
-  await nextTick();
-  document.getElementById('admin-title')?.focus();
+  await focusOnceRendered(title);
 }
 
 watch(
@@ -58,7 +60,7 @@ usePageTitle(() => m.value.title);
   <div class="page admin-page">
     <header class="page-head">
       <div>
-        <h1 id="admin-title" tabindex="-1">{{ m.title }}</h1>
+        <h1 id="admin-title" ref="title" tabindex="-1">{{ m.title }}</h1>
         <p>{{ m.lead }}</p>
       </div>
       <ul v-if="!checking && access.any" class="admin-held" :aria-label="m.yourPermissions" data-test="admin-held">
@@ -79,7 +81,7 @@ usePageTitle(() => m.value.title);
       </div>
 
       <p v-if="!access.grants && !pinned" class="callout bad" role="alert" data-test="admin-grants-failed">
-        <Icon name="alert" /><span>{{ m.grantsFailed }} <button class="btn sm" type="button" @click="check">{{ m.retry }}</button></span>
+        <Icon name="alert" /><span>{{ m.grantsFailed }} <button class="btn sm" type="button" @click="retryCheck">{{ m.retry }}</button></span>
       </p>
       <section v-else-if="!access.any && !pinned" class="card admin-none" aria-labelledby="admin-none-title" data-test="admin-no-permission">
         <span class="ic" aria-hidden="true"><Icon name="lock" /></span>
@@ -108,7 +110,8 @@ usePageTitle(() => m.value.title);
 .admin-held { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-tabs { justify-self: start; }
 .admin-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; font-weight: 650; font-size: 13.5px; color: var(--ink-2); text-decoration: none; }
-.admin-tabs a.router-link-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); outline: 1px solid var(--edge); }
+.admin-tabs a.router-link-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.admin-tabs a.router-link-active:not(:focus-visible) { outline: 1px solid var(--edge); }
 .admin-none { display: grid; gap: 12px; justify-items: start; max-width: 640px; }
 .admin-refused > div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
 #admin-title:focus { outline: none; }

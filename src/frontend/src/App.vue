@@ -26,11 +26,11 @@ const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
 
+const routeResolved = computed(() => route.matched.length > 0);
 const layout = computed(() => {
-  const resolved = route.matched.length > 0;
-  const wanted = (resolved ? route : arrivingRoute())?.meta.layout ?? 'public';
+  const wanted = (routeResolved.value ? route : arrivingRoute())?.meta.layout ?? 'public';
   if (wanted !== 'auto') return wanted;
-  return (resolved ? auth.signedIn : auth.mayBeSignedIn()) ? 'app' : 'public';
+  return (routeResolved.value ? auth.signedIn : auth.mayBeSignedIn()) ? 'app' : 'public';
 });
 const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
 
@@ -70,7 +70,7 @@ watch(
         </RouterView>
       </main>
     </div>
-    <PublicFooter v-if="layout === 'public'" />
+    <PublicFooter v-if="layout === 'public' && routeResolved" />
   </div>
   <MobileBars v-if="layout === 'app'" part="tabs" />
   <ToastHost />

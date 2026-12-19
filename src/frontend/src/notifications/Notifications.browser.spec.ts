@@ -5,7 +5,8 @@ import '../styles.css';
 import { setup } from '../testing/signed-in.js';
 import NotificationsView from './NotificationsView.vue';
 import { list, REGISTRATION_EVENT, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
+import { mockApi, restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
+import { focused, pressEnterOn } from '../testing/focus.js';
 
 const PHONE = 360;
 const DESKTOP = 1280;
@@ -66,5 +67,27 @@ describe('NotificationsView layout in a real browser', () => {
     const phone = await render(PHONE);
     const phoneItem = phone.findAll('[data-test="notification"]')[0]!;
     expect(box(phoneItem.get('time').element).bottom).toBeLessThanOrEqual(box(phoneItem.get('h2').element).top);
+  });
+});
+
+describe('NotificationsView in a real browser: where focus goes once the last older page is in (APG dialog pattern, note 2)', () => {
+  let wrapper: VueWrapper | undefined;
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    restoreMocksAfterCheckingCalls();
+  });
+
+  it('moves focus from "Older" to the first notification it brought in', async () => {
+    let page = 0;
+    mockApi({ 'GET /notifications/unread-count': { unread: 0 }, 'GET /notifications': () => Response.json(page++ ? list([TRANSCRIPT]) : list([SOON, TERM], TERM.createdAt)) });
+    const app = await setup('/notifications');
+    wrapper = mount(NotificationsView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    await expect.poll(() => wrapper!.find('[data-test="older"]').exists()).toBe(true);
+    await pressEnterOn(wrapper.get('[data-test="older"]').element);
+    await expect.poll(() => wrapper!.findAll('[data-test="notification"]')).toHaveLength(3);
+    await expect.poll(focused).toBe('link-audit');
+    expect(wrapper.findAll('[data-test="notification"]')[2]!.element.contains(document.activeElement)).toBe(true);
   });
 });

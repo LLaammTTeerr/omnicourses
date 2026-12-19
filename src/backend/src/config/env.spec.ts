@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aiConfig, apiDocs, corsOrigin, loadEnvFiles, port, sessionTtlDays, trustProxy } from './env.js';
+import { aiConfig, apiDocs, corsOrigin, listenHost, loadEnvFiles, port, sessionTtlDays, trustProxy } from './env.js';
 
 describe('loadEnvFiles', () => {
   const cwd = process.cwd();
@@ -192,6 +192,15 @@ describe('settings', () => {
       structuredModel: 'openai/gpt-4.1-mini',
       chatModel: 'openai/gpt-4.1',
     });
+  });
+
+  it('reads LISTEN_HOST trimmed, and gives no address when it is unset or blank', () => {
+    vi.stubEnv('LISTEN_HOST', ' 127.0.0.1 ');
+    expect(listenHost()).toBe('127.0.0.1');
+    vi.stubEnv('LISTEN_HOST', '  ');
+    expect(listenHost()).toBeUndefined();
+    vi.stubEnv('LISTEN_HOST', undefined);
+    expect(listenHost()).toBeUndefined();
   });
 
   it('reads SESSION_TTL_DAYS with default 7', () => {

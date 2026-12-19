@@ -2,17 +2,22 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
+import { onboarding } from '../onboarding/testing/fixtures.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
-import type { PlanIssues, PlanTerm } from './api.js';
-import { CORE_GROUP, course, CURRICULUM, ELECTIVE_GROUP, issue, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
+import { applyTextSpacing } from '../testing/text-spacing.js';
+import type { PlanIssues, PlanListItem, PlanTerm } from './api.js';
+import { CORE_GROUP, course, CURRICULUM, curriculumCourse, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const PHONE = 360;
 const DESKTOP = 1280;
 const HEIGHT = 800;
+const MOUSE_POINTER = '(hover: hover) and (pointer: fine)';
+const PAGE_DRAG_SELECTOR = 'body.dragging';
 const TEXT_CONTRAST_MIN = 4.5;
+const PIXEL_TOLERANCE = 1;
 const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
 const TAKEN_BEFORE = {
   credits: { accumulated: 0, towardTotal: 0, inProgressTowardTotal: 0, totalRequired: 20, remaining: 20, yearLevel: 1 },
@@ -73,7 +78,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     vi.restoreAllMocks();
   });
 
-  async function render(width: number, audit: unknown = NO_AUDIT) {
+  async function mountEditor(width: number, routes: Record<string, unknown> = {}) {
     await page.viewport(width, HEIGHT);
     mockApi({
       [`GET /plans/${PLAN_ID}`]: plan(SAVED),
@@ -81,15 +86,60 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
       'GET /programs/APCS/curricula/2024': CURRICULUM,
       'GET /users/me/transcript': { rows: [] },
       'GET /plans': { plans: [summary(), summary({ id: OTHER_ID, name: 'Kế hoạch so sánh tải học kỳ' })] },
-      'GET /users/me/audit': audit,
+      'GET /users/me/audit': NO_AUDIT,
+      ...routes,
     });
     const app = await setup(`/plans/${PLAN_ID}`);
     wrapper = mount(RouterView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.find('[data-test="estimate"]').exists()).toBe(true));
     return wrapper;
   }
 
+  async function render(width: number, audit: unknown = NO_AUDIT) {
+    const w = await mountEditor(width, { 'GET /users/me/audit': audit });
+    await vi.waitFor(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
+    return w;
+  }
+
+  const curriculumShown = (w: VueWrapper) => w.find('.tray-head .chip').exists();
+
+  async function renderWithCheckHeld(width: number) {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let answer!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => (answer = resolve));
+    let asked = 0;
+    const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 503 }) : pending) });
+    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
+    await vi.waitFor(() => expect(curriculumShown(w)).toBe(true));
+    await w.get('[data-test="issues-failed"] button').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true));
+    return { w, answer };
+  }
+
   const box = (el: Element) => el.getBoundingClientRect();
+  const boardTop = () => box(host.querySelector('.planner-layout')!).top;
+  const stripHeight = () => box(host.querySelector('[data-test="status-strip"]')!).height;
+
+  it.each([PHONE, DESKTOP])('keeps the full tray course name above its group and inside the card with wider spacing at %i px', async (width) => {
+    const longName = 'Xác suất thống kê ứng dụng dành cho kỹ sư và nhà khoa học trong nghiên cứu thực nghiệm';
+    const [core, ...otherGroups] = CURRICULUM.requirementGroups;
+    const longCourse = curriculumCourse('ZZ999', longName);
+    const curriculum = { ...CURRICULUM, requirementGroups: [{ ...core!, courses: [...core!.courses, longCourse] }, ...otherGroups] };
+    const spacing = applyTextSpacing();
+    try {
+      const w = await mountEditor(width, { 'GET /programs/APCS/curricula/2024': curriculum });
+      const tileSelector = '[data-test="pool-ZZ999"]';
+      await expect.poll(() => w.find(tileSelector).exists()).toBe(true);
+      const tile = w.get(tileSelector);
+      const name = tile.get<HTMLElement>('.nm').element;
+      expect(name.textContent).toBe(longName);
+      expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
+      expect(box(name).bottom).toBeLessThanOrEqual(box(tile.get('.sub').element).top);
+      expect(box(tile.get('.sub').element).bottom).toBeLessThanOrEqual(box(tile.element).bottom);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    } finally {
+      spacing.remove();
+    }
+  });
 
   it.each([PHONE, DESKTOP])('renders the plan editor and status strip at %i px with no sideways scroll', async (width) => {
     const w = await render(width);
@@ -119,6 +169,30 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(phoneSave.top).toBeGreaterThanOrEqual(phoneCov.bottom);
   });
 
+  it.each([PHONE, DESKTOP])('keeps the board where it is at %i px when the plan check arrives', async (width) => {
+    const { w, answer } = await renderWithCheckHeld(width);
+    const before = { board: boardTop(), strip: stripHeight() };
+    answer(Response.json(REPORT));
+    await vi.waitFor(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
+    expect.soft(Math.abs(boardTop() - before.board)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect.soft(Math.abs(stripHeight() - before.strip)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+  });
+
+  it('holds the strip’s room with bare placeholders while the plan is checked, and drops them when the check fails', async () => {
+    const { w, answer } = await renderWithCheckHeld(PHONE);
+    const placeholders = w.findAll('[data-test="strip-placeholder"]');
+    expect(placeholders.map((p) => [p.attributes('aria-hidden'), p.text()])).toEqual([
+      ['true', ''],
+      ['true', ''],
+    ]);
+    expect(w.findAll('[data-test="strip-placeholder"] li')).toHaveLength(CURRICULUM.requirementGroups.length);
+    answer(new Response(null, { status: 503 }));
+    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(w.find('[data-test="estimate"]').exists()).toBe(false);
+    expect(w.find('[data-test="strip-coverage"]').exists()).toBe(false);
+  });
+
   it.each(['light', 'dark'])('keeps the "taken before" note of a tile at 4.5:1 or more in the %s theme, also while another tile of its row is lifted', async (theme) => {
     document.documentElement.dataset.theme = theme;
     try {
@@ -137,5 +211,79 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     } finally {
       delete document.documentElement.dataset.theme;
     }
+  });
+
+  it('shows the grabbing cursor during a drag only where a mouse shows a cursor, so a touch drag does not restyle the whole page', async () => {
+    const w = await render(DESKTOP);
+    const tile = w.get('[data-test="tile-ZZ102"]').element;
+    document.body.classList.add('dragging');
+    try {
+      expect(getComputedStyle(tile).cursor).toBe('grabbing');
+    } finally {
+      document.body.classList.remove('dragging');
+    }
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    const namesPageDrag = (rule: CSSRule) => rule instanceof CSSStyleRule && rule.selectorText.includes(PAGE_DRAG_SELECTOR);
+    expect(rules.filter(namesPageDrag)).toEqual([]);
+    const gated = rules.filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && [...rule.cssRules].some(namesPageDrag));
+    expect(gated.map((rule) => rule.conditionText)).toEqual([MOUSE_POINTER]);
+  });
+});
+
+describe('PlansView in a real browser: where focus goes after a plan is deleted (APG dialog pattern)', () => {
+  const THIRD_ID = '00000000-0000-4000-8000-0000000000a3';
+  const FIRST = listItem({ id: PLAN_ID, name: 'Kế hoạch bốn năm' });
+  const SECOND = listItem({ id: OTHER_ID, name: 'Kế hoạch học vượt' });
+  const THIRD = listItem({ id: THIRD_ID, name: 'Kế hoạch nhẹ tải' });
+  let wrapper: VueWrapper | undefined;
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.restoreAllMocks();
+  });
+
+  async function renderList(plans: PlanListItem[], options: Parameters<typeof setup>[1] = {}) {
+    mockApi({ 'GET /plans': { plans }, ...Object.fromEntries(plans.map((p) => [`DELETE /plans/${p.id}`, status(204)])) });
+    const app = await setup('/plans/all', options);
+    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    await expect.poll(() => wrapper!.findAll('[data-test="plan"]').length).toBe(plans.length);
+    return wrapper;
+  }
+
+  async function deleteWithKeyboard(w: VueWrapper, name: string) {
+    const card = w.findAll('[data-test="plan"]').find((c) => c.get('.plan-name').text() === name)!;
+    (card.get('[data-test="delete"]').element as HTMLButtonElement).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('button', { name: 'Giữ lại' })).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => w.findAll('[data-test="plan"] .plan-name').map((link) => link.text())).not.toContain(name);
+  }
+
+  it.each([
+    { deleted: SECOND, next: THIRD, where: 'the next plan' },
+    { deleted: THIRD, next: SECOND, where: 'the plan before it when it was the last one' },
+  ])('moves focus to $where', async ({ deleted, next }) => {
+    const w = await renderList([FIRST, SECOND, THIRD]);
+    await deleteWithKeyboard(w, deleted.name);
+    await expect.element(page.getByRole('link', { name: next.name })).toHaveFocus();
+  });
+
+  it('moves focus to "New plan" when no plan is left', async () => {
+    const w = await renderList([FIRST]);
+    await deleteWithKeyboard(w, FIRST.name);
+    await expect.element(page.getByRole('button', { name: 'Kế hoạch mới' })).toHaveFocus();
+  });
+
+  it('moves focus to the page heading when no plan is left and a new one cannot be made', async () => {
+    const w = await renderList([FIRST], { onboarded: onboarding({ program: null, cohort: null }) });
+    await deleteWithKeyboard(w, FIRST.name);
+    await expect.element(page.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 });

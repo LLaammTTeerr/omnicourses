@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue';
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { termName } from '../terms.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import { deletePlanIfThere, fitPlanName, usePlanActions } from './actions.js';
@@ -30,6 +31,10 @@ const program = computed(() => {
   const answers = onboarding.answers;
   return answers?.program && answers.cohort ? { code: answers.program, cohort: answers.cohort } : null;
 });
+
+const root = useTemplateRef<HTMLElement>('root');
+const heading = useTemplateRef<HTMLHeadingElement>('heading');
+const newPlanButton = useTemplateRef<HTMLButtonElement>('newPlanButton');
 
 const naming = shallowRef<{ plan: PlanSummary | null } | null>(null);
 const deleting = shallowRef<PlanSummary | null>(null);
@@ -81,12 +86,23 @@ function askDelete(plan: PlanSummary): void {
 async function confirmDelete(): Promise<void> {
   const plan = deleting.value;
   if (!plan) return;
+  const position = plans.value.findIndex((p) => p.id === plan.id);
   const done = await attempt('Deleting the plan', async () => {
     await deletePlanIfThere(plan.id);
     plans.value = plans.value.filter((p) => p.id !== plan.id);
     toast.show(m.value.deleted(plan.name));
   });
-  if (done) deleting.value = null;
+  if (!done) return;
+  deleting.value = null;
+  await nextTick();
+  focusAfterDelete(position);
+}
+
+function focusAfterDelete(position: number): void {
+  const names = [...(root.value?.querySelectorAll<HTMLElement>('.plan-name') ?? [])];
+  const neighbour = names[Math.min(position, names.length - 1)];
+  const create = newPlanButton.value?.disabled ? null : newPlanButton.value;
+  (neighbour ?? create ?? heading.value)?.focus();
 }
 
 function previewOf(plan: PlanListItem): { span: string | null; counts: string } {
@@ -105,14 +121,14 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div class="page plans-page">
+  <div ref="root" class="page plans-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p>{{ m.listLead }}</p>
       </div>
       <div class="head-actions">
-        <button class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null)">
+        <button ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
       </div>
@@ -137,25 +153,29 @@ usePageTitle(() => m.value.title);
         <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
       </div>
     </div>
-    <div v-else-if="plans.length === 0" class="card empty" role="status" data-test="empty">
-      <b>{{ m.empty }}</b>
-      <p class="small t2">{{ m.emptyHint }}</p>
-    </div>
-    <ul v-else class="plan-list">
-      <li v-for="plan in plans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
-        <div class="plan-card-main">
-          <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
-          <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span"><Icon name="cap" size="sm" />{{ previewOf(plan).span }}</p>
-          <p class="plan-counts" data-test="plan-counts">{{ previewOf(plan).counts }}</p>
-          <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
+    <template v-else>
+      <StatusRegion>
+        <div v-if="plans.length === 0" class="card empty" data-test="empty">
+          <b>{{ m.empty }}</b>
+          <p class="small t2">{{ m.emptyHint }}</p>
         </div>
-        <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
-          <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
-          <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
-          <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
-        </div>
-      </li>
-    </ul>
+      </StatusRegion>
+      <ul v-if="plans.length > 0" class="plan-list">
+        <li v-for="plan in plans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
+          <div class="plan-card-main">
+            <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
+            <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span"><Icon name="cap" size="sm" />{{ previewOf(plan).span }}</p>
+            <p class="plan-counts" data-test="plan-counts">{{ previewOf(plan).counts }}</p>
+            <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
+          </div>
+          <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
+            <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
+            <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
+            <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+          </div>
+        </li>
+      </ul>
+    </template>
 
     <PlanNameDialog
       :open="naming !== null"

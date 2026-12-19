@@ -119,6 +119,23 @@ describe('StudySettings (UC-01 A9)', () => {
     expect(w.get('#study-graduation').attributes('aria-invalid')).toBe('true');
   });
 
+  it('marks the API’s English messages as English and keeps its own credits check in the page’s language', async () => {
+    const refused = await render(onboarding(), {
+      'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['internshipTerm must be a term of the plan', 'program must be a listed program'] }),
+    });
+    await refused.w.get('form').trigger('submit');
+    await flushPromises();
+    expect(refused.w.get('#study-internship-error').attributes('lang')).toBe('en');
+    expect(refused.w.findAll('[role="alert"] p[lang="en"]').map((p) => p.text())).toEqual(['program must be a listed program']);
+    refused.w.unmount();
+
+    const own = await render(onboarding());
+    await own.w.get('#study-credits').setValue('2,5');
+    await own.w.get('form').trigger('submit');
+    await flushPromises();
+    expect(own.w.get('[data-test="credits-error"]').attributes('lang')).toBeUndefined();
+  });
+
   it('sends a student who has not finished onboarding back to it', async () => {
     const { w } = await render({ ...NOT_STARTED, program: 'APCS', cohort: 2024 });
     expect(w.find('[data-test="study-form"]').exists()).toBe(false);

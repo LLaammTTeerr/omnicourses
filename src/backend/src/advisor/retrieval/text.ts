@@ -30,7 +30,7 @@ export function cleanInput(text: string): string {
 
 export function lower(text: string): string {
   return cleanInput(text)
-    .replace(HOMOGLYPH_PATTERN, (c) => HOMOGLYPHS[c])
+    .replace(HOMOGLYPH_PATTERN, (c) => HOMOGLYPHS[c] ?? c)
     .toLowerCase();
 }
 
@@ -108,9 +108,9 @@ export function termsOf(sequence: Token[], mode: 'index' | 'query'): Term[] {
     }
   };
   for (const t of sequence) if (isContent(t)) add([t], false, false);
-  for (let i = 0; i + 1 < sequence.length; i++) {
-    const [a, b] = [sequence[i], sequence[i + 1]];
-    if (a.group !== b.group) continue;
+  for (const [i, b] of sequence.entries()) {
+    const a = sequence[i - 1];
+    if (!a || a.group !== b.group) continue;
     add([a, b], true, !isContent(a) && !isContent(b));
   }
   return terms;

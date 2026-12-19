@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -14,6 +15,9 @@ const toast = useToast();
 const m = useMessages(STUDY_MESSAGES);
 
 const { status, reload, program, cohort, goal, choices: allChoices, cohorts, programName, saving, saveFailed, goalErrors, otherErrors, save: saveAnswers } = useAnswerForm();
+const heading = ref<HTMLHeadingElement | null>(null);
+
+const retry = runThenFocus(reload, heading);
 const saved = computed(() => onboarding.answers);
 
 const programOptions = computed(() => {
@@ -44,11 +48,11 @@ async function save(): Promise<void> {
 
 <template>
   <section id="study" class="card flush" aria-labelledby="study-title">
-    <div class="card-head"><h2 id="study-title">{{ m.title }}</h2></div>
+    <div class="card-head"><h2 id="study-title" ref="heading" tabindex="-1">{{ m.title }}</h2></div>
     <p v-if="status === 'loading'" class="srow t3">{{ m.loading }}</p>
     <div v-else-if="status === 'failed'" class="srow">
       <p class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.loadFailed }}</span></p>
-      <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
+      <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
     </div>
     <div v-else-if="!onboarding.finished" class="srow">
       <div class="txt"><b>{{ m.unfinished }}</b><p>{{ m.unfinishedNote }}</p></div>
@@ -66,8 +70,8 @@ async function save(): Promise<void> {
           <SelectMenu v-model="cohort" :aria-label="m.cohort" :options="cohortOptions" />
         </div>
       </div>
-      <GoalFields v-model:graduation="goal.graduation" v-model:credits="goal.credits" v-model:internship="goal.internship" id-prefix="study" :errors="goalErrors" />
-      <div v-if="otherErrors.length" class="callout bad" role="alert"><Icon name="alert" /><div><p v-for="error in otherErrors" :key="error">{{ error }}</p></div></div>
+      <GoalFields v-model:graduation="goal.graduation" v-model:credits="goal.credits" v-model:internship="goal.internship" id-prefix="study" :errors="goalErrors" errors-lang="en" />
+      <div v-if="otherErrors.length" class="callout bad" role="alert"><Icon name="alert" /><div><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div></div>
       <p v-if="saveFailed" class="callout bad" role="alert" data-test="study-save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
       <div><button class="btn primary" type="submit" :disabled="saving">{{ saving ? m.saving : m.save }}</button></div>
     </form>

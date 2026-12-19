@@ -58,11 +58,13 @@ Branch prefix = the type of the PR. The changeset bump usually follows the type:
 git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
+echo "$(git config user.email) namespaces=\"git\" $(cat ~/.ssh/id_ed25519.pub)" >> ~/.ssh/allowed_signers
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 ```
 
 Then add the **same public key a second time** on GitHub as a **Signing key** (Settings → SSH and GPG keys → New SSH key → Key type: *Signing Key*). An authentication key alone does not make commits *Verified*.
 
-Check: `git log --show-signature -1`, and the *Verified* badge on GitHub.
+Check: `git log --show-signature -1` prints `Good "git" signature`, and GitHub shows the *Verified* badge.
 
 If you already pushed unsigned commits: `git rebase --exec 'git commit --amend --no-edit -S' main` then `git push --force-with-lease`.
 
@@ -76,6 +78,7 @@ If you already pushed unsigned commits: `git rebase --exec 'git commit --amend -
   Commit the generated `.changeset/*.md` file. See [.changeset/README.md](.changeset/README.md).
 - Fill in the PR template. The **"Why this design"** section is required (see AI policy).
 - CI must be green: the `changeset`, `signed-commits`, `pr-title`, `backend` and `frontend` checks.
+- The `system` check runs the system scenarios in Chromium. It is not required: a red one is for the reviewer to read before approving.
 - At least **one approval** from another member. Pushing new commits dismisses earlier approvals.
 - **Admin override:** the Project Lead (repo admin) has final authority and may merge a PR without an approval (merge box → *Merge without waiting for requirements to be met*, or `gh pr merge --admin`). CI and signed commits still apply, and it is still a PR. Use it for urgent fixes or tie-breaks, and say why in the PR.
 - Reviewers: Frontend Lead for `src/frontend`, Backend Lead for `src/backend`, Project Lead for the data model and the rule engine.
