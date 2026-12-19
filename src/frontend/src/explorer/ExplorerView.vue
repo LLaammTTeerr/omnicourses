@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
-import { runThenFocus } from '../focus.js';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { runThenFocus } from '../focus.js';
 import {
   fetchCurriculum,
   fetchCurriculumStanding,
@@ -25,6 +25,7 @@ import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
 import CourseDrawer from './CourseDrawer.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
+import PrerequisiteGraph from './PrerequisiteGraph.vue';
 import { inStandingOrder, unlockedBy } from './readiness.js';
 
 const onboarding = useOnboarding();
@@ -125,6 +126,26 @@ async function closeCourse(): Promise<void> {
 const openUnlocks = computed(() => (open.value ? unlockedBy(orderedGroups.value, open.value.course.code) : []));
 
 const route = useRoute();
+const router = useRouter();
+const graphActive = computed(() => route.hash === '#graph');
+const listTab = ref<HTMLButtonElement>();
+const graphTab = ref<HTMLButtonElement>();
+
+function switchView(graph: boolean) {
+  return router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '' });
+}
+
+async function moveTab(event: KeyboardEvent): Promise<void> {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const { key } = event;
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
+  event.preventDefault();
+  const graph = key === 'End' || (key !== 'Home' && !graphActive.value);
+  if (!graph && typeof route.query.course === 'string') shownCourse = route.query.course;
+  await switchView(graph);
+  (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
+}
+
 watch(
   () => route.query.course,
   (code, prev) => {
@@ -137,9 +158,9 @@ watch(
   },
 );
 watch(
-  () => [route.query.course, curriculum.status.value] as const,
-  async ([code, status]) => {
-    if (typeof code !== 'string' || code === shownCourse || status !== 'loaded') return;
+  () => [route.query.course, curriculum.status.value, graphActive.value] as const,
+  async ([code, status, graph]) => {
+    if (graph || typeof code !== 'string' || code === shownCourse || status !== 'loaded') return;
     if (!groups.value.some(({ group }) => group.courses.some((course) => course.code === code))) return;
     shownCourse = code;
     await nextTick();
@@ -192,25 +213,27 @@ usePageTitle(() => m.value.title);
       </div>
     </header>
 
-    <div class="ex-tools">
-      <label class="search">
-        <span class="sr-only">{{ m.search }}</span>
-        <Icon name="search" size="sm" />
-        <input v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
-      </label>
-      <div class="chips" role="group" :aria-label="m.filter">
-        <button class="chip" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
-        <button
-          v-for="g in colours"
-          :key="g.id"
-          :class="['chip', 'soft', groupClass(g.id)]"
-          type="button"
-          :aria-pressed="only === g.id"
-          @click="only = only === g.id ? null : g.id"
-        >
-          <span aria-hidden="true">{{ g.glyph }}</span> {{ g.short[locale.lang] }}
-        </button>
-      </div>
+    <div class="ex-tabs" role="tablist" :aria-label="m.view" @keydown="moveTab">
+      <button
+        id="explorer-list-tab"
+        ref="listTab"
+        type="button"
+        role="tab"
+        aria-controls="explorer-list-panel"
+        :aria-selected="!graphActive"
+        :tabindex="graphActive ? -1 : 0"
+        @click="switchView(false)"
+      >{{ m.listTab }}</button>
+      <button
+        id="graph"
+        ref="graphTab"
+        type="button"
+        role="tab"
+        aria-controls="explorer-graph-panel"
+        :aria-selected="graphActive"
+        :tabindex="graphActive ? 0 : -1"
+        @click="switchView(true)"
+      >{{ m.graphTab }}</button>
     </div>
 
     <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
@@ -221,59 +244,94 @@ usePageTitle(() => m.value.title);
         <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
       </div>
     </div>
-    <template v-else>
-      <section
-        v-for="{ group, colour, courses } in shown"
-        :key="group.id"
-        :class="['ex-group', groupClass(colour)]"
-        :aria-labelledby="`group-${group.id}`"
-        data-test="group"
-      >
-        <div class="ex-group-head">
-          <span class="glyph" aria-hidden="true">{{ groupGlyph(colour) }}</span>
-          <div>
-            <h2 :id="`group-${group.id}`">{{ group.name }}</h2>
-            <p class="small t3">{{ m.rule(group.kind, group.creditsTotal, group.creditsTotalMin) }} · {{ m.courses(group.courses.length) }}</p>
-            <p v-if="group.officialNotes" class="small t2 notes">{{ group.officialNotes }}</p>
-          </div>
+    <section
+      v-show="!graphActive"
+      id="explorer-list-panel"
+      class="ex-panel"
+      role="tabpanel"
+      aria-labelledby="explorer-list-tab"
+    >
+      <div class="ex-tools">
+        <label class="search">
+          <span class="sr-only">{{ m.search }}</span>
+          <Icon name="search" size="sm" />
+          <input v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
+        </label>
+        <div class="chips" role="group" :aria-label="m.filter">
+          <button class="chip" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
+          <button
+            v-for="g in colours"
+            :key="g.id"
+            :class="['chip', 'soft', groupClass(g.id)]"
+            type="button"
+            :aria-pressed="only === g.id"
+            @click="only = only === g.id ? null : g.id"
+          >
+            <span aria-hidden="true">{{ g.glyph }}</span> {{ g.short[locale.lang] }}
+          </button>
         </div>
-        <ul class="ex-grid">
-          <li v-for="course in courses" :key="course.code">
-            <button class="tile" type="button" :data-test="`course-${course.code}`" @click="openCourse(course, group, colour, $event.currentTarget as HTMLElement)">
-              <span class="top">
-                <span class="k">{{ course.code }}</span>
-                <span class="cr">{{ m.credits(course.credits) }}</span>
-              </span>
-              <span class="nm">{{ courseName(course) }}</span>
-              <span v-if="standingOf(course)?.transcriptStatus || standingOf(course)?.readiness" class="marks">
-                <span
-                  v-if="standingOf(course)?.transcriptStatus"
-                  :class="['mark', `is-${standingOf(course)!.transcriptStatus}`]"
-                  data-test="transcript-status"
-                  :data-status="standingOf(course)!.transcriptStatus!"
-                >
-                  <Icon :name="transcriptIcon(standingOf(course)!.transcriptStatus!)" size="sm" />{{ m.transcriptStatuses[standingOf(course)!.transcriptStatus!] }}
-                </span>
-                <span
-                  v-if="standingOf(course)?.readiness"
-                  :class="['mark', `is-${standingOf(course)!.readiness}`]"
-                  data-test="course-readiness"
-                  :data-readiness="standingOf(course)!.readiness!"
-                >
-                  <Icon :name="standingOf(course)!.readiness === 'available' ? 'unlock' : 'lock'" size="sm" />{{ m.readinessStatuses[standingOf(course)!.readiness!] }}
-                </span>
-              </span>
-            </button>
-          </li>
-        </ul>
-      </section>
-    </template>
-    <StatusRegion>
-      <div v-if="curriculum.data.value && shown.length === 0" class="card empty">
-        <b>{{ m.noMatch }}</b>
-        <p class="small t2">{{ m.noMatchHint }}</p>
       </div>
-    </StatusRegion>
+      <template v-if="curriculum.status.value !== 'loading' && curriculum.status.value !== 'failed'">
+        <section
+          v-for="{ group, colour, courses } in shown"
+          :key="group.id"
+          :class="['ex-group', groupClass(colour)]"
+          :aria-labelledby="`group-${group.id}`"
+          data-test="group"
+        >
+          <div class="ex-group-head">
+            <span class="glyph" aria-hidden="true">{{ groupGlyph(colour) }}</span>
+            <div>
+              <h2 :id="`group-${group.id}`">{{ group.name }}</h2>
+              <p class="small t3">{{ m.rule(group.kind, group.creditsTotal, group.creditsTotalMin) }} · {{ m.courses(group.courses.length) }}</p>
+              <p v-if="group.officialNotes" class="small t2 notes">{{ group.officialNotes }}</p>
+            </div>
+          </div>
+          <ul class="ex-grid">
+            <li v-for="course in courses" :key="course.code">
+              <button class="tile" type="button" :data-test="`course-${course.code}`" @click="openCourse(course, group, colour, $event.currentTarget as HTMLElement)">
+                <span class="top">
+                  <span class="k">{{ course.code }}</span>
+                  <span class="cr">{{ m.credits(course.credits) }}</span>
+                </span>
+                <span class="nm">{{ courseName(course) }}</span>
+                <span v-if="standingOf(course)?.transcriptStatus || standingOf(course)?.readiness" class="marks">
+                  <span
+                    v-if="standingOf(course)?.transcriptStatus"
+                    :class="['mark', `is-${standingOf(course)!.transcriptStatus}`]"
+                    data-test="transcript-status"
+                    :data-status="standingOf(course)!.transcriptStatus!"
+                  >
+                    <Icon :name="transcriptIcon(standingOf(course)!.transcriptStatus!)" size="sm" />{{ m.transcriptStatuses[standingOf(course)!.transcriptStatus!] }}
+                  </span>
+                  <span
+                    v-if="standingOf(course)?.readiness"
+                    :class="['mark', `is-${standingOf(course)!.readiness}`]"
+                    data-test="course-readiness"
+                    :data-readiness="standingOf(course)!.readiness!"
+                  >
+                    <Icon :name="standingOf(course)!.readiness === 'available' ? 'unlock' : 'lock'" size="sm" />{{ m.readinessStatuses[standingOf(course)!.readiness!] }}
+                  </span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </template>
+      <StatusRegion>
+        <div v-if="curriculum.data.value && shown.length === 0" class="card empty">
+          <b>{{ m.noMatch }}</b>
+          <p class="small t2">{{ m.noMatchHint }}</p>
+        </div>
+      </StatusRegion>
+    </section>
+    <section v-show="graphActive" id="explorer-graph-panel" role="tabpanel" aria-labelledby="graph" tabindex="0">
+      <PrerequisiteGraph
+        v-if="graphActive && curriculum.status.value === 'loaded'"
+        :groups="orderedGroups"
+        @open="(course, group, trigger) => openCourse(course, group, groupColour(group), trigger)"
+      />
+    </section>
 
     <CourseDrawer
       :course="open?.course ?? null"
@@ -288,6 +346,14 @@ usePageTitle(() => m.value.title);
 <style scoped>
 .explorer-page { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
 .explorer-page .head-actions .field { min-width: 160px; }
+.ex-panel { display: grid; gap: 22px; min-width: 0; }
+.ex-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-tabs button {
+  min-height: 44px; padding: 7px 14px; border: 1px solid var(--edge); border-radius: 10px;
+  background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 650; cursor: pointer;
+}
+.ex-tabs button[aria-selected='true'] { border-color: currentColor; background: var(--acc-bg); color: var(--acc-ink); }
+.ex-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .ex-tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .ex-tools .search { position: relative; flex: 1 1 260px; max-width: 380px; display: block; }
 .ex-tools .search :deep(.icon) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }

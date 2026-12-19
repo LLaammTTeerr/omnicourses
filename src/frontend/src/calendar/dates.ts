@@ -56,6 +56,8 @@ export const academicYearMonths = (year: number): string[] => Array.from({ lengt
 export interface TermWeek {
   term: Term;
   week: number;
+  startsOn: string;
+  endsOn: string | null;
 }
 
 export function termWeek(day: string, events: readonly CalendarEvent[]): TermWeek | null {
@@ -64,7 +66,15 @@ export function termWeek(day: string, events: readonly CalendarEvent[]): TermWee
   const term: Term = { year: start.academicYear, number: start.term! };
   const end = events.find((e) => e.kind === 'term_end' && e.academicYear === term.year && e.term === term.number && e.endsOn >= start.startsOn);
   if (end ? day > end.endsOn : !sameTerm(currentTerm(day), term)) return null;
-  return { term, week: Math.floor((dayNumber(day) - dayNumber(mondayOf(start.startsOn))) / DAYS_IN_WEEK) + 1 };
+  const week = Math.floor((dayNumber(day) - dayNumber(mondayOf(start.startsOn))) / DAYS_IN_WEEK) + 1;
+  return { term, week, startsOn: start.startsOn, endsOn: end?.endsOn ?? null };
+}
+
+export function datedTermWeeks(active: TermWeek | null): string[] | null {
+  if (!active?.endsOn) return null;
+  const first = mondayOf(active.startsOn);
+  const count = Math.ceil(daysFromTo(first, active.endsOn) / DAYS_IN_WEEK);
+  return Array.from({ length: count }, (_, i) => addDays(first, i * DAYS_IN_WEEK));
 }
 
 export function eventsByDay(events: readonly CalendarEvent[], from: string, to: string): Map<string, CalendarEvent[]> {

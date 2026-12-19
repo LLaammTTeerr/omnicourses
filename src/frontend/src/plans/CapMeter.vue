@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useMessages } from '../locale.js';
 import type { CapState, Meter } from './issue-view.js';
+import { PLANNER_MESSAGES } from './messages.js';
 
 defineProps<{ meter: Meter; cap: CapState; variant: 'editor' | 'shared' }>();
+const m = useMessages(PLANNER_MESSAGES);
 </script>
 
 <template>
@@ -12,6 +15,9 @@ defineProps<{ meter: Meter; cap: CapState; variant: 'editor' | 'shared' }>();
     </span>
     <span v-if="meter.min !== null" class="tick" :style="{ left: `${meter.min}%` }"><em>{{ meter.minLabel }}</em></span>
     <span class="tick max" :style="{ left: `${meter.max}%` }"><em>{{ meter.maxLabel }}</em></span>
+    <p v-if="cap === 'under' || cap === 'over'" class="forced-colours-label cap-state">
+      {{ m.issueTitle[cap === 'under' ? 'load_below_minimum' : 'load_above_maximum'] }}
+    </p>
   </div>
 </template>
 
@@ -39,5 +45,6 @@ defineProps<{ meter: Meter; cap: CapState; variant: 'editor' | 'shared' }>();
 .cap.in-shared .tick { top: 0; transform: translateX(-50%); }
 .cap.in-shared .tick::before { content: ''; display: block; width: 2px; height: 8px; background: var(--ink-3); margin: -1px auto 0; }
 .cap.in-shared .tick em { display: block; font: 600 10.5px var(--mono); color: var(--ink-3); margin-top: 1px; }
+.cap-state { margin: 16px 0 0; font-size: 12px; }
 @keyframes grow { from { width: 0; } }
 </style>
