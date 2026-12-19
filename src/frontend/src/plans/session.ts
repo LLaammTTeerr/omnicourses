@@ -1,12 +1,12 @@
 import { computed, nextTick, ref, shallowRef } from 'vue';
-import { HttpError, statusOf } from '../api.js';
+import { HttpError, SECOND_MS, statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { useToast } from '../shell/toast.js';
 import { currentTermNow, termKey, type Term } from '../terms.js';
-import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssue, type PlanIssues } from './api.js';
+import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
 import {
   attachIssues,
   boardBody,
@@ -267,7 +267,10 @@ export interface RowPreview {
   verdict: DropVerdict | null;
 }
 
-export type IssueMoveResult = { status: 'ready'; term: Term; attached: AttachedIssues } | { status: 'none' | 'failed' };
+export type IssueMoveResult =
+  | { status: 'ready'; term: Term; attached: AttachedIssues }
+  | { status: 'limited'; retryInSeconds: number }
+  | { status: 'none' | 'failed' };
 
 const LOADING: RowPreview = { status: 'loading', attached: null, verdict: null };
 const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
@@ -349,22 +352,27 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       });
   }
 
-  async function checkIssueMove(issue: PlanIssue, key: number, signal: AbortSignal): Promise<IssueMoveResult> {
+  function refusedNow(): IssueMoveResult | null {
+    const waitMs = refusedUntil - Date.now();
+    return waitMs > 0 ? { status: 'limited', retryInSeconds: Math.ceil(waitMs / SECOND_MS) } : null;
+  }
+
+  async function checkIssueMove(key: number, signal: AbortSignal): Promise<IssueMoveResult> {
     const snapshot = board.value;
     const what = { key };
     const targets = snapshot.map((row) => row.term).filter((term) => !isHome(snapshot, what, termKey(term))).slice(0, MAX_PLAN_TERMS);
     if (!targets.length) return { status: 'none' };
     const previousPlanViolations = new Set(issues.value?.plan.filter((i) => i.kind === 'violation').map(issueId));
     const results = await requestPreviews(snapshot, what, targets, signal);
+    if (!results) return refusedNow() ?? { status: 'failed' };
     for (const term of targets) {
-      const result = results?.get(termKey(term));
+      const result = results.get(termKey(term));
       if (!result?.attached || !result.verdict) continue;
       if (result.verdict.issues.some((i) => i.kind === 'violation' || i.kind === 'unknown')) continue;
-      if (result.attached.byTile.get(key)?.some((i) => i.code === issue.code)) continue;
       if (result.attached.plan.some((i) => i.kind === 'violation' && !previousPlanViolations.has(issueId(i)))) continue;
       return { status: 'ready', term, attached: result.attached };
     }
-    return { status: targets.every((term) => results?.has(termKey(term))) ? 'none' : 'failed' };
+    return { status: targets.every((term) => results.has(termKey(term))) ? 'none' : 'failed' };
   }
 
   const previewRow = (what: Moving, term: Term) => previewRows(what, [term]);

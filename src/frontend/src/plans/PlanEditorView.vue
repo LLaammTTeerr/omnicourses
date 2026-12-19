@@ -121,6 +121,7 @@ function issueMoveMessage(issue: PlanIssue): string {
     case 'ready': return m.value.issueMoveReady(nameOf(result.term));
     case 'none': return m.value.issueMoveNone;
     case 'failed': return m.value.issueMoveFailed;
+    case 'limited': return m.value.issueMoveLimited(result.retryInSeconds);
     default: return '';
   }
 }
@@ -132,7 +133,7 @@ async function suggestMove(issue: PlanIssue): Promise<void> {
   const pending = (moveCheck = new AbortController());
   issueMove.value = { issue, result: { status: 'checking' } };
   try {
-    const result = await checkIssueMove(issue, key, pending.signal);
+    const result = await checkIssueMove(key, pending.signal);
     if (!pending.signal.aborted) issueMove.value = { issue, result };
   } catch (e) {
     if (pending.signal.aborted) return;

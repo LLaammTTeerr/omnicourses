@@ -1034,14 +1034,34 @@ describe('PlanEditorView (F5, UC-05)', () => {
         const { w } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: answers.respond } });
         await checkMove(w);
         expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveChecking);
-        answers.answer(Response.json({}, { status: 429, headers: { 'Retry-After': '1' } }));
+        answers.answer(Response.json({}, { status: 500 }));
         await flushPromises();
         expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveFailed);
         expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
-        vi.setSystemTime(new Date(FIRST_OCTOBER_2026_IN_VIETNAM.getTime() + 1000));
         await checkMove(w);
         answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
         await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+      });
+
+      it('asks the student to wait out Retry-After after a 429 and sends nothing until it passes', async () => {
+        const answers = held();
+        let asked = 0;
+        const { w } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: () => (asked++, answers.respond()) } });
+        await checkMove(w);
+        answers.answer(Response.json({}, { status: 429, headers: { 'Retry-After': '2' } }));
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveLimited(2));
+        vi.setSystemTime(new Date(FIRST_OCTOBER_2026_IN_VIETNAM.getTime() + 1000));
+        await checkMove(w);
+        await flushPromises();
+        expect(asked).toBe(1);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveLimited(1));
+        vi.setSystemTime(new Date(FIRST_OCTOBER_2026_IN_VIETNAM.getTime() + 2000));
+        await checkMove(w);
+        answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
+        await flushPromises();
+        expect(asked).toBe(2);
         expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
       });
 

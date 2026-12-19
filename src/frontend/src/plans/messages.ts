@@ -117,6 +117,7 @@ interface PlannerMessages {
   issueMoveReady: (term: string) => string;
   issueMoveNone: string;
   issueMoveFailed: string;
+  issueMoveLimited: (seconds: number) => string;
   whatIfName: (name: string) => string;
   whatIfHint: string;
   share: string;
@@ -297,6 +298,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     issueMoveReady: (term) => `Học kỳ đề xuất: ${term}.`,
     issueMoveNone: 'Chưa tìm được học kỳ phù hợp trong kế hoạch này.',
     issueMoveFailed: 'Chưa kiểm tra được đề xuất. Hãy thử lại.',
+    issueMoveLimited: (seconds) => `Quá nhiều lần kiểm tra trong thời gian ngắn. Đợi ${seconds} giây rồi thử lại.`,
     whatIfName: (name) => `Giả định: ${name}`,
     whatIfHint: 'Thử thay đổi trên một bản sao. Kế hoạch này giữ nguyên.',
     share: 'Chia sẻ',
@@ -514,6 +516,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     issueMoveReady: (term) => `Suggested term: ${term}.`,
     issueMoveNone: 'No suitable term found on this plan.',
     issueMoveFailed: 'Could not check the move. Try again.',
+    issueMoveLimited: (seconds) => `Too many checks in a short time. Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, then try again.`,
     whatIfName: (name) => `What-if: ${name}`,
     whatIfHint: 'Try a change on a copy. This plan stays as it is.',
     share: 'Share',
