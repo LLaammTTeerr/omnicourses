@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { addCourse, openPlan, signUpAndOnboard } from './journeys.ts';
+import { addCourse, openPlan, settle, signUpAndOnboard } from './journeys.ts';
 
 test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
@@ -166,6 +166,7 @@ test('a student collapses the issue panel and jumps from a prerequisite issue to
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
+  await settle(page);
   const issue = page.getByTestId('issue-violation').filter({ hasText: 'Prerequisite missing' });
   await issue.getByTestId('go-to').click();
   await expect(page.getByTestId('tile-CS470')).toBeFocused();

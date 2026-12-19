@@ -1,11 +1,12 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
+import { CHECKED_ANSWER, CONSENTED } from './advisor/testing/fixtures.js';
 import { EVERY_GRANT, NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
 import { degreeAudit } from './audit/testing/fixtures.js';
 import { useAuth } from './auth/store.js';
-import { session } from './auth/testing/fixtures.js';
+import { session, user } from './auth/testing/fixtures.js';
 import { CURRICULUM, PLAN_ID, plan, report } from './plans/testing/fixtures.js';
 import { useSidebar } from './shell/sidebar.js';
 import { useToast } from './shell/toast.js';
@@ -195,6 +196,47 @@ describe('App shell', () => {
     await button.trigger('click');
     expect(document.documentElement.dataset.theme).toBe(before === 'dark' ? 'light' : 'dark');
     expect(button.text()).not.toBe(label);
+  });
+
+  it('keeps Advisor conversations across navigating away and back, and clears them if signed out while away (UC-08)', async () => {
+    const { w, router } = await render('/advisor', true, {
+      'GET /advisor/consent': CONSENTED,
+      'POST /advisor/ask': () => Response.json(CHECKED_ANSWER),
+    });
+    await w.get('[data-test="question"]').setValue('First kept question');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    await w.get('[data-test="question"]').setValue('Kept draft');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await w.get('[data-test="question"]').setValue('Second kept question');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+
+    await router.push('/guides');
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/guides');
+    await router.push('/advisor');
+    await flushPromises();
+
+    const list = w.findAll('[data-test="conversation"]');
+    expect(list.map((button) => button.text())).toEqual(['First kept question', 'Second kept question']);
+    await list[0]!.trigger('click');
+    expect(w.get('[data-test="turn"]').text()).toContain('First kept question');
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Kept draft');
+
+    await router.push('/guides');
+    await flushPromises();
+    const auth = useAuth();
+    auth.clear();
+    await flushPromises();
+    auth.token = 'zz-token';
+    auth.user = user();
+    await router.push('/advisor');
+    await flushPromises();
+
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
   });
 });
 

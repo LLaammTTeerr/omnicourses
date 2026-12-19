@@ -134,11 +134,26 @@ describe('router guard (issue #13)', () => {
 
     await expect(router.push('/stale-chunk-test')).rejects.toThrow(/Failed to fetch dynamically imported module/);
     expect(reloads).toEqual(['/stale-chunk-test']);
-    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe('/stale-chunk-test');
 
     expect(isChunkLoadError(new Error('regular component failure'))).toBe(false);
     expect(reloadOnStaleChunk('/guides?lang=en', (url) => reloads.push(url))).toBe(true);
     expect(reloads.at(-1)).toBe('/guides?lang=en');
+  });
+
+  it('keeps a stale chunk retry recorded until the target route opens successfully', async () => {
+    const router = createAppRouter(createMemoryHistory());
+    const path = '/guides?lang=en';
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, path);
+
+    const removeGuard = router.beforeEach(() => false);
+    await router.push(path);
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe(path);
+
+    removeGuard();
+    await router.push(path);
+    expect(router.currentRoute.value.fullPath).toBe(path);
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
   });
 
   it.each(['//evil.example/x', '/\\evil.example/x', '/\t/evil.example/x', '/\n/evil.example/x'])('never reloads to another site when a stale chunk fails on the path %s', (path) => {
