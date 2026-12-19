@@ -1128,6 +1128,22 @@ describe('PlanEditorView (F5, UC-05)', () => {
         expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
       });
 
+      it('never suggests a term that is already over', async () => {
+        const lastYear = { year: 2025, number: 2 } as const;
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t2, 0)] })],
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: plan([
+              { term: lastYear, placements: [course('ZZ102')] },
+              { term: t2, placements: [course('ZZ101')] },
+            ]),
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK1 2026–2027');
+      });
+
       it('skips a destination term with an unknown verdict and offers the next verified term', async () => {
         const t3 = { year: 2026, number: 3 } as const;
         const { w } = await render({

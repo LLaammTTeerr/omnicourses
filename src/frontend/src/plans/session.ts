@@ -12,6 +12,7 @@ import {
   boardBody,
   boardOf,
   boardWith,
+  compareTerms,
   dropVerdict,
   isHome,
   issueId,
@@ -360,7 +361,10 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
   async function checkIssueMove(key: number, signal: AbortSignal): Promise<IssueMoveResult> {
     const snapshot = board.value;
     const what = { key };
-    const targets = snapshot.map((row) => row.term).filter((term) => !isHome(snapshot, what, termKey(term))).slice(0, MAX_PLAN_TERMS);
+    const now = currentTermNow();
+    const targets = snapshot.map((row) => row.term)
+      .filter((term) => compareTerms(term, now) >= 0 && !isHome(snapshot, what, termKey(term)))
+      .slice(0, MAX_PLAN_TERMS);
     if (!targets.length) return { status: 'none' };
     const previousPlanViolations = new Set(issues.value?.plan.filter((i) => i.kind === 'violation').map(issueId));
     const results = await requestPreviews(snapshot, what, targets, signal);
