@@ -2,13 +2,14 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
+import { onboarding } from '../onboarding/testing/fixtures.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
-import type { PlanIssues, PlanTerm } from './api.js';
-import { CORE_GROUP, course, CURRICULUM, curriculumCourse, ELECTIVE_GROUP, issue, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
+import type { PlanIssues, PlanListItem, PlanTerm } from './api.js';
+import { CORE_GROUP, course, CURRICULUM, curriculumCourse, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const PHONE = 360;
 const DESKTOP = 1280;
@@ -226,5 +227,63 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(rules.filter(namesPageDrag)).toEqual([]);
     const gated = rules.filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && [...rule.cssRules].some(namesPageDrag));
     expect(gated.map((rule) => rule.conditionText)).toEqual([MOUSE_POINTER]);
+  });
+});
+
+describe('PlansView in a real browser: where focus goes after a plan is deleted (APG dialog pattern)', () => {
+  const THIRD_ID = '00000000-0000-4000-8000-0000000000a3';
+  const FIRST = listItem({ id: PLAN_ID, name: 'Kế hoạch bốn năm' });
+  const SECOND = listItem({ id: OTHER_ID, name: 'Kế hoạch học vượt' });
+  const THIRD = listItem({ id: THIRD_ID, name: 'Kế hoạch nhẹ tải' });
+  let wrapper: VueWrapper | undefined;
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.restoreAllMocks();
+  });
+
+  async function renderList(plans: PlanListItem[], options: Parameters<typeof setup>[1] = {}) {
+    mockApi({ 'GET /plans': { plans }, ...Object.fromEntries(plans.map((p) => [`DELETE /plans/${p.id}`, status(204)])) });
+    const app = await setup('/plans/all', options);
+    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    await expect.poll(() => wrapper!.findAll('[data-test="plan"]').length).toBe(plans.length);
+    return wrapper;
+  }
+
+  async function deleteWithKeyboard(w: VueWrapper, name: string) {
+    const card = w.findAll('[data-test="plan"]').find((c) => c.get('.plan-name').text() === name)!;
+    (card.get('[data-test="delete"]').element as HTMLButtonElement).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('button', { name: 'Giữ lại' })).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => w.findAll('[data-test="plan"] .plan-name').map((link) => link.text())).not.toContain(name);
+  }
+
+  it.each([
+    { deleted: SECOND, next: THIRD, where: 'the next plan' },
+    { deleted: THIRD, next: SECOND, where: 'the plan before it when it was the last one' },
+  ])('moves focus to $where', async ({ deleted, next }) => {
+    const w = await renderList([FIRST, SECOND, THIRD]);
+    await deleteWithKeyboard(w, deleted.name);
+    await expect.element(page.getByRole('link', { name: next.name })).toHaveFocus();
+  });
+
+  it('moves focus to "New plan" when no plan is left', async () => {
+    const w = await renderList([FIRST]);
+    await deleteWithKeyboard(w, FIRST.name);
+    await expect.element(page.getByRole('button', { name: 'Kế hoạch mới' })).toHaveFocus();
+  });
+
+  it('moves focus to the page heading when no plan is left and a new one cannot be made', async () => {
+    const w = await renderList([FIRST], { onboarded: onboarding({ program: null, cohort: null }) });
+    await deleteWithKeyboard(w, FIRST.name);
+    await expect.element(page.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 });

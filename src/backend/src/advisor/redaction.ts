@@ -32,11 +32,20 @@ const WORDS_BEFORE_SEPARATOR = 10;
 const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
 const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
 const WORD_AND_ITS_COMMAS = '[^\\s,]+,*(?!,)';
-const QUOTED = `["'“‘]([^"'”’\\n]{1,64})["'”’]`;
-const BARE = `([^\\s"'“”‘’]{1,64})`;
-const DIGITS = (min: number, max: number) => `(\\d(?:[\\s.\\-/]?\\d){${min - 1},${max - 1}})(?![\\d]|[.,]\\d)`;
+const LONGEST_CAPTURE = 64;
+const QUOTED = `["'“‘]([^"'”’\\n]{1,${LONGEST_CAPTURE}}|[^\\s"'“”‘’]{${LONGEST_CAPTURE + 1},})["'”’]`;
+const BARE_CHAR = `[^\\s"'“”‘’]`;
+const BARE = `(${BARE_CHAR}{1,${LONGEST_CAPTURE}})`;
+const REST_OF_BARE = new RegExp(`${BARE_CHAR}*`, 'uy');
+const REST_OF_RUN = /\S*/uy;
+const LONGEST_ID_DIGITS = 20;
+const FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE = 9;
+const FEWEST_DIGITS_AFTER_STUDENT_ID_CUE = 5;
+const DIGIT_GAP = '[\\s.\\-/]';
+const NOT_INSIDE_A_NUMBER = `(?<!\\d${DIGIT_GAP}?)`;
+const WHOLE_DIGIT_RUN = (fewest: number) => `${NOT_INSIDE_A_NUMBER}(\\d(?:${DIGIT_GAP}?\\d){${fewest - 1},})(?![\\d]|[.,]\\d)`;
 const DIGIT_WORD = '(?:khong|linh|le|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|zero|oh|o|one|two|three|four|five|six|seven|eight|nine|\\d)(?![\\p{L}\\p{N}])';
-const SPELLED_DIGITS = `(${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){7,19})`;
+const SPELLED_DIGITS = `(${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){7,${LONGEST_ID_DIGITS - 1}})`;
 const MONTH = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
 const DATE =
   `\\d{1,2}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{2,4}|\\d{4}\\s*[/.-]\\s*\\d{1,2}\\s*[/.-]\\s*\\d{1,2}` +
@@ -61,14 +70,30 @@ const TRAILING_PUNCTUATION_RUN = /(?<![.,;:!?)\]}])[.,;:!?)\]}]+$/u;
 const trimEnd = (s: string) => s.replace(TRAILING_PUNCTUATION_RUN, '');
 const strongSecret = (s: string) => {
   const token = trimEnd(s);
-  return !!token && !NOT_A_SECRET.test(foldKeepingLength(token)) && (token.length >= 4 || /[\d\W]/u.test(token));
+  return !!token && !NOT_A_SECRET.test(token) && (token.length >= 4 || /[\d\W]/u.test(token));
 };
 const weakSecret = (s: string) => {
   const token = trimEnd(s);
   return /[\d\p{P}\p{S}]/u.test(token) && token.length >= 4;
 };
-const PASSWORD_SHAPE = (token: string) => /\p{L}/u.test(token) && /\d/.test(token) && /[!@#$%^&*_+=?~-]/.test(token) && token.length >= 6 && !/[[\]/]/.test(token);
+const SHORTEST_SHAPED_PASSWORD = 6;
+const HAS_PASSWORD_MARKS = (s: string) => s.length >= SHORTEST_SHAPED_PASSWORD && /\p{L}/u.test(s) && /\d/.test(s) && /[!@#$%^&*_+=?~-]/.test(s);
+const PASSWORD_SHAPE = (token: string) => HAS_PASSWORD_MARKS(token) && !/[[\]/]/.test(token);
 export const CHARS_AFTER_LOGIN_CUE = 80;
+
+const PIECES_OF_A_RUN = /[^"'“”‘’(){}<>,;]+/gu;
+const LEADING_WRAPPERS = /^[[(){}<>,;:="'“”‘’]+/u;
+const TRAILING_WRAPPERS = /(?<![.,;:!?()\]{}<>"'“”‘’])[.,;:!?()\]{}<>"'“”‘’]+$/u;
+const unwrap = (run: string) => run.replace(TRAILING_WRAPPERS, '').replace(LEADING_WRAPPERS, '');
+function holdsPassword(run: string, piecesStartBefore: number): boolean {
+  if (!HAS_PASSWORD_MARKS(run)) return false;
+  if (PASSWORD_SHAPE(unwrap(run))) return true;
+  for (const piece of run.matchAll(PIECES_OF_A_RUN)) {
+    if (piece.index >= piecesStartBefore) break;
+    if (PASSWORD_SHAPE(unwrap(piece[0]))) return true;
+  }
+  return false;
+}
 
 const RULES: Rule[] = [
   { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED}|${SPACE_OR_COMMA}+(\\d{4,8})(?!\\d))`), accept: strongSecret },
@@ -78,8 +103,8 @@ const RULES: Rule[] = [
   { kind: 'email', pattern: g(`(${LOCAL}\\s+at\\s+${LABEL}(?:${DOT}${LABEL})*${DOT_WORD}${LABEL}(?:${DOT}${LABEL})*)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*@\\s*${LABEL}(?:\\.${LABEL})+)`) },
   { kind: 'dateOfBirth', pattern: g(`${cue(DOB_CUE)}(?:\\s+(?:la|is|on|in|vao|ngay|nam|:)(?!${L}))?(?:\\s*:)?\\s*(${DATE})(?![\\d])`) },
-  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${DIGITS(9, 12)}`) },
-  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua\\s+${WORD_AND_ITS_COMMAS})?(?:${ID_SEPARATOR})?\\s*${DIGITS(5, 12)}`) },
+  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE)}`) },
+  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua(?:\\s+${WORD_AND_ITS_COMMAS})?)?(?:${ID_SEPARATOR})?\\s*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_STUDENT_ID_CUE)}`) },
   { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'phone', pattern: g(`(?<![\\d.,])((?:\\(\\s*\\+?84\\s*\\)|\\+?84|0)(?:[\\s./-]?\\d){9,10})(?![\\d]|[.,]\\d)`) },
@@ -99,13 +124,21 @@ const WORDS_THEN_SEPARATOR = new RegExp(`^${filler(WORDS_BEFORE_SEPARATOR, BLANK
 
 type Span = [start: number, end: number, kind: Kind];
 
+function restFrom(rest: RegExp, input: string, from: number): string {
+  rest.lastIndex = from;
+  return rest.exec(input)![0];
+}
+
 function secretSpan(match: RegExpExecArray, accept?: (s: string) => boolean): [number, number] | undefined {
   for (let i = 1; i < match.length; i++) {
-    if (match[i] === undefined || !match.indices?.[i]) continue;
+    const group = match[i];
+    if (group === undefined || !match.indices?.[i]) continue;
     const [start, end] = match.indices[i]!;
-    const secret = trimEnd(match[i]);
-    if (accept && !accept(match[i])) return undefined;
-    return [start, start + secret.length || end];
+    if (!accept) return [start, start + trimEnd(group).length || end];
+    const beforeQuote = group.length >= LONGEST_CAPTURE ? group + restFrom(REST_OF_BARE, match.input, end) : group;
+    if (!accept(beforeQuote)) return undefined;
+    const run = beforeQuote + restFrom(REST_OF_RUN, match.input, start + beforeQuote.length);
+    return [start, start + Math.max(trimEnd(beforeQuote).length, run.replace(TRAILING_WRAPPERS, '').length)];
   }
   return undefined;
 }
@@ -117,7 +150,7 @@ function firstAbove(sorted: number[], value: number): number {
   let high = sorted.length;
   while (low < high) {
     const middle = Math.floor((low + high) / 2);
-    if (sorted[middle] > value) high = middle;
+    if (sorted[middle]! > value) high = middle;
     else low = middle + 1;
   }
   return low;
@@ -127,38 +160,29 @@ function addressEnds(view: string): (start: number) => number {
   const boundaries = [...Array.from(view.matchAll(ADDRESS_PART_BREAK), (m) => m.index), view.length];
   const runEnds: number[] = [];
   for (let i = boundaries.length - 1; i >= 0; i--)
-    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1] : boundaries[i];
+    runEnds[i] = continuesAddress(view.slice(boundaries[i], boundaries[i + 1])) ? runEnds[i + 1]! : boundaries[i]!;
   return (start) => {
     const next = firstAbove(boundaries, start);
-    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next] : start;
-    while (end > start && /\s/.test(view[end - 1])) end--;
+    let end = continuesAddress(view.slice(start, boundaries[next])) ? runEnds[next]! : start;
+    while (end > start && /\s/.test(view[end - 1]!)) end--;
     return end;
   };
 }
 
 function spansOf(text: string, view: string): Span[] {
   const spans: Span[] = [];
-  const free = (s: number, e: number) => e > s && spans.every(([a, b]) => e <= a || s >= b);
-  const take = (s: number, e: number, kind: Kind) => free(s, e) && spans.push([s, e, kind]);
+  const take = (s: number, e: number, kind: Kind) => {
+    if (e <= s || spans.some(([a, b]) => a <= s && e <= b)) return;
+    const overlapping = spans.filter(([a, b]) => a < e && s < b);
+    for (const span of overlapping) spans.splice(spans.indexOf(span), 1);
+    const kinds = [...overlapping.map(([, , k]) => k), kind];
+    spans.push([Math.min(s, ...overlapping.map(([a]) => a)), Math.max(e, ...overlapping.map(([, b]) => b)), kinds.includes('password') ? 'password' : kinds[0]!]);
+  };
 
   for (const { kind, pattern, accept } of RULES) {
     for (const m of view.matchAll(pattern)) {
       const span = secretSpan(m as RegExpExecArray, accept);
       if (span) take(span[0], span[1], kind);
-    }
-  }
-  for (const m of view.matchAll(g(cue(LOGIN_CUE)))) {
-    const from = m.index + m[0].length;
-    const stop = view.slice(from, from + CHARS_AFTER_LOGIN_CUE).search(/[.!?\n](?:\s|$)/);
-    const windowEnd = stop < 0 ? from + CHARS_AFTER_LOGIN_CUE : from + stop;
-    const tokens = /[^\s"'“”‘’(){}<>,;]+/gu;
-    tokens.lastIndex = from;
-    for (let t = tokens.exec(text); t && t.index < windowEnd; t = tokens.exec(text)) {
-      const token = trimEnd(t[0]).replace(/^[[:=]+/u, '');
-      if (PASSWORD_SHAPE(token)) {
-        const at = t.index + t[0].indexOf(token);
-        take(at, at + token.length, 'password');
-      }
     }
   }
   const addressEnd = addressEnds(view);
@@ -180,6 +204,19 @@ function spansOf(text: string, view: string): Span[] {
     if (digits.length < 9 || mixed || groups.some((d) => /^(?:19|20)\d\d$/.test(d))) continue;
     const kind: Kind = digits.length === 12 ? 'nationalId' : /^(?:0|84)/.test(digits) && digits.length >= 10 ? 'phone' : 'studentId';
     take(m.index, m.index + m[0].length, kind);
+  }
+  for (const m of view.matchAll(g(cue(LOGIN_CUE)))) {
+    const from = m.index + m[0].length;
+    const stop = view.slice(from, from + CHARS_AFTER_LOGIN_CUE + 1).search(/[.!?\n](?:\s|$)/);
+    const windowEnd = from + (stop < 0 ? CHARS_AFTER_LOGIN_CUE : stop);
+    const runs = /\S+/gu;
+    runs.lastIndex = from;
+    for (let run = runs.exec(text); run && run.index < windowEnd; run = runs.exec(text)) {
+      if (!holdsPassword(run[0], windowEnd - run.index)) continue;
+      const secret = unwrap(run[0]);
+      const at = run.index + run[0].indexOf(secret);
+      take(at, at + secret.length, 'password');
+    }
   }
   return spans.sort((a, b) => a[0] - b[0]);
 }

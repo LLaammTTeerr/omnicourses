@@ -72,6 +72,10 @@ describe('numbers in words (ADR 0016)', () => {
     for (const text of ['Can I take 25 credits?', 'học kỳ II', 'mix credits', 'Part IV of the handbook', 'I credits', 'C credits', 'L credits']) expect(withRomanNumerals(text)).toBe(text);
   });
 
+  it('reads a smaller Roman numeral before a larger one as subtracted', () => {
+    expect(withRomanNumerals('XIV credits')).toBe('14 credits');
+  });
+
   it('reads digits of every script as ASCII', () => {
     expect(cleanInput('٣٠ credits, ३० credits, ３０ credits')).toBe('30 credits, 30 credits, 30 credits');
   });

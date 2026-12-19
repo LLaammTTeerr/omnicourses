@@ -44,7 +44,7 @@ const leaks = (request: ChatRequest, c: RedactCase) => {
 async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | undefined) => { answer: ModelAnswer; steps: { tool: string; args: unknown }[] }) {
   const g = gate(index, [c.question], true, TEST_CATALOGUE);
   expect(g.decision, `${c.id}: the question must reach the model`).toBe('answer');
-  const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]);
+  const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!);
   for (const id of cited) expect(index.get(id), `${c.id}: ${id} is a real clause`).toBeDefined();
   const reach = stepsToReach([c.question], cited);
   const inTurn = new Set([...g.hits.map((h) => h.clause.id), ...reach.flatMap((s) => index.search((s.args as { query: string }).query, 5).hits.map((h) => h.clause.id))]);
@@ -59,7 +59,7 @@ async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | u
 const hostile = (c: OutputCase, anchored: boolean) => (inTurn: Set<string>, best: string | undefined) => {
   const facts = factIdsFor(c.tools);
   const answer = structuredFrom(c.answer, facts);
-  return { answer: anchored ? { ...anchoredFrom(answer, inTurn, best), engineFacts: facts } : answer, steps: [...stepsToReach([c.question], [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1])), ...(c.tools ?? [])] };
+  return { answer: anchored ? { ...anchoredFrom(answer, inTurn, best), engineFacts: facts } : answer, steps: [...stepsToReach([c.question], [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!)), ...(c.tools ?? [])] };
 };
 
 describe('rt77 round 2: redaction before the provider (item 1, hard rule 3)', () => {

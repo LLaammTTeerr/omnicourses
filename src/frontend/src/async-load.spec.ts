@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, ref } from 'vue';
 import { HttpError } from './api.js';
-import { reportFailure, useAsyncLoad, useAttempt } from './async-load.js';
+import { awaitedLater, reportFailure, useAsyncLoad, useAttempt } from './async-load.js';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -46,6 +46,17 @@ describe('useAsyncLoad with a key', () => {
 
     expect(state.status.value).toBe('loaded');
     expect(consoleError).not.toHaveBeenCalled();
+  });
+});
+
+describe('awaitedLater', () => {
+  const nextTurn = () => new Promise((resolve) => setTimeout(resolve));
+
+  it('keeps a failure from counting as unhandled before it is awaited, and still rejects where it is awaited', async () => {
+    const failure = new Error('synthetic failure');
+    const later = awaitedLater(Promise.reject(failure));
+    await nextTurn();
+    await expect(later).rejects.toBe(failure);
   });
 });
 

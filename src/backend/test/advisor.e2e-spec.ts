@@ -10,6 +10,8 @@ import { MAX_TOOL_RESULT_CHARS } from '../src/ai/gateway-llm.service.js';
 import { LlmService } from '../src/ai/llm.service.js';
 import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
 import { ADVISOR_MAX_TOOL_CALLS } from '../src/advisor/advisor.service.js';
+import { MAX_PLANS_PER_USER } from '../src/plans/plans.service.js';
+import { TERM_NUMBERS } from '../src/terms/term.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
@@ -252,6 +254,19 @@ describe('Advisor record tools through the gateway (e2e)', () => {
   const TOOL_RESULT_SHARE = MAX_TOOL_RESULT_CHARS / ADVISOR_MAX_TOOL_CALLS;
   const COMPLETION = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'apcs-2024-completion.json'), 'utf8')) as { rows: object[] };
   const ONBOARDED = { program: 'APCS', cohort: 2024, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true };
+  const FIRST_PLANNED_YEAR = 2027;
+  const OVERLOADED_TERM_COURSES = 10;
+  const passedCodes = [...new Set(COMPLETION.rows.map((row) => (row as { courseCode: string }).courseCode))];
+  const plannedTerm = (plan: number, term: number) => ({ year: FIRST_PLANNED_YEAR + plan + Math.floor(term / TERM_NUMBERS.length), number: TERM_NUMBERS[term % TERM_NUMBERS.length] });
+  const overloadedPlan = (plan: number) => ({
+    name: `Synthetic overloaded plan ${plan + 1}`,
+    programCode: 'APCS',
+    cohortYear: 2024,
+    terms: Array.from({ length: Math.ceil(passedCodes.length / OVERLOADED_TERM_COURSES) }, (_, term) => ({
+      term: plannedTerm(plan, term),
+      placements: passedCodes.slice(term * OVERLOADED_TERM_COURSES, (term + 1) * OVERLOADED_TERM_COURSES).map((courseCode) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null })),
+    })),
+  });
   const config: AiConfig = {
     provider: 'openrouter',
     baseUrl: 'https://openrouter.ai/api/v1',
@@ -275,11 +290,12 @@ describe('Advisor record tools through the gateway (e2e)', () => {
     await app?.close();
   });
 
-  it('answers a graduating student whose question reads both record tools, within the tool budget and without a course name they typed', async () => {
+  it('answers a graduating student with as many overloaded plans as a student may keep, whose question reads both record tools, within the tool budget and without a course name they typed', async () => {
     const { token } = await signedInUser(app);
     const auth = { Authorization: `Bearer ${token}` };
     await http().put('/api/users/me/onboarding').set(auth).send(ONBOARDED).expect(200);
     await http().put('/api/users/me/transcript').set(auth).send({ rows: COMPLETION.rows.map((row) => ({ ...row, courseName: TYPED_NAME })) }).expect(200);
+    for (let plan = 0; plan < MAX_PLANS_PER_USER; plan++) await http().post('/api/plans').set(auth).send(overloadedPlan(plan)).expect(201);
     await http().put('/api/advisor/consent').set(auth).expect(200);
     model.turns = [{ toolCalls: [toolCall('a', 'get_my_audit')] }, { toolCalls: [toolCall('b', 'get_my_plan_issues')] }, reply({ engineFacts: ['audit:graduation'] })];
 
@@ -288,6 +304,9 @@ describe('Advisor record tools through the gateway (e2e)', () => {
     expect(answered.body.reasons).not.toContain('tool_limit');
     expect(answered.body.outcome).toBe('answered');
     expect(toolResultsInLastTurn()).toHaveLength(2);
+    const planIssues = JSON.parse(toolResultsInLastTurn()[1]!.content) as { issues: { result: { issues: unknown[] } }; factIds: string[] };
+    expect(planIssues.issues.result.issues).not.toHaveLength(0);
+    expect(planIssues.factIds).toContain('plan:issue:1');
     for (const result of toolResultsInLastTurn()) expect(result.content.length).toBeLessThan(TOOL_RESULT_SHARE);
     expect(JSON.stringify(model.sent)).not.toContain(TYPED_NAME);
   });

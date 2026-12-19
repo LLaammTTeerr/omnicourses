@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
@@ -7,8 +7,7 @@ import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
-import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
-import { useUnread } from '../notifications/store.js';
+import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
@@ -18,14 +17,12 @@ import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
 import ThemeButton from './ThemeButton.vue';
 import { useTopBarHeight } from './top-bar.js';
 
-defineProps<{ part: 'top' | 'tabs' }>();
+const props = defineProps<{ part: 'top' | 'tabs' }>();
 const auth = useAuth();
 const access = useAdminAccess();
 const locale = useLocale();
 const route = useRoute();
 const m = useMessages(SHELL_MESSAGES);
-const notes = useMessages(NOTIFICATION_MESSAGES);
-const unread = useUnread();
 const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
 useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
@@ -35,6 +32,11 @@ const currentNav = useCurrentNav();
 const inMore = computed(() => more.value.find((item) => item.route === currentNav.value));
 watch(() => route.fullPath, () => (moreOpen.value = false));
 
+function openMore(button: HTMLButtonElement): void {
+  button.focus({ preventScroll: true });
+  moreOpen.value = true;
+}
+
 let pressedOnBackdrop = false;
 function press(event: MouseEvent): void {
   pressedOnBackdrop = event.target === event.currentTarget;
@@ -43,19 +45,35 @@ function backdrop(event: MouseEvent): void {
   if (pressedOnBackdrop && event.target === event.currentTarget) moreOpen.value = false;
   pressedOnBackdrop = false;
 }
+
+function reachesTabBarReserve(control: Element): boolean {
+  const viewport = document.documentElement;
+  const reserve = Number.parseFloat(getComputedStyle(viewport).scrollPaddingBottom);
+  if (Number.isNaN(reserve)) return false;
+  const roomAbove = viewport.clientHeight - reserve;
+  const { bottom, height } = control.getBoundingClientRect();
+  return bottom > roomAbove && height <= roomAbove;
+}
+
+function liftTabbedControl(event: KeyboardEvent): void {
+  const control = document.activeElement;
+  if (event.key === 'Tab' && control && !control.closest('dialog') && reachesTabBarReserve(control)) control.scrollIntoView({ block: 'nearest' });
+}
+onMounted(() => {
+  if (props.part === 'tabs') document.addEventListener('keyup', liftTabbedControl);
+});
+onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
 </script>
 
 <template>
   <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
-    <span class="end">
+    <div class="end">
       <ThemeButton icon-only class="btn sm ghost icon-only" />
       <LangButton short class="btn sm ghost" />
-      <RouterLink class="btn sm ghost icon-only bell" :to="{ name: 'notifications' }" :aria-label="notes.bell(unread.count)" data-test="bell">
-        <Icon name="bell" /><UnreadBadge aria-hidden="true" />
-      </RouterLink>
+      <NotificationPreview mobile />
       <RouterLink class="avatar" :to="{ name: 'settings' }" :aria-label="m.account">{{ initial }}</RouterLink>
-    </span>
+    </div>
   </header>
   <template v-else>
     <nav class="tabbar" :aria-label="m.tabs" :style="{ '--tabs': PHONE_TABS.length + 1 }">
@@ -70,7 +88,7 @@ function backdrop(event: MouseEvent): void {
         aria-haspopup="dialog"
         aria-controls="more-sheet"
         :aria-expanded="moreOpen ? 'true' : 'false'"
-        @click="moreOpen = true"
+        @click="openMore($event.currentTarget as HTMLButtonElement)"
       >
         <Icon name="more" /><span>{{ m.more }}</span>
       </button>
@@ -103,8 +121,6 @@ function backdrop(event: MouseEvent): void {
   .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .mobile-top :deep(.ico) { display: grid; place-items: center; }
   .mobile-top :deep(.ico .icon) { width: 16px; height: 16px; }
-  .mobile-top .bell { position: relative; }
-  .mobile-top .bell :deep(.badge) { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px; }
   .avatar {
     width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
     background: var(--surface-3); color: var(--ink); font-weight: 650; font-size: 13px; text-decoration: none;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { useRoute, useRouter } from 'vue-router';
 import { afterSignIn } from '../auth/redirect.js';
 import { useAuth } from '../auth/store.js';
@@ -7,6 +8,7 @@ import { groupClass } from '../groups.js';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import BrandLink from '../shell/BrandLink.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import LangButton from '../shell/LangButton.vue';
 import { CONTENT_ID } from '../shell/skip.js';
@@ -53,6 +55,9 @@ async function signOut(): Promise<void> {
 const missing = ref<'program' | 'cohort' | null>(null);
 
 const heading = ref<HTMLElement | null>(null);
+const content = ref<HTMLElement | null>(null);
+
+const retry = runThenFocus(reload, content);
 async function show(next: number): Promise<void> {
   step.value = next;
   await nextTick();
@@ -100,13 +105,13 @@ usePageTitle(() => m.value.title);
       </div>
     </div>
 
-    <div :id="CONTENT_ID" class="wizard-body" tabindex="-1">
+    <div :id="CONTENT_ID" ref="content" class="wizard-body" tabindex="-1">
       <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
       <div v-else-if="status === 'failed'" class="callout bad" role="alert">
         <Icon name="alert" />
         <div>
           <p>{{ m.loadFailed }}</p>
-          <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
+          <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
         </div>
       </div>
 
@@ -135,15 +140,17 @@ usePageTitle(() => m.value.title);
               <b>{{ m.programNotListed }}</b>
             </button>
           </div>
-          <div v-if="notListed" class="callout info" role="status" data-test="not-listed">
-            <Icon name="info" />
-            <div class="way-out">
-              <p>{{ m.notListedNote }}</p>
-              <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-              <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
-              <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+          <StatusRegion>
+            <div v-if="notListed" class="callout info" data-test="not-listed">
+              <Icon name="info" />
+              <div class="way-out">
+                <p>{{ m.notListedNote }}</p>
+                <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
+                <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
+                <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+              </div>
             </div>
-          </div>
+          </StatusRegion>
           <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
             <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
             <ul>
@@ -180,6 +187,7 @@ usePageTitle(() => m.value.title);
               id-prefix="onboarding"
               :fields="[...goalFields]"
               :errors="goalErrors"
+              errors-lang="en"
             />
           </div>
           <p v-if="step === 2" class="small t3">{{ m.graduationNote }}</p>
@@ -188,7 +196,7 @@ usePageTitle(() => m.value.title);
         <p v-if="missing" id="missing" class="callout bad" role="alert"><Icon name="alert" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
         <div v-if="otherErrors.length" class="callout bad" role="alert" data-test="rejected">
           <Icon name="alert" />
-          <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small">{{ error }}</p></div>
+          <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small" lang="en">{{ error }}</p></div>
         </div>
         <p v-if="saveFailed" class="callout bad" role="alert" data-test="save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
 

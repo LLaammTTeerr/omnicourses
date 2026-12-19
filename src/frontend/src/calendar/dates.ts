@@ -1,7 +1,6 @@
-import { academicYearStart, currentTerm, sameTerm, type Term } from '../terms.js';
+import { academicYearStart, currentTerm, DAY_MS, sameTerm, type Term } from '../terms.js';
 import type { CalendarEvent } from './api.js';
 
-const DAY_MS = 86_400_000;
 export const DAYS_IN_WEEK = 7;
 const SUNDAY_FIRST_TO_MONDAY_FIRST = DAYS_IN_WEEK - 1;
 const SATURDAY = 5;

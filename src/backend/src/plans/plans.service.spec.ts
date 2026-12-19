@@ -21,8 +21,10 @@ const storedPlan = {
   createdAt: new Date('2030-01-01T00:00:00Z'),
   updatedAt: new Date('2030-01-02T00:00:00Z'),
 } as unknown as Plan;
+const storedPlanWithId = (id: string): Plan => ({ ...storedPlan, id, name: `Plan ${id}` });
+const row = (planId: string, termYear: number, termNumber: number, courseCode: string | null) => ({ planId, termYear, termNumber, courseCode }) as PlanPlacement;
 
-function service(found: { curriculumId?: string | null; plan?: Plan | null; affected?: number; offered?: boolean; planCount?: number } = {}) {
+function service(found: { curriculumId?: string | null; plan?: Plan | null; plans?: Plan[]; placements?: PlanPlacement[]; affected?: number; offered?: boolean; planCount?: number } = {}) {
   const tx = {
     count: vi.fn().mockResolvedValue(found.planCount ?? 0),
     insert: vi.fn().mockResolvedValue({ identifiers: [{ id: 'p1' }] }),
@@ -31,12 +33,12 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
   };
   const db = { transaction: vi.fn((work: (t: typeof tx) => unknown) => work(tx)) } as unknown as DataSource;
   const plans = {
-    find: vi.fn().mockResolvedValue([storedPlan]),
+    find: vi.fn().mockResolvedValue(found.plans ?? [storedPlan]),
     findOne: vi.fn().mockResolvedValue(found.plan === undefined ? storedPlan : found.plan),
     update: vi.fn().mockResolvedValue({ affected: found.affected ?? 1 }),
     delete: vi.fn().mockResolvedValue({ affected: found.affected ?? 1 }),
   };
-  const placements = { find: vi.fn().mockResolvedValue([]) };
+  const placements = { find: vi.fn().mockResolvedValue(found.placements ?? []) };
   const curriculum = {
     findCurriculumId: vi.fn().mockResolvedValue(found.curriculumId === undefined ? 'c1' : found.curriculumId),
     catalogCourses: vi.fn().mockResolvedValue(new Map(['ZZ001', 'ZZ002'].map((code) => [code, { nameVi: code, nameEn: null, credits: 4 }]))),
@@ -53,7 +55,7 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; affe
   return { svc, tx, plans, placements, curriculum, onboarding };
 }
 
-const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, terms });
+const create = (svc: PlansService, terms?: BoardTerm[]) => svc.create('u1', { name: 'Main plan', programCode: 'ZZ', cohortYear: 2030, ...(terms === undefined ? {} : { terms }) });
 
 const USER_ROW_LOCK = ['SELECT 1 FROM "users" WHERE "id" = $1 FOR NO KEY UPDATE', ['u1']];
 
@@ -63,13 +65,6 @@ function queriesBeforeCounting({ query, count }: ReturnType<typeof service>['tx'
 }
 
 describe('PlansService', () => {
-  it('lists only the student’s plans and reads only their placements', async () => {
-    const { svc, plans, placements } = service();
-    await svc.list('u1');
-    expect(plans.find).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: { userId: 'u1' } }));
-    expect(placements.find).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ where: { userId: 'u1' } }));
-  });
-
   it('creates a plan with its placements against the cohort’s curriculum', async () => {
     const { svc, tx } = service();
     const plan = await create(svc, board(course('ZZ001'), slot('g1')));
@@ -181,7 +176,7 @@ describe('PlansService', () => {
     await svc.replacePlacements('u1', 'p1', board(course('ZZ001')));
     expect(tx.query.mock.calls[0]).toEqual([expect.stringContaining('FOR NO KEY UPDATE'), ['p1', 'u1']]);
     expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { planId: 'p1' });
-    expect(tx.insert.mock.calls[0][1]).toEqual([expect.objectContaining({ planId: 'p1', userId: 'u1', courseCode: 'ZZ001', position: 0 })]);
+    expect(tx.insert.mock.calls[0]![1]).toEqual([expect.objectContaining({ planId: 'p1', userId: 'u1', courseCode: 'ZZ001', position: 0 })]);
   });
 
   it('copies a plan under the original name unless given one', async () => {
@@ -272,5 +267,46 @@ describe('PlansService board previews', () => {
   it('refuses a drop that would place a course twice', async () => {
     const { svc } = service();
     await expect(svc.dropBoards('u1', 'p1', board(course('ZZ001')), course('ZZ001'), [TARGET_1])).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('PlansService.list', () => {
+  it("reads only the student's plans, oldest first with the id breaking a tie, with their curriculum and program", async () => {
+    const { svc, plans } = service({ plans: [] });
+    await svc.list('u1');
+    expect(plans.find).toHaveBeenCalledExactlyOnceWith({ where: { userId: 'u1' }, relations: { curriculum: { program: true } }, order: { createdAt: 'ASC', id: 'ASC' } });
+  });
+
+  it("reads only the four placement columns a preview needs, of the student's own placements", async () => {
+    const { svc, placements } = service({ plans: [] });
+    await svc.list('u1');
+    expect(placements.find).toHaveBeenCalledExactlyOnceWith({ where: { userId: 'u1' }, select: { planId: true, termYear: true, termNumber: true, courseCode: true } });
+  });
+
+  it('previews each plan from its own placements: distinct terms, courses, slots, and the first and last term whatever the row order', async () => {
+    const { svc } = service({
+      plans: [storedPlanWithId('p1'), storedPlanWithId('p2'), storedPlanWithId('p3')],
+      placements: [row('p1', 2031, 2, 'ZZ003'), row('p1', 2030, 3, null), row('p2', 2032, 1, 'ZZ009'), row('p1', 2031, 2, null), row('p1', 2030, 3, 'ZZ001'), row('p1', 2031, 1, 'ZZ002')],
+    });
+    const [first, second, empty] = await svc.list('u1');
+    expect(first).toEqual({
+      id: 'p1',
+      name: 'Plan p1',
+      curriculum: { id: 'c1', code: 'ZZ2030', programCode: 'ZZ', cohortYear: 2030 },
+      createdAt: new Date('2030-01-01T00:00:00Z'),
+      updatedAt: new Date('2030-01-02T00:00:00Z'),
+      preview: { termCount: 3, courseCount: 3, slotCount: 2, firstTerm: { year: 2030, number: 3 }, lastTerm: { year: 2031, number: 2 } },
+    });
+    expect(second!.preview).toEqual({ termCount: 1, courseCount: 1, slotCount: 0, firstTerm: { year: 2032, number: 1 }, lastTerm: { year: 2032, number: 1 } });
+    expect(empty!.preview).toEqual({ termCount: 0, courseCount: 0, slotCount: 0, firstTerm: null, lastTerm: null });
+  });
+});
+
+describe('PlansService.find', () => {
+  it("reads the plan with its curriculum and program, and only that plan's placements", async () => {
+    const { svc, plans, placements } = service();
+    await svc.find('u1', 'p1');
+    expect(plans.findOne).toHaveBeenCalledWith({ where: { id: 'p1', userId: 'u1' }, relations: { curriculum: { program: true } } });
+    expect(placements.find).toHaveBeenCalledWith({ where: { planId: 'p1' } });
   });
 });

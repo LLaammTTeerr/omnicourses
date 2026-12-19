@@ -54,6 +54,18 @@ describe('auth store (ADR 0002)', () => {
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
 
+  it.each([
+    ['accepts', () => Response.json(authResult()), true],
+    ['refuses', () => new Response(null, { status: 401 }), false],
+  ])('counts a saved token as a possible session until the API %s it', async (_, answer, afterwards) => {
+    expect(useAuth().mayBeSignedIn()).toBe(false);
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+    expect(useAuth().mayBeSignedIn()).toBe(true);
+    fetchMock().mockResolvedValue(answer());
+    await useAuth().start();
+    expect(useAuth().mayBeSignedIn()).toBe(afterwards);
+  });
+
   it('keeps a saved token for the next load when the API cannot be reached, and retries on the next start()', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-maybe');

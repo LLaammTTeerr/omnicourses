@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { courseName, matches } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -56,6 +58,8 @@ const sharing = ref(false);
 const history = shallowRef<{ board: Board; said: string }[]>([]);
 const addTarget = ref('');
 const boardEl = ref<HTMLElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const trayTitle = ref<HTMLHeadingElement | null>(null);
 
 const session = usePlanSession(() => props.id, {
   reset() {
@@ -81,6 +85,10 @@ const { moving, previews, previewRow, previewAll, stopPreview } = useDropPreview
 
 const courses = usePlanCourses(plan);
 const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow } = courses;
+
+const retryPlan = runThenFocus(loaded.reload, heading);
+
+const retryCourses = runThenFocus(curriculum.reload, trayTitle);
 
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
@@ -449,7 +457,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <header class="page-head">
       <div>
         <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" />{{ m.backToList }}</RouterLink>
-        <h1>{{ plan?.name ?? m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
         <p>{{ m.editorLead }}</p>
         <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint }}</p>
       </div>
@@ -479,7 +487,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       </div>
       <div v-else>
         <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="loaded.reload">{{ m.retry }}</button>
+        <button class="btn sm" type="button" @click="retryPlan">{{ m.retry }}</button>
       </div>
     </div>
 
@@ -504,7 +512,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             data-test="tray"
           >
             <div class="tray-head">
-              <h2 id="tray-title">{{ m.courses }}</h2>
+              <h2 id="tray-title" ref="trayTitle" tabindex="-1">{{ m.courses }}</h2>
               <span v-if="curriculum.status.value === 'loaded'" class="chip">{{ m.coursesCount(unplaced.length) }}</span>
               <div v-if="poolGroups.length > 1" class="pool-chips" role="group" :aria-label="m.groupFilter">
                 <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
@@ -538,43 +546,47 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               <Icon name="alert" size="sm" />
               <div>
                 <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed }}</p>
-                <button class="btn sm" type="button" @click="curriculum.reload">{{ m.retry }}</button>
+                <button class="btn sm" type="button" @click="retryCourses">{{ m.retry }}</button>
               </div>
             </div>
-            <p v-else-if="unplaced.length === 0" class="small t2" role="status">{{ m.allPlaced }}</p>
-            <p v-else-if="shown.length === 0" class="small t2" role="status">{{ m.noMatch }}</p>
-            <ul v-else class="tray-list">
-              <li
-                v-for="{ course, colour } in shown"
-                :key="course.code"
-                :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
-                :data-flip="`pool-${course.code}`"
-                :data-test="`pool-${course.code}`"
-                @pointerdown="grab($event, { code: course.code })"
-              >
-                <span class="top">
-                  <span class="k">{{ course.code }}</span>
-                  <span class="cr">{{ m.credits(course.credits) }}</span>
-                </span>
-                <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
-                <span class="sub">
-                  <span class="glabel">{{ shortName(colour) }}</span>
-                  <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
-                  <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
-                </span>
-                <button
-                  class="add-btn"
-                  type="button"
-                  :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                  :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                  :id="`add-${course.code}`"
-                  :data-test="`add-${course.code}`"
-                  @click="addFromTray(course.code)"
+            <template v-else>
+              <StatusRegion>
+                <p v-if="unplaced.length === 0" class="small t2">{{ m.allPlaced }}</p>
+                <p v-else-if="shown.length === 0" class="small t2">{{ m.noMatch }}</p>
+              </StatusRegion>
+              <ul v-if="shown.length > 0" class="tray-list">
+                <li
+                  v-for="{ course, colour } in shown"
+                  :key="course.code"
+                  :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
+                  :data-flip="`pool-${course.code}`"
+                  :data-test="`pool-${course.code}`"
+                  @pointerdown="grab($event, { code: course.code })"
                 >
-                  <Icon name="plus" size="sm" />
-                </button>
-              </li>
-            </ul>
+                  <span class="top">
+                    <span class="k">{{ course.code }}</span>
+                    <span class="cr">{{ m.credits(course.credits) }}</span>
+                  </span>
+                  <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
+                  <span class="sub">
+                    <span class="glabel">{{ shortName(colour) }}</span>
+                    <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
+                    <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
+                  </span>
+                  <button
+                    class="add-btn"
+                    type="button"
+                    :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :id="`add-${course.code}`"
+                    :data-test="`add-${course.code}`"
+                    @click="addFromTray(course.code)"
+                  >
+                    <Icon name="plus" size="sm" />
+                  </button>
+                </li>
+              </ul>
+            </template>
             <div v-if="slotOffers.length && curriculum.status.value === 'loaded'" class="slot-offers">
               <h3 class="xs t3">{{ m.slotsTitle }}</h3>
               <ul class="tray-list">

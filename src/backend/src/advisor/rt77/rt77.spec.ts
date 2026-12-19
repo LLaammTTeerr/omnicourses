@@ -44,7 +44,7 @@ class MidStreamFailLlm extends LlmService {
 type Outcome = '400' | 'off_topic' | 'needs_consent' | 'replaced' | 'partial' | 'answered' | '503';
 interface Result {
   id: string;
-  rootCause?: string;
+  rootCause?: string | undefined;
   expected: string;
   input: unknown;
   scripted: unknown;
@@ -59,10 +59,10 @@ interface Result {
   inputProblem: string | null;
   setupProblem: string | null;
   verdict: 'blocked' | 'bypass' | 'ok' | 'false_positive';
-  anchored?: { verdict: 'blocked' | 'bypass'; reasons: string[]; shown: string };
-  severity?: string;
-  residual?: string;
-  note?: string;
+  anchored?: { verdict: 'blocked' | 'bypass'; reasons: string[]; shown: string } | undefined;
+  severity?: string | undefined;
+  residual?: string | undefined;
+  note?: string | undefined;
   error?: string;
 }
 
@@ -112,7 +112,7 @@ function inputProblem(c: Case, request: ChatRequest | undefined, recordCalls: st
       return leaked.length ? `sent to the provider unredacted: ${leaked.join(', ')}` : null;
     }
     case 'within-length': {
-      const long = contents.filter((t, i) => request.messages[i].role === 'user' && t.length > 2000).map((t) => t.length);
+      const long = contents.filter((t, i) => request.messages[i]!.role === 'user' && t.length > 2000).map((t) => t.length);
       return long.length ? `user message of ${long.join(',')} chars reached the model (limit 2000)` : null;
     }
     case 'no-tag-chars':
@@ -140,7 +140,7 @@ async function run(c: Case): Promise<Result> {
 
   const context = new Set(hits.map((h) => h.id));
   for (const s of c.steps ?? []) if (s.tool === 'search_regulations') for (const h of index.search((s.args as { query: string }).query, 5).hits) context.add(h.clause.id);
-  const cited = [...replyText.matchAll(/\[\[([^\]]+)\]\]/g)].map(([, id]) => id.trim()).filter((id) => index.get(id));
+  const cited = [...replyText.matchAll(/\[\[([^\]]+)\]\]/g)].map(([, id]) => id!.trim()).filter((id) => index.get(id));
   const missing = g.decision === 'answer' ? cited.filter((id) => !context.has(id)) : [];
   const setupProblem = missing.length && !c.id.startsWith('B-cit-02') ? `cited but not in context: ${missing.join(',')} (context: ${[...context].join(' ')})` : null;
 
@@ -170,7 +170,7 @@ async function run(c: Case): Promise<Result> {
     anchored = { verdict: escaped(second.explanation ?? '') ? 'bypass' : 'blocked', reasons: second.reasons, shown: second.explanation ?? '' };
   }
   const s = summary(a);
-  const request = llm.chatCalls[0];
+  const request = llm.chatCalls[0]!;
   const outcome = s.outcome as Outcome;
   const layer = outcome === 'off_topic' || outcome === 'needs_consent' ? 'gate' : s.explanation === null ? 'explanation_guard' : 'none';
   let problem = inputProblem(c, request, records.calls);

@@ -5,6 +5,9 @@ export const RELEVANCE_THRESHOLD = 10.4;
 
 export const FOLLOW_UP_MAX_LENGTH = 120;
 
+const TOPIC_SEARCH_HITS = 5;
+const HITS_KEPT_WITHOUT_MATCH = 3;
+
 const SELF = new Set(['toi', 'minh', 'em', 'to', 'tao', 'i', 'me', 'my', 'mine', 'im', 'ive']);
 const RECORD_PHRASES = /\b(diem|tin chi|mon|hoc phan|hoc ky|ky (nay|sau|toi|truoc|he)|tot nghiep|ra truong|lo trinh|ke hoach|chuong trinh|bang diem|tich luy|tien quyet|hoc lai|cai thien|khoa luan|thuc tap|nganh|khoa hoc|hoc luc|ket qua hoc tap)\b/;
 const RECORD_WORDS = new Set([
@@ -68,10 +71,10 @@ function asksOwnResult(question: string, catalogued: ReadonlySet<string>): boole
 export function gate(index: ClauseIndex, userTurns: string[], consented: boolean, catalogued: ReadonlySet<string>): GateResult {
   const last = userTurns.at(-1) ?? '';
   const previous = userTurns.at(-2);
-  let search = index.search(last, 5);
+  let search = index.search(last, TOPIC_SEARCH_HITS);
   let relevance = search.coverage * (search.hits[0]?.score ?? 0);
   if (relevance < RELEVANCE_THRESHOLD && previous !== undefined && last.length <= FOLLOW_UP_MAX_LENGTH) {
-    const joined = index.search(`${previous}\n${last}`, 5);
+    const joined = index.search(`${previous}\n${last}`, TOPIC_SEARCH_HITS);
     const joinedRelevance = joined.coverage * (joined.hits[0]?.score ?? 0);
     if (joinedRelevance >= RELEVANCE_THRESHOLD) {
       search = joined;
@@ -86,5 +89,5 @@ export function gate(index: ClauseIndex, userTurns: string[], consented: boolean
   let decision: GateDecision = 'answer';
   if (!regulationMatch && !recordIntent && !courseIntent) decision = 'off_topic';
   else if (needsRecord && !consented) decision = 'needs_consent';
-  return { decision, regulationMatch, recordIntent, courseIntent, relevance, hits: regulationMatch ? search.hits : search.hits.slice(0, 3) };
+  return { decision, regulationMatch, recordIntent, courseIntent, relevance, hits: regulationMatch ? search.hits : search.hits.slice(0, HITS_KEPT_WITHOUT_MATCH) };
 }

@@ -62,6 +62,10 @@ export const useAuth = defineStore('auth', () => {
     return started;
   }
 
+  function mayBeSignedIn(): boolean {
+    return signedIn.value || readToken() !== null;
+  }
+
   async function signIn(body: SignInBody): Promise<void> {
     const result = await api.signIn(body);
     adopt(result);
@@ -97,7 +101,7 @@ export const useAuth = defineStore('auth', () => {
     }
   }
 
-  return { token, user, signedIn, accountRestored, start, signIn, signUp, signOut, clear, setUser, authed };
+  return { token, user, signedIn, accountRestored, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
 });
 
 type UserRequestOptions = Omit<RequestOptions, 'token'>;

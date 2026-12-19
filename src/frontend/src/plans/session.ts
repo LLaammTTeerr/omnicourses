@@ -268,6 +268,9 @@ export interface RowPreview {
 
 const LOADING: RowPreview = { status: 'loading', attached: null, verdict: null };
 const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
+const UNASKED = null;
+const TOO_MANY_REQUESTS = 429;
+const DROP_PREVIEW_LIMIT_WINDOW_MS = 60_000;
 
 export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId'>) {
   const auth = useAuth();
@@ -276,6 +279,7 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
   const previews = shallowRef<Map<string, RowPreview>>(new Map());
   let previewAbort: AbortController | null = null;
   let previewOf: Moving | null = null;
+  let refusedUntil = 0;
 
   function startFor(what: Moving): void {
     if (previewOf === what) return;
@@ -293,14 +297,19 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
 
   function previewRows(what: Moving, terms: readonly Term[]): void {
     startFor(what);
+    if (Date.now() < refusedUntil) return;
     const snapshot = board.value;
     const targets = terms.filter((term) => needsAsking(snapshot, what, term)).slice(0, MAX_PLAN_TERMS);
     const placement = placementOf(snapshot, what);
     if (!targets.length || !placement) return;
-    const setAll = (value: (term: Term) => RowPreview) => {
+    const setAll = (value: (term: Term) => RowPreview | typeof UNASKED) => {
       if (previewOf !== what) return;
       const next = new Map(previews.value);
-      for (const term of targets) next.set(termKey(term), value(term));
+      for (const term of targets) {
+        const preview = value(term);
+        if (preview === UNASKED) next.delete(termKey(term));
+        else next.set(termKey(term), preview);
+      }
       previews.value = next;
     };
     setAll(() => LOADING);
@@ -322,6 +331,11 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
         if (signal.aborted) return;
         if (statusOf(e) === 401 || !auth.signedIn) {
           stopPreview();
+          return;
+        }
+        if (e instanceof HttpError && e.status === TOO_MANY_REQUESTS) {
+          refusedUntil = Date.now() + (e.retryAfterMs ?? DROP_PREVIEW_LIMIT_WINDOW_MS);
+          setAll(() => UNASKED);
           return;
         }
         console.error('Previewing a drop failed:', e);

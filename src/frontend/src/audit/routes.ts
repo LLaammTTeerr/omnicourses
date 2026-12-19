@@ -18,4 +18,10 @@ export const auditRoutes: RouteRecordRaw[] = [
       },
     },
   },
+  {
+    path: '/grades',
+    name: 'grades',
+    component: () => import('./GradesView.vue'),
+    meta: APP_PAGE,
+  },
 ];

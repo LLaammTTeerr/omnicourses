@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import SelectMenu from '../components/SelectMenu.vue';
-import { useLocale, useMessages } from '../locale.js';
+import { useLocale, useMessages, type Lang } from '../locale.js';
 import { parseTermKey, termKey, termName } from '../terms.js';
 import { NO_INTERNSHIP } from './api.js';
 import { creditsProblem, goalTermChoices } from './answers.js';
@@ -9,7 +9,7 @@ import { GOAL_MESSAGES } from './messages.js';
 
 type Field = 'graduation' | 'credits' | 'internship';
 
-const props = withDefaults(defineProps<{ fields?: Field[]; idPrefix: string; errors?: Partial<Record<Field, string[]>> }>(), {
+const props = withDefaults(defineProps<{ fields?: Field[]; idPrefix: string; errors?: Partial<Record<Field, string[] | undefined>> | undefined; errorsLang?: Lang }>(), {
   fields: () => ['graduation', 'credits', 'internship'],
   errors: () => ({}),
 });
@@ -43,7 +43,7 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
         :aria-describedby="describedBy('graduation', errorsOf('graduation').length > 0)"
       />
       <small :id="`${id('graduation')}-hint`" class="hint">{{ m.graduationHint }}</small>
-      <small v-if="errorsOf('graduation').length" :id="`${id('graduation')}-error`" class="field-error" role="alert">{{ errorsOf('graduation').join(' ') }}</small>
+      <small v-if="errorsOf('graduation').length" :id="`${id('graduation')}-error`" class="field-error" role="alert" :lang="errorsLang">{{ errorsOf('graduation').join(' ') }}</small>
     </div>
 
     <div v-if="shows('credits')" class="field">
@@ -61,7 +61,7 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
         <span class="t3">{{ m.creditsUnit }}</span>
       </div>
       <small :id="`${id('credits')}-hint`" class="hint">{{ m.creditsHint }}</small>
-      <small v-if="creditsErrors.length" :id="`${id('credits')}-error`" class="field-error" role="alert" data-test="credits-error">{{ creditsErrors.join(' ') }}</small>
+      <small v-if="creditsErrors.length" :id="`${id('credits')}-error`" class="field-error" role="alert" :lang="creditsCheck ? undefined : errorsLang" data-test="credits-error">{{ creditsErrors.join(' ') }}</small>
     </div>
 
     <div v-if="shows('internship')" class="field">
@@ -76,7 +76,7 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
         :aria-describedby="describedBy('internship', errorsOf('internship').length > 0)"
       />
       <small :id="`${id('internship')}-hint`" class="hint">{{ m.internshipHint }}</small>
-      <small v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" class="field-error" role="alert">{{ errorsOf('internship').join(' ') }}</small>
+      <small v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" class="field-error" role="alert" :lang="errorsLang">{{ errorsOf('internship').join(' ') }}</small>
     </div>
   </div>
 </template>

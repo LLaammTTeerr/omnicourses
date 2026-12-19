@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { runThenFocus } from '../focus.js';
 import { useRouter } from 'vue-router';
 import { codePoints, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
@@ -35,6 +36,8 @@ const when = (iso: string) => formatDateTime(iso, locale.lang);
 const revoking = ref<Session | null>(null);
 const revokeBusy = ref(false);
 const securityTitle = ref<HTMLElement | null>(null);
+
+const retrySessions = runThenFocus(sessions.reload, securityTitle);
 async function revokeUnlessEnded(id: string): Promise<void> {
   try {
     await revokeSession(id);
@@ -79,6 +82,10 @@ async function download(): Promise<void> {
 }
 
 const deleting = ref(false);
+function openDeletionDialog(button: HTMLButtonElement): void {
+  button.focus({ preventScroll: true });
+  deleting.value = true;
+}
 
 const studentId = ref(auth.user?.studentId ?? '');
 const className = ref(auth.user?.className ?? '');
@@ -227,7 +234,7 @@ usePageTitle(() => m.value.title);
           <div class="card-head"><h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2></div>
           <p class="srow-note t2 small">{{ m.sessionsNote }}</p>
           <p v-if="sessions.status.value === 'failed'" class="srow" role="alert">
-            {{ m.sessionsFailed }} <button class="btn sm" type="button" @click="sessions.reload()">{{ m.retry }}</button>
+            {{ m.sessionsFailed }} <button class="btn sm" type="button" @click="retrySessions">{{ m.retry }}</button>
           </p>
           <p v-else-if="sessions.status.value === 'loading'" class="srow t3">{{ m.loading }}</p>
           <div v-else class="table-wrap">
@@ -291,7 +298,7 @@ usePageTitle(() => m.value.title);
           </div>
           <div class="srow">
             <div class="txt"><b>{{ m.deleteTitle }}</b><p>{{ m.deleteNote }}</p></div>
-            <button class="btn sm danger" type="button" @click="deleting = true"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+            <button class="btn sm danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
           </div>
         </section>
 
