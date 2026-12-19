@@ -218,7 +218,7 @@ describe('CalendarView (F10 school dates)', () => {
   });
 
   it('shows no week number when no term start is entered', async () => {
-    const { w } = await render(calendar([REGISTRATION]));
+    const { w } = await render(calendar([REGISTRATION, TERM_END]));
     expect(text(w, 'subtitle')).toBe('Năm học 2026–2027');
     await w.get('[data-test="range"]').trigger('click');
     const options = w.findAll('[role="option"]');
@@ -226,20 +226,53 @@ describe('CalendarView (F10 school dates)', () => {
     expect(options.some((o) => o.text().includes('Tuần'))).toBe(false);
   });
 
-  it('picks a week of the month from the range button, numbered when the term is known', async () => {
-    const { w } = await render();
+  it('picks a week across months when matching school dates bound the term', async () => {
+    const { w, fetch } = await render(calendar([
+      { ...TERM_START, startsOn: '2026-09-09', endsOn: '2026-09-09' },
+      { ...TERM_END, startsOn: '2027-01-03', endsOn: '2027-01-08' },
+    ]));
     const trigger = w.get('[data-test="range"]');
     expect(trigger.attributes('aria-controls')).toBeUndefined();
     await trigger.trigger('click');
     expect(trigger.attributes('aria-controls')).toBe('cal-picker');
     const options = w.findAll('[role="option"]');
-    expect(options.map((o) => o.get('b').text())).toEqual(['Tuần 8', 'Tuần 9', 'Tuần 10', 'Tuần 11', 'Tuần 12', 'Tuần 13']);
-    expect(options[2]!.attributes('aria-selected')).toBe('true');
-    expect(options[2]!.text()).toContain('nay');
-    await options[4]!.trigger('click');
-    expect(text(w, 'range')).toBe('23/11 – 29/11');
+    expect(options.map((o) => o.get('b').text())).toEqual(Array.from({ length: 18 }, (_, i) => `Tuần ${i + 1}`));
+    expect(options[0]!.get('span').text()).toBe('7/9 – 13/9');
+    expect(options[9]!.attributes('aria-selected')).toBe('true');
+    expect(options[9]!.text()).toContain('nay');
+    await options[17]!.trigger('click');
+    expect(text(w, 'range')).toBe('4/1 – 10/1');
+    expect(text(w, 'subtitle')).toBe('HK1 2026–2027 · Tuần 18');
     expect(w.find('[role="listbox"]').exists()).toBe(false);
     expect(trigger.attributes('aria-controls')).toBeUndefined();
+    expect(document.activeElement).toBe(trigger.element);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { boundary: 'missing', ends: [] },
+    { boundary: 'for another term or year', ends: [{ ...TERM_END, term: 2 as const }, { ...TERM_END, academicYear: 2025 }] },
+    { boundary: 'before the start', ends: [{ ...TERM_END, startsOn: '2026-09-06', endsOn: '2026-09-06' }] },
+  ])('keeps the displayed month weeks when the term end is $boundary', async ({ ends }) => {
+    const { w } = await render(calendar([TERM_START, ...ends]));
+    await w.get('[data-test="range"]').trigger('click');
+    const options = w.findAll('[role="option"]');
+    expect(options.map((o) => o.get('span').text())).toEqual([
+      '26/10 – 1/11', '2/11 – 8/11', '9/11 – 15/11', '16/11 – 22/11', '23/11 – 29/11', '30/11 – 6/12',
+    ]);
+    expect(options[2]!.attributes('aria-selected')).toBe('true');
+  });
+
+  it('numbers every week of the displayed term in order when adjacent terms share a boundary week', async () => {
+    vi.setSystemTime(new Date('2027-01-12T03:00:00Z'));
+    const term1End = event({ id: 'e-end-1', kind: 'term_end', term: 1, startsOn: '2027-01-06', title: 'Kết thúc HK1' });
+    const term2Start = event({ id: 'e-start-2', kind: 'term_start', term: 2, startsOn: '2027-01-07', title: 'Bắt đầu HK2' });
+    const term2End = event({ id: 'e-end-2', kind: 'term_end', term: 2, startsOn: '2027-01-24', title: 'Kết thúc HK2' });
+    const { w } = await render(calendar([TERM_START, term1End, term2Start, term2End]));
+    await w.get('[data-test="range"]').trigger('click');
+    const options = w.findAll('[role="option"]');
+    expect(options.map((o) => o.get('b').text())).toEqual(['Tuần 1', 'Tuần 2', 'Tuần 3']);
+    expect(options.map((o) => o.get('span').text())).toEqual(['4/1 – 10/1', '11/1 – 17/1', '18/1 – 24/1']);
   });
 
   it('moves through the range picker with ArrowDown and ArrowUp, and returns focus to the button on Escape', async () => {
@@ -250,12 +283,17 @@ describe('CalendarView (F10 school dates)', () => {
     await flushPromises();
     const picker = w.get('#cal-picker');
     const options = w.findAll('[role="option"]');
-    expect(document.activeElement).toBe(options[2]!.element);
+    expect(document.activeElement).toBe(w.get('[aria-selected="true"]').element);
+    expect(document.activeElement?.querySelector('b')?.textContent).toBe('Tuần 10');
 
     await picker.trigger('keydown', { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(options[3]!.element);
+    expect(document.activeElement?.querySelector('b')?.textContent).toBe('Tuần 11');
     await picker.trigger('keydown', { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(options[2]!.element);
+    expect(document.activeElement).toBe(w.get('[aria-selected="true"]').element);
+    await picker.trigger('keydown', { key: 'Home' });
+    expect(document.activeElement).toBe(options[0]!.element);
+    await picker.trigger('keydown', { key: 'End' });
+    expect(document.activeElement).toBe(options.at(-1)!.element);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await flushPromises();
