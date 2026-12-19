@@ -1,8 +1,7 @@
-import { devices, type CDPSession, type Locator } from '@playwright/test';
+import type { CDPSession, Locator } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import { addCourse, openPlan, signUpAndOnboard } from './journeys.ts';
 
-const PHONE = devices['Pixel 7'];
 const MOVES_PER_SLIDE = 10;
 const SWIPE_PX = 160;
 const SCROLL_ANCHORING_ROUNDING_PX = 2;
@@ -14,8 +13,7 @@ interface Point {
 
 type TouchType = 'touchStart' | 'touchMove' | 'touchEnd';
 
-test.use({ viewport: PHONE.viewport, deviceScaleFactor: PHONE.deviceScaleFactor, isMobile: PHONE.isMobile, hasTouch: PHONE.hasTouch, userAgent: PHONE.userAgent });
-test.skip(({ browserName }) => browserName !== 'chromium', 'a touch drag needs Chromium’s Input.dispatchTouchEvent: page.touchscreen only taps, and Firefox has no isMobile');
+test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || !isMobile, 'a touch drag needs a phone in Chromium: page.touchscreen only taps, so the finger slides through Input.dispatchTouchEvent');
 
 function fingerOn(cdp: CDPSession) {
   const touch = (type: TouchType, touchPoints: Point[] = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
