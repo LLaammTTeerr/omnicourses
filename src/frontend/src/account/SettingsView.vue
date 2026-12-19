@@ -82,6 +82,10 @@ async function download(): Promise<void> {
 }
 
 const deleting = ref(false);
+function openDeletionDialog(button: HTMLButtonElement): void {
+  button.focus({ preventScroll: true });
+  deleting.value = true;
+}
 
 const studentId = ref(auth.user?.studentId ?? '');
 const className = ref(auth.user?.className ?? '');
@@ -294,7 +298,7 @@ usePageTitle(() => m.value.title);
           </div>
           <div class="srow">
             <div class="txt"><b>{{ m.deleteTitle }}</b><p>{{ m.deleteNote }}</p></div>
-            <button class="btn sm danger" type="button" @click="deleting = true"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+            <button class="btn sm danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
           </div>
         </section>
 
