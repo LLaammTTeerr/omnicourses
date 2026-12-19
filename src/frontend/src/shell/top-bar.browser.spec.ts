@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, shallowRef, type ShallowRef, type VNode } from 'vue';
 import { TOP_BAR_HEIGHT, useTopBarHeight } from './top-bar.js';
 
@@ -10,6 +10,7 @@ const stillMounted = new Set<() => void>();
 
 afterEach(() => {
   for (const unmount of stillMounted) unmount();
+  vi.unstubAllGlobals();
 });
 
 const rootBarHeight = () => document.documentElement.style.getPropertyValue(TOP_BAR_HEIGHT);
@@ -30,6 +31,22 @@ function mountOwner(render: (bar: ShallowRef<HTMLElement | null>) => VNode) {
 
 const mountBar = () => mountOwner((bar) => h('header', { ref: bar, style: { height: `${BAR_HEIGHT}px`, borderBottom: `${BAR_BORDER}px solid` } }));
 const mountWithoutBar = () => mountOwner(() => h('nav'));
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+function captureObserverCallback(): () => void {
+  let report = () => {};
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        report = () => callback([], this as unknown as ResizeObserver);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return () => report();
+}
 
 describe('useTopBarHeight', () => {
   it('writes the border-box height of the bar to the root, and follows the bar as it grows', async () => {
@@ -55,5 +72,26 @@ describe('useTopBarHeight', () => {
 
     mountWithoutBar().unmount();
     expect(rootBarHeight()).toBe(measured);
+  });
+
+  it('writes the height in the frame after the observer reports, so the write never re-enters the observer loop that WebKit reports as an error', async () => {
+    const report = captureObserverCallback();
+    mountBar();
+
+    report();
+    expect(rootBarHeight()).toBe('');
+
+    await nextFrame();
+    expect(rootBarHeight()).toBe(`${BAR_HEIGHT + BAR_BORDER}px`);
+  });
+
+  it('drops a pending write when the bar goes away before the next frame', async () => {
+    const report = captureObserverCallback();
+    const { unmount } = mountBar();
+
+    report();
+    unmount();
+    await nextFrame();
+    expect(rootBarHeight()).toBe('');
   });
 });
