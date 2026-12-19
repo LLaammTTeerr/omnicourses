@@ -10,6 +10,7 @@ import { TRAINING_TYPES } from '../curriculum/api.js';
 import {
   BYTES_PER_MIB,
   CALENDAR_EVENT_KINDS,
+  IMPORT_MAX_ALL_RECORDS,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_RECORDS,
   IMPORT_HEADERS,
@@ -266,6 +267,7 @@ describe('administration types against the contract (F12, ADR 0011)', () => {
   it('checks a file against the limits the import routes document', () => {
     const csv = contract.components.schemas.ImportPreviewRequestDto.properties.csv.description;
     expect(csv).toContain(`At most ${IMPORT_MAX_BYTES / BYTES_PER_MIB} MiB and ${IMPORT_MAX_RECORDS.toLocaleString('en-GB')} data records.`);
+    expect(csv).toContain(`At most ${IMPORT_MAX_ALL_RECORDS.toLocaleString('en-GB')} records in all, empty ones included.`);
   });
 
   it('checks a course code with the pattern the API checks', () => {

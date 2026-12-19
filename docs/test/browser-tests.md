@@ -1,6 +1,6 @@
 # Browser tests
 
-The frontend has a separate Vitest browser suite using Playwright and headless Chromium. These tests run Vue components in a real browser; the existing jsdom suite remains available through `npm test`.
+The frontend has a separate Vitest browser suite using Playwright in headless Chromium, Firefox and WebKit. These tests run Vue components in real browsers; the existing jsdom suite remains available through `npm test`.
 
 ## Run locally
 
@@ -8,11 +8,13 @@ Use the repository's Node and npm versions ([AGENTS.md, Stack](../../AGENTS.md#s
 
 ```bash
 npm ci
-npm exec -w src/frontend -- playwright install chromium
+npm exec -w src/frontend -- playwright install chromium firefox webkit
 npm run test:browser
 ```
 
-Linux machines may also need browser system libraries. Install them with `npm exec -w src/frontend -- playwright install --with-deps chromium`. CI runs headlessly and uses `npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium` to skip the full Chromium download. Keep the full local installation above for visible-browser runs.
+Linux machines may also need browser system libraries. Install them with `npm exec -w src/frontend -- playwright install --with-deps chromium firefox webkit`. CI runs headlessly and uses `npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium firefox webkit`, which skips the full Chromium download. Keep the full local installation above for visible-browser runs.
+
+`npm run test:browser` runs every spec in all three engines, as CI does. For a quick run in one engine, name it as the project: `npm run test:browser -w src/frontend -- --project=chromium` (or `firefox`, `webkit`).
 
 The browser command starts its own Vite server and exits after the tests finish. It needs no separately running frontend, backend or database. Rerun the browser installation after upgrading Playwright because the package pins the browser revision.
 
@@ -36,7 +38,7 @@ These are browser tests with mocked HTTP. The HTML entry is checked as source; t
 
 Place browser tests next to the feature as `*.browser.spec.ts`. `vite.config.ts` excludes that suffix from jsdom; `vitest.browser.config.ts` includes only that suffix. Use `page` from `vitest/browser` and awaited `expect.element(...)` assertions for asynchronous visible output. Keep network fixtures synthetic and clean up mounted DOM and spies after each test.
 
-The frontend CI job installs Chromium's headless shell and its Linux libraries, then runs `npm run test:browser`. Failed assertions fail that required job. Vitest captures failure screenshots under `src/frontend/test-artifacts/browser`; CI uploads available screenshots as `browser-failures`. Startup failures may have no screenshot, so check the command log as well. Generated screenshots are ignored by Git.
+The frontend CI job installs Chromium's headless shell, Firefox, WebKit and their Linux libraries, then runs `npm run test:browser`. Failed assertions fail that required job. Vitest captures failure screenshots under `src/frontend/test-artifacts/browser`; CI uploads available screenshots as `browser-failures`. Startup failures may have no screenshot, so check the command log as well. Generated screenshots are ignored by Git.
 
 The provider choice and alternatives are recorded in [ADR 0008](../analysis-and-design/adr/0008-browser-testing.md).
 
@@ -52,3 +54,9 @@ The provider choice and alternatives are recorded in [ADR 0008](../analysis-and-
 - 2026-12-13: `forceColours(true)` from `testing/forced-colours.ts` turns on forced colours through a browser command in `vitest.browser.config.ts` that calls Playwright's `page.emulateMedia`; a spec turns it off after each test. Chromium and Firefox then report the forced colours in `getComputedStyle` and draw a transparent outline in a system colour. WebKit matches `(forced-colors: active)` but keeps the page's colours, so those specs skip WebKit.
 - 2026-12-13: WebKit draws no box shadow on a native `<select>`, so a focused `.select` there changes only its border colour.
 - 2026-12-13: After a click gives a control the focus, a key press makes it `:focus-visible` in Chromium and WebKit but not in Firefox, unless the focus moves. A spec that needs keyboard focus reaches the control with `userEvent.tab()`.
+- 2026-12-14: `cdp()` from `vitest/browser` works only in Chromium. A spec changes the media type through `emulatePrint` in `testing/print-media.ts`, a browser command in `vitest.browser.config.ts` that calls Playwright's `page.emulateMedia`, as forced colours do.
+- 2026-12-14: WebKit rounds a scroll position down to a whole pixel (`scrollTo` 91.92 scrolls to 91); Chromium and Firefox round it to the nearest pixel (92), and `offsetTop` rounds to the nearest. `router.browser.spec.ts` compares the scroll position with the element's exact top, rounded down or to the nearest pixel.
+- 2026-12-14: Firefox scrolls a newly focused control into view only when less than about a line of it shows inside the scroll padding; Chromium and WebKit scroll it fully inside. At 360 × 780, Tab left a 32 px button that reached up to 12 px past the padding where it was, up to 7 px under the phone tab bar. `MobileBars.vue` scrolls the rest of the way when the Tab key comes up. WebKit sends `focusin` before it scrolls; Chromium and Firefox scroll first.
+- 2026-12-14: On the guide list, WebKit took 100 to 300 ms to draw two frames on a shared 10-core Linux machine, against about 25 ms in Chromium and Firefox, and the busier the machine, the longer. The width walk in `Guides.browser.spec.ts` waits two frames at each of 93 widths: 9 to 30 s in WebKit against 3 to 4.5 s in Chromium. `vitest.browser.config.ts` gives WebKit three times the 15-second test timeout, as `playwright.config.ts` does for the system scenarios.
+- 2026-12-14: When a click attempt fails Playwright's checks (another element takes the pointer, the target moves), Playwright scrolls the target again before the next attempt: to the bottom of the view, then to the centre, then to the top. In CI, Firefox clicked the last guide on its third attempt, centred, 178 px above where the spec had read the scroll position, and the router rightly restored the position at the click. A spec that compares with the scroll position at a click reads it in a `click` listener on `window` in the capture phase, which runs before the page's own listeners. In WebKit a router link's listener can finish the whole navigation, scroll to the top included, before a later listener on the link runs.
+- 2026-12-14: Vitest does not stop the body of a test that timed out. On a machine loaded by other test runs (load averages of 12 to 32 on 10 cores), the first Firefox width walk in `Guides.browser.spec.ts` passed 15 s and kept mounting shelves and resizing the viewport, so the next walks failed too: 24 shelf titles instead of 12, or a reserve read during another walk's resize. Read the first failure of such a run. `--project=<engine>` runs one engine at a time; each passed alone.

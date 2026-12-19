@@ -3,9 +3,11 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref }
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
+import { runThenFocus } from '../focus.js';
 import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePlanShare, type PlanShare } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
 
@@ -78,6 +80,8 @@ async function loadState(): Promise<void> {
     status.value = 'failed';
   }
 }
+const title = ref<HTMLHeadingElement | null>(null);
+const retryLoad = runThenFocus(loadState, title);
 
 watch(
   [() => props.open, () => props.planId],
@@ -203,7 +207,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
   >
     <div class="modal-head">
       <div>
-        <h2 id="share-plan-title">{{ m.dialogTitle }}</h2>
+        <h2 id="share-plan-title" ref="title" tabindex="-1">{{ m.dialogTitle }}</h2>
         <p id="share-plan-lead" class="t2 small">{{ m.dialogLead(planName) }}</p>
       </div>
       <button
@@ -225,7 +229,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
       <Icon name="alert" size="sm" />
       <div class="failed-body">
         <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" data-test="share-retry" @click="loadState">{{ m.retry }}</button>
+        <button class="btn sm" type="button" data-test="share-retry" @click="retryLoad">{{ m.retry }}</button>
       </div>
     </div>
 
@@ -299,7 +303,9 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
             <Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}
           </button>
         </div>
-        <p v-if="copyNotice" class="hint" role="status" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+        <StatusRegion>
+          <p v-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+        </StatusRegion>
         <p class="hint">{{ m.linkAnyoneNote }}</p>
       </div>
 

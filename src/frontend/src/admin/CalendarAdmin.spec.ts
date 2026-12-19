@@ -7,6 +7,7 @@ import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { AcademicCalendar, CalendarEvent } from './api.js';
 import type { UserGrants } from './grants.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -296,12 +297,14 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(w.find(`[data-test="event-row"][data-event-id="${HOLIDAY.id}"]`).exists()).toBe(false);
 
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    const regions = statusRegions(w);
     await get(eventRow(w, TERM_START.id), 'event-delete').trigger('click');
     await flushPromises();
     await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(deleteCall).toBe(1);
     expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
+    expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
     useLocale().set('en');
     await flushPromises();
     expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);

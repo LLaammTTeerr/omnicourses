@@ -14,6 +14,7 @@ import { answerOf, BADGE_EN, CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './
 
 const vi_ = ADVISOR_MESSAGES.vi;
 const UNAVAILABLE: AiUnavailable = { statusCode: 503, code: 'ai_unavailable', message: 'AI is unavailable' };
+const TOO_MANY_REQUESTS = { statusCode: 429, code: 'too_many_requests', message: 'ThrottlerException: Too Many Requests' };
 
 let wrapper: VueWrapper | undefined;
 
@@ -252,6 +253,25 @@ describe('AdvisorView (UC-08)', () => {
       expect(w.get('[data-test="failure"]').attributes('data-failure')).toBe('daily_limit');
       expect(w.get('[data-test="failure"]').text()).toContain(vi_.dailyLimitTitle);
       expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('q');
+    });
+
+    it('says how long to wait after too many questions in a short time, keeping the question (#639)', async () => {
+      const { w } = await render({ 'POST /advisor/ask': () => Response.json(TOO_MANY_REQUESTS, { status: 429, headers: { 'Retry-After': '9' } }) });
+      await askQuestion(w, 'q');
+      const failure = w.get('[data-test="failure"]');
+      expect(failure.attributes('data-failure')).toBe('rate_limited');
+      expect(failure.text()).toContain(vi_.rateLimitedTitle);
+      expect(failure.text()).toContain('Đợi 9 giây rồi gửi lại.');
+      expect(failure.text()).not.toContain(vi_.dailyLimitTitle);
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('q');
+    });
+
+    it('waits the limit’s whole window when the refusal names no wait it can read', async () => {
+      const { w } = await render({ 'POST /advisor/ask': status(429, TOO_MANY_REQUESTS) });
+      useLocale().set('en');
+      await nextTick();
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="failure"]').text()).toContain('Wait 15 seconds, then send it again.');
     });
 
     it('offers Ask again after any other failure, and it sends the kept question', async () => {

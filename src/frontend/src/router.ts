@@ -2,6 +2,9 @@ import { getActivePinia } from 'pinia';
 import {
   createRouter,
   createWebHistory,
+  isNavigationFailure,
+  loadRouteLocation,
+  NavigationFailureType,
   type NavigationGuardReturn,
   type RouteLocationNormalized,
   type RouteRecordRaw,
@@ -13,6 +16,7 @@ import {
 import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
 import { advisorRoutes } from './advisor/routes.js';
+import { awaitedLater } from './async-load.js';
 import { auditRoutes } from './audit/routes.js';
 import { afterSignIn, HOME_SIGNED_IN, isSameSitePath } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
@@ -77,6 +81,22 @@ async function onboardingFirst(to: RouteLocationNormalized): Promise<NavigationG
   return finished ? true : { name: 'onboarding', query: { redirect: to.fullPath } };
 }
 
+function likelyShown(to: RouteLocationNormalized, mayBeSignedIn: boolean): boolean {
+  if (to.meta.auth === 'required') return mayBeSignedIn;
+  if (to.meta.auth === 'guest') return !mayBeSignedIn;
+  return true;
+}
+
+async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unknown> | null, stillPending: () => boolean): Promise<NavigationGuardReturn> {
+  if (verdict !== true) return verdict;
+  try {
+    await page;
+  } catch (error) {
+    if (stillPending()) throw error;
+  }
+  return verdict;
+}
+
 export const CHUNK_RELOAD_KEY = 'omnicourse.chunk-reload';
 
 const CHUNK_ERROR_PATTERN =
@@ -118,20 +138,63 @@ export function reloadOnStaleChunk(targetPath: string, reload: (url: string) => 
   return true;
 }
 
+function currentAddress(): string {
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
+}
+
+let pageCodeLoadsInFlight = 0;
+
+function loadEachView(to: RouteLocationNormalized): Promise<unknown>[] {
+  return to.matched.filter((record) => !record.redirect).map((record) => loadRouteLocation({ ...to, matched: [record] }));
+}
+
+function loadPageCode(to: RouteLocationNormalized): Promise<unknown> {
+  const views = loadEachView(to);
+  pageCodeLoadsInFlight += 1;
+  void Promise.allSettled(views).then(() => {
+    pageCodeLoadsInFlight -= 1;
+  });
+  return Promise.all(views);
+}
+
+export function reloadOnPreloadError(event: Event, reload?: (url: string) => void): void {
+  if (pageCodeLoadsInFlight > 0) return;
+  event.preventDefault();
+  reloadOnStaleChunk(currentAddress(), reload);
+}
+
+const STOPPED_BEFORE_THE_GUARD = NavigationFailureType.aborted | NavigationFailureType.duplicated;
+
+function followPendingNavigation(router: Router): (to: RouteLocationNormalized) => boolean {
+  let pending: RouteLocationNormalized | null = null;
+  router.beforeEach((to) => {
+    pending = to;
+  });
+  router.afterEach((to, _from, failure) => {
+    if (isNavigationFailure(failure, STOPPED_BEFORE_THE_GUARD)) pending = to;
+  });
+  return (to) => to === pending;
+}
+
 export function createAppRouter(
   history: RouterHistory = createWebHistory(),
   onChunkReload?: (url: string) => void,
 ): Router {
   const router = createRouter({ history, routes, scrollBehavior });
+  const isPending = followPendingNavigation(router);
   watchForLeavingPage();
   router.beforeEach(async (to) => {
+    const stillPending = () => isPending(to);
     const auth = getActivePinia() ? useAuth() : null;
-    await auth?.start();
+    const likely = likelyShown(to, auth?.mayBeSignedIn() ?? false);
+    const restoring = auth?.start();
+    const page = likely ? awaitedLater(loadPageCode(to)) : null;
+    await restoring;
     const signedIn = auth?.signedIn ?? false;
     if (to.meta.auth === 'required' && !signedIn) return { name: 'sign-in', query: { redirect: to.fullPath } };
     if (to.meta.auth === 'guest' && signedIn) return afterSignIn(to.query.redirect);
-    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return onboardingFirst(to);
-    return true;
+    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return admitOnceLoaded(await onboardingFirst(to), page, stillPending);
+    return admitOnceLoaded(true, page, stillPending);
   });
   router.afterEach((to, from, failure) => {
     if (!failure && openedAnotherPage(to, from)) focusMain();
@@ -142,9 +205,7 @@ export function createAppRouter(
     } catch {}
   });
   router.onError((error, to) => {
-    if (isChunkLoadError(error)) {
-      reloadOnStaleChunk(to.fullPath, onChunkReload);
-    }
+    if (isChunkLoadError(error) && isPending(to)) reloadOnStaleChunk(to.fullPath, onChunkReload);
   });
   return router;
 }

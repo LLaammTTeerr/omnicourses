@@ -3,29 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { migrate } from '../src/database/data-source.js';
 import { MIGRATIONS } from '../src/database/migrations/index.js';
 import { bootApp } from './support/app.js';
-import { privateSchema } from './support/schema.js';
+import { definitionsOf, MIGRATIONS_TABLE, privateSchema, TABLE_DEFINITIONS } from './support/schema.js';
 
 const DEFINITIONS = {
-  tables: `SELECT table_name AS d FROM information_schema.tables WHERE table_schema = $1 AND table_name <> 'migrations'`,
-  views: `SELECT table_name AS d FROM information_schema.views WHERE table_schema = $1`,
-  columns: `SELECT table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, '') AS d
-    FROM information_schema.columns WHERE table_schema = $1 AND table_name <> 'migrations'`,
-  constraints: `SELECT conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(c.oid) AS d
-    FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid WHERE t.relnamespace = $1::regnamespace AND t.relname <> 'migrations'`,
-  indexes: `SELECT indexdef AS d FROM pg_indexes WHERE schemaname = $1 AND tablename <> 'migrations'`,
-  sequences: `SELECT sequence_name AS d FROM information_schema.sequences WHERE sequence_schema = $1 AND sequence_name <> 'migrations_id_seq'`,
+  ...TABLE_DEFINITIONS,
+  tables: `SELECT table_name AS d FROM information_schema.tables WHERE table_schema = $1 AND table_name <> '${MIGRATIONS_TABLE}'`,
+  views: `SELECT relname || ' ' || pg_get_viewdef(oid) AS d FROM pg_class WHERE relnamespace = $1::regnamespace AND relkind IN ('v', 'm')`,
+  sequences: `SELECT sequence_name AS d FROM information_schema.sequences WHERE sequence_schema = $1 AND sequence_name <> '${MIGRATIONS_TABLE}_id_seq'`,
   types: `SELECT typname AS d FROM pg_type t WHERE t.typnamespace = $1::regnamespace AND t.typtype IN ('e', 'd', 'c')
     AND NOT EXISTS (SELECT 1 FROM pg_class c WHERE c.reltype = t.oid)`,
-  functions: `SELECT proname || '(' || pg_get_function_identity_arguments(oid) || ')' AS d FROM pg_proc WHERE pronamespace = $1::regnamespace`,
-  triggers: `SELECT tgrelid::regclass || ' ' || tgname AS d FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid
+  functions: `SELECT pg_get_functiondef(oid) AS d FROM pg_proc WHERE pronamespace = $1::regnamespace`,
+  triggers: `SELECT pg_get_triggerdef(g.oid) AS d FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid
     WHERE c.relnamespace = $1::regnamespace AND NOT g.tgisinternal`,
 };
-
-async function definitionsOf(dataSource: DataSource, schema: string): Promise<Record<string, string[]>> {
-  const definitions: Record<string, string[]> = {};
-  for (const [kind, sql] of Object.entries(DEFINITIONS)) definitions[kind] = ((await dataSource.query(sql, [schema])) as { d: string }[]).map((row) => row.d).sort();
-  return definitions;
-}
 
 const NOTHING = Object.fromEntries(Object.keys(DEFINITIONS).map((kind) => [kind, []]));
 
@@ -46,7 +36,7 @@ describe('Migrations (e2e)', () => {
 
   it('undo each migration back to exactly the definitions it was applied to', async () => {
     const { schema, dataSource, drop } = await privateSchema('migration_round_trip');
-    const definitions = () => definitionsOf(dataSource, schema);
+    const definitions = () => definitionsOf(dataSource, schema, DEFINITIONS);
     const undo = () => dataSource.undoLastMigration({ transaction: 'each' });
     const applyFirst = async (count: number) => {
       const first = new DataSource({ ...dataSource.options, migrations: MIGRATIONS.slice(0, count) } as DataSourceOptions);

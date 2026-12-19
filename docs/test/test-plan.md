@@ -185,7 +185,7 @@ npm run openapi -w src/backend
 npm run test:browser
 ```
 
-`npm test` now includes backend coverage (#45); no extra coverage command is required. E2e requires `DATABASE_URL`; OpenAPI export requires the backend build. Install Chromium using [browser-tests.md](browser-tests.md). Compare the exported OpenAPI 3.2.0 contract with the tested routes, including authorization and documented failures. The browser command currently runs mocked smoke tests; acceptance journeys against the actual API need their own detailed setup. No dedicated performance runner is implemented by this document.
+`npm test` now includes backend coverage (#45); no extra coverage command is required. E2e requires `DATABASE_URL`; OpenAPI export requires the backend build. Install Chromium, Firefox and WebKit using [browser-tests.md](browser-tests.md). Compare the exported OpenAPI 3.2.0 contract with the tested routes, including authorization and documented failures. The browser command currently runs mocked smoke tests; acceptance journeys against the actual API need their own detailed setup. No dedicated performance runner is implemented by this document.
 
 Reports record the build/tag and exact commit, environment, source/fixture versions, case IDs, expected/actual outcomes, commands, raw evidence and linked defects. Use **passed**, **failed**, **blocked** or **not run**. A skipped/blocked case never counts as passed. Include counts against the complete required-case inventory, with a reason, owner and next action for every blocked/not-run case. Keep synthetic data in evidence and omit credentials, tokens and personal records.
 

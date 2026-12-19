@@ -8,7 +8,7 @@ The team's Discord **Sprint** tab still carries the conversation and the Bucket 
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies. Titles are plain English sentences in the glossary's vocabulary, not Conventional Commits.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
-- **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
+- **List issues**: `gh issue list --state open --limit 1000 --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters. Without `--limit`, `gh` lists only the first 30.
 - **Make an issue a sub-issue of a parent**: the installed `gh` may predate `--parent` / `--add-sub-issue` (2.94+); check `gh --version`. Older `gh`: `gh api --method POST repos/LLaammTTeerr/omnicourses/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply a label**: `gh api -X POST repos/LLaammTTeerr/omnicourses/issues/<number>/labels -f 'labels[]=<label>'`. **Remove one**: `gh api -X DELETE repos/LLaammTTeerr/omnicourses/issues/<number>/labels/<label>`.
@@ -22,7 +22,7 @@ Issues are public. Never paste a real transcript, student ID or name into one (A
 
 **PRs as a request surface: no.** `/triage` reads this flag. External PRs are not treated as feature requests.
 
-GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
+GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42 --json number,title` and fall back to `gh issue view 42 --json number,title`. Without `--json`, an older `gh` fails on both with the Projects (classic) error above.
 
 ## When a skill says "publish to the issue tracker"
 

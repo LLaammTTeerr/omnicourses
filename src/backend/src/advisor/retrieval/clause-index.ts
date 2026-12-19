@@ -5,6 +5,7 @@ import { type Term, termsOf, tokens } from './text.js';
 
 const K1 = 1.2;
 const B = 0.75;
+const COVERAGE_HITS = 3;
 
 export interface IndexedClause {
   id: string;
@@ -116,7 +117,7 @@ export class ClauseIndex {
     }
     scored.sort((a, b) => b.score - a.score);
     const hits = scored.slice(0, limit);
-    const top = new Set(hits.slice(0, 3).map((h) => h.clause.id));
+    const top = new Set(hits.slice(0, COVERAGE_HITS).map((h) => h.clause.id));
     const topDocs = this.docs.filter((d) => top.has(d.clause.id));
     const weight = (t: string) => (this.df.has(t) ? this.idf(t) : this.maxIdf);
     const total = terms.reduce((sum, t) => sum + weight(t), 0);

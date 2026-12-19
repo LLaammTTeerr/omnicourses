@@ -19,4 +19,38 @@ describe('checkConversation (ADR 0016 limits)', () => {
   it('accepts a question at the limit', () => {
     expect(() => checkConversation(dto({ role: 'user', content: 'a'.repeat(ADVISOR_LIMITS.userMessageLength) }))).not.toThrow();
   });
+
+  it('refuses a question one character over its limit, and names that limit', () => {
+    const over = 'a'.repeat(ADVISOR_LIMITS.userMessageLength + 1);
+    expect(() => checkConversation(dto({ role: 'user', content: over }))).toThrow(`A question has at most ${ADVISOR_LIMITS.userMessageLength} characters`);
+    expect(() => checkConversation(dto({ role: 'user', content: over }, { role: 'assistant', content: 'Hi' }, { role: 'user', content: 'How many credits?' }))).toThrow(
+      `A question has at most ${ADVISOR_LIMITS.userMessageLength} characters`,
+    );
+  });
+
+  it('accepts an earlier answer longer than a question, up to its own limit', () => {
+    const answer = 'a'.repeat(ADVISOR_LIMITS.assistantMessageLength);
+    expect(() => checkConversation(dto({ role: 'user', content: 'Hi' }, { role: 'assistant', content: answer }, { role: 'user', content: 'How many credits?' }))).not.toThrow();
+  });
+
+  it('refuses an earlier answer one character over its limit, and names that limit', () => {
+    const answer = 'a'.repeat(ADVISOR_LIMITS.assistantMessageLength + 1);
+    expect(() => checkConversation(dto({ role: 'assistant', content: answer }, { role: 'user', content: 'How many credits?' }))).toThrow(
+      `An earlier answer has at most ${ADVISOR_LIMITS.assistantMessageLength} characters`,
+    );
+  });
+
+  it('accepts a conversation of exactly the total limit and refuses one character more', () => {
+    const fullAnswers = Math.floor((ADVISOR_LIMITS.totalLength - ADVISOR_LIMITS.userMessageLength) / ADVISOR_LIMITS.assistantMessageLength);
+    const rest = ADVISOR_LIMITS.totalLength - ADVISOR_LIMITS.userMessageLength - fullAnswers * ADVISOR_LIMITS.assistantMessageLength;
+    const conversation = (extra: number) =>
+      dto(
+        ...Array.from({ length: fullAnswers }, () => ({ role: 'assistant' as const, content: 'a'.repeat(ADVISOR_LIMITS.assistantMessageLength) })),
+        { role: 'assistant', content: 'a'.repeat(rest + extra) },
+        { role: 'user', content: 'a'.repeat(ADVISOR_LIMITS.userMessageLength) },
+      );
+    expect(rest + 1).toBeLessThanOrEqual(ADVISOR_LIMITS.assistantMessageLength);
+    expect(() => checkConversation(conversation(0))).not.toThrow();
+    expect(() => checkConversation(conversation(1))).toThrow('The conversation is too long; start a new one');
+  });
 });

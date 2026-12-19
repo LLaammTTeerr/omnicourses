@@ -1,12 +1,14 @@
 import { LANGUAGES, type Lang } from '../../locale.js';
-import { BYTES_PER_MIB, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, SIGNED_OUT_BODY_MAX_KIB } from '../api.js';
+import { BYTES_PER_MIB, IMPORT_MAX_ALL_RECORDS, IMPORT_MAX_BYTES, IMPORT_MAX_RECORDS, SIGNED_OUT_BODY_MAX_KIB } from '../api.js';
 import type { FieldErrorValues } from '../api.js';
 import type { ConflictCode, ImportRowRule, PatternField, Reference, WordedRule } from '../errors.js';
 import type { PermissionKind } from '../grants.js';
 import type { AdminSection } from '../sections.js';
 
 export const MAX_MIB = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MiB`;
-export const maxRecords = (lang: Lang) => IMPORT_MAX_RECORDS.toLocaleString(LANGUAGES[lang].tag);
+const inLanguage = (count: number) => (lang: Lang) => count.toLocaleString(LANGUAGES[lang].tag);
+export const maxRecords = inLanguage(IMPORT_MAX_RECORDS);
+export const maxAllRecords = inLanguage(IMPORT_MAX_ALL_RECORDS);
 
 const academicYearSpan = (year = 0) => `${year}–${year + 1}`;
 

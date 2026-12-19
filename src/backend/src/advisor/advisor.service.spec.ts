@@ -3,10 +3,13 @@ import { AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import { type ChatEvent, LlmService, type StructuredRequest } from '../ai/llm.service.js';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION, REDACTION_NOTICE } from './advisor-prompt.js';
-import { advisorFor, ask, FixedGuideSource, modelTextOutsideExplanation, reply, summary, SYNTHETIC_GUIDE, SYNTHETIC_RECORD, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
+import { MAX_PLAN_ISSUES } from './engine-facts.js';
+import { advisorFor, ask, FixedGuideSource, FixedPlanIssuesSource, modelTextOutsideExplanation, reply, summary, SYNTHETIC_GUIDE, SYNTHETIC_RECORD, TEST_CANARY, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
 const q = (content: string) => [{ role: 'user' as const, content }];
 const CAP = 'How many credits can I take in a term?';
+const RECORD_TOOLS = ['get_my_audit', 'get_my_plan_issues'];
+const syntheticPlanIssues = (count: number) => Array.from({ length: count }, (_, i) => ({ code: 'placed_twice', message: `Synthetic issue ${i + 1}.`, citation: null }));
 const EXPLAIN = 'This passage sets the credit limits per term for each type of programme.';
 
 describe('AdvisorService', () => {
@@ -184,6 +187,48 @@ describe('AdvisorService', () => {
     ]);
     const audit = llm.chatCalls[0]!.tools?.find((t) => t.name === 'get_my_audit');
     expect(audit?.schema.safeParse({ userId: '00000000-0000-4000-8000-000000000002' }).success).toBe(false);
+  });
+
+  it.each(RECORD_TOOLS)('tells the model that %s returns a summary of the degree audit (#633)', async (name) => {
+    const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
+    const { advisor } = advisorFor({ llm });
+    await ask(advisor, 'en', q(CAP));
+    const description = llm.chatCalls[0]!.tools!.find((t) => t.name === name)!.description;
+    expect(description).toContain('a summary of the degree audit');
+    expect(description).not.toContain("the rule engine's degree audit");
+    expect(description).toContain(`the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest`);
+  });
+
+  const recordToolResults = async (issueCount: number) => {
+    const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
+    const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource({ engine: 'available', result: { issues: syntheticPlanIssues(issueCount) } }) });
+    await ask(advisor, 'en', q(CAP));
+    const tools = llm.chatCalls[0]!.tools!;
+    return (await Promise.all(RECORD_TOOLS.map((name) => tools.find((t) => t.name === name)!.handler({})))) as { issues: unknown; factIds: string[] }[];
+  };
+  const NOT_SHOWN = 3;
+
+  it('sends the model only the plan issues it can cite, in the order of their ids, and a count of the rest (#633)', async () => {
+    for (const { issues, factIds } of await recordToolResults(MAX_PLAN_ISSUES + NOT_SHOWN)) {
+      const shown = syntheticPlanIssues(MAX_PLAN_ISSUES);
+      expect(issues).toEqual({ engine: 'available', result: { issues: shown, issuesNotShown: NOT_SHOWN } });
+      expect(factIds.filter((id) => id.startsWith('plan:'))).toEqual([...shown.map((_, i) => `plan:issue:${i + 1}`), 'plan:more']);
+    }
+  });
+
+  it('sends every plan issue, and no count, when the model can cite them all (#633)', async () => {
+    for (const { issues } of await recordToolResults(MAX_PLAN_ISSUES)) expect(issues).toEqual({ engine: 'available', result: { issues: syntheticPlanIssues(MAX_PLAN_ISSUES) } });
+  });
+
+  it.each([
+    ['unavailable', { engine: 'unavailable', reason: 'onboarding_required' }],
+    ['of an unknown shape', { engine: 'available', result: { issues: 'none' } }],
+  ])('sends a plan check that is %s unchanged (#633)', async (_name, check) => {
+    const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
+    const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource(check as never) });
+    await ask(advisor, 'en', q(CAP));
+    const tools = llm.chatCalls[0]!.tools!;
+    for (const name of RECORD_TOOLS) expect(((await tools.find((t) => t.name === name)!.handler({})) as { issues: unknown }).issues).toEqual(check);
   });
 
   it('cleans invisible characters from messages before the model sees them', async () => {

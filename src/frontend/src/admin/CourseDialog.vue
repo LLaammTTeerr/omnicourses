@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import ModalDialog from '../components/ModalDialog.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import type { CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -69,6 +70,9 @@ const changes = computed(() =>
   <ModalDialog :open="open" class="course-dialog" labelledby="course-dialog-title" :busy="busy" data-test="course-dialog" @close="emit('close')">
     <h2 id="course-dialog-title" ref="title" tabindex="-1">{{ review ? text.reviewTitle : course ? text.dialogEdit(course.code) : text.dialogNew }}</h2>
 
+    <StatusRegion>
+      <p v-if="rebased && !(review && course)" class="callout info small" data-test="course-rebased"><Icon name="info" size="sm" /><span>{{ text.rebased }}</span></p>
+    </StatusRegion>
     <div v-if="review && course" class="admin-form" data-test="impact-review">
       <p v-if="review.changed" class="callout bad small" role="alert" data-test="impact-changed"><Icon name="alert" size="sm" /><span>{{ text.reviewChanged }}</span></p>
       <p class="t2 small">{{ text.reviewLead }}</p>
@@ -104,7 +108,6 @@ const changes = computed(() =>
     </div>
 
     <form v-else class="admin-form" novalidate @submit.prevent="emit('save', { ...values })">
-      <p v-if="rebased" class="callout info small" role="status" data-test="course-rebased"><Icon name="info" size="sm" /><span>{{ text.rebased }}</span></p>
       <div v-if="usedIn.length" class="callout warn small" data-test="shared-warning">
         <Icon name="alert" size="sm" />
         <div><b>{{ text.sharedWarningTitle }}</b><p>{{ text.sharedWarningText(usedIn.join(', ')) }}</p></div>

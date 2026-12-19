@@ -4,8 +4,10 @@ import { byField } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
+import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
   createProgram,
@@ -105,6 +107,11 @@ const inlineWrites = useWrites();
 type Revocation = { type: 'program'; grant: ProgramGrant } | { type: 'global'; permission: GlobalPermission };
 const notice = ref(false);
 const stale = ref(false);
+const heading = ref<HTMLHeadingElement | null>(null);
+const grantsHeading = ref<HTMLHeadingElement | null>(null);
+const programsHeading = ref<HTMLHeadingElement | null>(null);
+const retryFind = runThenFocus(find, heading);
+const retryPrograms = runThenFocus(programs.reload, programsHeading);
 stayWhileBusy(() => inlineWrites.busy.value);
 const revocation = useAdminDialog<Revocation>({
   fallback: 'access-user-id',
@@ -170,6 +177,7 @@ async function reloadStale(): Promise<void> {
   try {
     await refresh();
     stale.value = false;
+    await focusOnceRendered(heading);
   } catch (e) {
     reportFailure("Reloading a user's grants", e);
   }
@@ -242,7 +250,9 @@ const programProblem = computed(() => {
 const inlineProblem = computed(() => (inlineWrites.problem.value ? describeProblem(inlineWrites.problem.value, m.value) : null));
 const dialogProblem = computed(() => (dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null));
 async function recheckInline(): Promise<void> {
-  if ((await inlineWrites.recheck())?.outcome === 'confirmed') notice.value = true;
+  if ((await inlineWrites.recheck())?.outcome !== 'confirmed') return;
+  notice.value = true;
+  await focusOnceRendered(grantsHeading);
 }
 async function recheckDialog(): Promise<void> {
   if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
@@ -255,7 +265,7 @@ async function recheckDialog(): Promise<void> {
   <section class="admin-section" aria-labelledby="access-admin-title">
     <div class="card flush">
       <div class="card-head">
-        <h2 id="access-admin-title">{{ text.heading }}</h2>
+        <h2 id="access-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
         <span class="meta">{{ text.lead }}</span>
       </div>
       <div class="admin-tools">
@@ -280,7 +290,7 @@ async function recheckDialog(): Promise<void> {
 
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
         <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="access-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="find">{{ m.retry }}</button></span>
+          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
         </p>
         <p v-else-if="lookupRefusal" class="callout" :class="{ bad: !lookupMissing }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
           <Icon :name="lookupMissing ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
@@ -289,17 +299,19 @@ async function recheckDialog(): Promise<void> {
 
       <div v-if="grants" class="access-user" data-test="access-user" :data-user-id="grants.userId">
         <div class="access-head">
-          <h3>{{ text.grantsOf }} <span class="mono" data-test="access-shown-id">{{ grants.userId }}</span></h3>
+          <h3 ref="grantsHeading" tabindex="-1">{{ text.grantsOf }} <span class="mono" data-test="access-shown-id">{{ grants.userId }}</span></h3>
           <span v-if="own" class="chip info" data-test="access-own">{{ text.ownAccount }}</span>
         </div>
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
         <p v-if="stale" class="callout warn" role="alert" data-test="access-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="access-reload" class="btn sm" type="button" data-test="access-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
         <ProblemNote :problem="inlineProblem" @reload="recheckInline" />
 
         <section aria-labelledby="access-programs-title">
-          <h4 id="access-programs-title">{{ text.programs }}</h4>
+          <h4 id="access-programs-title" ref="programsHeading" tabindex="-1">{{ text.programs }}</h4>
           <p class="small t2">{{ text.describe.program_admin }}</p>
           <p v-if="grants.programs.length === 0" class="small t3" data-test="access-no-programs">{{ text.noProgramGrants }}</p>
           <div v-else class="table-wrap">
@@ -327,7 +339,7 @@ async function recheckDialog(): Promise<void> {
             </table>
           </div>
           <p v-if="programs.status.value === 'failed'" class="callout bad small" role="alert" data-test="access-programs-failed">
-            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="programs.reload">{{ m.retry }}</button></span>
+            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
           </p>
           <form v-else class="link-form" novalidate @submit.prevent="giveProgram">
             <div class="field">
@@ -404,7 +416,9 @@ async function recheckDialog(): Promise<void> {
       </div>
       <div class="admin-tools">
         <p class="small t2">{{ m.programs.programsLead }}</p>
-        <p v-if="programNotice" class="callout ok" role="status" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        <StatusRegion>
+          <p v-if="programNotice" class="callout ok" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+        </StatusRegion>
       </div>
     </section>
 

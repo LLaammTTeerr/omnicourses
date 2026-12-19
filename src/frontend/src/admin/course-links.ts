@@ -42,10 +42,16 @@ export function useCourseLinks(options: CourseLinkOptions) {
     linkWrites.clear();
   }
 
+  async function focusCodeBox(): Promise<void> {
+    await nextTick();
+    document.getElementById('link-code')?.focus();
+  }
+
   async function recheckLink(): Promise<void> {
     if ((await linkWrites.recheck())?.outcome !== 'confirmed') return;
     linkCode.value = '';
     notice.value = true;
+    await focusCodeBox();
   }
 
   const linkCode = ref('');
@@ -74,8 +80,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
       await showSaved();
       toast.show(text.value.linked(code, group.name));
     } else notice.value = true;
-    await nextTick();
-    document.getElementById('link-code')?.focus();
+    await focusCodeBox();
   }
 
   const linkProblem = computed(() => {
