@@ -22,7 +22,7 @@ export function onTopAtItsCentre(control: Element): boolean {
   return control.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
 }
 
-export const rendered = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+export const rendered = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 async function shiftTab(): Promise<void> {
   await userEvent.tab({ shift: true });
