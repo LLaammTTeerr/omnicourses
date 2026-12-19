@@ -1144,6 +1144,33 @@ describe('PlanEditorView (F5, UC-05)', () => {
         expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK1 2026–2027');
       });
 
+      it('skips a destination term the move would put above the maximum load and offers the next term', async () => {
+        const t3 = { year: 2026, number: 3 } as const;
+        const { w } = await render({
+          reports: [opened],
+          routes: { [`GET /plans/${PLAN_ID}`]: plan([...SAVED, { term: t3, placements: [] }]) },
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            if (to.year !== t2.year || to.number !== t2.number) return report();
+            return report({ issues: [issue({ code: 'load_above_maximum', kind: 'flag', term: t2, credits: 26, limit: 25 })] });
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
+      });
+
+      it('offers no destination when moving the course out drops its term below the minimum load', async () => {
+        const { w } = await render({
+          reports: [opened],
+          previews: () => report({ issues: [issue({ code: 'load_below_minimum', kind: 'flag', term: t1, credits: 4, limit: 14 })] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveNone);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+      });
+
       it('skips a destination term with an unknown verdict and offers the next verified term', async () => {
         const t3 = { year: 2026, number: 3 } as const;
         const { w } = await render({

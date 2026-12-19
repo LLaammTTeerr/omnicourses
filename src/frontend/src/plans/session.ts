@@ -6,7 +6,7 @@ import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { useToast } from '../shell/toast.js';
 import { currentTermNow, termKey, type Term } from '../terms.js';
-import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
+import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssue, type PlanIssues } from './api.js';
 import {
   attachIssues,
   boardBody,
@@ -278,6 +278,7 @@ const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
 const UNASKED = null;
 const TOO_MANY_REQUESTS = 429;
 const DROP_PREVIEW_LIMIT_WINDOW_MS = 60_000;
+const reportedIssueKey = (i: PlanIssue) => `${i.kind}|${issueId(i)}`;
 
 export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId'>) {
   const auth = useAuth();
@@ -366,14 +367,13 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       .filter((term) => compareTerms(term, now) >= 0 && !isHome(snapshot, what, termKey(term)))
       .slice(0, MAX_PLAN_TERMS);
     if (!targets.length) return { status: 'none' };
-    const previousPlanViolations = new Set(issues.value?.plan.filter((i) => i.kind === 'violation').map(issueId));
+    const reportedNow = new Set(issues.value?.report.issues.map(reportedIssueKey));
     const results = await requestPreviews(snapshot, what, targets, signal);
     if (!results) return refusedNow() ?? { status: 'failed' };
     for (const term of targets) {
       const result = results.get(termKey(term));
-      if (!result?.attached || !result.verdict) continue;
-      if (result.verdict.issues.some((i) => i.kind === 'violation' || i.kind === 'unknown')) continue;
-      if (result.attached.plan.some((i) => i.kind === 'violation' && !previousPlanViolations.has(issueId(i)))) continue;
+      if (!result?.attached) continue;
+      if (result.attached.report.issues.some((i) => !reportedNow.has(reportedIssueKey(i)))) continue;
       return { status: 'ready', term, attached: result.attached };
     }
     return { status: targets.every((term) => results.has(termKey(term))) ? 'none' : 'failed' };
