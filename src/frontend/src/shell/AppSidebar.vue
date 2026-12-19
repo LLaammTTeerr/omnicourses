@@ -6,6 +6,7 @@ import { useAdminAccess } from '../admin/access.js';
 import { useAuth } from '../auth/store.js';
 import { groupClass } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
+import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
@@ -61,6 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       </RouterLink>
     </nav>
     <div class="side-foot">
+      <NotificationPreview :compact="sidebar.mini" />
       <ThemeButton class="side-toggle" :title="tip(nextThemeLabel)" />
       <LangButton class="side-toggle" :title="tip(nextLangLabel)" />
       <button type="button" class="side-toggle" :aria-pressed="sidebar.mini" :aria-label="m.collapse" :title="tip(m.expand)" @click="sidebar.toggle()">
@@ -84,12 +86,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .side :deep(.brand) { padding: 2px 6px 16px; }
 .nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .nav-label { font-size: 12px; font-weight: 650; color: var(--ink-3); padding: 14px 10px 6px; transition: margin 0.3s, padding 0.3s; }
-.nav a, .side-toggle {
+.nav a, .side :deep(.side-toggle) {
   display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; text-decoration: none;
   font-weight: 550; font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;
 }
-.side-toggle { border: 0; background: none; cursor: pointer; text-align: left; width: 100%; color: var(--ink-3); }
-.nav a:hover, .side-toggle:hover { background: var(--surface-2); color: var(--ink); }
+.side :deep(.side-toggle) { border: 0; background: none; cursor: pointer; text-align: left; width: 100%; color: var(--ink-3); }
+.nav a:hover, .side :deep(.side-toggle:hover) { background: var(--surface-2); color: var(--ink); }
 .nav a[aria-current='page'] { background: var(--surface-3); color: var(--ink); font-weight: 650; }
 .side :deep(.ico) { width: 20px; height: 20px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
 .nav a[aria-current='page'] .ico { color: var(--c); }
@@ -114,6 +116,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .side-mini .me b { white-space: nowrap; transition: none; }
 .nav a :deep(.badge) { margin-left: auto; }
 .side-mini .nav a :deep(.badge) { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px; }
-.side-mini .nav a, .side-mini .side-toggle { width: 40px; height: 36px; padding: 0; justify-content: center; justify-self: center; gap: 0; }
-.side-mini .nav a .tx, .side-mini .side-toggle :deep(.tx) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.side-mini .nav a, .side-mini .side :deep(.side-toggle) { width: 40px; height: 36px; padding: 0; justify-content: center; justify-self: center; gap: 0; }
+.side-mini .nav a .tx, .side-mini .side :deep(.side-toggle .tx) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

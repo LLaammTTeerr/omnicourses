@@ -5,6 +5,7 @@ import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
+import { arrivingRoute } from './router.js';
 import AppSidebar from './shell/AppSidebar.vue';
 import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
@@ -25,13 +26,13 @@ const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
 
+const routeResolved = computed(() => route.matched.length > 0);
 const layout = computed(() => {
-  const wanted = route.meta.layout ?? 'public';
-  if (wanted === 'auto') return auth.signedIn ? 'app' : 'public';
-  return wanted;
+  const wanted = (routeResolved.value ? route : arrivingRoute())?.meta.layout ?? 'public';
+  if (wanted !== 'auto') return wanted;
+  return (routeResolved.value ? auth.signedIn : auth.mayBeSignedIn()) ? 'app' : 'public';
 });
 const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
-const routeResolved = computed(() => route.matched.length > 0);
 
 watch(
   () => auth.signedIn,
@@ -64,7 +65,7 @@ watch(
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
         <RouterView v-slot="{ Component, route: shown }">
-          <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" /></KeepAlive>
+          <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />
         </RouterView>
       </main>

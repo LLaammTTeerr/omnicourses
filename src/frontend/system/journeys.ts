@@ -94,6 +94,17 @@ export async function openPlan(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Default plan', exact: true })).toBeVisible();
 }
 
+export async function settle(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 export async function addCourse(page: Page, code: string): Promise<void> {
   const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
   await page.getByTestId(`add-${code}`).click();

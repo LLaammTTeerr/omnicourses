@@ -1,4 +1,5 @@
 import { getActivePinia } from 'pinia';
+import { shallowRef } from 'vue';
 import {
   createRouter,
   createWebHistory,
@@ -97,6 +98,24 @@ async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unk
   return verdict;
 }
 
+const arriving = shallowRef<RouteLocationNormalized | null>(null);
+
+export function arrivingRoute(): RouteLocationNormalized | null {
+  return arriving.value;
+}
+
+function forgetArrival(ended: RouteLocationNormalized): void {
+  if (arriving.value === ended) arriving.value = null;
+}
+
+function recordArrivals(router: Router): void {
+  router.beforeEach((to) => {
+    arriving.value = to;
+  });
+  router.afterEach(forgetArrival);
+  router.onError((_error, to) => forgetArrival(to));
+}
+
 export const CHUNK_RELOAD_KEY = 'omnicourse.chunk-reload';
 
 const CHUNK_ERROR_PATTERN =
@@ -126,10 +145,7 @@ function watchForLeavingPage(): void {
 export function reloadOnStaleChunk(targetPath: string, reload: (url: string) => void = (url) => window.location.assign(url)): boolean {
   if (leavingPage || !isSameSitePath(targetPath)) return false;
   try {
-    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === targetPath) {
-      sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-      return false;
-    }
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === targetPath) return false;
     sessionStorage.setItem(CHUNK_RELOAD_KEY, targetPath);
   } catch {
     return false;
@@ -183,6 +199,7 @@ export function createAppRouter(
   const router = createRouter({ history, routes, scrollBehavior });
   const isPending = followPendingNavigation(router);
   watchForLeavingPage();
+  recordArrivals(router);
   router.beforeEach(async (to) => {
     const stillPending = () => isPending(to);
     const auth = getActivePinia() ? useAuth() : null;
@@ -197,7 +214,8 @@ export function createAppRouter(
     return admitOnceLoaded(true, page, stillPending);
   });
   router.afterEach((to, from, failure) => {
-    if (!failure && openedAnotherPage(to, from)) focusMain();
+    if (failure) return;
+    if (openedAnotherPage(to, from)) focusMain();
     try {
       if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) {
         sessionStorage.removeItem(CHUNK_RELOAD_KEY);

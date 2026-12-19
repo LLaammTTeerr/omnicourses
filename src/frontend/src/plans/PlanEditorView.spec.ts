@@ -13,6 +13,7 @@ import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
 import { PLANNER_MESSAGES } from './messages.js';
+import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const LONG_INTERACTION_TIMEOUT_MS = 60_000;
@@ -108,6 +109,13 @@ function held() {
     },
   };
 }
+
+function failingFirst(then: () => Promise<Response>) {
+  let asked = 0;
+  return () => (asked++ === 0 ? Promise.resolve(new Response(null, { status: 503 })) : then());
+}
+
+const retryCheck = (w: VueWrapper) => w.get('[data-test="issues-failed"] button').trigger('click');
 
 const rowCodes = (w: VueWrapper) =>
   w.findAll('.trow').map((row) => `${row.get('h3').text()}: ${row.findAll('.ptile .k').map((k) => k.text()).join(' ')}`.trim());
@@ -853,9 +861,40 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.findAll('.trow.stale')).toHaveLength(0);
   });
 
-  it('settles the issues when a term is added while a check is in flight', async () => {
+  it('draws an opened plan with its first check, so the status strip does not grow under the board', async () => {
     const issues = held();
     const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: issues.respond } });
+    expect(w.find('[data-test="status-strip"]').exists()).toBe(false);
+    expect(w.findAll('.trow')).toHaveLength(0);
+    issues.answer(Response.json(REPORT));
+    await flushPromises();
+    expect(w.find('[data-test="estimate"]').exists()).toBe(true);
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+  });
+
+  it('draws the board with its check pending when the first check is slow, and fills the check in from that request', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+    vi.setSystemTime(FIRST_OCTOBER_2026_IN_VIETNAM);
+    const issues = held();
+    const { w, fetch } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: issues.respond } });
+    expect(w.findAll('.trow')).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(FIRST_CHECK_WAIT_MS);
+    await flushPromises();
+    expect(rowCodes(w)[0]).toBe('HK1 2026–2027: ZZ101 ZZ102');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true);
+    expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+    issues.answer(Response.json(REPORT));
+    await flushPromises();
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(fetch.mock.calls.filter(([input]) => String(input).endsWith(`/plans/${PLAN_ID}/issues`))).toHaveLength(1);
+  });
+
+  it('settles the issues when a term is added while a check is in flight', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const issues = held();
+    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: failingFirst(issues.respond) } });
+    await retryCheck(w);
     await w.get('[data-test="add-row"]').trigger('click');
     issues.answer(Response.json(REPORT));
     await flushPromises();
@@ -876,17 +915,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('drops a report asked for before a save went out', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const issues = held();
     const puts = held();
     const { w, sent } = await render({
       routes: {
-        [`GET /plans/${PLAN_ID}/issues`]: issues.respond,
+        [`GET /plans/${PLAN_ID}/issues`]: failingFirst(issues.respond),
         [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
           sent.push((sentBody(init) as { terms: PlanTerm[] }).terms);
           return puts.respond();
         },
       },
     });
+    await retryCheck(w);
+    await flushPromises();
     await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
     await flushPromises();
     const afterRemoval = report({
@@ -984,6 +1026,217 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const t2 = { year: 2026, number: 2 } as const;
     const termOf = (terms: PlanTerm[], code: string) => terms.find((t) => t.placements.some((p) => p.courseCode === code))?.term;
 
+    describe('issue move suggestions', () => {
+      const misplaced = (term: PlanTerm['term'], position: number) =>
+        issue({ code: 'not_offered', kind: 'violation', term, position, courseCode: 'ZZ101', offeredTermNumbers: [2] });
+      const opened = report({ issues: [misplaced(t1, 0)] });
+      const checkMove = (w: VueWrapper) => w.get('[data-test="check-issue-move"]').trigger('click');
+
+      it('checks destinations in one batch and saves only when the student takes the verified move', async () => {
+        const { w, sent, previewRequests } = await render({
+          reports: [opened, report()],
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            return report({ issues: to.year === t2.year && to.number === t2.number ? [] : [misplaced(to, 0)] });
+          },
+        });
+        expect(previewRequests()).toBe(0);
+        await checkMove(w);
+        await flushPromises();
+        expect(previewRequests()).toBe(1);
+        expect(sent).toEqual([]);
+        const move = w.get('[data-test="apply-issue-move"]');
+        expect(move.text()).toContain('HK2 2026–2027');
+        await move.trigger('click');
+        await flushPromises();
+        expect(termOf(sent[0]!, 'ZZ101')).toEqual(t2);
+        expect(w.find('[data-test="issue-violation"]').exists()).toBe(false);
+        expect(document.activeElement).toBe(tile(w, 'ZZ101').element);
+        await w.get('[data-test="undo"]').trigger('click');
+        await flushPromises();
+        expect(sent[1]).toEqual(SAVED);
+      });
+
+      it('offers no destination when each move introduces a prerequisite violation elsewhere and keeps manual moves available', async () => {
+        const { w, sent } = await render({
+          reports: [opened],
+          previews: () => report({ issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] })] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveNone);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(termOf(sent[0]!, 'ZZ101')).toEqual(t2);
+      });
+
+      it('reports a failed check and allows the student to retry', async () => {
+        const answers = held();
+        const { w } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: answers.respond } });
+        await checkMove(w);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveChecking);
+        answers.answer(Response.json({}, { status: 500 }));
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveFailed);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        await checkMove(w);
+        answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+      });
+
+      it('asks the student to wait out Retry-After after a 429 and sends nothing until it passes', async () => {
+        const answers = held();
+        let asked = 0;
+        const { w } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: () => (asked++, answers.respond()) } });
+        await checkMove(w);
+        answers.answer(Response.json({}, { status: 429, headers: { 'Retry-After': '2' } }));
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveLimited(2));
+        vi.setSystemTime(new Date(FIRST_OCTOBER_2026_IN_VIETNAM.getTime() + 1000));
+        await checkMove(w);
+        await flushPromises();
+        expect(asked).toBe(1);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveLimited(1));
+        vi.setSystemTime(new Date(FIRST_OCTOBER_2026_IN_VIETNAM.getTime() + 2000));
+        await checkMove(w);
+        answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
+        await flushPromises();
+        expect(asked).toBe(2);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+      });
+
+      it('discards a pending suggestion when a manual edit changes the board', async () => {
+        const answers = held();
+        const { w, sent } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: answers.respond } });
+        await checkMove(w);
+        await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        answers.answer(Response.json({ reports: [{ term: t2, issues: report() }] }));
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe('');
+        expect(termOf(sent[0]!, 'ZZ101')).toEqual(t1);
+      });
+
+      it('checks prerequisite violations and clears a ready suggestion when an empty term is added', async () => {
+        const { w, sent } = await render();
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK2 2026–2027');
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveReady('HK2 2026–2027'));
+        await w.get('[data-test="add-row"]').trigger('click');
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        expect(sent).toEqual([]);
+      });
+
+      it.each([true, false])('waits for the audit before offering a current-term move (in progress: %s)', async (inProgress) => {
+        const audit = degreeAudit({
+          terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: inProgress ? ['ZZ101'] : [] }],
+        });
+        const auditGate = held();
+        const { w } = await render({
+          reports: [opened],
+          routes: { 'GET /users/me/audit': auditGate.respond },
+        });
+        expect(w.find('[data-test="check-issue-move"]').exists()).toBe(false);
+        auditGate.answer(Response.json(audit));
+        await flushPromises();
+        expect(w.find('[data-test="check-issue-move"]').exists()).toBe(!inProgress);
+        expect(w.find('[data-test="go-to"]').exists()).toBe(true);
+      });
+
+      it('keeps a verified move from a future term when the current-term audit arrives', async () => {
+        const auditGate = held();
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t2, 0)] })],
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: plan([
+              { term: t1, placements: [course('ZZ102')] },
+              { term: t2, placements: [course('ZZ101')] },
+            ]),
+            'GET /users/me/audit': auditGate.respond,
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+
+        auditGate.answer(Response.json(degreeAudit({
+          terms: [{ ...degreeAudit().terms[0]!, term: t1, inProgressCourseCodes: ['ZZ102'] }],
+        })));
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(true);
+      });
+
+      it('never suggests a term that is already over', async () => {
+        const lastYear = { year: 2025, number: 2 } as const;
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t2, 0)] })],
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: plan([
+              { term: lastYear, placements: [course('ZZ102')] },
+              { term: t2, placements: [course('ZZ101')] },
+            ]),
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK1 2026–2027');
+      });
+
+      it('skips a destination term the move would put above the maximum load and offers the next term', async () => {
+        const t3 = { year: 2026, number: 3 } as const;
+        const { w } = await render({
+          reports: [opened],
+          routes: { [`GET /plans/${PLAN_ID}`]: plan([...SAVED, { term: t3, placements: [] }]) },
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            if (to.year !== t2.year || to.number !== t2.number) return report();
+            return report({ issues: [issue({ code: 'load_above_maximum', kind: 'flag', term: t2, credits: 26, limit: 25 })] });
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
+      });
+
+      it('offers no destination when moving the course out drops its term below the minimum load', async () => {
+        const { w } = await render({
+          reports: [opened],
+          previews: () => report({ issues: [issue({ code: 'load_below_minimum', kind: 'flag', term: t1, credits: 4, limit: 14 })] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveNone);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+      });
+
+      it('skips a destination term with an unknown verdict and offers the next verified term', async () => {
+        const t3 = { year: 2026, number: 3 } as const;
+        const { w } = await render({
+          reports: [opened],
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: plan([
+              ...SAVED,
+              { term: t3, placements: [] },
+            ]),
+          },
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            if (to.year === t2.year && to.number === t2.number) {
+              return report({ issues: [issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: t2, position: 1, courseCode: 'ZZ101' })] });
+            }
+            return report();
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
+      });
+    });
+
     it('shows the plans as tabs, and copies the plan open into a new one, opened at once', async () => {
       const copy = plan(SAVED, { id: OTHER_ID, name: 'Giả định: Kế hoạch thử' });
       let body: unknown;
@@ -999,7 +1252,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         ['Kế hoạch thử', 'page'],
         ['Kế hoạch khác', null],
       ]);
-      expect(w.get('[data-test="what-if"]').text()).toBe('Giả định');
+      expect(w.get('[data-test="what-if"]').text()).toBe('Tạo bản sao giả định');
       await w.get('[data-test="what-if"]').trigger('click');
       await flushPromises();
       expect(body).toEqual({ name: 'Giả định: Kế hoạch thử' });

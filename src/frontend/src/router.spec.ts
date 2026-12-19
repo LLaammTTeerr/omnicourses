@@ -15,7 +15,14 @@ import {
 } from 'vue-router';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult } from './auth/testing/fixtures.js';
-import { CHUNK_RELOAD_KEY, createAppRouter, isChunkLoadError, reloadOnPreloadError, reloadOnStaleChunk } from './router.js';
+import {
+  arrivingRoute,
+  CHUNK_RELOAD_KEY,
+  createAppRouter,
+  isChunkLoadError,
+  reloadOnPreloadError,
+  reloadOnStaleChunk,
+} from './router.js';
 import { NOT_STARTED } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
@@ -134,11 +141,26 @@ describe('router guard (issue #13)', () => {
 
     await expect(router.push('/stale-chunk-test')).rejects.toThrow(/Failed to fetch dynamically imported module/);
     expect(reloads).toEqual(['/stale-chunk-test']);
-    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe('/stale-chunk-test');
 
     expect(isChunkLoadError(new Error('regular component failure'))).toBe(false);
     expect(reloadOnStaleChunk('/guides?lang=en', (url) => reloads.push(url))).toBe(true);
     expect(reloads.at(-1)).toBe('/guides?lang=en');
+  });
+
+  it('keeps a stale chunk retry recorded until the target route opens successfully', async () => {
+    const router = createAppRouter(createMemoryHistory());
+    const path = '/guides?lang=en';
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, path);
+
+    const removeGuard = router.beforeEach(() => false);
+    await router.push(path);
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe(path);
+
+    removeGuard();
+    await router.push(path);
+    expect(router.currentRoute.value.fullPath).toBe(path);
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
   });
 
   it.each(['//evil.example/x', '/\\evil.example/x', '/\t/evil.example/x', '/\n/evil.example/x'])('never reloads to another site when a stale chunk fails on the path %s', (path) => {
@@ -543,6 +565,39 @@ describe('a page whose code fails in a production build, where Vite reports the 
     dispatchPreloadError(staleChunk('Chart-123.js'));
 
     expect(reloads).toEqual(['/sign-in']);
+  });
+});
+
+describe('the page being opened', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it('names the page being opened until it is shown, also when a navigation it cancelled ends first', async () => {
+    const router = createAppRouter(createMemoryHistory());
+    const page = () => {
+      let show: () => void = () => {};
+      const component = () => new Promise((resolve) => (show = () => resolve({ render: () => null })));
+      return { component, show: () => show() };
+    };
+    const first = page();
+    const later = page();
+    router.addRoute({ path: '/zz-first', component: first.component });
+    router.addRoute({ path: '/zz-later', component: later.component });
+
+    const cancelled = router.push('/zz-first');
+    await vi.waitFor(() => expect(arrivingRoute()?.path).toBe('/zz-first'));
+    const opening = router.push('/zz-later');
+    await vi.waitFor(() => expect(arrivingRoute()?.path).toBe('/zz-later'));
+    first.show();
+    await cancelled;
+    expect(arrivingRoute()?.path).toBe('/zz-later');
+
+    later.show();
+    await opening;
+    expect(router.currentRoute.value.path).toBe('/zz-later');
+    expect(arrivingRoute()).toBeNull();
   });
 });
 

@@ -18,7 +18,7 @@ Every week has a dedicated `WeeklyReport-WeekXX.tex` file following the course r
 | **Week 07** | 16/11 -- 22/11/2026 | Sprint 4 (Construction) | PA4 Preparation | `WeeklyReport-Week07.pdf` | Completed |
 | **Week 08** | 23/11 -- 29/11/2026 | Sprint 4 (Construction) | **PA4 Submission** (29/11) | `WeeklyReport-Week08.pdf` | Ready |
 | **Week 09** | 30/11 -- 06/12/2026 | Sprint 5 (Construction) | Final Preparation | `WeeklyReport-Week09.pdf` | Ready |
-| **Week 10** | 07/12 -- 13/12/2026 | Sprint 5 (Construction) | **Final Submission** (13/12) | `WeeklyReport-Week10.pdf` | Upcoming |
+| **Week 10** | 07/12 -- 13/12/2026 | Sprint 5 (Construction) | **Final Submission** (13/12) | `WeeklyReport-Week10.pdf` | Ready |
 
 ---
 

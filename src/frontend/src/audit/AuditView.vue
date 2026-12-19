@@ -68,6 +68,7 @@ usePageTitle(() => m.value.auditTitle);
         <p v-if="audit" class="small t3" data-test="who">{{ m.curriculum(audit.curriculumCode, audit.credits.yearLevel) }}</p>
       </div>
       <div class="head-actions">
+        <RouterLink class="btn" :to="{ name: 'grades' }">{{ m.gradesTitle }}</RouterLink>
         <RouterLink class="btn" :to="{ name: 'transcript' }"><Icon name="file" size="sm" />{{ m.openTranscript }}</RouterLink>
       </div>
     </header>
