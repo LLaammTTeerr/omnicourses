@@ -2,6 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../styles.css';
+import '../forced-colours.css';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import CalendarView from './CalendarView.vue';
@@ -53,7 +54,7 @@ describe('CalendarView layout in a real browser', () => {
       const cards = w.findAll('[data-test="event"]').filter((card) => card.attributes('title') === LONG.title);
       expect(cards).toHaveLength(2);
       for (const card of cards) {
-        const title = card.get<HTMLElement>(card.classes('cont') ? 'span' : 'b').element;
+        const title = card.get<HTMLElement>('.event-title').element;
         expect(title.textContent).toBe(LONG.title);
         expect(title.scrollHeight).toBeLessThanOrEqual(title.clientHeight);
         expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);

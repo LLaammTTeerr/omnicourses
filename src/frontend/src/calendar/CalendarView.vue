@@ -322,10 +322,13 @@ usePageTitle(() => m.value.title);
                 data-test="event"
                 @click="select(e, $event)"
               >
-                <template v-if="continues(e, day)"><i></i><span>{{ titleOf(e) }}</span></template>
+                <template v-if="continues(e, day)">
+                  <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
+                  <i></i><span class="event-title">{{ titleOf(e) }}</span>
+                </template>
                 <template v-else>
                   <span class="code"><i></i><span>{{ m.kinds[e.kind] }}</span></span>
-                  <b>{{ titleOf(e) }}</b>
+                  <b class="event-title">{{ titleOf(e) }}</b>
                   <span class="room">{{ spanOf(e) }}<template v-if="e.term"> · {{ m.termShort(e.term) }}</template></span>
                 </template>
               </button>
@@ -347,7 +350,8 @@ usePageTitle(() => m.value.title);
                 data-test="event"
                 @click="select(e, $event)"
               >
-                <i></i>{{ titleOf(e) }}
+                <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
+                <i></i><span class="event-title">{{ titleOf(e) }}</span>
               </button>
               <button v-if="hiddenOn(day)" type="button" class="more" :aria-label="m.moreLabel(hiddenOn(day), day)" @click="openWeek(day)">{{ m.more(hiddenOn(day)) }}</button>
             </div>
@@ -526,6 +530,12 @@ usePageTitle(() => m.value.title);
 .cal-detail .fact small { font-size: 12.5px; color: var(--ink-3); line-height: 1.4; }
 .cal-foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
 .cal-foot .icon { width: 15px; height: 15px; flex: none; }
+
+@media (forced-colors: active) {
+  .cal-chip, .cal-ev.cont { display: grid; grid-template-columns: auto minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere; }
+  :is(.cal-chip, .cal-ev.cont) .forced-colours-label { grid-column: 1 / -1; }
+  .cal-ev .code span { white-space: normal; overflow-wrap: anywhere; }
+}
 
 @media (max-width: 1180px) {
   .cal-wrap { grid-template-columns: 1fr; }

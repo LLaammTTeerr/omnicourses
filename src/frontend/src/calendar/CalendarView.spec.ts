@@ -51,7 +51,8 @@ describe('CalendarView (F10 school dates)', () => {
     expect(first.classes()).toContain('g-elec');
     const next = cell(w, '2026-11-11').get('[data-test="event"]');
     expect(next.classes()).toContain('cont');
-    expect(next.text()).toBe('Đăng ký học phần học kỳ 2');
+    expect(next.get('.event-title').text()).toBe('Đăng ký học phần học kỳ 2');
+    expect(next.get('.forced-colours-label').text()).toBe('Đăng ký học phần');
     expect(cell(w, '2026-11-12').classes()).toContain('today');
     expect(cell(w, '2026-11-15').findAll('[data-test="event"]')).toHaveLength(1);
   });
@@ -75,7 +76,7 @@ describe('CalendarView (F10 school dates)', () => {
     expect(text(w, 'range')).toBe('16/11 – 22/11');
     expect(text(w, 'subtitle')).toBe('HK1 2026–2027 · Tuần 11');
     expect(cell(w, '2026-11-16').get('[data-test="event"]').classes()).not.toContain('cont');
-    expect(cell(w, '2026-11-20').findAll('[data-test="event"]').map((e) => e.text())).toEqual(['Đăng ký học phần học kỳ 2', expect.stringContaining('Nghỉ ngày Nhà giáo Việt Nam')]);
+    expect(cell(w, '2026-11-20').findAll('[data-test="event"]').map((e) => e.get('.event-title').text())).toEqual(['Đăng ký học phần học kỳ 2', 'Nghỉ ngày Nhà giáo Việt Nam']);
     await w.get('[data-test="tab-month"]').trigger('click');
     expect(text(w, 'range')).toBe('Tháng 11, 2026');
     expect(text(w, 'subtitle')).toBe('Năm học 2026–2027');
