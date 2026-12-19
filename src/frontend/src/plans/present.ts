@@ -1,4 +1,4 @@
-import { computed, shallowRef, type Ref } from 'vue';
+import { computed, ref, shallowRef, type Ref } from 'vue';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit, type DegreeAudit } from '../audit/api.js';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
@@ -102,9 +102,11 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
   const transcriptCodes = useTranscriptCodes('the planner');
 
   const audit = shallowRef<DegreeAudit | null>(null);
+  const auditPending = ref(true);
   fetchAudit()
     .then((outcome) => (audit.value = outcome.status === 'ready' ? outcome.audit : null))
-    .catch((e) => reportFailure('Loading the audit for the planner', e));
+    .catch((e) => reportFailure('Loading the audit for the planner', e))
+    .finally(() => { auditPending.value = false; });
   const auditCourses = computed(() => audit.value?.groups.flatMap((g) => g.courses) ?? []);
   const passed = computed(() => auditCourses.value.filter((c) => c.status === 'passed'));
   const passedCodes = computed(() => new Set(passed.value.map((c) => c.code)));
@@ -133,7 +135,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     });
   });
 
-  return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, inProgressNow };
+  return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, inProgressNow, auditPending };
 }
 
 export type PlanCourses = ReturnType<typeof usePlanCourses>;
