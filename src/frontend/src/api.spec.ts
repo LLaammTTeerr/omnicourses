@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL, codePoints, failureKind, fetchHealth, HttpError, request, REQUEST_TIMEOUT_MS, send, statusOf, type Health } from './api.js';
 import { contractEnum, contractNullable, contractShape, type Shape } from './testing/contract.js';
 import { hang, restoreMocksAfterCheckingCalls } from './testing/fetch.js';
@@ -128,6 +128,53 @@ describe('request for a public read', () => {
     expect(vi.mocked(fetch).mock.calls[0]![1]).toMatchObject({ method: 'GET', headers: {} });
     timer.abort(new DOMException('The operation timed out.', 'TimeoutError'));
     expect(await pending).toMatchObject({ name: 'TimeoutError' });
+  });
+});
+
+describe('the wait a refused request asks for (RFC 9110 Retry-After)', () => {
+  const RFC_EXAMPLE_DATE = Date.UTC(1994, 10, 6, 8, 49, 37);
+  const HALF_A_MINUTE_MS = 30_000;
+
+  beforeEach(() => vi.useFakeTimers({ now: RFC_EXAMPLE_DATE - HALF_A_MINUTE_MS, toFake: ['Date'] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  async function refusedWith(retryAfter?: string): Promise<unknown> {
+    const headers = new Headers();
+    if (retryAfter !== undefined) headers.set('Retry-After', retryAfter);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ statusCode: 429, code: 'too_many_requests', message: 'Slow down' }, { status: 429, headers }));
+    return request('POST', '/things').catch((e: unknown) => e);
+  }
+
+  it.each([
+    ['delay-seconds', '12', 12_000],
+    ['zero delay-seconds', '0', 0],
+    ['an IMF-fixdate', 'Sun, 06 Nov 1994 08:49:37 GMT', HALF_A_MINUTE_MS],
+    ['the obsolete RFC 850 date', 'Sunday, 06-Nov-94 08:49:37 GMT', HALF_A_MINUTE_MS],
+    ['the obsolete asctime date', 'Sun Nov  6 08:49:37 1994', HALF_A_MINUTE_MS],
+    ['a date already past as no wait at all', 'Sun, 06 Nov 1994 08:48:37 GMT', 0],
+  ])('reads %s', async (_, retryAfter, waitMs) => {
+    expect(await refusedWith(retryAfter)).toMatchObject({ status: 429, retryAfterMs: waitMs });
+  });
+
+  it('reads a two-digit year in this century, or in the one before when that would be more than 50 years ahead', async () => {
+    const NOW_IN_2026 = Date.UTC(2026, 11, 14);
+    vi.setSystemTime(NOW_IN_2026);
+    expect(await refusedWith('Wednesday, 06-Nov-30 08:49:37 GMT')).toMatchObject({ retryAfterMs: Date.UTC(2030, 10, 6, 8, 49, 37) - NOW_IN_2026 });
+    expect(await refusedWith('Sunday, 06-Nov-94 08:49:37 GMT')).toMatchObject({ retryAfterMs: 0 });
+  });
+
+  it.each(['soon', '1.5', '-1', '+5', '1e3', '0x10', '12 seconds', 'Sun, 06 Nov 1994 08:49:37 UTC', 'sun, 06 Nov 1994 08:49:37 GMT', 'Sun, 06 Nob 1994 08:49:37 GMT', '1994-11-06T08:49:37Z'])(
+    'reads %j as no wait',
+    async (retryAfter) => {
+      expect(await refusedWith(retryAfter)).toMatchObject({ status: 429, retryAfterMs: null });
+    },
+  );
+
+  it('has no wait when the answer carries no Retry-After', async () => {
+    expect(await refusedWith()).toMatchObject({ status: 429, retryAfterMs: null });
   });
 });
 

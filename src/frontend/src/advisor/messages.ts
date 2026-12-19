@@ -47,6 +47,8 @@ interface AdvisorMessages {
   unavailableText: string;
   dailyLimitTitle: string;
   dailyLimitText: string;
+  rateLimitedTitle: string;
+  rateLimitedText: (seconds: number) => string;
   failedTitle: string;
   failedText: string;
   askAgain: string;
@@ -103,6 +105,8 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     unavailableText: 'Câu hỏi vẫn ở trong ô để bạn gửi lại sau. Trong lúc chờ, hướng dẫn thủ tục và chương trình đào tạo vẫn dùng bình thường.',
     dailyLimitTitle: 'Bạn đã dùng hết lượt hỏi AI hôm nay',
     dailyLimitText: 'Trợ lý dùng lại được trong vòng 24 giờ, khi các lượt cũ hết hạn dần. Câu hỏi vẫn ở trong ô. Trong lúc chờ, hướng dẫn thủ tục và chương trình đào tạo vẫn dùng bình thường.',
+    rateLimitedTitle: 'Quá nhiều câu hỏi trong thời gian ngắn',
+    rateLimitedText: (seconds) => `Đợi ${seconds} giây rồi gửi lại. Câu hỏi vẫn ở trong ô.`,
     failedTitle: 'Không hoàn tất được câu trả lời',
     failedText: 'Câu hỏi đã được đặt lại vào ô.',
     askAgain: 'Hỏi lại',
@@ -155,6 +159,8 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     unavailableText: 'Your question is still in the box, so you can send it later. Meanwhile, the guides and the curriculum explorer work as usual.',
     dailyLimitTitle: 'You have used today’s AI questions',
     dailyLimitText: 'Advisor chat works again within 24 hours, as earlier questions leave the count. Your question is still in the box. Meanwhile, the guides and the curriculum explorer work as usual.',
+    rateLimitedTitle: 'Too many questions in a short time',
+    rateLimitedText: (seconds) => `Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, then send it again. Your question is still in the box.`,
     failedTitle: 'The answer could not be completed',
     failedText: 'Your question is back in the box.',
     askAgain: 'Ask again',

@@ -52,7 +52,7 @@ describe('reportFailureAndExit', () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     reportFailureAndExit(queryError());
     expect(print).toHaveBeenCalledOnce();
-    expect(String(print.mock.calls[0][0])).toContain('QueryFailedError, SQLSTATE 23505');
+    expect(String(print.mock.calls[0]![0])).toContain('QueryFailedError, SQLSTATE 23505');
     expect(exit).toHaveBeenCalledWith(1);
   });
 });

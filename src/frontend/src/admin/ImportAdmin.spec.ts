@@ -6,6 +6,7 @@ import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useAdminAccess } from './access.js';
 import type { CatalogImportPreview, GroupLinkImportPreview, ImportFileType } from './api.js';
@@ -197,8 +198,10 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   it("reads the file in the browser, sends it as JSON text to the preview, and shows each row's action, the changes and the curricula they reach", async () => {
     const { w, fetch } = await render('/admin/import?type=catalog_courses', { [`POST ${CATALOG}/preview`]: catalogPreview() });
     expect(disabled(w, 'import-preview')).toBe(true);
+    const regions = statusRegions(w);
     await choose(w, CATALOG_CSV);
     expect(get(w, 'import-file-read').text()).toBe('Đã đọc zz-thu.csv (1 KiB).');
+    expect(regions).toContain(statusRegionOf(get(w, 'import-file-read')));
     await previewFile(w);
     expect(posts(fetch)).toEqual([[`${CATALOG}/preview`, { csv: CATALOG_CSV }]]);
     expect(get(w, 'import-summary').text()).toBe('1 thêm mới · 1 cập nhật · 0 không đổi');
@@ -356,6 +359,20 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(posts(fetch)).toEqual([]);
   });
 
+  it('sends no file with more than 2,000 records, empty ones included, and says to delete the empty ones, in English too', async () => {
+    const { w, fetch } = await render('/admin/import?type=catalog_courses');
+    const withEmptyRecords = (count: number) => `${CATALOG_CSV}${',,,,,,,\r\n'.repeat(count)}`;
+    await choose(w, withEmptyRecords(1998));
+    expect(disabled(w, 'import-preview')).toBe(false);
+    await choose(w, withEmptyRecords(1999));
+    expect(get(w, 'import-file-problem').text()).toBe('Tệp có 2001 bản ghi, kể cả bản ghi trống, quá 2.000. Xóa các bản ghi trống, như các dòng chỉ có dấu phẩy hoặc dấu cách. Chưa gửi gì.');
+    expect(disabled(w, 'import-preview')).toBe(true);
+    useLocale().set('en');
+    await choose(w, withEmptyRecords(1999));
+    expect(get(w, 'import-file-problem').text()).toBe('The file has 2001 records, empty ones included, over 2,000. Delete the empty records, such as lines of only commas or spaces. Nothing was sent.');
+    expect(posts(fetch)).toEqual([]);
+  });
+
   describe('a confirmation whose answer is lost (UC-11 A7)', () => {
     beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
 
@@ -403,10 +420,12 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       expect(note.attributes('data-code')).toBe('unknown');
       expect(disabled(w, 'import-confirm')).toBe(true);
       online = true;
+      const regions = statusRegions(w);
       await get(note, 'admin-reload').trigger('click');
       await flushPromises();
       expect(confirms(fetch)).toHaveLength(1);
       expect(get(w, 'admin-notice').text()).toContain('Dữ liệu đã lưu có thay đổi này.');
+      expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
     });
   });
 

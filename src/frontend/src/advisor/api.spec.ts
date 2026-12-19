@@ -13,6 +13,7 @@ import {
   fetchConsent,
   grantConsent,
   MESSAGE_ROLES,
+  secondsToWait,
   SEGMENT_KINDS,
   withdrawConsent,
   type AdvisorAnswer,
@@ -80,12 +81,12 @@ describe('conversation', () => {
   it('leaves a segment of an unknown kind out of the history', () => {
     const unknown = { kind: 'raw_model_text', text: 'unchecked', citation: null } as unknown as AdvisorSegment;
     const [, assistant] = conversation([{ question: 'q', answer: answerOf([unknown, { kind: 'notice', text: 'kept', citation: null }]) }], 'next');
-    expect(assistant.content).toBe('kept');
+    expect(assistant!.content).toBe('kept');
   });
 
   it('cuts an earlier answer to the longest one the server takes', () => {
     const [, assistant] = conversation([turn('q', 'x'.repeat(ADVISOR_LIMITS.answerLength + 10))], 'next');
-    expect(assistant.content).toHaveLength(ADVISOR_LIMITS.answerLength);
+    expect(assistant!.content).toHaveLength(ADVISOR_LIMITS.answerLength);
   });
 
   it('drops the oldest turns past the message limit, keeping the question last', () => {
@@ -117,6 +118,28 @@ describe('askFailure', () => {
   it('reads the reason field, not the wording of the message', () => {
     expect(askFailure(unavailable({ statusCode: 503, code: 'ai_unavailable', message: 'Daily AI limit reached, try again tomorrow' }))).toBe('unavailable');
   });
+
+  it('tells the short-window limit’s 429 from the daily limit’s 503', () => {
+    expect(askFailure(new HttpError('/advisor/ask', 429, 'POST', ['ThrottlerException: Too Many Requests'], 'too_many_requests'))).toBe('rate_limited');
+  });
+});
+
+describe('secondsToWait', () => {
+  const ADVISOR_WINDOW_SECONDS = 15;
+  const refusal = (retryAfterMs: number | null) => new HttpError('/advisor/ask', 429, 'POST', [], 'too_many_requests', null, retryAfterMs);
+
+  it.each([
+    [9_000, 9],
+    [8_001, 9],
+    [0, 1],
+  ])('rounds a wait of %i ms up to %i whole seconds, at least one', (retryAfterMs, seconds) => {
+    expect(secondsToWait(refusal(retryAfterMs))).toBe(seconds);
+  });
+
+  it('waits the limit’s whole window when the refusal names no wait', () => {
+    expect(secondsToWait(refusal(null))).toBe(ADVISOR_WINDOW_SECONDS);
+    expect(secondsToWait(new TypeError('Failed to fetch'))).toBe(ADVISOR_WINDOW_SECONDS);
+  });
 });
 
 describe('advisor calls', () => {
@@ -126,7 +149,7 @@ describe('advisor calls', () => {
     const fetch = mockApi({ 'POST /advisor/ask': answer });
     const body: AskBody = { language: 'en', messages: [{ role: 'user', content: 'q' }] };
     await expect(ask(body, new AbortController().signal)).resolves.toEqual(answer);
-    const init = fetch.mock.calls[0][1];
+    const init = fetch.mock.calls[0]![1];
     expect(sentBody(init)).toEqual(body);
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer zz-token');
   });

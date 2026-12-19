@@ -8,13 +8,34 @@ import { SESSION_STORAGE_KEY } from '../auth/store.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { authResult } from '../auth/testing/fixtures.js';
+import { nameOf, onTopAtItsCentre, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
-import { mockApi } from '../testing/fetch.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
+import { describeElement, failingFirst, focused, pressEnterOn } from '../testing/focus.js';
 import { outlineOf } from '../testing/forced-colours.js';
 import { ADMIN_MESSAGES } from './messages.js';
-import { ACCESS_MANAGER, accessPrograms, adminPrograms, BASE_GROUP, CATALOG_MAINTAINER, course, curriculum, CURRICULUM_ID, EVERY_GRANT, group, GROUP_BASE_ID, NO_GRANTS, PROGRAM_ID, SHARED_COURSE } from './testing/fixtures.js';
+import {
+  ACCESS_MANAGER,
+  accessPrograms,
+  adminPrograms,
+  BASE_GROUP,
+  CATALOG_MAINTAINER,
+  course,
+  curriculum,
+  CURRICULUM_ID,
+  EVERY_GRANT,
+  globalGrant,
+  grants,
+  group,
+  GROUP_BASE_ID,
+  NO_GRANTS,
+  OTHER_USER_ID,
+  PROGRAM_ID,
+  programGrant,
+  SHARED_COURSE,
+} from './testing/fixtures.js';
 
 const LONG = 'Nhómyêucầuthửcótênrấtdàikhôngcóchỗngắtdòngnàocảđểthửbềrộngcủabảng';
 const LONG_NOTES = 'Sinh viên chọn tối thiểu 12 tín chỉ trong nhóm này, trong đó có ít nhất một học phần thực hành, theo ghi chú in dưới bảng của văn bản chính thức.';
@@ -32,7 +53,11 @@ const CALENDAR_ROUTES = {
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
+const lost = () => {
+  throw new TypeError('Failed to fetch');
+};
 const VIEWPORT_HEIGHT = 780;
+const UNDER_THE_BAR_PX = 4;
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -119,7 +144,7 @@ describe('the administration screens at a phone width and on a desktop', () => {
   it('lists Administration in the sidebar for a grant holder, and under More on a phone, never for a student', async () => {
     await page.viewport(1280, 800);
     await open('/admin');
-    const link = page.getByRole('complementary').getByRole('link', { name: 'Quản trị' });
+    const link = page.getByRole('banner').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
     await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
     await expect.element(link).toHaveAttribute('aria-current', 'page');
@@ -135,8 +160,8 @@ describe('the administration screens at a phone width and on a desktop', () => {
 
     await page.viewport(1280, 800);
     await open('/settings', { 'GET /admin/grants': NO_GRANTS, 'GET /auth/sessions': [], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false } });
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
-    await expect.element(page.getByRole('complementary').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
   });
 });
 
@@ -549,6 +574,46 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
     await expect.element(page.getByLabelText('Tệp CSV')).toHaveFocus();
   });
 
+  it('moves focus from Try again on a lost preview to the import heading', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let previews = 0;
+    await open('/admin/import?type=catalog_courses', {
+      ...routes,
+      'POST /admin/catalog/imports/preview': (init: RequestInit | undefined) => (previews++ ? hung(init) : lost()),
+    });
+    const input = page.getByLabelText(/^(Tệp CSV|CSV file)$/);
+    await userEvent.upload(input, new File([CSV], 'zz-thu.csv', { type: 'text/csv' }));
+    await expect.poll(() => q('import-file-read')).not.toBeNull();
+    q('import-preview')!.click();
+    await expect.poll(() => q('import-preview-failed')).not.toBeNull();
+    const retry = q('import-preview-failed')!.querySelector('button')!;
+    await pressEnterOn(retry);
+    await expect.poll(() => retry.isConnected).toBe(false);
+    await expect.poll(focused).toBe('import-admin-title');
+  });
+
+  it('moves focus from Reload under a lost confirmation to the problem it rewrote, once the reload button goes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let offline = false;
+    const ready = { ...PREVIEW, errors: [], reviewVersion: 'zz-review-1' };
+    await open('/admin/import?type=catalog_courses', {
+      ...routes,
+      'POST /admin/catalog/imports/preview': () => (offline ? lost() : Response.json(ready)),
+      'POST /admin/catalog/imports/confirm': () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await previewCsv();
+    q('import-confirm')!.click();
+    await expect.poll(() => document.querySelector('[data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    const reload = document.querySelector('[data-test="admin-reload"]')!;
+    await pressEnterOn(reload);
+    await expect.poll(() => reload.isConnected).toBe(false);
+    await expect.poll(focused).toBe('admin-problem');
+  });
+
   it('chooses a file, previews it and cancels from the keyboard, sending no confirmation', async () => {
     await page.viewport(1280, 800);
     await open('/admin/import?type=catalog_courses', { ...routes, 'POST /admin/catalog/imports/preview': { ...PREVIEW, errors: [], reviewVersion: 'zz-review-1' } });
@@ -567,19 +632,62 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
   });
 });
 
-describe('keyboard focus above the phone tab bar', () => {
-  it.each([
-    ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
-    ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
-    ['/admin/import?type=group_links', '[data-test="import-cohort"]', 1],
-  ] as const)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
-    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
-    localStorage.setItem(LANG_STORAGE_KEY, 'vi');
-    await open(path, CALENDAR_ROUTES);
-    await expect.poll(() => document.querySelectorAll(selector).length).toBe(count);
-    await document.fonts.ready;
+const REFLOW_WIDTH = 320;
+const PHONE_FOCUS_WALKS = [
+  ['/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length],
+  ['/admin/import?type=catalog_courses', '[data-test="import-file"]', 1],
+  ['/admin/import?type=group_links', '[data-test="import-cohort"]', 1],
+] as const;
 
-    const main = document.querySelector('main')!;
+async function openAtPhoneWidthInVietnamese(path: string, selector: string, count: number): Promise<HTMLElement> {
+  await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+  localStorage.setItem(LANG_STORAGE_KEY, 'vi');
+  await open(path, CALENDAR_ROUTES);
+  await expect.poll(() => document.querySelectorAll(selector).length).toBe(count);
+  await document.fonts.ready;
+  return document.querySelector('main')!;
+}
+
+describe('keyboard focus below the phone top bar', () => {
+  it.each(PHONE_FOCUS_WALKS)('keeps controls visible while shift-tabbing back through %s', async (path, selector, count) => {
+    const main = await openAtPhoneWidthInVietnamese(path, selector, count);
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    document.querySelector<HTMLElement>('.tabbar a')!.focus();
+    const visited = await shiftTabBackThrough(main, document.querySelector('.mobile-top')!);
+    expect([...main.querySelectorAll(selector)].filter((target) => !visited.has(target)).map(nameOf), 'Shift+Tab passes every target').toEqual([]);
+  });
+
+  it.each([
+    [REFLOW_WIDTH, 'en'],
+    [REFLOW_WIDTH, 'vi'],
+    [PHONE_WIDTH, 'en'],
+    [PHONE_WIDTH, 'vi'],
+  ] as const)('reserves the height of the top bar and a text field caret inset when the page scrolls to a control, at %i px in %s', async (width, lang) => {
+    await page.viewport(width, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    await open('/admin/calendar', CALENDAR_ROUTES);
+    await expect.poll(() => document.querySelectorAll('[data-test="event-delete"]').length).toBe(CALENDAR_EVENTS.length);
+    await document.fonts.ready;
+    expect(document.documentElement.lang).toBe(lang);
+
+    const bar = document.querySelector('.mobile-top')!;
+    await expect.poll(() => topReserve() - bar.getBoundingClientRect().height).toBeGreaterThanOrEqual(TEXT_FIELD_CARET_INSET);
+  });
+
+  it('keeps the reserve below a top bar that a minimum font size makes taller', async () => {
+    await openAtPhoneWidthInVietnamese('/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length);
+    const bar = document.querySelector('.mobile-top')!;
+    const usual = bar.getBoundingClientRect().height;
+
+    withMinimumFontSize('.mobile-top');
+    await expect.poll(() => bar.getBoundingClientRect().height, { message: 'the bar grows' }).toBeGreaterThan(usual);
+    await expect.poll(() => topReserve() - bar.getBoundingClientRect().height, { message: 'the reserve below the taller bar' }).toBeGreaterThanOrEqual(TEXT_FIELD_CARET_INSET);
+  });
+});
+
+describe('keyboard focus above the phone tab bar', () => {
+  it.each(PHONE_FOCUS_WALKS)('keeps controls visible while tabbing through %s', async (path, selector, count) => {
+    const main = await openAtPhoneWidthInVietnamese(path, selector, count);
     const last = [...main.querySelectorAll(selector)].at(-1)!;
     const tabbar = document.querySelector('.tabbar')!;
     const visited = new Set<Element>();
@@ -589,10 +697,217 @@ describe('keyboard focus above the phone tab bar', () => {
       const focused = document.activeElement!;
       expect(main.contains(focused) && !visited.has(focused), 'Tab reaches the target in the main content').toBe(true);
       visited.add(focused);
-      const box = focused.getBoundingClientRect();
-      const label = focused.getAttribute('aria-label') ?? focused.getAttribute('data-test') ?? focused.textContent?.trim();
-      expect.soft(box.bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
-      expect.soft(focused.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)), label).toBe(true);
+      const label = nameOf(focused);
+      expect.soft(focused.getBoundingClientRect().bottom, label).toBeLessThanOrEqual(tabbar.getBoundingClientRect().top);
+      expect.soft(onTopAtItsCentre(focused), label).toBe(true);
     } while (document.activeElement !== last);
+  });
+
+  it('lifts a control whose lower edge is under the bar when Tab reaches it', async () => {
+    await openAtPhoneWidthInVietnamese('/admin/calendar', '[data-test="event-delete"]', CALENDAR_EVENTS.length);
+    const from = document.querySelectorAll<HTMLElement>('[data-test="event-delete"]')[2]!;
+    const target = document.querySelectorAll<HTMLElement>('[data-test="event-edit"]')[3]!;
+    const bar = document.querySelector('.tabbar')!.getBoundingClientRect();
+    from.focus({ preventScroll: true });
+    window.scrollBy(0, target.getBoundingClientRect().bottom - bar.top - UNDER_THE_BAR_PX);
+    expect(target.getBoundingClientRect().bottom, 'the bar covers the lower edge before Tab').toBeGreaterThan(bar.top);
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(target);
+    expect(target.getBoundingClientRect().bottom).toBeLessThanOrEqual(bar.top);
+  });
+});
+
+describe('where focus goes when a Try again or Reload button of administration removes itself (APG dialog pattern, note 2)', () => {
+  const OTHER_GRANTS = `GET /admin/access/users/${OTHER_USER_ID}/grants`;
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  async function lookUp(box: string, value: string): Promise<void> {
+    await expect.poll(() => document.querySelector(box)).not.toBeNull();
+    await userEvent.fill(document.querySelector(box)!, value);
+    await userEvent.keyboard('{Enter}');
+  }
+
+  async function pressAndExpectFocusOn(button: string, target: string): Promise<void> {
+    await expect.poll(() => document.querySelector(button)).not.toBeNull();
+    const pressed = document.querySelector(button)!;
+    await pressEnterOn(pressed);
+    await expect.poll(() => pressed.isConnected).toBe(false);
+    const expected = document.querySelector(target);
+    await expect.poll(focused).toBe(describeElement(expected));
+    expect(document.activeElement).toBe(expected);
+  }
+
+  async function confirmThenCancel(row: string, action: string): Promise<void> {
+    await expect.poll(() => document.querySelector(`${row} ${action}`)).not.toBeNull();
+    (document.querySelector<HTMLButtonElement>(`${row} ${action}`)!).click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="admin-problem"]')?.getAttribute('data-code')).toBe('unknown');
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-no"]')!.click();
+  }
+
+  it.each([
+    { what: 'the programs of the calendar', path: '/admin/calendar', failing: 'GET /admin/programs', retry: '[data-test="programs-failed"] button', target: '#calendar-admin-title' },
+    { what: 'a calendar', path: '/admin/calendar', failing: 'GET /academic-calendar', retry: '[data-test="calendar-failed"] button', target: '#calendar-admin-title' },
+    { what: 'the programs of the curriculum', path: '/admin/curriculum', failing: 'GET /admin/programs', retry: '[data-test="programs-failed"] button', target: '#curriculum-admin-title' },
+    { what: 'a curriculum', path: '/admin/curriculum', failing: 'GET /programs/ZZPROG/curricula/2024', retry: '[data-test="curriculum-failed"] button', target: '#curriculum-admin-title' },
+    { what: 'the programs of an import', path: '/admin/import?type=group_links', failing: 'GET /admin/programs', retry: '[data-test="import-programs-failed"] button', target: '#import-admin-title' },
+    { what: 'your own grants', path: '/admin/calendar', failing: 'GET /admin/grants', retry: '[data-test="admin-grants-failed"] button', target: '#admin-title', failures: Number.POSITIVE_INFINITY },
+  ])('moves focus from Try again on $what to $target', async ({ path, failing, retry, target, failures = 2 }) => {
+    await open(path, { ...CALENDAR_ROUTES, [failing]: failingFirst(failures) });
+    await pressAndExpectFocusOn(retry, target);
+  });
+
+  it('moves focus from Try again on a catalog course to the catalog heading', async () => {
+    await open('/admin/catalog', { 'GET /courses/ZZ200': failingFirst() });
+    await lookUp('#catalog-code', 'ZZ200');
+    await pressAndExpectFocusOn('[data-test="catalog-failed"] button', '#catalog-admin-title');
+  });
+
+  it("moves focus from Try again on a user's grants to the access heading", async () => {
+    await open('/admin/access', { [OTHER_GRANTS]: failingFirst() });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await pressAndExpectFocusOn('[data-test="access-failed"] button', '#access-admin-title');
+  });
+
+  it('moves focus from Try again on the programs to grant to their heading', async () => {
+    await open('/admin/access', { [OTHER_GRANTS]: grants({ userId: OTHER_USER_ID }), 'GET /admin/access/programs': failingFirst(2) });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await pressAndExpectFocusOn('[data-test="access-programs-failed"] button', '#access-programs-title');
+  });
+
+  it('moves focus from Reload on a stale calendar to the calendar heading', async () => {
+    let offline = false;
+    const events = CALENDAR_EVENTS.slice(0, 2);
+    await open('/admin/calendar', {
+      'GET /academic-calendar': () => (offline ? lost() : Response.json(calendar(events))),
+      [`DELETE /admin/programs/${PROGRAM_ID}/calendar-events/${events[0]!.id}`]: () => {
+        offline = true;
+        return status(204)();
+      },
+    });
+    await expect.poll(() => document.querySelector(`[data-event-id="${events[0]!.id}"] [data-test="event-delete"]`)).not.toBeNull();
+    document.querySelector<HTMLButtonElement>(`[data-event-id="${events[0]!.id}"] [data-test="event-delete"]`)!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+    await expect.poll(() => document.querySelector('[data-test="calendar-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="calendar-reload"]', '#calendar-admin-title');
+  });
+
+  it('moves focus from Reload on a stale curriculum to the curriculum heading', async () => {
+    let offline = false;
+    await open('/admin/curriculum', {
+      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(WIDE)),
+      [`DELETE ${COHORT}/requirement-groups/${GROUP_BASE_ID}`]: () => {
+        offline = true;
+        return status(204)();
+      },
+    });
+    await confirmDeletingFirstGroup();
+    await expect.poll(() => document.querySelector('[data-test="curriculum-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="curriculum-reload"]', '#curriculum-admin-title');
+  });
+
+  async function confirmDeletingFirstGroup(): Promise<void> {
+    await expect.poll(() => document.querySelector('[data-test="group-delete"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-test="group-delete"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+  }
+
+  it('moves focus from Reload on a stale catalog course to the catalog heading', async () => {
+    let offline = false;
+    await open('/admin/catalog', {
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'DELETE /admin/catalog/courses/ZZ101': () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#catalog-code', 'ZZ101');
+    await confirmThenCancel('[data-test="catalog-course"]', '[data-test="catalog-delete"]');
+    await expect.poll(() => document.querySelector('[data-test="catalog-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="catalog-reload"]', '#catalog-admin-title');
+  });
+
+  it("moves focus from Reload on a user's stale grants to the access heading", async () => {
+    let offline = false;
+    await open('/admin/access', {
+      [OTHER_GRANTS]: () => (offline ? lost() : Response.json(grants({ userId: OTHER_USER_ID, programs: [programGrant()] }))),
+      [`DELETE /admin/access/users/${OTHER_USER_ID}/programs/${PROGRAM_ID}`]: () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await confirmThenCancel('[data-test="access-program-grant"]', '[data-test="access-revoke-program"]');
+    await expect.poll(() => document.querySelector('[data-test="access-stale"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="access-reload"]', '#access-admin-title');
+  });
+
+  it('moves focus from Reload in a dialog to the problem it rewrote, once the reload button goes', async () => {
+    let offline = false;
+    await open('/admin/catalog', {
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'DELETE /admin/catalog/courses/ZZ101': () => {
+        offline = true;
+        return lost();
+      },
+    });
+    await lookUp('#catalog-code', 'ZZ101');
+    await expect.poll(() => document.querySelector('[data-test="catalog-delete"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-test="catalog-delete"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="confirm-yes"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('dialog[open] [data-test="confirm-yes"]')!.click();
+    await expect.poll(() => document.querySelector('dialog[open] [data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('dialog[open] [data-test="admin-reload"]', 'dialog[open] [data-test="admin-problem"]');
+  });
+
+  it.each([
+    { where: 'the problem it rewrote', found: 'not saved', landed: false, target: '[data-test="access-user"] [data-test="admin-problem"]' },
+    { where: 'the heading of the grants', found: 'saved', landed: true, target: '[data-test="access-user"] h3' },
+  ])('moves focus from Reload under a lost grant to $where, once the reload finds it $found', async ({ landed, target }) => {
+    let offline = false;
+    let saved = grants({ userId: OTHER_USER_ID });
+    await open('/admin/access', {
+      [OTHER_GRANTS]: () => (offline ? lost() : Response.json(saved)),
+      [`PUT /admin/access/users/${OTHER_USER_ID}/global/catalog_maintainer`]: () => {
+        offline = true;
+        if (landed) saved = grants({ userId: OTHER_USER_ID, permissions: [globalGrant('catalog_maintainer')] });
+        return lost();
+      },
+    });
+    await lookUp('#access-user-id', OTHER_USER_ID);
+    await expect.poll(() => document.querySelector('[data-test="access-grant-catalog_maintainer"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-test="access-grant-catalog_maintainer"]')!.click();
+    await expect.poll(() => document.querySelector('[data-test="access-user"] [data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="access-user"] [data-test="admin-reload"]', target);
+  });
+
+  it('moves focus from Reload under a lost course link to the code box, once the reload finds it saved', async () => {
+    let offline = false;
+    let saved = WIDE;
+    await open('/admin/curriculum', {
+      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(saved)),
+      [`PUT ${COHORT}/requirement-groups/${GROUP_BASE_ID}/courses/ZZ104`]: () => {
+        offline = true;
+        saved = curriculum([{ ...BASE_GROUP, courses: [...BASE_GROUP.courses, course('ZZ104')] }]);
+        return lost();
+      },
+    });
+    await lookUp('#link-code', 'ZZ104');
+    await expect.poll(() => document.querySelector('[data-test="group-panel"] [data-test="admin-reload"]')).not.toBeNull();
+    offline = false;
+    await pressAndExpectFocusOn('[data-test="group-panel"] [data-test="admin-reload"]', '#link-code');
   });
 });

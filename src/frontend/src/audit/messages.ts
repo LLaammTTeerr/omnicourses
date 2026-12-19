@@ -7,6 +7,15 @@ const credits = (n: number) => `${n} credit${n === 1 ? '' : 's'}`;
 interface AuditMessages {
   dashboardTitle: string;
   auditTitle: string;
+  gradesTitle: string;
+  gradesTrend: string;
+  gradesNoAverage: string;
+  gradesCourses: string;
+  gradesAllTerms: string;
+  gradesSearch: string;
+  gradesNoResults: string;
+  gradesAttempts: (n: number) => string;
+  gradesHasFailure: string;
   auditLead: string;
   curriculum: (code: string, year: 1 | 2 | 3 | 4) => string;
   loading: string;
@@ -105,6 +114,15 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
   vi: {
     dashboardTitle: 'Tổng quan',
     auditTitle: 'Xét tốt nghiệp',
+    gradesTitle: 'Điểm số',
+    gradesTrend: 'Điểm trung bình theo học kỳ (thang 10)',
+    gradesNoAverage: 'Chưa có điểm trung bình',
+    gradesCourses: 'Kết quả học phần',
+    gradesAllTerms: 'Tất cả học kỳ',
+    gradesSearch: 'Tìm theo mã hoặc tên học phần',
+    gradesNoResults: 'Không có học phần phù hợp với bộ lọc.',
+    gradesAttempts: (n) => `${n} lượt học`,
+    gradesHasFailure: 'Có lượt chưa đạt',
     auditLead: 'Từng nhóm yêu cầu, các học phần đã được tính, số tín chỉ và phần còn thiếu, theo bảng điểm bạn đã lưu.',
     curriculum: (code, year) => `${code} · sinh viên năm ${year}`,
     loading: 'Đang xét bảng điểm…',
@@ -215,6 +233,15 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
   en: {
     dashboardTitle: 'Dashboard',
     auditTitle: 'Degree audit',
+    gradesTitle: 'Grades',
+    gradesTrend: 'Term average trend (out of 10)',
+    gradesNoAverage: 'No average',
+    gradesCourses: 'Course results',
+    gradesAllTerms: 'All terms',
+    gradesSearch: 'Search by course code or name',
+    gradesNoResults: 'No courses match your filters.',
+    gradesAttempts: (n) => `${n} attempts`,
+    gradesHasFailure: 'Includes a failed attempt',
     auditLead: 'Every requirement group, the courses counted in it, its credits and what is still missing, from the transcript you saved.',
     curriculum: (code, year) => `${code} · year ${year}`,
     loading: 'Checking your transcript…',

@@ -1,9 +1,10 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cdp, page } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import App from '../App.vue';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
+import { emulatePrint } from '../testing/print-media.js';
 import { setup } from '../testing/signed-in.js';
 import type { SharedPlan } from './api.js';
 
@@ -59,7 +60,7 @@ describe('SharedPlanView print media in a real browser', () => {
   });
 
   afterEach(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', { media: '' });
+    await emulatePrint(false);
     await page.viewport(1280, 800);
     wrapper?.unmount();
     wrapper = undefined;
@@ -74,7 +75,7 @@ describe('SharedPlanView print media in a real browser', () => {
     wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
     await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
 
-    await cdp().send('Emulation.setEmulatedMedia', { media: 'print' });
+    await emulatePrint(true);
     expect(window.matchMedia('print').matches).toBe(true);
 
     const mainEl = host.querySelector<HTMLElement>('#main')!;
@@ -107,7 +108,7 @@ describe('SharedPlanView print media in a real browser', () => {
     wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
     await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
 
-    await cdp().send('Emulation.setEmulatedMedia', { media: 'print' });
+    await emulatePrint(true);
 
     const mainEl = host.querySelector<HTMLElement>('#main')!;
     const sideEl = host.querySelector<HTMLElement>('.side')!;

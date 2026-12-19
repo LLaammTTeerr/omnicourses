@@ -3,6 +3,7 @@ export type Snapshot = Map<string, DOMRect>;
 export const FLIP_MS = 440;
 const FADE_IN_MS = 240;
 const GLIDE_MS = 320;
+const EDGE_DEPTH_PER_SCROLL_PX = 5;
 export const SETTLE_EASING = 'cubic-bezier(.2, .8, .2, 1)';
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,8 +51,8 @@ function settle(el: HTMLElement, now: DOMRect, was: DOMRect | undefined, lift?: 
 export function edgeScroll(clientY: number, viewport = window.innerHeight, edge = 80, overBin = false): number {
   if (overBin) return 0;
   let by = 0;
-  if (clientY < edge) by = -Math.ceil((edge - clientY) / 5);
-  else if (clientY > viewport - edge) by = Math.ceil((clientY - viewport + edge) / 5);
+  if (clientY < edge) by = -Math.ceil((edge - clientY) / EDGE_DEPTH_PER_SCROLL_PX);
+  else if (clientY > viewport - edge) by = Math.ceil((clientY - viewport + edge) / EDGE_DEPTH_PER_SCROLL_PX);
   if (by) window.scrollBy(0, by);
   return by;
 }

@@ -6,6 +6,7 @@ import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { UserGrants } from './grants.js';
 import { useAdminAccess } from './access.js';
 import { AFFECTED_2024, AFFECTED_2025, CATALOG_MAINTAINER, catalogCourse, NO_GRANTS, SHARED_COURSE } from './testing/fixtures.js';
@@ -325,12 +326,14 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       });
       const dialog = await startEdit(w);
       expect(dialog.find('[data-test="course-rebased"]').exists()).toBe(false);
+      const regions = statusRegions(dialog);
       await press(w, 'impact-confirm');
       expect(dialog.find('[data-test="impact-changed"]').exists()).toBe(true);
       await press(w, 'impact-back');
       expect([value(dialog, 'course-nameEn'), value(dialog, 'course-labPeriods')]).toEqual(['Test course ZZ101 (new)', '15']);
       expect([value(dialog, 'course-nameVi'), value(dialog, 'course-credits')]).toEqual(['Học phần thử ZZ101 (sửa)', '3']);
       expect(get(dialog, 'course-rebased').text()).toBe(ADMIN_MESSAGES.vi.catalog.rebased);
+      expect(regions).toContain(statusRegionOf(get(dialog, 'course-rebased')));
       await submit(w);
       expect(sentBody(calls(fetch, 'PATCH').at(-1)![1])).toEqual({ nameVi: 'Học phần thử ZZ101 (sửa)', credits: 3 });
     });
@@ -367,10 +370,12 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       expect(useToast().message).toBe('');
 
       commit = true;
+      const regions = statusRegions(w);
       await press(w, 'impact-confirm');
       expect(calls(fetch, 'PATCH')).toHaveLength(3);
       expect(w.find('dialog[open]').exists()).toBe(false);
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
+      expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
       useLocale().set('en');
       await flushPromises();
       expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);

@@ -115,7 +115,7 @@ describe('AcademicCalendarService.list', () => {
   it('narrows by academic year and by the days the dates touch', async () => {
     const { service, events } = calendarService();
     await service.list(CALLER, { program: 'ZZPROG', academicYear: 2026, from: '2026-09-01', to: '2026-09-30' } as AcademicCalendarQueryDto);
-    expect(events.andWhere.mock.calls.map((call) => call[1])).toEqual([{ year: 2026 }, { from: '2026-09-01' }, { to: '2026-09-30' }]);
+    expect(events.andWhere!.mock.calls.map((call) => call[1])).toEqual([{ year: 2026 }, { from: '2026-09-01' }, { to: '2026-09-30' }]);
   });
 
   it('keeps a one-day window where from equals to', async () => {

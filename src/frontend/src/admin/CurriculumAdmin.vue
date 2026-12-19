@@ -2,7 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
   clearOfferingTerms,
@@ -61,6 +63,8 @@ const text = computed(() => m.value.curriculum);
 
 const picker = useProgramPicker('the programs to administer');
 const { programList, programsStatus, loadPrograms, picked, program, cohort } = picker;
+const heading = ref<HTMLHeadingElement | null>(null);
+const retryPrograms = runThenFocus(loadPrograms, heading);
 reloadProgramsOnGrantChange(picker);
 void loadPrograms();
 
@@ -75,6 +79,12 @@ const { document: curriculum, status, stale, staleness, onScreen, readSaved, loa
   reloadId: 'curriculum-reload',
   failedAs: (failure) => (failure.kind === 'not_found' ? 'missing' : null),
 });
+const retryCurriculum = runThenFocus(load, heading);
+
+async function reloadStale(): Promise<void> {
+  await showSaved();
+  if (!stale.value) await focusOnceRendered(heading);
+}
 
 const groups = computed(() => curriculum.value?.requirementGroups ?? []);
 const openId = ref<string | null>(null);
@@ -304,11 +314,11 @@ watch(openId, () => {
 
 <template>
   <section class="admin-section" aria-labelledby="curriculum-admin-title">
-    <h2 id="curriculum-admin-title" class="sr-only">{{ text.heading }}</h2>
+    <h2 id="curriculum-admin-title" ref="heading" class="sr-only" tabindex="-1">{{ text.heading }}</h2>
 
     <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
     <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="programs-failed">
-      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="loadPrograms()">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="!program" class="callout" role="status" data-test="no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
     <template v-else>
@@ -336,17 +346,18 @@ watch(openId, () => {
         </div>
       </div>
 
-      <p v-if="notice && !curriculum" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+      <StatusRegion>
+        <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
+      </StatusRegion>
       <p v-if="!cohort" class="callout" role="status" data-test="no-cohorts"><Icon name="info" /><span>{{ text.noCohorts }}</span></p>
       <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
       <p v-else-if="status === 'missing'" class="callout" role="status" data-test="no-curriculum"><Icon name="info" /><span>{{ text.noCurriculum }}</span></p>
       <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="curriculum-failed">
-        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="load">{{ m.retry }}</button></span>
+        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="retryCurriculum">{{ m.retry }}</button></span>
       </p>
       <template v-else-if="curriculum">
-        <p v-if="notice" class="callout ok" role="status" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         <p v-if="stale" class="callout warn" role="alert" data-test="curriculum-stale">
-          <Icon name="alert" /><span>{{ m.stale }} <button id="curriculum-reload" class="btn sm" type="button" data-test="curriculum-reload" @click="showSaved">{{ m.reload }}</button></span>
+          <Icon name="alert" /><span>{{ m.stale }} <button id="curriculum-reload" class="btn sm" type="button" data-test="curriculum-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
 
         <RequirementGroups

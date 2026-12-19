@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ParseUUIDPipe, type Type } from '@nestjs/common';
+import { BadRequestException, HttpStatus, ParseUUIDPipe, type Type } from '@nestjs/common';
 import { MODULE_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants.js';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { describe, expect, it } from 'vitest';
-import { fieldProblem, fieldProblemFailed } from './common/api-errors.js';
+import { fieldProblem, fieldProblemFailed, withClientErrorCode } from './common/api-errors.js';
 import { UuidOr404Pipe } from './common/api-requests.js';
 import { prerequisiteCycle } from './curriculum-admin/admin-errors.js';
 import { FEATURE_MODULES } from './features.js';
@@ -155,7 +155,8 @@ describe('openapi.json', () => {
       string,
       unknown
     >;
+    const notJson = withClientErrorCode(HttpStatus.BAD_REQUEST, new BadRequestException('Unexpected end of JSON input').getResponse())?.getResponse() as Record<string, unknown>;
     const branchesMatching = (body: Record<string, unknown>) => (schema?.oneOf ?? []).filter((member) => matchesIn(contract)(member, body)).length;
-    expect([branchesMatching(cycle), branchesMatching(outside)]).toEqual([1, 1]);
+    expect([branchesMatching(cycle), branchesMatching(outside), branchesMatching(notJson)]).toEqual([1, 1, 1]);
   });
 });

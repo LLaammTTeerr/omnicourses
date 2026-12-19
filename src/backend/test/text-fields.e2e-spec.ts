@@ -35,7 +35,7 @@ describe('Text fields refuse a null character and a value too long in code point
     app = await bootApp();
     db = app.get(DataSource);
     [student, admin] = await Promise.all([signedInUser(app), signedInUser(app)]);
-    const id = async (sql: string, params: unknown[]) => ((await db.query(sql, params)) as { id: string }[])[0].id;
+    const id = async (sql: string, params: unknown[]) => ((await db.query(sql, params)) as { id: string }[])[0]!.id;
     programId = await id(`INSERT INTO programs (code, name_vi) VALUES ($1, 'Chương trình thử') RETURNING id`, [PROGRAM]);
     curriculumId = await id(`INSERT INTO curriculums (program_id, cohort_year, code, name_vi, offered) VALUES ($1, 2030, $2, 'Khóa thử', true) RETURNING id`, [programId, `${PROGRAM}-2030`]);
     await db.query('INSERT INTO program_admin_grants (user_id, program_id) VALUES ($1, $2)', [admin.userId, programId]);

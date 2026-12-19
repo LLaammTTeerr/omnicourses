@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import { fetchCurriculum, type CurriculumCourse } from '../curriculum/api.js';
-import { useLocale, useMessages } from '../locale.js';
+import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -20,7 +21,6 @@ import { MAX_ROWS, normalizeCode, problems, toRow, yearChoices, type DraftRow, t
 
 const auth = useAuth();
 const onboarding = useOnboarding();
-const locale = useLocale();
 const toast = useToast();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
@@ -51,7 +51,13 @@ const { status, reload } = useAsyncLoad('the transcript', async () => {
   const { rows: saved } = await fetchTranscript();
   adoptSaved(saved);
 });
+const heading = ref<HTMLHeadingElement | null>(null);
+const addRowButton = ref<HTMLButtonElement | null>(null);
+const reviewTitle = ref<HTMLHeadingElement | null>(null);
 
+const retry = runThenFocus(reload, heading);
+
+const full = computed(() => rows.value.length >= MAX_ROWS);
 const checked = computed(() => rows.value.map((row) => ({ row, problems: problems(row) })));
 const toFix = computed(() => checked.value.filter((entry) => entry.problems.length > 0).length);
 const years = computed(() => yearChoices(rows.value));
@@ -103,14 +109,14 @@ function replaceWithPastedRows(pasted: readonly PastedRow[]): void {
 function cancelEdits(): void {
   cancel();
   saveError.value = null;
+  void focusOnceRendered(full.value ? reviewTitle : addRowButton);
 }
 
 async function removeRow(index: number): Promise<void> {
   const name = label(index);
   remove(index);
   toast.show(m.value.removed(name));
-  await nextTick();
-  document.getElementById('add-row')?.focus();
+  await focusOnceRendered(addRowButton);
 }
 
 async function save(): Promise<void> {
@@ -149,7 +155,7 @@ usePageTitle(() => m.value.title);
   <div class="page transcript-page">
     <header class="page-head">
       <div>
-        <h1>{{ m.title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
         <p>{{ m.lead }}</p>
       </div>
       <RouterLink class="btn" :to="{ name: 'guides' }"><Icon name="book" size="sm" />{{ m.guides }}</RouterLink>
@@ -161,7 +167,7 @@ usePageTitle(() => m.value.title);
     </div>
 
     <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button></span>
+      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
     </p>
     <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
 
@@ -182,7 +188,7 @@ usePageTitle(() => m.value.title);
           <button class="btn" type="button" data-test="open-paste" :disabled="saving" @click="pasteOpen = true">
             <Icon name="copy" size="sm" />{{ m.openPaste }}
           </button>
-          <button id="add-row" class="btn" type="button" :disabled="rows.length >= MAX_ROWS || saving" @click="addRow">
+          <button id="add-row" ref="addRowButton" class="btn" type="button" :disabled="full || saving" @click="addRow">
             <Icon name="plus" size="sm" />{{ m.addRow }}
           </button>
           <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">
@@ -193,11 +199,11 @@ usePageTitle(() => m.value.title);
           </button>
         </div>
       </div>
-      <p v-if="rows.length >= MAX_ROWS" class="small t2">{{ m.full }}</p>
+      <p v-if="full" class="small t2">{{ m.full }}</p>
       <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
 
       <section class="card flush review-card" aria-labelledby="review-title">
-        <div class="card-head"><h2 id="review-title">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
+        <div class="card-head"><h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
         <p v-if="rows.length === 0" class="empty t2">{{ m.empty }}</p>
         <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
           <table class="table review" data-test="rows">

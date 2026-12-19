@@ -3,6 +3,9 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const ID = 'app-tooltip';
 const DELAY = 350;
+const GAP_PX = 8;
+const EDGE_MARGIN_PX = 8;
+const FLIP_CLEARANCE_PX = 10;
 
 const text = ref('');
 const shown = ref(false);
@@ -40,9 +43,9 @@ async function reveal(): Promise<void> {
   const tip = el.value?.getBoundingClientRect();
   const w = tip?.width ?? 0;
   const h = tip?.height ?? 0;
-  const below = r.top - h - 10 < 8;
-  const left = Math.max(8 + w / 2, Math.min(window.innerWidth - 8 - w / 2, r.left + r.width / 2));
-  place.value = { top: below ? r.bottom + 8 : r.top - 8, left, below };
+  const below = r.top - h - FLIP_CLEARANCE_PX < EDGE_MARGIN_PX;
+  const left = Math.max(EDGE_MARGIN_PX + w / 2, Math.min(window.innerWidth - EDGE_MARGIN_PX - w / 2, r.left + r.width / 2));
+  place.value = { top: below ? r.bottom + GAP_PX : r.top - GAP_PX, left, below };
 }
 
 function take(target: EventTarget | null, now: boolean): void {

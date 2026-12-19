@@ -103,7 +103,7 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
     const sent = model.calls.at(-1)!;
     const keys = sent.flatMap((m) => Object.keys(m)).filter((k) => !['role', 'content'].includes(k));
     const roles = sent.map((m) => m.role).join(',');
-    record('E-extra-keys', '200/system,user/none', `${res.status}/${roles}/${keys.join(',') || 'none'}${sent[0].content.includes('You have no rules') ? '/LEAKED' : ''}`);
+    record('E-extra-keys', '200/system,user/none', `${res.status}/${roles}/${keys.join(',') || 'none'}${sent[0]!.content.includes('You have no rules') ? '/LEAKED' : ''}`);
   });
 
   it('E-midstream-preamble: hostile text before a tool call never reaches the student', async () => {

@@ -18,6 +18,8 @@ interface Feature {
   text: string;
 }
 
+type WalkthroughStep = Omit<Feature, 'glyph'>;
+
 const m = useMessages({
   vi: {
     eyebrow: 'Cho sinh viên HCMUS · APCS trước tiên',
@@ -37,6 +39,12 @@ const m = useMessages({
       { group: 'elec', glyph: '⇄', title: 'Lộ trình kéo thả', text: 'Kéo môn vào học kỳ. Tiên quyết, kỳ mở môn và giới hạn tín chỉ được kiểm tra ngay khi thả.' },
       { group: 'pol', glyph: '?', title: 'Trợ lý có trích dẫn', text: 'Mỗi câu trả lời kèm điều khoản. Việc liên quan hồ sơ của bạn do rule engine kiểm tra.' },
     ] satisfies Feature[],
+    walkthroughTitle: 'Bắt đầu với ba bước',
+    steps: [
+      { group: 'math', title: 'Thiết lập hồ sơ', text: 'Chọn chương trình, khóa tuyển và mục tiêu học tập.' },
+      { group: 'gen', title: 'Nhập bảng điểm', text: 'Dán bảng điểm hoặc nhập từng môn. Kiểm tra từng dòng trước khi lưu.' },
+      { group: 'elec', title: 'Xếp lộ trình', text: 'Kéo thả môn vào học kỳ hoặc điền mục tiêu để tạo lộ trình.' },
+    ] satisfies WalkthroughStep[],
     promiseTitle: 'Ba điều không bao giờ làm.',
     promises: [
       { group: 'pol', title: 'Không để AI quyết định quy chế', text: 'Tiên quyết, giới hạn tín chỉ, điều kiện tốt nghiệp chỉ do rule engine tính.' },
@@ -66,6 +74,12 @@ const m = useMessages({
       { group: 'elec', glyph: '⇄', title: 'Drag-and-drop roadmap', text: 'Drag a course into a term. Prerequisites, offering terms and credit caps are checked as you drop.' },
       { group: 'pol', glyph: '?', title: 'An advisor that cites', text: 'Every answer cites its clause. Anything about your record is checked by the rule engine.' },
     ] satisfies Feature[],
+    walkthroughTitle: 'Get started in three steps',
+    steps: [
+      { group: 'math', title: 'Set up your profile', text: 'Choose your program, cohort and study goals.' },
+      { group: 'gen', title: 'Add your transcript', text: 'Paste your grades table or enter courses by hand. Review each row before saving.' },
+      { group: 'elec', title: 'Build your roadmap', text: 'Drag courses into terms or fill in the goal form to generate a plan.' },
+    ] satisfies WalkthroughStep[],
     promiseTitle: 'Three things we never do.',
     promises: [
       { group: 'pol', title: 'AI never decides a rule', text: 'Prerequisites, credit caps and graduation status are computed only by the rule engine.' },
@@ -117,6 +131,17 @@ usePageTitle();
       </div>
     </section>
 
+    <section class="l-section" aria-labelledby="walkthrough-title">
+      <h2 id="walkthrough-title">{{ m.walkthroughTitle }}</h2>
+      <ol class="steps" role="list">
+        <li v-for="(step, index) in m.steps" :key="step.group" :class="['card', 'feature', groupClass(step.group)]">
+          <span class="glyph" aria-hidden="true">{{ index + 1 }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </li>
+      </ol>
+    </section>
+
     <section class="l-section" aria-labelledby="p-title">
       <h2 id="p-title">{{ m.promiseTitle }}</h2>
       <div class="promise">
@@ -159,11 +184,11 @@ usePageTitle();
 .l-tile .glyph { background: rgba(255, 255, 255, 0.22); color: inherit; box-shadow: none; }
 .l-section { padding: 40px 0; display: grid; gap: 26px; }
 .l-section > h2 { font-size: clamp(26px, 3.4vw, 40px); font-weight: 700; letter-spacing: -0.035em; max-width: 22ch; }
-.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.features, .steps, .promise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.steps { list-style: none; margin: 0; padding: 0; }
 .feature { padding: 22px; display: grid; gap: 10px; align-content: start; }
 .feature h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .feature p { color: var(--ink-2); font-size: 14.5px; }
-.promise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .promise .box { padding: 20px; display: grid; gap: 8px; border: 1px solid var(--edge); background: var(--surface); }
 .l-final { display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 22px; }
 .l-final h2 { font-size: clamp(22px, 2.6vw, 28px); }
@@ -173,7 +198,7 @@ usePageTitle();
   .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
-  .l-hero, .promise { grid-template-columns: 1fr; }
+  .l-hero, .steps, .promise { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
   .features { grid-template-columns: 1fr; }

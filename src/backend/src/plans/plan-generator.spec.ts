@@ -194,7 +194,7 @@ describe('selectCourses', () => {
       expect(violations(planner)).toEqual([]);
     });
 
-    it('places capstone 2 in its turn among the courses when the plan takes no capstone 1', () => {
+    it('places a capstone 2 with no recorded prerequisite in its turn among the courses when the plan takes no capstone 1', () => {
       expect(board(input({ coursesToTake: ['ZZT3'] }, { registrationRules: zzRegistrationRules() }))).toEqual(['2026-2: ZZA1 ZZA2 ZZN1 ZZPE1 ZZT3', '2026-3: ZZAT1 ZZB1 ZZT1 ZZB2', '2027-1: ZZC1']);
     });
 
