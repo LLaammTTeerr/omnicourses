@@ -13,6 +13,7 @@ import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
 import { PLANNER_MESSAGES } from './messages.js';
+import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const LONG_INTERACTION_TIMEOUT_MS = 60_000;
@@ -108,6 +109,13 @@ function held() {
     },
   };
 }
+
+function failingFirst(then: () => Promise<Response>) {
+  let asked = 0;
+  return () => (asked++ === 0 ? Promise.resolve(new Response(null, { status: 503 })) : then());
+}
+
+const retryCheck = (w: VueWrapper) => w.get('[data-test="issues-failed"] button').trigger('click');
 
 const rowCodes = (w: VueWrapper) =>
   w.findAll('.trow').map((row) => `${row.get('h3').text()}: ${row.findAll('.ptile .k').map((k) => k.text()).join(' ')}`.trim());
@@ -853,9 +861,40 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.findAll('.trow.stale')).toHaveLength(0);
   });
 
-  it('settles the issues when a term is added while a check is in flight', async () => {
+  it('draws an opened plan with its first check, so the status strip does not grow under the board', async () => {
     const issues = held();
     const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: issues.respond } });
+    expect(w.find('[data-test="status-strip"]').exists()).toBe(false);
+    expect(w.findAll('.trow')).toHaveLength(0);
+    issues.answer(Response.json(REPORT));
+    await flushPromises();
+    expect(w.find('[data-test="estimate"]').exists()).toBe(true);
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+  });
+
+  it('draws the board with its check pending when the first check is slow, and fills the check in from that request', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+    vi.setSystemTime(FIRST_OCTOBER_2026_IN_VIETNAM);
+    const issues = held();
+    const { w, fetch } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: issues.respond } });
+    expect(w.findAll('.trow')).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(FIRST_CHECK_WAIT_MS);
+    await flushPromises();
+    expect(rowCodes(w)[0]).toBe('HK1 2026–2027: ZZ101 ZZ102');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true);
+    expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
+    issues.answer(Response.json(REPORT));
+    await flushPromises();
+    expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
+    expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
+    expect(fetch.mock.calls.filter(([input]) => String(input).endsWith(`/plans/${PLAN_ID}/issues`))).toHaveLength(1);
+  });
+
+  it('settles the issues when a term is added while a check is in flight', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const issues = held();
+    const { w } = await render({ routes: { [`GET /plans/${PLAN_ID}/issues`]: failingFirst(issues.respond) } });
+    await retryCheck(w);
     await w.get('[data-test="add-row"]').trigger('click');
     issues.answer(Response.json(REPORT));
     await flushPromises();
@@ -876,17 +915,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('drops a report asked for before a save went out', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const issues = held();
     const puts = held();
     const { w, sent } = await render({
       routes: {
-        [`GET /plans/${PLAN_ID}/issues`]: issues.respond,
+        [`GET /plans/${PLAN_ID}/issues`]: failingFirst(issues.respond),
         [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
           sent.push((sentBody(init) as { terms: PlanTerm[] }).terms);
           return puts.respond();
         },
       },
     });
+    await retryCheck(w);
+    await flushPromises();
     await tile(w, 'ZZ101').get('[data-test="remove"]').trigger('click');
     await flushPromises();
     const afterRemoval = report({

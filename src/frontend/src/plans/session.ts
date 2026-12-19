@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, shallowRef } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue';
 import { HttpError, SECOND_MS, statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -32,6 +32,7 @@ import { rememberLastPlan } from './last-plan.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
 export const SAVE_RETRY_MS = [2000, 5000, 10000];
+export const FIRST_CHECK_WAIT_MS = 1_000;
 
 export interface SessionHooks {
   reset(): void;
@@ -61,6 +62,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const board = shallowRef<Board>([]);
   const saved = shallowRef<Board>([]);
   let opened: Opened = { id: id(), saving: false };
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+  });
   let nextKey = 0;
   const newKey = () => nextKey++;
 
@@ -221,6 +226,8 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     'the plan',
     async () => {
       const mine: Opened = (opened = { id: id(), saving: false });
+      const userId = auth.user?.id;
+      const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
       issues.value = savedIssues = null;
       saveState.value = 'saved';
@@ -228,14 +235,15 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       hooks.reset();
       const found = await fetchPlan(mine.id);
       const target = await graduationTarget();
-      if (mine !== opened) return found;
+      if (!stillOpening()) return found;
       const start = boardOf(found.terms, rowsFor(found.terms, currentTermNow(), target), newKey);
+      await Promise.race([check(start), wait(FIRST_CHECK_WAIT_MS)]);
+      if (!stillOpening()) return found;
       plan.value = found;
       rememberLastPlan(found.id);
       board.value = start;
       saved.value = start;
       hooks.opened(found, start);
-      void check(start);
       return found;
     },
     id,
