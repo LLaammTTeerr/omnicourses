@@ -37,7 +37,8 @@ async function render() {
   return wrapper;
 }
 
-const headings = (w: VueWrapper) => w.findAll('h2').map((h) => h.text());
+const headings = (w: VueWrapper) => w.findAll('#guide-results h2').map((h) => h.text());
+const portalDirectory = (w: VueWrapper) => w.find('#school-portal-directory');
 const titles = (w: VueWrapper) => w.findAll('[data-test="title"]').map((a) => a.text());
 
 describe('GuidesView (UC-10 steps 1–3)', () => {
@@ -66,6 +67,59 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toContain('noopener');
     expect(entry.get('[data-test="title"]').attributes('href')).toBe('/guides/register-courses');
+  });
+
+  it('lists each checked portal address once for guests and prefers the current language', async () => {
+    const home = { ...PORTAL, url: 'https://example.com' };
+    const grades = { ...PORTAL, url: 'https://example.com/grades' };
+    const portalGuide = (id: string, texts: GuideListItem['texts']): GuideListItem => ({ id, group: 'accounts-and-portals', texts });
+    vi.mocked(fetchGuides).mockResolvedValue([
+      portalGuide('fallback', { en: text('Fallback', [], { portal: { ...home, name: 'English portal' } }) }),
+      portalGuide('localized', { vi: text('Local', [], { portal: { ...PORTAL, url: home.url + '/' } }) }),
+      portalGuide('grades', { vi: text('Grades', [], { portal: grades }) }),
+      portalGuide('stale', { vi: text('Stale', [], { portal: { ...PORTAL, url: 'https://example.com/stale' }, outOfDate: true }) }),
+      portalGuide('insecure', { vi: text('Insecure', [], { portal: { ...PORTAL, url: 'http://example.com/insecure' } }) }),
+      portalGuide('placeholder', { vi: text('Placeholder', [], { portal: { ...PORTAL, url: '#' } }) }),
+      portalGuide('invalid', { vi: text('Invalid', [], { portal: { ...PORTAL, url: 'https://:' } }) }),
+    ]);
+
+    const w = await render();
+    const directory = portalDirectory(w);
+    expect(directory.get('h2').text()).toBe(GUIDE_MESSAGES.vi.board);
+    const links = directory.findAll('a');
+    expect(links.map((a) => a.attributes('href')).sort()).toEqual([home.url + '/', grades.url]);
+    expect(links.map((a) => a.get('[lang]').text())).toEqual([PORTAL.name, PORTAL.name]);
+    expect(links.map((a) => a.text())).toEqual([`${PORTAL.name} (mở ở tab mới)`, `${PORTAL.name} (mở ở tab mới)`]);
+    expect(directory.findAll('.portal-address').map((el) => el.text()).sort()).toEqual(['example.com/', 'example.com/grades']);
+    expect(links.map((link) => {
+      const descriptionId = link.attributes('aria-describedby') ?? '';
+      return document.getElementById(descriptionId)?.textContent?.trim();
+    })).toEqual(['example.com/', 'example.com/grades']);
+    expect(links[0]!.attributes('target')).toBe('_blank');
+    expect(links[0]!.attributes('rel')).toBe('noopener noreferrer');
+
+    await w.get('input[type="search"]').setValue('xyzzy');
+    expect(w.find('[data-test="no-match"]').exists()).toBe(true);
+    expect(portalDirectory(w).findAll('a')).toHaveLength(2);
+
+    useLocale().set('en');
+    await nextTick();
+    expect(directory.get('h2').text()).toBe(GUIDE_MESSAGES.en.board);
+    expect(directory.get('a[href="https://example.com"] [lang="en"]').text()).toBe('English portal');
+    expect(directory.get('a[href="https://example.com/grades"] [lang="vi"]').text()).toBe(PORTAL.name);
+  });
+
+  it('keeps the directory hidden when published guides have no usable portal address', async () => {
+    vi.mocked(fetchGuides).mockResolvedValue([
+      {
+        id: 'portal',
+        group: 'accounts-and-portals',
+        texts: { vi: text('Guide with an invalid address', [], { portal: { ...PORTAL, url: '#' } }) },
+      },
+    ]);
+    const w = await render();
+    expect(portalDirectory(w).exists()).toBe(false);
+    expect(titles(w)).toEqual(['Guide with an invalid address']);
   });
 
   it('narrows the list as the student types, in either language', async () => {
@@ -151,6 +205,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     vi.mocked(fetchGuides).mockResolvedValue([]);
     const w = await render();
     expect(w.text()).toContain(GUIDE_MESSAGES.vi.noGuides);
+    expect(portalDirectory(w).exists()).toBe(false);
     expect(w.find('[data-test="no-match"]').exists()).toBe(false);
   });
 });

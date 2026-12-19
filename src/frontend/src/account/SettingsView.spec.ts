@@ -278,6 +278,17 @@ describe('SettingsView', () => {
     return w.get('dialog[open]');
   }
 
+  it('focuses Delete account without scrolling before opening the deletion dialog', async () => {
+    const { w, fetch } = await render();
+    const button = w.findAll('#data button').find((b) => b.text().includes('Xóa tài khoản'))!;
+    const focus = vi.spyOn(button.element as HTMLButtonElement, 'focus');
+    await button.trigger('click');
+    await flushPromises();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(w.find('dialog[open]').exists()).toBe(true);
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
+  });
+
   it('explains the 30-day grace period and asks for the password before deleting (ADR 0004)', async () => {
     const { w } = await render();
     const dialog = await openDeletion(w);

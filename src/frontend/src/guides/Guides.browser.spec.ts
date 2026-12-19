@@ -30,7 +30,7 @@ const text = guideText({
   ifPortalDown: LONG,
   portals: [{ name: LONG, url: URL_LONG, account: LONG, purpose: LONG }],
 });
-const LIST: GuideListItem[] = [{ id: 'zz-long', group: 'registration', texts: { vi: text } }];
+const LIST: GuideListItem[] = [{ id: 'zz-long', group: 'registration', texts: { vi: { ...text, outOfDate: false } } }];
 const GUIDE: Guide = { id: 'zz-long', group: 'registration', texts: { vi: text } };
 const MANY_GUIDES = 12;
 const SHELF: GuideListItem[] = Array.from({ length: MANY_GUIDES }, (_, index) => ({
@@ -78,6 +78,23 @@ describe('guide pages in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => Response.json(String(input).endsWith('/guides/zz-long') ? GUIDE : { guides: LIST }));
     await expectNoSidewaysScroll('/guides');
     await expectNoSidewaysScroll('/guides/zz-long');
+  });
+
+  it('lets guests find and focus a portal directly from the Guides list', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: [LIST[0], ...SHELF] }));
+    await mountAt('/guides');
+
+    await expect.poll(() => document.querySelector('.pub-head')).not.toBeNull();
+    const directory = page.getByRole('region', { name: /School portals|cổng của trường/iu });
+    const links = directory.getByRole('link');
+    await expect.element(links.first()).toBeVisible();
+    expect(links.elements()).toHaveLength(2);
+    const portal = directory.getByRole('link', { name: new RegExp(LONG) });
+    await expect.element(portal).toHaveAttribute('href', URL_LONG);
+    (portal.element() as HTMLElement).focus();
+    await expect.element(portal).toHaveFocus();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   });
 
   it('keeps a step link beside its text, not under the step number', async () => {
@@ -137,6 +154,28 @@ describe('keyboard focus below the visitor header', () => {
     document.querySelector<HTMLElement>('.pub-foot a')!.focus();
     const visited = await shiftTabBackThrough(main, document.querySelector('.pub-head')!);
     expect([...main.querySelectorAll('[data-test="title"]')].filter((title) => !visited.has(title)).map(nameOf), 'Shift+Tab passes every guide').toEqual([]);
+  });
+
+  it('keeps a directory portal link clear of the visitor header when shift-tabbing from search at 360 px in en', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await openShelf();
+    const bar = document.querySelector('.pub-head')!;
+    const directory = document.querySelector('#school-portal-directory')!;
+    const link = directory.querySelector<HTMLElement>('a')!;
+    const search = document.getElementById('guide-search')!;
+    const linkDocTop = link.getBoundingClientRect().top + window.scrollY;
+    const barHeight = bar.getBoundingClientRect().height;
+    const PARTIAL_HIDE_OFFSETS = [10, 20];
+    for (const offset of PARTIAL_HIDE_OFFSETS) {
+      window.scrollTo(0, linkDocTop - barHeight + offset);
+      await rendered();
+      search.focus();
+      await rendered();
+      const visited = await shiftTabBackThrough(directory, bar);
+      expect(visited.has(link)).toBe(true);
+    }
   });
 
   it.each(['en', 'vi'] as const)('reserves the height of the header when the page scrolls to a control, at every width, in %s', async (lang) => {

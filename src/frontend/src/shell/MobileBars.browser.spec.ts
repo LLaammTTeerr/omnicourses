@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
 import { degreeAudit } from '../audit/testing/fixtures.js';
@@ -17,6 +17,9 @@ const ONE_LINE_BAR_HEIGHT = 66;
 const TWO_LINE_BAR_HEIGHT = 84;
 const ROOMY_PHONE_WIDTH = 600;
 const SPARE_PX = 1;
+const SCROLLED_Y = 200;
+const SCROLL_TOLERANCE_PX = 1;
+const BACKDROP_OFFSET_PX = 20;
 const ROUTES = {
   'GET /admin/grants': NO_GRANTS,
   'GET /users/me/audit': degreeAudit(),
@@ -120,4 +123,57 @@ it('keeps the phone top bar on one row while the brand fits beside its buttons',
   expect(topBarRows(bar), 'with room to spare').toEqual({ oneRow: true, nameClearOfButtons: true });
   await resize(Math.floor(content + outside) - SPARE_PX);
   expect(topBarRows(bar), 'without room').toEqual({ oneRow: false, nameClearOfButtons: true });
+});
+
+it('restores focus to More without scrolling when closed after pointer or keyboard open', async () => {
+  await resize(PHONE_WIDTH);
+  const view = await mountDashboard();
+  const spacer = document.createElement('div');
+  spacer.style.height = `${PHONE_HEIGHT * 2}px`;
+  document.body.append(spacer);
+  try {
+    window.scrollTo(0, SCROLLED_Y);
+    const scrollBefore = window.scrollY;
+    expect(scrollBefore).toBeGreaterThan(0);
+
+    const more = view.get<HTMLButtonElement>('[data-test="more"]').element;
+    const sheet = view.get<HTMLDialogElement>('dialog#more-sheet').element;
+
+    await userEvent.click(more);
+    await expect.poll(() => sheet.open).toBe(true);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => sheet.open).toBe(false);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(more);
+    expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+    await userEvent.click(more);
+    await expect.poll(() => sheet.open).toBe(true);
+    await userEvent.click(sheet.querySelector<HTMLButtonElement>('button[aria-label="Đóng"]')!);
+    await expect.poll(() => sheet.open).toBe(false);
+    expect(document.activeElement).toBe(more);
+    expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+    await userEvent.click(more);
+    await expect.poll(() => sheet.open).toBe(true);
+    await userEvent.click(sheet, { position: { x: BACKDROP_OFFSET_PX, y: -BACKDROP_OFFSET_PX } });
+    await expect.poll(() => sheet.open).toBe(false);
+    expect(document.activeElement).toBe(more);
+    expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+
+    more.focus({ preventScroll: true });
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => sheet.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => sheet.open).toBe(false);
+    expect(document.activeElement).toBe(more);
+    expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+  } finally {
+    spacer.remove();
+    window.scrollTo(0, 0);
+  }
 });
