@@ -1,0 +1,30 @@
+[
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "phone-chromium",
+  "result": "failed",
+  "error": "Error: expect(locator).toBeVisible() failed"
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "phone-chromium",
+  "result": "failed",
+  "error": "Test timeout of 30000ms exceeded."
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "phone-webkit",
+  "result": "failed",
+  "error": "Error: expect(locator).toBeVisible() failed"
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "phone-webkit",
+  "result": "failed",
+  "error": "Test timeout of 90000ms exceeded."
+ }
+]

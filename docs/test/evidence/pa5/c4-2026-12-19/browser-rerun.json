@@ -1,0 +1,107 @@
+[
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "guide pages in a real browser never scroll sideways at 360 px",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "guide pages in a real browser never scroll sideways at 768 px",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "guide pages in a real browser never scroll sideways at 1280 px",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "guide pages in a real browser lets guests find and focus a portal directly from the Guides list",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "guide pages in a real browser keeps a step link beside its text, not under the step number",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "guide pages in a real browser under forced colours, which drop the glow of the search field rings the search field only while it has the focus",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps each guide link visible while shift-tabbing back up the list at 360 px in vi",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps each guide link visible while shift-tabbing back up the list at 360 px in en",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps each guide link visible while shift-tabbing back up the list at 1280 px in vi",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps each guide link visible while shift-tabbing back up the list at 1280 px in en",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps a directory portal link clear of the visitor header when shift-tabbing from search at 360 px in en",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header reserves the height of the header when the page scrolls to a control, at every width, in en",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header reserves the height of the header when the page scrolls to a control, at every width, in vi",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps the reserve below a header that a minimum font size makes taller, at every width, in en",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "project": "firefox",
+  "script": "src/frontend/src/guides/Guides.browser.spec.ts",
+  "name": "keyboard focus below the visitor header keeps the reserve below a header that a minimum font size makes taller, at every width, in vi",
+  "result": "passed",
+  "error": ""
+ }
+]

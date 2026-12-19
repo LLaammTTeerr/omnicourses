@@ -11,6 +11,7 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `sign-up-and-onboarding.scenario.ts` › a visitor is asked to lengthen a short password | UC-01 Sign up and onboard | F1 |
 | `sign-up-and-onboarding.scenario.ts` › a visitor is directed to sign in when their email is already registered | UC-01 Sign up and onboard | F1 |
 | `sign-up-and-onboarding.scenario.ts` › a student leaves onboarding and resumes before opening the dashboard | UC-01 Sign up and onboard | F1 |
+| `sign-up-and-onboarding.scenario.ts` › a new student who leaves while the dashboard is still loading opens the page they asked for (#402) | UC-01 Sign up and onboard | F1 |
 | `transcript-import.scenario.ts` › a student reviews a pasted grades table and saves it | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student cancels a preview without adding rows | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student sees an invalid grade and cannot load the pasted row | UC-02 Import transcript | F2 |
@@ -45,6 +46,7 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `planner.scenario.ts` › a student can retry adding a course after a failed save rolls it back | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student collapses the issue panel and jumps from a prerequisite issue to its course | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student creates a plan from the editor tabs and switches back to their original plan | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248) | UC-05 Build and edit a plan | F5 |
 | `planner-touch.scenario.ts` › a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead | UC-05 Build and edit a plan | F5 |
 | `plan-sharing.scenario.ts` › a student creates a share link with the owner name hidden by default | UC-09 Share or export a plan | F9 |
 | `plan-sharing.scenario.ts` › a student revokes a share link from the share dialog | UC-09 Share or export a plan | F9 |
@@ -164,4 +166,4 @@ The single Linux Chromium run verified in #607 passed all 135 scenarios.
 
 See the [single-run PA5 verification](README.md#single-run-verification).
 
-The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its six scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake), and each also counts for its own screen's use case.
+The grade scenarios are UC-03 rows: the grades shipped in the audit and the dashboard belong to the degree audit, and UC-15, the separate grades screen, is not built. UC-19 is shared: its 13 scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake, and the seven plan generator scenarios), and each also counts for its own screen's use case.

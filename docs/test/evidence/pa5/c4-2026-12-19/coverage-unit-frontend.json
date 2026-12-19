@@ -1,0 +1,4102 @@
+{
+ "total": {
+  "statements": {
+   "total": 10285,
+   "covered": 9793,
+   "skipped": 0,
+   "pct": 95.21
+  },
+  "branches": {
+   "total": 7080,
+   "covered": 6312,
+   "skipped": 0,
+   "pct": 89.15
+  },
+  "functions": {
+   "total": 3545,
+   "covered": 3406,
+   "skipped": 0,
+   "pct": 96.07
+  }
+ },
+ "src/frontend/src/App.vue": {
+  "statements": {
+   "total": 32,
+   "covered": 32,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 27,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 96.29
+  },
+  "functions": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/account-storage.ts": {
+  "statements": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/api.ts": {
+  "statements": {
+   "total": 92,
+   "covered": 92,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 87,
+   "covered": 87,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/app.ts": {
+  "statements": {
+   "total": 1,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 0
+  },
+  "branches": {
+   "total": 1,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 0
+  },
+  "functions": {
+   "total": 1,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 0
+  }
+ },
+ "src/frontend/src/async-load.ts": {
+  "statements": {
+   "total": 51,
+   "covered": 51,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 14,
+   "covered": 14,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/course-code.ts": {
+  "statements": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/focus.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/groups.ts": {
+  "statements": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/locale.ts": {
+  "statements": {
+   "total": 22,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/main.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/page-title.ts": {
+  "statements": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/route-meta.ts": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/router.ts": {
+  "statements": {
+   "total": 113,
+   "covered": 112,
+   "skipped": 0,
+   "pct": 99.11
+  },
+  "branches": {
+   "total": 69,
+   "covered": 66,
+   "skipped": 0,
+   "pct": 95.65
+  },
+  "functions": {
+   "total": 33,
+   "covered": 33,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/terms.ts": {
+  "statements": {
+   "total": 59,
+   "covered": 59,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/account/DeleteAccountDialog.vue": {
+  "statements": {
+   "total": 47,
+   "covered": 42,
+   "skipped": 0,
+   "pct": 89.36
+  },
+  "branches": {
+   "total": 31,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 87.09
+  },
+  "functions": {
+   "total": 8,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 75
+  }
+ },
+ "src/frontend/src/account/SettingsView.vue": {
+  "statements": {
+   "total": 168,
+   "covered": 158,
+   "skipped": 0,
+   "pct": 94.04
+  },
+  "branches": {
+   "total": 87,
+   "covered": 81,
+   "skipped": 0,
+   "pct": 93.1
+  },
+  "functions": {
+   "total": 31,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 87.09
+  }
+ },
+ "src/frontend/src/account/api.ts": {
+  "statements": {
+   "total": 22,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/account/messages.ts": {
+  "statements": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/account/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/account/user-agent.ts": {
+  "statements": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/AccessAdmin.vue": {
+  "statements": {
+   "total": 241,
+   "covered": 218,
+   "skipped": 0,
+   "pct": 90.45
+  },
+  "branches": {
+   "total": 153,
+   "covered": 130,
+   "skipped": 0,
+   "pct": 84.96
+  },
+  "functions": {
+   "total": 63,
+   "covered": 59,
+   "skipped": 0,
+   "pct": 93.65
+  }
+ },
+ "src/frontend/src/admin/AdminView.vue": {
+  "statements": {
+   "total": 53,
+   "covered": 53,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 50,
+   "covered": 48,
+   "skipped": 0,
+   "pct": 96
+  },
+  "functions": {
+   "total": 24,
+   "covered": 24,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/CalendarAdmin.vue": {
+  "statements": {
+   "total": 117,
+   "covered": 100,
+   "skipped": 0,
+   "pct": 85.47
+  },
+  "branches": {
+   "total": 72,
+   "covered": 45,
+   "skipped": 0,
+   "pct": 62.5
+  },
+  "functions": {
+   "total": 40,
+   "covered": 32,
+   "skipped": 0,
+   "pct": 80
+  }
+ },
+ "src/frontend/src/admin/CalendarEventDialog.vue": {
+  "statements": {
+   "total": 54,
+   "covered": 52,
+   "skipped": 0,
+   "pct": 96.29
+  },
+  "branches": {
+   "total": 32,
+   "covered": 32,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 21,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 90.47
+  }
+ },
+ "src/frontend/src/admin/CatalogAdmin.vue": {
+  "statements": {
+   "total": 168,
+   "covered": 150,
+   "skipped": 0,
+   "pct": 89.28
+  },
+  "branches": {
+   "total": 127,
+   "covered": 110,
+   "skipped": 0,
+   "pct": 86.61
+  },
+  "functions": {
+   "total": 39,
+   "covered": 39,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/CohortDialog.vue": {
+  "statements": {
+   "total": 34,
+   "covered": 32,
+   "skipped": 0,
+   "pct": 94.11
+  },
+  "branches": {
+   "total": 34,
+   "covered": 34,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 15,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 86.66
+  }
+ },
+ "src/frontend/src/admin/ConfirmDialog.vue": {
+  "statements": {
+   "total": 10,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 80
+  },
+  "branches": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 60
+  }
+ },
+ "src/frontend/src/admin/CourseDialog.vue": {
+  "statements": {
+   "total": 79,
+   "covered": 77,
+   "skipped": 0,
+   "pct": 97.46
+  },
+  "branches": {
+   "total": 76,
+   "covered": 75,
+   "skipped": 0,
+   "pct": 98.68
+  },
+  "functions": {
+   "total": 30,
+   "covered": 28,
+   "skipped": 0,
+   "pct": 93.33
+  }
+ },
+ "src/frontend/src/admin/CurriculumAdmin.vue": {
+  "statements": {
+   "total": 192,
+   "covered": 174,
+   "skipped": 0,
+   "pct": 90.62
+  },
+  "branches": {
+   "total": 197,
+   "covered": 175,
+   "skipped": 0,
+   "pct": 88.83
+  },
+  "functions": {
+   "total": 72,
+   "covered": 65,
+   "skipped": 0,
+   "pct": 90.27
+  }
+ },
+ "src/frontend/src/admin/CurriculumBanner.vue": {
+  "statements": {
+   "total": 18,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 18,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/FieldErrors.vue": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/GroupCourses.vue": {
+  "statements": {
+   "total": 45,
+   "covered": 44,
+   "skipped": 0,
+   "pct": 97.77
+  },
+  "branches": {
+   "total": 49,
+   "covered": 48,
+   "skipped": 0,
+   "pct": 97.95
+  },
+  "functions": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/GroupDialog.vue": {
+  "statements": {
+   "total": 22,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 22,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/GroupOptionsDialog.vue": {
+  "statements": {
+   "total": 21,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 85.71
+  },
+  "branches": {
+   "total": 24,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 91.66
+  },
+  "functions": {
+   "total": 9,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 66.66
+  }
+ },
+ "src/frontend/src/admin/ImportAdmin.vue": {
+  "statements": {
+   "total": 261,
+   "covered": 245,
+   "skipped": 0,
+   "pct": 93.86
+  },
+  "branches": {
+   "total": 222,
+   "covered": 189,
+   "skipped": 0,
+   "pct": 85.13
+  },
+  "functions": {
+   "total": 53,
+   "covered": 49,
+   "skipped": 0,
+   "pct": 92.45
+  }
+ },
+ "src/frontend/src/admin/OfferingTermsDialog.vue": {
+  "statements": {
+   "total": 19,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 89.47
+  },
+  "branches": {
+   "total": 22,
+   "covered": 20,
+   "skipped": 0,
+   "pct": 90.9
+  },
+  "functions": {
+   "total": 10,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 80
+  }
+ },
+ "src/frontend/src/admin/PrerequisitesDialog.vue": {
+  "statements": {
+   "total": 35,
+   "covered": 33,
+   "skipped": 0,
+   "pct": 94.28
+  },
+  "branches": {
+   "total": 40,
+   "covered": 39,
+   "skipped": 0,
+   "pct": 97.5
+  },
+  "functions": {
+   "total": 11,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 81.81
+  }
+ },
+ "src/frontend/src/admin/ProblemNote.vue": {
+  "statements": {
+   "total": 15,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/ProgramDialog.vue": {
+  "statements": {
+   "total": 27,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 92.59
+  },
+  "branches": {
+   "total": 25,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 13,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 84.61
+  }
+ },
+ "src/frontend/src/admin/RegistrationRuleDialog.vue": {
+  "statements": {
+   "total": 47,
+   "covered": 42,
+   "skipped": 0,
+   "pct": 89.36
+  },
+  "branches": {
+   "total": 38,
+   "covered": 37,
+   "skipped": 0,
+   "pct": 97.36
+  },
+  "functions": {
+   "total": 20,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 75
+  }
+ },
+ "src/frontend/src/admin/RequirementGroups.vue": {
+  "statements": {
+   "total": 45,
+   "covered": 45,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 28,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 92.85
+  },
+  "functions": {
+   "total": 15,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/access.ts": {
+  "statements": {
+   "total": 62,
+   "covered": 62,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/api.ts": {
+  "statements": {
+   "total": 90,
+   "covered": 90,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 41,
+   "covered": 41,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/course-links.ts": {
+  "statements": {
+   "total": 54,
+   "covered": 52,
+   "skipped": 0,
+   "pct": 96.29
+  },
+  "branches": {
+   "total": 41,
+   "covered": 39,
+   "skipped": 0,
+   "pct": 95.12
+  },
+  "functions": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/csv-file.ts": {
+  "statements": {
+   "total": 102,
+   "covered": 99,
+   "skipped": 0,
+   "pct": 97.05
+  },
+  "branches": {
+   "total": 49,
+   "covered": 47,
+   "skipped": 0,
+   "pct": 95.91
+  },
+  "functions": {
+   "total": 25,
+   "covered": 24,
+   "skipped": 0,
+   "pct": 96
+  }
+ },
+ "src/frontend/src/admin/error-codes.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/errors.ts": {
+  "statements": {
+   "total": 110,
+   "covered": 110,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 129,
+   "covered": 129,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/forms.ts": {
+  "statements": {
+   "total": 165,
+   "covered": 165,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 173,
+   "covered": 172,
+   "skipped": 0,
+   "pct": 99.42
+  },
+  "functions": {
+   "total": 55,
+   "covered": 55,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/grants.ts": {
+  "statements": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages.ts": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/problem.ts": {
+  "statements": {
+   "total": 79,
+   "covered": 78,
+   "skipped": 0,
+   "pct": 98.73
+  },
+  "branches": {
+   "total": 75,
+   "covered": 73,
+   "skipped": 0,
+   "pct": 97.33
+  },
+  "functions": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/program-dialogs.ts": {
+  "statements": {
+   "total": 106,
+   "covered": 83,
+   "skipped": 0,
+   "pct": 78.3
+  },
+  "branches": {
+   "total": 53,
+   "covered": 32,
+   "skipped": 0,
+   "pct": 60.37
+  },
+  "functions": {
+   "total": 25,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 88
+  }
+ },
+ "src/frontend/src/admin/routes.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/saved-document.ts": {
+  "statements": {
+   "total": 44,
+   "covered": 44,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 24,
+   "covered": 24,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/sections.ts": {
+  "statements": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/store.ts": {
+  "statements": {
+   "total": 37,
+   "covered": 36,
+   "skipped": 0,
+   "pct": 97.29
+  },
+  "branches": {
+   "total": 30,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 86.66
+  },
+  "functions": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/write.ts": {
+  "statements": {
+   "total": 103,
+   "covered": 103,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 67,
+   "covered": 65,
+   "skipped": 0,
+   "pct": 97.01
+  },
+  "functions": {
+   "total": 24,
+   "covered": 24,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/access.ts": {
+  "statements": {
+   "total": 15,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 14,
+   "covered": 14,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/calendar.ts": {
+  "statements": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 50
+  },
+  "functions": {
+   "total": 22,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/catalog.ts": {
+  "statements": {
+   "total": 28,
+   "covered": 28,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/curriculum.ts": {
+  "statements": {
+   "total": 89,
+   "covered": 89,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 50
+  },
+  "functions": {
+   "total": 88,
+   "covered": 88,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/import.ts": {
+  "statements": {
+   "total": 21,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 6,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 66.66
+  },
+  "functions": {
+   "total": 20,
+   "covered": 20,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/programs.ts": {
+  "statements": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 18,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/admin/messages/shared.ts": {
+  "statements": {
+   "total": 145,
+   "covered": 140,
+   "skipped": 0,
+   "pct": 96.55
+  },
+  "branches": {
+   "total": 123,
+   "covered": 116,
+   "skipped": 0,
+   "pct": 94.3
+  },
+  "functions": {
+   "total": 109,
+   "covered": 109,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/advisor/AdvisorView.vue": {
+  "statements": {
+   "total": 196,
+   "covered": 189,
+   "skipped": 0,
+   "pct": 96.42
+  },
+  "branches": {
+   "total": 142,
+   "covered": 127,
+   "skipped": 0,
+   "pct": 89.43
+  },
+  "functions": {
+   "total": 42,
+   "covered": 41,
+   "skipped": 0,
+   "pct": 97.61
+  }
+ },
+ "src/frontend/src/advisor/AnswerCard.vue": {
+  "statements": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 20,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 95
+  },
+  "functions": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/advisor/ConsentCard.vue": {
+  "statements": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/advisor/api.ts": {
+  "statements": {
+   "total": 40,
+   "covered": 40,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 14,
+   "covered": 14,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/advisor/messages.ts": {
+  "statements": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 6,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 50
+  },
+  "functions": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/advisor/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/AuditGate.vue": {
+  "statements": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/AuditView.vue": {
+  "statements": {
+   "total": 110,
+   "covered": 110,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 102,
+   "covered": 92,
+   "skipped": 0,
+   "pct": 90.19
+  },
+  "functions": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/GradesView.vue": {
+  "statements": {
+   "total": 69,
+   "covered": 69,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 40,
+   "covered": 39,
+   "skipped": 0,
+   "pct": 97.5
+  },
+  "functions": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/api.ts": {
+  "statements": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/messages.ts": {
+  "statements": {
+   "total": 58,
+   "covered": 58,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 32,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 71.87
+  },
+  "functions": {
+   "total": 52,
+   "covered": 52,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/present.ts": {
+  "statements": {
+   "total": 56,
+   "covered": 56,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 36,
+   "covered": 36,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 27,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/audit/routes.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/AuthFrame.vue": {
+  "statements": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/SignInView.vue": {
+  "statements": {
+   "total": 48,
+   "covered": 48,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 37,
+   "covered": 36,
+   "skipped": 0,
+   "pct": 97.29
+  },
+  "functions": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/SignUpView.vue": {
+  "statements": {
+   "total": 69,
+   "covered": 67,
+   "skipped": 0,
+   "pct": 97.1
+  },
+  "branches": {
+   "total": 59,
+   "covered": 56,
+   "skipped": 0,
+   "pct": 94.91
+  },
+  "functions": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/api.ts": {
+  "statements": {
+   "total": 15,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/messages.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 50
+  },
+  "functions": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/password-strength.ts": {
+  "statements": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/redirect.ts": {
+  "statements": {
+   "total": 7,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 85.71
+  },
+  "branches": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/routes.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/auth/store.ts": {
+  "statements": {
+   "total": 94,
+   "covered": 92,
+   "skipped": 0,
+   "pct": 97.87
+  },
+  "branches": {
+   "total": 42,
+   "covered": 41,
+   "skipped": 0,
+   "pct": 97.61
+  },
+  "functions": {
+   "total": 31,
+   "covered": 31,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/calendar/CalendarView.vue": {
+  "statements": {
+   "total": 260,
+   "covered": 237,
+   "skipped": 0,
+   "pct": 91.15
+  },
+  "branches": {
+   "total": 180,
+   "covered": 142,
+   "skipped": 0,
+   "pct": 78.88
+  },
+  "functions": {
+   "total": 79,
+   "covered": 73,
+   "skipped": 0,
+   "pct": 92.4
+  }
+ },
+ "src/frontend/src/calendar/api.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/calendar/dates.ts": {
+  "statements": {
+   "total": 82,
+   "covered": 82,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 35,
+   "covered": 35,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 24,
+   "covered": 24,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/calendar/messages.ts": {
+  "statements": {
+   "total": 44,
+   "covered": 44,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 30,
+   "covered": 30,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/calendar/present.ts": {
+  "statements": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/calendar/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/components/ApiStatus.vue": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/components/ExternalLink.vue": {
+  "statements": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/components/ModalDialog.vue": {
+  "statements": {
+   "total": 32,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 81.25
+  },
+  "branches": {
+   "total": 29,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 86.2
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/components/SelectMenu.vue": {
+  "statements": {
+   "total": 138,
+   "covered": 112,
+   "skipped": 0,
+   "pct": 81.15
+  },
+  "branches": {
+   "total": 106,
+   "covered": 70,
+   "skipped": 0,
+   "pct": 66.03
+  },
+  "functions": {
+   "total": 30,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 83.33
+  }
+ },
+ "src/frontend/src/components/StatusRegion.vue": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/components/external-link.ts": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/curriculum/api.ts": {
+  "statements": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/curriculum/present.ts": {
+  "statements": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 18,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 94.44
+  },
+  "functions": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/dashboard/DashboardView.vue": {
+  "statements": {
+   "total": 404,
+   "covered": 365,
+   "skipped": 0,
+   "pct": 90.34
+  },
+  "branches": {
+   "total": 346,
+   "covered": 274,
+   "skipped": 0,
+   "pct": 79.19
+  },
+  "functions": {
+   "total": 127,
+   "covered": 114,
+   "skipped": 0,
+   "pct": 89.76
+  }
+ },
+ "src/frontend/src/dashboard/dashboard.ts": {
+  "statements": {
+   "total": 194,
+   "covered": 193,
+   "skipped": 0,
+   "pct": 99.48
+  },
+  "branches": {
+   "total": 148,
+   "covered": 142,
+   "skipped": 0,
+   "pct": 95.94
+  },
+  "functions": {
+   "total": 81,
+   "covered": 81,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/dashboard/messages.ts": {
+  "statements": {
+   "total": 45,
+   "covered": 45,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 22,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 95.45
+  },
+  "functions": {
+   "total": 42,
+   "covered": 42,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/dashboard/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/explorer/CourseDrawer.vue": {
+  "statements": {
+   "total": 53,
+   "covered": 52,
+   "skipped": 0,
+   "pct": 98.11
+  },
+  "branches": {
+   "total": 53,
+   "covered": 44,
+   "skipped": 0,
+   "pct": 83.01
+  },
+  "functions": {
+   "total": 18,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/explorer/ExplorerView.vue": {
+  "statements": {
+   "total": 175,
+   "covered": 155,
+   "skipped": 0,
+   "pct": 88.57
+  },
+  "branches": {
+   "total": 134,
+   "covered": 114,
+   "skipped": 0,
+   "pct": 85.07
+  },
+  "functions": {
+   "total": 58,
+   "covered": 51,
+   "skipped": 0,
+   "pct": 87.93
+  }
+ },
+ "src/frontend/src/explorer/PrerequisiteGraph.vue": {
+  "statements": {
+   "total": 63,
+   "covered": 63,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 46,
+   "covered": 42,
+   "skipped": 0,
+   "pct": 91.3
+  },
+  "functions": {
+   "total": 22,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/explorer/messages.ts": {
+  "statements": {
+   "total": 27,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 16,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 75
+  },
+  "functions": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/explorer/prerequisite-graph.ts": {
+  "statements": {
+   "total": 47,
+   "covered": 47,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 18,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/explorer/readiness.ts": {
+  "statements": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/explorer/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/ContentLink.vue": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/GuideView.vue": {
+  "statements": {
+   "total": 46,
+   "covered": 46,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 36,
+   "covered": 35,
+   "skipped": 0,
+   "pct": 97.22
+  },
+  "functions": {
+   "total": 21,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/GuidesView.vue": {
+  "statements": {
+   "total": 65,
+   "covered": 65,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 35,
+   "covered": 33,
+   "skipped": 0,
+   "pct": 94.28
+  },
+  "functions": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/LoadFailed.vue": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/api.ts": {
+  "statements": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/messages.ts": {
+  "statements": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/pick-text.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/routes.ts": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/guides/search.ts": {
+  "statements": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/NotificationPreview.vue": {
+  "statements": {
+   "total": 76,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 35.52
+  },
+  "branches": {
+   "total": 60,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 20
+  },
+  "functions": {
+   "total": 19,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 26.31
+  }
+ },
+ "src/frontend/src/notifications/NotificationsView.vue": {
+  "statements": {
+   "total": 124,
+   "covered": 117,
+   "skipped": 0,
+   "pct": 94.35
+  },
+  "branches": {
+   "total": 77,
+   "covered": 69,
+   "skipped": 0,
+   "pct": 89.61
+  },
+  "functions": {
+   "total": 34,
+   "covered": 34,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/UnreadBadge.vue": {
+  "statements": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/api.ts": {
+  "statements": {
+   "total": 14,
+   "covered": 14,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/inbox-filters.ts": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/messages.ts": {
+  "statements": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/present.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/notifications/store.ts": {
+  "statements": {
+   "total": 69,
+   "covered": 67,
+   "skipped": 0,
+   "pct": 97.1
+  },
+  "branches": {
+   "total": 24,
+   "covered": 22,
+   "skipped": 0,
+   "pct": 91.66
+  },
+  "functions": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/onboarding/GoalFields.vue": {
+  "statements": {
+   "total": 32,
+   "covered": 32,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/onboarding/OnboardingView.vue": {
+  "statements": {
+   "total": 87,
+   "covered": 84,
+   "skipped": 0,
+   "pct": 96.55
+  },
+  "branches": {
+   "total": 73,
+   "covered": 67,
+   "skipped": 0,
+   "pct": 91.78
+  },
+  "functions": {
+   "total": 32,
+   "covered": 31,
+   "skipped": 0,
+   "pct": 96.87
+  }
+ },
+ "src/frontend/src/onboarding/StudySettings.vue": {
+  "statements": {
+   "total": 49,
+   "covered": 47,
+   "skipped": 0,
+   "pct": 95.91
+  },
+  "branches": {
+   "total": 44,
+   "covered": 41,
+   "skipped": 0,
+   "pct": 93.18
+  },
+  "functions": {
+   "total": 17,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 88.23
+  }
+ },
+ "src/frontend/src/onboarding/answers.ts": {
+  "statements": {
+   "total": 86,
+   "covered": 86,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 60,
+   "covered": 60,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/onboarding/api.ts": {
+  "statements": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/onboarding/messages.ts": {
+  "statements": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 14,
+   "covered": 14,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/onboarding/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/onboarding/store.ts": {
+  "statements": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/CapMeter.vue": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 6,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 83.33
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/DeletePlanDialog.vue": {
+  "statements": {
+   "total": 9,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 88.88
+  },
+  "branches": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 75
+  }
+ },
+ "src/frontend/src/plans/GeneratePlanView.vue": {
+  "statements": {
+   "total": 97,
+   "covered": 90,
+   "skipped": 0,
+   "pct": 92.78
+  },
+  "branches": {
+   "total": 82,
+   "covered": 77,
+   "skipped": 0,
+   "pct": 93.9
+  },
+  "functions": {
+   "total": 31,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 87.09
+  }
+ },
+ "src/frontend/src/plans/GeneratedPlanPreview.vue": {
+  "statements": {
+   "total": 69,
+   "covered": 67,
+   "skipped": 0,
+   "pct": 97.1
+  },
+  "branches": {
+   "total": 54,
+   "covered": 39,
+   "skipped": 0,
+   "pct": 72.22
+  },
+  "functions": {
+   "total": 32,
+   "covered": 30,
+   "skipped": 0,
+   "pct": 93.75
+  }
+ },
+ "src/frontend/src/plans/IssueCard.vue": {
+  "statements": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 5,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 80
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/IssueCounts.vue": {
+  "statements": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/IssuesPanel.vue": {
+  "statements": {
+   "total": 76,
+   "covered": 74,
+   "skipped": 0,
+   "pct": 97.36
+  },
+  "branches": {
+   "total": 100,
+   "covered": 89,
+   "skipped": 0,
+   "pct": 89
+  },
+  "functions": {
+   "total": 38,
+   "covered": 37,
+   "skipped": 0,
+   "pct": 97.36
+  }
+ },
+ "src/frontend/src/plans/PlanEditorView.vue": {
+  "statements": {
+   "total": 457,
+   "covered": 432,
+   "skipped": 0,
+   "pct": 94.52
+  },
+  "branches": {
+   "total": 407,
+   "covered": 358,
+   "skipped": 0,
+   "pct": 87.96
+  },
+  "functions": {
+   "total": 130,
+   "covered": 126,
+   "skipped": 0,
+   "pct": 96.92
+  }
+ },
+ "src/frontend/src/plans/PlanNameDialog.vue": {
+  "statements": {
+   "total": 29,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 93.1
+  },
+  "branches": {
+   "total": 25,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 9,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 77.77
+  }
+ },
+ "src/frontend/src/plans/PlanTabs.vue": {
+  "statements": {
+   "total": 61,
+   "covered": 52,
+   "skipped": 0,
+   "pct": 85.24
+  },
+  "branches": {
+   "total": 35,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 71.42
+  },
+  "functions": {
+   "total": 20,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 85
+  }
+ },
+ "src/frontend/src/plans/PlannerEntry.vue": {
+  "statements": {
+   "total": 41,
+   "covered": 38,
+   "skipped": 0,
+   "pct": 92.68
+  },
+  "branches": {
+   "total": 24,
+   "covered": 20,
+   "skipped": 0,
+   "pct": 83.33
+  },
+  "functions": {
+   "total": 6,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 66.66
+  }
+ },
+ "src/frontend/src/plans/PlansView.vue": {
+  "statements": {
+   "total": 93,
+   "covered": 90,
+   "skipped": 0,
+   "pct": 96.77
+  },
+  "branches": {
+   "total": 74,
+   "covered": 69,
+   "skipped": 0,
+   "pct": 93.24
+  },
+  "functions": {
+   "total": 35,
+   "covered": 34,
+   "skipped": 0,
+   "pct": 97.14
+  }
+ },
+ "src/frontend/src/plans/StatusStrip.vue": {
+  "statements": {
+   "total": 21,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 41,
+   "covered": 38,
+   "skipped": 0,
+   "pct": 92.68
+  },
+  "functions": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/UnknownIssueList.vue": {
+  "statements": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/actions.ts": {
+  "statements": {
+   "total": 18,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/api.ts": {
+  "statements": {
+   "total": 33,
+   "covered": 33,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/board.ts": {
+  "statements": {
+   "total": 138,
+   "covered": 138,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 104,
+   "covered": 104,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 58,
+   "covered": 58,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/default-plan.ts": {
+  "statements": {
+   "total": 15,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 86.66
+  },
+  "branches": {
+   "total": 7,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 71.42
+  },
+  "functions": {
+   "total": 5,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 80
+  }
+ },
+ "src/frontend/src/plans/drag.ts": {
+  "statements": {
+   "total": 160,
+   "covered": 153,
+   "skipped": 0,
+   "pct": 95.62
+  },
+  "branches": {
+   "total": 88,
+   "covered": 78,
+   "skipped": 0,
+   "pct": 88.63
+  },
+  "functions": {
+   "total": 21,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/flip.ts": {
+  "statements": {
+   "total": 39,
+   "covered": 39,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 27,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/generator-messages.ts": {
+  "statements": {
+   "total": 49,
+   "covered": 49,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 18,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 83.33
+  },
+  "functions": {
+   "total": 48,
+   "covered": 48,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/generator.ts": {
+  "statements": {
+   "total": 96,
+   "covered": 96,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 72,
+   "covered": 71,
+   "skipped": 0,
+   "pct": 98.61
+  },
+  "functions": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/issue-view.ts": {
+  "statements": {
+   "total": 27,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 10,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/last-plan.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/lock.ts": {
+  "statements": {
+   "total": 11,
+   "covered": 10,
+   "skipped": 0,
+   "pct": 90.9
+  },
+  "branches": {
+   "total": 6,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 83.33
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/messages.ts": {
+  "statements": {
+   "total": 170,
+   "covered": 170,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 102,
+   "covered": 76,
+   "skipped": 0,
+   "pct": 74.5
+  },
+  "functions": {
+   "total": 155,
+   "covered": 155,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/present.ts": {
+  "statements": {
+   "total": 213,
+   "covered": 213,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 174,
+   "covered": 170,
+   "skipped": 0,
+   "pct": 97.7
+  },
+  "functions": {
+   "total": 74,
+   "covered": 74,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/routes.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/plans/session.ts": {
+  "statements": {
+   "total": 271,
+   "covered": 261,
+   "skipped": 0,
+   "pct": 96.3
+  },
+  "branches": {
+   "total": 139,
+   "covered": 122,
+   "skipped": 0,
+   "pct": 87.76
+  },
+  "functions": {
+   "total": 52,
+   "covered": 52,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/privacy/PrivacyView.vue": {
+  "statements": {
+   "total": 29,
+   "covered": 29,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/privacy/messages.ts": {
+  "statements": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/privacy/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/sharing/SharePlanDialog.vue": {
+  "statements": {
+   "total": 160,
+   "covered": 143,
+   "skipped": 0,
+   "pct": 89.37
+  },
+  "branches": {
+   "total": 92,
+   "covered": 76,
+   "skipped": 0,
+   "pct": 82.6
+  },
+  "functions": {
+   "total": 35,
+   "covered": 31,
+   "skipped": 0,
+   "pct": 88.57
+  }
+ },
+ "src/frontend/src/sharing/SharedPlanView.vue": {
+  "statements": {
+   "total": 99,
+   "covered": 94,
+   "skipped": 0,
+   "pct": 94.94
+  },
+  "branches": {
+   "total": 92,
+   "covered": 68,
+   "skipped": 0,
+   "pct": 73.91
+  },
+  "functions": {
+   "total": 31,
+   "covered": 31,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/sharing/api.ts": {
+  "statements": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/sharing/messages.ts": {
+  "statements": {
+   "total": 17,
+   "covered": 17,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/sharing/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/sharing/view.ts": {
+  "statements": {
+   "total": 49,
+   "covered": 49,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 27,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 96.29
+  },
+  "functions": {
+   "total": 26,
+   "covered": 26,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/AppSidebar.vue": {
+  "statements": {
+   "total": 48,
+   "covered": 48,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 17,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 94.11
+  },
+  "functions": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/BrandLink.vue": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/Icon.vue": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/LangButton.vue": {
+  "statements": {
+   "total": 7,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 85.71
+  },
+  "branches": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 50
+  }
+ },
+ "src/frontend/src/shell/MobileBars.vue": {
+  "statements": {
+   "total": 57,
+   "covered": 47,
+   "skipped": 0,
+   "pct": 82.45
+  },
+  "branches": {
+   "total": 40,
+   "covered": 30,
+   "skipped": 0,
+   "pct": 75
+  },
+  "functions": {
+   "total": 23,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 91.3
+  }
+ },
+ "src/frontend/src/shell/PublicFooter.vue": {
+  "statements": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/PublicHeader.vue": {
+  "statements": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/ThemeButton.vue": {
+  "statements": {
+   "total": 7,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/ToastHost.vue": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/TooltipHost.vue": {
+  "statements": {
+   "total": 95,
+   "covered": 90,
+   "skipped": 0,
+   "pct": 94.73
+  },
+  "branches": {
+   "total": 52,
+   "covered": 38,
+   "skipped": 0,
+   "pct": 73.07
+  },
+  "functions": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/icons.ts": {
+  "statements": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/messages.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/nav.ts": {
+  "statements": {
+   "total": 24,
+   "covered": 24,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 12,
+   "covered": 12,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 13,
+   "covered": 13,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/sidebar.ts": {
+  "statements": {
+   "total": 20,
+   "covered": 18,
+   "skipped": 0,
+   "pct": 90
+  },
+  "branches": {
+   "total": 17,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 94.11
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/skip.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/theme.ts": {
+  "statements": {
+   "total": 15,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 10,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 90
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/toast.ts": {
+  "statements": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/shell/top-bar.ts": {
+  "statements": {
+   "total": 20,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 55
+  },
+  "branches": {
+   "total": 6,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 66.66
+  },
+  "functions": {
+   "total": 6,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 50
+  }
+ },
+ "src/frontend/src/transcript/PasteTranscriptDialog.vue": {
+  "statements": {
+   "total": 49,
+   "covered": 47,
+   "skipped": 0,
+   "pct": 95.91
+  },
+  "branches": {
+   "total": 32,
+   "covered": 30,
+   "skipped": 0,
+   "pct": 93.75
+  },
+  "functions": {
+   "total": 17,
+   "covered": 15,
+   "skipped": 0,
+   "pct": 88.23
+  }
+ },
+ "src/frontend/src/transcript/TranscriptView.vue": {
+  "statements": {
+   "total": 146,
+   "covered": 139,
+   "skipped": 0,
+   "pct": 95.2
+  },
+  "branches": {
+   "total": 89,
+   "covered": 79,
+   "skipped": 0,
+   "pct": 88.76
+  },
+  "functions": {
+   "total": 50,
+   "covered": 49,
+   "skipped": 0,
+   "pct": 98
+  }
+ },
+ "src/frontend/src/transcript/api.ts": {
+  "statements": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/transcript/codes.ts": {
+  "statements": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/transcript/draft.ts": {
+  "statements": {
+   "total": 60,
+   "covered": 60,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 31,
+   "covered": 31,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 21,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/transcript/messages.ts": {
+  "statements": {
+   "total": 29,
+   "covered": 29,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 16,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 56.25
+  },
+  "functions": {
+   "total": 28,
+   "covered": 28,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/transcript/paste.ts": {
+  "statements": {
+   "total": 183,
+   "covered": 181,
+   "skipped": 0,
+   "pct": 98.9
+  },
+  "branches": {
+   "total": 169,
+   "covered": 164,
+   "skipped": 0,
+   "pct": 97.04
+  },
+  "functions": {
+   "total": 27,
+   "covered": 27,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/transcript/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/transcript/rows.ts": {
+  "statements": {
+   "total": 95,
+   "covered": 95,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 75,
+   "covered": 74,
+   "skipped": 0,
+   "pct": 98.66
+  },
+  "functions": {
+   "total": 19,
+   "covered": 19,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/views/HomeView.vue": {
+  "statements": {
+   "total": 29,
+   "covered": 29,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 8,
+   "covered": 8,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/frontend/src/views/routes.ts": {
+  "statements": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  }
+ }
+}

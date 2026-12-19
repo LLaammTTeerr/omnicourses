@@ -123,3 +123,9 @@ During the #607 review, all 135 scenarios passed in one Linux Chromium run again
 - [ManualTestReport.tex](ManualTestReport.tex): the summary sheet (15 of 15 built use cases plus UC-08's API, 99 cases, 94 passed, 1 failed, 4 blocked, defects #375 and #376), the environment, the defect list and screenshots ([shots/](shots/)).
 - Run on staging (v0.11.1, `4ecb524`) on 4 December 2026 with synthetic `@example.com` accounts. The runner scripts, their output and the run's notes are in [docs/test/evidence/pa5/](../../../docs/test/evidence/pa5/results-2026-12-04.md).
 - The four blocked advisor cases (TC-PA5-UC08-5 to 8) need an AI key on staging (#68). Run `RUN=r3 node docs/test/evidence/pa5/a-pa5-advisor.mjs` again once it is set. Those four questions spend AI credit.
+
+## 6. Automated test report (c.4, #361)
+
+- [AutomatedTestReport.tex](AutomatedTestReport.tex): the testing agents, every unit, browser-mode and system test case with its result, the feature and use-case map with functional coverage, and the coverage screenshots ([shots/](shots/)), from one run on 19 December 2026.
+- Each case with its script and result: [unit-results-2026-12-19.csv](../../../docs/test/evidence/pa5/unit-results-2026-12-19.csv), [browser-results-2026-12-19.csv](../../../docs/test/evidence/pa5/browser-results-2026-12-19.csv) and [system-results-2026-12-19.csv](../../../docs/test/evidence/pa5/system-results-2026-12-19.csv).
+- No figure in the report's tables is typed by hand. [c4-vitest-reporter.mjs](../../../docs/test/evidence/pa5/c4-vitest-reporter.mjs) records each Vitest case, [c4-tables.mjs](../../../docs/test/evidence/pa5/c4-tables.mjs) turns the run's records in [c4-2026-12-19/](../../../docs/test/evidence/pa5/c4-2026-12-19/) into the three CSV files and the report's tables: `node docs/test/evidence/pa5/c4-tables.mjs`. To record a new run, see that folder's [README](../../../docs/test/evidence/pa5/c4-2026-12-19/README.md).
