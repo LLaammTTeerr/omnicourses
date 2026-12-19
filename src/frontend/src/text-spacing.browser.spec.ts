@@ -101,6 +101,7 @@ function textRange(element: Element): Range {
 }
 
 const textBox = (element: Element) => textRange(element).getBoundingClientRect();
+const transitionsEnd = (...elements: Element[]) => Promise.all(elements.flatMap((element) => element.getAnimations()).map((a) => a.finished));
 const lineCount = (element: Element) => new Set([...textRange(element).getClientRects()].map((rect) => Math.round(rect.top))).size;
 
 function overhang(inner: DOMRect, outer: DOMRect): number {
@@ -153,18 +154,21 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     const name = account.querySelector('b')!;
     const rail = document.querySelector('.side')!;
     const railButton = rail.querySelector<HTMLButtonElement>('.side-toggle[aria-pressed]')!;
-    const railTarget = () => Number.parseFloat(getComputedStyle(document.querySelector('.frame')!).getPropertyValue('--side'));
+    const frame = document.querySelector('.frame')!;
+    const railTarget = () => Number.parseFloat(getComputedStyle(frame).getPropertyValue('--side'));
 
     railButton.click();
     await nextTick();
-    await expect.poll(() => rail.getBoundingClientRect().width).toBe(railTarget());
+    await transitionsEnd(frame);
+    expect(rail.getBoundingClientRect().width).toBe(railTarget());
     expect(lineCount(name), 'in the narrow rail').toBe(1);
 
     railButton.click();
     await nextTick();
     expect(rail.getBoundingClientRect().width, 'the rail is still opening').toBeLessThan(railTarget());
     expect(lineCount(name), 'while the rail opens').toBe(1);
-    await expect.poll(() => lineCount(name)).toBeGreaterThan(1);
+    await transitionsEnd(frame, name);
+    expect(lineCount(name), 'in the open rail').toBeGreaterThan(1);
     expectWhole(name, account);
   });
 
