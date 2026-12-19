@@ -382,6 +382,23 @@ describe('AdvisorView (UC-08)', () => {
     expect(w.findAll('[data-test="conversation"]').map((item) => item.text())).toEqual(['Question 2', 'Question 3', 'Question 4', 'Question 5', 'Question 6']);
   });
 
+  it('reopens the blank conversation instead of evicting an answered one when New conversation is pressed again', async () => {
+    const { w } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+    for (let n = 1; n <= 5; n++) {
+      if (n > 1) await w.get('[data-test="new-conversation"]').trigger('click');
+      await askQuestion(w, `Question ${n}`);
+    }
+
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+    await w.get('[data-test="new-conversation"]').trigger('click');
+
+    const titles = w.findAll('[data-test="conversation"]').map((item) => item.text());
+    expect(titles.slice(0, 4)).toEqual(['Question 2', 'Question 3', 'Question 4', 'Question 5']);
+    expect(titles).toHaveLength(5);
+    expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
+  });
+
   it('locks examples and Ask again while a consent change is in flight', async () => {
     const pendingConsent = pendingResponse();
     const { w } = await render({ 'POST /advisor/ask': status(500), 'PUT /advisor/consent': () => pendingConsent.response }, NOT_CONSENTED);

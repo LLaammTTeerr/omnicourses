@@ -182,8 +182,16 @@ function openConversation(item: Conversation): void {
   void focusOnceRendered(box);
 }
 
+const isBlank = (item: Conversation): boolean => !item.turns.length && !item.draft;
+
 function newConversation(): void {
   if (conversationLocked.value) return;
+  const blank = chats.value.find(isBlank);
+  if (blank) {
+    openConversation(blank);
+    box.value?.focus();
+    return;
+  }
   const item = emptyConversation();
   chats.value = [...chats.value, item].slice(-MAX_CONVERSATIONS);
   openConversation(item);
