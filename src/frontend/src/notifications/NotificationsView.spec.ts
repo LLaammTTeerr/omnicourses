@@ -276,6 +276,55 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
   });
 
+  it('requests the two registration kinds and keeps the selected filter on older pages', async () => {
+    const OPEN = notification({ id: 'zz-open', kind: 'registration_open', event: SOON.event });
+    const pages = [list(), list([SOON], SOON.id), list([OPEN])];
+    const { w, fetch } = await render({ 'GET /notifications': () => Response.json(pages.shift()) });
+    await w.get('[data-test="filter-registration"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="filter-registration"]').attributes('aria-pressed')).toBe('true');
+    expect(items(w)).toHaveLength(1);
+    await w.get('[data-test="older"]').trigger('click');
+    await flushPromises();
+    const query = new URL(String(fetch.mock.calls.at(-1)![0]), 'http://localhost').searchParams;
+    expect(query.getAll('kind')).toEqual(['registration_soon', 'registration_open']);
+    expect(query.get('before')).toBe(SOON.id);
+    expect(items(w)).toHaveLength(2);
+  });
+
+  it('shows only unread notifications and moves focus when marking one read removes it', async () => {
+    const pages = [list(), list([SOON])];
+    const { w, fetch } = await render({
+      'GET /notifications': () => Response.json(pages.shift()),
+      [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
+    });
+    await w.get('[data-test="filter-unread"]').trigger('click');
+    await flushPromises();
+    expect(calls(fetch, 'GET', 'unread=true')).toHaveLength(1);
+    await items(w)[0]!.get('[data-test="mark-read"]').trigger('click');
+    await flushPromises();
+    expect(items(w)).toHaveLength(0);
+    expect(w.find('[data-test="filter-empty"]').exists()).toBe(true);
+    expect(document.activeElement).toBe(w.get('[data-test="filter-unread"]').element);
+  });
+
+  it('keeps the new selection when an older request for the previous filter finishes last', async () => {
+    let answer: (response: Response) => void = () => {};
+    const { w } = await render({
+      'GET /notifications': (_init: RequestInit | undefined, url: string) => {
+        const query = new URL(url, 'http://localhost').searchParams;
+        if (query.has('before')) return new Promise<Response>((resolve) => (answer = resolve));
+        return Response.json(query.has('kind') ? list([TRANSCRIPT]) : list([SOON], SOON.id));
+      },
+    });
+    await w.get('[data-test="older"]').trigger('click');
+    await w.get('[data-test="filter-transcript"]').trigger('click');
+    await flushPromises();
+    answer(Response.json(list([TERM])));
+    await flushPromises();
+    expect(items(w).map((item) => item.get('h2').attributes('id'))).toEqual([`notification-${TRANSCRIPT.id}`]);
+    expect(w.find('[data-test="older"]').exists()).toBe(false);
+  });
   it('shows older notifications after the last one of the page, until there are none', async () => {
     const pages = [list([SOON, TERM], TERM.id), list([TRANSCRIPT])];
     const { w, fetch } = await render({ 'GET /notifications': () => Response.json(pages.shift()) });
