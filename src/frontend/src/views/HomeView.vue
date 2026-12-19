@@ -134,7 +134,7 @@ usePageTitle();
     <section class="l-section" aria-labelledby="walkthrough-title">
       <h2 id="walkthrough-title">{{ m.walkthroughTitle }}</h2>
       <ol class="steps" role="list">
-        <li v-for="(step, index) in m.steps" :key="step.group" :class="['card', 'feature', groupClass(step.group)]">
+        <li v-for="(step, index) in m.steps" :key="step.title" :class="['card', 'feature', groupClass(step.group)]">
           <span class="glyph" aria-hidden="true">{{ index + 1 }}</span>
           <h3>{{ step.title }}</h3>
           <p>{{ step.text }}</p>
