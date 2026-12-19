@@ -64,7 +64,7 @@ watch(
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
         <RouterView v-slot="{ Component, route: shown }">
-          <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
+          <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />
         </RouterView>
       </main>
