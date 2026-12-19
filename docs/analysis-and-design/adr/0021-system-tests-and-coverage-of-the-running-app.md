@@ -1,8 +1,8 @@
 # ADR 0021: System tests and coverage of the running app
 
-- Status: proposed
+- Status: accepted (4 December 2026, with [#362](https://github.com/LLaammTTeerr/omnicourses/pull/362), which built it: approved by Dũng; the merge from Lâm's account was made by the bot, as Lâm confirmed on 19 December 2026)
 - Date: 2026-12-04
-- Deciders: Lâm (Project Lead)
+- Deciders: Dũng (approved #362)
 - Issue: [#356](https://github.com/LLaammTTeerr/omnicourses/issues/356)
 
 ## Context
