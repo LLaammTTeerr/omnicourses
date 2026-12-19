@@ -6,16 +6,17 @@ test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
 });
 
-test('a student sees one unread notification after saving a transcript', async ({ page }) => {
+test('a student sees one unread notification after saving a transcript', async ({ page, isMobile }) => {
   await triggerNotification(page);
   await page.goto('/dashboard');
-  await expect(inboxLinkWithOneUnread(page)).toBeVisible();
+  await expect(oneUnreadEntry(page, isMobile)).toBeVisible();
 });
 
-test('a student opens the inbox and reads why they received a notification', async ({ page }) => {
+test('a student opens the inbox and reads why they received a notification', async ({ page, isMobile }) => {
   await triggerNotification(page);
   await page.goto('/dashboard');
-  await inboxLinkWithOneUnread(page).click();
+  await oneUnreadEntry(page, isMobile).click();
+  if (isMobile) await page.getByRole('link', { name: 'View all notifications' }).click();
   await expect(page.getByRole('heading', { name: 'Your transcript changed' })).toBeVisible();
   await expect(page.getByTestId('notification')).toContainText('Check your degree audit again.');
 });
@@ -50,10 +51,9 @@ async function triggerNotification(page: Page): Promise<void> {
   await saveTranscript(page);
 }
 
-function inboxLinkWithOneUnread(page: Page): Locator {
-  const inSidebar = page.getByRole('link', { name: 'Notifications 1 unread', exact: true });
-  const inPhoneTopBar = page.getByRole('link', { name: 'Notifications, 1 unread', exact: true });
-  return inSidebar.or(inPhoneTopBar);
+function oneUnreadEntry(page: Page, isMobile: boolean): Locator {
+  if (isMobile) return page.getByRole('button', { name: 'Notifications, 1 unread', exact: true });
+  return page.getByRole('link', { name: 'Notifications 1 unread', exact: true });
 }
 
 test('a student marks every unread notification as read at once', async ({ page }) => {
