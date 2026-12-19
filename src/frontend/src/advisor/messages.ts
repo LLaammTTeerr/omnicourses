@@ -20,6 +20,9 @@ interface AdvisorMessages {
   generalMode: string;
   generalModeText: string;
   shareRecord: string;
+  conversations: string;
+  conversationNumber: (number: number) => string;
+  conversationLimit: string;
   newConversation: string;
   emptyTitle: string;
   emptyText: string;
@@ -78,6 +81,9 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     generalMode: 'Chế độ chung: chỉ trả lời về quy chế',
     generalModeText: 'Trợ lý không xem hồ sơ của bạn, nên không kiểm tra được điểm, tín chỉ hay lộ trình của riêng bạn. Đồng ý chia sẻ hồ sơ để hỏi về những việc đó.',
     shareRecord: 'Đồng ý chia sẻ hồ sơ',
+    conversations: 'Cuộc trò chuyện',
+    conversationNumber: (number) => `Cuộc trò chuyện ${number}`,
+    conversationLimit: 'Mở cuộc trò chuyện mới sẽ xóa cuộc trò chuyện cũ nhất.',
     newConversation: 'Cuộc trò chuyện mới',
     emptyTitle: 'Hỏi về việc học của bạn',
     emptyText: 'Câu trả lời lấy từ chương trình đào tạo và quy chế, kèm điều khoản trích nguyên văn. Việc liên quan đến hồ sơ của bạn do rule engine của OmniCourse kiểm tra.',
@@ -132,6 +138,9 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     generalMode: 'General mode: answers about the regulations only',
     generalModeText: 'Advisor chat does not see your record, so it cannot check anything about your own grades, credits or plan. Share your record to ask about them.',
     shareRecord: 'Share my record',
+    conversations: 'Conversations',
+    conversationNumber: (number) => `Conversation ${number}`,
+    conversationLimit: 'Starting a new conversation removes the oldest one.',
     newConversation: 'New conversation',
     emptyTitle: 'Ask about your studies',
     emptyText: 'Answers come from the curriculum and the regulations, with the clause quoted word for word. Anything about your own record is checked by OmniCourse’s rule engine.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { academicYearOf } from '../terms.js';
-import { academicYearMonths, addDays, eventsByDay, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekDays, weekday } from './dates.js';
+import { academicYearMonths, addDays, datedTermWeeks, eventsByDay, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekDays, weekday } from './dates.js';
 import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const events = calendar().events;
@@ -42,7 +42,7 @@ describe('calendar dates', () => {
   });
 
   it('counts term weeks from the week the term starts, and only inside the term', () => {
-    expect(termWeek('2026-09-07', events)).toEqual({ term: { year: 2026, number: 1 }, week: 1 });
+    expect(termWeek('2026-09-07', events)).toEqual({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: '2027-01-10' });
     expect(termWeek('2026-11-12', events)?.week).toBe(10);
     expect(termWeek('2027-01-10', events)?.week).toBe(18);
     expect(termWeek('2027-01-11', events)).toBeNull();
@@ -51,13 +51,13 @@ describe('calendar dates', () => {
 
   it('gives no term week without a term start, and ends a term with no end date when its term is over', () => {
     expect(termWeek('2026-11-12', [REGISTRATION, HOLIDAY])).toBeNull();
-    expect(termWeek('2026-12-31', [TERM_START])?.week).toBe(17);
+    expect(termWeek('2026-12-31', [TERM_START])).toEqual({ term: { year: 2026, number: 1 }, week: 17, startsOn: '2026-09-07', endsOn: null });
     expect(termWeek('2027-01-04', [TERM_START])).toBeNull();
   });
 
   it('counts weeks from the start of a numbered term, never from a start with no term number', () => {
     const unnumbered = event({ id: 'e-unnumbered', kind: 'term_start', term: null, startsOn: '2026-10-01', title: 'Khai giảng thử' });
-    expect(termWeek('2026-11-12', [TERM_START, unnumbered, TERM_END])).toEqual({ term: { year: 2026, number: 1 }, week: 10 });
+    expect(termWeek('2026-11-12', [TERM_START, unnumbered, TERM_END])).toEqual({ term: { year: 2026, number: 1 }, week: 10, startsOn: '2026-09-07', endsOn: '2027-01-10' });
   });
 
   it('ends a term only at the end date of that same term, after it starts', () => {
@@ -73,6 +73,15 @@ describe('calendar dates', () => {
     const oneDay = [event({ id: 'e-start-28', kind: 'term_start', startsOn: '2026-09-28', title: 'Bắt đầu thử' }), event({ id: 'e-end-28', kind: 'term_end', startsOn: '2026-09-28', title: 'Kết thúc thử' })];
     expect(termWeek('2026-09-28', oneDay)?.week).toBe(1);
     expect(termWeek('2026-10-05', oneDay)).toBeNull();
+  });
+
+  it('lists every Monday-to-Sunday week overlapping valid inclusive term bounds, and lists none without an end date', () => {
+    expect(datedTermWeeks(termWeek('2026-11-12', events))).toHaveLength(18);
+    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-13', endsOn: '2026-09-14' })).toEqual(['2026-09-07', '2026-09-14']);
+    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-13', endsOn: '2026-09-13' })).toEqual(['2026-09-07']);
+    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: '2026-09-13' })).toEqual(['2026-09-07']);
+    expect(datedTermWeeks({ term: { year: 2026, number: 1 }, week: 1, startsOn: '2026-09-07', endsOn: null })).toBeNull();
+    expect(datedTermWeeks(null)).toBeNull();
   });
 
   it('puts each event on every day it covers inside the range, in the API order', () => {

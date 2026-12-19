@@ -7,6 +7,18 @@ interface ExplorerMessages {
   program: string;
   cohort: string;
   cohortOption: (year: number) => string;
+  view: string;
+  listTab: string;
+  graphTab: string;
+  graphHint: string;
+  graphCoverage: (unknown: number, total: number) => string;
+  graphNoRecords: string;
+  graphNoPrerequisites: string;
+  graphExternal: string;
+  graphChain: (code: string) => string;
+  graphUpstream: (codes: string) => string;
+  graphDownstream: (codes: string) => string;
+  graphDetails: string;
   search: string;
   searchPlaceholder: string;
   filter: string;
@@ -51,6 +63,18 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     program: 'Chương trình',
     cohort: 'Khóa',
     cohortOption: (year) => `Khóa ${year}`,
+    view: 'Cách xem chương trình đào tạo',
+    listTab: 'Danh sách',
+    graphTab: 'Sơ đồ tiên quyết',
+    graphHint: 'Mũi tên đi từ môn tiên quyết đến môn yêu cầu. Chọn một môn để xem chuỗi tiên quyết hoặc cuộn để xem thêm.',
+    graphCoverage: (unknown, total) => `Chưa ghi nhận dữ liệu tiên quyết cho ${unknown}/${total} học phần.`,
+    graphNoRecords: 'Chưa ghi nhận liên kết tiên quyết trong chương trình này.',
+    graphNoPrerequisites: 'Chương trình này không có môn tiên quyết.',
+    graphExternal: 'Ngoài chương trình này',
+    graphChain: (code) => `Chuỗi tiên quyết của ${code}`,
+    graphUpstream: (codes) => `Cần đạt trước: ${codes}`,
+    graphDownstream: (codes) => `Các môn phụ thuộc: ${codes}`,
+    graphDetails: 'Xem chi tiết học phần',
     search: 'Tìm học phần',
     searchPlaceholder: 'Mã hoặc tên môn, ví dụ hoc may',
     filter: 'Lọc theo nhóm',
@@ -98,6 +122,18 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     program: 'Program',
     cohort: 'Cohort',
     cohortOption: (year) => `Cohort ${year}`,
+    view: 'Curriculum view',
+    listTab: 'List',
+    graphTab: 'Prerequisite graph',
+    graphHint: 'Arrows point from a prerequisite to the course that requires it. Select a course to see its chain or scroll to see more.',
+    graphCoverage: (unknown, total) => `Prerequisite data is missing for ${unknown} of ${total} courses.`,
+    graphNoRecords: 'No prerequisite links have been recorded for this curriculum.',
+    graphNoPrerequisites: 'This curriculum has no prerequisites.',
+    graphExternal: 'Outside this curriculum',
+    graphChain: (code) => `Dependency chain for ${code}`,
+    graphUpstream: (codes) => `Prerequisites in this chain: ${codes}`,
+    graphDownstream: (codes) => `Dependent courses: ${codes}`,
+    graphDetails: 'View course details',
     search: 'Search courses',
     searchPlaceholder: 'A code or a name, e.g. hoc may',
     filter: 'Filter by group',
