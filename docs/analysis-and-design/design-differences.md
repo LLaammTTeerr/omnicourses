@@ -63,11 +63,11 @@ The [class model](class-model.md) and the [sequence diagrams](sequence-diagrams/
 
 ## UC-07 Generate a plan (F6)
 
-**Formally rescoped out of B3 (27 November 2026).** [ADR 0006](adr/0006-plan-generator.md) is accepted, and its planner is built for APCS only (7 December 2026).
+**Formally rescoped out of B3 (27 November 2026).** [ADR 0006](adr/0006-plan-generator.md) is accepted, and its planner (7 December 2026) and screen (8 December 2026) have since been built, for APCS only.
 
 | Specification | As built | Follow-up |
 | --- | --- | --- |
-| The student states a planning goal in the form or in the AI goal box (`LlmService.structured`), and the deterministic planner builds a valid plan to graduation over the rule engine with a reason code per placement (steps 1–10, A1–A8). | The deterministic planner is built for APCS: `POST /api/plans/generate` (`src/backend/src/plans/plan-generator.ts`) returns an unsaved plan with a reason per placement, the rule engine's check of the whole plan, what was left out, the estimated graduation term and the parts of the goal not met (ADR 0006, notes of 7 December 2026). Deferred beyond B3: the **Generate a plan** screen, the goal box, and programs other than APCS. The AI gateway (`src/backend/src/ai/`, [ADR 0003](adr/0003-language-model-scope.md)) with `LlmService.structured()`, Zod 4 JSON Schema validation, per-user daily caps and 503 `ai_unavailable` handling is built and unit-tested, onboarding stores the default planning goal (`GET`/`PUT /api/users/me/onboarding`), and students build and validate plans manually in `/plans` (F5, UC-05). | Post-course / beyond B3 |
+| The student states a planning goal in the form or in the AI goal box (`LlmService.structured`), and the deterministic planner builds a valid plan to graduation over the rule engine with a reason code per placement (steps 1–10, A1–A8). | The deterministic planner is built for APCS: `POST /api/plans/generate` (`src/backend/src/plans/plan-generator.ts`) returns an unsaved plan with a reason per placement, the rule engine's check of the whole plan, what was left out, the estimated graduation term and the parts of the goal not met (ADR 0006, notes of 7 December 2026). The **Generate a plan** screen (`/plans/generate`, `GeneratePlanView.vue`) has the manual goal form, the preview with reasons and rule checks, and **Save plan**. Deferred beyond B3: the goal box, course preferences on the form (the API accepts them), and programs other than APCS. The AI gateway (`src/backend/src/ai/`, [ADR 0003](adr/0003-language-model-scope.md)) with `LlmService.structured()`, Zod 4 JSON Schema validation, per-user daily caps and 503 `ai_unavailable` handling is built and unit-tested, onboarding stores the default planning goal (`GET`/`PUT /api/users/me/onboarding`), and students build and validate plans manually in `/plans` (F5, UC-05). | Post-course / beyond B3 |
 
 ## UC-09 Share or export a plan (F9)
 
@@ -218,7 +218,7 @@ The school dates, their calendar page (`/calendar`) and their administration scr
 | Specification | As built |
 | --- | --- |
 | The sessions list shows the place each device was last used (step 4). | A session stores the browser's user agent and its times; no place. |
-| Withdraw AI consent (A3). | Not built: no AI feature is built, and the only consent stored is `users.consent_at` from sign-up. |
+| Withdraw AI consent (A3). | Built on the advisor chat page (`/advisor`, **Stop sharing my record**, `DELETE /api/advisor/consent`), not in Settings. |
 | The export holds notifications; deletion stops every shared link (A4, A5). | The export holds the student's notifications: the `notifications` table has a `user_id` key to `users`, and the export holds every table that has one. A deletion request deletes every shared plan's link in the transaction that revokes the sessions, and a restored account gets none back (UC-09 A7). A `plan_shares` row is exported without its token. |
 | The settings prototype (`ui-prototypes/settings.html`) edits the profile and changes the password. | Settings edits the student ID and the class name (`PATCH /api/users/me`, [ADR 0019](adr/0019-student-id-and-class-name.md), 2026-11-28). No API route changes the display name or the password yet, so Settings changes neither. (2026-11-26) |
 | 30 days of grace. | The backend constant `ACCOUNT_DELETION_GRACE_DAYS`; the deadline promised is stored in `users.purge_after`. |

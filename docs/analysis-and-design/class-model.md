@@ -1240,7 +1240,7 @@ classDiagram
 ```
 
 - `GuidesController`: `GET /guides`, `GET /guides/{id}`, both `@Public()`. `HealthController`: `GET /health`, public.
-- The AI gateway is built and exported (`AiModule` exports `LlmService`), but no feature module on `main` injects it yet: F6's goal box and F8 are not built. `FakeLlmService` (`ai/testing/`) replaces the gateway in unit tests. `AiUnavailableError` is a 503 `ai_unavailable` ([ADR 0003](adr/0003-language-model-scope.md)).
+- The AI gateway is built and exported (`AiModule` exports `LlmService`), and F8's advisor (`src/backend/src/advisor/`, not drawn here) injects it; F6's goal box is not built. `FakeLlmService` (`ai/testing/`) replaces the gateway in unit tests. `AiUnavailableError` is a 503 `ai_unavailable` ([ADR 0003](adr/0003-language-model-scope.md)).
 
 ### 3.5 Academic calendar
 
