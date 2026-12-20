@@ -66,7 +66,7 @@ describe('the unread count', () => {
     expect(unread.count).toBe(0);
   });
 
-  it.each([200, 500])('discards the previous student’s read-one response (%i)', async (code) => {
+  it.each([200, 401, 500])('discards the previous student’s read-one response (%i)', async (code) => {
     const old = heldResponse();
     mockApi({ [`POST /notifications/${SOON.id}/read`]: old.respond });
     const unread = useUnread();
@@ -76,10 +76,11 @@ describe('the unread count', () => {
     old.answer(Response.json({ ...SOON, readAt: SOON.createdAt }, { status: code }));
     expect(await late).toBe(false);
     expect(unread.oneRead).toBeNull();
+    expect(useAuth().user?.id).toBe(OTHER_STUDENT);
     expect(useToast().message).toBe('');
   });
 
-  it.each([200, 500])('discards the previous student’s read-all response (%i) during the current read-all', async (code) => {
+  it.each([200, 401, 500])('discards the previous student’s read-all response (%i) during the current read-all', async (code) => {
     const old = heldResponse();
     const current = heldResponse();
     let requests = 0;
@@ -93,6 +94,7 @@ describe('the unread count', () => {
 
     old.answer(Response.json({ unread: 0 }, { status: code }));
     expect(await late).toBe(false);
+    expect(useAuth().user?.id).toBe(OTHER_STUDENT);
     expect(unread.count).toBe(4);
     expect(unread.allRead).toBe(0);
     expect(unread.markingAll).toBe(true);

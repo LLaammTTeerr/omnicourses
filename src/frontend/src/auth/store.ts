@@ -92,11 +92,12 @@ export const useAuth = defineStore('auth', () => {
   }
 
   async function authed<T>(call: (token: string) => Promise<T>): Promise<T> {
-    if (!token.value) throw new Error('Not signed in');
+    const current = token.value;
+    if (!current) throw new Error('Not signed in');
     try {
-      return await call(token.value);
+      return await call(current);
     } catch (e) {
-      if (statusOf(e) === 401) clear();
+      if (statusOf(e) === 401 && token.value === current) clear();
       throw e;
     }
   }

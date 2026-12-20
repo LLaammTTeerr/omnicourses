@@ -94,8 +94,13 @@ it.each(['plain', 'Ctrl'] as const)('marks a registration notification read afte
   await expect.element(link).toBeVisible();
   if (opensInNewTab) {
     const anchor = link.element();
-    anchor.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    let preventedByPreview: boolean | undefined;
+    anchor.addEventListener('click', (event) => {
+      preventedByPreview = event.defaultPrevented;
+      event.preventDefault();
+    }, { once: true });
     anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    expect(preventedByPreview).toBe(false);
   } else {
     await link.click();
   }
