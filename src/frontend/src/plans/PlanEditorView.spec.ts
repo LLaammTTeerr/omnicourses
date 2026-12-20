@@ -1071,6 +1071,29 @@ describe('PlanEditorView (F5, UC-05)', () => {
         expect(termOf(sent[0]!, 'ZZ101')).toEqual(t2);
       });
 
+      it('identifies the course in each check and move button name', async () => {
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t1, 0), { ...misplaced(t1, 1), courseCode: 'ZZ102' }] })],
+        });
+        const checks = w.findAll('[data-test="check-issue-move"]');
+        expect(checks.map((button) => button.attributes('aria-label'))).toEqual([
+          expect.stringContaining('ZZ101'),
+          expect.stringContaining('ZZ102'),
+        ]);
+        await checks[1]!.trigger('click');
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').attributes('aria-label')).toContain('ZZ102');
+      });
+
+      it('stops a move check when the session expires', async () => {
+        const { w } = await render({ reports: [opened], previews: () => 401 });
+        await checkMove(w);
+        await flushPromises();
+        expect(useAuth().signedIn).toBe(false);
+        expect(w.find('[data-test="issue-move-status"]').exists()).toBe(false);
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+      });
+
       it('reports a failed check and allows the student to retry', async () => {
         const answers = held();
         const { w } = await render({ reports: [opened], routes: { [`POST /plans/${PLAN_ID}/issues/drops`]: answers.respond } });
@@ -1184,6 +1207,22 @@ describe('PlanEditorView (F5, UC-05)', () => {
         await checkMove(w);
         await flushPromises();
         expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK1 2026–2027');
+      });
+
+      it('skips an already overloaded destination when the engine reports that its load increases', async () => {
+        const t3 = { year: 2026, number: 3 } as const;
+        const overload = issue({ code: 'load_above_maximum', kind: 'flag', term: t2, credits: 26, limit: 25 });
+        const { w } = await render({
+          reports: [report({ issues: [...opened.issues, overload] })],
+          routes: { [`GET /plans/${PLAN_ID}`]: plan([...SAVED, { term: t3, placements: [] }]) },
+          previews: (terms) => {
+            const to = termOf(terms, 'ZZ101')!;
+            return report({ issues: [to.number === t2.number ? { ...overload, credits: 30 } : overload] });
+          },
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
       });
 
       it('skips a destination term the move would put above the maximum load and offers the next term', async () => {
