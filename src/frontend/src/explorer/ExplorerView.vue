@@ -131,9 +131,18 @@ const graphActive = computed(() => route.hash === '#graph');
 const listTab = ref<HTMLButtonElement>();
 const graphTab = ref<HTMLButtonElement>();
 
-function switchView(graph: boolean, replace = false) {
-  return router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '', replace });
+function focusTab(graph: boolean): void {
+  (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
 }
+
+async function switchView(graph: boolean, replace = false): Promise<void> {
+  await router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '', replace });
+  if (graphActive.value === graph) focusTab(graph);
+}
+
+watch(graphActive, (graph) => {
+  if (document.activeElement === (graph ? listTab.value : graphTab.value)) focusTab(graph);
+});
 
 async function moveTab(event: KeyboardEvent): Promise<void> {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -142,7 +151,6 @@ async function moveTab(event: KeyboardEvent): Promise<void> {
   event.preventDefault();
   const graph = key === 'End' || (key !== 'Home' && !graphActive.value);
   await switchView(graph, true);
-  (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
 }
 
 watch(
@@ -326,7 +334,7 @@ usePageTitle(() => m.value.title);
         </div>
       </StatusRegion>
     </section>
-    <section v-show="graphActive" id="explorer-graph-panel" role="tabpanel" aria-labelledby="graph" tabindex="0">
+    <section v-show="graphActive" id="explorer-graph-panel" role="tabpanel" aria-labelledby="graph">
       <PrerequisiteGraph
         v-if="graphActive && curriculum.status.value === 'loaded'"
         :groups="orderedGroups"
