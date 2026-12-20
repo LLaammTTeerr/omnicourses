@@ -1,0 +1,4797 @@
+[
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen that redirects or shows an error fails its check",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen whose data fails to load at its own address fails its check",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "signed-out screens",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "onboarding steps",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student screens",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student calendar, notifications and dashboard with data",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: curriculum and group-link import",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: academic calendar",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "catalog maintainer: course dialogs and catalog import",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "access manager: search results, grants and dialogs",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen that redirects or shows an error fails its check",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen whose data fails to load at its own address fails its check",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "signed-out screens",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "onboarding steps",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student screens",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student calendar, notifications and dashboard with data",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: curriculum and group-link import",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: academic calendar",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "catalog maintainer: course dialogs and catalog import",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "access manager: search results, grants and dialogs",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen that redirects or shows an error fails its check",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen whose data fails to load at its own address fails its check",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "signed-out screens",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "onboarding steps",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student screens",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student calendar, notifications and dashboard with data",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: curriculum and group-link import",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: academic calendar",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "catalog maintainer: course dialogs and catalog import",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "access manager: search results, grants and dialogs",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen that redirects or shows an error fails its check",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen whose data fails to load at its own address fails its check",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "signed-out screens",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "onboarding steps",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student screens",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student calendar, notifications and dashboard with data",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: curriculum and group-link import",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: academic calendar",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "catalog maintainer: course dialogs and catalog import",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "access manager: search results, grants and dialogs",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen that redirects or shows an error fails its check",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "a screen whose data fails to load at its own address fails its check",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "signed-out screens",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "onboarding steps",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student screens",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "student calendar, notifications and dashboard with data",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: curriculum and group-link import",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "program admin: academic calendar",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "catalog maintainer: course dialogs and catalog import",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/accessibility.scenario.ts",
+  "scenario": "access manager: search results, grants and dialogs",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student saves their class in the account profile",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student downloads the account data as JSON",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student revokes a second session from settings",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student requests deletion and loses access during the grace period",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student signs in during the grace period to cancel deletion",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student saves their class in the account profile",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student downloads the account data as JSON",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student revokes a second session from settings",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student requests deletion and loses access during the grace period",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student signs in during the grace period to cancel deletion",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student saves their class in the account profile",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student downloads the account data as JSON",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student revokes a second session from settings",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student requests deletion and loses access during the grace period",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student signs in during the grace period to cancel deletion",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student saves their class in the account profile",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student downloads the account data as JSON",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student revokes a second session from settings",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student requests deletion and loses access during the grace period",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student signs in during the grace period to cancel deletion",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student saves their class in the account profile",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student downloads the account data as JSON",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student revokes a second session from settings",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student requests deletion and loses access during the grace period",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/account-and-privacy.scenario.ts",
+  "scenario": "a student signs in during the grace period to cancel deletion",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager finds their own account after recovering an abandoned bootstrap grant",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager grants a student administration of APCS",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager revokes a previously granted catalog permission",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "the only access manager cannot revoke their own access grant",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "a student without a grant cannot manage administration access",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager creates a program and opens its first cohort editor after granting access",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager finds their own account after recovering an abandoned bootstrap grant",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager grants a student administration of APCS",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager revokes a previously granted catalog permission",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "the only access manager cannot revoke their own access grant",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "a student without a grant cannot manage administration access",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager creates a program and opens its first cohort editor after granting access",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager finds their own account after recovering an abandoned bootstrap grant",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager grants a student administration of APCS",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager revokes a previously granted catalog permission",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "the only access manager cannot revoke their own access grant",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "a student without a grant cannot manage administration access",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager creates a program and opens its first cohort editor after granting access",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager finds their own account after recovering an abandoned bootstrap grant",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager grants a student administration of APCS",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager revokes a previously granted catalog permission",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "the only access manager cannot revoke their own access grant",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "a student without a grant cannot manage administration access",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager creates a program and opens its first cohort editor after granting access",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager finds their own account after recovering an abandoned bootstrap grant",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager grants a student administration of APCS",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager revokes a previously granted catalog permission",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "the only access manager cannot revoke their own access grant",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "a student without a grant cannot manage administration access",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-access.scenario.ts",
+  "scenario": "an access manager creates a program and opens its first cohort editor after granting access",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator adds, updates and removes a school date",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator is told when a school date ends before it begins",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator adds, updates and removes a school date",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator is told when a school date ends before it begins",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator adds, updates and removes a school date",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator is told when a school date ends before it begins",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator adds, updates and removes a school date",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator is told when a school date ends before it begins",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator adds, updates and removes a school date",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-calendar.scenario.ts",
+  "scenario": "a program administrator is told when a school date ends before it begins",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer adds a course and finds it by code after reloading",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer updates the English title of a synthetic course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees a validation error for a malformed course code",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer reviews the impact of editing a shared course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a student without a grant cannot open the course catalog editor",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer previews and confirms a CSV of new synthetic courses",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees which CSV record has invalid credits",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer corrects multiple fields after validation refuses a new course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer adds a course and finds it by code after reloading",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer updates the English title of a synthetic course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees a validation error for a malformed course code",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer reviews the impact of editing a shared course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a student without a grant cannot open the course catalog editor",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer previews and confirms a CSV of new synthetic courses",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees which CSV record has invalid credits",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer corrects multiple fields after validation refuses a new course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer adds a course and finds it by code after reloading",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer updates the English title of a synthetic course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees a validation error for a malformed course code",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer reviews the impact of editing a shared course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a student without a grant cannot open the course catalog editor",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer previews and confirms a CSV of new synthetic courses",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees which CSV record has invalid credits",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer corrects multiple fields after validation refuses a new course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer adds a course and finds it by code after reloading",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer updates the English title of a synthetic course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees a validation error for a malformed course code",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer reviews the impact of editing a shared course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a student without a grant cannot open the course catalog editor",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer previews and confirms a CSV of new synthetic courses",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees which CSV record has invalid credits",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer corrects multiple fields after validation refuses a new course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer adds a course and finds it by code after reloading",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer updates the English title of a synthetic course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees a validation error for a malformed course code",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer reviews the impact of editing a shared course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a student without a grant cannot open the course catalog editor",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer previews and confirms a CSV of new synthetic courses",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer sees which CSV record has invalid credits",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-catalog.scenario.ts",
+  "scenario": "a catalog maintainer corrects multiple fields after validation refuses a new course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens their curriculum and sees requirement groups",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator adds and renames a synthetic requirement group",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator sees validation for an unnamed group",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is asked to remove example rows from the CSV template",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a student without a grant cannot open the curriculum editor",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect offering terms and cancel the edit",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens and cancels changes to a cohort",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is refused when adding an unknown course to a group",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect the recorded prerequisites of a course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator previews a CSV course link and removes it after confirming",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens their curriculum and sees requirement groups",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator adds and renames a synthetic requirement group",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator sees validation for an unnamed group",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is asked to remove example rows from the CSV template",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a student without a grant cannot open the curriculum editor",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect offering terms and cancel the edit",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens and cancels changes to a cohort",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is refused when adding an unknown course to a group",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect the recorded prerequisites of a course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator previews a CSV course link and removes it after confirming",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens their curriculum and sees requirement groups",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator adds and renames a synthetic requirement group",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator sees validation for an unnamed group",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is asked to remove example rows from the CSV template",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a student without a grant cannot open the curriculum editor",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect offering terms and cancel the edit",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens and cancels changes to a cohort",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is refused when adding an unknown course to a group",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect the recorded prerequisites of a course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator previews a CSV course link and removes it after confirming",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens their curriculum and sees requirement groups",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator adds and renames a synthetic requirement group",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator sees validation for an unnamed group",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is asked to remove example rows from the CSV template",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a student without a grant cannot open the curriculum editor",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect offering terms and cancel the edit",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens and cancels changes to a cohort",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is refused when adding an unknown course to a group",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect the recorded prerequisites of a course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator previews a CSV course link and removes it after confirming",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens their curriculum and sees requirement groups",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator adds and renames a synthetic requirement group",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator sees validation for an unnamed group",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is asked to remove example rows from the CSV template",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a student without a grant cannot open the curriculum editor",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect offering terms and cancel the edit",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator opens and cancels changes to a cohort",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator is refused when adding an unknown course to a group",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator can inspect the recorded prerequisites of a course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-curriculum.scenario.ts",
+  "scenario": "a program administrator previews a CSV course link and removes it after confirming",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-registration.scenario.ts",
+  "scenario": "a program administrator validates options and saves then clears a registration rule for a synthetic course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-registration.scenario.ts",
+  "scenario": "a program administrator validates options and saves then clears a registration rule for a synthetic course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-registration.scenario.ts",
+  "scenario": "a program administrator validates options and saves then clears a registration rule for a synthetic course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-registration.scenario.ts",
+  "scenario": "a program administrator validates options and saves then clears a registration rule for a synthetic course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/admin-registration.scenario.ts",
+  "scenario": "a program administrator validates options and saves then clears a registration rule for a synthetic course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can grant record sharing and finds it still enabled after reopening the advisor",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can withdraw record sharing and the advisor asks again after reopening",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor declines an unrelated question without an AI provider",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor asks for consent before checking the student’s GPA",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "an unavailable advisor keeps the question and offers the manual guides",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor displays checked catalog credits from a synthetic provider turn",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor keeps citations and a guide while dropping an unsupported credit claim",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "after consent the advisor displays GPA computed by the rule engine",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can grant record sharing and finds it still enabled after reopening the advisor",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can withdraw record sharing and the advisor asks again after reopening",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor declines an unrelated question without an AI provider",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor asks for consent before checking the student’s GPA",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "an unavailable advisor keeps the question and offers the manual guides",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor displays checked catalog credits from a synthetic provider turn",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor keeps citations and a guide while dropping an unsupported credit claim",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "after consent the advisor displays GPA computed by the rule engine",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can grant record sharing and finds it still enabled after reopening the advisor",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can withdraw record sharing and the advisor asks again after reopening",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor declines an unrelated question without an AI provider",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor asks for consent before checking the student’s GPA",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "an unavailable advisor keeps the question and offers the manual guides",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor displays checked catalog credits from a synthetic provider turn",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor keeps citations and a guide while dropping an unsupported credit claim",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "after consent the advisor displays GPA computed by the rule engine",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can grant record sharing and finds it still enabled after reopening the advisor",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can withdraw record sharing and the advisor asks again after reopening",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor declines an unrelated question without an AI provider",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor asks for consent before checking the student’s GPA",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "an unavailable advisor keeps the question and offers the manual guides",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor displays checked catalog credits from a synthetic provider turn",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor keeps citations and a guide while dropping an unsupported credit claim",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "after consent the advisor displays GPA computed by the rule engine",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can grant record sharing and finds it still enabled after reopening the advisor",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "a student can withdraw record sharing and the advisor asks again after reopening",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor declines an unrelated question without an AI provider",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor asks for consent before checking the student’s GPA",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "an unavailable advisor keeps the question and offers the manual guides",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor displays checked catalog credits from a synthetic provider turn",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "the advisor keeps citations and a guide while dropping an unsupported credit claim",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/advisor.scenario.ts",
+  "scenario": "after consent the advisor displays GPA computed by the rule engine",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees the curriculum summary and course cards",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student searches by code and opens the matching course drawer",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer and returns to the course list",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters the curriculum to one requirement group",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees CS470 unlock after saving a passing CS469 result",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees the curriculum summary and course cards",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student searches by code and opens the matching course drawer",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer and returns to the course list",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters the curriculum to one requirement group",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees CS470 unlock after saving a passing CS469 result",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees the curriculum summary and course cards",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student searches by code and opens the matching course drawer",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer and returns to the course list",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters the curriculum to one requirement group",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees CS470 unlock after saving a passing CS469 result",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees the curriculum summary and course cards",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student searches by code and opens the matching course drawer",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer and returns to the course list",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters the curriculum to one requirement group",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees CS470 unlock after saving a passing CS469 result",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees the curriculum summary and course cards",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student searches by code and opens the matching course drawer",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer and returns to the course list",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters the curriculum to one requirement group",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student sees CS470 unlock after saving a passing CS469 result",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student with no transcript opens the degree audit and sees what is still missing",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees passed credits from the saved transcript count toward their degree",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student views past-term results and returns to current progress",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees the accumulated GPA and classification in the audit",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student follows a requirement group from the dashboard to its audit details",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student with no transcript opens the degree audit and sees what is still missing",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees passed credits from the saved transcript count toward their degree",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student views past-term results and returns to current progress",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees the accumulated GPA and classification in the audit",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student follows a requirement group from the dashboard to its audit details",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student with no transcript opens the degree audit and sees what is still missing",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees passed credits from the saved transcript count toward their degree",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student views past-term results and returns to current progress",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees the accumulated GPA and classification in the audit",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student follows a requirement group from the dashboard to its audit details",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student with no transcript opens the degree audit and sees what is still missing",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees passed credits from the saved transcript count toward their degree",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student views past-term results and returns to current progress",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees the accumulated GPA and classification in the audit",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student follows a requirement group from the dashboard to its audit details",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student with no transcript opens the degree audit and sees what is still missing",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees passed credits from the saved transcript count toward their degree",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student views past-term results and returns to current progress",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student sees the accumulated GPA and classification in the audit",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/degree-audit.scenario.ts",
+  "scenario": "a student follows a requirement group from the dashboard to its audit details",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the final grade and passing status for a completed course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees that a failed course has no passing credit yet",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the official passing attempt after a retake",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student without grades sees no calculated GPA or term results",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees a grade outside the curriculum listed separately",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student expands a dashboard requirement group to see a failed course result",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the final grade and passing status for a completed course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees that a failed course has no passing credit yet",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the official passing attempt after a retake",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student without grades sees no calculated GPA or term results",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees a grade outside the curriculum listed separately",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student expands a dashboard requirement group to see a failed course result",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the final grade and passing status for a completed course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees that a failed course has no passing credit yet",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the official passing attempt after a retake",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student without grades sees no calculated GPA or term results",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees a grade outside the curriculum listed separately",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student expands a dashboard requirement group to see a failed course result",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the final grade and passing status for a completed course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees that a failed course has no passing credit yet",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the official passing attempt after a retake",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student without grades sees no calculated GPA or term results",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees a grade outside the curriculum listed separately",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student expands a dashboard requirement group to see a failed course result",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the final grade and passing status for a completed course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees that a failed course has no passing credit yet",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees the official passing attempt after a retake",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student without grades sees no calculated GPA or term results",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student sees a grade outside the curriculum listed separately",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/grades.scenario.ts",
+  "scenario": "a student expands a dashboard requirement group to see a failed course result",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks a notification read and the change persists",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student without any notifications sees the empty inbox",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student follows a transcript notification to the degree audit",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks every unread notification as read at once",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student can reload the inbox after a temporary connection failure",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks a notification read and the change persists",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student without any notifications sees the empty inbox",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student follows a transcript notification to the degree audit",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks every unread notification as read at once",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student can reload the inbox after a temporary connection failure",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks a notification read and the change persists",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student without any notifications sees the empty inbox",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student follows a transcript notification to the degree audit",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks every unread notification as read at once",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student can reload the inbox after a temporary connection failure",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "phone-chromium",
+  "result": "failed",
+  "error": "Error: expect(locator).toBeVisible() failed"
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "phone-chromium",
+  "result": "failed",
+  "error": "Test timeout of 30000ms exceeded."
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks a notification read and the change persists",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student without any notifications sees the empty inbox",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student follows a transcript notification to the degree audit",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks every unread notification as read at once",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student can reload the inbox after a temporary connection failure",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student sees one unread notification after saving a transcript",
+  "project": "phone-webkit",
+  "result": "failed",
+  "error": "Error: expect(locator).toBeVisible() failed"
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student opens the inbox and reads why they received a notification",
+  "project": "phone-webkit",
+  "result": "failed",
+  "error": "Test timeout of 90000ms exceeded."
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks a notification read and the change persists",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student without any notifications sees the empty inbox",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student follows a transcript notification to the degree audit",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student marks every unread notification as read at once",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/notifications.scenario.ts",
+  "scenario": "a student can reload the inbox after a temporary connection failure",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/page-errors.scenario.ts",
+  "scenario": "a scenario sees every error a page of its context throws and nothing catches",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/page-errors.scenario.ts",
+  "scenario": "a scenario sees every error a page of its context throws and nothing catches",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/page-errors.scenario.ts",
+  "scenario": "a scenario sees every error a page of its context throws and nothing catches",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/page-errors.scenario.ts",
+  "scenario": "a scenario sees every error a page of its context throws and nothing catches",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/page-errors.scenario.ts",
+  "scenario": "a scenario sees every error a page of its context throws and nothing catches",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees that the generator caps an oversized credit goal",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees a warning when the generator keeps a goal below the minimum load",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees the first available graduation goal is out of reach without a transcript",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees an in-progress course kept in the current term of a generated plan",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator rejects inconsistent preferences and an out-of-window graduation goal",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator schedules the requested capstone courses in prerequisite order",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees that the generator caps an oversized credit goal",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees a warning when the generator keeps a goal below the minimum load",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees the first available graduation goal is out of reach without a transcript",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees an in-progress course kept in the current term of a generated plan",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator rejects inconsistent preferences and an out-of-window graduation goal",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator schedules the requested capstone courses in prerequisite order",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees that the generator caps an oversized credit goal",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees a warning when the generator keeps a goal below the minimum load",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees the first available graduation goal is out of reach without a transcript",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees an in-progress course kept in the current term of a generated plan",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator rejects inconsistent preferences and an out-of-window graduation goal",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator schedules the requested capstone courses in prerequisite order",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees that the generator caps an oversized credit goal",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees a warning when the generator keeps a goal below the minimum load",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees the first available graduation goal is out of reach without a transcript",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees an in-progress course kept in the current term of a generated plan",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator rejects inconsistent preferences and an out-of-window graduation goal",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator schedules the requested capstone courses in prerequisite order",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees that the generator caps an oversized credit goal",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees a warning when the generator keeps a goal below the minimum load",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees the first available graduation goal is out of reach without a transcript",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "a student sees an in-progress course kept in the current term of a generated plan",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator rejects inconsistent preferences and an out-of-window graduation goal",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator-goals.scenario.ts",
+  "scenario": "the generator schedules the requested capstone courses in prerequisite order",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator.scenario.ts",
+  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator.scenario.ts",
+  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator.scenario.ts",
+  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator.scenario.ts",
+  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-generator.scenario.ts",
+  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a share link with the owner name hidden by default",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student revokes a share link from the share dialog",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student sends the shared plan to the browser print command",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student copies a plan and can open the copy separately",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student renames a plan and the new name survives a reload",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student changes their share link to show the owner name",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a second plan and deletes it from the plan list",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student opts in to sharing transcript-derived checks without sharing grades",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student can select and copy a share URL when the browser refuses clipboard access",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a share link with the owner name hidden by default",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student revokes a share link from the share dialog",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student sends the shared plan to the browser print command",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student copies a plan and can open the copy separately",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student renames a plan and the new name survives a reload",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student changes their share link to show the owner name",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a second plan and deletes it from the plan list",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student opts in to sharing transcript-derived checks without sharing grades",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student can select and copy a share URL when the browser refuses clipboard access",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a share link with the owner name hidden by default",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student revokes a share link from the share dialog",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student sends the shared plan to the browser print command",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student copies a plan and can open the copy separately",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student renames a plan and the new name survives a reload",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student changes their share link to show the owner name",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a second plan and deletes it from the plan list",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student opts in to sharing transcript-derived checks without sharing grades",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student can select and copy a share URL when the browser refuses clipboard access",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a share link with the owner name hidden by default",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student revokes a share link from the share dialog",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student sends the shared plan to the browser print command",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student copies a plan and can open the copy separately",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student renames a plan and the new name survives a reload",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student changes their share link to show the owner name",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a second plan and deletes it from the plan list",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student opts in to sharing transcript-derived checks without sharing grades",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student can select and copy a share URL when the browser refuses clipboard access",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a share link with the owner name hidden by default",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student revokes a share link from the share dialog",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student sends the shared plan to the browser print command",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student copies a plan and can open the copy separately",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student renames a plan and the new name survives a reload",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student changes their share link to show the owner name",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student creates a second plan and deletes it from the plan list",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student opts in to sharing transcript-derived checks without sharing grades",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/plan-sharing.scenario.ts",
+  "scenario": "a student can select and copy a share URL when the browser refuses clipboard access",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner-touch.scenario.ts",
+  "scenario": "a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead",
+  "project": "chromium",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner-touch.scenario.ts",
+  "scenario": "a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead",
+  "project": "firefox",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner-touch.scenario.ts",
+  "scenario": "a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead",
+  "project": "webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner-touch.scenario.ts",
+  "scenario": "a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner-touch.scenario.ts",
+  "scenario": "a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead",
+  "project": "phone-webkit",
+  "result": "skipped",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student gets one default plan on their first visit",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds two courses and sees both after reopening the plan",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student moves a course into a later term",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student restores a removed course with undo",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees the missing capstone prerequisite on their plan",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student locks a plan to avoid making accidental edits",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student previews a term move with the keyboard and cancels it",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248)",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds an elective placeholder and sees it after reopening the plan",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student drags a placed course to another term and drops it in the removal bin",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student cancels an active pointer drag without moving the course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student can retry adding a course after a failed save rolls it back",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student creates a plan from the editor tabs and switches back to their original plan",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student gets one default plan on their first visit",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds two courses and sees both after reopening the plan",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student moves a course into a later term",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student restores a removed course with undo",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees the missing capstone prerequisite on their plan",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student locks a plan to avoid making accidental edits",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student previews a term move with the keyboard and cancels it",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248)",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds an elective placeholder and sees it after reopening the plan",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student drags a placed course to another term and drops it in the removal bin",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student cancels an active pointer drag without moving the course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student can retry adding a course after a failed save rolls it back",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student creates a plan from the editor tabs and switches back to their original plan",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student gets one default plan on their first visit",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds two courses and sees both after reopening the plan",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student moves a course into a later term",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student restores a removed course with undo",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees the missing capstone prerequisite on their plan",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student locks a plan to avoid making accidental edits",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student previews a term move with the keyboard and cancels it",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248)",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds an elective placeholder and sees it after reopening the plan",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student drags a placed course to another term and drops it in the removal bin",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student cancels an active pointer drag without moving the course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student can retry adding a course after a failed save rolls it back",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student creates a plan from the editor tabs and switches back to their original plan",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student gets one default plan on their first visit",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds two courses and sees both after reopening the plan",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student moves a course into a later term",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student restores a removed course with undo",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees the missing capstone prerequisite on their plan",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student locks a plan to avoid making accidental edits",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student previews a term move with the keyboard and cancels it",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248)",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds an elective placeholder and sees it after reopening the plan",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student drags a placed course to another term and drops it in the removal bin",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student cancels an active pointer drag without moving the course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student can retry adding a course after a failed save rolls it back",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student creates a plan from the editor tabs and switches back to their original plan",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student gets one default plan on their first visit",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds two courses and sees both after reopening the plan",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student moves a course into a later term",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student restores a removed course with undo",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees the missing capstone prerequisite on their plan",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student locks a plan to avoid making accidental edits",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student previews a term move with the keyboard and cancels it",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248)",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student adds an elective placeholder and sees it after reopening the plan",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student drags a placed course to another term and drops it in the removal bin",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student cancels an active pointer drag without moving the course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student can retry adding a course after a failed save rolls it back",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/planner.scenario.ts",
+  "scenario": "a student creates a plan from the editor tabs and switches back to their original plan",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a signed-out visitor browses the school task guides",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees no matches after searching for an unknown task",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor opens a guide and reads its steps in order",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the guide portal link is set to open in a new tab",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the out-of-date note on a stale guide",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a signed-out visitor browses the school task guides",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees no matches after searching for an unknown task",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor opens a guide and reads its steps in order",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the guide portal link is set to open in a new tab",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the out-of-date note on a stale guide",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a signed-out visitor browses the school task guides",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees no matches after searching for an unknown task",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor opens a guide and reads its steps in order",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the guide portal link is set to open in a new tab",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the out-of-date note on a stale guide",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a signed-out visitor browses the school task guides",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees no matches after searching for an unknown task",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor opens a guide and reads its steps in order",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the guide portal link is set to open in a new tab",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the out-of-date note on a stale guide",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a signed-out visitor browses the school task guides",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees no matches after searching for an unknown task",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor opens a guide and reads its steps in order",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the guide portal link is set to open in a new tab",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor sees the out-of-date note on a stale guide",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a signed-out visitor opens a valid shared plan",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a revoked link",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor can read a shared plan without any planner edit controls",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the courses and term saved by the plan owner",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a malformed shared token",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a signed-out visitor opens a valid shared plan",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a revoked link",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor can read a shared plan without any planner edit controls",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the courses and term saved by the plan owner",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a malformed shared token",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a signed-out visitor opens a valid shared plan",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a revoked link",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor can read a shared plan without any planner edit controls",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the courses and term saved by the plan owner",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a malformed shared token",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a signed-out visitor opens a valid shared plan",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a revoked link",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor can read a shared plan without any planner edit controls",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the courses and term saved by the plan owner",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a malformed shared token",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a signed-out visitor opens a valid shared plan",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a revoked link",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor can read a shared plan without any planner edit controls",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the courses and term saved by the plan owner",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/shared-plan.scenario.ts",
+  "scenario": "a visitor sees the unavailable page for a malformed shared token",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with valid credentials",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student sees a refusal after entering the wrong password",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a visitor sees the same refusal for an unknown email",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs out and is asked to sign in before opening the audit",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with an uppercase email and returns to the requested page",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with valid credentials",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student sees a refusal after entering the wrong password",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a visitor sees the same refusal for an unknown email",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs out and is asked to sign in before opening the audit",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with an uppercase email and returns to the requested page",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with valid credentials",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student sees a refusal after entering the wrong password",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a visitor sees the same refusal for an unknown email",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs out and is asked to sign in before opening the audit",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with an uppercase email and returns to the requested page",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with valid credentials",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student sees a refusal after entering the wrong password",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a visitor sees the same refusal for an unknown email",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs out and is asked to sign in before opening the audit",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with an uppercase email and returns to the requested page",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with valid credentials",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student sees a refusal after entering the wrong password",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a visitor sees the same refusal for an unknown email",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs out and is asked to sign in before opening the audit",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-in.scenario.ts",
+  "scenario": "a student signs in with an uppercase email and returns to the requested page",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student signs up, answers the onboarding questions and lands on the dashboard",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to consent before creating an account",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to lengthen a short password",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is directed to sign in when their email is already registered",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a student leaves onboarding and resumes before opening the dashboard",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student who leaves while the dashboard is still loading opens the page they asked for (#402)",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student signs up, answers the onboarding questions and lands on the dashboard",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to consent before creating an account",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to lengthen a short password",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is directed to sign in when their email is already registered",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a student leaves onboarding and resumes before opening the dashboard",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student who leaves while the dashboard is still loading opens the page they asked for (#402)",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student signs up, answers the onboarding questions and lands on the dashboard",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to consent before creating an account",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to lengthen a short password",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is directed to sign in when their email is already registered",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a student leaves onboarding and resumes before opening the dashboard",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student who leaves while the dashboard is still loading opens the page they asked for (#402)",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student signs up, answers the onboarding questions and lands on the dashboard",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to consent before creating an account",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to lengthen a short password",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is directed to sign in when their email is already registered",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a student leaves onboarding and resumes before opening the dashboard",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student who leaves while the dashboard is still loading opens the page they asked for (#402)",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student signs up, answers the onboarding questions and lands on the dashboard",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to consent before creating an account",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is asked to lengthen a short password",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a visitor is directed to sign in when their email is already registered",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a student leaves onboarding and resumes before opening the dashboard",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/sign-up-and-onboarding.scenario.ts",
+  "scenario": "a new student who leaves while the dashboard is still loading opens the page they asked for (#402)",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student reviews a pasted grades table and saves it",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student cancels a preview without adding rows",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student sees an invalid grade and cannot load the pasted row",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student corrects a saved grade and sees the new grade after reloading",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student keeps unfinished rows by declining the leave warning",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student manually enters and saves a passing result",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student replaces saved rows with a revised grades table",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student can review a pasted table with separate term, result and grade columns",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student chooses a transcript result with the keyboard and can back out of another selection",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student reviews a pasted grades table and saves it",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student cancels a preview without adding rows",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student sees an invalid grade and cannot load the pasted row",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student corrects a saved grade and sees the new grade after reloading",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student keeps unfinished rows by declining the leave warning",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student manually enters and saves a passing result",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student replaces saved rows with a revised grades table",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student can review a pasted table with separate term, result and grade columns",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student chooses a transcript result with the keyboard and can back out of another selection",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student reviews a pasted grades table and saves it",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student cancels a preview without adding rows",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student sees an invalid grade and cannot load the pasted row",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student corrects a saved grade and sees the new grade after reloading",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student keeps unfinished rows by declining the leave warning",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student manually enters and saves a passing result",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student replaces saved rows with a revised grades table",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student can review a pasted table with separate term, result and grade columns",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student chooses a transcript result with the keyboard and can back out of another selection",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student reviews a pasted grades table and saves it",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student cancels a preview without adding rows",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student sees an invalid grade and cannot load the pasted row",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student corrects a saved grade and sees the new grade after reloading",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student keeps unfinished rows by declining the leave warning",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student manually enters and saves a passing result",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student replaces saved rows with a revised grades table",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student can review a pasted table with separate term, result and grade columns",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student chooses a transcript result with the keyboard and can back out of another selection",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student reviews a pasted grades table and saves it",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student cancels a preview without adding rows",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student sees an invalid grade and cannot load the pasted row",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student corrects a saved grade and sees the new grade after reloading",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student keeps unfinished rows by declining the leave warning",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student manually enters and saves a passing result",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student replaces saved rows with a revised grades table",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student can review a pasted table with separate term, result and grade columns",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/transcript-import.scenario.ts",
+  "scenario": "a student chooses a transcript result with the keyboard and can back out of another selection",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ }
+]
