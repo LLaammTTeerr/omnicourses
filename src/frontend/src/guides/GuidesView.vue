@@ -75,18 +75,6 @@ usePageTitle(() => m.value.listTitle);
     <p class="intro">{{ m.listIntro }}</p>
     <p class="note">{{ m.noPortalAccess }}</p>
 
-    <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
-      <h2 id="school-portal-heading">{{ m.board }}</h2>
-      <ul class="entries">
-        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
-          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
-            <span :lang="lang">{{ portal.name }}</span>
-          </ExternalLink>
-          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
-        </li>
-      </ul>
-    </section>
-
     <div class="search">
       <label for="guide-search">{{ m.searchLabel }}</label>
       <input
@@ -100,6 +88,18 @@ usePageTitle(() => m.value.listTitle);
       />
       <small id="guide-search-hint">{{ m.searchHint }}</small>
     </div>
+
+    <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
+      <h2 id="school-portal-heading">{{ m.board }}</h2>
+      <ul class="entries">
+        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
+          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
+            <span :lang="lang">{{ portal.name }}</span>
+          </ExternalLink>
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
+        </li>
+      </ul>
+    </section>
 
     <div id="guide-results">
       <LoadFailed v-if="status === 'failed'" @retry="retry" />
