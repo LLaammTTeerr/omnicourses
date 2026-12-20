@@ -86,6 +86,16 @@ it('uses recorded averages including zero and narrows attempts by recorded term'
   expect(w.findAll('[data-test="grade-course"]')).toHaveLength(3);
 });
 
+it('exposes one heading for each course, including a retaken course with collapsed attempts', async () => {
+  const { w } = await render();
+  const courses = w.findAll('[data-test="grade-course"]');
+  expect(courses.map((course) => course.findAll('h3').length)).toEqual([1, 1, 1]);
+  const retake = courses.find((course) => course.find('details').exists())!;
+  expect(retake.get('h3').text()).toContain('ZZ201');
+  expect(retake.get('h3').element.closest('summary')).toBeNull();
+  expect(retake.get('details').attributes('open')).toBeUndefined();
+});
+
 it('matches names and codes, and exposes every returned attempt including multiple in one term', async () => {
   const { w } = await render();
   const regions = statusRegions(w);
