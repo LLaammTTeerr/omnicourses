@@ -308,6 +308,20 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(document.activeElement).toBe(w.get('[data-test="filter-unread"]').element);
   });
 
+  it('announces an empty Term filter through the live region already in the inbox', async () => {
+    useLocale().set('en');
+    const { w } = await render({
+      'GET /notifications': (_init: RequestInit, url: string) => Response.json(list(new URL(url, 'https://test.example').searchParams.getAll('kind').includes('term_start') ? [] : [SOON])),
+    });
+    const existing = w.get('[role="status"]').element;
+    expect(existing.textContent).toBe('');
+    await w.get('[data-test="filter-term"]').trigger('click');
+    await flushPromises();
+    const message = w.get('[data-test="filter-empty"]');
+    expect(message.element.closest('[role="status"]')).toBe(existing);
+    expect(message.text()).toBe('No matching notifications.');
+  });
+
   it('keeps the new selection when an older request for the previous filter finishes last', async () => {
     let answer: (response: Response) => void = () => {};
     const { w } = await render({

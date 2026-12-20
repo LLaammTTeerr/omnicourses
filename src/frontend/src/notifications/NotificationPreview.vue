@@ -2,6 +2,7 @@
 import { nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
 import { groupClass } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -110,6 +111,10 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     <UnreadBadge :aria-hidden="mobile ? 'true' : undefined" />
   </button>
 
+  <StatusRegion class="sr-only">
+    <span v-if="open && status === 'loading'">{{ m.loading }}</span>
+  </StatusRegion>
+
   <section
     :id="id"
     ref="panel"
@@ -129,7 +134,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
         @click="readAll"
       >{{ m.markAllRead }}</button>
     </header>
-    <p v-if="status === 'loading'" class="preview-message t3" role="status">{{ m.loading }}</p>
+    <p v-if="status === 'loading'" class="preview-message t3" aria-hidden="true">{{ m.loading }}</p>
     <p v-else-if="status === 'failed'" class="preview-message" role="alert">
       {{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
     </p>
