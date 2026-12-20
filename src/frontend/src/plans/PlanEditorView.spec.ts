@@ -1085,6 +1085,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
         expect(w.get('[data-test="apply-issue-move"]').attributes('aria-label')).toContain('ZZ102');
       });
 
+      it('distinguishes two move checks for the same course', async () => {
+        const prerequisite = issue({
+          code: 'prerequisite_not_met', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ101', missingCourseCodes: ['ZZ102'],
+        });
+        const { w } = await render({ reports: [report({ issues: [misplaced(t1, 0), prerequisite] })] });
+        const names = w.findAll('[data-test="check-issue-move"]').map((button) => button.attributes('aria-label'));
+        expect(names).toHaveLength(2);
+        expect(new Set(names).size).toBe(2);
+        expect(names).toEqual(expect.arrayContaining([
+          expect.stringContaining(PLANNER_MESSAGES.vi.issueTitle.not_offered),
+          expect.stringContaining(PLANNER_MESSAGES.vi.issueTitle.prerequisite_not_met),
+        ]));
+      });
+
       it('stops a move check when the session expires', async () => {
         const { w } = await render({ reports: [opened], previews: () => 401 });
         await checkMove(w);
