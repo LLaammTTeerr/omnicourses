@@ -2,7 +2,7 @@
 
 - Use case: UC-14 A4 and A5 (Use-Case Specification v1.0, [`report/assignments/PA2/uc-specs.tex`](../../../report/assignments/PA2/uc-specs.tex)), feature F1 and the privacy NFR
 - Drawn from the code on `main` (15 November 2026): `src/frontend/src/account/` (`SettingsView.vue`, `DeleteAccountDialog.vue`, `api.ts`), `src/backend/src/account/` (`account.controller.ts`, `account.service.ts`, `account-export.ts`, `account-purge.service.ts`), `src/backend/src/auth/auth.service.ts`, `src/backend/src/users/users.service.ts` ([ADR 0004](../adr/0004-account-export-and-deletion.md))
-- Drawn here: exporting the account, asking for its deletion, the grace period, and the purge. The basic flow of UC-14 (listing and revoking sessions) and signing out are in [UC-01, "Signing out"](UC-01-sign-up-and-onboard.md#signing-out). Not built: withdrawing AI consent (A3), since no AI feature is built.
+- Drawn here: exporting the account, asking for its deletion, the grace period, and the purge. The basic flow of UC-14 (listing and revoking sessions) and signing out are in [UC-01, "Signing out"](UC-01-sign-up-and-onboard.md#signing-out). Not drawn: withdrawing AI consent (A3), which is on the advisor chat page (UC-08 A12).
 
 ## A4: export the account
 
