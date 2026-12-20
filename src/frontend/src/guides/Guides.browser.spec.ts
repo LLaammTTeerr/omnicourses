@@ -174,6 +174,22 @@ describe('keyboard focus below the visitor header', () => {
     expect([...main.querySelectorAll('[data-test="title"]')].filter((title) => !visited.has(title)).map(nameOf), 'Shift+Tab passes every guide').toEqual([]);
   });
 
+  it('reveals the search field when it receives focus under the visitor header', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await openShelf();
+    const bar = document.querySelector('.pub-head')!;
+    const search = document.getElementById('guide-search')!;
+    const searchDocTop = search.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, searchDocTop - bar.getBoundingClientRect().height + 8);
+    await rendered();
+    expect(search.getBoundingClientRect().top).toBeLessThan(bar.getBoundingClientRect().bottom);
+    search.focus({ preventScroll: true });
+    await rendered();
+    expect(search.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
+  });
+
   it('keeps a directory portal link clear of the visitor header when moving focus back from the guide results at 360 px in en', async () => {
     await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
     localStorage.setItem(LANG_STORAGE_KEY, 'en');

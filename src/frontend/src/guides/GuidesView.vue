@@ -60,6 +60,16 @@ const groupsWithGuides = computed(() => GUIDE_GROUPS.filter((group) => guides.va
 
 const groupId = (group: GuideGroup) => `group-${group}`;
 
+function revealSearch(event: FocusEvent): void {
+  const input = event.currentTarget as HTMLInputElement;
+  requestAnimationFrame(() => {
+    const topReserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    if (document.activeElement === input && input.getBoundingClientRect().top < topReserve) {
+      input.scrollIntoView({ block: 'start', inline: 'nearest' });
+    }
+  });
+}
+
 async function browse(group: GuideGroup): Promise<void> {
   query.value = '';
   await nextTick();
@@ -85,6 +95,7 @@ usePageTitle(() => m.value.listTitle);
         autocomplete="off"
         aria-describedby="guide-search-hint"
         aria-controls="guide-results"
+        @focus="revealSearch"
       />
       <small id="guide-search-hint">{{ m.searchHint }}</small>
     </div>
