@@ -1,4 +1,4 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from '../App.vue';
@@ -59,6 +59,59 @@ it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', a
   await preview.getByRole('link', { name: 'View all notifications' }).click();
   await expect.element(preview).not.toBeInTheDocument();
   expect(router.currentRoute.value.name).toBe('notifications');
+});
+
+it.each(['plain', 'Ctrl'] as const)('marks a registration notification read after a %s click in the bell', async (click) => {
+  const opensInNewTab = click === 'Ctrl';
+  const item = { ...SOON, kind: 'registration_open' as const };
+  const routeAtRefresh: Array<string | symbol | undefined> = [];
+  let openWhenNavigating: boolean | undefined;
+  let marked = false;
+  const fetch = mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /notifications': list([item]),
+    'GET /academic-calendar': { program: null, events: [] },
+    'GET /notifications/unread-count': () => {
+      if (marked) routeAtRefresh.push(router.currentRoute.value.name);
+      return Response.json({ unread: marked ? 0 : 1 });
+    },
+    [`POST /notifications/${item.id}/read`]: () => {
+      marked = true;
+      return Response.json({ ...item, readAt: item.createdAt });
+    },
+  });
+  await page.viewport(DESKTOP, HEIGHT);
+  const { pinia, router } = await setup('/notifications');
+  router.beforeEach((to) => {
+    if (to.name === 'calendar') openWhenNavigating = document.querySelector('.notification-preview:popover-open') !== null;
+  });
+  useLocale().set('en');
+  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+
+  await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: 'Recent notifications' });
+  const link = preview.getByRole('link', { name: /Course registration opens today/ });
+  await expect.element(link).toBeVisible();
+  if (opensInNewTab) {
+    const anchor = link.element();
+    anchor.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+  } else {
+    await link.click();
+  }
+
+  const readCalls = () => fetch.mock.calls.filter(([url, init]) => String(url).endsWith(`/notifications/${item.id}/read`) && init?.method === 'POST');
+  await expect.poll(() => readCalls().length).toBe(1);
+  await expect.element(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
+  await flushPromises();
+  expect(routeAtRefresh).toContain('notifications');
+  await expect.poll(() => router.currentRoute.value.name).toBe(opensInNewTab ? 'notifications' : 'calendar');
+  if (opensInNewTab) {
+    await expect.element(preview).toBeVisible();
+  } else {
+    expect(openWhenNavigating).toBe(false);
+    await expect.element(preview).not.toBeInTheDocument();
+  }
 });
 
 it('retries a failed preview and updates the open unread inbox after marking everything read', async () => {

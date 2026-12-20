@@ -2,9 +2,26 @@ import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
+import { useToast } from '../shell/toast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { useUnread } from './store.js';
+import { SOON } from './testing/fixtures.js';
+
+const OTHER_STUDENT = '00000000-0000-4000-8000-000000000002';
+
+function switchStudent(): void {
+  const auth = useAuth();
+  auth.clear();
+  auth.token = 'zz-second-token';
+  auth.user = user({ id: OTHER_STUDENT });
+}
+
+function heldResponse() {
+  let answer: (response: Response) => void = () => {};
+  const pending = new Promise<Response>((resolve) => { answer = resolve; });
+  return { respond: () => pending, answer: (response: Response) => answer(response) };
+}
 
 describe('the unread count', () => {
   beforeEach(() => signedInPinia());
@@ -47,6 +64,43 @@ describe('the unread count', () => {
     await late;
     await flushPromises();
     expect(unread.count).toBe(0);
+  });
+
+  it.each([200, 500])('discards the previous student’s read-one response (%i)', async (code) => {
+    const old = heldResponse();
+    mockApi({ [`POST /notifications/${SOON.id}/read`]: old.respond });
+    const unread = useUnread();
+    const late = unread.readOne(SOON.id);
+
+    switchStudent();
+    old.answer(Response.json({ ...SOON, readAt: SOON.createdAt }, { status: code }));
+    expect(await late).toBe(false);
+    expect(unread.oneRead).toBeNull();
+    expect(useToast().message).toBe('');
+  });
+
+  it.each([200, 500])('discards the previous student’s read-all response (%i) during the current read-all', async (code) => {
+    const old = heldResponse();
+    const current = heldResponse();
+    let requests = 0;
+    mockApi({ 'POST /notifications/read-all': () => (requests++ === 0 ? old.respond() : current.respond()) });
+    const unread = useUnread();
+    const late = unread.readAll();
+
+    switchStudent();
+    unread.set(4);
+    const active = unread.readAll();
+
+    old.answer(Response.json({ unread: 0 }, { status: code }));
+    expect(await late).toBe(false);
+    expect(unread.count).toBe(4);
+    expect(unread.allRead).toBe(0);
+    expect(unread.markingAll).toBe(true);
+    expect(useToast().message).toBe('');
+
+    current.answer(Response.json({ unread: 0 }));
+    expect(await active).toBe(true);
+    expect(unread.markingAll).toBe(false);
   });
 
   it('lets a count set after marking all read win over a read still on its way', async () => {
