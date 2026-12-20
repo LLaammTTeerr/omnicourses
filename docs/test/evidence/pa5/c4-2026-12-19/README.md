@@ -1,6 +1,6 @@
 # Records of the c.4 run of 19 December 2026
 
-The records behind every table of [AutomatedTestReport.tex](../../../../../report/assignments/PA5/AutomatedTestReport.tex). `node docs/test/evidence/pa5/c4-tables.mjs` reads them and writes the three CSV files next to this folder and the report's tables.
+The records behind every result table of [AutomatedTestReport.tex](../../../../../report/assignments/PA5/AutomatedTestReport.tex). `node docs/test/evidence/pa5/c4-tables.mjs` reads them and writes the three CSV files next to this folder and the report's result tables.
 
 | File | What it holds | Written by |
 | --- | --- | --- |
