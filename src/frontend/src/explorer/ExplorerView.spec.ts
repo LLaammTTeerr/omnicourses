@@ -228,6 +228,27 @@ describe('ExplorerView (F4)', () => {
     expect(listTab.attributes('aria-selected')).toBe('true');
   });
 
+  it('keeps focus on the list tab when clicking it from a graph with a linked course', async () => {
+    const { w, router } = await render({}, '/explorer?course=ZZ102#graph');
+    const listTab = w.get<HTMLButtonElement>('#explorer-list-tab');
+    listTab.element.focus();
+    await listTab.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102');
+    expect(document.activeElement).toBe(listTab.element);
+  });
+
+  it('keeps arrow-key tab changes out of browser history', async () => {
+    const { w, router } = await render({}, '/explorer?course=ZZ101');
+    await router.push('/explorer?course=ZZ102');
+    await w.get('#explorer-list-tab').trigger('keydown', { key: 'ArrowRight' });
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102#graph');
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ101');
+  });
+
   it('keeps focus on the list tab when switching from #graph by keyboard while ?course= is in the URL', async () => {
     const { w, router } = await render({}, '/explorer?course=ZZ102#graph');
     const listTab = w.get('#explorer-list-tab');
