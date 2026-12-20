@@ -39,7 +39,7 @@ const portalDirectory = computed(() => {
       byUrl.set(key, { portal, lang: picked.lang });
     }
   }
-  return [...byUrl.values()];
+  return [...byUrl.entries()];
 });
 
 const sections = computed(() => {
@@ -78,11 +78,11 @@ usePageTitle(() => m.value.listTitle);
     <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
       <h2 id="school-portal-heading">{{ m.board }}</h2>
       <ul class="entries">
-        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
+        <li v-for="([url, { portal, lang }], index) in portalDirectory" :key="url" class="directory-item">
           <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
             <span :lang="lang">{{ portal.name }}</span>
           </ExternalLink>
-          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ url.slice('https://'.length) }}</span>
         </li>
       </ul>
     </section>
