@@ -105,7 +105,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     useLocale().set('en');
     await nextTick();
     expect(directory.get('h2').text()).toBe(GUIDE_MESSAGES.en.board);
-    expect(directory.get('a[href="https://example.com"] [lang="en"]').text()).toBe('English portal');
+    expect(directory.get('a[href="https://example.com/"] [lang="en"]').text()).toBe('English portal');
     expect(directory.get('a[href="https://example.com/grades"] [lang="vi"]').text()).toBe(PORTAL.name);
   });
 
@@ -131,6 +131,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const directory = portalDirectory(w);
     expect(directory.findAll('a')).toHaveLength(1);
     expect(directory.get('a [lang]').text()).toBe(name);
+    expect(directory.get('a').attributes('href')).toBe('https://portal.example.edu/');
     expect(directory.get('.portal-address').text()).toBe('portal.example.edu/');
   });
 
