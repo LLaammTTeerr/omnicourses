@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLocale } from '../locale.js';
+import { LANG_STORAGE_KEY } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { hang, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
@@ -52,7 +52,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   });
 
   it('words each kind in English, with the English title when the date has one', async () => {
-    useLocale().set('en');
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({ 'GET /notifications': list([SOON, TERM, notification({ id: 'zz-open', kind: 'registration_open', event: SOON.event }), TRANSCRIPT]) });
     expect(items(w).map((item) => item.get('h2').text())).toEqual([
       'Unread: Course registration opens soon',
@@ -215,7 +215,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   });
 
   it('says one unread notification in the singular in English', async () => {
-    useLocale().set('en');
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({ 'GET /notifications': list(), 'GET /notifications/unread-count': { unread: 1 } });
     expect(w.get('[data-test="subtitle"]').text()).toBe('1 unread notification.');
   });
@@ -309,7 +309,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   });
 
   it('announces an empty Term filter through the live region already in the inbox', async () => {
-    useLocale().set('en');
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({
       'GET /notifications': (_init: RequestInit, url: string) => Response.json(list(new URL(url, 'https://test.example').searchParams.getAll('kind').includes('term_start') ? [] : [SOON])),
     });
@@ -390,7 +390,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     ['vi', 'thanh bên'],
     ['en', 'sidebar'],
   ] as const)('points an empty inbox to no sidebar, which a phone hides (%s)', async (lang, sidebar) => {
-    useLocale().set(lang);
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
     const { w } = await render({ 'GET /notifications': list([]), 'GET /notifications/unread-count': { unread: 0 } });
     expect(w.get('[data-test="empty"]').text()).not.toContain(sidebar);
   });
