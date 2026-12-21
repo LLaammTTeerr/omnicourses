@@ -116,6 +116,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
         requirementGroupId: 'required',
         combinedMinimumId: 'required',
         missingCourseCodes: 'required',
+        missingOptions: 'optional',
         offeredTermNumbers: 'required',
         credits: 'required',
         limit: 'required',
@@ -127,7 +128,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ],
     [
       'PlanGroupCoverageDto',
-      { id: 'required', name: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', met: 'required' } satisfies Shape<PlanGroupCoverage>,
+      { id: 'required', name: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', missingOptions: 'optional', met: 'required' } satisfies Shape<PlanGroupCoverage>,
     ],
     [
       'PlanCombinedMinimumCoverageDto',

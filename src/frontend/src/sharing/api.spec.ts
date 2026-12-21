@@ -79,6 +79,7 @@ describe('sharing types against the contract (F9, ADR 0010)', () => {
         citation: 'required',
         message: 'required',
         missingCourseCodes: 'optional',
+        missingOptions: 'optional',
         requirementGroupName: 'optional',
         combinedMinimumName: 'optional',
       } satisfies Shape<SharedPlanIssue>,
@@ -92,6 +93,7 @@ describe('sharing types against the contract (F9, ADR 0010)', () => {
         credits: 'required',
         remainingCredits: 'required',
         met: 'required',
+        missingOptions: 'optional',
       } satisfies Shape<SharedGroupCoverage>,
     ],
     [

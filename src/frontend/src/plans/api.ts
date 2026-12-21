@@ -108,6 +108,7 @@ export interface PlanIssue {
   requirementGroupId: string | null;
   combinedMinimumId: string | null;
   missingCourseCodes: string[];
+  missingOptions?: string[][];
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
@@ -136,6 +137,7 @@ export interface PlanGroupCoverage {
   requiredCredits: number | null;
   credits: number;
   remainingCredits: number | null;
+  missingOptions?: string[][];
   met: boolean;
 }
 

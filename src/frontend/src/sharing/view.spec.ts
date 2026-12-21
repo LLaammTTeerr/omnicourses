@@ -130,6 +130,11 @@ describe('wordIssue', () => {
     expect(wordIssue(planner, coverageIssue({ requirementGroupName: 'Core' }))).toContain('Core still short');
   });
 
+  it('names the unfinished alternatives when a graduation option is missing', () => {
+    const issue = coverageIssue({ requirementGroupName: 'Graduation knowledge', credits: 10, limit: 10, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] });
+    expect(wordIssue(planner, issue)).toBe('Graduation knowledge. Complete one option: ZZT1 or ZZT2 + ZZT3.');
+  });
+
   it('falls back to the combined minimum, then to the whole plan', () => {
     expect(wordIssue(planner, coverageIssue({ combinedMinimumName: 'Electives together' }))).toContain('Electives together still short');
     expect(wordIssue(planner, coverageIssue({}))).toContain('Total credits still short');

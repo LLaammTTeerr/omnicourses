@@ -45,6 +45,7 @@ const PlanIssueSchema = z.object({
   term: term.nullable().default(null),
   courseCode: z.string().nullable().default(null),
   missingCourseCodes: z.array(z.string()).default([]),
+  missingOptions: z.array(z.array(z.string())).optional(),
   offeredTermNumbers: z.array(z.number().int()).default([]),
   credits: z.number().nullable().default(null),
   limit: z.number().nullable().default(null),
@@ -219,9 +220,11 @@ const PLAN_ISSUE_VI: Record<PlanIssueCode, (i: PlanIssueFact) => string> = {
   not_in_curriculum: (i) => `${i.courseCode} không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.`,
   credits_not_recorded: (i) => `${i.courseCode} không có trong danh mục học phần, nên chưa rõ số tín chỉ và không tính vào số tín chỉ của ${atTerm(i)}.`,
   requirement_not_covered: (i) =>
-    `Khi hoàn tất kế hoạch, ${i.requirementName ?? 'tổng số tín chỉ của khóa'} vẫn còn thiếu` +
-    (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
-    (i.missingCourseCodes.length ? `; chưa xếp ${i.missingCourseCodes.join(', ')}.` : '.'),
+    i.missingOptions?.length
+      ? `Khi hoàn tất kế hoạch, ${i.requirementName ?? 'nhóm tốt nghiệp'} vẫn cần hoàn thành một phương án: ${i.missingOptions.map((codes) => codes.join(' + ')).join(' hoặc ')}.`
+      : `Khi hoàn tất kế hoạch, ${i.requirementName ?? 'tổng số tín chỉ của khóa'} vẫn còn thiếu` +
+        (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
+        (i.missingCourseCodes.length ? `; chưa xếp ${i.missingCourseCodes.join(', ')}.` : '.'),
   past_term_no_attempt: (i) => `${i.courseCode} xếp ở ${atTerm(i)}, học kỳ đã qua, nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
   before_earliest_term: (i) => `${i.courseCode} chỉ được học từ ${requiredTermVi(i)} trở đi đối với khóa của bạn, nên không xếp ở ${atTerm(i)}.`,
   not_directly_after: (i) => `${i.courseCode} phải học ngay học kỳ sau ${i.afterCourseCode}, tức ${requiredTermVi(i)}, không phải ${atTerm(i)}.`,
