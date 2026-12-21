@@ -111,7 +111,7 @@ function extract(rawDir) {
 }
 
 function componentOf(file, side) {
-  const [folder, ...rest] = path.relative(`src/${side}/src`, file).split('/');
+  const [folder, ...rest] = path.relative(`src/${side}/src`, file).split(path.sep);
   return folder.startsWith('..') || rest.length === 0 ? TOP_LEVEL : folder;
 }
 
@@ -126,7 +126,7 @@ function coverageCells(entries) {
 
 function componentOrder(a, b) {
   if (a === TOP_LEVEL || b === TOP_LEVEL) return a === TOP_LEVEL ? -1 : 1;
-  return a.localeCompare(b);
+  return a.localeCompare(b, 'en');
 }
 
 const componentLabel = (component) => (component === TOP_LEVEL ? component : `\\texttt{${latex(component)}}`);
@@ -159,7 +159,7 @@ function browserRows(cases) {
 }
 
 function readFeatureMap() {
-  const lines = readFileSync(FEATURE_MAP_FILE, 'utf8').split('\n');
+  const lines = readFileSync(FEATURE_MAP_FILE, 'utf8').split(/\r?\n/);
   const scenarios = new Map();
   const features = [];
   for (const line of lines) {
@@ -187,7 +187,7 @@ function systemScenarios(runs, rerun, map) {
   });
   const unmapped = scenarios.filter((scenario) => !scenario.infrastructure && scenario.useCases.length === 0);
   if (unmapped.length) throw new Error(`feature-map.md has no row for:\n${unmapped.map((scenario) => scenarioKey(scenario.script, scenario.scenario)).join('\n')}`);
-  return scenarios.sort((a, b) => a.script.localeCompare(b.script) || a.scenario.localeCompare(b.scenario));
+  return scenarios.sort((a, b) => a.script.localeCompare(b.script, 'en') || a.scenario.localeCompare(b.scenario, 'en'));
 }
 
 const useCaseText = (scenario) => (scenario.infrastructure ? EVERY_SCREEN : scenario.useCases.map((useCase) => useCase.id).join(', '));

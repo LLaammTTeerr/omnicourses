@@ -265,8 +265,10 @@ UC-18 & Manage administration access & 6\\
 UC-19 & Evaluate academic rules & 13\\
 \end{xltabular}}
 
-The use-case index (\texttt{docs/requirements/use-cases/README.md}) still counts 15 built use cases. This report counts
-17, like the feature map, because the plan generator (UC-07) and the advisor chat (UC-08) have shipped since.
+The use-case index (\texttt{docs/requirements/use-cases/README.md}) and the feature map count the same 17 built use
+cases. The Grades view shows recorded term averages and course attempts. The grade-result scenarios in this report
+exercise the degree audit and dashboard (UC-03). The assessment weights and remaining-score calculations in UC-15
+are deferred.
 
 \section{System test results}
 The scripts are in \texttt{src/frontend/system/}. \textbf{X} marks a failed run; section~\ref{sec:failures} explains the failures. Columns: C Chromium, F Firefox, W WebKit, PC the phone in
@@ -456,8 +458,7 @@ tables keep the result of the run on \texttt{5876c482}.
 
 The WebKit crashes and the ResizeObserver error of version 0.1 are gone. The top bar caused the error; \#658 fixed it on
 19 December 2026 and now fails every scenario on an uncaught page error. ``A student adds two courses and sees both after
-reopening the plan'' passed in all five projects, and so did \texttt{page-errors.scenario.ts}. No run in either WebKit
-project failed.
+reopening the plan'' and \texttt{page-errors.scenario.ts} both passed in all five projects.
 
 The totals and the table above keep the result of the first run. The table below gives the cause of each failed run in the first
 run and in the rerun. \texttt{system-results-2026-12-19.csv} has the first error line of each.
