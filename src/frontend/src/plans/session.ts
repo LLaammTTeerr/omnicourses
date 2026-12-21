@@ -375,13 +375,18 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       .filter((term) => compareTerms(term, now) >= 0 && !isHome(snapshot, what, termKey(term)))
       .slice(0, MAX_PLAN_TERMS);
     if (!targets.length) return { status: 'none' };
-    const reportedNow = new Set(issues.value?.report.issues.map(reportedIssueKey));
+    const reportedNow = new Map(issues.value?.report.issues.map((issue) => [reportedIssueKey(issue), issue]));
     const results = await requestPreviews(snapshot, what, targets, signal);
     if (!results) return refusedNow() ?? { status: 'failed' };
     for (const term of targets) {
       const result = results.get(termKey(term));
       if (!result?.attached) continue;
-      if (result.attached.report.issues.some((i) => !reportedNow.has(reportedIssueKey(i)))) continue;
+      if (result.attached.report.issues.some((issue) => {
+        const previous = reportedNow.get(reportedIssueKey(issue));
+        if (!previous) return true;
+        return issue.code === 'load_above_maximum' && issue.term !== null && termKey(issue.term) === termKey(term)
+          && issue.credits !== null && previous.credits !== null && issue.credits > previous.credits;
+      })) continue;
       return { status: 'ready', term, attached: result.attached };
     }
     return { status: targets.every((term) => results.has(termKey(term))) ? 'none' : 'failed' };

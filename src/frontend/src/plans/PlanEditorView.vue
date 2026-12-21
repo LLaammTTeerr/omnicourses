@@ -114,6 +114,11 @@ function canCheckMove(issue: PlanIssue): boolean {
 
 const resultFor = (issue: PlanIssue) => issueMove.value?.issue === issue ? issueMove.value.result : null;
 
+function issueMoveLabel(action: string, issue: PlanIssue): string {
+  const term = issue.term ? nameOf(issue.term) : null;
+  return [action, issue.courseCode, m.value.issueTitle[issue.code], term].filter(Boolean).join(' · ');
+}
+
 function issueMoveMessage(issue: PlanIssue): string {
   const result = resultFor(issue);
   switch (result?.status) {
@@ -837,8 +842,8 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
         >
           <template #issue-action="{ issue }">
             <div v-if="canCheckMove(issue)" class="issue-move-actions">
-              <button class="btn sm" type="button" data-test="check-issue-move" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)">{{ m.checkIssueMove }}</button>
-              <button v-if="issueMove?.issue === issue && issueMove.result.status === 'ready'" class="btn sm" type="button" data-test="apply-issue-move" @click="applyIssueMove(issue)">{{ m.moveToTerm(nameOf(issueMove.result.term)) }}</button>
+              <button class="btn sm" type="button" data-test="check-issue-move" :aria-label="issueMoveLabel(m.checkIssueMove, issue)" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)">{{ m.checkIssueMove }}</button>
+              <button v-if="issueMove?.issue === issue && issueMove.result.status === 'ready'" class="btn sm" type="button" data-test="apply-issue-move" :aria-label="issueMoveLabel(m.moveToTerm(nameOf(issueMove.result.term)), issue)" @click="applyIssueMove(issue)">{{ m.moveToTerm(nameOf(issueMove.result.term)) }}</button>
               <span class="small" :class="{ 'sr-only': !resultFor(issue) || resultFor(issue)?.status === 'ready' }" role="status" data-test="issue-move-status">{{ issueMoveMessage(issue) }}</span>
             </div>
           </template>
