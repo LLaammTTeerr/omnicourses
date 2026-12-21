@@ -1266,6 +1266,18 @@ describe('PlanEditorView (F5, UC-05)', () => {
         expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
       });
 
+      it('offers no destination when the engine reports that the underloaded source drops further', async () => {
+        const underload = issue({ code: 'load_below_minimum', kind: 'flag', term: t1, credits: 8, limit: 9 });
+        const { w } = await render({
+          reports: [report({ issues: [...opened.issues, underload] })],
+          previews: () => report({ issues: [{ ...underload, credits: 4 }] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        expect(w.get('[data-test="issue-move-status"]').text()).toBe(PLANNER_MESSAGES.vi.issueMoveNone);
+      });
+
       it('skips a destination term with an unknown verdict and offers the next verified term', async () => {
         const t3 = { year: 2026, number: 3 } as const;
         const { w } = await render({

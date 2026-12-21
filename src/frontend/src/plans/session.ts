@@ -14,6 +14,7 @@ import {
   boardWith,
   compareTerms,
   dropVerdict,
+  homeOf,
   isHome,
   issueId,
   MAX_PLAN_TERMS,
@@ -370,6 +371,8 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
   async function checkIssueMove(key: number, signal: AbortSignal): Promise<IssueMoveResult> {
     const snapshot = board.value;
     const what = { key };
+    const source = homeOf(snapshot, what);
+    const sourceKey = source && termKey(source);
     const now = currentTermNow();
     const targets = snapshot.map((row) => row.term)
       .filter((term) => compareTerms(term, now) >= 0 && !isHome(snapshot, what, termKey(term)))
@@ -384,8 +387,10 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       if (result.attached.report.issues.some((issue) => {
         const previous = reportedNow.get(reportedIssueKey(issue));
         if (!previous) return true;
-        return issue.code === 'load_above_maximum' && issue.term !== null && termKey(issue.term) === termKey(term)
-          && issue.credits !== null && previous.credits !== null && issue.credits > previous.credits;
+        if (issue.term === null || issue.credits === null || previous.credits === null) return false;
+        const affectedTerm = termKey(issue.term);
+        if (issue.code === 'load_below_minimum' && affectedTerm === sourceKey) return issue.credits < previous.credits;
+        return issue.code === 'load_above_maximum' && affectedTerm === termKey(term) && issue.credits > previous.credits;
       })) continue;
       return { status: 'ready', term, attached: result.attached };
     }
