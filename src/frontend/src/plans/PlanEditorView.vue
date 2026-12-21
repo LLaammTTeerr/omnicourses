@@ -570,7 +570,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
       <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error">
+      <p v-if="saveError" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />
         <span v-if="saveError.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveError.serverText }}</span>). {{ m.saveRefused.rest }}</span>
         <span v-else>{{ m.saveFailed }}</span>
@@ -870,6 +870,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .back-link:hover { color: var(--ink); }
 .btn.lock-on { background: color-mix(in oklab, var(--info) 12%, var(--surface)); border-color: color-mix(in oklab, var(--info) 45%, var(--edge)); color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
 .lock-note { display: flex; align-items: center; gap: 8px; }
+.save-error { overflow-wrap: anywhere; }
 .planner-main.is-locked .pcourse, .planner-main.is-locked .ptile { cursor: default; }
 .planner-main.is-locked .pcourse:hover, .planner-main.is-locked .ptile:hover { transform: none; box-shadow: none; }
 .planner-main.is-locked .ptile-acts, .planner-main.is-locked .add-btn, .planner-main.is-locked .add-row { display: none; }
