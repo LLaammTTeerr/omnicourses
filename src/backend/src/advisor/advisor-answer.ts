@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ADVISOR_BADGE, type AdvisorLanguage, FIXED_REPLIES, PROMPT_VERSION } from './advisor-prompt.js';
 import type { PublishedGuide } from './advisor-sources.js';
 import type { TurnEvidence } from './advisor-tools.js';
-import { type EngineFact, graduationSummary, hasPlanIssues, renderFact } from './engine-facts.js';
+import { type EngineFact, graduationSummary, planLines, type PlanRef, planRefsOf, renderFact } from './engine-facts.js';
 import { type ExplanationReason, guardExplanation } from './explanation-guard.js';
 import type { ClauseIndex, IndexedClause } from './retrieval/clause-index.js';
 
@@ -58,6 +58,7 @@ export interface Segment {
   text: string;
   citation: Citation | null;
   guide?: GuideLink;
+  plans?: PlanRef[];
 }
 
 export type AdvisorOutcome = 'answered' | 'partial' | 'replaced' | 'off_topic' | 'needs_consent';
@@ -100,6 +101,11 @@ export function guideSegment(guide: PublishedGuide, language: AdvisorLanguage): 
   return { kind: 'guide', text: text.title, citation: null, guide: { id: guide.id, version: text.version, outOfDate: text.outOfDate } };
 }
 
+function engineSegment(fact: EngineFact, language: AdvisorLanguage): Segment {
+  const plans = planRefsOf(fact);
+  return { kind: 'engine', text: renderFact(fact, language), citation: null, ...(plans.length > 0 && { plans }) };
+}
+
 export function answer(outcome: AdvisorOutcome, segments: Segment[], language: AdvisorLanguage, reasons: AnswerReason[] = []): AdvisorAnswer {
   return { outcome, segments, badge: ADVISOR_BADGE[language], reasons, promptVersion: PROMPT_VERSION };
 }
@@ -128,7 +134,7 @@ function ruleResultsBeside(evidence: TurnEvidence, picked: readonly string[]): E
   const graduation = evidence.facts.get(GRADUATION_ID);
   const gaps = ENGINE_GAP_IDS.filter((id) => evidence.facts.has(id) && !picked.includes(id)).map((id) => evidence.facts.get(id)!);
   const planIds = [...evidence.facts.keys()].filter((id) => id.startsWith(PLAN_FACT_PREFIX) && !ENGINE_GAP_IDS.includes(id));
-  const plans = planIds.filter((id) => !picked.includes(id)).map((id) => evidence.facts.get(id)!).filter(hasPlanIssues);
+  const plans = planLines(planIds.filter((id) => !picked.includes(id)).map((id) => evidence.facts.get(id)!));
   return [
     ...(graduation?.kind === 'graduation' && !picked.includes(GRADUATION_ID) ? [graduationSummary(graduation.graduation)] : []),
     ...gaps,
@@ -203,7 +209,7 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
 
   const segments: Segment[] = [...lead];
   if (refusal) segments.push(notice(FIXED_REPLIES[REFUSAL_TEXT[refusal]][language]));
-  for (const f of facts) segments.push({ kind: 'engine', text: renderFact(f, language), citation: null });
+  for (const f of facts) segments.push(engineSegment(f, language));
   for (const p of passages) segments.push(passageSegment(p));
   for (const g of guides) segments.push(guideSegment(g, language));
   if (!refusal || !REFUSALS_WITHOUT_GUIDE_NOTICE.includes(refusal)) segments.push(...noGuide);

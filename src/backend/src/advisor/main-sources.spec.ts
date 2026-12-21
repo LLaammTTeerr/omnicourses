@@ -11,7 +11,7 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
 import { advisorTools, type ToolDeps, TurnEvidence } from './advisor-tools.js';
-import { auditFacts, citablePlanCheck, planCountFacts, planFacts, renderFact } from './engine-facts.js';
+import { auditFacts, planCountFacts, planFacts, renderFact } from './engine-facts.js';
 import { auditSummary, DegreeAuditSource, PlanCheckSource, PublishedGuideSource } from './main-sources.js';
 import { advisorFor, ask, FixedAuditSource, FixedPlanIssuesSource, reply, summary, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
@@ -38,7 +38,7 @@ const issue = (message: string, kind: PlanIssueKind = 'flag', at: Term | null = 
 const report = (...issues: ReturnType<typeof issue>[]) => ({ issues, coverage: { groups: [], combinedMinimums: [] } });
 const listed = (message: string, plans: number[]) => ({ ...issue(message), requirementName: null, plans });
 const counts = (violation: number, flag: number, unknown: number) => ({ violation, flag, unknown });
-const checkedPlan = (number: number, name: string, c = counts(0, 1, 0)) => ({ number, name, counts: c });
+const checkedPlan = (number: number, planId: string, c = counts(0, 1, 0)) => ({ number, planId, counts: c });
 
 const NEXT_TERM_LOAD = { term: term(2026, 2), min: 9, max: 22, minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2' };
 const rulesAnswering = (outcome: AuditOutcome) =>
@@ -88,9 +88,9 @@ describe('PlanCheckSource', () => {
     expect(checked).toEqual([`p1:${TEST_USER_ID}`, `p2:${TEST_USER_ID}`]);
     expect(result).toEqual({
       engine: 'available',
-      result: { plans: [checkedPlan(1, 'Synthetic plan A'), checkedPlan(2, 'Synthetic plan B')], issues: [listed('issue of p1', [1]), listed('issue of p2', [2])] },
+      result: { plans: [checkedPlan(1, 'p1'), checkedPlan(2, 'p2')], issues: [listed('issue of p1', [1]), listed('issue of p2', [2])] },
     });
-    expect(JSON.stringify(citablePlanCheck(result))).not.toContain('Synthetic plan');
+    expect(JSON.stringify(result)).not.toContain('Synthetic plan');
   });
 
   it('gives an issue once, numbered with every plan that has it, when a plan and its What-if copy both have it', async () => {
@@ -120,35 +120,43 @@ describe('PlanCheckSource', () => {
     };
     const rules = { issuesFor: async (plan: { id: string }) => reports[plan.id] } as unknown as RulesService;
     const result = await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID);
-    expect(result).toMatchObject({ result: { plans: [checkedPlan(1, 'Default plan', counts(1, 1, 1)), checkedPlan(2, 'Generated plan', counts(1, 0, 1))] } });
+    expect(result).toMatchObject({ result: { plans: [checkedPlan(1, 'p1', counts(1, 1, 1)), checkedPlan(2, 'p2', counts(1, 0, 1))] } });
     expect(planCountFacts(result).map((f) => renderFact(f.fact, 'en'))).toEqual([
-      'Plan check (rule engine), "Default plan": 1 violation, 1 worth a look, 1 not recorded yet: open the planner for the list.',
-      'Plan check (rule engine), "Generated plan": 1 violation, 0 worth a look, 1 not recorded yet: open the planner for the list.',
+      'Plan check (rule engine): 1 violation, 1 worth a look, 1 not recorded yet: open the planner for the list.',
+      'Plan check (rule engine): 1 violation, 0 worth a look, 1 not recorded yet: open the planner for the list.',
     ]);
   });
 
-  it("names plans in the facts the student sees, never in the tool result the model reads, and keeps the numbers across calls", async () => {
+  it("refers to plans by id and number, and puts no plan name in a tool result or in any text of the answer, which goes back to the model as history (#335, #749)", async () => {
+    const NAME = "Lan's plan";
     const plans = {
-      list: async () => [{ id: 'p1', name: "Lan's plan" }, { id: 'p2', name: "What-if: Lan's plan" }],
-      get: async (_userId: string, id: string) => ({ id, name: id === 'p1' ? "Lan's plan" : "What-if: Lan's plan", curriculum: { id: 'c1' }, terms: [] }),
+      list: async () => [{ id: 'p1', name: NAME }, { id: 'p2', name: `What-if: ${NAME}` }],
+      get: async (_userId: string, id: string) => ({ id, name: id === 'p1' ? NAME : `What-if: ${NAME}`, curriculum: { id: 'c1' }, terms: [] }),
     } as unknown as PlansService;
     const rules = { issuesFor: async (plan: { id: string }) => (plan.id === 'p2' ? report(issue('Only in the copy.')) : report()) } as unknown as RulesService;
+    const planIssues = new PlanCheckSource(plans, rules);
     const evidence = new TurnEvidence();
-    const deps = { planIssues: new PlanCheckSource(plans, rules), audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }) } as unknown as ToolDeps;
+    const deps = { planIssues, audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }) } as unknown as ToolDeps;
     const tool = advisorTools(deps, TEST_USER_ID, true, evidence, async () => true).find((t) => t.name === 'get_my_plan_issues')!;
     const first = JSON.stringify(await tool.handler({}));
-    const second = JSON.stringify(await tool.handler({}));
-    expect(first).not.toContain("Lan's plan");
-    expect(second).toBe(first);
-    expect(renderFact(evidence.facts.get('plan:issue:1')!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), "What-if: Lan\'s plan": ZZ001 không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào. (QĐ 1175/QĐ-KHTN Điều 7)');
-    expect(renderFact(evidence.facts.get('plan:issue:1')!, 'en')).toBe('Plan check (rule engine), "What-if: Lan\'s plan": Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)');
+    expect(first).not.toContain(NAME);
+    expect(JSON.stringify(await tool.handler({}))).toBe(first);
+
+    const llm = new FakeLlmService().replyChat({ tool: 'get_my_plan_issues', args: {} }, reply({ engineFacts: ['plan:issue:1'] }));
+    const { advisor } = advisorFor({ llm, audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }), planIssues });
+    const answered = await ask(advisor, 'vi', [{ role: 'user', content: 'Does my plan break any rule?' }]);
+    expect(JSON.stringify(answered)).not.toContain(NAME);
+    expect(answered.segments.filter((seg) => seg.plans).map((seg) => [seg.text, seg.plans])).toEqual([
+      ['Kiểm tra lộ trình (bộ máy quy tắc): ZZ001 không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào. (QĐ 1175/QĐ-KHTN Điều 7)', [{ number: 2, planId: 'p2' }]],
+      ['Kiểm tra lộ trình (bộ máy quy tắc): 0 vi phạm, 1 cần xem lại, 0 chưa ghi nhận: mở trang Lộ trình để xem danh sách.', [{ number: 2, planId: 'p2' }]],
+    ]);
   });
 });
 
-describe('plan labels in the answer', () => {
+describe('plan references in the answer', () => {
   const ISSUE_IN_PLAN_2 = new FixedPlanIssuesSource({
     engine: 'available',
-    result: { plans: [checkedPlan(1, 'Default plan', counts(0, 0, 0)), checkedPlan(2, 'Second try')], issues: [{ ...issue('Only in the copy.'), plans: [2] }] },
+    result: { plans: [checkedPlan(1, 'p1', counts(0, 0, 0)), checkedPlan(2, 'p2')], issues: [{ ...issue('Only in the copy.'), plans: [2] }] },
   });
   const askWith = async (explanation: string | null) => {
     const llm = new FakeLlmService().replyChat({ tool: 'get_my_plan_issues', args: {} }, reply({ engineFacts: ['plan:issue:1'], explanation }));
@@ -156,13 +164,13 @@ describe('plan labels in the answer', () => {
     return summary(await ask(advisor, 'en', [{ role: 'user', content: 'Does my plan break any rule?' }]));
   };
 
-  const PICKED = 'Plan check (rule engine), "Second try": Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)';
+  const PICKED = 'Plan check (rule engine): Only in the copy. (QĐ 1175/QĐ-KHTN Điều 7)';
 
-  it('shows the plan name in the fact the model picks', async () => {
+  it('shows the fact the model picks', async () => {
     expect((await askWith(null)).facts).toContain(PICKED);
   });
 
-  it('drops an explanation that names a plan by number, and keeps the fact that names it', async () => {
+  it('drops an explanation that names a plan by number, and keeps the fact', async () => {
     const run = await askWith('The issue sits in plan 2.');
     expect(run).toMatchObject({ outcome: 'partial', explanation: null });
     expect(run.reasons).toContain('number');
@@ -205,9 +213,9 @@ describe('real rule-engine output', () => {
 
 describe('the rule results beside a record fact', () => {
   const AUDIT_LINE = 'Degree audit (rule engine): not complete, 1 condition not met: open the degree audit for the list.';
-  const planLine = (flags: number) => `Plan check (rule engine), "Default plan": 0 violations, ${flags} worth a look, 0 not recorded yet: open the planner for the list.`;
+  const planLine = (flags: number) => `Plan check (rule engine): 0 violations, ${flags} worth a look, 0 not recorded yet: open the planner for the list.`;
   const flagged = (...issues: ReturnType<typeof issue>[]) =>
-    new FixedPlanIssuesSource({ engine: 'available', result: { plans: [checkedPlan(1, 'Default plan', counts(0, issues.length, 0))], issues } });
+    new FixedPlanIssuesSource({ engine: 'available', result: { plans: [checkedPlan(1, 'p1', counts(0, issues.length, 0))], issues } });
   const TWO_ISSUES = flagged(issue('First synthetic issue.'), issue('Second synthetic issue.'));
   const askWith = async (tool: string, engineFacts: string[], planIssues: PlanIssuesSource = TWO_ISSUES) => {
     const llm = new FakeLlmService().replyChat({ tool, args: {} }, reply({ engineFacts }));
@@ -241,8 +249,17 @@ describe('the rule results beside a record fact', () => {
     ]);
   });
 
+  it('lists five plans with issues beside a record fact and counts the rest (#749)', async () => {
+    const seven = new FixedPlanIssuesSource({
+      engine: 'available',
+      result: { plans: Array.from({ length: 7 }, (_, i) => checkedPlan(i + 1, `p${i + 1}`, counts(0, 1, 0))), issues: [issue('First synthetic issue.')] },
+    });
+    const facts = await askWith('get_my_audit', ['audit:gpa'], seven);
+    expect(facts.slice(2)).toEqual([...Array.from({ length: 5 }, () => planLine(1)), 'Plan check (rule engine): …and 2 more plans with issues: open the planner for the list.']);
+  });
+
   it('shows no plan line for plans with nothing to report', async () => {
-    const clean = new FixedPlanIssuesSource({ engine: 'available', result: { plans: [checkedPlan(1, 'Default plan', counts(0, 0, 0))], issues: [] } });
+    const clean = new FixedPlanIssuesSource({ engine: 'available', result: { plans: [checkedPlan(1, 'p1', counts(0, 0, 0))], issues: [] } });
     expect(await askWith('get_my_audit', ['audit:gpa'], clean)).toEqual(['Degree audit (rule engine): accumulated average 6.50 over 7 graded credits.', AUDIT_LINE]);
   });
 

@@ -154,6 +154,7 @@ export const frontendLayerExceptions = [];
 export const frontendFeatureEdges = [
   'account -> onboarding',
   'advisor -> guides',
+  'advisor -> plans',
   'admin -> calendar',
   'admin -> curriculum',
   'audit -> curriculum',

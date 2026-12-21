@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
-import { auditFacts, courseFacts, type EngineFact, graduationSummary, hasPlanIssues, planCountFacts, planFacts, renderFact } from './engine-facts.js';
+import { auditFacts, courseFacts, type EngineFact, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
@@ -282,19 +282,19 @@ describe('engine facts', () => {
     ...FIGURES_BELOW_A_LIMIT[code],
   });
 
-  const DEFAULT_PLAN = { number: 1, name: 'Default plan', counts: { violation: 1, flag: 0, unknown: 0 } };
+  const DEFAULT_PLAN = { number: 1, planId: 'p-default', counts: { violation: 1, flag: 0, unknown: 0 } };
   const issueFact = (issue: object) => planFacts({ engine: 'available', result: { plans: [DEFAULT_PLAN], issues: [issue] } }).find((f) => f.id === 'plan:issue:1')!.fact;
 
   it.each(PLAN_ISSUE_CODES)('renders the plan issue %s in Vietnamese from its fields, and in English as the engine wrote it', (code) => {
     const fact = issueFact(issueOf(code));
-    expect(renderFact(fact, 'vi')).toBe(`Kiểm tra lộ trình (bộ máy quy tắc), "Default plan": ${VI[code]} (QĐ 1175/QĐ-KHTN Điều 7)`);
-    expect(renderFact(fact, 'en')).toBe(`Plan check (rule engine), "Default plan": Engine message for ${code}. (QĐ 1175/QĐ-KHTN Điều 7)`);
+    expect(renderFact(fact, 'vi')).toBe(`Kiểm tra lộ trình (bộ máy quy tắc): ${VI[code]} (QĐ 1175/QĐ-KHTN Điều 7)`);
+    expect(renderFact(fact, 'en')).toBe(`Plan check (rule engine): Engine message for ${code}. (QĐ 1175/QĐ-KHTN Điều 7)`);
   });
 
   it('names the cohort total when a coverage issue has no requirement name, and gives no fact for an unknown issue code', () => {
     const total = { ...issueOf('requirement_not_covered'), requirementName: null, missingCourseCodes: [], credits: 120, limit: 138 };
     expect(renderFact(issueFact(total), 'vi')).toBe(
-      'Kiểm tra lộ trình (bộ máy quy tắc), "Default plan": Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
+      'Kiểm tra lộ trình (bộ máy quy tắc): Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
     expect(planFacts({ engine: 'available', result: { issues: [{ ...issueOf('placed_twice'), code: 'synthetic_issue' }] } })).toEqual([]);
   });
@@ -302,7 +302,7 @@ describe('engine facts', () => {
   it('names no credit figure for a requirement with no credit minimum of its own', () => {
     const uncovered = { ...issueOf('requirement_not_covered'), limit: null, missingCourseCodes: [] };
     expect(renderFact(issueFact(uncovered), 'vi')).toBe(
-      'Kiểm tra lộ trình (bộ máy quy tắc), "Default plan": Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu. (QĐ 1175/QĐ-KHTN Điều 7)',
+      'Kiểm tra lộ trình (bộ máy quy tắc): Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
   });
 });
@@ -324,30 +324,41 @@ describe('the short rule-result lines beside a picked record fact (#465)', () =>
   });
 
   const PLANS = [
-    { number: 1, name: 'Default plan', counts: { violation: 4, flag: 2, unknown: 2 } },
-    { number: 2, name: 'Generated plan', counts: { violation: 0, flag: 0, unknown: 22 } },
+    { number: 1, planId: 'p-default', counts: { violation: 4, flag: 2, unknown: 2 } },
+    { number: 2, planId: 'p-generated', counts: { violation: 0, flag: 0, unknown: 22 } },
   ];
   const countsOf = (plans: object[]) => planCountFacts({ engine: 'available', result: { plans, issues: [] } });
 
-  it('gives each plan its own line with the planner counts and the plan name, in both languages (#749)', () => {
+  it('gives each plan its own line with the planner counts, in both languages, and refers to the plan by id, never in the text (#749)', () => {
     const lines = countsOf(PLANS);
     expect(lines.map((f) => f.id)).toEqual(['plan:counts:1', 'plan:counts:2']);
     expect(lines.map((f) => renderFact(f.fact, 'en'))).toEqual([
-      'Plan check (rule engine), "Default plan": 4 violations, 2 worth a look, 2 not recorded yet: open the planner for the list.',
-      'Plan check (rule engine), "Generated plan": 0 violations, 0 worth a look, 22 not recorded yet: open the planner for the list.',
+      'Plan check (rule engine): 4 violations, 2 worth a look, 2 not recorded yet: open the planner for the list.',
+      'Plan check (rule engine): 0 violations, 0 worth a look, 22 not recorded yet: open the planner for the list.',
     ]);
-    expect(renderFact(lines[0]!.fact, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), "Default plan": 4 vi phạm, 2 cần xem lại, 2 chưa ghi nhận: mở trang Lộ trình để xem danh sách.');
+    expect(renderFact(lines[0]!.fact, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc): 4 vi phạm, 2 cần xem lại, 2 chưa ghi nhận: mở trang Lộ trình để xem danh sách.');
+    expect(lines.map((f) => planRefsOf(f.fact))).toEqual([[{ number: 1, planId: 'p-default' }], [{ number: 2, planId: 'p-generated' }]]);
   });
 
-  it('names a plan issue by the names of the plans that have it', () => {
+  it('refers a plan issue to every plan that has it', () => {
     const facts = planFacts({ engine: 'available', result: { plans: PLANS, issues: [{ code: 'not_in_curriculum', message: 'In both.', citation: null, plans: [1, 2] }] } });
-    expect(renderFact(facts.find((f) => f.id === 'plan:issue:1')!.fact, 'en')).toBe('Plan check (rule engine), "Default plan", "Generated plan": In both.');
+    const fact = facts.find((f) => f.id === 'plan:issue:1')!.fact;
+    expect(renderFact(fact, 'en')).toBe('Plan check (rule engine): In both.');
+    expect(planRefsOf(fact)).toEqual([{ number: 1, planId: 'p-default' }, { number: 2, planId: 'p-generated' }]);
   });
 
-  it('has no plan line beside a record fact for a plan with nothing to report', () => {
-    const [clean] = countsOf([{ number: 1, name: 'Clean', counts: { violation: 0, flag: 0, unknown: 0 } }]);
-    expect(hasPlanIssues(clean!.fact)).toBe(false);
-    expect(hasPlanIssues(countsOf(PLANS)[1]!.fact)).toBe(true);
+  it('lists only the plans with something to report, the first five, and says how many more there are, in both languages', () => {
+    const clean = { number: 1, planId: 'p-clean', counts: { violation: 0, flag: 0, unknown: 0 } };
+    expect(planLines(countsOf([clean]).map((f) => f.fact))).toEqual([]);
+    const many = Array.from({ length: MAX_PLAN_LINES + 3 }, (_, i) => ({ number: i + 2, planId: `p${i}`, counts: { violation: 1, flag: 0, unknown: 0 } }));
+    const lines = planLines(countsOf([clean, ...many]).map((f) => f.fact));
+    expect(lines).toHaveLength(MAX_PLAN_LINES + 1);
+    expect(lines.slice(0, MAX_PLAN_LINES).flatMap(planRefsOf).map((r) => r.number)).toEqual([2, 3, 4, 5, 6]);
+    expect(renderFact(lines.at(-1)!, 'en')).toBe('Plan check (rule engine): …and 3 more plans with issues: open the planner for the list.');
+    expect(renderFact(lines.at(-1)!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc): …và 3 kế hoạch khác có vấn đề: mở trang Lộ trình để xem danh sách.');
+    expect(renderFact(planLines(countsOf(many.slice(0, MAX_PLAN_LINES + 1)).map((f) => f.fact)).at(-1)!, 'en')).toBe(
+      'Plan check (rule engine): …and 1 more plan with issues: open the planner for the list.',
+    );
   });
 });
 

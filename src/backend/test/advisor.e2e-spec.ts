@@ -15,6 +15,8 @@ import { TERM_NUMBERS } from '../src/terms/term.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
+import type { AdvisorAnswerDto } from '../src/advisor/advisor.dto.js';
+import { MAX_PLAN_LINES } from '../src/advisor/engine-facts.js';
 import { corpusIndex } from '../src/advisor/retrieval/regulation-corpus.js';
 import { seedCurricula } from '../src/curriculum/seed-curricula.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
@@ -309,6 +311,10 @@ describe('Advisor record tools through the gateway (e2e)', () => {
     expect(planIssues.factIds).toContain('plan:issue:1');
     for (const result of toolResultsInLastTurn()) expect(result.content.length).toBeLessThan(TOOL_RESULT_SHARE);
     expect(JSON.stringify(model.sent)).not.toContain(TYPED_NAME);
+    const planLines = (answered.body as AdvisorAnswerDto).segments.filter((segment) => segment.plans);
+    expect(planLines).toHaveLength(MAX_PLAN_LINES);
+    expect((answered.body as AdvisorAnswerDto).segments.map((segment) => segment.text)).toContain(`Plan check (rule engine): …and ${MAX_PLANS_PER_USER - MAX_PLAN_LINES} more plans with issues: open the planner for the list.`);
+    expect(JSON.stringify([answered.body, model.sent])).not.toContain('Synthetic overloaded plan');
   });
 });
 

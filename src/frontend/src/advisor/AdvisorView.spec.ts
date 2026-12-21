@@ -197,6 +197,33 @@ describe('AdvisorView (UC-08)', () => {
       expect(w.find('[data-test="badge"]').exists()).toBe(false);
     });
 
+    it('shows the name the student gave each plan beside its fact, or the plan number when the plan is gone, and never sends a plan name back (#335, #749)', async () => {
+      const NAME = 'Synthetic plan name of Lan';
+      const fact = { kind: 'engine', text: 'Kiểm tra lộ trình (bộ máy quy tắc): 1 vi phạm, 0 cần xem lại, 0 chưa ghi nhận: mở trang Lộ trình để xem danh sách.', citation: null } as const;
+      const plans = [{ number: 1, planId: 'p1' }, { number: 2, planId: 'p-gone' }];
+      const { w, fetch } = await render({
+        'POST /advisor/ask': answering(answerOf([{ ...fact, plans }])),
+        'GET /plans': { plans: [{ id: 'p1', name: NAME }] },
+      });
+      await askQuestion(w, 'first');
+      expect(w.get('[data-test="fact-plans"]').text()).toBe(`${NAME}, ${vi_.planFallback(2)}`);
+      expect(w.get('[data-test="run-engine"]').text()).toContain(fact.text);
+      await askQuestion(w, 'second');
+      const outgoing = calls(fetch, 'POST /advisor/ask').map(([, init]) => JSON.stringify(sentBody(init)));
+      expect(outgoing).toHaveLength(2);
+      for (const body of outgoing) expect(body).not.toContain(NAME);
+      expect(w.get('[data-test="announcement"]').text()).not.toContain(NAME);
+    });
+
+    it('shows the plan number when the plans cannot be read', async () => {
+      const fact: AdvisorSegment = { kind: 'engine', text: 'Plan check (rule engine): Only in the copy.', citation: null, plans: [{ number: 3, planId: 'p3' }] };
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([fact])), 'GET /plans': status(500) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="fact-plans"]').text()).toBe(vi_.planFallback(3));
+      expect(error).toHaveBeenCalled();
+    });
+
     it('sends the earlier turns back as the answers’ text on a follow-up', async () => {
       const { w, fetch } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
       await askQuestion(w, 'first');

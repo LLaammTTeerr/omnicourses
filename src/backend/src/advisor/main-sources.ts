@@ -125,7 +125,7 @@ export class PlanCheckSource extends PlanIssuesSource {
         else if (!seen.plans.includes(index + 1)) seen.plans.push(index + 1);
       }
     });
-    const plans = listed.map(({ name }, index) => ({ number: index + 1, name, counts: placedIssueCounts(reports[index]!.issues) }));
+    const plans = listed.map(({ id }, index) => ({ number: index + 1, planId: id, counts: placedIssueCounts(reports[index]!.issues) }));
     return { engine: 'available', result: { plans, issues: [...distinct.values()] } };
   }
 }

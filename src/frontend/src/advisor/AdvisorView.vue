@@ -6,6 +6,7 @@ import { useAuth } from '../auth/store.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import { fetchPlans } from '../plans/api.js';
 import Icon from '../shell/Icon.vue';
 import AnswerCard from './AnswerCard.vue';
 import {
@@ -16,6 +17,7 @@ import {
   conversation,
   fetchConsent,
   grantConsent,
+  refersToPlans,
   secondsToWait,
   shownBadge,
   withdrawConsent,
@@ -63,6 +65,7 @@ const emptyConversation = (): Conversation => ({ id: nextConversationId++, turns
 const chat = ref(emptyConversation());
 const chats = ref([chat.value]);
 const announcement = ref('');
+const planNames = ref<ReadonlyMap<string, string>>(new Map());
 const box = ref<HTMLTextAreaElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
@@ -121,6 +124,15 @@ async function shareFrom(turn: Turn): Promise<void> {
 
 const reveal = (turn: Turn) => nextTick(() => document.getElementById(`advisor-turn-${turn.id}`)?.scrollIntoView?.({ block: 'start' }));
 
+async function loadPlanNames(): Promise<void> {
+  try {
+    const { plans } = await fetchPlans();
+    planNames.value = new Map(plans.map((p) => [p.id, p.name]));
+  } catch (error) {
+    reportFailure('Loading the plan names', error);
+  }
+}
+
 async function send(): Promise<void> {
   const current = chat.value;
   const question = current.draft.trim();
@@ -140,6 +152,7 @@ async function send(): Promise<void> {
     turn.answer = answer;
     turn.state = 'answered';
     announcement.value = [answerText(answer), shownBadge(answer)].filter(Boolean).join(' ');
+    if (refersToPlans(answer)) void loadPlanNames();
     void reveal(turn);
   } catch (error) {
     if (running.value !== controller) return;
@@ -308,7 +321,7 @@ const failureText = computed(() => {
           <p v-else-if="turn.state === 'stopped'" class="stopped" data-test="stopped">
             <span class="chip">{{ m.stopped }}</span><span class="t2 small">{{ m.stoppedNote }}</span>
           </p>
-          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" @share="shareFrom(turn)" />
+          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" :plan-names="planNames" @share="shareFrom(turn)" />
         </li>
       </ol>
       <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>

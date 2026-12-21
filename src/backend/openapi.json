@@ -6280,6 +6280,25 @@
           "content"
         ]
       },
+      "AdvisorPlanRefDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 1,
+            "description": "The plan’s place among the student’s plans, oldest first: the screen shows “Plan 1” when the plan is gone"
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The plan (`GET /plans`); the screen shows the name the student gave it"
+          }
+        },
+        "required": [
+          "number",
+          "planId"
+        ]
+      },
       "AdvisorSegmentDto": {
         "type": "object",
         "properties": {
@@ -6316,6 +6335,13 @@
                 "$ref": "#/components/schemas/AdvisorGuideLinkDto"
               }
             ]
+          },
+          "plans": {
+            "description": "Present on an `engine` segment about plans: the plans it is about. `text` never names a plan, because a plan name is free text the student typed and the text goes back to the model as history; the screen shows each plan’s name beside the text.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorPlanRefDto"
+            }
           }
         },
         "required": [

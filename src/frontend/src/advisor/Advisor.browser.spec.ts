@@ -30,7 +30,7 @@ describe('the advisor answer (UC-08 usability)', () => {
   it.each(THEMES)('keeps every source label, quote, citation, explanation and the badge at 4.5:1 (%s)', (theme) => {
     document.documentElement.dataset.theme = theme;
     document.body.style.background = 'var(--bg)';
-    wrapper = mount(AnswerCard, { props: { answer: CHECKED_ANSWER, sharing: false }, attachTo: document.body, global: { plugins: [createPinia()] } });
+    wrapper = mount(AnswerCard, { props: { answer: CHECKED_ANSWER, sharing: false, planNames: new Map() }, attachTo: document.body, global: { plugins: [createPinia()] } });
     for (const selector of ['.source', '.facts li', 'blockquote', 'figcaption', '.explanation p', '.badge']) {
       for (const el of wrapper.findAll(selector)) expect(textContrast(el.element), `${selector} in ${theme}`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
     }
