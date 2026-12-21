@@ -303,7 +303,10 @@ test('onboarding steps', async ({ page }) => {
 
 test('student screens', async ({ page }) => {
   await signUpAndOnboard(page);
-  await importTranscript(page);
+  await importTranscript(page, [
+    '2024-1\tCS251\tSynthetic programming course\t4\t3.2',
+    '2024-2\tCS251\tSynthetic programming course\t4\t8.7',
+  ].join('\n'));
   await openPlan(page);
   const planUrl = page.url();
   await addCourse(page, 'CS252');
@@ -312,6 +315,17 @@ test('student screens', async ({ page }) => {
   const generate = async (p: Page) => {
     await p.getByRole('button', { name: 'Generate plan', exact: true }).click();
     await shows(p.getByTestId('generated-preview'));
+  };
+  const retakeHeading = (p: Page) => p.getByRole('heading', { level: 3, name: /^CS251\b/ });
+  const grades: Screen = {
+    name: 'grades with a retake',
+    url: '/grades',
+    ready: retakeHeading,
+    open: async (p) => {
+      const attempts = p.getByTestId('grade-course').filter({ has: retakeHeading(p) }).locator('details');
+      await expect(attempts).toHaveJSProperty('open', false);
+      await expect(attempts.getByTestId('grade-attempt')).toHaveCount(2);
+    },
   };
   await checkScreens(page, [
     { name: 'dashboard', url: '/dashboard', ready: byTestId('donut') },
@@ -322,6 +336,8 @@ test('student screens', async ({ page }) => {
     } },
     { name: 'notifications', url: '/notifications', ready: byTestId('subtitle') },
     { name: 'audit', url: '/audit', ready: byTestId('graduation') },
+    grades,
+    { ...grades, name: 'grades with a retake, Vietnamese', lang: 'vi' },
     { name: 'transcript', url: '/transcript', ready: byTestId('summary') },
     { name: 'transcript paste dialog', url: '/transcript', ready: byTestId('summary'), open: async (p) => {
       await p.getByRole('button', { name: 'Paste grades table' }).click();
