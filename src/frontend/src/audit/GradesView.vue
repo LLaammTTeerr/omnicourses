@@ -111,14 +111,13 @@ usePageTitle(() => m.value.gradesTitle);
           </StatusRegion>
           <ul v-if="courses.length" class="grades-list course-list">
             <li v-for="course in courses" :key="course.code" data-test="grade-course">
+              <h3 class="course-heading"><span class="code">{{ course.code }}</span> {{ course.name }}</h3>
               <component :is="course.attempts.length > 1 ? 'details' : 'div'">
-                <summary v-if="course.attempts.length > 1" class="course-heading">
-                  <span class="code">{{ course.code }}</span>
-                  <b>{{ course.name }}</b>
+                <summary v-if="course.attempts.length > 1" class="course-attempts">
+                  <span class="sr-only">{{ course.code }} </span>
                   <span class="small t3">{{ m.gradesAttempts(course.attempts.length) }}</span>
                   <span v-if="course.attempts.some((attempt) => outcome(attempt) === 'failed')" class="chip bad">{{ m.gradesHasFailure }}</span>
                 </summary>
-                <h3 v-else class="course-heading"><span class="code">{{ course.code }}</span> {{ course.name }}</h3>
                 <ul class="grades-list attempt-list">
                   <li v-for="attempt in course.attempts" :key="attempt.key" class="attempt" data-test="grade-attempt">
                     <div>
@@ -158,8 +157,8 @@ usePageTitle(() => m.value.gradesTitle);
 .course-list > li { border-top: 1px solid var(--edge); }
 .course-heading { padding-block: 10px; overflow-wrap: anywhere; }
 .course-heading > * { margin-inline-end: 6px; }
-summary.course-heading { cursor: pointer; }
-summary.course-heading .chip { margin-block: 3px; }
+.course-attempts { cursor: pointer; padding-bottom: 10px; overflow-wrap: anywhere; }
+.course-attempts .chip { margin-block: 3px; }
 .attempt-list { display: grid; gap: 6px; margin-bottom: 10px; }
 .attempt {
   grid-template-columns: minmax(0, 1fr) max-content max-content; padding: 8px 12px;
