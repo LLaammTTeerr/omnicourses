@@ -273,7 +273,7 @@ else {
     if (Test-Path $Target) {
         $targets += Get-Item $Target
     } else {
-        Write-Error "Unknown target: $Target. Available targets: all, weekly, pa1, pa2, pa3, pa4, week1..week10"
+        Write-Error "Unknown target: $Target. Available targets: all, weekly, pa1, pa2, pa3, pa4, week1..week11"
     }
 }
 
