@@ -8300,6 +8300,13 @@
               "$ref": "#/components/schemas/GeneratedPlanTermDto"
             }
           },
+          "emptyTerms": {
+            "description": "Oldest first: the main terms, by the rule engine's calendar, from the first term the plan may use up to its last planned term, in which nothing is placed. They are not in `terms` and are not saved. `check` reports each one's load of 0 credits and any load issue, as `load_below_minimum` with its citation. A summer term and a term after the last planned term are never listed. [] when the plan leaves no main term empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermDto"
+            }
+          },
           "check": {
             "description": "The rule engine's check of the whole plan, as GET /plans/{id}/issues reports a saved one.",
             "allOf": [
@@ -8338,6 +8345,7 @@
           "programCode",
           "cohortYear",
           "terms",
+          "emptyTerms",
           "check",
           "leftOut",
           "estimatedGraduationTerm",
@@ -8398,7 +8406,7 @@
             "$ref": "#/components/schemas/TermDto"
           },
           "placements": {
-            "description": "In order. A term with nothing placed is left out.",
+            "description": "In order. A term with nothing placed is left out, and listed in `emptyTerms` when it is a main term inside the plan.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GeneratedPlacementDto"

@@ -34,6 +34,8 @@ export interface GeneratorMessages {
   goals: string;
   terms: string;
   noPlacements: string;
+  emptyTerm: string;
+  emptyTerms: (terms: string[]) => string;
   leftOutHeading: string;
   checkHeading: string;
   finishOnboarding: string;
@@ -78,6 +80,8 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goals: 'Mục tiêu chưa đạt',
     terms: 'Các học kỳ',
     noPlacements: 'Không có môn học hoặc ô tín chỉ nào được xếp vào lộ trình.',
+    emptyTerm: 'Không có môn nào được xếp vào học kỳ này.',
+    emptyTerms: (terms) => `Không có môn nào được xếp vào ${terms.join(', ')}.`,
     leftOutHeading: 'Không xếp vào lộ trình',
     checkHeading: 'Kết quả kiểm tra lộ trình',
     finishOnboarding: 'Hoàn tất thiết lập',
@@ -153,6 +157,8 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goals: 'Goals not met',
     terms: 'Terms',
     noPlacements: 'There are no courses or reserved credits in this plan.',
+    emptyTerm: 'Nothing is planned in this term.',
+    emptyTerms: (terms) => `Nothing is planned in ${terms.join(', ')}.`,
     leftOutHeading: 'Left out of the plan',
     checkHeading: 'Plan check',
     finishOnboarding: 'Finish setup',
