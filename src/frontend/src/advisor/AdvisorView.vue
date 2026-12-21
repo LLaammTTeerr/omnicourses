@@ -368,7 +368,9 @@ const failureText = computed(() => {
 .conversation-list li { min-width: 0; }
 .conversation-list .btn { width: 100%; justify-content: flex-start; white-space: normal; }
 .conversations .btn { min-height: var(--tap-height); }
-.conversation-list .btn span { min-width: 0; overflow-wrap: anywhere; }
+.conversation-list .btn span {
+  min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
 .conversation-list .btn[aria-current="true"] { background: var(--hi); border-color: var(--info); font-weight: 650; }
 
 .empty { display: grid; gap: 10px; padding: 8px 0 4px; }
@@ -405,7 +407,6 @@ const failureText = computed(() => {
 .entry { display: flex; gap: 10px; align-items: flex-end; }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
 textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
-.hint .keys { overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .callout .btn { min-height: var(--tap-height); white-space: normal; }
