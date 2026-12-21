@@ -612,7 +612,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               </label>
               <div class="field add-to">
                 <span class="label">{{ m.addTo }}</span>
-                <SelectMenu v-model="addTarget" :options="board.map((row) => ({ value: termKey(row.term), label: nameOf(row.term) }))" :aria-label="m.addTo" data-test="add-to" />
+                <SelectMenu v-model="addTarget" class="wrap-value" :options="board.map((row) => ({ value: termKey(row.term), label: nameOf(row.term) }))" :aria-label="m.addTo" data-test="add-to" />
               </div>
             </div>
             <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
@@ -916,14 +916,18 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .pcourse .top, .ptile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pcourse .k, .ptile .k, .tile-ph .k { font: 700 12px var(--mono); letter-spacing: 0.02em; opacity: 0.9; }
 .pcourse .cr, .ptile .cr { font: 650 11.5px var(--display); padding: 1px 7px; border-radius: 999px; background: var(--c, var(--surface-3)); color: var(--on, var(--ink)); white-space: nowrap; }
-.ptile, .tile-ph { height: var(--tile-h, 102px); }
-.ptile-body { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ptile { min-height: var(--tile-h, 102px); align-content: stretch; }
+.tile-ph { height: var(--tile-h, 102px); }
+.ptile-body { grid-template-rows: auto 1fr auto; }
 .pcourse .nm, .ptile .nm {
   font-weight: 650; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; align-self: start;
 }
 .ptile .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.pcourse .sub, .ptile .sub { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
-.pcourse .sub > *, .ptile .sub > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pcourse .sub, .ptile .sub { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; min-width: 0; }
+.pcourse .sub { overflow: hidden; white-space: nowrap; }
+.pcourse .sub > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ptile .sub { flex-wrap: wrap; overflow-wrap: anywhere; }
+.ptile .sub > * { min-width: 0; }
 .ptile .sub .rt { flex: none; max-width: 100%; }
 .pcourse .sub .icon, .ptile .sub .icon, .ptile .rt .icon { width: 13px; height: 13px; }
 .pcourse .mark { display: inline-flex; align-items: center; gap: 4px; }

@@ -353,7 +353,7 @@ async function recheckDialog(): Promise<void> {
                 data-test="access-program"
               />
             </div>
-            <button class="btn" type="submit" :disabled="!programId || inlineWrites.busy.value || held" data-test="access-grant-program"><Icon name="key" size="sm" />{{ text.grantProgram }}</button>
+            <button class="btn grant-program" type="submit" :disabled="!programId || inlineWrites.busy.value || held" data-test="access-grant-program"><Icon name="key" size="sm" />{{ text.grantProgram }}</button>
           </form>
         </section>
 
@@ -452,6 +452,7 @@ async function recheckDialog(): Promise<void> {
   .admin-cards.access-table td[data-label]::before { font-family: var(--font); }
 }
 .access-user .link-form .field { flex: 0 1 320px; }
+.grant-program { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .admin-section :deep(.ui-select-list) { max-width: min(420px, calc(100vw - 72px)); }
 .admin-section :deep(.ui-select-list li) { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
