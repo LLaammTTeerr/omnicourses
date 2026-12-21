@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
-import { nameOf, rendered, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
+import { nameOf, onTopAtItsCentre, rendered, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { createAppRouter } from '../router.js';
 import type { Guide, GuideListItem } from './api.js';
 import { guideText, listText } from './testing/guide-fixtures.js';
@@ -39,6 +39,8 @@ const SHELF: GuideListItem[] = Array.from({ length: MANY_GUIDES }, (_, index) =>
   texts: { vi: listText({ title: `Hướng dẫn thử ${index}` }) },
 }));
 const VIEWPORT_HEIGHT = 740;
+const SHORT_PHONE_VIEWPORT_HEIGHT = 400;
+const MAX_SEARCH_TO_MATCH_GAP = 160;
 const NARROWEST_SUPPORTED_WIDTH = 360;
 const DESKTOP_WIDTH = 1280;
 const WIDTH_STEP = 10;
@@ -78,6 +80,48 @@ describe('guide pages in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => Response.json(String(input).endsWith('/guides/zz-long') ? GUIDE : { guides: LIST }));
     await expectNoSidewaysScroll('/guides');
     await expectNoSidewaysScroll('/guides/zz-long');
+  });
+
+  it('keeps the search field at the same height when the portal directory loads', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    let answer: (response: Response) => void = () => {};
+    const pending = new Promise<Response>((resolve) => { answer = resolve; });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => pending);
+    await mountAt('/guides');
+
+    const search = page.getByRole('searchbox');
+    await expect.element(search).toBeVisible();
+    await document.fonts.ready;
+    const top = search.element().getBoundingClientRect().top;
+    answer(Response.json({ guides: LIST }));
+
+    const directory = page.getByRole('region', { name: /School portals|cổng của trường/iu });
+    await expect.element(directory).toBeVisible();
+    expect(search.element().getBoundingClientRect().top).toBe(top);
+  });
+
+  it.each([VIEWPORT_HEIGHT, SHORT_PHONE_VIEWPORT_HEIGHT])('keeps the first search match near the field at 360 × %i', async (height) => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, height);
+    const guides = SHELF.slice(0, 3).map((guide, index) => ({
+      ...guide,
+      texts: { vi: listText({
+        title: `Guide ${index}`,
+        portal: { name: `Portal ${index}`, url: `https://portal${index}.example.edu/`, account: 'Test account' },
+      }) },
+    }));
+    let answer: (response: Response) => void = () => {};
+    const pending = new Promise<Response>((resolve) => { answer = resolve; });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => pending);
+    await mountAt('/guides');
+
+    const search = page.getByRole('searchbox');
+    await search.fill('Guide 1');
+    answer(Response.json({ guides }));
+    const match = page.getByRole('link', { name: 'Guide 1', exact: true });
+    await expect.element(match).toBeVisible();
+    const gap = match.element().getBoundingClientRect().top - search.element().getBoundingClientRect().bottom;
+    expect(gap).toBeLessThanOrEqual(MAX_SEARCH_TO_MATCH_GAP);
+    await expect.element(page.getByRole('region', { name: /School portals|cổng của trường/iu })).toBeVisible();
   });
 
   it('lets guests find and focus a portal directly from the Guides list', async () => {
@@ -156,7 +200,24 @@ describe('keyboard focus below the visitor header', () => {
     expect([...main.querySelectorAll('[data-test="title"]')].filter((title) => !visited.has(title)).map(nameOf), 'Shift+Tab passes every guide').toEqual([]);
   });
 
-  it('keeps a directory portal link clear of the visitor header when shift-tabbing from search at 360 px in en', async () => {
+  it('reveals the search field when it receives focus under the visitor header', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await openShelf();
+    const bar = document.querySelector('.pub-head')!;
+    const search = document.getElementById('guide-search')!;
+    const searchDocTop = search.getBoundingClientRect().top + window.scrollY;
+    const PARTIAL_HIDE_OFFSET = 8;
+    window.scrollTo(0, searchDocTop - bar.getBoundingClientRect().height + PARTIAL_HIDE_OFFSET);
+    await rendered();
+    expect(search.getBoundingClientRect().top).toBeLessThan(bar.getBoundingClientRect().bottom);
+    search.focus({ preventScroll: true });
+    await rendered();
+    expect(search.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
+  });
+
+  it('keeps a directory portal link clear of the visitor header when moving focus back from the footer at 360 px in en', async () => {
     await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
@@ -164,17 +225,24 @@ describe('keyboard focus below the visitor header', () => {
     const bar = document.querySelector('.pub-head')!;
     const directory = document.querySelector('#school-portal-directory')!;
     const link = directory.querySelector<HTMLElement>('a')!;
-    const search = document.getElementById('guide-search')!;
+    const footerLink = document.querySelector<HTMLElement>('.pub-foot a')!;
+    host!.style.paddingBottom = `${VIEWPORT_HEIGHT}px`;
+    const search = document.getElementById('guide-search');
     const linkDocTop = link.getBoundingClientRect().top + window.scrollY;
     const barHeight = bar.getBoundingClientRect().height;
     const PARTIAL_HIDE_OFFSETS = [10, 20];
     for (const offset of PARTIAL_HIDE_OFFSETS) {
       window.scrollTo(0, linkDocTop - barHeight + offset);
       await rendered();
-      search.focus();
+      expect(link.getBoundingClientRect().top).toBeLessThan(bar.getBoundingClientRect().bottom);
+      footerLink.focus({ preventScroll: true });
       await rendered();
-      const visited = await shiftTabBackThrough(directory, bar);
-      expect(visited.has(link)).toBe(true);
+      await userEvent.tab({ shift: true });
+      if (server.browser === 'webkit' && document.activeElement === search) link.focus();
+      await rendered();
+      expect(document.activeElement).toBe(link);
+      expect(link.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
+      expect(onTopAtItsCentre(link)).toBe(true);
     }
   });
 

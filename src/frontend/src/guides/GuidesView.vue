@@ -60,6 +60,16 @@ const groupsWithGuides = computed(() => GUIDE_GROUPS.filter((group) => guides.va
 
 const groupId = (group: GuideGroup) => `group-${group}`;
 
+function revealSearch(event: FocusEvent): void {
+  const input = event.currentTarget as HTMLInputElement;
+  requestAnimationFrame(() => {
+    const topReserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    if (document.activeElement === input && input.getBoundingClientRect().top < topReserve) {
+      input.scrollIntoView({ block: 'start', inline: 'nearest' });
+    }
+  });
+}
+
 async function browse(group: GuideGroup): Promise<void> {
   query.value = '';
   await nextTick();
@@ -75,18 +85,6 @@ usePageTitle(() => m.value.listTitle);
     <p class="intro">{{ m.listIntro }}</p>
     <p class="note">{{ m.noPortalAccess }}</p>
 
-    <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
-      <h2 id="school-portal-heading">{{ m.board }}</h2>
-      <ul class="entries">
-        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
-          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
-            <span :lang="lang">{{ portal.name }}</span>
-          </ExternalLink>
-          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
-        </li>
-      </ul>
-    </section>
-
     <div class="search">
       <label for="guide-search">{{ m.searchLabel }}</label>
       <input
@@ -97,6 +95,7 @@ usePageTitle(() => m.value.listTitle);
         autocomplete="off"
         aria-describedby="guide-search-hint"
         aria-controls="guide-results"
+        @focus="revealSearch"
       />
       <small id="guide-search-hint">{{ m.searchHint }}</small>
     </div>
@@ -139,6 +138,18 @@ usePageTitle(() => m.value.listTitle);
         </div>
       </StatusRegion>
     </div>
+
+    <section v-if="portalDirectory.length" id="school-portal-directory" class="card group" aria-labelledby="school-portal-heading">
+      <h2 id="school-portal-heading">{{ m.board }}</h2>
+      <ul class="entries">
+        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="directory-item">
+          <ExternalLink class="portal" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
+            <span :lang="lang">{{ portal.name }}</span>
+          </ExternalLink>
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
