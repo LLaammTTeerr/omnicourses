@@ -36,7 +36,7 @@ const portalDirectory = computed(() => {
     const key = new URL(portal.url).href;
     const previous = byUrl.get(key);
     if (!previous || (!picked.fallback && previous.lang !== locale.lang)) {
-      byUrl.set(key, { portal, lang: picked.lang });
+      byUrl.set(key, { portal: { ...portal, url: key }, lang: picked.lang });
     }
   }
   return [...byUrl.values()];

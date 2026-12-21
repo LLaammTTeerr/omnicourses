@@ -105,8 +105,34 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     useLocale().set('en');
     await nextTick();
     expect(directory.get('h2').text()).toBe(GUIDE_MESSAGES.en.board);
-    expect(directory.get('a[href="https://example.com"] [lang="en"]').text()).toBe('English portal');
+    expect(directory.get('a[href="https://example.com/"] [lang="en"]').text()).toBe('English portal');
     expect(directory.get('a[href="https://example.com/grades"] [lang="vi"]').text()).toBe(PORTAL.name);
+  });
+
+  it.each([
+    ['vi', 'Vi portal'],
+    ['en', 'English portal'],
+  ] as const)('shows the canonical address in the %s directory entry', async (lang, name) => {
+    vi.mocked(fetchGuides).mockResolvedValue([
+      {
+        id: 'vi-portal',
+        group: 'accounts-and-portals',
+        texts: { vi: text('Vietnamese guide', [], { portal: { ...PORTAL, name: 'Vi portal', url: 'https://Portal.Example.edu/' } }) },
+      },
+      {
+        id: 'en-portal',
+        group: 'accounts-and-portals',
+        texts: { en: text('English guide', [], { portal: { ...PORTAL, name: 'English portal', url: 'https://portal.example.edu' } }) },
+      },
+    ]);
+    const w = await render();
+    useLocale().set(lang);
+    await nextTick();
+    const directory = portalDirectory(w);
+    expect(directory.findAll('a')).toHaveLength(1);
+    expect(directory.get('a [lang]').text()).toBe(name);
+    expect(directory.get('a').attributes('href')).toBe('https://portal.example.edu/');
+    expect(directory.get('.portal-address').text()).toBe('portal.example.edu/');
   });
 
   it('keeps the directory hidden when published guides have no usable portal address', async () => {
