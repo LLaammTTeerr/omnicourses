@@ -154,6 +154,35 @@ describe('auth store (ADR 0002)', () => {
     expect(auth.signedIn).toBe(false);
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
+
+  it.each([
+    ['signs out the current session', null],
+    ['keeps the new session after signing out and back in', 'zz-new'],
+  ] as const)('a delayed 401 %s', async (_, replacement) => {
+    const fetch = fetchMock().mockResolvedValueOnce(Response.json(authResult({ token: 'zz-live' })));
+    const credentials = { email: 'zz@example.com', password: 'zz-password-1' };
+    const auth = useAuth();
+    await auth.signIn(credentials);
+
+    let rejectResponse!: (error: HttpError) => void;
+    const response = new Promise<void>((_, reject) => { rejectResponse = reject; });
+    const send = vi.fn(() => response);
+    const rejected = expect(auth.authed(send)).rejects.toThrow('401');
+    expect(send).toHaveBeenCalledWith('zz-live');
+    if (replacement) {
+      fetch
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json(authResult({ token: replacement })));
+      await auth.signOut();
+      await auth.signIn(credentials);
+    }
+
+    rejectResponse(new HttpError('/notifications', 401));
+    await rejected;
+    expect(auth.signedIn).toBe(replacement !== null);
+    expect(auth.token).toBe(replacement);
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe(replacement);
+  });
 });
 
 describe('auth store: calls outside the contract', () => {
