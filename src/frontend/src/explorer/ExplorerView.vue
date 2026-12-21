@@ -204,6 +204,7 @@ usePageTitle(() => m.value.title);
         <div class="field">
           <span class="label">{{ m.program }}</span>
           <SelectMenu
+            class="wrap-value"
             :model-value="selection?.program"
             :aria-label="m.program"
             :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))"

@@ -366,9 +366,9 @@ const failureText = computed(() => {
 .conversation-heading h2 { font-size: 15px; }
 .conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .conversation-list li { min-width: 0; }
-.conversation-list .btn { width: 100%; justify-content: flex-start; }
+.conversation-list .btn { width: 100%; justify-content: flex-start; white-space: normal; }
 .conversations .btn { min-height: var(--tap-height); }
-.conversation-list .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-list .btn span { min-width: 0; overflow-wrap: anywhere; }
 .conversation-list .btn[aria-current="true"] { background: var(--hi); border-color: var(--info); font-weight: 650; }
 
 .empty { display: grid; gap: 10px; padding: 8px 0 4px; }
@@ -405,7 +405,7 @@ const failureText = computed(() => {
 .entry { display: flex; gap: 10px; align-items: flex-end; }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
 textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
-.hint .keys { white-space: nowrap; }
+.hint .keys { overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .callout .btn { min-height: var(--tap-height); white-space: normal; }

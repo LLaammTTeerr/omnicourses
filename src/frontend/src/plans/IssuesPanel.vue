@@ -173,7 +173,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 <style scoped>
 .rail { display: flex; flex-direction: column; overflow: hidden; min-width: 0; padding: 0; }
 .rail-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
-.rail-head h2 { flex: 1; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-head h2 { flex: 1; min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
 .rail-toggle { width: 32px; height: 32px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; flex: none; }
 .rail-toggle:hover { background: var(--surface-3); color: var(--ink); }
 .rail-toggle .icon { width: 18px; height: 18px; transform: scaleX(-1); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
