@@ -55,12 +55,8 @@ const lines = computed(() => graph.value.edges.map((edge) => {
   return { edge, path };
 }));
 
-function select(code: string, trigger: HTMLElement): void {
-  if (selected.value === code) {
-    openDetails(trigger);
-    return;
-  }
-  selected.value = code;
+function select(code: string): void {
+  selected.value = selected.value === code ? null : code;
 }
 
 function openDetails(trigger: HTMLElement): void {
@@ -113,7 +109,7 @@ function openDetails(trigger: HTMLElement): void {
               :aria-pressed="selected === code"
               :title="nameOf(entry.course)"
               :data-test="`graph-node-${code}`"
-              @click="select(code, $event.currentTarget as HTMLElement)"
+              @click="select(code)"
             >
               <b>{{ code }}</b>
               <span class="graph-name">{{ nameOf(entry.course) }}</span>

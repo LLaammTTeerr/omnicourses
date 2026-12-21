@@ -118,7 +118,7 @@ describe('ExplorerView (F4)', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens a shared graph, selects its dependency chain, and returns drawer focus to the node', async () => {
+  it('opens a shared graph, toggles its dependency chain, and returns focus to the details button', async () => {
     const graphCurriculum = {
       ...CURRICULUM,
       requirementGroups: [
@@ -142,6 +142,8 @@ describe('ExplorerView (F4)', () => {
     await flushPromises();
     expect(w.get('#graph').text()).toBe('Prerequisite graph');
     expect(w.get('#graph').attributes('aria-selected')).toBe('true');
+    expect.soft(w.get('#explorer-graph-panel').attributes('tabindex')).toBeUndefined();
+    expect(w.get('.graph-scroll').attributes('tabindex')).toBe('0');
     expect(w.findAll('[data-test="graph-edge"]').map((edge) => [edge.attributes('data-from'), edge.attributes('data-to')])).toEqual([
       ['CS469', 'CS470'], ['CS470', 'ZZ301'], ['ZZ999', 'ZZ301'], ['CS469', 'ZZ302'],
     ]);
@@ -156,11 +158,18 @@ describe('ExplorerView (F4)', () => {
     expect(w.find('dialog[open]').exists()).toBe(false);
 
     await node.trigger('click');
+    expect(node.attributes('aria-pressed')).toBe('false');
+    expect(w.find('[data-test="graph-chain"]').exists()).toBe(false);
+    expect(w.find('dialog[open]').exists()).toBe(false);
+
+    await node.trigger('click');
+    const details = w.get('[data-test="graph-chain"] button');
+    await details.trigger('click');
     await flushPromises();
     expect(w.get('dialog[open] h2').text()).toBe('Thesis');
     await w.get('dialog[open] button[aria-label="Close"]').trigger('click');
     await flushPromises();
-    expect(document.activeElement).toBe(node.element);
+    expect(document.activeElement).toBe(details.element);
   });
 
   it('draws only the one recorded link of an APCS curriculum, CS469 before CS470, with no coverage warning', async () => {
@@ -226,6 +235,39 @@ describe('ExplorerView (F4)', () => {
     expect(event.defaultPrevented).toBe(false);
     expect(router.currentRoute.value.hash).toBe('');
     expect(listTab.attributes('aria-selected')).toBe('true');
+  });
+
+  it('keeps focus on the list tab when clicking it from a graph with a linked course', async () => {
+    const { w, router } = await render({}, '/explorer?course=ZZ102#graph');
+    const listTab = w.get<HTMLButtonElement>('#explorer-list-tab');
+    w.get<HTMLButtonElement>('#graph').element.focus();
+    await listTab.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102');
+    expect(document.activeElement).toBe(listTab.element);
+  });
+
+  it('returns focus to the List tab on Back without jumping to the linked course', async () => {
+    const { w, router } = await render({}, '/explorer?course=ZZ102#graph');
+    router.options.history.replace('/explorer?course=ZZ102');
+    router.options.history.push('/explorer?course=ZZ102#graph');
+    w.get<HTMLButtonElement>('#graph').element.focus();
+
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102');
+    expect(document.activeElement).toBe(w.get('#explorer-list-tab').element);
+  });
+
+  it('keeps arrow-key tab changes out of browser history', async () => {
+    const { w, router } = await render({}, '/explorer?course=ZZ101');
+    await router.push('/explorer?course=ZZ102');
+    await w.get('#explorer-list-tab').trigger('keydown', { key: 'ArrowRight' });
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102#graph');
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ101');
   });
 
   it('keeps focus on the list tab when switching from #graph by keyboard while ?course= is in the URL', async () => {

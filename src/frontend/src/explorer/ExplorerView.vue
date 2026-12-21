@@ -131,9 +131,18 @@ const graphActive = computed(() => route.hash === '#graph');
 const listTab = ref<HTMLButtonElement>();
 const graphTab = ref<HTMLButtonElement>();
 
-function switchView(graph: boolean) {
-  return router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '' });
+function focusTab(graph: boolean): void {
+  (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
 }
+
+async function switchView(graph: boolean, { replace = false }: { replace?: boolean } = {}): Promise<void> {
+  await router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '', replace });
+  if (graphActive.value === graph) focusTab(graph);
+}
+
+watch(graphActive, (graph) => {
+  if (document.activeElement === (graph ? listTab.value : graphTab.value)) focusTab(graph);
+});
 
 async function moveTab(event: KeyboardEvent): Promise<void> {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -141,9 +150,7 @@ async function moveTab(event: KeyboardEvent): Promise<void> {
   if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
   event.preventDefault();
   const graph = key === 'End' || (key !== 'Home' && !graphActive.value);
-  if (!graph && typeof route.query.course === 'string') shownCourse = route.query.course;
-  await switchView(graph);
-  (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
+  await switchView(graph, { replace: true });
 }
 
 watch(
@@ -159,8 +166,10 @@ watch(
 );
 watch(
   () => [route.query.course, curriculum.status.value, graphActive.value] as const,
-  async ([code, status, graph]) => {
-    if (graph || typeof code !== 'string' || code === shownCourse || status !== 'loaded') return;
+  async ([code, status, graph], previous) => {
+    if (graph || typeof code !== 'string') return;
+    if (previous?.[2] && previous[0] === code) shownCourse = code;
+    if (code === shownCourse || status !== 'loaded') return;
     if (!groups.value.some(({ group }) => group.courses.some((course) => course.code === code))) return;
     shownCourse = code;
     await nextTick();
@@ -325,7 +334,7 @@ usePageTitle(() => m.value.title);
         </div>
       </StatusRegion>
     </section>
-    <section v-show="graphActive" id="explorer-graph-panel" role="tabpanel" aria-labelledby="graph" tabindex="0">
+    <section v-show="graphActive" id="explorer-graph-panel" role="tabpanel" aria-labelledby="graph">
       <PrerequisiteGraph
         v-if="graphActive && curriculum.status.value === 'loaded'"
         :groups="orderedGroups"
