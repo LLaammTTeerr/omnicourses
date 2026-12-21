@@ -135,7 +135,7 @@ function focusTab(graph: boolean): void {
   (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
 }
 
-async function switchView(graph: boolean, replace = false): Promise<void> {
+async function switchView(graph: boolean, { replace = false }: { replace?: boolean } = {}): Promise<void> {
   await router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '', replace });
   if (graphActive.value === graph) focusTab(graph);
 }
@@ -150,7 +150,7 @@ async function moveTab(event: KeyboardEvent): Promise<void> {
   if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
   event.preventDefault();
   const graph = key === 'End' || (key !== 'Home' && !graphActive.value);
-  await switchView(graph, true);
+  await switchView(graph, { replace: true });
 }
 
 watch(
