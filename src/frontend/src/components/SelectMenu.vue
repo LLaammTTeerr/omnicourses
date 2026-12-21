@@ -210,6 +210,7 @@ onBeforeUnmount(() => {
 .ui-select-trigger:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); }
 .ui-select-trigger:focus-visible { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select.wrap-value .ui-select-value { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .ui-select-trigger :deep(.icon) { color: var(--ink-3); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ui-select.open .ui-select-trigger { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
 .ui-select.open .ui-select-trigger :deep(.icon) { transform: rotate(180deg); }

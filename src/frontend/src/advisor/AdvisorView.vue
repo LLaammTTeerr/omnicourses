@@ -357,6 +357,7 @@ const failureText = computed(() => {
 <style scoped>
 .advisor { --tap-height: 48px; max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
 .mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mode .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .callout-title { font-size: 15px; }
 .callout .btn { margin-top: 10px; }
 

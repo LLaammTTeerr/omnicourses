@@ -213,6 +213,7 @@ usePageTitle(() => m.value.title);
         <div class="field">
           <span class="label">{{ m.cohort }}</span>
           <SelectMenu
+            class="wrap-value"
             :model-value="selection?.cohort"
             :aria-label="m.cohort"
             :options="cohorts.map((year) => ({ value: year, label: m.cohortOption(year) }))"

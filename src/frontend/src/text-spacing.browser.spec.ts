@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { nextTick, type App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
-import { adminPrograms, curriculum, NO_GRANTS, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
+import { ACCESS_MANAGER, accessPrograms, adminPrograms, curriculum, grants, NO_GRANTS, OTHER_USER_ID, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
 import { createOmniCourseApp } from './app.js';
-import { degreeAudit, group } from './audit/testing/fixtures.js';
+import { course as auditCourse, degreeAudit, group } from './audit/testing/fixtures.js';
+import { CONSENTED } from './advisor/testing/fixtures.js';
+import { calendar, event } from './calendar/testing/fixtures.js';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult, user } from './auth/testing/fixtures.js';
 import { LANG_STORAGE_KEY, type Lang } from './locale.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
-import { issue, listItem, plan, PLAN_ID, report } from './plans/testing/fixtures.js';
+import { course, CURRICULUM, issue, listItem, plan, PLAN_ID, report } from './plans/testing/fixtures.js';
 import { createAppRouter } from './router.js';
-import { mockApi } from './testing/fetch.js';
+import { mockApi, status } from './testing/fetch.js';
 import { HEALTHY } from './testing/health.js';
 
 const TEXT_SPACING_OVERRIDE = `
@@ -43,6 +45,8 @@ const STUDENT_ROUTES = {
   'GET /notifications/unread-count': { unread: 0 },
   'GET /academic-calendar': { events: [] },
 };
+const PLAN_CURRICULUM = { 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /users/me/transcript': { rows: [] } };
+const PLAN_WITH_ELECTIVE = { [`GET /plans/${PLAN_ID}`]: plan([{ term: { year: 2026, number: 1 }, placements: [course('ZZ414')] }]) };
 const VISITOR_ROUTES = { 'GET /health': HEALTHY, 'GET /guides': { guides: [] } };
 const PROGRAM_ADMIN_ROUTES = {
   'GET /admin/grants': PROGRAM_ADMIN,
@@ -78,6 +82,7 @@ afterEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 async function open({ path, lang, width, routes, signedIn = true }: Screen): Promise<void> {
@@ -192,6 +197,103 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     await document.fonts.ready;
 
     for (const control of all('.pub-head .end > :is(a, button)')) expectWhole(control, control);
+    expectNoSidewaysScroll();
+  });
+
+  it('fits the Explorer cohort label at phone width', async () => {
+    await open({
+      path: '/explorer', lang: 'en', width: PHONE_WIDTH,
+      routes: {
+        ...STUDENT_ROUTES, ...PLAN_CURRICULUM,
+        'GET /programs': { programs: [{ ...CURRICULUM.program, cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }] },
+        'GET /programs/APCS/curricula/2024/standing': { courses: [] },
+      },
+    });
+    const cohort = page.getByRole('combobox', { name: 'Cohort', exact: true });
+    await expect.element(cohort).toHaveTextContent('Cohort 2024');
+    expectWhole(cohort.element().querySelector('.ui-select-value')!, cohort.element());
+  });
+
+  it.each(WIDTHS)('fits the calendar event kind at %i px', async (width) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T03:00:00Z'));
+    const other = event({ id: 'zz-other', kind: 'other', startsOn: '2026-11-12', title: 'Synthetic event' });
+    await open({ path: '/calendar', lang: 'en', width, routes: { ...STUDENT_ROUTES, 'GET /academic-calendar': calendar([other]) } });
+    const card = page.getByRole('button', { name: /^Other Synthetic event/ });
+    await expect.element(card).toBeVisible();
+    expectWhole(card.element().querySelector('.code span')!, card.element());
+  });
+
+  it('fits the planner Add to term at desktop width', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T03:00:00Z'));
+    await open({ path: `/plans/${PLAN_ID}`, lang: 'en', width: DESKTOP_WIDTH, routes: { ...STUDENT_ROUTES, ...PLAN_CURRICULUM } });
+    const target = page.getByRole('combobox', { name: 'Add to', exact: true });
+    await expect.element(target).toHaveTextContent('Term 1 2026–2027');
+    expectWhole(target.element().querySelector('.ui-select-value')!, target.element());
+  });
+
+  it('keeps the group and previous grade readable on a phone planner tile', async () => {
+    const attempts = degreeAudit({
+      groups: [group(GRADUATION_GROUP_ID, 'Electives', { courses: [auditCourse('ZZ414', { status: 'failed', grade: 4 })] })],
+    });
+    await open({
+      path: `/plans/${PLAN_ID}`, lang: 'en', width: PHONE_WIDTH,
+      routes: { ...STUDENT_ROUTES, ...PLAN_CURRICULUM, ...PLAN_WITH_ELECTIVE, 'GET /users/me/audit': attempts },
+    });
+    const tile = '[data-test="tile-ZZ414"]';
+    const label = () => document.querySelector(`${tile} [data-test="tile-group"]`);
+    const taken = () => document.querySelector(`${tile} [data-test="tile-taken"]`);
+    await expect.poll(() => label()?.textContent).toBe('Electives');
+    await expect.poll(() => taken()?.textContent).toContain('4');
+    const card = document.querySelector(tile)!;
+    expectWhole(label()!, card);
+    expectWhole(taken()!, card);
+    expect(overlaps(textBox(label()!), textBox(taken()!))).toBe(false);
+  });
+
+  it.each(LANGS)('keeps a refused planner save inside a 360 px screen (%s)', async (lang) => {
+    await open({
+      path: `/plans/${PLAN_ID}`, lang, width: PHONE_WIDTH,
+      routes: {
+        ...STUDENT_ROUTES, ...PLAN_CURRICULUM, ...PLAN_WITH_ELECTIVE,
+        [`PUT /plans/${PLAN_ID}/placements`]: status(400, {
+          statusCode: 400, code: 'validation_failed', message: ['placements.0.placements.0.requirementGroupId is not in this curriculum'],
+        }),
+      },
+    });
+    const remove = () => document.querySelector<HTMLButtonElement>('[data-test="tile-ZZ414"] [data-test="remove"]');
+    await expect.poll(remove).not.toBeNull();
+    remove()!.click();
+    const error = page.getByRole('alert').filter({ hasText: 'requirementGroupId' });
+    await expect.element(error).toBeVisible();
+    expectWhole(error.element().querySelector(':scope > span')!, error.element());
+    expectNoSidewaysScroll();
+  });
+
+  it('fits the program grant action in Vietnamese at phone width', async () => {
+    await open({
+      path: '/admin/access', lang: 'vi', width: PHONE_WIDTH,
+      routes: {
+        ...STUDENT_ROUTES, 'GET /admin/grants': ACCESS_MANAGER, 'GET /admin/access/programs': accessPrograms(),
+        [`GET /admin/access/users/${OTHER_USER_ID}/grants`]: grants({ userId: OTHER_USER_ID }),
+      },
+    });
+    const field = () => document.querySelector<HTMLInputElement>('#access-user-id');
+    await expect.poll(field).not.toBeNull();
+    await page.elementLocator(field()!).fill(OTHER_USER_ID);
+    await userEvent.keyboard('{Enter}');
+    const grant = page.getByRole('button', { name: 'Cấp quyền quản trị chương trình', exact: true });
+    await expect.element(grant).toBeVisible();
+    expectWhole(grant.element(), grant.element());
+    expectNoSidewaysScroll();
+  });
+
+  it('fits the advisor sharing status at phone width', async () => {
+    await open({ path: '/advisor', lang: 'en', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
+    const chip = page.getByText('Answers use your pseudonymous record', { exact: true });
+    await expect.element(chip).toBeVisible();
+    expectWhole(chip.element(), chip.element());
     expectNoSidewaysScroll();
   });
 
