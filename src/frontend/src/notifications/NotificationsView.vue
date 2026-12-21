@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
 import { groupClass } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -165,19 +166,21 @@ async function loadOlder(): Promise<void> {
       >{{ m.filters[key] }}</button>
     </div>
 
+    <StatusRegion>
+      <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
+      <p v-else-if="status === 'loaded' && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
+    </StatusRegion>
+
     <p v-if="status === 'failed'" class="callout bad" role="alert">
       <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
     </p>
-    <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-
-    <template v-else>
+    <template v-else-if="status === 'loaded'">
       <section v-if="visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
         <Icon name="check" size="lg" />
         <h2>{{ m.empty }}</h2>
         <p class="t3">{{ m.emptyText }}</p>
       </section>
-      <p v-else-if="visibleItems.length === 0" class="card inbox-empty" role="status" data-test="filter-empty">{{ m.filterEmpty }}</p>
-      <ul v-else ref="list" class="card flush inbox-list" :aria-label="m.title">
+      <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
         <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: isUnread(item) }]" data-test="notification">
           <article :aria-labelledby="titleId(item)">
             <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]" aria-hidden="true"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
