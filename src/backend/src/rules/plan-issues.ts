@@ -26,7 +26,9 @@ import {
   type GroupCoverage,
   type Placement,
   type PlanCoverage,
+  PLAN_ISSUE_KINDS,
   type PlanIssue,
+  type PlanIssueKind,
   type PlanIssuesReport,
   type PlanTermLoad,
   type RequirementCoverage,
@@ -121,6 +123,14 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   const coverage = projectedCoverage(input, plan.placed, terms);
   issues.push(...coverage.issues);
   return { planId: input.planId, trainingType: input.rules.trainingType, terms: loads, issues, coverage: coverage.coverage };
+}
+
+export type PlanIssueCounts = Record<PlanIssueKind, number>;
+
+export function placedIssueCounts(issues: readonly Pick<PlanIssue, 'kind' | 'term'>[]): PlanIssueCounts {
+  const counts = Object.fromEntries(PLAN_ISSUE_KINDS.map((kind) => [kind, 0])) as PlanIssueCounts;
+  for (const { kind, term } of issues) if (term !== null) counts[kind] += 1;
+  return counts;
 }
 
 function memoizedByTerm<T>(compute: (term: Term) => T): (term: Term) => T {

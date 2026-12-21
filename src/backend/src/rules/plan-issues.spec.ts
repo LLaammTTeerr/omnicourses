@@ -4,7 +4,7 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
-import { checkPlan, courseCodesOf, projectedTranscript } from './plan-issues.js';
+import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
@@ -846,5 +846,21 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
 describe('courseCodesOf', () => {
   it('lists the courses a board places, in board order, and never a slot', () => {
     expect(courseCodesOf([at(term(2025, 1), slot('b', 2), course('ZZA1')), at(term(2025, 2), course('ZZB1'))])).toEqual(['ZZA1', 'ZZB1']);
+  });
+});
+
+describe('the planner counts of a plan check (#749)', () => {
+  it('counts the issues placed in a term by kind, and leaves a requirement shortfall with no term out', () => {
+    const at = term(2025, 1);
+    expect(
+      placedIssueCounts([
+        { kind: 'violation', term: at },
+        { kind: 'violation', term: at },
+        { kind: 'flag', term: at },
+        { kind: 'unknown', term: at },
+        { kind: 'violation', term: null },
+      ]),
+    ).toEqual({ violation: 2, flag: 1, unknown: 1 });
+    expect(placedIssueCounts([])).toEqual({ violation: 0, flag: 0, unknown: 0 });
   });
 });

@@ -94,6 +94,8 @@ export const knownSegments = (answer: AdvisorAnswer): AdvisorSegment[] => answer
 
 export const answerText = (answer: AdvisorAnswer): string => knownSegments(answer).map((s) => s.text).join('\n\n');
 
+export const shownBadge = (answer: AdvisorAnswer): string | null => (knownSegments(answer).some((s) => s.kind === 'explanation') ? answer.badge : null);
+
 export interface AnsweredTurn {
   question: string;
   answer: AdvisorAnswer;

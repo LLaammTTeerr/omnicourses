@@ -123,6 +123,7 @@ describe('AdvisorView (UC-08)', () => {
       expect(answer.get('[data-test="run-explanation"]').text()).toContain(vi_.explanationLabel);
       expect(answer.get('[data-test="badge"]').text()).toBe(BADGE_EN);
       expect(w.get('[data-test="announcement"]').text()).toContain('tối đa 22 tín chỉ');
+      expect(w.get('[data-test="announcement"]').text()).toContain(BADGE_EN);
       expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
     });
 
@@ -176,15 +177,24 @@ describe('AdvisorView (UC-08)', () => {
       const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown])) });
       await askQuestion(w, 'q');
       expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
-      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.find('[data-test="badge"]').exists()).toBe(false);
       expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
     });
 
-    it('shows the badge with a refusal too, and says when part of the answer was left out', async () => {
-      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([{ kind: 'engine', text: 'fact', citation: null }], 'partial')) });
+    it('shows no badge when no AI text is shown, here an explanation the checks withheld, and says part of the answer was left out (#749)', async () => {
+      const withheld = { kind: 'notice', text: 'The AI explanation did not pass the checks, so it is not shown.', citation: null } as const;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([{ kind: 'engine', text: 'fact', citation: null }, withheld], 'partial')) });
       await askQuestion(w, 'q');
-      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
-      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.get('[data-test="answer"]').text()).toContain(withheld.text);
+      expect(w.find('[data-test="badge"]').exists()).toBe(false);
+      expect(w.get('[data-test="announcement"]').text()).not.toContain(BADGE_EN);
+    });
+
+    it('shows no badge with a refusal', async () => {
+      const refusal = { kind: 'notice', text: 'I only answer questions about the HCMUS regulations.', citation: null } as const;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([refusal], 'off_topic')) });
+      await askQuestion(w, 'q');
+      expect(w.find('[data-test="badge"]').exists()).toBe(false);
     });
 
     it('sends the earlier turns back as the answers’ text on a follow-up', async () => {

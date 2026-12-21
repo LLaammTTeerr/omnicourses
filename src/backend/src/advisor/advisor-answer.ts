@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ADVISOR_BADGE, type AdvisorLanguage, FIXED_REPLIES, PROMPT_VERSION } from './advisor-prompt.js';
 import type { PublishedGuide } from './advisor-sources.js';
 import type { TurnEvidence } from './advisor-tools.js';
-import { type EngineFact, graduationSummary, planSummary, renderFact } from './engine-facts.js';
+import { type EngineFact, graduationSummary, hasPlanIssues, renderFact } from './engine-facts.js';
 import { type ExplanationReason, guardExplanation } from './explanation-guard.js';
 import type { ClauseIndex, IndexedClause } from './retrieval/clause-index.js';
 
@@ -128,11 +128,11 @@ function ruleResultsBeside(evidence: TurnEvidence, picked: readonly string[]): E
   const graduation = evidence.facts.get(GRADUATION_ID);
   const gaps = ENGINE_GAP_IDS.filter((id) => evidence.facts.has(id) && !picked.includes(id)).map((id) => evidence.facts.get(id)!);
   const planIds = [...evidence.facts.keys()].filter((id) => id.startsWith(PLAN_FACT_PREFIX) && !ENGINE_GAP_IDS.includes(id));
-  const plans = planIds.every((id) => picked.includes(id)) ? null : planSummary(planIds.map((id) => evidence.facts.get(id)!));
+  const plans = planIds.filter((id) => !picked.includes(id)).map((id) => evidence.facts.get(id)!).filter(hasPlanIssues);
   return [
     ...(graduation?.kind === 'graduation' && !picked.includes(GRADUATION_ID) ? [graduationSummary(graduation.graduation)] : []),
     ...gaps,
-    ...(plans ? [plans] : []),
+    ...plans,
   ];
 }
 

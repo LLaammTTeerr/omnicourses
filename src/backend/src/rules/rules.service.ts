@@ -6,10 +6,11 @@ import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { CurriculumRulesReader } from '../curriculum/curriculum-rules.reader.js';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
-import { currentTerm, type Term } from '../terms/term.js';
+import { currentTerm, nextTerm, type Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { degreeAudit } from './audit.js';
+import { type TermLoadRange, termLoadRange } from './credit-caps.js';
 import { checkPlan, courseCodesOf } from './plan-issues.js';
 import { curriculumStanding } from './standing.js';
 import type { AuditOutcome, BoardTerm, CurriculumStanding, PlanIssuesReport, PlanUnderCheck } from './types.js';
@@ -41,6 +42,11 @@ export class RulesService {
   async planningFor(userId: string): Promise<PlanningOutcome> {
     const outcome = await this.studentRules(userId);
     return outcome.status === 'ok' ? { ...outcome, currentTerm: this.currentTerm() } : outcome;
+  }
+
+  async nextTermLoadFor(userId: string): Promise<TermLoadRange | null> {
+    const outcome = await this.planningFor(userId);
+    return outcome.status === 'ok' ? termLoadRange(outcome.rules, nextTerm(outcome.currentTerm)) : null;
   }
 
   private async studentRules(userId: string): Promise<StudentRulesOutcome> {

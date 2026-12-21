@@ -17,6 +17,7 @@ import {
   fetchConsent,
   grantConsent,
   secondsToWait,
+  shownBadge,
   withdrawConsent,
   type AdvisorAnswer,
   type AdvisorConsent,
@@ -138,7 +139,7 @@ async function send(): Promise<void> {
     controller.signal.throwIfAborted();
     turn.answer = answer;
     turn.state = 'answered';
-    announcement.value = `${answerText(answer)} ${answer.badge}`;
+    announcement.value = [answerText(answer), shownBadge(answer)].filter(Boolean).join(' ');
     void reveal(turn);
   } catch (error) {
     if (running.value !== controller) return;

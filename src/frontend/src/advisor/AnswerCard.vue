@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { knownSegments, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
+import { knownSegments, shownBadge, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
 import { GUIDE_MESSAGES } from '../guides/messages.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
@@ -13,6 +13,7 @@ const m = useMessages(ADVISOR_MESSAGES);
 const guideM = useMessages(GUIDE_MESSAGES);
 
 const shown = computed(() => knownSegments(props.answer));
+const badge = computed(() => shownBadge(props.answer));
 
 const runs = computed(() =>
   shown.value.reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
@@ -63,7 +64,7 @@ const leftOutUnsaid = computed(
     <p v-if="answer.outcome === 'needs_consent'">
       <button class="btn sm primary" type="button" :disabled="sharing" data-test="share-from-answer" @click="$emit('share')">{{ m.shareRecord }}</button>
     </p>
-    <p class="badge" data-test="badge"><Icon name="info" size="sm" />{{ answer.badge }}</p>
+    <p v-if="badge" class="badge" data-test="badge"><Icon name="info" size="sm" />{{ badge }}</p>
   </div>
 </template>
 
