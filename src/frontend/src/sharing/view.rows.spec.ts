@@ -22,7 +22,7 @@ const sharedPlan = (): SharedPlan => ({
   ownerName: null,
   curriculum: CURRICULUM,
   updatedAt: '2026-11-25T14:20:00.000Z',
-  terms: [{ term: TERM, kind: 'main', credits: 4, caps: { min: 10, max: 22 }, placements: [{ kind: 'course', courseCode: 'ZZ101', nameVi: 'Môn một', nameEn: null, credits: 4, requirementGroupName: null }] }],
+  terms: [{ term: TERM, kind: 'main', credits: 4, caps: { min: 10, max: 22 }, placements: [{ kind: 'course', courseCode: 'ZZ101', nameVi: 'Môn một', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null }] }],
   issues: [],
   issueCodesNotShown: [],
 });
@@ -30,7 +30,7 @@ const sharedPlan = (): SharedPlan => ({
 describe('the rows of a shared plan', () => {
   it('gives a slot of a group no colour rule names the elective colour', () => {
     const plan = sharedPlan();
-    plan.terms[0]!.placements.push({ kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Nhóm thử' });
+    plan.terms[0]!.placements.push({ kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Nhóm thử', requirementGroupNameEn: null });
     expect(buildRowViews(plan, 'en', planner)[0]!.tiles[1]!.colour).toBe('elec');
   });
 

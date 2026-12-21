@@ -40,8 +40,8 @@ function sharedPlan(overrides: Partial<SharedPlan> = {}): SharedPlan {
         credits: 8,
         caps: { min: 10, max: 22 },
         placements: [
-          { kind: 'course', courseCode: 'ZZ101', nameVi: 'Môn một', nameEn: 'Course one', credits: 4, requirementGroupName: null },
-          { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Tự chọn Computer Science (C)' },
+          { kind: 'course', courseCode: 'ZZ101', nameVi: 'Môn một', nameEn: 'Course one', credits: 4, requirementGroupName: null, requirementGroupNameEn: null },
+          { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Tự chọn Computer Science (C)', requirementGroupNameEn: null },
         ],
       },
       { term: { year: 2026, number: 2 }, kind: 'summer', credits: 0, caps: null, placements: [] },
@@ -118,7 +118,7 @@ describe('buildRowViews', () => {
 
   it('titles a slot with no group name as unknown', () => {
     const plan = sharedPlan();
-    plan.terms[0]!.placements = [{ kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: null, requirementGroupName: null }];
+    plan.terms[0]!.placements = [{ kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: null, requirementGroupName: null, requirementGroupNameEn: null }];
     expect(buildRowViews(plan, 'en', planner)[0]!.tiles[0]).toMatchObject({ title: planner.slot(planner.slotGroupUnknown), colour: null });
   });
 });
@@ -127,23 +127,29 @@ describe('wordIssue', () => {
   const coverageIssue = (overrides: Partial<SharedPlanIssue>) => sharedIssue({ code: 'requirement_not_covered', kind: 'flag', term: null, credits: 3, limit: 9, ...overrides });
 
   it('names the requirement group the issue carries', () => {
-    expect(wordIssue(planner, coverageIssue({ requirementGroupName: 'Core' }))).toContain('Core still short');
+    expect(wordIssue(planner, coverageIssue({ requirementGroupName: 'Core' }), 'en')).toContain('Core still short');
+  });
+
+  it('names the requirement group in English on the English page when the issue carries an English name (#747)', () => {
+    const issue = coverageIssue({ requirementGroupName: 'Toán học', requirementGroupNameEn: 'Mathematics' });
+    expect(wordIssue(planner, issue, 'en')).toContain('Mathematics still short');
+    expect(wordIssue(PLANNER_MESSAGES.vi, issue, 'vi')).toContain('Toán học');
   });
 
   it('falls back to the combined minimum, then to the whole plan', () => {
-    expect(wordIssue(planner, coverageIssue({ combinedMinimumName: 'Electives together' }))).toContain('Electives together still short');
-    expect(wordIssue(planner, coverageIssue({}))).toContain('Total credits still short');
+    expect(wordIssue(planner, coverageIssue({ combinedMinimumName: 'Electives together' }), 'en')).toContain('Electives together still short');
+    expect(wordIssue(planner, coverageIssue({}), 'en')).toContain('Total credits still short');
   });
 
   it('names the requirement group before the combined minimum', () => {
-    const worded = wordIssue(planner, coverageIssue({ requirementGroupName: 'Core', combinedMinimumName: 'Electives together' }));
+    const worded = wordIssue(planner, coverageIssue({ requirementGroupName: 'Core', combinedMinimumName: 'Electives together' }), 'en');
     expect(worded).toContain('Core still short');
     expect(worded).not.toContain('Electives together');
   });
 
   it('reads missing courses as none when the share omits them', () => {
-    expect(wordIssue(planner, sharedIssue({ code: 'prerequisite_not_met', courseCode: 'ZZ101' }))).toBe(planner.issue.prerequisite_not_met({ ...sharedIssue({ courseCode: 'ZZ101' }), missingCourseCodes: [] }, { requirementName: () => null }));
-    expect(wordIssue(planner, sharedIssue({ code: 'prerequisite_not_met', courseCode: 'ZZ101', missingCourseCodes: ['ZZ100'] }))).toContain('ZZ100');
+    expect(wordIssue(planner, sharedIssue({ code: 'prerequisite_not_met', courseCode: 'ZZ101' }), 'en')).toBe(planner.issue.prerequisite_not_met({ ...sharedIssue({ courseCode: 'ZZ101' }), missingCourseCodes: [] }, { requirementName: () => null }));
+    expect(wordIssue(planner, sharedIssue({ code: 'prerequisite_not_met', courseCode: 'ZZ101', missingCourseCodes: ['ZZ100'] }), 'en')).toContain('ZZ100');
   });
 });
 
@@ -168,8 +174,8 @@ describe('wordIssue of a course placed in a term that is over (decision R1, #240
   it('says in both languages that it does not count as passed', () => {
     const past = sharedIssue({ code: 'past_term_no_attempt', kind: 'flag', courseCode: 'ZZ101', position: 0 });
     expect([PLANNER_MESSAGES.vi.issueTitle.past_term_no_attempt, PLANNER_MESSAGES.en.issueTitle.past_term_no_attempt]).toEqual(['Học kỳ đã qua, chưa có kết quả', 'Past term, no result']);
-    expect(wordIssue(PLANNER_MESSAGES.vi, past)).toBe('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
-    expect(wordIssue(planner, past)).toBe('ZZ101 is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, past, 'vi')).toBe('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
+    expect(wordIssue(planner, past, 'en')).toBe('ZZ101 is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.');
   });
 });
 
@@ -178,20 +184,20 @@ describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
 
   it('names the earliest term of a course placed too early, in both languages', () => {
     const early = sharedIssue({ code: 'before_earliest_term', courseCode: 'ZZ468', requiredTerm: required });
-    expect(wordIssue(PLANNER_MESSAGES.vi, early)).toBe('Bạn có thể học ZZ468 sớm nhất vào HK2 2027–2028.');
-    expect(wordIssue(PLANNER_MESSAGES.en, early)).toBe('The earliest you can take ZZ468 is Term 2 2027–2028.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, early, 'vi')).toBe('Bạn có thể học ZZ468 sớm nhất vào HK2 2027–2028.');
+    expect(wordIssue(PLANNER_MESSAGES.en, early, 'en')).toBe('The earliest you can take ZZ468 is Term 2 2027–2028.');
   });
 
   it('names the course it follows and the term right after it, in both languages', () => {
     const late = sharedIssue({ code: 'not_directly_after', courseCode: 'ZZ470', requiredTerm: required, afterCourseCode: 'ZZ469' });
-    expect(wordIssue(PLANNER_MESSAGES.vi, late)).toBe('Xếp ZZ470 vào HK2 2027–2028, ngay sau học kỳ học ZZ469.');
-    expect(wordIssue(PLANNER_MESSAGES.en, late)).toBe('Schedule ZZ470 for Term 2 2027–2028, the term immediately after you take ZZ469.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, late, 'vi')).toBe('Xếp ZZ470 vào HK2 2027–2028, ngay sau học kỳ học ZZ469.');
+    expect(wordIssue(PLANNER_MESSAGES.en, late, 'en')).toBe('Schedule ZZ470 for Term 2 2027–2028, the term immediately after you take ZZ469.');
   });
 
   it('names the credit minimum and the projected credits before the registration term in both languages', () => {
     const short = sharedIssue({ code: 'registration_credits_below_minimum', courseCode: 'ZZ468', credits: 132, limit: 140 });
-    expect(wordIssue(PLANNER_MESSAGES.vi, short)).toBe('Bạn đăng ký ZZ468 vào học kỳ liền trước học kỳ dự kiến học môn này. Theo lộ trình, trước khi kỳ đăng ký bắt đầu, bạn có 132 tín chỉ tính vào tổng tín chỉ tốt nghiệp. Bạn cần ít nhất 140 tín chỉ.');
-    expect(wordIssue(PLANNER_MESSAGES.en, short)).toBe('You register for ZZ468 one term before taking it. Your plan shows 132 of the 140 credits you need to have earned before the registration term begins.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, short, 'vi')).toBe('Bạn đăng ký ZZ468 vào học kỳ liền trước học kỳ dự kiến học môn này. Theo lộ trình, trước khi kỳ đăng ký bắt đầu, bạn có 132 tín chỉ tính vào tổng tín chỉ tốt nghiệp. Bạn cần ít nhất 140 tín chỉ.');
+    expect(wordIssue(PLANNER_MESSAGES.en, short, 'en')).toBe('You register for ZZ468 one term before taking it. Your plan shows 132 of the 140 credits you need to have earned before the registration term begins.');
   });
 });
 
@@ -212,8 +218,8 @@ describe('issueLists', () => {
 describe('coverage helpers', () => {
   const coverage: SharedPlanCoverage = {
     groups: [
-      { name: 'Tự chọn Computer Science (C)', kind: 'elective', requiredCredits: 9, credits: 3, remainingCredits: 6, met: false },
-      { name: 'Giáo dục đại cương', kind: 'compulsory', requiredCredits: 10, credits: 10, remainingCredits: 0, met: true },
+      { name: 'Tự chọn Computer Science (C)', nameEn: null, kind: 'elective', requiredCredits: 9, credits: 3, remainingCredits: 6, met: false },
+      { name: 'Giáo dục đại cương', nameEn: null, kind: 'compulsory', requiredCredits: 10, credits: 10, remainingCredits: 0, met: true },
     ],
     combinedMinimums: [{ name: 'Together', creditsMin: 5, credits: 1, remainingCredits: 4, met: false }],
     totalRequired: 19,

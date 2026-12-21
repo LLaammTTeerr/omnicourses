@@ -7134,7 +7134,15 @@
           },
           "requirementGroupName": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "requirementGroupNameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows requirementGroupName"
           },
           "kind": {
             "type": "string",
@@ -7150,6 +7158,7 @@
           "curriculumCode",
           "requirementGroupId",
           "requirementGroupName",
+          "requirementGroupNameEn",
           "kind"
         ]
       },
@@ -7610,7 +7619,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Kiến thức Math",
+            "example": "Toán học",
             "maxLength": 255,
             "description": "The heading as printed; unique within the curriculum"
           },
@@ -8648,7 +8657,15 @@
           },
           "name": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -8715,6 +8732,7 @@
         "required": [
           "id",
           "name",
+          "nameEn",
           "kind",
           "requiredCredits",
           "passedCredits",
@@ -10296,7 +10314,15 @@
           },
           "name": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -10329,6 +10355,7 @@
         "required": [
           "id",
           "name",
+          "nameEn",
           "kind",
           "requiredCredits",
           "credits",
@@ -11279,8 +11306,16 @@
           },
           "name": {
             "type": "string",
-            "example": "Kiến thức Math",
-            "description": "The heading as printed in the official curriculum"
+            "example": "Toán học",
+            "description": "The heading in the official curriculum"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -11310,6 +11345,13 @@
               "null"
             ],
             "description": "The printed rule text, for rules the columns cannot express"
+          },
+          "officialNotesEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "officialNotes in English; null when none is recorded, so the UI shows officialNotes"
           },
           "options": {
             "type": "array",
@@ -11341,10 +11383,12 @@
         "required": [
           "id",
           "name",
+          "nameEn",
           "kind",
           "creditsTotal",
           "creditsTotalMin",
           "officialNotes",
+          "officialNotesEn",
           "options",
           "courses"
         ]
@@ -11584,7 +11628,15 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -11616,6 +11668,7 @@
         },
         "required": [
           "name",
+          "nameEn",
           "kind",
           "requiredCredits",
           "credits",
@@ -11668,6 +11721,13 @@
               "null"
             ],
             "description": "A slot's requirement group. Null for a course."
+          },
+          "requirementGroupNameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The English name of a slot's requirement group. Null for a course, or when none is recorded."
           }
         },
         "required": [
@@ -11676,7 +11736,8 @@
           "nameVi",
           "nameEn",
           "credits",
-          "requirementGroupName"
+          "requirementGroupName",
+          "requirementGroupNameEn"
         ]
       },
       "SharedPlanCoverageDto": {
@@ -11933,6 +11994,13 @@
               "null"
             ],
             "description": "Only when the owner chose to show the transcript's checks. requirement_not_covered of a requirement group: its name."
+          },
+          "requirementGroupNameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "requirementGroupName in English; null when none is recorded."
           },
           "combinedMinimumName": {
             "type": [

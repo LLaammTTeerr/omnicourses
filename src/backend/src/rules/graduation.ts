@@ -52,7 +52,7 @@ export function graduationStatus(groups: readonly GroupCoverage[], combined: rea
       id: `group:${group.id}`,
       kind: 'requirement_group' as const,
       subjectId: group.id,
-      description: `Requirement group "${group.name}"`,
+      description: `Requirement group "${group.nameEn ?? group.name}"`,
       citation: CITATIONS.graduation,
       status: status(group.met),
     })),

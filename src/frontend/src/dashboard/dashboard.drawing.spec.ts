@@ -8,7 +8,7 @@ const QUARTER = 90;
 const HALF = 180;
 
 const state = (key: string, required: number, d: number, c: number, left: number | null): RowState => ({
-  row: { key, hash: `#group-${key}`, name: key, colour: 'core', required, groupIds: [key], codes: [] },
+  row: { key, hash: `#group-${key}`, name: key, nameEn: null, colour: 'core', required, groupIds: [key], codes: [] },
   d,
   c,
   left,

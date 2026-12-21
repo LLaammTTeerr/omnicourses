@@ -160,6 +160,7 @@ export const frontendFeatureEdges = [
   'audit -> transcript',
   'dashboard -> audit',
   'dashboard -> calendar',
+  'dashboard -> curriculum',
   'dashboard -> notifications',
   'dashboard -> onboarding',
   'dashboard -> plans',

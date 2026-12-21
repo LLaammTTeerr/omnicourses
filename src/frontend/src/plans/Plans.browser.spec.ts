@@ -48,8 +48,8 @@ const REPORT: PlanIssues = report({
   ],
   coverage: {
     groups: [
-      { id: CORE_GROUP, name: 'Kiến thức Computer Science (A): bắt buộc', kind: 'compulsory', requiredCredits: 11, credits: 11, remainingCredits: 0, met: true },
-      { id: ELECTIVE_GROUP, name: 'Tự chọn Computer Science (C)', kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false },
+      { id: CORE_GROUP, name: 'Kiến thức Computer Science (A): bắt buộc', nameEn: null, kind: 'compulsory', requiredCredits: 11, credits: 11, remainingCredits: 0, met: true },
+      { id: ELECTIVE_GROUP, name: 'Tự chọn Computer Science (C)', nameEn: null, kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false },
     ],
     combinedMinimums: [],
     totalRequired: 20,

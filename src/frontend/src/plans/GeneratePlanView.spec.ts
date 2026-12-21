@@ -28,8 +28,8 @@ const { planId: _planId, ...check } = report({
   ],
   coverage: {
     groups: [
-      { id: CORE_GROUP, name: 'Nhóm bắt buộc thử', kind: 'compulsory', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true },
-      { id: ELECTIVE_GROUP, name: 'Nhóm tự chọn thử', kind: 'elective', requiredCredits: 6, credits: 3, remainingCredits: 3, met: false },
+      { id: CORE_GROUP, name: 'Nhóm bắt buộc thử', nameEn: null, kind: 'compulsory', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true },
+      { id: ELECTIVE_GROUP, name: 'Nhóm tự chọn thử', nameEn: null, kind: 'elective', requiredCredits: 6, credits: 3, remainingCredits: 3, met: false },
     ],
     combinedMinimums: [], totalRequired: 10, totalCredits: 7, totalRemaining: 3, graduation: 'not_yet',
   },

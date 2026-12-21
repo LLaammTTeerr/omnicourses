@@ -126,21 +126,21 @@ describe('Degree audit API (e2e)', () => {
         g.met,
       ]);
       expect(rows).toEqual([
-        ['Kiến thức Computer Science (A): bắt buộc', 40, 4, 0, 0, 0, 36, false],
-        ['Kiến thức Computer Science (A): tự chọn', 16, 24, 0, 0, 8, 0, true],
-        ['Kiến thức Math', 16, 4, 0, 0, 0, 12, false],
-        ['Kiến thức Non Computer Science', 26, 4, 0, 0, 0, 22, false],
-        ['Kiến thức Physics', 12, 4, 0, 0, 0, 8, false],
-        ['Kiến thức tốt nghiệp', 10, 0, 0, 0, 0, 10, false],
-        ['Tự chọn Computer Science (C)', null, 0, 4, 8, 0, null, true],
-        ['Tự chọn Math (B)', 8, 4, 0, 0, 0, 4, false],
+        ['Khoa học máy tính (A): bắt buộc', 40, 4, 0, 0, 0, 36, false],
+        ['Khoa học máy tính (A): tự chọn', 16, 24, 0, 0, 8, 0, true],
+        ['Kiến thức ngoài Khoa học máy tính', 26, 4, 0, 0, 0, 22, false],
+        ['Toán học', 16, 4, 0, 0, 0, 12, false],
+        ['Tốt nghiệp', 10, 0, 0, 0, 0, 10, false],
+        ['Tự chọn Khoa học máy tính (C)', null, 0, 4, 8, 0, null, true],
+        ['Tự chọn Toán học (B)', 8, 4, 0, 0, 0, 4, false],
+        ['Vật lý', 12, 4, 0, 0, 0, 8, false],
       ]);
       const statuses = (name: string) => Object.fromEntries((group(name).courses as { code: string; status: string }[]).map((c) => [c.code, c.status]));
-      expect(statuses('Kiến thức Computer Science (A): bắt buộc')).toMatchObject({ CS160: 'passed', CS163: 'failed', CS201: 'not_taken' });
-      expect(statuses('Kiến thức Non Computer Science')).toMatchObject({ BAA00021: 'passed', BAA00030: 'passed', BAA00022: 'not_taken' });
-      expect(statuses('Tự chọn Computer Science (C)')).toMatchObject({ CS412: 'in_progress' });
-      expect(group('Kiến thức Math').courses.find((c: { code: string }) => c.code === 'MTH251')).toMatchObject({ status: 'passed', grade: 6.5 });
-      expect(group('Kiến thức Non Computer Science').courses.find((c: { code: string }) => c.code === 'BAA00021')).toMatchObject({
+      expect(statuses('Khoa học máy tính (A): bắt buộc')).toMatchObject({ CS160: 'passed', CS163: 'failed', CS201: 'not_taken' });
+      expect(statuses('Kiến thức ngoài Khoa học máy tính')).toMatchObject({ BAA00021: 'passed', BAA00030: 'passed', BAA00022: 'not_taken' });
+      expect(statuses('Tự chọn Khoa học máy tính (C)')).toMatchObject({ CS412: 'in_progress' });
+      expect(group('Toán học').courses.find((c: { code: string }) => c.code === 'MTH251')).toMatchObject({ status: 'passed', grade: 6.5 });
+      expect(group('Kiến thức ngoài Khoa học máy tính').courses.find((c: { code: string }) => c.code === 'BAA00021')).toMatchObject({
         countsTowardTotal: false,
         countsTowardGpa: false,
       });
@@ -203,12 +203,12 @@ describe('Degree audit API (e2e)', () => {
     it('is not done, names what is unmet, and lists what it cannot check', () => {
       expect(audit.graduation.status).toBe('not_yet');
       expect(audit.graduation.unmet.map((c: { description: string }) => c.description)).toEqual([
-        'Requirement group "Kiến thức Computer Science (A): bắt buộc"',
-        'Requirement group "Kiến thức Math"',
-        'Requirement group "Kiến thức Non Computer Science"',
-        'Requirement group "Kiến thức Physics"',
-        'Requirement group "Kiến thức tốt nghiệp"',
-        'Requirement group "Tự chọn Math (B)"',
+        'Requirement group "Computer Science (A): compulsory"',
+        'Requirement group "Non-Computer Science"',
+        'Requirement group "Mathematics"',
+        'Requirement group "Graduation"',
+        'Requirement group "Elective Mathematics (B)"',
+        'Requirement group "Physics"',
         '"Kiến thức tự chọn": at least 43 credits across its groups',
         'At least 163 credits toward the cohort total',
       ]);
@@ -234,22 +234,22 @@ describe('Degree audit API (e2e)', () => {
     it('meets every group and the combined minimum', () => {
       const rows = (audit.groups as Record<string, any>[]).map((g) => [g.name, g.requiredCredits, g.passedCredits, g.overflowOutCredits, g.remainingCredits, g.met]);
       expect(rows).toEqual([
-        ['Kiến thức Computer Science (A): bắt buộc', 40, 40, 0, 0, true],
-        ['Kiến thức Computer Science (A): tự chọn', 16, 16, 0, 0, true],
-        ['Kiến thức Math', 16, 16, 0, 0, true],
-        ['Kiến thức Non Computer Science', 26, 26, 0, 0, true],
-        ['Kiến thức Physics', 12, 12, 0, 0, true],
-        ['Kiến thức tốt nghiệp', 10, 10, 0, 0, true],
-        ['Tự chọn Computer Science (C)', null, 36, 0, null, true],
-        ['Tự chọn Math (B)', 8, 8, 0, 0, true],
+        ['Khoa học máy tính (A): bắt buộc', 40, 40, 0, 0, true],
+        ['Khoa học máy tính (A): tự chọn', 16, 16, 0, 0, true],
+        ['Kiến thức ngoài Khoa học máy tính', 26, 26, 0, 0, true],
+        ['Toán học', 16, 16, 0, 0, true],
+        ['Tốt nghiệp', 10, 10, 0, 0, true],
+        ['Tự chọn Khoa học máy tính (C)', null, 36, 0, null, true],
+        ['Tự chọn Toán học (B)', 8, 8, 0, 0, true],
+        ['Vật lý', 12, 12, 0, 0, true],
       ]);
       const courses = (audit.groups as { courses: { code: string; status: string }[] }[]).flatMap((g) => g.courses);
       expect(courses.filter((c) => ['BAA00021', 'BAA00022', 'BAA00030'].includes(c.code)).map((c) => c.status)).toEqual(['passed', 'passed', 'passed']);
       expect(audit.combinedMinimums).toEqual([expect.objectContaining({ name: 'Kiến thức tự chọn', creditsMin: 43, credits: 8 + 36, remainingCredits: 0, met: true })]);
     });
 
-    it('meets "Kiến thức tốt nghiệp" through the thesis, one of its two options (#449)', () => {
-      const graduationGroup = (audit.groups as Record<string, any>[]).find((g) => g.name === 'Kiến thức tốt nghiệp')!;
+    it('meets "Tốt nghiệp" through the thesis, one of its two options (#449)', () => {
+      const graduationGroup = (audit.groups as Record<string, any>[]).find((g) => g.name === 'Tốt nghiệp')!;
       expect(graduationGroup.options).toEqual([
         { courseCodes: ['CS468'], passed: true, started: true },
         { courseCodes: ['CS469', 'CS470'], passed: false, started: false },
@@ -348,7 +348,7 @@ describe('Degree audit API (e2e)', () => {
       expect(body.gpa.accumulatedAverage).toBe(today.terms[0].cumulativeAccumulatedAverage);
       expect(body.gpa.classification).toBe(today.terms[0].cumulativeClassification);
       expect(body.credits.yearLevel).toBe(today.terms[0].cumulativeYearLevel);
-      const math = (body.groups as Record<string, any>[]).find((g) => g.name === 'Kiến thức Math')!;
+      const math = (body.groups as Record<string, any>[]).find((g) => g.name === 'Toán học')!;
       expect(math.courses.find((c: { code: string }) => c.code === 'MTH251')).toMatchObject({ status: 'failed', grade: 3 });
     });
 

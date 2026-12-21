@@ -515,7 +515,16 @@ describe('checkPlan', () => {
       expect(coverage[0]!.message).toBe('With the plan completed, "Group a-bb" still needs ZZA2.');
       expect(coverage[1]!.message).toBe('With the plan completed, "Group a-tc" has 0 of 4 credits.');
       expect(report.coverage).toMatchObject({ totalCredits: 13, totalRemaining: 25, graduation: 'not_yet' });
-      expect(report.coverage.groups.find((g) => g.id === 'b')).toEqual({ id: 'b', name: 'Group b', kind: 'elective', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true });
+      expect(report.coverage.groups.find((g) => g.id === 'b')).toEqual({ id: 'b', name: 'Group b', nameEn: null, kind: 'elective', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true });
+    });
+
+    it('words a group short of its requirement by its English name, and carries that name in the coverage (#747)', () => {
+      const zz = zzCurriculum();
+      const rules = { ...zz, groups: zz.groups.map((g) => (g.id === 'a-bb' ? { ...g, nameEn: 'Core in English' } : g)) };
+      const report = check([at(term(2025, 1), course('ZZA1'))], { rules });
+      const short = report.issues.find((i) => i.code === 'requirement_not_covered' && i.requirementGroupId === 'a-bb');
+      expect(short?.message).toBe('With the plan completed, "Core in English" still needs ZZA2.');
+      expect(report.coverage.groups.find((g) => g.id === 'a-bb')).toMatchObject({ name: 'Group a-bb', nameEn: 'Core in English' });
     });
 
     it('counts the transcript, courses in progress and slots as the course chosen for them would count', () => {

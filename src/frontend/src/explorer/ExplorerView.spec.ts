@@ -29,10 +29,12 @@ const course = (code: string, nameVi: string, credits = 4, nameEn: string | null
 const group = (id: string, name: string, kind: RequirementGroup['kind'], courses: CurriculumCourse[], extra: Partial<RequirementGroup> = {}): RequirementGroup => ({
   id: `00000000-0000-4000-8000-00000000${id}`,
   name,
+  nameEn: null,
   kind,
   creditsTotal: kind === 'compulsory' ? 8 : null,
   creditsTotalMin: kind === 'elective' ? 12 : null,
   officialNotes: null,
+  officialNotesEn: null,
   options: [],
   courses,
   ...extra,
@@ -65,6 +67,7 @@ const DETAIL: CourseDetail = {
       curriculumCode: 'APCS2024',
       requirementGroupId: '00000000-0000-4000-8000-000000000a01',
       requirementGroupName: 'Tự chọn Computer Science (C)',
+      requirementGroupNameEn: null,
       kind: 'elective',
     },
   ],
@@ -556,6 +559,20 @@ describe('ExplorerView (F4)', () => {
     expect(w.findAll('[data-test="transcript-status"]')).toHaveLength(0);
     expect(w.findAll('[data-test="course-readiness"]')).toHaveLength(0);
     expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('shows each group by its English name and notes in English, and by its Vietnamese ones in Vietnamese (#747)', async () => {
+    const english = {
+      ...CURRICULUM,
+      requirementGroups: CURRICULUM.requirementGroups.map((g) => (g.officialNotes ? { ...g, name: 'Toán học', nameEn: 'Mathematics', officialNotesEn: 'Test notes of the group.' } : g)),
+    };
+    const { w } = await render({ 'GET /programs/APCS/curricula/2024': english });
+    const math = () => w.findAll('[data-test="group"]').find((g) => g.find('.notes').exists())!;
+    expect([math().get('h2').text(), math().get('.notes').text()]).toEqual(['Toán học', 'Ghi chú thử của nhóm.']);
+    useLocale().set('en');
+    await flushPromises();
+    expect([math().get('h2').text(), math().get('.notes').text()]).toEqual(['Mathematics', 'Test notes of the group.']);
+    expect(w.findAll('[data-test="group"] h2').map((h) => h.text())).toContain('Tự chọn Computer Science (C)');
   });
 
   it('says a course recorded as having no prerequisite has none, in both languages, and still that its offering terms are not recorded', async () => {

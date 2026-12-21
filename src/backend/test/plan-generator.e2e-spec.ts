@@ -13,8 +13,8 @@ import { signedInUser } from './support/users.js';
 
 const TODAY = new Date('2026-12-07T05:00:00Z');
 const goal = { targetGraduationTerm: { year: 2028, number: 3 }, creditsPerTerm: 18, internshipTerm: null, coursesToTake: ['CS414'], coursesToAvoid: ['CS404'] };
-const GROUP_C = 'Tự chọn Computer Science (C)';
-const OTHER_ELECTIVES_COUNTED_IN_B_AND_C = ['Kiến thức Computer Science (A): tự chọn', 'Tự chọn Math (B)'];
+const GROUP_C = 'Tự chọn Khoa học máy tính (C)';
+const OTHER_ELECTIVES_COUNTED_IN_B_AND_C = ['Khoa học máy tính (A): tự chọn', 'Tự chọn Toán học (B)'];
 const codesOf = (seed: CurriculumSeed, groupName: string) => seed.groups.find((g) => g.name === groupName)!.rows.map((r) => r.code);
 const onboarded = (cohort: number) => ({ program: 'APCS', cohort, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true });
 

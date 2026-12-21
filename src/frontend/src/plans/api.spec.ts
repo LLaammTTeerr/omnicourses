@@ -73,7 +73,7 @@ const NULLABLE: Record<string, string[]> = {
   CreditCapsDto: nullableKeys<CreditCaps>({ min: true }),
   PlanTermLoadDto: nullableKeys<PlanTermLoad>({ caps: true, kind: true }),
   PlanIssueDto: nullableKeys<PlanIssue>({ afterCourseCode: true, combinedMinimumId: true, courseCode: true, credits: true, limit: true, position: true, requiredTerm: true, requirementGroupId: true, term: true }),
-  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ remainingCredits: true, requiredCredits: true }),
+  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ nameEn: true, remainingCredits: true, requiredCredits: true }),
   PlanCoverageDto: nullableKeys<PlanCoverage>({ totalRemaining: true, totalRequired: true }),
   PlanIssuesDto: nullableKeys<PlanIssues>({ trainingType: true }),
   GeneratePlanDto: nullableKeys<GeneratePlanBody>({ targetGraduationTerm: true, creditsPerTerm: true, internshipTerm: true }),
@@ -127,7 +127,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ],
     [
       'PlanGroupCoverageDto',
-      { id: 'required', name: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', met: 'required' } satisfies Shape<PlanGroupCoverage>,
+      { id: 'required', name: 'required', nameEn: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', met: 'required' } satisfies Shape<PlanGroupCoverage>,
     ],
     [
       'PlanCombinedMinimumCoverageDto',

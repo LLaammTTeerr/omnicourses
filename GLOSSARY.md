@@ -47,7 +47,7 @@ A named set of courses in a curriculum with a rule for how much of it counts tow
 _Avoid_: category, block, knowledge block, khối kiến thức
 
 **Combined minimum**:
-A number of credits several requirement groups of a curriculum must reach together, such as APCS's 43 credits over Tự chọn Math (B) and Tự chọn Computer Science (C) ([ADR 0013](docs/analysis-and-design/adr/0013-rule-engine-and-degree-audit.md)).
+A number of credits several requirement groups of a curriculum must reach together, such as APCS's 43 credits over Tự chọn Toán học (B) and Tự chọn Khoa học máy tính (C) ([ADR 0013](docs/analysis-and-design/adr/0013-rule-engine-and-degree-audit.md)).
 _Avoid_: block, pool, khối kiến thức
 
 **Overflow**:

@@ -62,10 +62,12 @@ export type RequirementGroupKind = (typeof REQUIREMENT_GROUP_KINDS)[number];
 export interface RequirementGroup {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   creditsTotal: number | null;
   creditsTotalMin: number | null;
   officialNotes: string | null;
+  officialNotesEn: string | null;
   options: string[][];
   courses: CurriculumCourse[];
 }
@@ -88,6 +90,7 @@ export interface CourseMembership {
   curriculumCode: string;
   requirementGroupId: string;
   requirementGroupName: string;
+  requirementGroupNameEn: string | null;
   kind: RequirementGroupKind;
 }
 
