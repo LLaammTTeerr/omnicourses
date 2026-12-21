@@ -1,0 +1,73 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { build, type Rollup } from 'vite';
+import { beforeAll, expect, it } from 'vitest';
+import { THIRD_PARTY_LICENSES } from '../vite.config.js';
+
+type OutputFile = Rollup.RollupOutput['output'][number];
+
+const FRONTEND_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const NGINX_SITE = fileURLToPath(new URL('../../../deploy/server/nginx-site.conf', import.meta.url));
+const NODE_MODULES = '/node_modules/';
+const BUILD_TIMEOUT_MS = 60_000;
+const GOOGLE_FONTS_HOSTS = /fonts\.googleapis\.com|fonts\.gstatic\.com/;
+const FONT_FACE_URL = /@font-face\{[^}]*?src:url\(([^)]+)\)/g;
+const SAME_ORIGIN_FONT = /^\/assets\/[\w.-]+\.woff2$/;
+const FONT_SRC = /font-src ([^;]+);/;
+
+let output: OutputFile[];
+
+beforeAll(async () => {
+  const result = await build({ root: FRONTEND_ROOT, configFile: `${FRONTEND_ROOT}vite.config.ts`, logLevel: 'silent', build: { write: false } });
+  output = (Array.isArray(result) ? result : [result]).flatMap((built) => ('output' in built ? built.output : []));
+}, BUILD_TIMEOUT_MS);
+
+function packageOf(moduleId: string): string | null {
+  const at = moduleId.lastIndexOf(NODE_MODULES);
+  if (at < 0) return null;
+  const [first, second] = moduleId.slice(at + NODE_MODULES.length).split('/');
+  return first!.startsWith('@') ? `${first}/${second}` : first!;
+}
+
+const bundledPackages = (): Set<string> =>
+  new Set(
+    output
+      .flatMap((file) =>
+        file.type === 'chunk'
+          ? Object.entries(file.modules).filter(([, module]) => module.renderedLength > 0).map(([id]) => packageOf(id))
+          : file.originalFileNames.map(packageOf),
+      )
+      .filter((name): name is string => name !== null),
+  );
+
+const textOf = (file: OutputFile): string => (file.type === 'chunk' ? file.code : String(file.source));
+
+const textFiles = (): OutputFile[] => output.filter((file) => file.type === 'chunk' || typeof file.source === 'string');
+
+it('ships the licence of every library and font the production build bundles', () => {
+  const bundled = bundledPackages();
+  const licences = output.find((file) => file.fileName === THIRD_PARTY_LICENSES);
+
+  expect([...bundled]).toEqual(expect.arrayContaining(['vue-router', 'pinia', '@vue/runtime-core', '@fontsource/be-vietnam-pro', '@fontsource/jetbrains-mono']));
+  expect(licences?.type).toBe('asset');
+  const text = textOf(licences!);
+  for (const name of bundled) expect(text).toContain(`## ${name} - `);
+});
+
+it('never sends a visitor to Google Fonts', () => {
+  const files = textFiles();
+
+  expect(files.map((file) => file.fileName)).toContain('index.html');
+  expect(files.filter((file) => GOOGLE_FONTS_HOSTS.test(textOf(file))).map((file) => file.fileName)).toEqual([]);
+});
+
+it('serves every web font from its own origin', () => {
+  const fontUrls = textFiles()
+    .filter((file) => file.fileName.endsWith('.css'))
+    .flatMap((file) => [...textOf(file).matchAll(FONT_FACE_URL)].map((match) => match[1]!));
+
+  expect(fontUrls.length).toBeGreaterThan(0);
+  expect(fontUrls.filter((url) => !SAME_ORIGIN_FONT.test(url))).toEqual([]);
+  expect(readFileSync(NGINX_SITE, 'utf8').match(FONT_SRC)?.[1]).toBe("'self'");
+});
