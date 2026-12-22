@@ -5,30 +5,23 @@ export interface WeightedGrade {
   credits: number;
 }
 
-interface ExactAverage {
-  value: number;
-  numerator: number;
-  denominator: number;
-}
-
 const HUNDREDTHS = 100;
 
 function toHundredths(numerator: number, denominator: number): number {
   return Math.floor((numerator * 2 * HUNDREDTHS + denominator) / (2 * denominator)) / HUNDREDTHS;
 }
 
-function weighted(items: readonly WeightedGrade[], tenthsOf: (grade: number) => number): ExactAverage | null {
+function weighted(items: readonly WeightedGrade[], tenthsOf: (grade: number) => number): number | null {
   const credits = items.reduce((sum, i) => sum + i.credits, 0);
   if (credits === 0) return null;
   const numerator = items.reduce((sum, i) => sum + tenthsOf(i.grade) * i.credits, 0);
-  const denominator = credits * TENTHS_PER_POINT;
-  return { value: toHundredths(numerator, denominator), numerator, denominator };
+  return toHundredths(numerator, credits * TENTHS_PER_POINT);
 }
 
-export function weightedAverage(items: readonly WeightedGrade[]): ExactAverage | null {
+export function weightedAverage(items: readonly WeightedGrade[]): number | null {
   return weighted(items, toTenths);
 }
 
-export function fourPointAverage(items: readonly WeightedGrade[]): ExactAverage | null {
+export function fourPointAverage(items: readonly WeightedGrade[]): number | null {
   return weighted(items, fourPointTenths);
 }
