@@ -238,13 +238,12 @@ async function saveProgram(values: ProgramValues): Promise<void> {
 const recheckProgram = () => programForm.recheck({ before: programs.reload });
 
 const programProblem = computed(() => {
-  if (!programWrites.problem.value) return null;
   const problem = describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields);
-  return problem.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
+  return problem?.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
 });
 
-const inlineProblem = computed(() => (inlineWrites.problem.value ? describeProblem(inlineWrites.problem.value, m.value) : null));
-const dialogProblem = computed(() => (dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null));
+const inlineProblem = computed(() => describeProblem(inlineWrites.problem.value, m.value));
+const dialogProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 async function recheckInline(): Promise<void> {
   if ((await inlineWrites.recheck())?.outcome !== 'confirmed') return;
   notice.value = true;

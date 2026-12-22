@@ -200,7 +200,7 @@ const recheck = () =>
     },
   });
 
-const problem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields) : null));
+const problem = computed(() => describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields));
 const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((field) => field !== 'nameVi' && field !== 'nameEn').map((field) => ({ field, value: course.value![field] })) : []));
 </script>
 
@@ -273,7 +273,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
       :course="dialog?.type === 'edit' ? (course ?? editing) : null"
       :start-code="creatable ? code : ''"
       :busy="busy"
-      :problem="dialog?.type === 'delete' ? null : problem"
+      :problem="problem"
       :review="review"
       @close="cancel"
       @save="save"
@@ -287,7 +287,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
       :body="course ? text.deleteBody(course.code) : ''"
       :confirm="text.delete"
       :busy="busy"
-      :problem="dialog?.type === 'delete' ? problem : null"
+      :problem="problem"
       @close="cancel"
       @confirm="remove"
       @reload="recheck"

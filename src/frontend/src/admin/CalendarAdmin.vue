@@ -131,12 +131,8 @@ async function removeEvent(): Promise<void> {
   await finish(result, text.value.deleted(label));
 }
 
-const eventProblem = computed(() =>
-  dialog.value?.type === 'event' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, CALENDAR_EVENT_FIELDS, m.value.calendar.fields) : null,
-);
-const confirmProblem = computed(() =>
-  dialog.value?.type === 'delete-event' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null,
-);
+const eventProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, CALENDAR_EVENT_FIELDS, m.value.calendar.fields));
+const confirmProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 
 function pickProgram(programId: string): void {
   picked.value = { programId, curriculumId: null };

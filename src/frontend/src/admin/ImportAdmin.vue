@@ -254,7 +254,7 @@ async function cancel(): Promise<void> {
   if (had) toast.show(text.value.cancelled);
 }
 
-const confirmProblem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value) : null));
+const confirmProblem = computed(() => describeProblem(writes.problem.value, m.value));
 
 const header = computed(() => (type.value ? headerLine(type.value) : ''));
 const headerBox = ref<HTMLInputElement | null>(null);

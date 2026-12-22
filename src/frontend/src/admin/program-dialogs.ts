@@ -19,7 +19,7 @@ import {
   type SavedProgram,
 } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
-import { describeProblem, type ProblemView } from './problem.js';
+import { describeProblem } from './problem.js';
 import type { useProgramPicker } from './store.js';
 import { useAdminDialog, type WriteOutcome } from './write.js';
 
@@ -171,14 +171,10 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
 
   const recheckProgram = () => programForm.recheck({ before: () => loadPrograms(true) });
 
-  const programProblem = computed<ProblemView<(typeof PROGRAM_FIELDS)[number]> | null>(() => {
-    if (programDialog.value?.type !== 'program' || !programWrites.problem.value) return null;
-    return describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields);
-  });
-  const cohortProblem = computed<ProblemView<(typeof COHORT_FIELDS)[number]> | null>(() => {
-    if (!programDialog.value || programDialog.value.type === 'program' || !programWrites.problem.value) return null;
+  const programProblem = computed(() => describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields));
+  const cohortProblem = computed(() => {
     const problem = describeProblem(programWrites.problem.value, m.value, COHORT_FIELDS, m.value.programs.cohortFields);
-    return problem.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateCohortCode } : problem;
+    return problem?.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateCohortCode } : problem;
   });
 
   return {
