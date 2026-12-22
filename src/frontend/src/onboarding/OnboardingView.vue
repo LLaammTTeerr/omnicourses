@@ -14,7 +14,7 @@ import LangButton from '../shell/LangButton.vue';
 import { CONTENT_ID } from '../shell/skip.js';
 import ThemeButton from '../shell/ThemeButton.vue';
 import { useToast } from '../shell/toast.js';
-import { creditsProblem, resumeStep, useAnswerForm, type AnswerField } from './answers.js';
+import { creditsProblem, resumeStep, STEPS, useAnswerForm, type AnswerField, type Step } from './answers.js';
 import GoalFields from './GoalFields.vue';
 import { ONBOARDING_MESSAGES } from './messages.js';
 
@@ -23,8 +23,8 @@ const router = useRouter();
 const toast = useToast();
 const m = useMessages(ONBOARDING_MESSAGES);
 
-const STEPS = 4;
-const step = ref(0);
+const step = ref<Step>('program');
+const position = computed(() => STEPS.indexOf(step.value));
 const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
   step.value = resumeStep(answers);
 });
@@ -58,33 +58,33 @@ const heading = ref<HTMLElement | null>(null);
 const content = ref<HTMLElement | null>(null);
 
 const retry = runThenFocus(reload, content);
-async function show(next: number): Promise<void> {
+async function show(next: Step): Promise<void> {
   step.value = next;
   await nextTick();
   heading.value?.focus();
 }
 
 async function onNext(): Promise<void> {
-  if (step.value === 0 && program.value === null) return void (missing.value = 'program');
-  if (step.value === 1 && cohort.value === null) return void (missing.value = 'cohort');
+  if (step.value === 'program' && program.value === null) return void (missing.value = 'program');
+  if (step.value === 'cohort' && cohort.value === null) return void (missing.value = 'cohort');
   missing.value = null;
-  if (step.value === 0) return show(1);
-  if (step.value === 3 && creditsProblem(goal.credits)) return;
-  const last = step.value === STEPS - 1;
+  if (step.value === 'program') return show('cohort');
+  if (step.value === 'load' && creditsProblem(goal.credits)) return;
+  const last = position.value === STEPS.length - 1;
   if (!(await save(last))) return showRejected();
-  if (!last) return show(step.value + 1);
+  if (!last) return show(STEPS[position.value + 1]!);
   toast.show(m.value.finished);
   await router.replace(afterSignIn(route.query.redirect));
 }
 
-const STEP_OF: Record<AnswerField, number> = { program: 0, cohort: 1, finished: 0, targetGraduationTerm: 2, creditsPerTerm: 3, internshipTerm: 3 };
+const STEP_OF: Record<AnswerField, Step> = { program: 'program', cohort: 'cohort', finished: 'program', targetGraduationTerm: 'graduation', creditsPerTerm: 'load', internshipTerm: 'load' };
 function showRejected(): Promise<void> | void {
   const steps = (Object.keys(apiErrors.value) as AnswerField[]).map((field) => STEP_OF[field]);
-  if (steps.length && !steps.includes(step.value)) return show(Math.min(...steps));
+  const first = STEPS.find((name) => steps.includes(name));
+  if (first && !steps.includes(step.value)) return show(first);
 }
 
-const goalFields = computed(() => (step.value === 2 ? (['graduation'] as const) : (['credits', 'internship'] as const)));
-const question = computed(() => [m.value.programQuestion, m.value.cohortQuestion, m.value.graduationQuestion, m.value.loadQuestion][step.value]);
+const goalFields = computed(() => (step.value === 'graduation' ? (['graduation'] as const) : (['credits', 'internship'] as const)));
 
 usePageTitle(() => m.value.title);
 </script>
@@ -94,8 +94,8 @@ usePageTitle(() => m.value.title);
     <div class="wizard-top">
       <BrandLink :to="{ name: 'home' }" />
       <ol class="dots" :aria-label="m.steps">
-        <li v-for="n in STEPS" :key="n" :class="{ on: n - 1 === step, done: n - 1 < step }">
-          <span class="sr-only">{{ m.stepNames[n - 1] }}</span>
+        <li v-for="(name, i) in STEPS" :key="name" :class="{ on: name === step, done: i < position }">
+          <span class="sr-only">{{ m.stepNames[name] }}</span>
         </li>
       </ol>
       <div class="wizard-tools">
@@ -117,11 +117,11 @@ usePageTitle(() => m.value.title);
 
       <form v-else class="stack wizard-step" novalidate @submit.prevent="onNext">
         <div>
-          <p class="eyebrow" data-test="eyebrow">{{ m.step(step + 1, STEPS, m.stepNames[step]!) }}</p>
-          <h1 id="question" ref="heading" class="q" tabindex="-1">{{ question }}</h1>
+          <p class="eyebrow" data-test="eyebrow">{{ m.step(position + 1, STEPS.length, m.stepNames[step]) }}</p>
+          <h1 id="question" ref="heading" class="q" tabindex="-1">{{ m.questions[step] }}</h1>
         </div>
 
-        <template v-if="step === 0">
+        <template v-if="step === 'program'">
           <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'program' ? 'missing' : undefined">
             <button
               v-for="choice in offered"
@@ -160,7 +160,7 @@ usePageTitle(() => m.value.title);
           <p class="small t3" data-test="program-note">{{ offered.length ? m.programNote(offered.map((choice) => choice.code).join(', ')) : m.noProgramOffered }}</p>
         </template>
 
-        <template v-else-if="step === 1">
+        <template v-else-if="step === 'cohort'">
           <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'cohort' ? 'missing' : undefined">
             <button
               v-for="year in cohorts"
@@ -190,7 +190,7 @@ usePageTitle(() => m.value.title);
               errors-lang="en"
             />
           </div>
-          <p v-if="step === 2" class="small t3">{{ m.graduationNote }}</p>
+          <p v-if="step === 'graduation'" class="small t3">{{ m.graduationNote }}</p>
         </template>
 
         <p v-if="missing" id="missing" class="callout bad" role="alert"><Icon name="alert" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
@@ -201,10 +201,10 @@ usePageTitle(() => m.value.title);
         <p v-if="saveFailed" class="callout bad" role="alert" data-test="save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
 
         <div class="wizard-nav">
-          <button v-if="step > 0" class="btn" type="button" @click="show(step - 1)"><Icon name="left" size="sm" />{{ m.back }}</button>
+          <button v-if="position > 0" class="btn" type="button" @click="show(STEPS[position - 1]!)"><Icon name="left" size="sm" />{{ m.back }}</button>
           <span v-else />
           <button v-if="!notListed" class="btn primary" type="submit" :disabled="saving">
-            {{ saving ? m.saving : step === STEPS - 1 ? m.finish : m.next }}<Icon name="right" size="sm" />
+            {{ saving ? m.saving : position === STEPS.length - 1 ? m.finish : m.next }}<Icon name="right" size="sm" />
           </button>
         </div>
       </form>

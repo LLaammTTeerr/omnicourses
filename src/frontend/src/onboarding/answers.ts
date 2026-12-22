@@ -61,10 +61,12 @@ export function programChoices(programs: readonly Program[]): ProgramChoice[] {
   return [...choices.filter((c) => c.offered), ...choices.filter((c) => !c.offered)];
 }
 
-export function resumeStep(answers: Onboarding): number {
-  if (answers.program === null) return 0;
-  if (answers.cohort === null) return 1;
-  return 2;
+export const STEPS = ['program', 'cohort', 'graduation', 'load'] as const;
+export type Step = (typeof STEPS)[number];
+
+export function resumeStep(answers: Onboarding): Step {
+  if (answers.program === null) return 'program';
+  return answers.cohort === null ? 'cohort' : 'graduation';
 }
 
 export const ANSWER_FIELDS = ['program', 'cohort', 'targetGraduationTerm', 'creditsPerTerm', 'internshipTerm', 'finished'] as const;
