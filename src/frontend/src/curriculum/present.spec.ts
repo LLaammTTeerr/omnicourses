@@ -16,14 +16,14 @@ const group = (name: string, kind: RequirementGroupKind = 'compulsory'): Require
 });
 
 const APCS: [string, RequirementGroupKind, string][] = [
-  ['Khoa học máy tính (A): bắt buộc', 'compulsory', 'core'],
-  ['Khoa học máy tính (A): tự chọn', 'elective', 'elec'],
-  ['Toán học', 'compulsory', 'math'],
+  ['Khoa học máy tính (A) - Kiến thức bắt buộc', 'compulsory', 'core'],
+  ['Khoa học máy tính (A) - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Toán học - Kiến thức bắt buộc', 'compulsory', 'math'],
   ['Kiến thức ngoài Khoa học máy tính', 'compulsory', 'gen'],
   ['Vật lý', 'compulsory', 'phys'],
-  ['Tốt nghiệp', 'elective', 'thesis'],
-  ['Tự chọn Khoa học máy tính (C)', 'elective', 'elec'],
-  ['Tự chọn Toán học (B)', 'elective', 'math'],
+  ['Kiến thức tốt nghiệp', 'elective', 'thesis'],
+  ['Khoa học máy tính (C) - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Toán học (B) - Kiến thức tự chọn', 'elective', 'math'],
 ];
 
 describe('fold and matches', () => {
@@ -56,28 +56,28 @@ describe('orderGroups', () => {
   it('follows the design order of colours, compulsory first, then the heading', () => {
     const ordered = orderGroups(APCS.map(([name, kind]) => group(name, kind))).map((g) => g.name);
     expect(ordered).toEqual([
-      'Khoa học máy tính (A): bắt buộc',
-      'Toán học',
-      'Tự chọn Toán học (B)',
+      'Khoa học máy tính (A) - Kiến thức bắt buộc',
+      'Toán học - Kiến thức bắt buộc',
+      'Toán học (B) - Kiến thức tự chọn',
       'Vật lý',
       'Kiến thức ngoài Khoa học máy tính',
-      'Khoa học máy tính (A): tự chọn',
-      'Tự chọn Khoa học máy tính (C)',
-      'Tốt nghiệp',
+      'Khoa học máy tính (A) - Kiến thức tự chọn',
+      'Khoa học máy tính (C) - Kiến thức tự chọn',
+      'Kiến thức tốt nghiệp',
     ]);
   });
 });
 
 describe('localGroupName and localGroupNotes (#747)', () => {
-  const math = { ...group('Toán học'), nameEn: 'Mathematics', officialNotes: '4 học phần', officialNotesEn: '4 courses' };
+  const math = { ...group('Toán học - Kiến thức bắt buộc'), nameEn: 'Mathematics', officialNotes: '4 học phần', officialNotesEn: '4 courses' };
 
   it('show the English name and notes in English, and the Vietnamese ones in Vietnamese', () => {
     expect([localGroupName(math, 'en'), localGroupNotes(math, 'en')]).toEqual(['Mathematics', '4 courses']);
-    expect([localGroupName(math, 'vi'), localGroupNotes(math, 'vi')]).toEqual(['Toán học', '4 học phần']);
+    expect([localGroupName(math, 'vi'), localGroupNotes(math, 'vi')]).toEqual(['Toán học - Kiến thức bắt buộc', '4 học phần']);
   });
 
   it('fall back on the Vietnamese name and notes when no English is recorded', () => {
     const unnamed = { ...math, nameEn: null, officialNotesEn: null };
-    expect([localGroupName(unnamed, 'en'), localGroupNotes(unnamed, 'en')]).toEqual(['Toán học', '4 học phần']);
+    expect([localGroupName(unnamed, 'en'), localGroupNotes(unnamed, 'en')]).toEqual(['Toán học - Kiến thức bắt buộc', '4 học phần']);
   });
 });

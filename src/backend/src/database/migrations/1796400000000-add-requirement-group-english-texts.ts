@@ -11,7 +11,7 @@ const RENAMED_COHORTS = Object.keys(APCS_CURRICULUM_NAMES_EN).map(Number);
 export const APCS_GROUPS_RENAMED_TO_2026_NAMES = [
   {
     before: 'Kiến thức Computer Science (A): bắt buộc',
-    name: 'Khoa học máy tính (A): bắt buộc',
+    name: 'Khoa học máy tính (A) - Kiến thức bắt buộc',
     nameEn: 'Computer Science (A): compulsory',
     notes:
       'Các học phần BB của khối Khoa học máy tính (A) (tổng khối (A): 56 tín chỉ). Sinh viên cần tích lũy tối thiểu 56 tín chỉ thuộc khối kiến thức Khoa học máy tính (A). Sinh viên có thể dùng số tín chỉ dư thuộc (A) cho (C). Sinh viên chọn học 16 tín chỉ trong các học phần tự chọn (TC) của khối.',
@@ -20,7 +20,7 @@ export const APCS_GROUPS_RENAMED_TO_2026_NAMES = [
   },
   {
     before: 'Kiến thức Computer Science (A): tự chọn',
-    name: 'Khoa học máy tính (A): tự chọn',
+    name: 'Khoa học máy tính (A) - Kiến thức tự chọn',
     nameEn: 'Computer Science (A): elective',
     notes:
       'Các học phần TC của khối Khoa học máy tính (A) (tổng khối (A): 56 tín chỉ). Sinh viên cần tích lũy tối thiểu 56 tín chỉ thuộc khối kiến thức Khoa học máy tính (A). Sinh viên có thể dùng số tín chỉ dư thuộc (A) cho (C). Sinh viên chọn học 16 tín chỉ trong các học phần tự chọn (TC) của khối.',
@@ -38,7 +38,7 @@ export const APCS_GROUPS_RENAMED_TO_2026_NAMES = [
   },
   {
     before: 'Kiến thức Math',
-    name: 'Toán học',
+    name: 'Toán học - Kiến thức bắt buộc',
     nameEn: 'Mathematics',
     notes: '4 học phần',
     notesEn: '4 courses',
@@ -52,21 +52,21 @@ export const APCS_GROUPS_RENAMED_TO_2026_NAMES = [
   },
   {
     before: 'Tự chọn Math (B)',
-    name: 'Tự chọn Toán học (B)',
+    name: 'Toán học (B) - Kiến thức tự chọn',
     nameEn: 'Elective Mathematics (B)',
     notes: 'Sinh viên cần tích lũy ít nhất 8 tín chỉ tự chọn Toán học (B) (tương đương với 02 học phần). Sinh viên chỉ cần bảo đảm tổng các phần (B) + (C) ít nhất 43 tín chỉ.',
     notesEn: 'Students must accumulate at least 8 elective credits in Mathematics (B) (2 courses). Students only need (B) + (C) to total at least 43 credits.',
   },
   {
     before: 'Tự chọn Computer Science (C)',
-    name: 'Tự chọn Khoa học máy tính (C)',
+    name: 'Khoa học máy tính (C) - Kiến thức tự chọn',
     nameEn: 'Elective Computer Science (C)',
     notes: 'Sinh viên cần tích lũy tín chỉ tự chọn Khoa học máy tính (C) để tổng số tín chỉ thuộc (B) và (C) đạt tối thiểu 43 tín chỉ. Bảng cấu trúc ghi ≈ 35 tín chỉ.',
     notesEn: 'Students accumulate elective credits in Computer Science (C) so that (B) and (C) together reach at least 43 credits. The structure table prints ≈ 35 credits.',
   },
   {
     before: 'Kiến thức tốt nghiệp',
-    name: 'Tốt nghiệp',
+    name: 'Kiến thức tốt nghiệp',
     nameEn: 'Graduation',
     notes:
       'Kiến thức tốt nghiệp chiếm 10 tín chỉ. Sinh viên có thể hoàn tất kiến thức tốt nghiệp theo một trong hai hình thức Khóa luận tốt nghiệp hoặc Đồ án tốt nghiệp thực tế. Nếu thực hiện Đồ án tốt nghiệp thực tế: (i) sinh viên phải đảm bảo thực hiện cả hai học phần CS469 và CS470; (ii) trong trường hợp đã thực hiện CS469 và không tiếp tục thực hiện CS470, số tín chỉ của học phần CS469 không được công nhận; (iii) nếu sinh viên không hoàn thành CS469 sẽ không được tiếp tục thực hiện CS470.',

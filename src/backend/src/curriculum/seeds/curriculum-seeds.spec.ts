@@ -20,6 +20,16 @@ function electivePool(group: PrintedGroup): number {
   return sum(group.rows.filter((r) => r.type === 'TC').map((r) => r.credits));
 }
 
+const COMPULSORY_PART = ' - Kiến thức bắt buộc';
+const ELECTIVE_PART = ' - Kiến thức tự chọn';
+
+function groupsSplitByTheSeed(seed: (typeof CURRICULUM_SEEDS)[number]): string[] {
+  const names = new Set(seed.groups.map((g) => g.name));
+  const splitNames = [...names].filter((name) => name.endsWith(ELECTIVE_PART)).map((name) => name.slice(0, -ELECTIVE_PART.length));
+  const splitInThePdf = new Set(seed.blocks.map((block) => block.name));
+  return splitNames.filter((name) => names.has(`${name}${COMPULSORY_PART}`) && !splitInThePdf.has(name));
+}
+
 const SPLIT_GROUPS: Record<string, Record<string, number>> = {
   APCS2024: { 'Khoa học máy tính (A)': 56 },
   APCS2025: { 'Khoa học máy tính (A)': 56 },
@@ -93,12 +103,11 @@ describe.each(CURRICULUM_SEEDS.map((seed) => [seedLabel(seed), seed] as const))(
 
   it('splits each printed group that mixes BB and TC rows, keeping its printed total', () => {
     const printed = SPLIT_GROUPS[seed.curriculum.code] ?? {};
-    const split = seed.groups.filter((g) => g.name.endsWith(': tự chọn')).map((g) => g.name.slice(0, -': tự chọn'.length));
-    expect(split.sort()).toEqual(Object.keys(printed).sort());
+    expect(groupsSplitByTheSeed(seed).sort()).toEqual(Object.keys(printed).sort());
 
     for (const [name, total] of Object.entries(printed)) {
-      const bb = seed.groups.find((g) => g.name === `${name}: bắt buộc`);
-      const tc = seed.groups.find((g) => g.name === `${name}: tự chọn`);
+      const bb = seed.groups.find((g) => g.name === `${name}${COMPULSORY_PART}`);
+      const tc = seed.groups.find((g) => g.name === `${name}${ELECTIVE_PART}`);
       expect(seed.groups.find((g) => g.name === name), name).toBeUndefined();
       expect(bb?.kind, name).toBe('compulsory');
       expect(tc?.kind, name).toBe('elective');
@@ -316,10 +325,10 @@ describe('APCS audit rules', () => {
     '%s: (A) tự chọn overflows into (C), and (B) + (C) is at least 43 (p.5)',
     (_, seed) => {
       expect(seed.groups.filter((g) => g.overflow_to).map((g) => [g.name, g.overflow_to])).toEqual([
-        ['Khoa học máy tính (A): tự chọn', 'Tự chọn Khoa học máy tính (C)'],
+        ['Khoa học máy tính (A) - Kiến thức tự chọn', 'Khoa học máy tính (C) - Kiến thức tự chọn'],
       ]);
       expect(seed.blocks.filter((b) => b.at_least).map((b) => [b.name, b.credits, b.groups])).toEqual([
-        ['Kiến thức tự chọn', 43, ['Tự chọn Toán học (B)', 'Tự chọn Khoa học máy tính (C)']],
+        ['Kiến thức tự chọn', 43, ['Toán học (B) - Kiến thức tự chọn', 'Khoa học máy tính (C) - Kiến thức tự chọn']],
       ]);
       const notCounted = seed.groups.flatMap((g) => g.rows).filter((r) => !r.counts_toward_total).map((r) => r.code);
       expect(notCounted).toEqual(['BAA00021', 'BAA00022', 'BAA00030']);
@@ -330,14 +339,14 @@ describe('APCS audit rules', () => {
     '%s: names each group after a block of the 2026 program, with an English name and description (#747)',
     (_, seed) => {
       expect(seed.groups.map((g) => [g.name, g.name_en])).toEqual([
-        ['Khoa học máy tính (A): bắt buộc', 'Computer Science (A): compulsory'],
-        ['Khoa học máy tính (A): tự chọn', 'Computer Science (A): elective'],
+        ['Khoa học máy tính (A) - Kiến thức bắt buộc', 'Computer Science (A): compulsory'],
+        ['Khoa học máy tính (A) - Kiến thức tự chọn', 'Computer Science (A): elective'],
         ['Kiến thức ngoài Khoa học máy tính', 'Non-Computer Science'],
-        ['Toán học', 'Mathematics'],
+        ['Toán học - Kiến thức bắt buộc', 'Mathematics'],
         ['Vật lý', 'Physics'],
-        ['Tự chọn Toán học (B)', 'Elective Mathematics (B)'],
-        ['Tự chọn Khoa học máy tính (C)', 'Elective Computer Science (C)'],
-        ['Tốt nghiệp', 'Graduation'],
+        ['Toán học (B) - Kiến thức tự chọn', 'Elective Mathematics (B)'],
+        ['Khoa học máy tính (C) - Kiến thức tự chọn', 'Elective Computer Science (C)'],
+        ['Kiến thức tốt nghiệp', 'Graduation'],
       ]);
       for (const group of seed.groups) expect(Boolean(group.official_notes_en), group.name).toBe(Boolean(group.official_notes));
       expect([seed.program.name_en, seed.curriculum.name_en]).toEqual([
@@ -444,7 +453,7 @@ describe('prerequisites', () => {
 
 describe('graduation options and registration rules (#449)', () => {
   const APCS = ['APCS2024', 'APCS2025'];
-  const GRADUATION_GROUP = 'Tốt nghiệp';
+  const GRADUATION_GROUP = 'Kiến thức tốt nghiệp';
 
   it('stores the options of the APCS graduation group only; CLC options mean something else (ADR 0013)', () => {
     const stored = CURRICULUM_SEEDS.flatMap((s) => s.groups.filter((g) => g.options_are_rules).map((g) => [s.curriculum.code, g.name]));

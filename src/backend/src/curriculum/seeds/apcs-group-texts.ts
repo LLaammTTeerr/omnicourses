@@ -11,13 +11,13 @@ const CS_BLOCK_NOTES_EN =
 
 export const APCS_GROUP_TEXTS = {
   csCompulsory: {
-    name: 'Khoa học máy tính (A): bắt buộc',
+    name: 'Khoa học máy tính (A) - Kiến thức bắt buộc',
     name_en: 'Computer Science (A): compulsory',
     official_notes: `Các học phần BB của khối Khoa học máy tính (A) ${CS_BLOCK_NOTES_VI}`,
     official_notes_en: `Compulsory (BB) courses of the Computer Science (A) block ${CS_BLOCK_NOTES_EN}`,
   },
   csElective: {
-    name: 'Khoa học máy tính (A): tự chọn',
+    name: 'Khoa học máy tính (A) - Kiến thức tự chọn',
     name_en: 'Computer Science (A): elective',
     official_notes: `Các học phần TC của khối Khoa học máy tính (A) ${CS_BLOCK_NOTES_VI}`,
     official_notes_en: `Elective (TC) courses of the Computer Science (A) block ${CS_BLOCK_NOTES_EN}`,
@@ -35,7 +35,7 @@ export const APCS_GROUP_TEXTS = {
       'of the curriculum or toward the grade point average.',
   },
   math: {
-    name: 'Toán học',
+    name: 'Toán học - Kiến thức bắt buộc',
     name_en: 'Mathematics',
     official_notes: '4 học phần',
     official_notes_en: '4 courses',
@@ -47,19 +47,19 @@ export const APCS_GROUP_TEXTS = {
     official_notes_en: '3 courses',
   },
   mathElective: {
-    name: 'Tự chọn Toán học (B)',
+    name: 'Toán học (B) - Kiến thức tự chọn',
     name_en: 'Elective Mathematics (B)',
     official_notes: 'Sinh viên cần tích lũy ít nhất 8 tín chỉ tự chọn Toán học (B) (tương đương với 02 học phần). ' + 'Sinh viên chỉ cần bảo đảm tổng các phần (B) + (C) ít nhất 43 tín chỉ.',
     official_notes_en: 'Students must accumulate at least 8 elective credits in Mathematics (B) (2 courses). ' + 'Students only need (B) + (C) to total at least 43 credits.',
   },
   csLaterElective: {
-    name: 'Tự chọn Khoa học máy tính (C)',
+    name: 'Khoa học máy tính (C) - Kiến thức tự chọn',
     name_en: 'Elective Computer Science (C)',
     official_notes: 'Sinh viên cần tích lũy tín chỉ tự chọn Khoa học máy tính (C) để tổng số tín chỉ thuộc (B) và (C) ' + 'đạt tối thiểu 43 tín chỉ. Bảng cấu trúc ghi ≈ 35 tín chỉ.',
     official_notes_en: 'Students accumulate elective credits in Computer Science (C) so that (B) and (C) together reach ' + 'at least 43 credits. The structure table prints ≈ 35 credits.',
   },
   graduation: {
-    name: 'Tốt nghiệp',
+    name: 'Kiến thức tốt nghiệp',
     name_en: 'Graduation',
     official_notes:
       'Kiến thức tốt nghiệp chiếm 10 tín chỉ. Sinh viên có thể hoàn tất kiến thức tốt nghiệp theo một trong hai ' +

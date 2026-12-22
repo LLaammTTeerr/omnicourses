@@ -43,8 +43,8 @@ const EXPECTED_AUDIT_RULES = {
   overflows: [
     ...['APCS2024', 'APCS2025'].map((curriculum) => ({
       curriculum,
-      from_group: 'Khoa học máy tính (A): tự chọn',
-      to_group: 'Tự chọn Khoa học máy tính (C)',
+      from_group: 'Khoa học máy tính (A) - Kiến thức tự chọn',
+      to_group: 'Khoa học máy tính (C) - Kiến thức tự chọn',
     })),
     ...['Khoa học máy tính - Kiến thức tự chọn', 'Toán học - Kiến thức tự chọn'].map((from_group) => ({
       curriculum: 'APCS2026',
@@ -56,7 +56,7 @@ const EXPECTED_AUDIT_RULES = {
     curriculum,
     name: 'Kiến thức tự chọn',
     credits_min: 43,
-    groups: ['Tự chọn Khoa học máy tính (C)', 'Tự chọn Toán học (B)'],
+    groups: ['Khoa học máy tính (C) - Kiến thức tự chọn', 'Toán học (B) - Kiến thức tự chọn'],
   })),
 };
 
@@ -205,8 +205,8 @@ describe('db:seed', () => {
        GROUP BY g.id ORDER BY g.name`,
     );
     expect(splitA).toEqual([
-      { name: 'Khoa học máy tính (A): bắt buộc', kind: 'compulsory', credits_total: 40, credits_total_min: null, courses: 10 },
-      { name: 'Khoa học máy tính (A): tự chọn', kind: 'elective', credits_total: null, credits_total_min: 16, courses: 6 },
+      { name: 'Khoa học máy tính (A) - Kiến thức bắt buộc', kind: 'compulsory', credits_total: 40, credits_total_min: null, courses: 10 },
+      { name: 'Khoa học máy tính (A) - Kiến thức tự chọn', kind: 'elective', credits_total: null, credits_total_min: 16, courses: 6 },
     ]);
   });
 
@@ -286,9 +286,9 @@ describe('db:seed', () => {
     });
     const perCurriculum = (code: string) => ({
       options: [
-        { code, name: 'Tốt nghiệp', option_number: 1, course_code: 'CS468' },
-        { code, name: 'Tốt nghiệp', option_number: 2, course_code: 'CS469' },
-        { code, name: 'Tốt nghiệp', option_number: 2, course_code: 'CS470' },
+        { code, name: 'Kiến thức tốt nghiệp', option_number: 1, course_code: 'CS468' },
+        { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS469' },
+        { code, name: 'Kiến thức tốt nghiệp', option_number: 2, course_code: 'CS470' },
       ],
       rules: [rule('CS404', 3, 3, null, true), rule('CS468', 4, 2, 140), rule('CS469', 4, 2, 140), rule('CS470', null, null, 140, false, 'CS469')].map((r) => ({ code, ...r })),
     });
@@ -407,9 +407,9 @@ describe('db:seed', () => {
   });
 
   it('keeps an admin edit to a group, and aborts on a catalog course edited to a new name', async () => {
-    await dataSource.query(`UPDATE requirement_groups SET official_notes = 'edited by an admin' WHERE name = 'Toán học'`);
+    await dataSource.query(`UPDATE requirement_groups SET official_notes = 'edited by an admin' WHERE name = 'Toán học - Kiến thức bắt buộc'`);
     await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-    const notes = await dataSource.query(`SELECT official_notes FROM requirement_groups WHERE name = 'Toán học'`);
+    const notes = await dataSource.query(`SELECT official_notes FROM requirement_groups WHERE name = 'Toán học - Kiến thức bắt buộc'`);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes.every((n: { official_notes: string }) => n.official_notes === 'edited by an admin')).toBe(true);
 
