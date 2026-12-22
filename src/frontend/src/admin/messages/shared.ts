@@ -68,6 +68,73 @@ export interface SharedMessages {
   reference: (reference: Reference) => string;
 }
 
+type ReferenceOf<K extends Reference['kind']> = Extract<Reference, { kind: K }>;
+type ReferenceWording = { [K in Reference['kind']]: (reference: ReferenceOf<K>) => string };
+type UseWording = Record<ReferenceOf<'count'>['what'], (count: number) => string>;
+
+const wordedBy =
+  (wording: ReferenceWording) =>
+  <K extends Reference['kind']>(reference: ReferenceOf<K>): string =>
+    wording[reference.kind as K](reference);
+
+const VI_USES: UseWording = {
+  prerequisite_lists: (count) => `${count} chương trình đào tạo đã ghi nhận tiên quyết của học phần này`,
+  required_by: (count) => `${count} học phần cần học phần này làm tiên quyết`,
+  offering_terms: (count) => `${count} dòng kỳ mở ghi học phần này`,
+  transcript_rows: (count) => `${count} dòng bảng điểm ghi học phần này`,
+  plans: (count) => `${count} vị trí trong lộ trình đã lưu đặt học phần này`,
+  registration_rules: (count) => `${count} dòng điều kiện đăng ký ghi học phần này`,
+  group_options: (count) => `${count} dòng phương án của nhóm ghi học phần này`,
+  followed_by: (count) => `${count} điều kiện đăng ký yêu cầu một học phần ngay học kỳ sau học phần này`,
+};
+
+const VI_REFERENCES: ReferenceWording = {
+  requires: ({ course, needs }) => `${course} cần ${needs} làm tiên quyết`,
+  own_prerequisites: ({ course }) => `tiên quyết của ${course} đã được ghi nhận`,
+  own_terms: ({ course }) => `kỳ mở của ${course} đã được ghi nhận`,
+  own_registration_rules: ({ course }) => `điều kiện đăng ký của ${course} đã được ghi nhận`,
+  group_option: ({ course }) => `một phương án của nhóm có học phần ${course}`,
+  followed_by: ({ course, after }) => `${course} phải đăng ký ngay học kỳ sau ${after}`,
+  internship: ({ course }) => `${course} đang là học phần thực tập của khóa`,
+  links: ({ course }) => `nhóm còn học phần ${course}`,
+  linked_in: ({ curriculum }) => `chương trình đào tạo ${curriculum} còn dùng học phần này`,
+  count: ({ what, count }) => VI_USES[what](count),
+  group_plans: ({ count }) => (count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${count} lộ trình đã lưu đang dùng nhóm này`),
+  group_overflows: ({ count }) => (count === null ? 'có quy tắc chuyển tín chỉ dư nhắc đến nhóm này' : `${count} quy tắc chuyển tín chỉ dư nhắc đến nhóm này`),
+  group_combined_minimums: ({ count }) => (count === null ? 'có quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này' : `${count} quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này`),
+  counting_rule: ({ course }) => `học phần ${course} có quy tắc tính điểm hoặc tín chỉ riêng`,
+  other: ({ text }) => text,
+};
+
+const EN_USES: UseWording = {
+  prerequisite_lists: (count) => `${count} ${count === 1 ? 'curriculum records' : 'curricula record'} the prerequisites of this course`,
+  required_by: (count) => `${count} ${count === 1 ? 'course requires' : 'courses require'} this course`,
+  offering_terms: (count) => `${count} offering-term ${count === 1 ? 'row names' : 'rows name'} this course`,
+  transcript_rows: (count) => `${count} transcript ${count === 1 ? 'row names' : 'rows name'} this course`,
+  plans: (count) => `${count} ${count === 1 ? 'place in a saved plan holds' : 'places in saved plans hold'} this course`,
+  registration_rules: (count) => `${count} registration-rule ${count === 1 ? 'row names' : 'rows name'} this course`,
+  group_options: (count) => `${count} group-option ${count === 1 ? 'row names' : 'rows name'} this course`,
+  followed_by: (count) => `${count} registration ${count === 1 ? 'rule places' : 'rules place'} a course in the term right after this course`,
+};
+
+const EN_REFERENCES: ReferenceWording = {
+  requires: ({ course, needs }) => `${course} requires ${needs}`,
+  own_prerequisites: ({ course }) => `the prerequisites of ${course} are recorded`,
+  own_terms: ({ course }) => `the offering terms of ${course} are recorded`,
+  own_registration_rules: ({ course }) => `the registration rules of ${course} are recorded`,
+  group_option: ({ course }) => `an option of the group names the course ${course}`,
+  followed_by: ({ course, after }) => `${course} is registered in the term right after ${after}`,
+  internship: ({ course }) => `${course} is the internship of the cohort`,
+  links: ({ course }) => `the group still has the course ${course}`,
+  linked_in: ({ curriculum }) => `the curriculum ${curriculum} still uses this course`,
+  count: ({ what, count }) => EN_USES[what](count),
+  group_plans: ({ count }) => (count === null ? 'saved plans use this group' : `${count} ${count === 1 ? 'saved plan uses' : 'saved plans use'} this group`),
+  group_overflows: ({ count }) => (count === null ? 'overflow rules name this group' : `${count} overflow ${count === 1 ? 'rule names' : 'rules name'} this group`),
+  group_combined_minimums: ({ count }) => (count === null ? 'combined-minimum rules name this group' : `${count} combined-minimum ${count === 1 ? 'rule names' : 'rules name'} this group`),
+  counting_rule: ({ course }) => `the course ${course} has its own GPA or credit-counting rule`,
+  other: ({ text }) => text,
+};
+
 export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
   vi: {
     title: 'Quản trị',
@@ -174,49 +241,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       notApplied: 'Máy chủ không trả lời yêu cầu lưu, nên OmniCourse đã tải lại dữ liệu đã lưu. Dữ liệu đã lưu chưa có thay đổi này. Kiểm tra lại, rồi lưu lần nữa nếu cần.',
       unknown: 'Máy chủ không trả lời, và OmniCourse cũng chưa tải lại được dữ liệu đã lưu. Chưa rõ thay đổi đã được lưu hay chưa. Hãy tải lại dữ liệu trước khi thử lại.',
     },
-    reference: (r) => {
-      switch (r.kind) {
-        case 'requires':
-          return `${r.course} cần ${r.needs} làm tiên quyết`;
-        case 'own_prerequisites':
-          return `tiên quyết của ${r.course} đã được ghi nhận`;
-        case 'own_terms':
-          return `kỳ mở của ${r.course} đã được ghi nhận`;
-        case 'own_registration_rules':
-          return `điều kiện đăng ký của ${r.course} đã được ghi nhận`;
-        case 'group_option':
-          return `một phương án của nhóm có học phần ${r.course}`;
-        case 'followed_by':
-          return `${r.course} phải đăng ký ngay học kỳ sau ${r.after}`;
-        case 'internship':
-          return `${r.course} đang là học phần thực tập của khóa`;
-        case 'links':
-          return `nhóm còn học phần ${r.course}`;
-        case 'linked_in':
-          return `chương trình đào tạo ${r.curriculum} còn dùng học phần này`;
-        case 'count':
-          return {
-            prerequisite_lists: `${r.count} chương trình đào tạo đã ghi nhận tiên quyết của học phần này`,
-            required_by: `${r.count} học phần cần học phần này làm tiên quyết`,
-            offering_terms: `${r.count} dòng kỳ mở ghi học phần này`,
-            transcript_rows: `${r.count} dòng bảng điểm ghi học phần này`,
-            plans: `${r.count} vị trí trong lộ trình đã lưu đặt học phần này`,
-            registration_rules: `${r.count} dòng điều kiện đăng ký ghi học phần này`,
-            group_options: `${r.count} dòng phương án của nhóm ghi học phần này`,
-            followed_by: `${r.count} điều kiện đăng ký yêu cầu một học phần ngay học kỳ sau học phần này`,
-          }[r.what];
-        case 'group_plans':
-          return r.count === null ? 'có lộ trình đã lưu đang dùng nhóm này' : `${r.count} lộ trình đã lưu đang dùng nhóm này`;
-        case 'group_overflows':
-          return r.count === null ? 'có quy tắc chuyển tín chỉ dư nhắc đến nhóm này' : `${r.count} quy tắc chuyển tín chỉ dư nhắc đến nhóm này`;
-        case 'group_combined_minimums':
-          return r.count === null ? 'có quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này' : `${r.count} quy tắc tín chỉ tối thiểu chung nhắc đến nhóm này`;
-        case 'counting_rule':
-          return `học phần ${r.course} có quy tắc tính điểm hoặc tín chỉ riêng`;
-        case 'other':
-          return r.text;
-      }
-    },
+    reference: wordedBy(VI_REFERENCES),
   },
   en: {
     title: 'Administration',
@@ -323,48 +348,6 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       notApplied: 'The server did not answer the save, so OmniCourse reloaded the saved data. The saved data does not have this change. Check it, then save again if needed.',
       unknown: 'The server did not answer, and OmniCourse could not reload the saved data either. It is not known whether the change was saved. Reload the data before you try again.',
     },
-    reference: (r) => {
-      switch (r.kind) {
-        case 'requires':
-          return `${r.course} requires ${r.needs}`;
-        case 'own_prerequisites':
-          return `the prerequisites of ${r.course} are recorded`;
-        case 'own_terms':
-          return `the offering terms of ${r.course} are recorded`;
-        case 'own_registration_rules':
-          return `the registration rules of ${r.course} are recorded`;
-        case 'group_option':
-          return `an option of the group names the course ${r.course}`;
-        case 'followed_by':
-          return `${r.course} is registered in the term right after ${r.after}`;
-        case 'internship':
-          return `${r.course} is the internship of the cohort`;
-        case 'links':
-          return `the group still has the course ${r.course}`;
-        case 'linked_in':
-          return `the curriculum ${r.curriculum} still uses this course`;
-        case 'count':
-          return {
-            prerequisite_lists: `${r.count} ${r.count === 1 ? 'curriculum records' : 'curricula record'} the prerequisites of this course`,
-            required_by: `${r.count} ${r.count === 1 ? 'course requires' : 'courses require'} this course`,
-            offering_terms: `${r.count} offering-term ${r.count === 1 ? 'row names' : 'rows name'} this course`,
-            transcript_rows: `${r.count} transcript ${r.count === 1 ? 'row names' : 'rows name'} this course`,
-            plans: `${r.count} ${r.count === 1 ? 'place in a saved plan holds' : 'places in saved plans hold'} this course`,
-            registration_rules: `${r.count} registration-rule ${r.count === 1 ? 'row names' : 'rows name'} this course`,
-            group_options: `${r.count} group-option ${r.count === 1 ? 'row names' : 'rows name'} this course`,
-            followed_by: `${r.count} registration ${r.count === 1 ? 'rule places' : 'rules place'} a course in the term right after this course`,
-          }[r.what];
-        case 'group_plans':
-          return r.count === null ? 'saved plans use this group' : `${r.count} ${r.count === 1 ? 'saved plan uses' : 'saved plans use'} this group`;
-        case 'group_overflows':
-          return r.count === null ? 'overflow rules name this group' : `${r.count} overflow ${r.count === 1 ? 'rule names' : 'rules name'} this group`;
-        case 'group_combined_minimums':
-          return r.count === null ? 'combined-minimum rules name this group' : `${r.count} combined-minimum ${r.count === 1 ? 'rule names' : 'rules name'} this group`;
-        case 'counting_rule':
-          return `the course ${r.course} has its own GPA or credit-counting rule`;
-        case 'other':
-          return r.text;
-      }
-    },
+    reference: wordedBy(EN_REFERENCES),
   },
 };
