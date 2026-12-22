@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status, restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import SignInView from './SignInView.vue';
@@ -55,6 +56,16 @@ describe('SignInView (F1, issue #13)', () => {
     expect(sentBody(fetch.mock.calls[0]![1])).toEqual({ email: 'zz-student@example.com', password: 'zz-password-1' });
     expect(useAuth().token).toBe('zz-new');
     expect(router.currentRoute.value.fullPath).toBe('/settings');
+  });
+
+  it.each([
+    [true, 'Chào mừng trở lại. Việc xóa tài khoản đã được hủy, dữ liệu của bạn vẫn còn nguyên.'],
+    [false, ''],
+  ])('tells the student only when signing in cancelled a pending deletion (ADR 0004): %s', async (accountRestored, message) => {
+    mockApi({ 'POST /auth/sign-in': () => Response.json(authResult({ accountRestored })) });
+    const { w } = await render();
+    await fill(w, 'zz-student@example.com', 'zz-password-1');
+    expect(useToast().message).toBe(message);
   });
 
   it('opens the dashboard when nothing asked for another page', async () => {

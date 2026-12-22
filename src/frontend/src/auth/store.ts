@@ -11,7 +11,6 @@ export const SESSION_STORAGE_KEY = 'omnicourse.session';
 export const useAuth = defineStore('auth', () => {
   const token = ref<string | null>(null);
   const user = shallowRef<User | null>(null);
-  const accountRestored = ref(false);
   const signedIn = computed(() => user.value !== null);
   let started: Promise<void> | null = null;
 
@@ -52,10 +51,10 @@ export const useAuth = defineStore('auth', () => {
     return signedIn.value || readStored(SESSION_STORAGE_KEY, 'sessionStorage') !== null;
   }
 
-  async function signIn(body: SignInBody): Promise<void> {
+  async function signIn(body: SignInBody): Promise<{ accountRestored: boolean }> {
     const result = await api.signIn(body);
     adopt(result);
-    accountRestored.value = result.accountRestored;
+    return { accountRestored: result.accountRestored };
   }
 
   async function signUp(body: SignUpBody): Promise<void> {
@@ -88,7 +87,7 @@ export const useAuth = defineStore('auth', () => {
     }
   }
 
-  return { token, user, signedIn, accountRestored, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
+  return { token, user, signedIn, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
 });
 
 type UserRequestOptions = Omit<RequestOptions, 'token'>;
