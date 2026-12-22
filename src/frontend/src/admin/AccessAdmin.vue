@@ -286,7 +286,7 @@ async function recheckDialog(): Promise<void> {
           <button class="btn" type="submit" :disabled="!typed.trim() || status === 'loading' || writing" data-test="access-find"><Icon name="search" size="sm" />{{ text.find }}</button>
         </form>
         <p id="access-hint" class="hint">{{ text.hint }}</p>
-        <FieldErrors id="access-user-id-error" :errors="lookupRefusal?.errors" />
+        <FieldErrors id="access-user-id-error" :problem="lookupRefusal && { fields: { userId: lookupRefusal.errors } }" field="userId" />
 
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
         <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="access-failed">

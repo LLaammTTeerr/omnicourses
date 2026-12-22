@@ -79,7 +79,7 @@ function ruleChips({ registrationRule: rule }: CurriculumCourse): string[] {
       <button class="btn" type="submit" :disabled="!linkCode.trim() || linkBusy || stale" data-test="link-submit"><Icon name="plus" size="sm" />{{ text.linkSubmit }}</button>
     </form>
     <p id="link-hint" class="hint">{{ text.linkHint }}</p>
-    <FieldErrors id="link-error" :errors="linkProblem?.fields.courseCode" />
+    <FieldErrors id="link-error" :problem="linkProblem && { fields: linkProblem.fields }" field="courseCode" />
     <ProblemNote :problem="linkProblem" @reload="emit('reload')" />
 
     <p v-if="group.courses.length === 0" class="t2" data-test="no-courses">{{ text.noCourses }}</p>

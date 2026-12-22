@@ -34,7 +34,7 @@ watch(
           <input v-model="ticked" type="checkbox" :value="term" :data-test="`term-${term}`" />{{ m.curriculum.term(term) }}
         </label>
         <p id="terms-hint" class="hint">{{ m.curriculum.termsHint }}</p>
-        <FieldErrors id="terms-error" :errors="problem?.fields.terms" :english="problem?.english" />
+        <FieldErrors id="terms-error" :problem="problem" field="terms" />
       </fieldset>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">

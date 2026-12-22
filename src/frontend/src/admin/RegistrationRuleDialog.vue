@@ -42,7 +42,7 @@ const errorOf = (field: RegistrationField) => (props.problem?.fields[field] ? `r
           </div>
           <p id="registration-year-of-study-hint" class="hint">{{ text.yearOfStudyHint }}</p>
         </div>
-        <FieldErrors id="registration-earliest-error" :errors="problem?.fields.earliest" :english="problem?.english" />
+        <FieldErrors id="registration-earliest-error" :problem="problem" field="earliest" />
       </div>
 
       <div class="field">
@@ -64,18 +64,18 @@ const errorOf = (field: RegistrationField) => (props.problem?.fields[field] ? `r
           </div>
           <p id="registration-from-year-hint" class="hint">{{ text.fromYearHint }}</p>
         </div>
-        <FieldErrors id="registration-creditMinimum-error" :errors="problem?.fields.creditMinimum" :english="problem?.english" />
+        <FieldErrors id="registration-creditMinimum-error" :problem="problem" field="creditMinimum" />
       </div>
 
       <div class="field">
         <label class="check"><input v-model="values.isInternship" type="checkbox" :aria-describedby="errorOf('isInternship')" data-test="is-internship" />{{ text.isInternship }}</label>
-        <FieldErrors id="registration-isInternship-error" :errors="problem?.fields.isInternship" :english="problem?.english" />
+        <FieldErrors id="registration-isInternship-error" :problem="problem" field="isInternship" />
       </div>
 
       <div class="field">
         <label for="registration-directly-after">{{ text.directlyAfterLabel }}</label>
         <input id="registration-directly-after" v-model="values.directlyAfter" class="input mono" autocomplete="off" :aria-describedby="errorOf('directlyAfter')" data-test="directly-after" />
-        <FieldErrors id="registration-directlyAfter-error" :errors="problem?.fields.directlyAfter" :english="problem?.english" />
+        <FieldErrors id="registration-directlyAfter-error" :problem="problem" field="directlyAfter" />
       </div>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">

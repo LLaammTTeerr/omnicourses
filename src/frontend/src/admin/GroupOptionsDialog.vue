@@ -43,7 +43,7 @@ watch(
           :aria-describedby="['options-hint', problem?.fields.options && 'options-error'].filter(Boolean).join(' ')"
         ></textarea>
         <p id="options-hint" class="hint">{{ text.optionsHint }}</p>
-        <FieldErrors id="options-error" :errors="problem?.fields.options" :english="problem?.english" />
+        <FieldErrors id="options-error" :problem="problem" field="options" />
       </div>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">

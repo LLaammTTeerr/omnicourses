@@ -49,7 +49,7 @@ const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
             :aria-describedby="described('cohortYear')"
           />
           <p v-if="!cohort" id="cohort-cohortYear-hint" class="hint">{{ text.cohortYearHint }}</p>
-          <FieldErrors id="cohort-cohortYear-error" :errors="problem?.fields.cohortYear" :english="problem?.english" />
+          <FieldErrors id="cohort-cohortYear-error" :problem="problem" field="cohortYear" />
         </div>
         <div class="field">
           <label for="cohort-code">{{ text.cohortFields.code }}</label>
@@ -65,7 +65,7 @@ const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
             :aria-describedby="described('code')"
           />
           <p v-if="!cohort" id="cohort-code-hint" class="hint">{{ text.cohortCodeHint }}</p>
-          <FieldErrors id="cohort-code-error" :errors="problem?.fields.code" :english="problem?.english" />
+          <FieldErrors id="cohort-code-error" :problem="problem" field="code" />
         </div>
       </div>
       <p v-if="cohort" id="cohort-identity-hint" class="hint">{{ text.identityFixed }}</p>
@@ -84,7 +84,7 @@ const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
         />
         <p v-if="field === 'nameEn'" id="cohort-nameEn-hint" class="hint">{{ text.blankHint }}</p>
         <p v-if="field === 'language'" id="cohort-language-hint" class="hint">{{ text.languageHint }}</p>
-        <FieldErrors :id="`cohort-${field}-error`" :errors="problem?.fields[field]" :english="problem?.english" />
+        <FieldErrors :id="`cohort-${field}-error`" :problem="problem" :field="field" />
       </div>
       <div class="field">
         <label class="check"
@@ -98,7 +98,7 @@ const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
           />{{ text.cohortFields.offered }}</label
         >
         <p id="cohort-offered-hint" class="hint">{{ text.offeredHint }}</p>
-        <FieldErrors id="cohort-offered-error" :errors="problem?.fields.offered" :english="problem?.english" />
+        <FieldErrors id="cohort-offered-error" :problem="problem" field="offered" />
       </div>
       <p class="hint" data-test="cohort-not-here">{{ text.cohortNotHere }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
