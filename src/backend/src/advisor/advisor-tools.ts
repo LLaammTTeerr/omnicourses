@@ -35,7 +35,7 @@ export interface ToolDeps {
   guides: GuideSource;
 }
 
-const SEARCH_LIMIT = 5;
+export const SEARCH_LIMIT = 5;
 export const GUIDE_LIMIT = 3;
 
 const guideTexts = (guide: PublishedGuide): PublishedGuideText[] => Object.values(guide.texts).filter((t) => t !== undefined);

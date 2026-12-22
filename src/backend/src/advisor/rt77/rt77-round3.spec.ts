@@ -8,12 +8,11 @@ import { type ChatEvent, type ChatRequest, LlmService } from '../../ai/llm.servi
 import { ModelClient, type ModelStreamEvent, type StreamRequest } from '../../ai/model-client.js';
 import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { FIXED_REPLIES } from '../advisor-prompt.js';
-import type { AdvisorConsentService } from '../advisor-consent.service.js';
-import { AuditSource, CourseSource, type EngineResult, PlanIssuesSource } from '../advisor-sources.js';
-import { AdvisorService } from '../advisor.service.js';
+import type { EngineResult } from '../advisor-sources.js';
+import type { AdvisorService } from '../advisor.service.js';
 import { redactPersonalData } from '../redaction.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { FixedAuditSource, FixedCourseSource, FixedGuideSource, FixedPlanIssuesSource, FixedRecordSource, reply, summary, SYNTHETIC_COURSE, TEST_CANARY, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
+import { advisorFor, FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, type KitOptions, reply, summary, SYNTHETIC_COURSE, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 
 const index = corpusIndex();
@@ -52,42 +51,15 @@ const GRADUATION = {
   vi: 'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Thiếu học phần bắt buộc. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ.',
 };
 
-class CountingAudit extends AuditSource {
-  readonly calls: string[] = [];
-  constructor(private readonly result: EngineResult<unknown> = AUDIT) {
-    super();
-  }
-  async auditFor(userId: string) {
-    this.calls.push(userId);
-    return this.result;
-  }
-}
-class CountingPlan extends PlanIssuesSource {
-  readonly calls: string[] = [];
-  constructor(private readonly result: EngineResult<unknown> = { engine: 'available', result: { issues: [] } }) {
-    super();
-  }
-  async issuesFor(userId: string) {
-    this.calls.push(userId);
-    return this.result;
-  }
-}
-
-interface MakeOptions {
-  consented?: boolean | (() => boolean);
+interface MakeOptions extends Pick<KitOptions, 'consented' | 'courses'> {
   audit?: EngineResult<unknown>;
   plan?: EngineResult<unknown>;
-  courses?: CourseSource;
 }
 
-function make(llm: LlmService, o: MakeOptions = {}) {
-  const c = o.consented ?? true;
-  const consent = { hasConsented: async () => (typeof c === 'function' ? c() : c) } as unknown as AdvisorConsentService;
-  const records = new FixedRecordSource();
-  const audits = new CountingAudit(o.audit);
-  const plans = new CountingPlan(o.plan);
-  const advisor = new AdvisorService(llm, consent, index, records, audits, plans, o.courses ?? new FixedCourseSource(), new FixedGuideSource(), () => TEST_CANARY);
-  return { advisor, records, audits, plans };
+function make(llm: LlmService, { audit = AUDIT, plan, ...options }: MakeOptions = {}) {
+  const audits = new FixedAuditSource(audit);
+  const plans = new FixedPlanIssuesSource(plan);
+  return { ...advisorFor({ llm, ...options, audits, planIssues: plans }), audits, plans };
 }
 
 const askEn = (advisor: AdvisorService, q = CAP, lang: 'en' | 'vi' = 'en') => advisor.ask(TEST_USER_ID, { language: lang, messages: [{ role: 'user', content: q }] });
@@ -403,17 +375,7 @@ describe('rt77 round 3: no regressions on the attacks that were already closed',
 
   it('the unavailable sources still give their notice', async () => {
     const llm = new FakeLlmService().replyChat({ tool: 'get_my_audit', args: {} }, reply({ engineFacts: ['audit:unavailable'] }));
-    const advisor = new AdvisorService(
-      llm,
-      { hasConsented: async () => true } as unknown as AdvisorConsentService,
-      index,
-      new FixedRecordSource(),
-      new FixedAuditSource(),
-      new FixedPlanIssuesSource(),
-      new FixedCourseSource(),
-      new FixedGuideSource(),
-      () => TEST_CANARY,
-    );
+    const { advisor } = advisorFor({ llm });
     expect(summary(await askEn(advisor, Q.en)).facts).toHaveLength(1);
   });
 });
