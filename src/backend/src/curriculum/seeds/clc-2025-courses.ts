@@ -1,19 +1,8 @@
-import { row } from './rows.js';
 import type { Page, PrintedRow } from './seed-types.js';
 
 type Periods = number | null;
 
-interface ClcCourse {
-  code: string;
-  name_vi: string;
-  credits: number;
-  theory_periods: Periods;
-  lab_periods: Periods;
-  exercise_periods: Periods;
-  project_periods: Periods;
-  type: PrintedRow['type'];
-  needs_check?: string;
-}
+type ClcCourse = Omit<PrintedRow, 'page' | 'counts_toward_total' | 'counts_toward_gpa'>;
 
 export type ClcMember = readonly [code: string, page: Page];
 
@@ -274,6 +263,5 @@ export const CLC_2025_COMMON_GROUPS: ClcCommonGroups = {
 export function clcPrintedRow([code, page]: ClcMember): PrintedRow {
   const course = CLC_2025_COURSES[code];
   if (!course) throw new Error(`CLC 2025 course ${code} is not in CLC_2025_COURSES`);
-  const { name_vi, credits, theory_periods, lab_periods, exercise_periods, project_periods, type, needs_check } = course;
-  return row(type, code, name_vi, credits, theory_periods, lab_periods, exercise_periods, project_periods, page, needs_check ? { needs_check } : {});
+  return { ...course, counts_toward_total: true, counts_toward_gpa: true, page };
 }
