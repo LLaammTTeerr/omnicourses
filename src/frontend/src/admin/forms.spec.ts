@@ -160,7 +160,6 @@ describe('the program and cohort forms (UC-11 A1, A2): what is typed, and nothin
     expect(programChanges(PROGRAM, typed)).toEqual({ nameEn: 'Test program', faculty: null });
     expect(programMatches({ ...PROGRAM, nameEn: 'Test program', faculty: null }, typed)).toBe(true);
     expect(programMatches(PROGRAM, typed)).toBe(false);
-    expect(programMatches(PROGRAM, { ...programValues(PROGRAM), code: ' zz-new ' }, true)).toBe(true);
   });
 
   it('builds a new cohort with the year as a number when it reads as one, and no credit total', () => {

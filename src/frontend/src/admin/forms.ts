@@ -238,8 +238,7 @@ export const newProgramBody = (values: ProgramValues): Entered<CreateProgramBody
 
 export const programChanges = (saved: SavedProgram, values: ProgramValues): Entered<UpdateProgramBody> => textChanges(saved, values, PROGRAM_TEXT);
 
-export const programMatches = (saved: SavedProgram, values: ProgramValues, withCode = false): boolean =>
-  (!withCode || saved.code === storedCode(values.code)) && noChanges(programChanges(saved, values));
+export const programMatches = (saved: SavedProgram, values: ProgramValues): boolean => noChanges(programChanges(saved, values));
 
 export const COHORT_FIELDS = ['cohortYear', 'code', 'nameVi', 'nameEn', 'language', 'offered'] as const;
 export type CohortField = (typeof COHORT_FIELDS)[number];
