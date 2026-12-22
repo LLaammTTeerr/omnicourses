@@ -272,7 +272,8 @@ describe('useAccountCache', () => {
     signIn();
     const cache = useAccountCache(fetchValue);
     const first = cache.load();
-    cache.forget();
+    useAuth().user = null;
+    signIn();
     out.resolve('zz-dropped');
     await first;
     expect(cache.value.value).toBeNull();

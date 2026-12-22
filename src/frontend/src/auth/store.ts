@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref, shallowRef, type ComputedRef } from 'vue';
+import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue';
 import { request, send, statusOf, type RequestOptions } from '../api.js';
 import { forgetAccountStorage } from '../account-storage.js';
 import { readStored, writeStored } from '../browser-storage.js';
@@ -112,7 +112,6 @@ interface AccountCache<T> {
   isLatest(load: Promise<T>): boolean;
   keep(userId: string, value: T): T;
   seed(userId: string, value: T): void;
-  forget(): void;
 }
 
 function sharedLoad<T>(fetchValue: () => Promise<T>, keep: (userId: string, value: T) => T) {
@@ -162,12 +161,13 @@ export function useAccountCache<T>(fetchValue: () => Promise<T>): AccountCache<T
     loads.drop();
   }
 
+  watch(() => auth.user?.id, forget, { flush: 'sync' });
+
   return {
     value,
     load,
     isLatest: loads.isLatest,
     keep,
     seed: (userId, next) => void (owned.value = { userId, value: next }),
-    forget,
   };
 }
