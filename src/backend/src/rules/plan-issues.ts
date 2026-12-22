@@ -41,16 +41,20 @@ export interface PlanCheckInput {
   currentTerm: Term;
 }
 
-interface PlanContext {
+export interface PlacementFacts {
   rules: CurriculumRules;
+  passed: ReadonlySet<string>;
+  takenTerms: (courseCode: string) => readonly Term[];
+  registrationCreditsFor: (placementTerm: Term) => number;
+}
+
+interface PlanContext extends Omit<PlacementFacts, 'passed'> {
   currentTerm: Term;
   placed: ReadonlyMap<string, CountedLink>;
   records: ReadonlyMap<string, CourseRecord>;
   exemptSittings: ReadonlySet<string>;
   inProgressNow: readonly TranscriptEntry[];
   catalogCredits: ReadonlyMap<string, number>;
-  takenTerms: (courseCode: string) => readonly Term[];
-  registrationCreditsFor: (placementTerm: Term) => number;
 }
 
 interface CourseTile {
@@ -58,6 +62,8 @@ interface CourseTile {
   position: number;
   courseCode: string;
 }
+
+const existing = (issues: readonly (PlanIssue | null)[]): PlanIssue[] => issues.filter((i): i is PlanIssue => i !== null);
 
 const issue = (fields: Pick<PlanIssue, 'code' | 'kind' | 'citation' | 'message'> & Partial<PlanIssue>): PlanIssue => ({
   term: null,
@@ -205,18 +211,28 @@ interface CourseFacts {
 function courseIssues(plan: PlanContext, tile: CourseTile, facts: CourseFacts): PlanIssue[] {
   const record = plan.records.get(tile.courseCode);
   return [
-    facts.credits === undefined ? creditsNotRecorded(tile) : null,
-    facts.first ? placedTwice(tile, facts.first) : null,
-    plan.placed.has(tile.courseCode) ? null : notInCurriculum(plan.rules, tile),
-    repeatIssue(record ? recordBefore(record, tile.term) : null, tile),
-    isUnrecordedPast(plan, tile) ? pastTermNoAttempt(tile) : null,
-    prerequisiteIssue(plan.rules, tile, facts.passed),
-    offeringIssue(plan.rules, tile),
-    earliestTermIssue(plan.rules, tile),
-    directlyAfterIssue(plan, tile),
-    registrationCreditsIssue(plan, tile),
-  ].filter((i): i is PlanIssue => i !== null);
+    ...existing([
+      facts.credits === undefined ? creditsNotRecorded(tile) : null,
+      facts.first ? placedTwice(tile, facts.first) : null,
+      plan.placed.has(tile.courseCode) ? null : notInCurriculum(plan.rules, tile),
+      repeatIssue(record ? recordBefore(record, tile.term) : null, tile),
+      isUnrecordedPast(plan, tile) ? pastTermNoAttempt(tile) : null,
+    ]),
+    ...placementIssues({ ...plan, passed: facts.passed }, tile),
+  ];
 }
+
+const placementIssues = (facts: PlacementFacts, tile: CourseTile): PlanIssue[] =>
+  existing([
+    prerequisiteIssue(facts.rules, tile, facts.passed),
+    offeringIssue(facts.rules, tile),
+    earliestTermIssue(facts.rules, tile),
+    directlyAfterIssue(facts, tile),
+    registrationCreditsIssue(facts, tile),
+  ]);
+
+export const canPlace = (facts: PlacementFacts, courseCode: string, term: Term): boolean =>
+  placementIssues(facts, { courseCode, term, position: 0 }).every(({ kind }) => kind !== 'violation');
 
 const creditsNotRecorded = (tile: CourseTile): PlanIssue =>
   issue({
@@ -331,8 +347,8 @@ function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue 
   });
 }
 
-function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
-  const check = checkDirectlyAfter(plan.rules, tile.courseCode, tile.term, plan.takenTerms);
+function directlyAfterIssue(facts: PlacementFacts, tile: CourseTile): PlanIssue | null {
+  const check = checkDirectlyAfter(facts.rules, tile.courseCode, tile.term, facts.takenTerms);
   if (check.status === 'allowed') return null;
   return issue({
     ...tile,
@@ -345,11 +361,11 @@ function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | nu
   });
 }
 
-function registrationCreditsIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
-  const minimum = creditMinimumOf(plan.rules, tile.courseCode);
+function registrationCreditsIssue(facts: PlacementFacts, tile: CourseTile): PlanIssue | null {
+  const minimum = creditMinimumOf(facts.rules, tile.courseCode);
   if (minimum === null) return null;
   const registrationTerm = registrationTermOf(tile.term);
-  const check = checkRegistrationCredits(minimum, registrationTerm, plan.registrationCreditsFor(tile.term));
+  const check = checkRegistrationCredits(minimum, registrationTerm, facts.registrationCreditsFor(tile.term));
   if (check.status !== 'not_met') return null;
   return issue({
     ...tile,
@@ -364,11 +380,11 @@ function registrationCreditsIssue(plan: PlanContext, tile: CourseTile): PlanIssu
 
 function loadIssues(rules: CurriculumRules, term: Term, checked: TermLoadCheck, unknownCredits: readonly string[]): PlanIssue[] {
   const violations = unknownCredits.length ? checked.violations.filter((v) => v.rule === 'above_maximum') : checked.violations;
-  return [
+  return existing([
     checked.caps === null ? capsNotChecked(rules, term, checked) : null,
     unknownCredits.length ? loadNotChecked(rules, term, checked, unknownCredits, violations.length > 0) : null,
     ...violations.map((v) => capViolationIssue(term, v)),
-  ].filter((i): i is PlanIssue => i !== null);
+  ]);
 }
 
 const capsNotChecked = (rules: CurriculumRules, term: Term, checked: TermLoadCheck): PlanIssue =>
