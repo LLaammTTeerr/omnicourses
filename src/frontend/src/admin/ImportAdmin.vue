@@ -20,6 +20,7 @@ import {
   type CohortRef,
   type ImportFileType,
   type ImportPreview,
+  type ImportResult,
   type ImportRowError,
 } from './api.js';
 import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes, type OverLimit } from './csv-file.js';
@@ -29,7 +30,7 @@ import { describeProblem, wordedImportRowError } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 import { useAdminAccess } from './access.js';
 import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
-import { stayWhileBusy, useWrites } from './write.js';
+import { stayWhileBusy, useWrites, type WriteOutcome } from './write.js';
 
 const access = useAdminAccess();
 const route = useRoute();
@@ -186,7 +187,6 @@ const errorTexts = computed(() => errors.value.map((error) => wordedImportRowErr
 
 const writes = useWrites();
 let landedPreview: { target: Target; csv: string; result: ImportPreview } | null = null;
-let sent: { target: Target; csv: string } | null = null;
 
 stayWhileBusy(() => writes.busy.value || previewing.value);
 
@@ -209,7 +209,6 @@ async function confirm(): Promise<void> {
   notice.value = false;
   changed.value = false;
   landedPreview = null;
-  sent = { target: of, csv };
   const result = await writes.send(
     () => (of.cohort ? confirmLinkImport(of.cohort, csv, version) : confirmCatalogImport(csv, version)),
     async () => {
@@ -218,34 +217,32 @@ async function confirm(): Promise<void> {
       return fresh.errors.length === 0 && fresh.summary.inserts + fresh.summary.updates === 0;
     },
   );
-  await settle(result.outcome, result.outcome === 'saved' ? result.value.summary : null, result.outcome === 'refused' ? result.failure : null);
+  if (result.outcome === 'refused' && result.failure.kind === 'review_changed') await previewAgain(of, csv);
+  else await settle(result);
 }
 
-async function settle(outcome: string, summary: { inserts: number; updates: number } | null, failure: Failure | null): Promise<void> {
-  if (outcome === 'saved' && summary) {
-    toast.show(text.value.saved(summary.inserts, summary.updates));
+async function previewAgain(of: Target, csv: string): Promise<void> {
+  const refused = writes.problem.value;
+  writes.clear();
+  const shown = await show(of, csv);
+  if (shown === 'shown') changed.value = true;
+  else if (shown === 'failed') writes.problem.value = refused;
+}
+
+async function settle(result: WriteOutcome<ImportResult>): Promise<void> {
+  if (result.outcome === 'saved') {
+    const { inserts, updates } = result.value.summary;
+    toast.show(text.value.saved(inserts, updates));
     await finishDraft();
-    return;
-  }
-  if (outcome === 'confirmed') {
+  } else if (result.outcome === 'confirmed') {
     await finishDraft();
     notice.value = true;
-    return;
-  }
-  if (outcome === 'not_applied' && landedPreview) preview.value = landedPreview;
-  if (failure?.kind === 'review_changed' && sent) {
-    const { target: of, csv } = sent;
-    const refused = writes.problem.value;
-    writes.clear();
-    const shown = await show(of, csv);
-    if (shown === 'shown') changed.value = true;
-    else if (shown === 'failed') writes.problem.value = refused;
-  }
+  } else if (result.outcome === 'not_applied' && landedPreview) preview.value = landedPreview;
 }
 
 async function recheck(): Promise<void> {
   const result = await writes.recheck();
-  if (result) await settle(result.outcome, null, result.outcome === 'refused' ? result.failure : null);
+  if (result) await settle(result);
 }
 
 async function cancel(): Promise<void> {
