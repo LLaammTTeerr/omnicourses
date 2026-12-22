@@ -18,6 +18,7 @@ const BASE_LAYERS = {
   codedErrorHomes: [`${BACKEND}/common/api-errors.ts`, `${BACKEND}/ai/`],
   failureLogHomes: [`${BACKEND}/common/failure-kind.ts`],
   fileCycleExceptions: [],
+  complexFunctions: [],
 };
 
 const BASE_FILES = {
@@ -640,5 +641,30 @@ describe('file-cycle', () => {
     assert.equal(error.rule, 'file-cycle');
     assert.equal(error.file, 'scripts/layers.mjs');
     assert.match(error.message, /no longer exists/);
+  });
+});
+
+describe('cognitive-complexity', () => {
+  const tangled = `function tangled(a) {\n${'  if (a) { if (a) { if (a) { a(); } } }\n'.repeat(3)}}\n`;
+  const file = `${BACKEND}/health/tangled.ts`;
+  const entry = `${file}: tangled`;
+
+  it('reports a function over the limit, with its score, in a script and in a component', () => {
+    const [error, ...others] = problems({ [file]: tangled });
+    assert.deepEqual([others.length, error.file, error.line, error.rule], [0, file, 1, 'cognitive-complexity']);
+    assert.match(error.message, /complexity 18 is over the limit of 15.*list ".*tangled\.ts: tangled"/);
+    const component = `${FRONTEND}/components/Zz.vue`;
+    assert.deepEqual(problems({ [component]: `<template><p /></template>\n<script setup>\n${tangled}</script>\n` }).map(({ file: where, line }) => [where, line]), [[component, 3]]);
+  });
+
+  it('accepts a listed function until it is within the limit', () => {
+    assert.deepEqual(problems({ [file]: tangled }, { complexFunctions: [entry] }), []);
+    const simpler = problems({ [file]: tangled.replace('if (a) { a(); }', 'a();') }, { complexFunctions: [entry] });
+    assert.deepEqual(simpler.map(({ file: where, rule }) => [where, rule]), [['scripts/layers.mjs', 'cognitive-complexity']]);
+    assert.match(simpler[0].message, /is within the limit or gone/);
+  });
+
+  it('leaves tests and their helpers alone', () => {
+    assert.deepEqual(problems({ [`${BACKEND}/health/tangled.spec.ts`]: tangled, [`${BACKEND}/health/testing/tangled.ts`]: tangled }), []);
   });
 });

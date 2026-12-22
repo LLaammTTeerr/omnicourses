@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { functionComplexities } from './complexity.mjs';
 import * as defaultLayers from './layers.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -29,6 +30,7 @@ const SERVER_ERROR_STATUS_PATTERN = /^\s*(?:5\d\d|HttpStatus\.(?:INTERNAL_SERVER
 const LOG_CALL_PATTERN = /(?:\bconsole\.(?:log|info|warn|error|debug)|[\w$.]*[lL]ogger\.(?:log|error|warn|debug|verbose|fatal))\s*\(/g;
 const ERROR_TEXT_PATTERN = /\.(?:message|stack)\b/;
 const CYCLE_SEPARATOR = ' <-> ';
+const COMPLEXITY_LIMIT = 15;
 const MODULE_SECTION_PATTERN = /^## 4\. [\s\S]*?(?=^## 5\. )/m;
 
 const KERNEL = 'kernel';
@@ -682,6 +684,30 @@ function checkFileCycles(rootDir, backendFiles, frontendFiles, layers, addError)
   });
 }
 
+function functionsOverTheLimit(rootDir, files) {
+  return files.flatMap((fullPath) => {
+    const file = toPosix(path.relative(rootDir, fullPath));
+    if (!isProductionFile(file)) return [];
+    const raw = fs.readFileSync(fullPath, 'utf8');
+    return functionComplexities(file.endsWith('.vue') ? keepOnlyScriptBlocks(raw) : raw)
+      .filter(({ complexity }) => complexity > COMPLEXITY_LIMIT)
+      .map(({ name, line, complexity }) => ({ file, line, complexity, entry: `${file}: ${name}` }));
+  });
+}
+
+function checkComplexity(rootDir, files, layers, addError) {
+  checkEdgeRatchet({
+    rule: 'cognitive-complexity',
+    rootDir,
+    allowed: layers.complexFunctions,
+    imports: functionsOverTheLimit(rootDir, files),
+    edgeOf: ({ entry }) => entry,
+    addError,
+    newMessage: ({ complexity }, entry) => `Cognitive complexity ${complexity} is over the limit of ${COMPLEXITY_LIMIT}: split the function, or list "${entry}" in ${LAYERS_FILE} on purpose`,
+    listedMessage: (entry) => `Listed function "${entry}" is within the limit or gone: remove it from ${LAYERS_FILE}`,
+  });
+}
+
 function checkModulesRegistered(rootDir, backendFiles, addError) {
   const moduleFiles = backendFiles
     .map((fullPath) => toPosix(path.relative(rootDir, fullPath)))
@@ -740,6 +766,7 @@ export function lintWorkspace(rootDir = ROOT, layers = defaultLayers) {
   checkFrontendLayers(rootDir, frontendGraph, layers, addError);
   checkFrontendFeatureEdges(rootDir, frontendGraph, layers, addError);
   checkFileCycles(rootDir, backendFiles, frontendFiles, layers, addError);
+  checkComplexity(rootDir, [...backendFiles, ...frontendFiles], layers, addError);
   checkModulesRegistered(rootDir, backendFiles, addError);
   checkModuleIndex(rootDir, addError);
   checkNginxCspScriptHashes(rootDir, addError);
