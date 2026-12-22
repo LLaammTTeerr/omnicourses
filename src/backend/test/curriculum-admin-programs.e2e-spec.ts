@@ -15,15 +15,6 @@ function client(app: () => INestApplication) {
   return { http, as: authed(app) };
 }
 
-async function removeFixture(db: DataSource, programPrefix: string, users: Account[], coursePrefix?: string): Promise<void> {
-  await db.query('DELETE FROM users WHERE id = ANY($1)', [users.map((u) => u.userId)]);
-  const programs = 'SELECT id FROM programs WHERE code LIKE $1';
-  await db.query(`DELETE FROM program_admin_grants WHERE program_id IN (${programs})`, [`${programPrefix}%`]);
-  await db.query(`DELETE FROM curriculums WHERE program_id IN (${programs})`, [`${programPrefix}%`]);
-  await db.query('DELETE FROM programs WHERE code LIKE $1', [`${programPrefix}%`]);
-  if (coursePrefix) await db.query('DELETE FROM courses WHERE code LIKE $1', [`${coursePrefix}%`]);
-}
-
 const programsPath = '/api/admin/programs';
 const programPath = (program: string) => `${programsPath}/${program}`;
 const cohortsPath = (program: string) => `${programPath(program)}/cohorts`;
@@ -37,7 +28,6 @@ describe('Program and cohort administration API (e2e)', () => {
   const suffix = runSuffix();
   const P = `ZZP-${suffix}`;
   const [codeA, codeB] = [`${P}-A`, `${P}-B`];
-  const users: Account[] = [];
   let manager: Account;
   let adminA: Account;
   let adminB: Account;
@@ -63,13 +53,11 @@ describe('Program and cohort administration API (e2e)', () => {
     db = app.get(DataSource);
     await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     [manager, adminA, adminB, maintainer, stranger] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
-    users.push(manager, adminA, adminB, maintainer, stranger);
     await grantGlobal(db, manager.userId, 'access_manager');
     await grantGlobal(db, maintainer.userId, 'catalog_maintainer');
   });
 
   afterAll(async () => {
-    if (db?.isInitialized) await removeFixture(db, P, users, `ZZP${suffix}`);
     await app?.close();
   });
 
@@ -298,7 +286,6 @@ describe('Program and cohort administration API (e2e)', () => {
     apiGroupId = group;
     await as(adminB).put(`${cohortPath(programB, b2024)}/requirement-groups/${group}/courses/${course}`).expect(204);
     const student = (apiStudent = await signedInUser(app));
-    users.push(student);
     const choice = { program: codeB, cohort: 2024, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true };
     expect((await as(student).put('/api/users/me/onboarding', choice).expect(400)).body.message).toEqual([expect.stringMatching(/^program must be one of: /)]);
     expect((await as(adminB).patch(cohortPath(programB, b2024), { offered: true }).expect(200)).body).toMatchObject({ id: b2024, offered: true });
@@ -368,7 +355,6 @@ describe('Program and cohort routes: an empty cohort, races, path IDs and stored
 
   const P = `ZZQ-${runSuffix()}`;
   const [codeA, codeB] = [`${P}-A`, `${P}-B`];
-  const users: Account[] = [];
   let manager: Account;
   let adminA: Account;
   let adminB: Account;
@@ -384,7 +370,6 @@ describe('Program and cohort routes: an empty cohort, races, path IDs and stored
     app = await bootApp();
     db = app.get(DataSource);
     [manager, adminA, adminB] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app)]);
-    users.push(manager, adminA, adminB);
     await grantGlobal(db, manager.userId, 'access_manager');
     programA = (await as(manager).post(programsPath, { code: codeA, nameVi: 'Chương trình thử A' }).expect(201)).body.id;
     programB = (await as(manager).post(programsPath, { code: codeB, nameVi: 'Chương trình thử B' }).expect(201)).body.id;
@@ -393,14 +378,12 @@ describe('Program and cohort routes: an empty cohort, races, path IDs and stored
   });
 
   afterAll(async () => {
-    if (db?.isInitialized) await removeFixture(db, P, users);
     await app?.close();
   });
 
   it('refuses a direct plan for an empty cohort onboarding does not offer (Project Lead, 25 November 2026), and an older plan there still reads graduation done (ADR 0011 open question 2)', async () => {
     const { id: curriculumId } = (await as(adminA).post(cohortsPath(programA), { cohortYear: 2026, code: `${codeA}-2026`, nameVi: 'Khóa thử trống' }).expect(201)).body;
     const student = await signedInUser(app);
-    users.push(student);
     const refused = await as(student).post('/api/plans', { name: 'zz-e2e empty cohort', programCode: codeA, cohortYear: 2026 }).expect(400);
     expect(refused.body.message).toBe(`Onboarding does not offer ${codeA} 2026 to students`);
     expect(await db.query('SELECT id FROM plans WHERE user_id = $1', [student.userId])).toEqual([]);
@@ -414,7 +397,6 @@ describe('Program and cohort routes: an empty cohort, races, path IDs and stored
 
   it('lets one of 20 concurrent cohort creations with one code, split across two programs, through', async () => {
     const callers = await Promise.all(Array.from({ length: 20 }, () => signedInUser(app)));
-    users.push(...callers);
     await Promise.all(callers.map((caller, i) => grant(caller, i % 2 ? programB : programA)));
     const before = await cohortRows();
     const code = `${P}-RACE`;
@@ -474,7 +456,6 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
   const P = `ZZQ-${suffix}`;
   const testCode = (n: number) => `ZZQ${suffix}${n}`;
   const [C1, C2, C3, C4] = [testCode(1), testCode(2), testCode(3), testCode(4)] as const;
-  const users: Account[] = [];
   let manager: Account;
   let admin: Account;
   let maintainer: Account;
@@ -523,7 +504,6 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
     app = await bootApp();
     db = app.get(DataSource);
     [manager, admin, maintainer, student] = await Promise.all([signedInUser(app), signedInUser(app), signedInUser(app), signedInUser(app)]);
-    users.push(manager, admin, maintainer, student);
     await grantGlobal(db, manager.userId, 'access_manager');
     await grantGlobal(db, maintainer.userId, 'catalog_maintainer');
 
@@ -566,7 +546,6 @@ describe('Adding a cohort leaves the first cohort as it was (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (db?.isInitialized) await removeFixture(db, P, users, `ZZQ${suffix}`);
     await app?.close();
   });
 

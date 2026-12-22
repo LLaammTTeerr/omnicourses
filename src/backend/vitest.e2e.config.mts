@@ -6,9 +6,9 @@ export default mergeConfig(
   defineConfig({
     test: {
       include: ['test/**/*.e2e-spec.ts'],
-      setupFiles: ['test/support/setup.ts'],
-      testTimeout: 30_000,
-      fileParallelism: false,
+      globalSetup: ['test/support/migrated-template.ts'],
+      setupFiles: ['test/support/setup.mts'],
+      maxWorkers: '50%',
     },
   }),
 );

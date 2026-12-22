@@ -93,17 +93,6 @@ describe('Curriculum administration API (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (db?.isInitialized) {
-      const codes = [A, B, C, D, E, F];
-      await db.query('DELETE FROM course_prerequisite_lists WHERE course_code = ANY($1)', [codes]);
-      await db.query('DELETE FROM course_offering_terms WHERE course_code = ANY($1)', [codes]);
-      await db.query('DELETE FROM course_registration_rules WHERE course_code = ANY($1)', [codes]);
-      await db.query('DELETE FROM requirement_group_option_courses WHERE course_code = ANY($1)', [codes]);
-      await db.query('DELETE FROM requirement_groups WHERE name = ANY($1)', [[groupName, `${groupName} slot`, `${groupName} totals`, `${groupName} totals 2`]]);
-      await db.query('DELETE FROM courses WHERE code = ANY($1)', [codes]);
-      await db.query('DELETE FROM program_admin_grants WHERE user_id = ANY($1)', [[admin, stranger, manager, maintainer].map((u) => u.userId)]);
-      await db.query('DELETE FROM global_admin_grants WHERE user_id = ANY($1)', [[admin, stranger, manager, maintainer].map((u) => u.userId)]);
-    }
     await app?.close();
   });
 

@@ -6,7 +6,6 @@ export default mergeConfig(
   defineConfig({
     test: {
       include: ['src/**/*.live-spec.ts'],
-      testTimeout: 60_000,
     },
   }),
 );

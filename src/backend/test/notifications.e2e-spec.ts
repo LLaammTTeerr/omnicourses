@@ -114,12 +114,6 @@ describe('Notification inbox (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (db?.isInitialized && programA) {
-      const programs = [programA, programB].filter(Boolean);
-      await db.query('DELETE FROM academic_calendar WHERE program_id = ANY($1)', [programs]);
-      await db.query('DELETE FROM users WHERE id = ANY($1)', [userIds]);
-      await db.query('DELETE FROM programs WHERE id = ANY($1)', [programs]);
-    }
     await app?.close();
   });
 
