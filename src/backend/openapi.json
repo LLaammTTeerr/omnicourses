@@ -12602,7 +12602,8 @@
         "properties": {
           "academicYear": {
             "type": "number",
-            "example": 2026
+            "example": 2026,
+            "description": "ADR 0009: 2026 is 2026–2027. startsOn must fall in 2026 or 2027"
           },
           "term": {
             "type": [
@@ -12627,28 +12628,34 @@
               "exam_period",
               "holiday",
               "other"
-            ]
+            ],
+            "description": "term_start, term_end: first and last day of a term; registration: course registration window; add_drop: add/drop window; exam_period: final exams; holiday: no classes; other: anything else"
           },
           "startsOn": {
             "type": "string",
             "format": "date",
+            "example": "2026-07-20",
             "description": "Checked against the stored endsOn when sent alone"
           },
           "endsOn": {
             "type": "string",
             "format": "date",
+            "example": "2026-07-31",
             "description": "Checked against the stored startsOn when sent alone"
           },
           "title": {
             "type": "string",
-            "maxLength": 255
+            "maxLength": 255,
+            "example": "Đăng ký học phần học kỳ 1",
+            "description": "Vietnamese title, as the school words it"
           },
           "titleEn": {
             "type": [
               "string",
               "null"
             ],
-            "maxLength": 255
+            "maxLength": 255,
+            "example": "Term 1 course registration"
           },
           "sourceUrl": {
             "type": [
@@ -12656,7 +12663,7 @@
               "null"
             ],
             "maxLength": 2048,
-            "description": "https only; '' or null removes it"
+            "description": "The school's announcement; https only. '' or null: none"
           },
           "notes": {
             "type": [
@@ -12679,14 +12686,17 @@
               "string",
               "null"
             ],
-            "maxLength": 255
+            "maxLength": 255,
+            "description": "Blank is stored as null"
           },
           "language": {
             "type": [
               "string",
               "null"
             ],
-            "maxLength": 10
+            "maxLength": 10,
+            "example": "en",
+            "description": "Language of instruction, as text. Blank is stored as null."
           },
           "totalCreditsMin": {
             "type": [
@@ -12728,7 +12738,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Theory periods (\"LT\")"
           },
           "labPeriods": {
             "type": [
@@ -12736,7 +12747,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Lab periods (\"TH\")"
           },
           "exercisePeriods": {
             "type": [
@@ -12744,7 +12756,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Exercise periods (\"BT\")"
           },
           "projectPeriods": {
             "type": [
@@ -12752,7 +12765,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Project periods (\"ĐT\")"
           },
           "confirmImpact": {
             "type": "string",
@@ -12796,14 +12810,16 @@
               "string",
               "null"
             ],
-            "maxLength": 255
+            "maxLength": 255,
+            "description": "Blank is stored as null"
           },
           "faculty": {
             "type": [
               "string",
               "null"
             ],
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "The faculty that owns the program, as text. It is not a permission boundary (ADR 0011). Blank is stored as null."
           }
         }
       },
@@ -12812,7 +12828,9 @@
         "properties": {
           "name": {
             "type": "string",
-            "maxLength": 255
+            "example": "Kiến thức Math",
+            "maxLength": 255,
+            "description": "The heading as printed; unique within the curriculum"
           },
           "kind": {
             "type": "string",
@@ -12827,7 +12845,8 @@
               "string",
               "null"
             ],
-            "maxLength": 2000
+            "maxLength": 2000,
+            "description": "The printed rule text"
           },
           "creditsTotal": {
             "type": [
