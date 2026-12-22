@@ -74,7 +74,7 @@ const stale = ref<string | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const retryFind = runThenFocus(find, heading);
 
-const { dialog, writes, busy, close, cancel, finish: finishDialog, ...dialogs } = useAdminDialog<Dialog>({
+const { dialog, writes, busy, close, cancel, finish: finishDialog, recheck: recheckDialog, ...dialogs } = useAdminDialog<Dialog>({
   fallback: 'catalog-code',
   notice,
   stale: { reloadId: 'catalog-reload', is: () => stale.value !== null, mark: () => (stale.value = written) },
@@ -175,6 +175,12 @@ async function confirmImpact(): Promise<void> {
   if (review.value) await correct(review.value.body, review.value);
 }
 
+function forgetCourse(): void {
+  course.value = null;
+  status.value = 'idle';
+  typed.value = '';
+}
+
 async function remove(): Promise<void> {
   const of = course.value?.code;
   if (!of) return;
@@ -183,25 +189,16 @@ async function remove(): Promise<void> {
     () => deleteCourse(of),
     async () => (await refresh(of)) === null,
   );
-  if (result.outcome !== 'saved' && result.outcome !== 'confirmed') return;
-  course.value = null;
-  status.value = 'idle';
-  typed.value = '';
-  await close();
-  if (result.outcome === 'saved') toast.show(text.value.deleted(of));
-  else notice.value = true;
+  await finishDialog(result, text.value.deleted(of), { before: forgetCourse });
 }
 
-async function recheck(): Promise<void> {
-  if ((await writes.recheck())?.outcome !== 'confirmed') return;
-  if (dialog.value?.type === 'delete') {
-    course.value = null;
-    status.value = 'idle';
-    typed.value = '';
-  } else typed.value = code.value;
-  await close();
-  notice.value = true;
-}
+const recheck = () =>
+  recheckDialog({
+    before: () => {
+      if (dialog.value?.type === 'delete') forgetCourse();
+      else typed.value = code.value;
+    },
+  });
 
 const problem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields) : null));
 const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((field) => field !== 'nameVi' && field !== 'nameEn').map((field) => ({ field, value: course.value![field] })) : []));

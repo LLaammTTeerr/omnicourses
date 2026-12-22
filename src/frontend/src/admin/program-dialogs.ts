@@ -169,10 +169,7 @@ export function useProgramDialogs(options: ProgramDialogOptions) {
     });
   }
 
-  async function recheckProgram(): Promise<void> {
-    const result = await programWrites.recheck();
-    if (result?.outcome === 'confirmed') await finishProgram(result, '');
-  }
+  const recheckProgram = () => programForm.recheck({ before: () => loadPrograms(true) });
 
   const programProblem = computed<ProblemView<(typeof PROGRAM_FIELDS)[number]> | null>(() => {
     if (programDialog.value?.type !== 'program' || !programWrites.problem.value) return null;

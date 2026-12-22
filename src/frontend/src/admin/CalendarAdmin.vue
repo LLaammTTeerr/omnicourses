@@ -73,7 +73,7 @@ const asking = useAdminDialog<Ask & { at: Scope }>({
   notice,
   stale: staleness,
 });
-const { dialog, writes: dialogWrites, busy, cancel, close } = asking;
+const { dialog, writes: dialogWrites, busy, cancel, close, recheck: recheckDialog } = asking;
 
 function open(next: Ask, from: Event): void {
   const at = scope.value;
@@ -84,12 +84,6 @@ function open(next: Ask, from: Event): void {
 
 const finish = (result: WriteOutcome<unknown>, saved: string): Promise<boolean> =>
   asking.finish(result, saved, { before: () => (result.outcome === 'saved' ? showSaved() : undefined) });
-
-async function recheckDialog(): Promise<void> {
-  if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
-  await close();
-  notice.value = true;
-}
 
 async function saveEvent(entered: CalendarEventValues): Promise<void> {
   const current = dialog.value;

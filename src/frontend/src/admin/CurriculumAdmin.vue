@@ -107,7 +107,7 @@ const asking = useAdminDialog<Ask & { at: Scope }>({
   notice,
   stale: staleness,
 });
-const { dialog, writes: dialogWrites, busy, close, cancel } = asking;
+const { dialog, writes: dialogWrites, busy, close, cancel, recheck: recheckDialog } = asking;
 const { linkWrites, late, dropLinkProblem, recheckLink, linkCode, link, linkProblem } = useCourseLinks({ scope, openGroup, openId, stale, notice, readSaved, onScreen, showSaved });
 
 function open(next: Ask, from: Event): void {
@@ -122,12 +122,6 @@ function open(next: Ask, from: Event): void {
 
 const finish = (result: WriteOutcome<unknown>, saved: string, fallback?: string): Promise<boolean> =>
   asking.finish(result, saved, { before: () => (result.outcome === 'saved' ? showSaved() : undefined), fallback });
-
-async function recheckDialog(): Promise<void> {
-  if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
-  await close();
-  notice.value = true;
-}
 
 async function saveGroup(entered: GroupValues): Promise<void> {
   const current = dialog.value;

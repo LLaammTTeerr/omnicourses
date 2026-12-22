@@ -223,8 +223,6 @@ async function programListed(values: ProgramValues): Promise<boolean> {
   return listed.some((item) => item.code === storedCode(values.code) && item.nameVi === values.nameVi.trim());
 }
 
-const endProgram = (result: WriteOutcome<unknown>, code: string) => programForm.finish(result, m.value.programs.programCreated(code), { before: programs.reload });
-
 async function saveProgram(values: ProgramValues): Promise<void> {
   programNotice.value = false;
   const body = newProgramBody(values);
@@ -233,13 +231,11 @@ async function saveProgram(values: ProgramValues): Promise<void> {
     () => programListed(values),
     body,
   );
-  await endProgram(result, result.outcome === 'saved' ? result.value.code : storedCode(values.code));
+  const code = result.outcome === 'saved' ? result.value.code : storedCode(values.code);
+  await programForm.finish(result, m.value.programs.programCreated(code), { before: programs.reload });
 }
 
-async function recheckProgram(): Promise<void> {
-  const result = await programWrites.recheck();
-  if (result?.outcome === 'confirmed') await endProgram(result, '');
-}
+const recheckProgram = () => programForm.recheck({ before: programs.reload });
 
 const programProblem = computed(() => {
   if (!programWrites.problem.value) return null;
@@ -253,11 +249,6 @@ async function recheckInline(): Promise<void> {
   if ((await inlineWrites.recheck())?.outcome !== 'confirmed') return;
   notice.value = true;
   await focusOnceRendered(grantsHeading);
-}
-async function recheckDialog(): Promise<void> {
-  if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
-  await closeDialog();
-  notice.value = true;
 }
 </script>
 
@@ -432,7 +423,7 @@ async function recheckDialog(): Promise<void> {
       :problem="dialogProblem"
       @close="cancel"
       @confirm="revoke"
-      @reload="recheckDialog"
+      @reload="revocation.recheck"
     />
   </section>
 </template>
