@@ -4,17 +4,15 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import {
-  assertPrivateDatabase,
   BACKEND_COVERAGE_PORT_FILE,
   BACKEND_DIR,
   BACKEND_PORT,
   BACKEND_RAW_COVERAGE_DIR,
-  databaseName,
   FRONTEND_URL,
   isConnectionRefused,
   LOOPBACK_HOST,
-  maintenanceUrl,
-  quoteIdentifier,
+  MAINTENANCE_DATABASE_URL,
+  SYSTEM_DATABASE_NAME,
   SYSTEM_DATABASE_URL,
   unreachableDatabaseHint,
 } from './environment.mjs';
@@ -25,35 +23,34 @@ const COVERAGE_PRELOAD = path.join(import.meta.dirname, 'backend-coverage-preloa
 const MODEL_PRELOAD = path.join(import.meta.dirname, 'backend-model-preload.mjs');
 const RATE_LIMITS_PRELOAD = path.join(import.meta.dirname, 'backend-rate-limits.mjs');
 const STOP_SIGNALS = ['SIGTERM', 'SIGINT'];
-const DATABASE_UNREACHABLE_EXIT_CODE = 1;
+const CANNOT_START_EXIT_CODE = 1;
+const DROP_OWN_DATABASE = `DROP DATABASE IF EXISTS ${SYSTEM_DATABASE_NAME} WITH (FORCE)`;
 
-async function connectOrExplain(client, url) {
+function stopWith(hint) {
+  console.error(hint);
+  process.exit(CANNOT_START_EXIT_CODE);
+}
+
+async function connectOrExplain(client) {
   try {
     await client.connect();
   } catch (error) {
     if (!isConnectionRefused(error)) throw error;
-    console.error(unreachableDatabaseHint(url));
-    process.exit(DATABASE_UNREACHABLE_EXIT_CODE);
+    stopWith(unreachableDatabaseHint(MAINTENANCE_DATABASE_URL));
   }
 }
 
-async function ensureDatabase(url) {
-  const name = databaseName(url);
-  const client = new pg.Client({ connectionString: maintenanceUrl(url) });
-  await connectOrExplain(client, url);
-  try {
-    const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
-    if (rowCount > 0) return;
-    await client.query(`CREATE DATABASE ${quoteIdentifier(name)}`);
-    console.log(`Created the system test database ${name}.`);
-  } finally {
-    await client.end();
-  }
+async function claimCheckout(client) {
+  const { rows } = await client.query('SELECT pg_try_advisory_lock($1) AS claimed', [BACKEND_PORT]);
+  if (!rows[0].claimed) stopWith('Another system run of this checkout is still running. Wait for it, or use another checkout.');
 }
 
 if (!existsSync(MAIN)) throw new Error('Build the backend first: npm run build -w src/backend');
-assertPrivateDatabase(SYSTEM_DATABASE_URL);
-await ensureDatabase(SYSTEM_DATABASE_URL);
+const databaseServer = new pg.Client({ connectionString: MAINTENANCE_DATABASE_URL });
+await connectOrExplain(databaseServer);
+await claimCheckout(databaseServer);
+await databaseServer.query(DROP_OWN_DATABASE);
+await databaseServer.query(`CREATE DATABASE ${SYSTEM_DATABASE_NAME}`);
 
 const { NODE_V8_COVERAGE: _unused, ...inherited } = process.env;
 const env = {
@@ -84,4 +81,9 @@ const server = spawn(process.execPath, ['--import', pathToFileURL(COVERAGE_PRELO
   stdio: 'inherit',
 });
 for (const signal of STOP_SIGNALS) process.on(signal, () => server.kill(signal));
-server.on('close', (code) => process.exit(code ?? 0));
+databaseServer.on('error', () => server.kill());
+server.on('close', async (code) => {
+  await databaseServer.query(DROP_OWN_DATABASE);
+  await databaseServer.end();
+  process.exit(code ?? 0);
+});
