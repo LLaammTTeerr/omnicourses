@@ -24,7 +24,6 @@ export interface SharedMessages {
   programGrant: (program: string) => string;
   loading: string;
   grantsFailed: string;
-  retry: string;
   reload: string;
   noPermissionTitle: string;
   noPermissionText: string;
@@ -80,7 +79,6 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     programGrant: (program) => `Quản trị chương trình · ${program}`,
     loading: 'Đang tải…',
     grantsFailed: 'Chưa kiểm tra được quyền quản trị của bạn.',
-    retry: 'Thử lại',
     reload: 'Tải lại dữ liệu',
     noPermissionTitle: 'Bạn không có quyền quản trị',
     noPermissionText: 'Trang này dành cho người quản trị chương trình, người quản lý danh mục học phần và người quản lý phân quyền. Tài khoản của bạn chưa được cấp quyền nào trong số đó.',
@@ -230,7 +228,6 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     programGrant: (program) => `Program administrator · ${program}`,
     loading: 'Loading…',
     grantsFailed: 'Could not check your administration permissions.',
-    retry: 'Try again',
     reload: 'Reload the data',
     noPermissionTitle: 'You have no administration permission',
     noPermissionText: 'This page is for program administrators, catalog maintainers and access managers. Your account holds none of those permissions.',

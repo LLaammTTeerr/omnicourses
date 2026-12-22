@@ -3,10 +3,12 @@ import { computed, nextTick, ref, shallowRef } from 'vue';
 import { byField } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { SHELL_MESSAGES } from '../shell/messages.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
@@ -37,6 +39,7 @@ const locale = useLocale();
 const toast = useToast();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.access);
+const shell = useMessages(SHELL_MESSAGES);
 
 const programs = useAsyncLoad('the programs to grant', async () => (await fetchAccessPrograms()).programs);
 
@@ -279,9 +282,7 @@ async function recheckInline(): Promise<void> {
         <FieldErrors id="access-user-id-error" :problem="lookupRefusal && { fields: { userId: lookupRefusal.errors } }" field="userId" />
 
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-        <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="access-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
-        </p>
+        <LoadFailed v-else-if="status === 'failed'" :text="text.lookupFailed" data-test="access-failed" @retry="retryFind" />
         <p v-else-if="lookupRefusal" class="callout" :class="{ bad: !lookupMissing }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
           <Icon :name="lookupMissing ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
         </p>
@@ -329,7 +330,7 @@ async function recheckInline(): Promise<void> {
             </table>
           </div>
           <p v-if="programs.status.value === 'failed'" class="callout bad small" role="alert" data-test="access-programs-failed">
-            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
+            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ shell.retry }}</button></span>
           </p>
           <form v-else class="link-form" novalidate @submit.prevent="giveProgram">
             <div class="field">

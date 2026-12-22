@@ -47,7 +47,6 @@ interface CalendarMessages {
   foot: (program: string) => string;
   loading: string;
   loadFailed: string;
-  retry: string;
 }
 
 const pad = (n: string) => n.padStart(2, '0');
@@ -131,7 +130,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     foot: (program) => `Ngày do quản trị chương trình ${program} nhập từ thông báo của trường. Xem lại nguồn trước khi làm thủ tục.`,
     loading: 'Đang tải lịch…',
     loadFailed: 'Không tải được lịch.',
-    retry: 'Thử lại',
   },
   en: {
     title: 'Calendar',
@@ -178,6 +176,5 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     foot: (program) => `Dates entered by the ${program} program administrator from the school's announcements. Check the source before you act on one.`,
     loading: 'Loading the calendar…',
     loadFailed: 'The calendar could not be loaded.',
-    retry: 'Try again',
   },
 };

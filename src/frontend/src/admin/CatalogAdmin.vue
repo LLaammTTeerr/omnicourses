@@ -5,6 +5,7 @@ import { newestOnly, reportFailure } from '../async-load.js';
 import { isCourseCode } from '../course-code.js';
 import { fetchCourse, type Course, type CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -225,9 +226,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
           <Icon name="alert" /><span>{{ m.stale }} <button id="catalog-reload" class="btn sm" type="button" data-test="catalog-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-        <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="catalog-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
-        </p>
+        <LoadFailed v-else-if="status === 'failed'" :text="text.lookupFailed" data-test="catalog-failed" @retry="retryFind" />
         <p v-else-if="status === 'missing'" class="callout" role="status" data-test="catalog-not-found">
           <Icon name="info" /><span>{{ text.notFound(code) }} {{ creatable ? text.notFoundAdd : text.notACode }}</span>
         </p>

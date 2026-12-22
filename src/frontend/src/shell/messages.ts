@@ -20,6 +20,7 @@ export const SHELL_MESSAGES = {
     sessionEnded: 'Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.',
     restored: 'Chào mừng trở lại. Việc xóa tài khoản đã được hủy, dữ liệu của bạn vẫn còn nguyên.',
     working: 'Đang xử lý…',
+    retry: 'Thử lại',
   },
   en: {
     skip: 'Skip to main content',
@@ -40,6 +41,7 @@ export const SHELL_MESSAGES = {
     sessionEnded: 'Your session has ended. Please sign in again.',
     restored: 'Welcome back. Your account deletion is cancelled and your data is intact.',
     working: 'Working…',
+    retry: 'Try again',
   },
 } satisfies Record<Lang, Record<string, string>>;
 

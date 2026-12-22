@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -303,9 +304,7 @@ watch(openId, () => {
     <h2 id="curriculum-admin-title" ref="heading" class="sr-only" tabindex="-1">{{ text.heading }}</h2>
 
     <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-    <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="programs-failed">
-      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="programs-failed" @retry="retryPrograms" />
     <p v-else-if="!program" class="callout" role="status" data-test="no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
     <template v-else>
       <CurriculumBanner
@@ -338,9 +337,7 @@ watch(openId, () => {
       <p v-if="!cohort" class="callout" role="status" data-test="no-cohorts"><Icon name="info" /><span>{{ text.noCohorts }}</span></p>
       <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
       <p v-else-if="status === 'missing'" class="callout" role="status" data-test="no-curriculum"><Icon name="info" /><span>{{ text.noCurriculum }}</span></p>
-      <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="curriculum-failed">
-        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="retryCurriculum">{{ m.retry }}</button></span>
-      </p>
+      <LoadFailed v-else-if="status === 'failed'" :text="text.loadFailed" data-test="curriculum-failed" @retry="retryCurriculum" />
       <template v-else-if="curriculum">
         <p v-if="stale" class="callout warn" role="alert" data-test="curriculum-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="curriculum-reload" class="btn sm" type="button" data-test="curriculum-reload" @click="reloadStale">{{ m.reload }}</button></span>

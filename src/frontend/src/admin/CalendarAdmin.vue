@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from '../calendar/present.js';
 import ExternalLink from '../components/ExternalLink.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { formatDate, useLocale, useMessages } from '../locale.js';
@@ -152,9 +153,7 @@ watch(
     <h2 id="calendar-admin-title" ref="heading" class="sr-only" tabindex="-1">{{ text.heading }}</h2>
 
     <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-    <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="programs-failed">
-      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="programs-failed" @retry="retryPrograms" />
     <p v-else-if="!program" class="callout" role="status" data-test="no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
     <template v-else>
       <div class="admin-banner">
@@ -172,9 +171,7 @@ watch(
       </div>
 
       <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-      <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="calendar-failed">
-        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="retryCalendar">{{ m.retry }}</button></span>
-      </p>
+      <LoadFailed v-else-if="status === 'failed'" :text="text.loadFailed" data-test="calendar-failed" @retry="retryCalendar" />
       <template v-else-if="calendar">
         <StatusRegion>
           <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>

@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly } from '../async-load.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
@@ -311,9 +312,7 @@ function pickCohort(curriculumId: string): void {
 
         <template v-if="type === 'group_links'">
           <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-          <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="import-programs-failed">
-            <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
-          </p>
+          <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="import-programs-failed" @retry="retryPrograms" />
           <p v-else-if="!program" class="callout" role="status" data-test="import-no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
           <div v-else class="import-target" role="group" :aria-label="text.target">
             <div class="field">
@@ -367,9 +366,7 @@ function pickCohort(curriculumId: string): void {
         <StatusRegion>
           <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         </StatusRegion>
-        <p v-if="previewLost" class="callout bad" role="alert" data-test="import-preview-failed">
-          <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="retryPreview">{{ m.retry }}</button></span>
-        </p>
+        <LoadFailed v-if="previewLost" :text="text.previewFailed" data-test="import-preview-failed" @retry="retryPreview" />
         <ProblemNote :problem="refusalView" />
         <ProblemNote v-if="!preview && !errors.length" :problem="confirmProblem" />
       </div>
