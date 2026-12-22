@@ -3,9 +3,9 @@ import { computed, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { termKey, termName } from '../terms.js';
+import { termName } from '../terms.js';
 import type { PlanIssue, PlanIssueKind } from './api.js';
-import type { AttachedIssues } from './board.js';
+import { issueId, type AttachedIssues } from './board.js';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
 import { KIND_STYLE } from './issue-view.js';
@@ -36,19 +36,18 @@ const unknownItems = computed(() =>
 );
 const tileOf = (issue: PlanIssue) => props.attached?.tileOf.get(issue);
 
-const idOf = (i: PlanIssue) => [i.code, i.courseCode ?? '', i.term ? termKey(i.term) : '', i.requirementGroupId ?? ''].join('|');
 const listed = (a: AttachedIssues | null | undefined) => a?.report.issues.filter((i) => (i.kind === 'violation' || i.kind === 'flag') && i.term !== null) ?? [];
 const violationsOf = (a: AttachedIssues | null | undefined) => listed(a).filter((i) => i.kind === 'violation');
 
 const cards = computed(() => {
   const next = props.preview?.attached;
   const now = listed(props.attached);
-  if (!next) return now.map((issue) => ({ issue, state: '' as const, id: idOf(issue) }));
-  const nowIds = new Set(now.map(idOf));
-  const nextIds = new Set(listed(next).map(idOf));
+  if (!next) return now.map((issue) => ({ issue, state: '' as const, id: issueId(issue) }));
+  const nowIds = new Set(now.map(issueId));
+  const nextIds = new Set(listed(next).map(issueId));
   return [
-    ...listed(next).map((issue) => ({ issue, state: nowIds.has(idOf(issue)) ? ('' as const) : ('new' as const), id: idOf(issue) })),
-    ...now.filter((i) => !nextIds.has(idOf(i))).map((issue) => ({ issue, state: 'gone' as const, id: `${idOf(issue)}|gone` })),
+    ...listed(next).map((issue) => ({ issue, state: nowIds.has(issueId(issue)) ? ('' as const) : ('new' as const), id: issueId(issue) })),
+    ...now.filter((i) => !nextIds.has(issueId(i))).map((issue) => ({ issue, state: 'gone' as const, id: `${issueId(issue)}|gone` })),
   ];
 });
 const previewNew = computed(() => cards.value.filter((c) => c.state === 'new' && c.issue.kind === 'violation'));

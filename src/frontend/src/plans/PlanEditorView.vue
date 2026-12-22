@@ -81,7 +81,7 @@ const session = usePlanSession(() => props.id, {
     lifted.value = null;
   },
 });
-const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, saveError, busy, save, loaded } = session;
+const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);
 const courses = usePlanCourses(plan);
 const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow, auditPending } = courses;
@@ -193,7 +193,6 @@ function change(next: Board, said?: string, undoing = false, lift?: Lift): void 
   if (next === board.value || locked.value) return;
   if (!undoing) history.value = [...history.value.slice(1 - HISTORY_MAX), { board: board.value, said: said ?? '' }];
   animate(() => (board.value = next), lift);
-  saveError.value = null;
   if (said) announce(said);
   void save();
 }
@@ -568,11 +567,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
+      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState.status" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
-      <p v-if="saveError" class="callout bad save-error" role="alert" data-test="save-error">
+      <p v-if="saveState.status === 'failed'" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />
-        <span v-if="saveError.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveError.serverText }}</span>). {{ m.saveRefused.rest }}</span>
+        <span v-if="saveState.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveState.serverText }}</span>). {{ m.saveRefused.rest }}</span>
         <span v-else>{{ m.saveFailed }}</span>
       </p>
 
