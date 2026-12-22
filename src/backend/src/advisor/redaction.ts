@@ -113,6 +113,10 @@ const RULES: Rule[] = [
 ];
 
 const DIGIT_GROUPS = /(?<![\d.,/-])\d{1,4}(?:[ -]\d{1,4}){2,}(?![\d]|[.,]\d)/g;
+const FEWEST_DIGITS_IN_GROUPS = 9;
+const NATIONAL_ID_DIGITS = 12;
+const FEWEST_PHONE_DIGITS = 10;
+const LOGIN_START = g(cue(LOGIN_CUE));
 const ADDRESS_START = g(cue(ADDRESS_CUE));
 const ADDRESS_PART =
   /^\s*(?:\d+[a-z]?(?:\/\d+)*\s+\S|so\s+\d|[pq]\.?\d|(?:duong|pho|phuong|quan|huyen|xa|thi xa|thi tran|tinh|thanh pho|tp|hem|ngo|ngach|kiet|ap|khu pho|kp|chung cu|toa|street|st|road|rd|avenue|ave|lane|alley|ward|district|dist|city|province|village|block|apartment|apt)(?![\p{L}]))/u;
@@ -169,62 +173,89 @@ function addressEnds(view: string): (start: number) => number {
   };
 }
 
-function spansOf(text: string, view: string): Span[] {
-  const spans: Span[] = [];
-  const take = (s: number, e: number, kind: Kind) => {
-    if (e <= s || spans.some(([a, b]) => a <= s && e <= b)) return;
-    const overlapping = spans.filter(([a, b]) => a < e && s < b);
-    for (const span of overlapping) spans.splice(spans.indexOf(span), 1);
-    const kinds = [...overlapping.map(([, , k]) => k), kind];
-    spans.push([Math.min(s, ...overlapping.map(([a]) => a)), Math.max(e, ...overlapping.map(([, b]) => b)), kinds.includes('password') ? 'password' : kinds[0]!]);
-  };
-
-  for (const { kind, pattern, accept } of RULES) {
-    for (const m of view.matchAll(pattern)) {
-      const span = secretSpan(m as RegExpExecArray, accept);
-      if (span) take(span[0], span[1], kind);
+function* ruleSpans(view: string): Generator<Span> {
+  for (const { kind, pattern, accept } of RULES)
+    for (const match of view.matchAll(pattern)) {
+      const span = secretSpan(match as RegExpExecArray, accept);
+      if (span) yield [...span, kind];
     }
-  }
+}
+
+function* addressSpans(view: string): Generator<Span> {
   const addressEnd = addressEnds(view);
-  for (const m of view.matchAll(ADDRESS_START)) {
-    const cueEnd = m.index + m[0].length;
+  for (const match of view.matchAll(ADDRESS_START)) {
+    const cueEnd = match.index + match[0].length;
     for (const lead of [SEPARATOR_RIGHT_AFTER_CUE, WORDS_THEN_SEPARATOR]) {
       const skipped = lead.exec(view.slice(cueEnd));
       if (!skipped) continue;
       const start = cueEnd + skipped[0].length;
       const end = addressEnd(start);
-      take(start, end, 'address');
-      if (end > start) break;
+      if (end <= start) continue;
+      yield [start, end, 'address'];
+      break;
     }
   }
-  for (const m of view.matchAll(DIGIT_GROUPS)) {
-    const groups = m[0].split(/[ -]/);
-    const digits = groups.join('');
-    const mixed = groups.some((d) => d.length === 1) && groups.some((d) => d.length > 1);
-    if (digits.length < 9 || mixed || groups.some((d) => /^(?:19|20)\d\d$/.test(d))) continue;
-    const kind: Kind = digits.length === 12 ? 'nationalId' : /^(?:0|84)/.test(digits) && digits.length >= 10 ? 'phone' : 'studentId';
-    take(m.index, m.index + m[0].length, kind);
+}
+
+function kindOfDigitGroups(groups: string[]): Kind | undefined {
+  const digits = groups.join('');
+  const mixed = groups.some((d) => d.length === 1) && groups.some((d) => d.length > 1);
+  if (digits.length < FEWEST_DIGITS_IN_GROUPS || mixed || groups.some((d) => /^(?:19|20)\d\d$/.test(d))) return undefined;
+  if (digits.length === NATIONAL_ID_DIGITS) return 'nationalId';
+  return /^(?:0|84)/.test(digits) && digits.length >= FEWEST_PHONE_DIGITS ? 'phone' : 'studentId';
+}
+
+function* digitGroupSpans(view: string): Generator<Span> {
+  for (const match of view.matchAll(DIGIT_GROUPS)) {
+    const kind = kindOfDigitGroups(match[0].split(/[ -]/));
+    if (kind) yield [match.index, match.index + match[0].length, kind];
   }
-  for (const m of view.matchAll(g(cue(LOGIN_CUE)))) {
-    const from = m.index + m[0].length;
-    const stop = view.slice(from, from + CHARS_AFTER_LOGIN_CUE + 1).search(/[.!?\n](?:\s|$)/);
-    const windowEnd = from + (stop < 0 ? CHARS_AFTER_LOGIN_CUE : stop);
+}
+
+function loginWindowEnd(view: string, from: number): number {
+  const stop = view.slice(from, from + CHARS_AFTER_LOGIN_CUE + 1).search(/[.!?\n](?:\s|$)/);
+  return from + (stop < 0 ? CHARS_AFTER_LOGIN_CUE : stop);
+}
+
+function* passwordsNearLogin(text: string, view: string): Generator<Span> {
+  for (const match of view.matchAll(LOGIN_START)) {
+    const from = match.index + match[0].length;
+    const windowEnd = loginWindowEnd(view, from);
     const runs = /\S+/gu;
     runs.lastIndex = from;
     for (let run = runs.exec(text); run && run.index < windowEnd; run = runs.exec(text)) {
       if (!holdsPassword(run[0], windowEnd - run.index)) continue;
       const secret = unwrap(run[0]);
-      const at = run.index + run[0].indexOf(secret);
-      take(at, at + secret.length, 'password');
+      const start = run.index + run[0].indexOf(secret);
+      yield [start, start + secret.length, 'password'];
     }
   }
-  return spans.sort((a, b) => a[0] - b[0]);
+}
+
+function* foundSpans(text: string, view: string): Generator<Span> {
+  yield* ruleSpans(view);
+  yield* addressSpans(view);
+  yield* digitGroupSpans(view);
+  yield* passwordsNearLogin(text, view);
+}
+
+function mergeSpans(found: Iterable<Span>): Span[] {
+  let merged: Span[] = [];
+  for (const [start, end, kind] of found) {
+    if (end <= start || merged.some(([a, b]) => a <= start && end <= b)) continue;
+    const overlaps = ([a, b]: Span) => a < end && start < b;
+    const joined: Span[] = [...merged.filter(overlaps), [start, end, kind]];
+    const kinds = joined.map(([, , k]) => k);
+    merged = merged.filter((span) => !overlaps(span));
+    merged.push([Math.min(...joined.map(([a]) => a)), Math.max(...joined.map(([, b]) => b)), kinds.includes('password') ? 'password' : kinds[0]!]);
+  }
+  return merged.sort(([a], [b]) => a - b);
 }
 
 export function redactPersonalData(text: string): { text: string; redacted: boolean } {
   const view = foldKeepingLength(text);
-  const spans = spansOf(text, view);
+  const spans = mergeSpans(foundSpans(text, view));
   let out = text;
-  for (const [start, end, kind] of [...spans].reverse()) out = `${out.slice(0, start)}${PLACEHOLDERS[kind]}${out.slice(end)}`;
+  for (const [start, end, kind] of spans.toReversed()) out = `${out.slice(0, start)}${PLACEHOLDERS[kind]}${out.slice(end)}`;
   return { text: out, redacted: spans.length > 0 };
 }
