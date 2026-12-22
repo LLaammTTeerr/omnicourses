@@ -103,30 +103,41 @@ function typeAhead(key: string): void {
   void reveal();
 }
 
+function moveTo(i: number): void {
+  active.value = i;
+}
+function jump(by: 1 | -1): void {
+  for (let i = 0; i < PAGE_JUMP_OPTIONS; i++) moveTo(step(active.value, by));
+}
+
+type KeyActions = ReadonlyMap<string, () => void>;
+const KEYS_WHEN_CLOSED: KeyActions = new Map([
+  ['ArrowDown', () => show()],
+  ['ArrowUp', () => show()],
+  ['Enter', () => show()],
+  [' ', () => show()],
+  ['Home', () => show(first())],
+  ['End', () => show(last())],
+]);
+const KEYS_WHEN_OPEN: KeyActions = new Map([
+  ['ArrowDown', () => moveTo(step(active.value, 1))],
+  ['ArrowUp', () => moveTo(step(active.value, -1))],
+  ['Home', () => moveTo(first())],
+  ['End', () => moveTo(last())],
+  ['PageDown', () => jump(1)],
+  ['PageUp', () => jump(-1)],
+  ['Enter', () => pick(active.value)],
+  [' ', () => pick(active.value)],
+  ['Escape', hide],
+]);
+const isCharacter = (event: KeyboardEvent) => event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+
 function onKey(event: KeyboardEvent): void {
   if (props.disabled) return;
-  const key = event.key;
-  if (!open.value) {
-    if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ') show();
-    else if (key === 'Home') show(first());
-    else if (key === 'End') show(last());
-    else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) typeAhead(key);
-    else return;
-    event.preventDefault();
-    return;
-  }
-  if (key === 'ArrowDown') active.value = step(active.value, 1);
-  else if (key === 'ArrowUp') active.value = step(active.value, -1);
-  else if (key === 'Home') active.value = first();
-  else if (key === 'End') active.value = last();
-  else if (key === 'PageDown') active.value = Array.from({ length: PAGE_JUMP_OPTIONS }).reduce<number>((i) => step(i, 1), active.value);
-  else if (key === 'PageUp') active.value = Array.from({ length: PAGE_JUMP_OPTIONS }).reduce<number>((i) => step(i, -1), active.value);
-  else if (key === 'Enter' || key === ' ') pick(active.value);
-  else if (key === 'Escape') hide();
-  else if (key === 'Tab') {
-    hide();
-    return;
-  } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) typeAhead(key);
+  if (open.value && event.key === 'Tab') return hide();
+  const act = (open.value ? KEYS_WHEN_OPEN : KEYS_WHEN_CLOSED).get(event.key);
+  if (act) act();
+  else if (isCharacter(event)) typeAhead(event.key);
   else return;
   event.preventDefault();
   void reveal();
