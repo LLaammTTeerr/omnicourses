@@ -5,10 +5,10 @@ import StatusRegion from '../components/StatusRegion.vue';
 import type { CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import FieldErrors from './FieldErrors.vue';
+import AdminTextField from './AdminTextField.vue';
 import { courseValues, EDITABLE_COURSE_FIELDS, type CourseField, type CourseValues, type ImpactReview } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
-import { fieldDescription, fieldInvalid, type ProblemView } from './problem.js';
+import type { ProblemView } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 
 const props = defineProps<{
@@ -52,9 +52,8 @@ watch(
 );
 
 const NUMBERS = ['credits', 'theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
+const PERIODS_HINT_ID = 'course-periods-hint';
 const usedIn = computed(() => [...new Set((props.course?.memberships ?? []).map((item) => item.curriculumCode))]);
-const described = (field: CourseField, hint?: string) => fieldDescription(props.problem, 'course', field, hint);
-const invalid = (field: CourseField) => fieldInvalid(props.problem, field);
 
 const shown = (value: unknown) => (value === null || value === undefined || value === '' ? text.value.blank : String(value));
 const changes = computed(() =>
@@ -112,51 +111,38 @@ const changes = computed(() =>
         <Icon name="alert" size="sm" />
         <div><b>{{ text.sharedWarningTitle }}</b><p>{{ text.sharedWarningText(usedIn.join(', ')) }}</p></div>
       </div>
-      <div class="field">
-        <label for="course-code">{{ text.fields.code }}</label>
-        <input
-          id="course-code"
-          v-model="values.code"
-          class="input mono"
-          autocomplete="off"
-          spellcheck="false"
-          :readonly="course !== null"
-          :autofocus="course === null"
-          data-test="course-code"
-          :aria-invalid="invalid('code')"
-          :aria-describedby="described('code', 'course-code-hint')"
-        />
-        <p id="course-code-hint" class="hint">{{ course ? text.codeFixed : text.codeHint }}</p>
-        <FieldErrors id="course-code-error" :problem="problem" field="code" />
-      </div>
-      <div class="field">
-        <label for="course-nameVi">{{ text.fields.nameVi }}</label>
-        <input id="course-nameVi" v-model="values.nameVi" class="input" autocomplete="off" :autofocus="course !== null" data-test="course-nameVi" :aria-invalid="invalid('nameVi')" :aria-describedby="described('nameVi')" />
-        <FieldErrors id="course-nameVi-error" :problem="problem" field="nameVi" />
-      </div>
-      <div class="field">
-        <label for="course-nameEn">{{ text.fields.nameEn }}</label>
-        <input id="course-nameEn" v-model="values.nameEn" class="input" autocomplete="off" lang="en" data-test="course-nameEn" :aria-invalid="invalid('nameEn')" :aria-describedby="described('nameEn', 'course-nameEn-hint')" />
-        <p id="course-nameEn-hint" class="hint">{{ text.nameEnHint }}</p>
-        <FieldErrors id="course-nameEn-error" :problem="problem" field="nameEn" />
-      </div>
+      <AdminTextField
+        v-model="values.code"
+        prefix="course"
+        field="code"
+        :label="text.fields.code"
+        :hint="course ? text.codeFixed : text.codeHint"
+        :problem="problem"
+        class="mono"
+        autocomplete="off"
+        spellcheck="false"
+        :readonly="course !== null"
+        :autofocus="course === null"
+        data-test="course-code"
+      />
+      <AdminTextField v-model="values.nameVi" prefix="course" field="nameVi" :label="text.fields.nameVi" :problem="problem" autocomplete="off" :autofocus="course !== null" data-test="course-nameVi" />
+      <AdminTextField v-model="values.nameEn" prefix="course" field="nameEn" :label="text.fields.nameEn" :hint="text.nameEnHint" :problem="problem" autocomplete="off" lang="en" data-test="course-nameEn" />
       <div class="course-numbers">
-        <div v-for="field in NUMBERS" :key="field" class="field">
-          <label :for="`course-${field}`">{{ text.fields[field] }}</label>
-          <input
-            :id="`course-${field}`"
-            v-model="values[field]"
-            class="input"
-            inputmode="numeric"
-            autocomplete="off"
-            :data-test="`course-${field}`"
-            :aria-invalid="invalid(field)"
-            :aria-describedby="described(field, field === 'credits' ? undefined : 'course-periods-hint')"
-          />
-          <FieldErrors :id="`course-${field}-error`" :problem="problem" :field="field" />
-        </div>
+        <AdminTextField
+          v-for="field in NUMBERS"
+          :key="field"
+          v-model="values[field]"
+          prefix="course"
+          :field="field"
+          :label="text.fields[field]"
+          :hint-id="field === 'credits' ? undefined : PERIODS_HINT_ID"
+          :problem="problem"
+          inputmode="numeric"
+          autocomplete="off"
+          :data-test="`course-${field}`"
+        />
       </div>
-      <p id="course-periods-hint" class="hint">{{ course ? text.periodsHintEdit : text.periodsHintNew }}</p>
+      <p :id="PERIODS_HINT_ID" class="hint">{{ course ? text.periodsHintEdit : text.periodsHintNew }}</p>
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>

@@ -2,6 +2,7 @@
 import ModalDialog from '../components/ModalDialog.vue';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import AdminTextField from './AdminTextField.vue';
 import FieldErrors from './FieldErrors.vue';
 import { groupValues, useValuesOnOpen, type GROUP_FIELDS, type GroupValues } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -19,21 +20,17 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
   <ModalDialog :open="open" labelledby="group-dialog-title" :busy="busy" data-test="group-dialog" @close="emit('close')">
     <h2 id="group-dialog-title">{{ group ? m.curriculum.groupEdit(group.name) : m.curriculum.groupNew }}</h2>
     <form class="admin-form" novalidate @submit.prevent="emit('save', { ...values })">
-      <div class="field">
-        <label for="group-name">{{ m.curriculum.groupName }}</label>
-        <input
-          id="group-name"
-          v-model="values.name"
-          class="input"
-          autocomplete="off"
-          autofocus
-          data-test="group-name"
-          :aria-invalid="fieldInvalid(problem, 'name')"
-          :aria-describedby="fieldDescription(problem, 'group', 'name', 'group-name-hint')"
-        />
-        <p id="group-name-hint" class="hint">{{ m.curriculum.groupNameHint }}</p>
-        <FieldErrors id="group-name-error" :problem="problem" field="name" />
-      </div>
+      <AdminTextField
+        v-model="values.name"
+        prefix="group"
+        field="name"
+        :label="m.curriculum.groupName"
+        :hint="m.curriculum.groupNameHint"
+        :problem="problem"
+        autocomplete="off"
+        autofocus
+        data-test="group-name"
+      />
       <fieldset class="field admin-choices" :aria-describedby="fieldDescription(problem, 'group', 'kind', 'group-kind-hint')">
         <legend>{{ m.curriculum.groupKind }}</legend>
         <label v-for="option in REQUIREMENT_GROUP_KINDS" :key="option" class="check">

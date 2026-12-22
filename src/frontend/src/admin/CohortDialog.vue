@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import { useMessages } from '../locale.js';
+import AdminTextField from './AdminTextField.vue';
 import type { CohortDetails } from './api.js';
 import FieldErrors from './FieldErrors.vue';
 import { cohortValues, useValuesOnOpen, type CohortField, type CohortValues } from './forms.js';
@@ -17,16 +18,8 @@ const text = computed(() => m.value.programs);
 const values = useValuesOnOpen(() => props.open, () => cohortValues(props.cohort));
 
 const TEXT_FIELDS = ['nameVi', 'nameEn', 'language'] as const;
-const hintOf: Partial<Record<CohortField, string>> = {
-  cohortYear: 'cohort-cohortYear-hint',
-  code: 'cohort-code-hint',
-  nameEn: 'cohort-nameEn-hint',
-  language: 'cohort-language-hint',
-  offered: 'cohort-offered-hint',
-};
-const described = (field: CohortField) =>
-  fieldDescription(props.problem, 'cohort', field, props.cohort && (field === 'cohortYear' || field === 'code') ? 'cohort-identity-hint' : hintOf[field]);
-const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
+const IDENTITY_HINT_ID = 'cohort-identity-hint';
+const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: text.value.blankHint, language: text.value.languageHint }));
 </script>
 
 <template>
@@ -34,66 +27,58 @@ const invalid = (field: CohortField) => fieldInvalid(props.problem, field);
     <h2 id="cohort-dialog-title">{{ cohort ? text.cohortEdit(programCode, cohort.cohortYear) : text.cohortNew(programCode) }}</h2>
     <form class="admin-form" novalidate @submit.prevent="emit('save', { ...values })">
       <div class="cohort-identity">
-        <div class="field">
-          <label for="cohort-cohortYear">{{ text.cohortFields.cohortYear }}</label>
-          <input
-            id="cohort-cohortYear"
-            v-model="values.cohortYear"
-            class="input"
-            inputmode="numeric"
-            autocomplete="off"
-            :readonly="cohort !== null"
-            :autofocus="cohort === null"
-            data-test="cohort-cohortYear"
-            :aria-invalid="invalid('cohortYear')"
-            :aria-describedby="described('cohortYear')"
-          />
-          <p v-if="!cohort" id="cohort-cohortYear-hint" class="hint">{{ text.cohortYearHint }}</p>
-          <FieldErrors id="cohort-cohortYear-error" :problem="problem" field="cohortYear" />
-        </div>
-        <div class="field">
-          <label for="cohort-code">{{ text.cohortFields.code }}</label>
-          <input
-            id="cohort-code"
-            v-model="values.code"
-            class="input mono"
-            autocomplete="off"
-            spellcheck="false"
-            :readonly="cohort !== null"
-            data-test="cohort-code"
-            :aria-invalid="invalid('code')"
-            :aria-describedby="described('code')"
-          />
-          <p v-if="!cohort" id="cohort-code-hint" class="hint">{{ text.cohortCodeHint }}</p>
-          <FieldErrors id="cohort-code-error" :problem="problem" field="code" />
-        </div>
-      </div>
-      <p v-if="cohort" id="cohort-identity-hint" class="hint">{{ text.identityFixed }}</p>
-      <div v-for="field in TEXT_FIELDS" :key="field" class="field">
-        <label :for="`cohort-${field}`">{{ text.cohortFields[field] }}</label>
-        <input
-          :id="`cohort-${field}`"
-          v-model="values[field]"
-          class="input"
+        <AdminTextField
+          v-model="values.cohortYear"
+          prefix="cohort"
+          field="cohortYear"
+          :label="text.cohortFields.cohortYear"
+          :hint="cohort ? undefined : text.cohortYearHint"
+          :hint-id="cohort ? IDENTITY_HINT_ID : undefined"
+          :problem="problem"
+          inputmode="numeric"
           autocomplete="off"
-          :lang="field === 'nameEn' ? 'en' : undefined"
-          :autofocus="cohort !== null && field === 'nameVi'"
-          :data-test="`cohort-${field}`"
-          :aria-invalid="invalid(field)"
-          :aria-describedby="described(field)"
+          :readonly="cohort !== null"
+          :autofocus="cohort === null"
+          data-test="cohort-cohortYear"
         />
-        <p v-if="field === 'nameEn'" id="cohort-nameEn-hint" class="hint">{{ text.blankHint }}</p>
-        <p v-if="field === 'language'" id="cohort-language-hint" class="hint">{{ text.languageHint }}</p>
-        <FieldErrors :id="`cohort-${field}-error`" :problem="problem" :field="field" />
+        <AdminTextField
+          v-model="values.code"
+          prefix="cohort"
+          field="code"
+          :label="text.cohortFields.code"
+          :hint="cohort ? undefined : text.cohortCodeHint"
+          :hint-id="cohort ? IDENTITY_HINT_ID : undefined"
+          :problem="problem"
+          class="mono"
+          autocomplete="off"
+          spellcheck="false"
+          :readonly="cohort !== null"
+          data-test="cohort-code"
+        />
       </div>
+      <p v-if="cohort" :id="IDENTITY_HINT_ID" class="hint">{{ text.identityFixed }}</p>
+      <AdminTextField
+        v-for="field in TEXT_FIELDS"
+        :key="field"
+        v-model="values[field]"
+        prefix="cohort"
+        :field="field"
+        :label="text.cohortFields[field]"
+        :hint="hints[field]"
+        :problem="problem"
+        autocomplete="off"
+        :lang="field === 'nameEn' ? 'en' : undefined"
+        :autofocus="cohort !== null && field === 'nameVi'"
+        :data-test="`cohort-${field}`"
+      />
       <div class="field">
         <label class="check"
           ><input
             id="cohort-offered"
             v-model="values.offered"
             type="checkbox"
-            :aria-invalid="invalid('offered')"
-            :aria-describedby="described('offered')"
+            :aria-invalid="fieldInvalid(problem, 'offered')"
+            :aria-describedby="fieldDescription(problem, 'cohort', 'offered', 'cohort-offered-hint')"
             data-test="cohort-offered"
           />{{ text.cohortFields.offered }}</label
         >
