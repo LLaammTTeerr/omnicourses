@@ -3,13 +3,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, type Rollup } from 'vite';
 import { beforeAll, expect, it } from 'vitest';
-import { THIRD_PARTY_LICENSES } from '../vite.config.js';
+import { packageOf, THIRD_PARTY_LICENSES } from '../vite.config.js';
 
 type OutputFile = Rollup.RollupOutput['output'][number];
 
 const FRONTEND_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const NGINX_SITE = fileURLToPath(new URL('../../../deploy/server/nginx-site.conf', import.meta.url));
-const NODE_MODULES = '/node_modules/';
 const BUILD_TIMEOUT_MS = 60_000;
 const GOOGLE_FONTS_HOSTS = /fonts\.googleapis\.com|fonts\.gstatic\.com/;
 const FONT_FACE_URL = /@font-face\{[^}]*?src:url\(([^)]+)\)/g;
@@ -23,27 +22,29 @@ beforeAll(async () => {
   output = (Array.isArray(result) ? result : [result]).flatMap((built) => ('output' in built ? built.output : []));
 }, BUILD_TIMEOUT_MS);
 
-function packageOf(moduleId: string): string | null {
-  const at = moduleId.lastIndexOf(NODE_MODULES);
-  if (at < 0) return null;
-  const [first, second] = moduleId.slice(at + NODE_MODULES.length).split('/');
-  return first!.startsWith('@') ? `${first}/${second}` : first!;
-}
-
 const bundledPackages = (): Set<string> =>
   new Set(
     output
       .flatMap((file) =>
         file.type === 'chunk'
-          ? Object.entries(file.modules).filter(([, module]) => module.renderedLength > 0).map(([id]) => packageOf(id))
-          : file.originalFileNames.map(packageOf),
+          ? Object.entries(file.modules).filter(([, module]) => module.renderedLength > 0).map(([id]) => packageOf(id)?.name)
+          : file.originalFileNames.map((name) => packageOf(name)?.name),
       )
-      .filter((name): name is string => name !== null),
+      .filter((name) => name !== undefined),
   );
 
 const textOf = (file: OutputFile): string => (file.type === 'chunk' ? file.code : String(file.source));
 
 const textFiles = (): OutputFile[] => output.filter((file) => file.type === 'chunk' || typeof file.source === 'string');
+
+it.each([
+  ['/home/zz/app/node_modules/@fontsource/be-vietnam-pro/files/a.woff2', { name: '@fontsource/be-vietnam-pro', dir: '/home/zz/app/node_modules/@fontsource/be-vietnam-pro' }],
+  ['E:\\zz\\app\\node_modules\\@fontsource\\be-vietnam-pro\\files\\a.woff2', { name: '@fontsource/be-vietnam-pro', dir: 'E:/zz/app/node_modules/@fontsource/be-vietnam-pro' }],
+  ['E:\\zz\\app\\node_modules\\pinia\\dist\\pinia.mjs', { name: 'pinia', dir: 'E:/zz/app/node_modules/pinia' }],
+  ['E:\\zz\\app\\src\\fonts.css', null],
+])('finds the package of %s, with POSIX or Windows separators', (file, expected) => {
+  expect(packageOf(file)).toEqual(expected);
+});
 
 it('ships the licence of every library and font the production build bundles', () => {
   const bundled = bundledPackages();

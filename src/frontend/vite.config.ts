@@ -12,11 +12,13 @@ export const THIRD_PARTY_LICENSES = 'third-party-licenses.txt';
 const NODE_MODULES = '/node_modules/';
 const FONT_FILE = /\.woff2$/;
 
-function packageDirOf(file: string): string | null {
-  const at = file.lastIndexOf(NODE_MODULES);
+export function packageOf(file: string): { name: string; dir: string } | null {
+  const path = file.replaceAll('\\', '/');
+  const at = path.lastIndexOf(NODE_MODULES);
   if (at < 0) return null;
-  const [first, second] = file.slice(at + NODE_MODULES.length).split('/');
-  return file.slice(0, at + NODE_MODULES.length) + (first!.startsWith('@') ? `${first}/${second}` : first!);
+  const [first, second] = path.slice(at + NODE_MODULES.length).split('/');
+  const name = first!.startsWith('@') ? `${first}/${second}` : first!;
+  return { name, dir: `${path.slice(0, at)}${NODE_MODULES}${name}` };
 }
 
 function licenceSection(packageDir: string): string {
@@ -33,8 +35,8 @@ function assetLicences(): Plugin {
         const notice = bundle[THIRD_PARTY_LICENSES];
         if (notice?.type !== 'asset') return;
         const packageDirs = Object.values(bundle)
-          .flatMap((file) => (file.type === 'asset' ? file.originalFileNames.map((name) => packageDirOf(resolve(this.environment.config.root, name))) : []))
-          .filter((dir): dir is string => dir !== null);
+          .flatMap((file) => (file.type === 'asset' ? file.originalFileNames.map((name) => packageOf(resolve(this.environment.config.root, name))?.dir) : []))
+          .filter((dir) => dir !== undefined);
         notice.source = String(notice.source) + [...new Set(packageDirs)].sort().map(licenceSection).join('');
       },
     },
