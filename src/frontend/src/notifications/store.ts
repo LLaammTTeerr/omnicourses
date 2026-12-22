@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -10,12 +10,14 @@ import { NOTIFICATION_MESSAGES } from './messages.js';
 
 export const UNREAD_POLL_MS = 60_000;
 
+export const asRead = (items: Notification[]): Notification[] => items.map((item) => ({ ...item, readAt: item.readAt ?? new Date().toISOString() }));
+
 export const useUnread = defineStore('notifications-unread', () => {
   const auth = useAuth();
   const m = useMessages(NOTIFICATION_MESSAGES);
   const toast = useToast();
   const count = ref(0);
-  const oneRead = shallowRef<Notification | null>(null);
+  const readIds = ref(new Set<string>());
   const allRead = ref(0);
   const markingAll = ref(false);
   let session = 0;
@@ -26,7 +28,7 @@ export const useUnread = defineStore('notifications-unread', () => {
     () => {
       newest.drop();
       count.value = 0;
-      oneRead.value = null;
+      readIds.value.clear();
       markingAll.value = false;
       session++;
     },
@@ -49,12 +51,14 @@ export const useUnread = defineStore('notifications-unread', () => {
     count.value = unread;
   }
 
+  const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
+
   async function readOne(id: string): Promise<boolean> {
     const startedIn = session;
     try {
-      const item = await markRead(id);
+      await markRead(id);
       if (session !== startedIn) return false;
-      oneRead.value = item;
+      readIds.value.add(id);
       return true;
     } catch (e) {
       if (session === startedIn && reportFailure('Marking a notification read', e)) toast.show(m.value.markFailed);
@@ -81,7 +85,7 @@ export const useUnread = defineStore('notifications-unread', () => {
     }
   }
 
-  return { count, refresh, set, oneRead, allRead, markingAll, readOne, readAll };
+  return { count, refresh, set, isUnread, allRead, markingAll, readOne, readAll };
 });
 
 export function useUnreadPolling(): void {
