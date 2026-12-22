@@ -131,6 +131,17 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2024 }]);
   });
 
+  it('drops the error of a step when the student goes back', async () => {
+    const { w } = await render(onboarding({ cohort: null, finished: false }));
+    const errors = () => w.findAll('#missing').map((error) => error.text());
+    await next(w);
+    expect(errors()).toEqual([ONBOARDING_MESSAGES.vi.pickCohort]);
+
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await flushPromises();
+    expect(errors()).toEqual([]);
+  });
+
   it('saves the whole object after each step, then finishes and opens the page asked for', async () => {
     const { w, fetch } = await render();
     await w.get('[data-test="program-APCS"]').trigger('click');
