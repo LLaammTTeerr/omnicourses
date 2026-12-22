@@ -8,6 +8,7 @@ import { useAdminAccess } from './access.js';
 import { ACCESS_MANAGER, EVERY_GRANT, NO_GRANTS, PROGRAM_ADMIN } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { warmRoutes } from '../testing/routes.js';
+import { has } from './testing/screen.js';
 
 let wrapper: VueWrapper | undefined;
 let router: Router;
@@ -20,8 +21,6 @@ async function render(path: string, routes: Record<string, unknown>) {
   await flushPromises();
   return { w: wrapper, fetch, ...app };
 }
-
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
 
 beforeAll(() => warmRoutes('admin-curriculum'));
 

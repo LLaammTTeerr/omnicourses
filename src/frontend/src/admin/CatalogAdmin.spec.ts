@@ -1,21 +1,19 @@
-import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import type { CourseDetail } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { mockApi, sentBody, status, callsOf as calls, lost, pathOf, writesOf as writes } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { UserGrants } from './grants.js';
 import { useAdminAccess } from './access.js';
 import { AFFECTED_2024, AFFECTED_2025, CATALOG_MAINTAINER, catalogCourse, NO_GRANTS, SHARED_COURSE } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
+import { get, has, type Scope } from './testing/screen.js';
 
 const NOT_FOUND = status(404, { statusCode: 404, code: 'not_found', message: 'No course has this code' });
-const lost = () => {
-  throw new TypeError('Failed to fetch');
-};
 const impact = (code: 'impact_confirmation_required' | 'impact_changed', affectedCurricula: unknown[], reviewVersion: string) =>
   Response.json({ statusCode: 409, code, message: 'x', affectedCurricula, reviewVersion }, { status: 409 });
 
@@ -32,14 +30,8 @@ async function render(routes: Record<string, unknown> = {}) {
   return { w: wrapper, fetch, ...app };
 }
 
-type Scope = Pick<DOMWrapper<Element>, 'get'>;
-const get = (w: Scope, test: string) => w.get(`[data-test="${test}"]`);
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
 const value = (w: Scope, test: string) => (get(w, test).element as HTMLInputElement).value;
 const problem = (w: VueWrapper) => w.get('dialog[open] [data-test="admin-problem"]');
-const calls = (fetch: ReturnType<typeof mockApi>, method: string) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
-const writes = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') !== 'GET');
-const pathOf = (call: readonly unknown[]) => String(call[0]).split('/api')[1];
 
 async function find(w: VueWrapper, code: string) {
   await get(w, 'catalog-code').setValue(code);

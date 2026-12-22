@@ -1,5 +1,6 @@
 import { user } from '../../auth/testing/fixtures.js';
 import type { CourseDetail, Curriculum, CurriculumCourse, RequirementGroup } from '../../curriculum/api.js';
+import { status } from '../../testing/fetch.js';
 import type { AccessProgramList, AdminProgramList, AffectedCurriculum } from '../api.js';
 import type { GlobalGrant, GlobalPermission, ProgramGrant, UserGrants } from '../grants.js';
 
@@ -28,6 +29,8 @@ export const NO_GRANTS = grants();
 export const PROGRAM_ADMIN = grants({ programs: [programGrant()] });
 export const CATALOG_MAINTAINER = grants({ permissions: [globalGrant('catalog_maintainer')] });
 export const ACCESS_MANAGER = grants({ permissions: [globalGrant('access_manager')] });
+export const BOTH_PROGRAMS = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' }), programGrant()] });
+export const NO_PROGRAM_PERMISSION = status(403, { statusCode: 403, code: 'permission_required', permission: 'program_admin', message: 'This needs the program_admin permission' });
 
 export const CURRICULUM_ID = '00000000-0000-4000-8000-0000000000c1';
 export const CURRICULUM_2025_ID = '00000000-0000-4000-8000-0000000000c2';

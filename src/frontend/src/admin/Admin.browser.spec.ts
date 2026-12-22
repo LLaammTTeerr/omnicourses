@@ -12,7 +12,7 @@ import { nameOf, onTopAtItsCentre, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, 
 import { CALENDAR_EVENT_KINDS } from '../calendar/api.js';
 import { calendar, event } from '../calendar/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
-import { hung, mockApi, status } from '../testing/fetch.js';
+import { hung, mockApi, status, lost } from '../testing/fetch.js';
 import { describeElement, failingFirst, focused, pressEnterOn } from '../testing/focus.js';
 import { outlineOf } from '../testing/forced-colours.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -53,9 +53,6 @@ const CALENDAR_ROUTES = {
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
-const lost = () => {
-  throw new TypeError('Failed to fetch');
-};
 const VIEWPORT_HEIGHT = 780;
 const UNDER_THE_BAR_PX = 4;
 

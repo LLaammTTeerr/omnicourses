@@ -1,23 +1,21 @@
-import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { formatDateTime, useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, status } from '../testing/fetch.js';
+import { mockApi, status, callsOf as calls, lost, pathOf, writesOf as writes } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import type { UserGrants } from './grants.js';
 import { ACCESS_MANAGER, accessPrograms, globalGrant, grants, MANAGER_ID, OTHER_PROGRAM_ID, OTHER_USER_ID, PROGRAM_ID, programGrant } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
+import { get, has, type Scope } from './testing/screen.js';
 
 const OWN_ID = user().id;
 const USER = `/admin/access/users/${OTHER_USER_ID}`;
-const lost = () => {
-  throw new TypeError('Failed to fetch');
-};
 
 let wrapper: VueWrapper | undefined;
 let saved: UserGrants;
@@ -37,12 +35,6 @@ async function render(routes: Record<string, unknown> = {}) {
   return { w: wrapper, fetch, ...app };
 }
 
-type Scope = Pick<DOMWrapper<Element>, 'get'>;
-const get = (w: Scope, test: string) => w.get(`[data-test="${test}"]`);
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
-const calls = (fetch: ReturnType<typeof mockApi>, method: string) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
-const writes = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') !== 'GET');
-const pathOf = (call: readonly unknown[]) => String(call[0]).split('/api')[1];
 const globalRow = (w: VueWrapper, permission: string) => get(w, `access-global-${permission}`);
 const state = (w: VueWrapper, permission: string) => [globalRow(w, permission).attributes('data-state'), get(globalRow(w, permission), 'access-status').text()];
 
