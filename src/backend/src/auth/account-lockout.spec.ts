@@ -97,7 +97,7 @@ const statusOf = (outcome: PromiseSettledResult<unknown>): number =>
 describe('AccountLockout', () => {
   let passwordHash: string;
   let attempts: ReturnType<typeof makeAttemptRepo>;
-  let users: { findByEmailForAuth: ReturnType<typeof vi.fn>; cancelDeletion: ReturnType<typeof vi.fn>; findPasswordHash: ReturnType<typeof vi.fn> };
+  let users: { findByEmailForAuth: ReturnType<typeof vi.fn>; cancelDeletion: ReturnType<typeof vi.fn> };
   let currentNow: Date;
   let service: AuthService;
 
@@ -130,7 +130,6 @@ describe('AccountLockout', () => {
     users = {
       findByEmailForAuth: vi.fn(async () => makeUser({ passwordHash })),
       cancelDeletion: vi.fn(async () => true),
-      findPasswordHash: vi.fn(async () => passwordHash),
     };
     service = newService();
   });
