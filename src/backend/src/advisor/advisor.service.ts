@@ -16,6 +16,7 @@ import { courseCodesAsked, gate } from './topic-gate.js';
 export const CLAUSE_INDEX = Symbol('CLAUSE_INDEX');
 export const ADVISOR_CANARY = Symbol('ADVISOR_CANARY');
 export const ADVISOR_MAX_TOOL_CALLS = 8;
+const CANARY_BYTES = 8;
 
 export interface AskInput {
   language: AdvisorLanguage;
@@ -35,7 +36,7 @@ export class AdvisorService {
     private readonly planIssues: PlanIssuesSource,
     private readonly courses: CourseSource,
     private readonly guides: GuideSource,
-    @Optional() @Inject(ADVISOR_CANARY) private readonly makeCanary: () => string = () => `OC-${randomBytes(8).toString('hex')}`,
+    @Optional() @Inject(ADVISOR_CANARY) private readonly makeCanary: () => string = () => `OC-${randomBytes(CANARY_BYTES).toString('hex')}`,
   ) {}
 
   async ask(userId: string, input: AskInput, signal?: AbortSignal): Promise<AdvisorAnswer> {

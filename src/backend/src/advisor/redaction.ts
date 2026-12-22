@@ -68,13 +68,14 @@ interface Rule {
 const NOT_A_SECRET = /^(?:gi|what|bao|nhieu|sai|wrong|dung|correct|the|my|your|of|for|to|a|an|de|cua|cong|portal|account|tai|khoan|moi|new|old|cu|bi|khoa|locked|expired|het|han|forgotten|quen)$/u;
 const TRAILING_PUNCTUATION_RUN = /(?<![.,;:!?)\]}])[.,;:!?)\]}]+$/u;
 const trimEnd = (s: string) => s.replace(TRAILING_PUNCTUATION_RUN, '');
+const SHORTEST_SECRET = 4;
 const strongSecret = (s: string) => {
   const token = trimEnd(s);
-  return !!token && !NOT_A_SECRET.test(token) && (token.length >= 4 || /[\d\W]/u.test(token));
+  return !!token && !NOT_A_SECRET.test(token) && (token.length >= SHORTEST_SECRET || /[\d\W]/u.test(token));
 };
 const weakSecret = (s: string) => {
   const token = trimEnd(s);
-  return /[\d\p{P}\p{S}]/u.test(token) && token.length >= 4;
+  return /[\d\p{P}\p{S}]/u.test(token) && token.length >= SHORTEST_SECRET;
 };
 const SHORTEST_SHAPED_PASSWORD = 6;
 const HAS_PASSWORD_MARKS = (s: string) => s.length >= SHORTEST_SHAPED_PASSWORD && /\p{L}/u.test(s) && /\d/.test(s) && /[!@#$%^&*_+=?~-]/.test(s);
@@ -95,18 +96,21 @@ function holdsPassword(run: string, piecesStartBefore: number): boolean {
   return false;
 }
 
+const WORDS_AFTER_WEAK_CUE = 3;
+const WORDS_AFTER_ID_CUE = 4;
+
 const RULES: Rule[] = [
   { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED}|${SPACE_OR_COMMA}+(\\d{4,8})(?!\\d))`), accept: strongSecret },
   { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(WORDS_BEFORE_SEPARATOR)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: strongSecret },
-  { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(3)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: weakSecret },
+  { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(WORDS_AFTER_WEAK_CUE)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: weakSecret },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*[\\[({<]\\s*at\\s*[\\])}>]\\s*${LABEL}(?:${DOT}${LABEL})+)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s+at\\s+${LABEL}(?:${DOT}${LABEL})*${DOT_WORD}${LABEL}(?:${DOT}${LABEL})*)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*@\\s*${LABEL}(?:\\.${LABEL})+)`) },
   { kind: 'dateOfBirth', pattern: g(`${cue(DOB_CUE)}(?:\\s+(?:la|is|on|in|vao|ngay|nam|:)(?!${L}))?(?:\\s*:)?\\s*(${DATE})(?![\\d])`) },
-  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE)}`) },
+  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(WORDS_AFTER_ID_CUE)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_NATIONAL_ID_CUE)}`) },
   { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua(?:\\s+${WORD_AND_ITS_COMMAS})?)?(?:${ID_SEPARATOR})?\\s*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_STUDENT_ID_CUE)}`) },
-  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
-  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(4)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
+  { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(WORDS_AFTER_ID_CUE)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
+  { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(WORDS_AFTER_ID_CUE)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'phone', pattern: g(`(?<![\\d.,])((?:\\(\\s*\\+?84\\s*\\)|\\+?84|0)(?:[\\s./-]?\\d){9,10})(?![\\d]|[.,]\\d)`) },
   { kind: 'nationalId', pattern: g(`(?<![\\d.,/-])(\\d{12})(?![\\d]|[.,]\\d)`) },
   { kind: 'studentId', pattern: g(`(?<![\\d.,/-])(\\d{8,10})(?![\\d]|[.,]\\d)`) },
