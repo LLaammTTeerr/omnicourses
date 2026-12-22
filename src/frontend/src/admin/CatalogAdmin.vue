@@ -65,9 +65,8 @@ async function find(): Promise<void> {
   }
 }
 
-type Dialog = { type: 'create' } | { type: 'edit' } | { type: 'delete' };
+type Dialog = { type: 'create' } | { type: 'edit'; course: CourseDetail } | { type: 'delete' };
 const review = shallowRef<ImpactReview | null>(null);
-const editing = shallowRef<CourseDetail | null>(null);
 const notice = ref(false);
 let written = '';
 const stale = ref<string | null>(null);
@@ -78,17 +77,14 @@ const { dialog, writes, busy, close, cancel, finish: finishDialog, recheck: rech
   fallback: 'catalog-code',
   notice,
   stale: { reloadId: 'catalog-reload', is: () => stale.value !== null, mark: () => (stale.value = written) },
-  onClose: () => {
-    review.value = null;
-    editing.value = null;
-  },
+  onClose: () => (review.value = null),
 });
+const edited = computed(() => (dialog.value?.type === 'edit' ? (course.value ?? dialog.value.course) : null));
 
 function open(next: Dialog, from: Event): void {
   if (stale.value) return;
   review.value = null;
   notice.value = false;
-  editing.value = next.type === 'edit' ? course.value : null;
   dialogs.open(next, from);
 }
 
@@ -137,7 +133,7 @@ async function create(values: CourseValues): Promise<void> {
 }
 
 async function correct(body: ImpactReview['body'], confirming: ImpactReview | null): Promise<void> {
-  const of = (course.value ?? editing.value)?.code;
+  const of = edited.value?.code;
   if (!of) return;
   written = of;
   const result = await writes.send(
@@ -160,9 +156,8 @@ async function correct(body: ImpactReview['body'], confirming: ImpactReview | nu
 
 async function save(values: CourseValues): Promise<void> {
   if (dialog.value?.type === 'create') return create(values);
-  const base = course.value && course.value.code === editing.value?.code ? course.value : editing.value;
-  if (!base) return;
-  const body = courseChanges(base, values);
+  if (!edited.value) return;
+  const body = courseChanges(edited.value, values);
   if (Object.keys(body).length === 0) {
     await close();
     toast.show(text.value.noChange);
@@ -246,7 +241,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
             <p class="small t3" lang="en" data-test="catalog-name-en">{{ course.nameEn ?? '' }}</p>
           </div>
           <div class="head-actions">
-            <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.editLabel(course.code)" data-test="catalog-edit" @click="open({ type: 'edit' }, $event)"><Icon name="edit" size="sm" />{{ text.edit }}</button>
+            <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.editLabel(course.code)" data-test="catalog-edit" @click="open({ type: 'edit', course }, $event)"><Icon name="edit" size="sm" />{{ text.edit }}</button>
             <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.deleteLabel(course.code)" data-test="catalog-delete" @click="open({ type: 'delete' }, $event)"><Icon name="trash" size="sm" />{{ text.delete }}</button>
           </div>
         </div>
@@ -270,7 +265,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
 
     <CourseDialog
       :open="dialog?.type === 'create' || dialog?.type === 'edit'"
-      :course="dialog?.type === 'edit' ? (course ?? editing) : null"
+      :course="edited"
       :start-code="creatable ? code : ''"
       :busy="busy"
       :problem="problem"
