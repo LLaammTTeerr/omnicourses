@@ -1,5 +1,5 @@
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
@@ -93,14 +93,7 @@ async function press(w: VueWrapper, test: string) {
 
 describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     own = EVERY_GRANT;
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('offers only the file types the user may import, each with its exact header to copy', async () => {

@@ -1,11 +1,11 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from '../App.vue';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import { useLocale } from '../locale.js';
 import '../styles.css';
-import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { mockApi, status } from '../testing/fetch.js';
 import { axeFindings } from '../testing/axe.js';
 import { setup } from '../testing/signed-in.js';
 import { list, SOON } from './testing/fixtures.js';
@@ -13,14 +13,6 @@ import { list, SOON } from './testing/fixtures.js';
 const PHONE = 360;
 const DESKTOP = 1280;
 const HEIGHT = 780;
-let wrapper: VueWrapper | undefined;
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  localStorage.clear();
-  restoreMocksAfterCheckingCalls();
-});
 
 it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', async (width) => {
   const fetch = mockApi({
@@ -31,7 +23,7 @@ it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', a
   await page.viewport(width, HEIGHT);
   const { pinia, router } = await setup('/notifications');
   useLocale().set('en');
-  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   const bell = page.getByRole('button', { name: width === PHONE ? 'Notifications, 2 unread' : 'Notifications 2 unread', exact: true });
   await expect.element(bell).toBeVisible();
   expect(await axeFindings(['label-content-name-mismatch'])).toEqual([]);
@@ -86,7 +78,7 @@ it.each(['plain', 'Ctrl'] as const)('marks a registration notification read afte
     if (to.name === 'calendar') openWhenNavigating = document.querySelector('.notification-preview:popover-open') !== null;
   });
   useLocale().set('en');
-  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
 
   await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
@@ -142,7 +134,7 @@ it('retries a failed preview and updates the open unread inbox after marking eve
   await page.viewport(DESKTOP, HEIGHT);
   const { pinia, router } = await setup('/notifications');
   useLocale().set('en');
-  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
 
   await page.getByRole('button', { name: 'Unread', exact: true }).click();
   const bell = page.getByRole('button', { name: 'Notifications 1 unread', exact: true });

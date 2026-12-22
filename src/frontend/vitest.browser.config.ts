@@ -14,6 +14,7 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     testTimeout: SPEC_TIMEOUT_MS,
+    setupFiles: ['./src/testing/setup.ts'],
     include: ['src/**/*.browser.spec.ts'],
     attachmentsDir: './test-artifacts/browser',
     browser: {

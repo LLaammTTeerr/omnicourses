@@ -27,16 +27,6 @@ const rowsOf = (w: VueWrapper, id: string) =>
     .map((tr) => tr.findAll('td').map((td) => td.text().replace(/\s+/g, ' ')));
 
 describe('AuditView (F3, ADR 0013)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows every group with its courses, credits and status as the API reports them', async () => {
     const { w } = await render();
     expect(w.findAll('[data-test="group"] h2').map((h) => h.text())).toEqual([

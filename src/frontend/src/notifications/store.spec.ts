@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useToast } from '../shell/toast.js';
@@ -25,7 +25,6 @@ function heldResponse() {
 
 describe('the unread count', () => {
   beforeEach(() => signedInPinia());
-  afterEach(() => vi.restoreAllMocks());
 
   it('reads the count of the signed-in student', async () => {
     mockApi({ 'GET /notifications/unread-count': { unread: 3 } });

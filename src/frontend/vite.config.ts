@@ -16,6 +16,7 @@ export default defineConfig({
   build: { sourcemap: SYSTEM_COVERAGE, license: { fileName: THIRD_PARTY_LICENSES } },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/testing/setup.ts'],
     include: ['src/**/*.spec.ts', 'system/**/*.spec.ts', '../../docs/analysis-and-design/ui-prototypes/*.spec.ts'],
     exclude: [...configDefaults.exclude, 'src/**/*.browser.spec.ts'],
     env: { TZ: TIME_ZONE_FAR_FROM_VIETNAM },

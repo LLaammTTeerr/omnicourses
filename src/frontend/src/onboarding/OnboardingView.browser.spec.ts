@@ -1,5 +1,5 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import '../styles.css';
@@ -13,20 +13,15 @@ const HEIGHT = 740;
 const VISUALLY_HIDDEN_WIDTH = 1;
 
 describe('OnboardingView in a real browser: the brand in the top bar', () => {
-  let wrapper: VueWrapper | undefined;
-
   afterEach(async () => {
     await page.viewport(DESKTOP_WIDTH, HEIGHT);
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   async function brandNameAt(width: number): Promise<HTMLElement> {
     await page.viewport(width, HEIGHT);
     mockApi({ 'GET /programs': { programs: [] } });
     const app = await setup('/onboarding', { onboarded: NOT_STARTED });
-    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await flushPromises();
     const home = page.getByRole('link', { name: 'OmniCourse' });
     await expect.element(home).toBeVisible();

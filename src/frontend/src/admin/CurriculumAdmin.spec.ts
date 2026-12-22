@@ -1,5 +1,5 @@
-import { enableAutoUnmount, flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import type { Curriculum, Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
@@ -70,7 +70,6 @@ const NO_PROGRAM_PERMISSION = status(403, { statusCode: 403, code: 'permission_r
 let wrapper: VueWrapper | undefined;
 
 beforeAll(() => warmRoutes('admin-curriculum'), WARM_ROUTES_TIMEOUT_MS);
-enableAutoUnmount(afterEach);
 let saved: Curriculum;
 let own: UserGrants;
 
@@ -100,13 +99,8 @@ const submit = async (w: VueWrapper) => {
 
 describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program administrator', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     saved = curriculum();
     own = BOTH_PROGRAMS;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('offers only the programs and cohorts the API lists for this user, and shows the groups of the chosen cohort', async () => {
@@ -1325,13 +1319,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
 
 describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     saved = curriculum();
     own = BOTH_PROGRAMS;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   const withNewCohort = () => {

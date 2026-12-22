@@ -1,5 +1,5 @@
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import type { CourseDetail } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
@@ -64,15 +64,8 @@ const press = async (w: VueWrapper, test: string) => {
 
 describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog maintainer', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     saved = { ZZ101: SHARED_COURSE, ZZ200: catalogCourse('ZZ200') };
     own = CATALOG_MAINTAINER;
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('opens a course by its exact code, written as the catalog stores codes, with the curricula that use it', async () => {

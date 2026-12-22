@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import App from '../App.vue';
 import '../styles.css';
@@ -11,12 +11,6 @@ const VIEWPORT_HEIGHT = 800;
 const VIEWPORT_WIDTHS = [400, 1280];
 
 let wrapper: VueWrapper | undefined;
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  vi.restoreAllMocks();
-});
 
 it.each(VIEWPORT_WIDTHS)('shows the CSV sample above the header controls without sideways scrolling at %i px', async (width) => {
   await page.viewport(width, VIEWPORT_HEIGHT);

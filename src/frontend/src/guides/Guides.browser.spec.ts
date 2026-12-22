@@ -8,7 +8,6 @@ import { nameOf, onTopAtItsCentre, rendered, shiftTabBackThrough, TEXT_FIELD_CAR
 import { createAppRouter } from '../router.js';
 import type { Guide, GuideListItem } from './api.js';
 import { guideText, listText } from './testing/guide-fixtures.js';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 import { browserForcesColours, drawsRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 
 const LONG = 'ĐăngkýhọcphầntrongthờigianmởcổngtheothôngbáocủaPhòngĐàotạo';
@@ -49,7 +48,6 @@ let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
 afterEach(() => {
   unmountApp();
-  restoreMocksAfterCheckingCalls();
 });
 
 async function mountAt(path: string) {
@@ -175,8 +173,6 @@ describe('guide pages in a real browser', () => {
 });
 
 describe('keyboard focus below the visitor header', () => {
-  afterEach(() => localStorage.clear());
-
   async function openShelf(): Promise<HTMLElement> {
     await mountAt('/guides');
     await expect.poll(() => document.querySelectorAll('[data-test="title"]').length).toBe(SHELF.length);

@@ -7,7 +7,6 @@ import ExternalLink from './ExternalLink.vue';
 
 describe('ExternalLink', () => {
   beforeEach(() => {
-    localStorage.clear();
     setActivePinia(createPinia());
   });
 

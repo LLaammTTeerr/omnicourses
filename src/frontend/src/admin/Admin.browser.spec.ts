@@ -62,15 +62,8 @@ const UNDER_THE_BAR_PX = 4;
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-});
 afterEach(() => {
   close();
-  sessionStorage.clear();
-  localStorage.clear();
-  vi.restoreAllMocks();
 });
 
 async function open(path: string, routes: Record<string, unknown> = {}): Promise<Router> {

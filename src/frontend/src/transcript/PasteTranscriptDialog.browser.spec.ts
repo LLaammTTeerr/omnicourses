@@ -25,8 +25,6 @@ describe('PasteTranscriptDialog scroll regions in a real browser', () => {
   });
   afterEach(async () => {
     await page.viewport(DESKTOP, HEIGHT);
-    wrapper?.unmount();
-    wrapper = undefined;
     host.remove();
   });
 

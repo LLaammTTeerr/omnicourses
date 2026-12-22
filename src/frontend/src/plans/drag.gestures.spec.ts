@@ -68,7 +68,6 @@ afterEach(() => {
   document.body.className = '';
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('pressing a tile', () => {

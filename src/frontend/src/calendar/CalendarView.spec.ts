@@ -25,15 +25,11 @@ const cell = (w: VueWrapper, day: string) => w.get(`[data-day="${day}"]`);
 
 describe('CalendarView (F10 school dates)', () => {
   beforeEach(() => {
-    localStorage.clear();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(THURSDAY_12_NOV_10AM_IN_VIETNAM);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   it('opens on this week with its term week, and puts each school date on the days it covers', async () => {

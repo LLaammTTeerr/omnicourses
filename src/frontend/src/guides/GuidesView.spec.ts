@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { useLocale } from '../locale.js';
@@ -43,13 +43,7 @@ const titles = (w: VueWrapper) => w.findAll('[data-test="title"]').map((a) => a.
 
 describe('GuidesView (UC-10 steps 1–3)', () => {
   beforeEach(() => {
-    localStorage.clear();
     vi.mocked(fetchGuides).mockResolvedValue(LIST);
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('lists the guides under their task groups, in the order of the guides plan', async () => {

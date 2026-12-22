@@ -1,5 +1,5 @@
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -60,15 +60,8 @@ async function click(w: Scope, test: string) {
 
 describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an access manager', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     own = ACCESS_MANAGER;
     saved = grants({ userId: OTHER_USER_ID, programs: [programGrant()], permissions: [globalGrant('catalog_maintainer', { grantedBy: null })] });
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('finds a user by their exact ID and shows their grants: scopes and IDs, nothing else', async () => {
@@ -469,15 +462,8 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
 
 describe('AccessAdmin (UC-11 A2): an access manager adds a program', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     own = ACCESS_MANAGER;
     saved = grants({ userId: OTHER_USER_ID });
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   const NEW_PROGRAM = { id: '00000000-0000-4000-8000-0000000000a9', code: 'ZZ-NEW', nameVi: 'Chương trình thử mới' };

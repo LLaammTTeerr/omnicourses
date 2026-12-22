@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL } from '../api.js';
 import { contractEnum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
 import { signedInPinia } from '../testing/signed-in.js';
@@ -15,7 +15,6 @@ import {
   type UnreadCount,
 } from './api.js';
 import { SOON } from './testing/fixtures.js';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const NULLABLE: Record<string, string[]> = {
   NotificationListDto: nullableKeys<NotificationList>({ nextBefore: true }),
@@ -54,7 +53,6 @@ describe('notification types against the contract (ADR 0018)', () => {
 
 describe('the notification calls', () => {
   beforeEach(() => signedInPinia());
-  afterEach(() => restoreMocksAfterCheckingCalls());
 
   const answering = (body: unknown) => vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(body));
   const asStudent = (method: string) => expect.objectContaining({ method, headers: { Authorization: 'Bearer zz-token' } });

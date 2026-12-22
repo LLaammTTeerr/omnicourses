@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { HttpError } from '../api.js';
 import { useSavedDocument } from './saved-document.js';
@@ -37,8 +37,6 @@ function setup(start: Scope | null = FIRST, failedAs?: (failure: { kind: string 
   };
   return { scope, pending, saved, settle, fail };
 }
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('useSavedDocument', () => {
   it('loads the document of the scope on screen', async () => {

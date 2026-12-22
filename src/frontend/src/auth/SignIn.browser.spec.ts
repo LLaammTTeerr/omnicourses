@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
@@ -21,17 +21,10 @@ const INVALID_CREDENTIALS = status(401, { statusCode: 401, code: 'invalid_creden
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-});
 afterEach(() => {
   app?.unmount();
   host?.remove();
   app = host = undefined;
-  sessionStorage.clear();
-  localStorage.clear();
-  vi.restoreAllMocks();
 });
 
 async function open(path: string, routes: Record<string, unknown>): Promise<Router> {

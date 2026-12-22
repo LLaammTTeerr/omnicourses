@@ -1,5 +1,5 @@
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { ADD_DROP, HOLIDAY, PROGRAM, REGISTRATION, TERM_START, calendar, event } from '../calendar/testing/fixtures.js';
 import { useLocale } from '../locale.js';
@@ -65,18 +65,11 @@ const submit = async (w: VueWrapper) => {
 
 describe('CalendarAdmin (F10): school calendar administration for a program administrator', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     own = BOTH_PROGRAMS;
     savedByProgram = {
       ZZEMPTY: { program: { id: OTHER_PROGRAM_ID, code: 'ZZEMPTY', nameVi: 'Chương trình thử chưa có khóa', nameEn: null }, events: [] },
       ZZPROG: calendar([TERM_START, ADD_DROP, REGISTRATION, HOLIDAY]),
     };
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('picks an editable program and lists its school dates (term, add_drop, registration, holiday) in Vietnamese and English', async () => {

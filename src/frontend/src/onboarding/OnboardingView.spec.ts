@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import type { Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
@@ -46,16 +46,6 @@ const puts = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, 
 beforeAll(() => warmRoutes('transcript', 'home'));
 
 describe('OnboardingView (UC-01 steps 6–9)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('offers only the programs of this release, and says why another cannot be picked (A7)', async () => {
     const { w } = await render();
     expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');

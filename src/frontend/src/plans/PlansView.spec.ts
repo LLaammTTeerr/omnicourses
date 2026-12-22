@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
@@ -29,16 +29,6 @@ const card = (w: VueWrapper, i: number) => w.findAll('[data-test="plan"]')[i]!;
 const calls = (fetch: ReturnType<typeof mockApi>, method: string) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
 
 describe('PlansView (F5, UC-05 A6)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('lists the student’s plans with their curriculum, each linking to its editor', async () => {
     const { w } = await render();
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử']);

@@ -15,8 +15,6 @@ beforeEach(() => {
   wrapper = mount(TooltipHost, { attachTo: document.body });
 });
 afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
   button.remove();
   vi.useRealTimers();
 });

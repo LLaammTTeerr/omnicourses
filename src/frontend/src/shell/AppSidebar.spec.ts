@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { setup } from '../testing/signed-in.js';
 import AppSidebar from './AppSidebar.vue';
@@ -12,15 +12,6 @@ import { useTheme } from './theme.js';
 let wrapper: VueWrapper | undefined;
 
 describe('AppSidebar accessibility', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-  });
-
   it('keeps collapse aria-label and title consistent, and adds titles to theme and language buttons when mini', async () => {
     const { pinia, router } = await setup('/dashboard');
     useTheme(pinia).set('light');
@@ -49,15 +40,6 @@ describe('AppSidebar accessibility', () => {
 });
 
 describe('PublicHeader on mobile', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-  });
-
   it('renders both Sign in and Create account for signed-out visitors without hiding .sign-in on mobile', async () => {
     const { pinia, router } = await setup('/', { signedIn: false });
     wrapper = mount(PublicHeader, { global: { plugins: [pinia, router] } });
