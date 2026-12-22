@@ -3,16 +3,10 @@ import type { AffectedCurriculum, FieldError, FieldErrorValues, ImportRowError }
 import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES as ADMIN } from './error-codes.js';
 import { PERMISSION_KINDS, type PermissionKind } from './grants.js';
 
-const CONFLICT_CODES = [
-  ADMIN.duplicateName,
-  ADMIN.duplicateCode,
-  ADMIN.duplicateCohort,
-  ADMIN.duplicateInternship,
-  ADMIN.referencedItem,
-  ADMIN.lastAccessManager,
-  ADMIN.recipientDeletionPending,
-] as const;
-export type ConflictCode = (typeof CONFLICT_CODES)[number];
+type AdminErrorCode = (typeof ADMIN)[keyof typeof ADMIN];
+const CODES_WITH_OWN_KIND = [ADMIN.prerequisiteCycle, ADMIN.impactConfirmationRequired, ADMIN.impactChanged] as const;
+export type ConflictCode = Exclude<AdminErrorCode, (typeof CODES_WITH_OWN_KIND)[number]>;
+const CONFLICT_CODES = Object.values(ADMIN).filter((code): code is ConflictCode => !(CODES_WITH_OWN_KIND as readonly string[]).includes(code));
 
 export const FIELD_RULES = [
   'isString',
