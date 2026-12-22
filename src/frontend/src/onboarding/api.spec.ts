@@ -1,32 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import contract from '../../../backend/openapi.json';
 import { GOAL_YEARS_AHEAD } from '../terms.js';
-import { contractEnum, contractMaximum, contractMinimum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
+import { contractEnum, contractMaximum, contractMinimum } from '../testing/contract.js';
 import { CREDITS_COLUMN_INT32_MAX, MIN_CREDITS_PER_TERM } from './answers.js';
-import { NO_INTERNSHIP, type Onboarding } from './api.js';
+import { NO_INTERNSHIP } from './api.js';
 
 const onboardingDto = contract.components.schemas.OnboardingDto;
 
-const NULLABLE: Record<string, string[]> = {
-  OnboardingDto: nullableKeys<Onboarding>({ cohort: true, creditsPerTerm: true, internshipTerm: true, program: true, targetGraduationTerm: true }),
-};
-
-describe('onboarding types against the contract (UC-01)', () => {
-  it('has the fields of OnboardingDto, every one required: PUT replaces them all', () => {
-    expect(contractShape('OnboardingDto')).toEqual({
-      program: 'required',
-      cohort: 'required',
-      targetGraduationTerm: 'required',
-      creditsPerTerm: 'required',
-      internshipTerm: 'required',
-      finished: 'required',
-    } satisfies Shape<Onboarding>);
-  });
-
-  it('has the nullable fields of OnboardingDto: every answer, until the student gives it', () => {
-    expect(contractNullable('OnboardingDto')).toEqual(NULLABLE.OnboardingDto);
-  });
-
+describe('onboarding answers against the contract (UC-01)', () => {
   it('takes the programs and cohorts to offer from GET /programs, not from a list fixed in the contract (B1 §6 item 1, #427)', () => {
     expect(contractEnum('OnboardingDto', 'program')).toEqual([]);
     for (const answer of ['program', 'cohort'] as const) expect(onboardingDto.properties[answer].description).toContain('offeredCohortYears of GET /programs');

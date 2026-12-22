@@ -112,6 +112,7 @@ export const fileCycleExceptions = [
 export const failureLogHomes = ['src/backend/src/common/failure-kind.ts'];
 export const frontendKernel = [
   'account-storage.ts',
+  'api-contract.generated.ts',
   'api.ts',
   'async-load.ts',
   'auth/api.ts',

@@ -1,29 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_URL } from '../api.js';
-import { contractEnum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
-import {
-  fetchGuide,
-  GUIDE_GROUPS,
-  GUIDE_LANGS,
-  type Guide,
-  type GuideItem,
-  type GuideLink,
-  type GuideList,
-  type GuideListItem,
-  type GuideListText,
-  type GuideNoteSource,
-  type GuidePortal,
-  type GuideText,
-} from './api.js';
+import { contractEnum, contractNullable, contractShape } from '../testing/contract.js';
+import { fetchGuide, GUIDE_GROUPS, GUIDE_LANGS, type GuideNoteSource } from './api.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 type RegulationSource = Extract<GuideNoteSource, { kind: 'regulation' }>;
 
-const NULLABLE: Record<string, string[]> = {
-  GuideTextDto: nullableKeys<GuideText>({ ifPortalDown: true }),
-};
-
-describe('guide types against the contract', () => {
+describe('guide values against the contract', () => {
   it('lists every guide group of the contract', () => {
     expect([...GUIDE_GROUPS].sort()).toEqual(contractEnum('GuideListItemDto', 'group'));
     expect([...GUIDE_GROUPS].sort()).toEqual(contractEnum('GuideDto', 'group'));
@@ -35,49 +18,6 @@ describe('guide types against the contract', () => {
     expect(contractShape('GuideTextsDto')).toEqual(texts);
     expect(contractNullable('GuideListTextsDto')).toEqual([]);
     expect(contractNullable('GuideTextsDto')).toEqual([]);
-  });
-
-  it.each([
-    ['GuideListDto', { guides: 'required' } satisfies Shape<GuideList>],
-    ['GuideListItemDto', { id: 'required', group: 'required', texts: 'required' } satisfies Shape<GuideListItem>],
-    ['GuideDto', { id: 'required', group: 'required', texts: 'required' } satisfies Shape<Guide>],
-    ['GuidePortalDto', { name: 'required', url: 'required', account: 'required' } satisfies Shape<GuidePortal>],
-    ['GuideLinkDto', { label: 'required', url: 'required' } satisfies Shape<GuideLink>],
-    [
-      'GuideListTextDto',
-      { title: 'required', keywords: 'required', portal: 'required', version: 'required', lastCheckedOn: 'required', outOfDate: 'required' } satisfies Shape<GuideListText>,
-    ],
-    [
-      'GuideTextDto',
-      {
-        title: 'required',
-        keywords: 'required',
-        portal: 'required',
-        version: 'required',
-        lastCheckedOn: 'required',
-        outOfDate: 'required',
-        changeNote: 'required',
-        lastCheckedBy: 'required',
-        summary: 'required',
-        when: 'required',
-        appliesTo: 'required',
-        prepare: 'required',
-        steps: 'required',
-        notes: 'required',
-        citations: 'required',
-        ifPortalDown: 'required',
-        related: 'required',
-        portals: 'required',
-      } satisfies Shape<GuideText>,
-    ],
-    ['GuideWhenDto', { text: 'required', announcement: 'optional' } satisfies Shape<GuideText['when']>],
-    ['GuideItemDto', { text: 'required', link: 'optional' } satisfies Shape<GuideItem>],
-    ['GuideNoteDto', { text: 'required', source: 'required' } satisfies Shape<GuideText['notes'][number]>],
-    ['GuideCitationDto', { document: 'required', clause: 'required', url: 'required' } satisfies Shape<GuideText['citations'][number]>],
-    ['GuideBoardPortalDto', { name: 'required', url: 'required', account: 'required', purpose: 'required' } satisfies Shape<GuideText['portals'][number]>],
-  ])('has the fields of %s', (schema, shape) => {
-    expect(contractShape(schema)).toEqual(shape);
-    expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
   });
 
   it('has the note sources of the contract', () => {
