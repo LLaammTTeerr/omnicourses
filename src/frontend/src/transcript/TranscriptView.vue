@@ -12,6 +12,7 @@ import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
+import { parseTermKey, termKey } from '../terms.js';
 import { fetchTranscript, saveTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { useTranscriptDraft } from './draft.js';
@@ -62,14 +63,9 @@ const checked = computed(() => rows.value.map((row) => ({ row, problems: problem
 const toFix = computed(() => checked.value.filter((entry) => entry.problems.length > 0).length);
 const years = computed(() => yearChoices(rows.value));
 const counts = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ result, n: rows.value.filter((row) => row.result === result).length })));
-const termValue = (row: DraftRow) => `${row.year}-${row.number}`;
-const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.map((n) => ({ value: `${year}-${n}`, label: m.value.term(year, n) }))));
+const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.map((n) => ({ value: termKey({ year, number: n }), label: m.value.term(year, n) }))));
 const resultOptions = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ value: result, label: m.value.results[result] })));
-function setTerm(row: DraftRow, value: string): void {
-  const [year, number] = value.split('-').map(Number);
-  row.year = year!;
-  row.number = number as DraftRow['number'];
-}
+const setTerm = (row: DraftRow, value: string) => Object.assign(row, parseTermKey(value));
 const describedBy = (row: DraftRow, rowProblems: Problem[], field: Problem) => (rowProblems.includes(field) ? `problems-${row.key}` : undefined);
 const label = (index: number) => m.value.rowLabel(index + 1, normalizeCode(rows.value[index]!.courseCode));
 
@@ -224,7 +220,7 @@ usePageTitle(() => m.value.title);
                 <tr :class="{ err: rowProblems.length }" :data-test="`row-${i}`">
                   <td class="term" :data-label="m.columns.term">
                     <SelectMenu
-                      :model-value="termValue(row)"
+                      :model-value="termKey(row)"
                       :options="termOptions"
                       :aria-label="m.fieldLabel(m.columns.term, label(i))"
                       :aria-invalid="rowProblems.includes('term') || undefined"

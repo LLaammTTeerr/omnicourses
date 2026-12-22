@@ -49,7 +49,7 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   const locale = useLocale();
   const rows = ref<DraftRow[]>([]);
   const baseline = shallowRef<readonly DraftRow[]>([]);
-  const savedState = ref(snapshot([]));
+  const savedState = computed(() => snapshot(baseline.value));
   const autoFilled = new WeakMap<DraftRow, AutoFilled>();
   let nextKey = 0;
 
@@ -60,7 +60,6 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     const loaded = saved.map((row) => fromRow(row, nextKey++));
     baseline.value = copyRows(loaded);
     rows.value = loaded;
-    savedState.value = snapshot(rows.value);
   }
 
   function addBlankRow(): number {
