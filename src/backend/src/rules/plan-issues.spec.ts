@@ -4,7 +4,7 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
-import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript } from './plan-issues.js';
+import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript, requirementsShort } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
@@ -862,5 +862,13 @@ describe('the planner counts of a plan check (#749)', () => {
       ]),
     ).toEqual({ violation: 2, flag: 1, unknown: 1 });
     expect(placedIssueCounts([])).toEqual({ violation: 0, flag: 0, unknown: 0 });
+  });
+
+  it('counts the requirements an empty plan leaves short apart from the issues placed in a term', () => {
+    const { issues } = check([]);
+    expect(placedIssueCounts(issues)).toEqual({ violation: 0, flag: 0, unknown: 0 });
+    expect(issues.length).toBeGreaterThan(0);
+    expect(requirementsShort(issues)).toBe(issues.length);
+    expect(requirementsShort(check(COMPLETE_PLAN).issues)).toBe(0);
   });
 });

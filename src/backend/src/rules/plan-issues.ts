@@ -133,6 +133,8 @@ export function placedIssueCounts(issues: readonly Pick<PlanIssue, 'kind' | 'ter
   return counts;
 }
 
+export const requirementsShort = (issues: readonly Pick<PlanIssue, 'code'>[]): number => issues.filter(({ code }) => code === 'requirement_not_covered').length;
+
 function memoizedByTerm<T>(compute: (term: Term) => T): (term: Term) => T {
   const known = new Map<string, T>();
   return (term) => {

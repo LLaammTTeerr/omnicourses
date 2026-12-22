@@ -106,7 +106,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ),
     tool(
       'get_my_plan_issues',
-      `The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements; the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the facts you pick) and a summary of the degree audit with the credit range the rules allow next term. Takes no arguments. The result numbers each plan, and the server names it in the facts; to point to a plan, put its fact in "engineFacts", and never write a plan number or name in the explanation. Put the "factIds" you want shown in "engineFacts".`,
+      `The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements; the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the facts you pick) and a summary of the degree audit with the credit range the rules allow next term. Takes no arguments. The result numbers each plan, and the screen names it beside each fact; to point to a plan, put its fact in "engineFacts", and never write a plan number or name in the explanation. Put the "factIds" you want shown in "engineFacts".`,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;

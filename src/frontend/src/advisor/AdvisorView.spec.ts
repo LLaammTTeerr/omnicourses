@@ -213,6 +213,7 @@ describe('AdvisorView (UC-08)', () => {
       expect(outgoing).toHaveLength(2);
       for (const body of outgoing) expect(body).not.toContain(NAME);
       expect(w.get('[data-test="announcement"]').text()).not.toContain(NAME);
+      expect(w.get('[data-test="announcement"]').text()).toContain(`${vi_.planFallback(1)}, ${vi_.planFallback(2)}: ${fact.text}`);
     });
 
     it('shows the plan number when the plans cannot be read', async () => {
@@ -467,6 +468,23 @@ describe('AdvisorView (UC-08)', () => {
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
     expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
     expect(w.text()).not.toContain('First account question');
+  });
+
+  it('forgets the plan names of the account that signed out', async () => {
+    const NAME = 'Synthetic plan of the first account';
+    const fact: AdvisorSegment = { kind: 'engine', text: 'Plan check (rule engine): synthetic.', citation: null, plans: [{ number: 1, planId: 'p1' }] };
+    let reads = 0;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({
+      'POST /advisor/ask': answering(answerOf([fact])),
+      'GET /plans': () => (reads++ === 0 ? Response.json({ plans: [{ id: 'p1', name: NAME }] }) : status(500)),
+    });
+    await askQuestion(w, 'q');
+    expect(w.get('[data-test="fact-plans"]').text()).toBe(NAME);
+    useAuth().user = { ...user(), id: 'zz-other-user' };
+    await flushPromises();
+    await askQuestion(w, 'q');
+    expect(w.get('[data-test="fact-plans"]').text()).toBe(ADVISOR_MESSAGES.vi.planFallback(1));
   });
 
   it('clears every conversation on withdrawal and ignores a personal reply that arrives afterward', async () => {

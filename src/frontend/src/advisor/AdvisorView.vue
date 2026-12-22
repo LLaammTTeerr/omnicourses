@@ -11,7 +11,6 @@ import Icon from '../shell/Icon.vue';
 import AnswerCard from './AnswerCard.vue';
 import {
   ADVISOR_LIMITS,
-  answerText,
   ask,
   askFailure,
   conversation,
@@ -20,6 +19,7 @@ import {
   refersToPlans,
   secondsToWait,
   shownBadge,
+  spokenText,
   withdrawConsent,
   type AdvisorAnswer,
   type AdvisorConsent,
@@ -125,8 +125,10 @@ async function shareFrom(turn: Turn): Promise<void> {
 const reveal = (turn: Turn) => nextTick(() => document.getElementById(`advisor-turn-${turn.id}`)?.scrollIntoView?.({ block: 'start' }));
 
 async function loadPlanNames(): Promise<void> {
+  const session = accountSession.value;
   try {
     const { plans } = await fetchPlans();
+    if (session !== accountSession.value) return;
     planNames.value = new Map(plans.map((p) => [p.id, p.name]));
   } catch (error) {
     reportFailure('Loading the plan names', error);
@@ -151,7 +153,7 @@ async function send(): Promise<void> {
     controller.signal.throwIfAborted();
     turn.answer = answer;
     turn.state = 'answered';
-    announcement.value = [answerText(answer), shownBadge(answer)].filter(Boolean).join(' ');
+    announcement.value = [spokenText(answer, m.value.planFallback), shownBadge(answer)].filter(Boolean).join(' ');
     if (refersToPlans(answer)) void loadPlanNames();
     void reveal(turn);
   } catch (error) {
@@ -217,6 +219,7 @@ function clearConversations(): void {
   nextConversationId = 1;
   chat.value = emptyConversation();
   chats.value = [chat.value];
+  planNames.value = new Map();
   announcement.value = '';
 }
 

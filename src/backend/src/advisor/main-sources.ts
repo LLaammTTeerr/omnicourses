@@ -3,7 +3,7 @@ import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { GuidesService } from '../guides/guides.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
-import { placedIssueCounts } from '../rules/plan-issues.js';
+import { placedIssueCounts, requirementsShort } from '../rules/plan-issues.js';
 import { RulesService } from '../rules/rules.service.js';
 import type { DegreeAudit, PlanIssue, PlanIssuesReport } from '../rules/types.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
@@ -125,7 +125,10 @@ export class PlanCheckSource extends PlanIssuesSource {
         else if (!seen.plans.includes(index + 1)) seen.plans.push(index + 1);
       }
     });
-    const plans = listed.map(({ id }, index) => ({ number: index + 1, planId: id, counts: placedIssueCounts(reports[index]!.issues) }));
+    const plans = listed.map(({ id }, index) => {
+      const { issues } = reports[index]!;
+      return { number: index + 1, planId: id, counts: placedIssueCounts(issues), requirementsShort: requirementsShort(issues) };
+    });
     return { engine: 'available', result: { plans, issues: [...distinct.values()] } };
   }
 }

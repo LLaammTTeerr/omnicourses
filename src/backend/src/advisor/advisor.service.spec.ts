@@ -201,7 +201,7 @@ describe('AdvisorService', () => {
 
   const recordToolResults = async (issueCount: number) => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
-    const plans = [{ number: 1, planId: 'p1', counts: PLAN_COUNTS }];
+    const plans = [{ number: 1, planId: 'p1', counts: PLAN_COUNTS, requirementsShort: 0 }];
     const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource({ engine: 'available', result: { plans, issues: syntheticPlanIssues(issueCount) } }) });
     await ask(advisor, 'en', q(CAP));
     const tools = llm.chatCalls[0]!.tools!;

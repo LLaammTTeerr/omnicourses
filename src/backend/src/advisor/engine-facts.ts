@@ -57,7 +57,7 @@ const PlanIssueSchema = z.object({
 type PlanIssueFact = z.infer<typeof PlanIssueSchema>;
 
 const counts = z.object(Object.fromEntries(PLAN_ISSUE_KINDS.map((kind) => [kind, z.number().int()])) as Record<PlanIssueKind, z.ZodNumber>);
-const CheckedPlanSchema = z.object({ number: z.number().int().positive(), planId: z.string(), counts });
+const CheckedPlanSchema = z.object({ number: z.number().int().positive(), planId: z.string(), counts, requirementsShort: z.number().int() });
 type CheckedPlan = z.infer<typeof CheckedPlanSchema>;
 export type PlanRef = Pick<CheckedPlan, 'number' | 'planId'>;
 
@@ -179,7 +179,7 @@ export function graduationSummary({ status, unmet, notChecked }: Extract<EngineF
 
 export const MAX_PLAN_LINES = 5;
 
-const hasPlanIssues = (fact: EngineFact): boolean => fact.kind === 'plan_counts' && PLAN_ISSUE_KINDS.some((kind) => fact.plan.counts[kind] > 0);
+const hasPlanIssues = (fact: EngineFact): boolean => fact.kind === 'plan_counts' && (fact.plan.requirementsShort > 0 || PLAN_ISSUE_KINDS.some((kind) => fact.plan.counts[kind] > 0));
 
 export function planLines(facts: readonly EngineFact[]): EngineFact[] {
   const withIssues = facts.filter(hasPlanIssues);
@@ -234,7 +234,14 @@ const KIND_COUNT: Record<PlanIssueKind, Record<AdvisorLanguage, (n: number) => s
   flag: { vi: (n) => `${n} cần xem lại`, en: (n) => `${n} worth a look` },
   unknown: { vi: (n) => `${n} chưa ghi nhận`, en: (n) => `${n} not recorded yet` },
 };
-const kindCounts = (plan: CheckedPlan, language: AdvisorLanguage) => PLAN_ISSUE_KINDS.map((kind) => KIND_COUNT[kind][language](plan.counts[kind])).join(', ');
+const REQUIREMENTS_SHORT: Record<AdvisorLanguage, (n: number) => string> = {
+  vi: (n) => `${n} yêu cầu còn thiếu`,
+  en: (n) => `${counted(n, 'requirement', 'requirements')} still short`,
+};
+const planCounts = ({ counts, requirementsShort }: CheckedPlan, language: AdvisorLanguage) => {
+  const placed = PLAN_ISSUE_KINDS.map((kind) => KIND_COUNT[kind][language](counts[kind])).join(', ');
+  return requirementsShort > 0 ? `${placed}; ${REQUIREMENTS_SHORT[language](requirementsShort)}` : placed;
+};
 const creditRange = ({ min, max }: { min: number | null; max: number }, language: AdvisorLanguage) =>
   language === 'vi'
     ? min === null ? `tối đa ${max} tín chỉ` : `từ ${min} đến ${max} tín chỉ`
@@ -361,8 +368,8 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
     }
     case 'plan_counts':
       return vi
-        ? `Kiểm tra lộ trình (bộ máy quy tắc): ${kindCounts(fact.plan, language)}: mở trang Lộ trình để xem danh sách.`
-        : `Plan check (rule engine): ${kindCounts(fact.plan, language)}: open the planner for the list.`;
+        ? `Kiểm tra lộ trình (bộ máy quy tắc): ${planCounts(fact.plan, language)}: mở trang Lộ trình để xem danh sách.`
+        : `Plan check (rule engine): ${planCounts(fact.plan, language)}: open the planner for the list.`;
     case 'plan_counts_cut':
       return vi
         ? `Kiểm tra lộ trình (bộ máy quy tắc): …và ${fact.count} kế hoạch khác có vấn đề: mở trang Lộ trình để xem danh sách.`

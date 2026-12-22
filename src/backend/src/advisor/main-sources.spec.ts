@@ -38,7 +38,7 @@ const issue = (message: string, kind: PlanIssueKind = 'flag', at: Term | null = 
 const report = (...issues: ReturnType<typeof issue>[]) => ({ issues, coverage: { groups: [], combinedMinimums: [] } });
 const listed = (message: string, plans: number[]) => ({ ...issue(message), requirementName: null, plans });
 const counts = (violation: number, flag: number, unknown: number) => ({ violation, flag, unknown });
-const checkedPlan = (number: number, planId: string, c = counts(0, 1, 0)) => ({ number, planId, counts: c });
+const checkedPlan = (number: number, planId: string, c = counts(0, 1, 0), requirementsShort = 0) => ({ number, planId, counts: c, requirementsShort });
 
 const NEXT_TERM_LOAD = { term: term(2026, 2), min: 9, max: 22, minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2' };
 const rulesAnswering = (outcome: AuditOutcome) =>
@@ -115,14 +115,14 @@ describe('PlanCheckSource', () => {
     const plans = { list: async () => [{ id: 'p1', name: 'Default plan' }, { id: 'p2', name: 'Generated plan' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
     const shared = issue('In both plans.', 'violation');
     const reports: Record<string, ReturnType<typeof report>> = {
-      p1: report(shared, issue('Worth a look.'), issue('Not recorded.', 'unknown'), issue('Requirement short.', 'violation', null)),
+      p1: report(shared, issue('Worth a look.'), issue('Not recorded.', 'unknown'), { ...issue('Requirement short.', 'violation', null), code: 'requirement_not_covered' }),
       p2: report(shared, issue('Not recorded either.', 'unknown')),
     };
     const rules = { issuesFor: async (plan: { id: string }) => reports[plan.id] } as unknown as RulesService;
     const result = await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID);
-    expect(result).toMatchObject({ result: { plans: [checkedPlan(1, 'p1', counts(1, 1, 1)), checkedPlan(2, 'p2', counts(1, 0, 1))] } });
+    expect(result).toMatchObject({ result: { plans: [checkedPlan(1, 'p1', counts(1, 1, 1), 1), checkedPlan(2, 'p2', counts(1, 0, 1))] } });
     expect(planCountFacts(result).map((f) => renderFact(f.fact, 'en'))).toEqual([
-      'Plan check (rule engine): 1 violation, 1 worth a look, 1 not recorded yet: open the planner for the list.',
+      'Plan check (rule engine): 1 violation, 1 worth a look, 1 not recorded yet; 1 requirement still short: open the planner for the list.',
       'Plan check (rule engine): 1 violation, 0 worth a look, 1 not recorded yet: open the planner for the list.',
     ]);
   });

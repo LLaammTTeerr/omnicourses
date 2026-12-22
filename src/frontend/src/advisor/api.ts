@@ -100,6 +100,11 @@ export const knownSegments = (answer: AdvisorAnswer): AdvisorSegment[] => answer
 
 export const answerText = (answer: AdvisorAnswer): string => knownSegments(answer).map((s) => s.text).join('\n\n');
 
+export const spokenText = (answer: AdvisorAnswer, planNumber: (n: number) => string): string =>
+  knownSegments(answer)
+    .map((s) => (s.plans?.length ? `${s.plans.map((p) => planNumber(p.number)).join(', ')}: ${s.text}` : s.text))
+    .join('\n\n');
+
 export const refersToPlans = (answer: AdvisorAnswer): boolean => answer.segments.some((s) => (s.plans?.length ?? 0) > 0);
 
 export const shownBadge = (answer: AdvisorAnswer): string | null => (knownSegments(answer).some((s) => s.kind === 'explanation') ? answer.badge : null);
