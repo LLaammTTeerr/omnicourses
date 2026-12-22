@@ -53,8 +53,33 @@ async function signIn(email: string, password: string): Promise<void> {
 }
 
 const heading = (name: string) => page.getByRole('heading', { level: 1, name });
+const formLook = () => {
+  const form = document.querySelector('form')!;
+  const label = getComputedStyle(form.querySelector('.field > label')!);
+  const lead = getComputedStyle(document.querySelector('h1 + p')!);
+  return { gap: getComputedStyle(form).rowGap, labelWeight: label.fontWeight, labelSize: label.fontSize, leadMargin: lead.marginTop };
+};
 
 describe('signing in (UC-01)', () => {
+  it('spaces the sign-up form as the sign-in form', async () => {
+    const router = await open('/sign-in', {});
+    await expect.element(heading(AUTH_MESSAGES.vi.signInTitle)).toBeVisible();
+    const signInLook = formLook();
+    expect(signInLook).toEqual({ gap: '14px', labelWeight: '650', labelSize: '13.5px', leadMargin: '8px' });
+
+    await router.push('/sign-up');
+    await expect.element(heading(AUTH_MESSAGES.vi.signUpTitle)).toBeVisible();
+    expect(formLook()).toEqual(signInLook);
+  });
+
+  it('lines the consent error up with the text of the consent', async () => {
+    await open('/sign-up', {});
+    await page.getByRole('button', { name: AUTH_MESSAGES.vi.signUp }).click();
+    await expect.element(page.getByText(AUTH_MESSAGES.vi.consentRequired)).toBeVisible();
+    const leftOf = (id: string) => document.getElementById(id)!.getBoundingClientRect().left;
+    expect(leftOf('sign-up-consent-error')).toBe(leftOf('sign-up-consent-detail'));
+  });
+
   it('signs in with a valid email and password, keeps the session and opens the dashboard', async () => {
     let sent: unknown;
     const router = await open('/sign-in', {
