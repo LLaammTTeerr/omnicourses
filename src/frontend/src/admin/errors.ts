@@ -1,7 +1,10 @@
-import { failureKind, HttpError } from '../api.js';
+import { failureKind, type FailureKind, type HttpError } from '../api.js';
 import type { AffectedCurriculum, FieldError, FieldErrorValues, ImportRowError } from './api.js';
 import { ADMIN_ACCESS_ERROR_CODES, COMMON_ERROR_CODES, CURRICULUM_ADMIN_ERROR_CODES as ADMIN } from './error-codes.js';
 import { PERMISSION_KINDS, type PermissionKind } from './grants.js';
+
+const PAYLOAD_TOO_LARGE = 413;
+const UNSUPPORTED_MEDIA_TYPE = 415;
 
 type AdminErrorCode = (typeof ADMIN)[keyof typeof ADMIN];
 const CODES_WITH_OWN_KIND = [ADMIN.prerequisiteCycle, ADMIN.impactConfirmationRequired, ADMIN.impactChanged] as const;
@@ -129,31 +132,45 @@ function validation(details: string[], body: Readonly<Record<string, unknown>>):
   return listed.length ? { kind: 'validation', details, fieldErrors: listed } : { kind: 'validation', details };
 }
 
+type RefusalBody = Readonly<Record<string, unknown>>;
+type RefusalReader = (body: RefusalBody, details: string[]) => Failure | null;
+
+const readRefusedValues: RefusalReader = (body, details) => (Array.isArray(body.errors) ? { kind: 'file', details, errors: rowErrors(body.errors) } : validation(details, body));
+
+const readPermission: RefusalReader = ({ permission }) => ({ kind: 'permission', permission: PERMISSION_KINDS.find((kind) => kind === permission) ?? null });
+
+function readImpact({ affectedCurricula, reviewVersion }: RefusalBody, changed: boolean): Failure | null {
+  const rows = affected(affectedCurricula);
+  return rows && typeof reviewVersion === 'string' ? { kind: 'impact', changed, affected: rows, reviewVersion } : null;
+}
+
+const READER_OF_CODE = new Map<string | null, RefusalReader>([
+  [COMMON_ERROR_CODES.validationFailed, readRefusedValues],
+  [ADMIN.prerequisiteCycle, (body) => ({ kind: 'cycle', cycle: strings(body.cycle) })],
+  [ADMIN_ACCESS_ERROR_CODES.permissionRequired, readPermission],
+  [ADMIN_ACCESS_ERROR_CODES.accountDeletionPending, () => ({ kind: 'deletion_pending' })],
+  [ADMIN.impactConfirmationRequired, (body) => readImpact(body, false)],
+  [ADMIN.impactChanged, (body) => readImpact(body, true) ?? { kind: 'review_changed' }],
+]);
+
+const isConflict = (code: string | null): code is ConflictCode => (CONFLICT_CODES as readonly (string | null)[]).includes(code);
+
+function readPlainRefusal({ status, code, details }: HttpError, body: RefusalBody, kind: FailureKind): Failure {
+  if (status === PAYLOAD_TOO_LARGE) return { kind: 'too_large' };
+  if (status === UNSUPPORTED_MEDIA_TYPE || code === COMMON_ERROR_CODES.unsupportedContentEncoding) return { kind: 'compressed' };
+  if (isConflict(code)) return { kind: 'conflict', code, references: strings(body.references) };
+  if (code === COMMON_ERROR_CODES.notFound || (kind === 'not_found' && code === null)) return { kind: 'not_found' };
+  if (kind === 'invalid' && code === null) return { kind: 'validation', details };
+  return { kind: 'refused', status, code, details };
+}
+
 export function readFailure(error: unknown): Failure {
   const kind = failureKind(error);
   if (kind === 'unauthorized') return { kind: 'signed_out' };
   if (kind === 'server_error' || kind === 'timed_out' || kind === 'unreachable') return { kind: 'no_answer' };
-  const { status, code, details } = error as HttpError;
-  const body = (error as HttpError).body ?? {};
-  if (code === COMMON_ERROR_CODES.validationFailed && Array.isArray(body.errors)) return { kind: 'file', details, errors: rowErrors(body.errors) };
-  if (code === COMMON_ERROR_CODES.validationFailed) return validation(details, body);
-  if (code === ADMIN.prerequisiteCycle) return { kind: 'cycle', cycle: strings(body.cycle) };
-  if (code === ADMIN_ACCESS_ERROR_CODES.permissionRequired) {
-    const permission = (PERMISSION_KINDS as readonly unknown[]).includes(body.permission) ? (body.permission as PermissionKind) : null;
-    return { kind: 'permission', permission };
-  }
-  if (code === ADMIN_ACCESS_ERROR_CODES.accountDeletionPending) return { kind: 'deletion_pending' };
-  if (code === ADMIN.impactConfirmationRequired || code === ADMIN.impactChanged) {
-    const rows = affected(body.affectedCurricula);
-    if (rows && typeof body.reviewVersion === 'string') return { kind: 'impact', changed: code === ADMIN.impactChanged, affected: rows, reviewVersion: body.reviewVersion };
-    if (code === ADMIN.impactChanged) return { kind: 'review_changed' };
-  }
-  if (status === 413) return { kind: 'too_large' };
-  if (status === 415 || code === COMMON_ERROR_CODES.unsupportedContentEncoding) return { kind: 'compressed' };
-  if ((CONFLICT_CODES as readonly (string | null)[]).includes(code)) return { kind: 'conflict', code: code as ConflictCode, references: strings(body.references) };
-  if (code === COMMON_ERROR_CODES.notFound || (kind === 'not_found' && code === null)) return { kind: 'not_found' };
-  if (kind === 'invalid' && code === null) return { kind: 'validation', details };
-  return { kind: 'refused', status, code, details };
+  const refusal = error as HttpError;
+  const body = refusal.body ?? {};
+  return READER_OF_CODE.get(refusal.code)?.(body, refusal.details) ?? readPlainRefusal(refusal, body, kind);
 }
 
 export type Reference =
@@ -173,7 +190,11 @@ export type Reference =
   | { kind: 'counting_rule'; course: string }
   | { kind: 'other'; text: string };
 
-const COUNTED: Record<string, Extract<Reference, { kind: 'count' }>['what']> = {
+type CountedUse = Extract<Reference, { kind: 'count' }>['what'];
+type FoundWords = [first: string, second: string];
+type ReferenceSentence = [sentence: RegExp, read: (...words: FoundWords) => Reference];
+
+const USE_OF_SENTENCE: Record<string, CountedUse> = {
   'curricula record its prerequisites': 'prerequisite_lists',
   'courses require it': 'required_by',
   'offering-term rows name it': 'offering_terms',
@@ -184,38 +205,29 @@ const COUNTED: Record<string, Extract<Reference, { kind: 'count' }>['what']> = {
   'registration rules place a course right after it': 'followed_by',
 };
 
-function optionalCount(digits: string | undefined): number | null {
-  return digits === undefined ? null : Number(digits);
-}
+const optionalCount = (digits: string | undefined): number | null => (digits === undefined ? null : Number(digits));
+
+const REFERENCE_SENTENCES: ReferenceSentence[] = [
+  [/^(\S+) requires (\S+)$/, (course, needs) => ({ kind: 'requires', course, needs })],
+  [/^prerequisites of (\S+) are recorded$/, (course) => ({ kind: 'own_prerequisites', course })],
+  [/^offering terms of (\S+) are recorded$/, (course) => ({ kind: 'own_terms', course })],
+  [/^registration rules of (\S+) are recorded$/, (course) => ({ kind: 'own_registration_rules', course })],
+  [/^an option of the group names (\S+)$/, (course) => ({ kind: 'group_option', course })],
+  [/^(\S+) is registered right after (\S+)$/, (course, after) => ({ kind: 'followed_by', course, after })],
+  [/^(\S+) is the internship$/, (course) => ({ kind: 'internship', course })],
+  [/^links (\S+)$/, (course) => ({ kind: 'links', course })],
+  [/^linked in (.+)$/, (curriculum) => ({ kind: 'linked_in', curriculum })],
+  [/^(?:(\d+) )?saved plans use it$/, (digits) => ({ kind: 'group_plans', count: optionalCount(digits) })],
+  [/^(?:(\d+) )?overflow rules name it$/, (digits) => ({ kind: 'group_overflows', count: optionalCount(digits) })],
+  [/^(?:(\d+) )?combined-minimum rules name it$/, (digits) => ({ kind: 'group_combined_minimums', count: optionalCount(digits) })],
+  [/^counting_rule:(\S+)$/, (course) => ({ kind: 'counting_rule', course })],
+  ...Object.entries(USE_OF_SENTENCE).map(([sentence, what]): ReferenceSentence => [new RegExp(`^(\\d+) ${sentence}$`), (digits) => ({ kind: 'count', what, count: Number(digits) })]),
+];
 
 export function readReference(text: string): Reference {
-  let match = /^(\S+) requires (\S+)$/.exec(text);
-  if (match) return { kind: 'requires', course: match[1]!, needs: match[2]! };
-  match = /^prerequisites of (\S+) are recorded$/.exec(text);
-  if (match) return { kind: 'own_prerequisites', course: match[1]! };
-  match = /^offering terms of (\S+) are recorded$/.exec(text);
-  if (match) return { kind: 'own_terms', course: match[1]! };
-  match = /^registration rules of (\S+) are recorded$/.exec(text);
-  if (match) return { kind: 'own_registration_rules', course: match[1]! };
-  match = /^an option of the group names (\S+)$/.exec(text);
-  if (match) return { kind: 'group_option', course: match[1]! };
-  match = /^(\S+) is registered right after (\S+)$/.exec(text);
-  if (match) return { kind: 'followed_by', course: match[1]!, after: match[2]! };
-  match = /^(\S+) is the internship$/.exec(text);
-  if (match) return { kind: 'internship', course: match[1]! };
-  match = /^links (\S+)$/.exec(text);
-  if (match) return { kind: 'links', course: match[1]! };
-  match = /^linked in (.+)$/.exec(text);
-  if (match) return { kind: 'linked_in', curriculum: match[1]! };
-  match = /^(?:(\d+) )?saved plans use it$/.exec(text);
-  if (match) return { kind: 'group_plans', count: optionalCount(match[1]) };
-  match = /^(?:(\d+) )?overflow rules name it$/.exec(text);
-  if (match) return { kind: 'group_overflows', count: optionalCount(match[1]) };
-  match = /^(?:(\d+) )?combined-minimum rules name it$/.exec(text);
-  if (match) return { kind: 'group_combined_minimums', count: optionalCount(match[1]) };
-  match = /^counting_rule:(\S+)$/.exec(text);
-  if (match) return { kind: 'counting_rule', course: match[1]! };
-  match = /^(\d+) (.+)$/.exec(text);
-  if (match && Object.hasOwn(COUNTED, match[2]!)) return { kind: 'count', what: COUNTED[match[2]!]!, count: Number(match[1]) };
+  for (const [sentence, read] of REFERENCE_SENTENCES) {
+    const match = sentence.exec(text);
+    if (match) return read(...(match.slice(1) as FoundWords));
+  }
   return { kind: 'other', text };
 }
