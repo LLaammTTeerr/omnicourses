@@ -1,3 +1,4 @@
+import { groupBy } from '../../common/collections.js';
 import type { CatalogCourse, CatalogDecision, CurriculumSeed, PrintedRow } from './seed-types.js';
 
 const CATALOG_FIELDS = [
@@ -54,35 +55,28 @@ export function seedLabel(seed: CurriculumSeed): string {
   return `${seed.program.code} ${seed.curriculum.cohort_year}`;
 }
 
-export function buildCatalog(seeds: CurriculumSeed[], decisions: CatalogDecision[]): Map<string, CatalogCourse> {
-  const sightings = new Map<string, Sighting[]>();
-  for (const seed of seeds) {
-    for (const group of seed.groups) {
-      for (const row of group.rows) {
-        const list = sightings.get(row.code) ?? [];
-        list.push({ course: rowToCourse(seed, row), label: `${seedLabel(seed)} p.${row.page}` });
-        sightings.set(row.code, list);
-      }
-    }
-  }
+const sightingsIn = (seed: CurriculumSeed): Sighting[] =>
+  seed.groups.flatMap((group) => group.rows.map((row) => ({ course: rowToCourse(seed, row), label: `${seedLabel(seed)} p.${row.page}` })));
 
+function settles(decision: CatalogDecision | undefined, printed: readonly unknown[]): decision is CatalogDecision {
+  if (!decision) return false;
+  const considered = new Set<unknown>(decision.printed.map(({ value }) => value));
+  return [...printed, decision.catalog_value].every((value) => considered.has(value));
+}
+
+export function buildCatalog(seeds: CurriculumSeed[], decisions: CatalogDecision[]): Map<string, CatalogCourse> {
   const conflicts: CatalogConflict[] = [];
   const catalog = new Map<string, CatalogCourse>();
-  for (const [code, list] of sightings) {
-    const course: CatalogCourse = { ...list[0]!.course };
-    for (const field of CATALOG_FIELDS) {
-      const printedValues = [...new Set(list.map((s) => s.course[field]).filter((v) => v !== null))];
-      (course as unknown as Record<string, unknown>)[field] = printedValues.length ? printedValues[0] : null;
-      if (printedValues.length <= 1) continue;
+  for (const [code, sightings] of groupBy(seeds.flatMap(sightingsIn), ({ course }) => course.code)) {
+    const values = CATALOG_FIELDS.map((field) => {
+      const printed = [...new Set(sightings.map(({ course }) => course[field]).filter((value) => value !== null))];
+      if (printed.length <= 1) return [field, printed[0] ?? null];
       const decision = decisions.find((d) => d.code === code && d.field === field);
-      const decided = decision ? new Set(decision.printed.map((p) => p.value)) : undefined;
-      if (decision && printedValues.every((v) => decided!.has(v)) && decided!.has(decision.catalog_value)) {
-        (course as unknown as Record<string, unknown>)[field] = decision.catalog_value;
-        continue;
-      }
-      conflicts.push({ code, field, values: list.map((s) => ({ where: s.label, value: s.course[field] })) });
-    }
-    catalog.set(code, course);
+      if (settles(decision, printed)) return [field, decision.catalog_value];
+      conflicts.push({ code, field, values: sightings.map(({ course, label }) => ({ where: label, value: course[field] })) });
+      return [field, printed[0]];
+    });
+    catalog.set(code, { ...sightings[0]!.course, ...Object.fromEntries(values) });
   }
   if (conflicts.length) throw new CatalogConflictError(conflicts);
   return catalog;
