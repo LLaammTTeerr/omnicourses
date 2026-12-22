@@ -117,6 +117,7 @@ export const frontendKernel = [
   'auth/api.ts',
   'auth/redirect.ts',
   'auth/store.ts',
+  'browser-storage.ts',
   'components/',
   'course-code.ts',
   'focus.ts',

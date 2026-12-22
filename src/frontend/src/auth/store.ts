@@ -2,25 +2,11 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, type ComputedRef } from 'vue';
 import { request, send, statusOf, type RequestOptions } from '../api.js';
 import { forgetAccountStorage } from '../account-storage.js';
+import { readStored, writeStored } from '../browser-storage.js';
 import * as api from './api.js';
 import type { AuthResult, SignInBody, SignUpBody, User } from './api.js';
 
 export const SESSION_STORAGE_KEY = 'omnicourse.session';
-
-function readToken(): string | null {
-  try {
-    return sessionStorage.getItem(SESSION_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeToken(token: string | null): void {
-  try {
-    if (token) sessionStorage.setItem(SESSION_STORAGE_KEY, token);
-    else sessionStorage.removeItem(SESSION_STORAGE_KEY);
-  } catch {}
-}
 
 export const useAuth = defineStore('auth', () => {
   const token = ref<string | null>(null);
@@ -32,26 +18,26 @@ export const useAuth = defineStore('auth', () => {
   function adopt(result: AuthResult): void {
     token.value = result.token;
     user.value = result.user;
-    writeToken(result.token);
+    writeStored(SESSION_STORAGE_KEY, result.token, 'sessionStorage');
   }
 
   function clear(): void {
     token.value = null;
     user.value = null;
-    writeToken(null);
+    writeStored(SESSION_STORAGE_KEY, null, 'sessionStorage');
     forgetAccountStorage();
   }
 
   function start(): Promise<void> {
     if (signedIn.value) return Promise.resolve();
     started ??= (async () => {
-      const saved = readToken();
+      const saved = readStored(SESSION_STORAGE_KEY, 'sessionStorage');
       if (!saved) return;
       try {
         adopt(await api.refresh(saved));
       } catch (e) {
         if (statusOf(e) === 401) {
-          writeToken(null);
+          writeStored(SESSION_STORAGE_KEY, null, 'sessionStorage');
           forgetAccountStorage();
         } else {
           started = null;
@@ -63,7 +49,7 @@ export const useAuth = defineStore('auth', () => {
   }
 
   function mayBeSignedIn(): boolean {
-    return signedIn.value || readToken() !== null;
+    return signedIn.value || readStored(SESSION_STORAGE_KEY, 'sessionStorage') !== null;
   }
 
   async function signIn(body: SignInBody): Promise<void> {

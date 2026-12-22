@@ -4,6 +4,7 @@ import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
+import { readStored, writeStored } from '../browser-storage.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { courseName, matches } from '../curriculum/present.js';
@@ -481,19 +482,10 @@ function dropOn(what: Moving, target: DropTarget, from: DOMRect): number | null 
 }
 
 const RAIL_KEY = 'oc-planner-rail';
-function readRail(): boolean {
-  try {
-    return localStorage.getItem(RAIL_KEY) === 'mini';
-  } catch {
-    return false;
-  }
-}
-const collapsed = ref(readRail());
+const collapsed = ref(readStored(RAIL_KEY) === 'mini');
 function toggleRail(): void {
   collapsed.value = !collapsed.value;
-  try {
-    localStorage.setItem(RAIL_KEY, collapsed.value ? 'mini' : 'open');
-  } catch {}
+  writeStored(RAIL_KEY, collapsed.value ? 'mini' : 'open');
 }
 
 const tabs = ref<InstanceType<typeof PlanTabs> | null>(null);

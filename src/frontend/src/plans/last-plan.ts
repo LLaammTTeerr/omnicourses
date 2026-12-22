@@ -1,17 +1,10 @@
 import { ACCOUNT_STORAGE_KEYS } from '../account-storage.js';
+import { readStored, writeStored } from '../browser-storage.js';
 
 const KEY = ACCOUNT_STORAGE_KEYS.lastPlan;
 
-export function readLastPlan(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-}
+export const readLastPlan = (): string | null => readStored(KEY);
 
 export function rememberLastPlan(id: string): void {
-  try {
-    localStorage.setItem(KEY, id);
-  } catch {}
+  writeStored(KEY, id);
 }
