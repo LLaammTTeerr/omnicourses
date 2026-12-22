@@ -15,7 +15,7 @@ import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, 
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
-const { status, data, error, reload, audit } = useAudit();
+const { status, data, reload, audit } = useAudit();
 const heading = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
@@ -73,7 +73,7 @@ usePageTitle(() => m.value.auditTitle);
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" :error="error" @retry="retry">
+    <AuditGate :status="status" :data="data" @retry="retry">
       <template #default="{ audit: a }">
         <section id="graduation" class="card au-summary" aria-labelledby="au-graduation-title">
           <h2 id="au-graduation-title" class="sr-only">{{ m.graduation }}</h2>

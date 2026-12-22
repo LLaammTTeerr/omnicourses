@@ -80,7 +80,8 @@ const targetKey = computed(() => (target.value ? `${target.value.type}:${target.
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const draft = shallowRef<{ name: string; bytes: number; csv: string } | null>(null);
-const fileProblem = ref<string | null>(null);
+const wordFileProblem = shallowRef<(() => string) | null>(null);
+const fileProblem = computed(() => wordFileProblem.value?.() ?? null);
 const newestFile = newestOnly();
 
 const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KiB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
@@ -101,22 +102,22 @@ async function choose(): Promise<void> {
   const file = fileInput.value?.files?.[0];
   dropPreview();
   draft.value = null;
-  fileProblem.value = null;
+  wordFileProblem.value = null;
   notice.value = false;
   if (!file) return;
   const read = await readCsvFile(file);
   if (!isNewestFile()) return;
   if (!read.ok) {
-    fileProblem.value = read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable;
+    wordFileProblem.value = () => (read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable);
     return;
   }
   const over = overLimit(read.text);
   if (over) {
-    fileProblem.value = overLimitText(over);
+    wordFileProblem.value = () => overLimitText(over);
     return;
   }
   if (hasSampleRows(read.text)) {
-    fileProblem.value = text.value.sampleRows;
+    wordFileProblem.value = () => text.value.sampleRows;
     return;
   }
   draft.value = { name: file.name, bytes: utf8Bytes(read.text), csv: read.text };
@@ -252,7 +253,7 @@ async function cancel(): Promise<void> {
   if (writes.busy.value) return;
   const had = draft.value !== null;
   await finishDraft();
-  fileProblem.value = null;
+  wordFileProblem.value = null;
   notice.value = false;
   if (had) toast.show(text.value.cancelled);
 }

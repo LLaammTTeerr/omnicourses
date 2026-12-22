@@ -150,6 +150,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
 
     useLocale().set('en');
     await flushPromises();
+    expect(get(w, 'import-file-problem').text()).toBe('The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.');
     expect(w.get('#import-header-hint').text()).toContain('Delete the example rows before importing.');
     const [sampleHeader, , example] = csv.split('\r\n');
     const [, cleanRow] = clean.split(/\r?\n/);

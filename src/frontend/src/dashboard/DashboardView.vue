@@ -28,7 +28,7 @@ const m = useMessages(DASHBOARD_MESSAGES);
 const am = useMessages(AUDIT_MESSAGES);
 const nm = useMessages(NOTIFICATION_MESSAGES);
 const auth = useAuth();
-const { status, data, error, reload, audit } = useAudit();
+const { status, data, reload, audit } = useAudit();
 const heading = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" :error="error" @retry="retry">
+    <AuditGate :status="status" :data="data" @retry="retry">
       <template #default="{ audit: a }">
         <template v-if="dash && snap">
           <section class="card db-top" :aria-label="m.progress">

@@ -85,7 +85,7 @@ function onCodeBlur(row: DraftRow): void {
 
 const pasteOpen = ref(false);
 const saving = ref(false);
-const saveError = ref<string | null>(null);
+const saveError = ref<'saveRefused' | 'saveFailed' | null>(null);
 watch(rows, () => (saveError.value = null), { deep: true });
 
 async function addRow(): Promise<void> {
@@ -129,10 +129,10 @@ async function save(): Promise<void> {
   } catch (e) {
     const code = statusOf(e);
     if (code === 401 || !auth.signedIn) return;
-    if (code === 400) saveError.value = m.value.saveRefused;
+    if (code === 400) saveError.value = 'saveRefused';
     else {
       console.error('Saving the transcript failed:', e);
-      saveError.value = m.value.saveFailed;
+      saveError.value = 'saveFailed';
     }
   } finally {
     saving.value = false;
@@ -200,7 +200,7 @@ usePageTitle(() => m.value.title);
         </div>
       </div>
       <p v-if="full" class="small t2">{{ m.full }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
+      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
 
       <section class="card flush review-card" aria-labelledby="review-title">
         <div class="card-head"><h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>

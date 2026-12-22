@@ -93,7 +93,7 @@ export const useAuth = defineStore('auth', () => {
 
   async function authed<T>(call: (token: string) => Promise<T>): Promise<T> {
     const current = token.value;
-    if (!current) throw new Error('Not signed in');
+    if (!current) throw new api.SignedOutError();
     try {
       return await call(current);
     } catch (e) {
@@ -166,7 +166,7 @@ export function useAccountCache<T>(fetchValue: () => Promise<T>): AccountCache<T
 
   function load({ fresh = false }: { fresh?: boolean } = {}): Promise<T> {
     const userId = auth.user?.id;
-    if (!userId) return Promise.reject(new Error('Not signed in'));
+    if (!userId) return Promise.reject(new api.SignedOutError());
     if (!fresh && value.value !== null) return Promise.resolve(value.value);
     return (fresh ? null : loads.pendingFor(userId)) ?? loads.start(userId);
   }

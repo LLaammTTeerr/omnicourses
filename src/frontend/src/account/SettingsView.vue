@@ -2,8 +2,8 @@
 import { computed, nextTick, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { useRouter } from 'vue-router';
-import { codePoints, statusOf } from '../api.js';
-import { reportFailure, useAsyncLoad } from '../async-load.js';
+import { codePoints, failureKind, statusOf } from '../api.js';
+import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import type { Session } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -64,21 +64,13 @@ async function revoke(): Promise<void> {
   }
 }
 
-const exporting = ref(false);
-const exportFailed = ref(false);
+const { busy: exporting, error: exportError, run: attemptExport } = useAttempt(() => m.value.exportFailed);
 async function download(): Promise<void> {
   if (exporting.value) return;
-  exporting.value = true;
-  exportFailed.value = false;
-  try {
+  await attemptExport('Exporting the account', async () => {
     saveFile(await exportAccount(), EXPORT_FILE_NAME);
     toast.show(m.value.exported(EXPORT_FILE_NAME));
-  } catch (e) {
-    console.error('Exporting the account failed:', e);
-    exportFailed.value = true;
-  } finally {
-    exporting.value = false;
-  }
+  });
 }
 
 const deleting = ref(false);
@@ -107,6 +99,7 @@ async function saveProfile(): Promise<void> {
     profileChecked.value = false;
     toast.show(m.value.profileSaved);
   } catch (e) {
+    if (failureKind(e) === 'unauthorized') return;
     console.error('Saving the student ID and class failed with status', statusOf(e));
     profileFailed.value = true;
   } finally {
@@ -290,7 +283,7 @@ usePageTitle(() => m.value.title);
           <div class="srow">
             <div class="txt">
               <b>{{ m.exportTitle }}</b><p>{{ m.exportNote }}</p>
-              <p v-if="exportFailed" class="field-error" role="alert">{{ m.exportFailed }}</p>
+              <p v-if="exportError" class="field-error" role="alert">{{ exportError }}</p>
             </div>
             <button class="btn sm" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download">
               <Icon name="download" size="sm" />{{ exporting ? m.exporting : m.export }}

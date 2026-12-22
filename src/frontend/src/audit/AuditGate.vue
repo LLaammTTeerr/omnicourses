@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import { statusOf } from '../api.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { AuditOutcome, DegreeAudit } from './api.js';
@@ -11,7 +10,6 @@ import { readyAudit } from './present.js';
 const props = defineProps<{
   status: 'loading' | 'loaded' | 'failed';
   data: AuditOutcome | null;
-  error: unknown;
 }>();
 defineEmits<{ retry: [] }>();
 defineSlots<{ default(props: { audit: DegreeAudit }): unknown }>();
@@ -23,15 +21,13 @@ const noTranscript = computed(() => audit.value !== null && audit.value.terms.le
 
 <template>
   <p v-if="status === 'loading'" class="t3" role="status" aria-busy="true" data-test="loading">{{ m.loading }}</p>
-  <template v-else-if="status === 'failed'">
-    <div v-if="statusOf(error) !== 401" class="callout bad" role="alert" data-test="load-failed">
-      <Icon name="alert" />
-      <div>
-        <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="$emit('retry')">{{ m.retry }}</button>
-      </div>
+  <div v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="load-failed">
+    <Icon name="alert" />
+    <div>
+      <p>{{ m.loadFailed }}</p>
+      <button class="btn sm" type="button" @click="$emit('retry')">{{ m.retry }}</button>
     </div>
-  </template>
+  </div>
   <div v-else-if="data?.status === 'onboarding_required'" class="callout info" data-test="onboarding-required">
     <Icon name="info" />
     <div>

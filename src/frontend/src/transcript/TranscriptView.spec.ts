@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import type { Curriculum, CurriculumCourse } from '../curriculum/api.js';
+import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption } from '../testing/select.js';
@@ -191,6 +192,9 @@ describe('TranscriptView (F2, UC-02)', () => {
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toContain('Các dòng vẫn còn ở đây');
     expect((row(w, 0).findAll('input')[1]!.element as HTMLInputElement).value).toBe('Môn thử một (sửa)');
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.en.saveFailed);
   });
 
   it('starts empty with a way to add the first row', async () => {
