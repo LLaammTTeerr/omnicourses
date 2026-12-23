@@ -6,7 +6,7 @@ import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { courseName, matches } from '../curriculum/present.js';
+import { courseName, localGroupName, matches } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -299,7 +299,8 @@ function add(code: string, to: Term | null = addTargetTerm.value, from?: DOMRect
 function addSlotTo(groupId: string, credits: number, to: Term | null = addTargetTerm.value, from?: DOMRect): number | null {
   if (!to) return null;
   const key = newKey();
-  const said = m.value.added(m.value.slot(groupNames.value.get(groupId)?.name ?? m.value.slotGroupUnknown), nameOf(to));
+  const group = groupNames.value.get(groupId);
+  const said = m.value.added(m.value.slot(group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown), nameOf(to));
   change(addSlot(board.value, groupId, credits, to, key), said, false, from && { flip: `tile-${key}`, rect: from });
   return key;
 }
@@ -675,13 +676,13 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     <span class="k">{{ shortName(s.colour) }}</span>
                     <span class="cr">{{ m.credits(s.credits) }}</span>
                   </span>
-                  <span class="nm">{{ s.group.name }}</span>
+                  <span class="nm">{{ localGroupName(s.group, locale.lang) }}</span>
                   <span class="sub"><span class="glabel">{{ m.slotNotChosen }}</span></span>
                   <button
                     class="add-btn"
                     type="button"
-                    :aria-label="m.addSlot(s.group.name, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                    :title="m.addSlot(s.group.name, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                     data-test="add-slot"
                     @click="addSlotTo(s.group.id, s.credits)"
                   >

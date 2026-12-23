@@ -23,11 +23,17 @@ export interface AdvisorGuideLink {
   outOfDate: boolean;
 }
 
+export interface AdvisorPlanRef {
+  number: number;
+  planId: string;
+}
+
 export interface AdvisorSegment {
   kind: SegmentKind;
   text: string;
   citation: AdvisorCitation | null;
   guide?: AdvisorGuideLink;
+  plans?: AdvisorPlanRef[];
 }
 
 export interface AdvisorAnswer {
@@ -93,6 +99,15 @@ export function secondsToWait(error: unknown): number {
 export const knownSegments = (answer: AdvisorAnswer): AdvisorSegment[] => answer.segments.filter((s) => SEGMENT_KINDS.includes(s.kind));
 
 export const answerText = (answer: AdvisorAnswer): string => knownSegments(answer).map((s) => s.text).join('\n\n');
+
+export const spokenText = (answer: AdvisorAnswer, planNumber: (n: number) => string): string =>
+  knownSegments(answer)
+    .map((s) => (s.plans?.length ? `${s.plans.map((p) => planNumber(p.number)).join(', ')}: ${s.text}` : s.text))
+    .join('\n\n');
+
+export const refersToPlans = (answer: AdvisorAnswer): boolean => answer.segments.some((s) => (s.plans?.length ?? 0) > 0);
+
+export const shownBadge = (answer: AdvisorAnswer): string | null => (knownSegments(answer).some((s) => s.kind === 'explanation') ? answer.badge : null);
 
 export interface AnsweredTurn {
   question: string;

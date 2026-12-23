@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
-import { groupColour, orderGroups } from '../curriculum/present.js';
+import { groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import { groupGlyph, type GroupId } from '../groups.js';
 import { LANGUAGES, type Lang } from '../locale.js';
 import { fetchAudit, type AuditOutcome, type CourseStatus, type DegreeAudit, type GraduationCondition, type GraduationConditionKind, type GroupCoverage, type TermSummary } from './api.js';
@@ -44,10 +44,13 @@ export function hasPassedCreditsLeftOut(term: TermSummary): boolean {
   return passingAttemptCredits > term.passedCredits;
 }
 
-export const groupName = (audit: DegreeAudit, id: string | null): string | null => audit.groups.find((group) => group.id === id)?.name ?? null;
+export function groupName(audit: DegreeAudit, id: string | null, lang: Lang): string | null {
+  const group = audit.groups.find((g) => g.id === id);
+  return group ? localGroupName(group, lang) : null;
+}
 
-export function conditionLabel(audit: DegreeAudit, condition: GraduationCondition, m: Messages): string {
-  if (condition.kind === 'requirement_group') return groupName(audit, condition.subjectId) ?? condition.description;
+export function conditionLabel(audit: DegreeAudit, condition: GraduationCondition, m: Messages, lang: Lang): string {
+  if (condition.kind === 'requirement_group') return groupName(audit, condition.subjectId, lang) ?? condition.description;
   if (condition.kind === 'combined_minimum') {
     const combined = audit.combinedMinimums.find((c) => c.id === condition.subjectId);
     return combined ? m.combinedCondition(combined.name, combined.creditsMin) : condition.description;

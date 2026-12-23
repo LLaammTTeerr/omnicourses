@@ -307,8 +307,8 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
         credits: 8,
         caps: LOAD.caps,
         placements: [
-          { kind: 'course', courseCode: 'ZZ101', nameVi: 'Học phần thử', nameEn: null, credits: 4, requirementGroupName: null },
-          { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Khóa luận tốt nghiệp' },
+          { kind: 'course', courseCode: 'ZZ101', nameVi: 'Học phần thử', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null },
+          { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 4, requirementGroupName: 'Khóa luận tốt nghiệp', requirementGroupNameEn: null },
         ],
       }],
       issues: [],

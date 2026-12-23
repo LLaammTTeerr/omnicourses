@@ -115,8 +115,11 @@ class GroupCoverageDto implements GroupCoverage {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ example: 'Kiến thức Math' })
+  @ApiProperty({ example: 'Toán học' })
   name!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Mathematics', description: 'The English name; null when none is recorded, so the UI shows name' })
+  nameEn!: string | null;
 
   @ApiProperty({ enum: REQUIREMENT_GROUP_KINDS })
   kind!: RequirementGroupKind;

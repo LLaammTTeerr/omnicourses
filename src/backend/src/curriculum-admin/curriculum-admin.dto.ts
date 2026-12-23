@@ -43,7 +43,7 @@ export class AdminProgramListDto {
 }
 
 export class CreateRequirementGroupDto {
-  @RequiredTextField({ example: 'Kiến thức Math', maxLength: NAME_MAX_LENGTH, description: 'The heading as printed; unique within the curriculum' })
+  @RequiredTextField({ example: 'Toán học', maxLength: NAME_MAX_LENGTH, description: 'The heading as printed; unique within the curriculum' })
   name!: string;
 
   @ApiProperty({ enum: REQUIREMENT_GROUP_KINDS })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
+import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termKey, termName } from '../terms.js';
@@ -149,11 +150,14 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
           </p>
           <ul class="cov-list">
             <li v-for="group in coverage.groups" :key="group.id" :class="{ short: !group.met }">
-              <span class="nm">{{ group.name }}</span>
+              <span class="nm">
+                {{ localGroupName(group, locale.lang) }}
+                <span v-if="group.missingOptions?.length" class="option-choices">{{ m.completeOption(group.missingOptions) }}</span>
+              </span>
               <span class="v">
                 {{ m.groupCredits(group.credits, group.requiredCredits) }}
                 <template v-if="group.met"> · {{ m.met }}</template>
-                <template v-else-if="group.remainingCredits !== null"> · {{ m.short(group.remainingCredits) }}</template>
+                <template v-else-if="!group.missingOptions?.length && group.remainingCredits !== null"> · {{ m.short(group.remainingCredits) }}</template>
               </span>
             </li>
             <li v-for="min in coverage.combinedMinimums" :key="min.id" :class="{ short: !min.met }">
@@ -211,6 +215,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 .cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .cov-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 .cov-list .nm { min-width: 0; overflow-wrap: anywhere; color: var(--ink-2); }
+.option-choices { display: block; }
 .cov-list .v { white-space: nowrap; font-weight: 600; }
 .cov-list li.short .v { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .rail .stale { opacity: 0.55; }

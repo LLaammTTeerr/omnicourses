@@ -111,7 +111,7 @@ sequenceDiagram
     alt Student clicks an action link or Mark as read on an unread card (step 7)
         Student->>View: clicks link or Mark as read
         View->>Api: POST /api/notifications/{id}/read
-        Api->>Ctrl: markRead(user, id) (NotificationIdPipe turns malformed UUID into 404)
+        Api->>Ctrl: markRead(user, id) (notificationIdPipe turns malformed UUID into 404)
         Ctrl->>Svc: markRead(user.id, id)
         Svc->>DB: UPDATE notifications SET read_at = COALESCE(read_at, clock.now())<br/>WHERE id = id AND user_id = user.id RETURNING *
         Svc-->>Ctrl: NotificationDto (or 404 not_found when unknown or another student's)

@@ -201,12 +201,14 @@ describe('AdvisorService', () => {
 
   const recordToolResults = async (issueCount: number) => {
     const llm = new FakeLlmService().replyChat(reply({ refusal: 'no_source' }));
-    const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource({ engine: 'available', result: { issues: syntheticPlanIssues(issueCount) } }) });
+    const plans = [{ number: 1, planId: 'p1', counts: PLAN_COUNTS, requirementsShort: 0 }];
+    const { advisor } = advisorFor({ llm, planIssues: new FixedPlanIssuesSource({ engine: 'available', result: { plans, issues: syntheticPlanIssues(issueCount) } }) });
     await ask(advisor, 'en', q(CAP));
     const tools = llm.chatCalls[0]!.tools!;
     return (await Promise.all(RECORD_TOOLS.map((name) => tools.find((t) => t.name === name)!.handler({})))) as { issues: unknown; factIds: string[] }[];
   };
   const NOT_SHOWN = 3;
+  const PLAN_COUNTS = { violation: 0, flag: 0, unknown: 0 };
 
   it('sends the model only the plan issues it can cite, in the order of their ids, and a count of the rest (#633)', async () => {
     for (const { issues, factIds } of await recordToolResults(MAX_PLAN_ISSUES + NOT_SHOWN)) {

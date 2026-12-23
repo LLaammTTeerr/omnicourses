@@ -20,6 +20,15 @@ describe('guide content files', () => {
     expect(readdirSync(DIR).filter((name) => !CONTENT.includes(name)).sort()).toEqual(['README.md', 'content.spec.ts', 'index.ts']);
   });
 
+  it('give each portal address its own name in each language, so the portal list never shows two entries alike (#747)', () => {
+    const published = GUIDE_FILES.filter((f) => f.status === 'published');
+    for (const lang of new Set(published.map((f) => f.lang))) {
+      const names = new Map<string, Set<string>>();
+      for (const { portal } of published.filter((f) => f.lang === lang)) names.set(portal.name, (names.get(portal.name) ?? new Set()).add(portal.url));
+      expect([...names].filter(([, urls]) => urls.size > 1).map(([name]) => name), lang).toEqual([]);
+    }
+  });
+
   it('hold no test-only guide', () => {
     expect(GUIDE_FILES.filter((f) => f.id.startsWith('zz-'))).toEqual([]);
   });

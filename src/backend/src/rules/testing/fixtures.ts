@@ -16,6 +16,7 @@ export function group(
   return {
     id,
     name: `Group ${id}`,
+    nameEn: null,
     kind,
     creditsTotal: kind === 'compulsory' ? required : null,
     creditsTotalMin: kind === 'elective' ? required : null,

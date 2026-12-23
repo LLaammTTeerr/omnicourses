@@ -73,7 +73,7 @@ const NULLABLE: Record<string, string[]> = {
   CreditCapsDto: nullableKeys<CreditCaps>({ min: true }),
   PlanTermLoadDto: nullableKeys<PlanTermLoad>({ caps: true, kind: true }),
   PlanIssueDto: nullableKeys<PlanIssue>({ afterCourseCode: true, combinedMinimumId: true, courseCode: true, credits: true, limit: true, position: true, requiredTerm: true, requirementGroupId: true, term: true }),
-  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ remainingCredits: true, requiredCredits: true }),
+  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ nameEn: true, remainingCredits: true, requiredCredits: true }),
   PlanCoverageDto: nullableKeys<PlanCoverage>({ totalRemaining: true, totalRequired: true }),
   PlanIssuesDto: nullableKeys<PlanIssues>({ trainingType: true }),
   GeneratePlanDto: nullableKeys<GeneratePlanBody>({ targetGraduationTerm: true, creditsPerTerm: true, internshipTerm: true }),
@@ -116,6 +116,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
         requirementGroupId: 'required',
         combinedMinimumId: 'required',
         missingCourseCodes: 'required',
+        missingOptions: 'optional',
         offeredTermNumbers: 'required',
         credits: 'required',
         limit: 'required',
@@ -127,7 +128,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ],
     [
       'PlanGroupCoverageDto',
-      { id: 'required', name: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', met: 'required' } satisfies Shape<PlanGroupCoverage>,
+      { id: 'required', name: 'required', nameEn: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', missingOptions: 'optional', met: 'required' } satisfies Shape<PlanGroupCoverage>,
     ],
     [
       'PlanCombinedMinimumCoverageDto',
@@ -184,7 +185,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
 describe('plan generator contract (F6)', () => {
   it.each([
     ['GeneratePlanDto', { targetGraduationTerm: 'required', creditsPerTerm: 'required', internshipTerm: 'optional', coursesToTake: 'required', coursesToAvoid: 'required' } satisfies Shape<GeneratePlanBody>],
-    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
+    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', emptyTerms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
     ['GeneratedPlanIssuesDto', { trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<GeneratedPlanCheck>],
     ['GeneratedPlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<GeneratedTerm>],
     ['GeneratedPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional', reason: 'required' } satisfies Shape<GeneratedPlacement>],

@@ -27,6 +27,7 @@ export function group(id: string, name: string, overrides: Partial<GroupCoverage
   return {
     id,
     name,
+    nameEn: null,
     kind: 'compulsory',
     requiredCredits: 8,
     passedCredits: 0,

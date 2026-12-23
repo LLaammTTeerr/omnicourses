@@ -256,7 +256,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     noTranscriptTitle: 'No transcript yet.',
     noTranscriptText: 'The figures below assume you have passed no course. Enter your transcript to see your real progress.',
     enterTranscript: 'Enter your transcript',
-    graduation: 'Graduation',
+    graduation: 'Graduation requirements',
     graduationDone: 'Every condition OmniCourse can check is met',
     graduationNotYet: 'Not ready to graduate yet',
     met: 'Met',
