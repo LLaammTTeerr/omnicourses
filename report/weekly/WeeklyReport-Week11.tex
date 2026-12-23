@@ -1,0 +1,98 @@
+\documentclass{article}
+\usepackage{../shared/omnicourse}
+\input{../shared/meta.tex}
+
+\renewcommand{\docshortname}{Weekly Report -- Week 11}
+\hypersetup{pdftitle={OmniCourse -- Weekly Report Week 11}}
+
+\begin{document}
+
+\weeklycover{Weekly Report \textbullet{} Week 11}{14 December -- 20 December 2026 \textbullet{} PA5, testing and presentation}
+             {Phan Bình Nguyên Lâm (Project Lead)}{ESE-PA5-WR-11}
+
+\pagestyle{fancy}
+\ocompact
+
+{\footnotesize\sffamily\color{ocGray}\bfseries AFTER SPRINT 5 \textbullet{} PA5 TESTING AND PRESENTATION \textbullet{} RELEASE
+V0.13.0}\par\vspace{4pt}
+
+\noindent\hspace*{\tabcolsep}\begin{tabularx}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}XXXX@{}}
+  \kpi{101}{tasks worked on} & \kpi{101}{tasks finished} & \kpi{312}{unit/browser spec files} & \kpi{20}{issues closed}
+\end{tabularx}
+\par\vspace{0.45cm}
+
+\section{Team}
+The five members of the group, as registered in PA0. Week 11 merged every pull request left open by the code audit,
+released v0.13.0 to production on 19 December and finished the PA5 automated test report.
+
+\par\vspace{5pt}
+{\color{ocRule}\rule{\textwidth}{0.4pt}}\par\vspace{4pt}
+\OmniCourseTeamShort
+
+\section{Achievements since last week}
+Work from the Week 10 cutoff (13 December 17:00 UTC) to 20 December 17:00 UTC (midnight in Vietnam). Finished tasks are
+the 81 merged pull requests (1 is a bot release PR) plus 20 closed issues. 48 of those pull requests were the ones open at
+the Week 10 cutoff; none was open at this cutoff. The status of open items is as of 21 December.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.5cm}p{2.0cm}p{1.3cm}@{}}
+\hcell{No.} & \hcell{Task} & \hcell{Due date} & \hcell{Responsibility} & \hcell{Complete}\\\hdrline
+\endhead
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Phan Bình Nguyên Lâm}\\*
+1 & Strict TypeScript: five strict checks, \texttt{noUncheckedIndexedAccess} in both apps, \texttt{exactOptionalPropertyTypes}; lint catches indirect network calls; bare tuning numbers named (\#522, \#523, \#542, \#548, \#549, \#681) & 15/12/2026 & Lâm & 100\%\\
+2 & CI and docs: a timeout on every job, the checkout token kept out of install jobs, system scenarios in Chromium on every pull request and on a Chromium phone (\#540, \#550, \#576, \#719); documented commands that work, docs drift fixed with a check of the README route table, ADR and advisor notes (\#527, \#645, \#651, \#667, \#685, closes \#634, \#663) & 19/12/2026 & Lâm & 100\%\\
+3 & Rule engine mutation score measured with Stryker (\#544); tests for the faults mutation testing found (\#554, \#560, \#595, \#619, \#627, \#628, \#668, \#669, \#686, \#687, \#689, \#690, closes \#662, \#666, \#670, \#673, \#683, \#684) & 19/12/2026 & Lâm & 100\%\\
+4 & Browser specs in Chromium, Firefox and WebKit; system scenarios on a Pixel 7 and an iPhone 15, a touch drag on a phone, a scenario fails on an uncaught page error, longer WebKit timeout (\#562, \#658, \#677, \#678, \#680) & 19/12/2026 & Lâm & 100\%\\
+5 & Advisor and privacy: the whole ID after its cue is redacted, the model gets only the plan issues it can cite, hyphenated synonyms match, a rate-limited student is told how long to wait (\#629, \#635, \#650, \#693, closes \#631, \#633, \#639) & 15/12/2026 & Lâm & 100\%\\
+6 & API and rules: a capstone option counts from the term it passed, a need that names nothing gets a fixed refusal, the JSON parser shares the import limit, an unparsable guide address is refused, the 2,000-record ceiling is checked before sending (\#597, \#632, \#644, \#647, \#665, \#692, closes \#640, \#641, \#643, \#660) & 15/12/2026 & Lâm & 100\%\\
+7 & Frontend and accessibility: pages load while the session is restored, a plan opens with its check, focus kept after deletes and removed controls, live regions, English reasons marked as English, focus clear of sticky bars, text spacing, heading order, empty inbox on phones, the drag preview waits out \texttt{Retry-After} (\#605, \#606, \#608, \#612, \#614, \#621, \#622, \#624--\#626, \#652, \#653, \#656, \#676, \#694, closes \#638) & 19/12/2026 & Lâm & 100\%\\
+8 & Changeset that releases three new features as minor (\#715); review rows of the Week 10 report (\#718) & 19/12/2026 & Lâm & 100\%\\
+9 & Reviewed pull requests of the other members: 12 reviewed, 11 approved & 20/12/2026 & Lâm & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\*
+10 & Reviewed pull requests of the other members: 2 reviewed, 2 approved (\#680, \#708) & 20/12/2026 & Triết & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\*
+11 & PA5 automated test report, c.4 (\#708): one run on 19 December, 647 of 651 system runs passed, 137 scenarios, 80.46\% backend and 80.06\% frontend system statement coverage, 95.33\% rule engine mutation score; UC-07 and UC-08 counted as built use cases (\#721) & 20/12/2026 & Thắng & 100\%\\
+12 & Week 10 report (\#698) & 19/12/2026 & Thắng & 100\%\\
+13 & A whole password removed before it reaches the model (\#697); the rail test waits for its transitions (\#720) & 19/12/2026 & Thắng & 100\%\\
+14 & Merged the release pull requests (\#715, \#499); v0.13.0 published on 19 December & 19/12/2026 & Thắng & 100\%\\
+15 & Reviewed pull requests of the other members: 33 reviewed, 28 approved & 19/12/2026 & Thắng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\*
+16 & Reported hyphenated advisor synonyms that never match and pinned them row by row (\#696, closes \#695) & 15/12/2026 & Dũng & 100\%\\
+17 & Reviewed pull requests of the other members: 28 reviewed, 27 approved & 16/12/2026 & Dũng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\*
+18 & PA5 system scenarios reach the 80\% backend target (\#607); titles wrap, mobile focus and calendar targets, forced colours, no repeated reloads on a stale chunk (\#661, \#664, \#674, \#675, closes \#637, \#672) & 19/12/2026 & Hoà & 100\%\\
+19 & Prerequisite graph, bell preview and inbox filters, verified moves from issue cards, Grades view, week picker across the term, switchable advisor conversations, portal links on Guides, three-step walkthrough, focus after dialogs (\#699--\#707, closes \#709) & 19/12/2026 & Hoà & 100\%\\
+20 & Reviewed pull requests of the other members: 14 reviewed, 13 approved & 14/12/2026 & Hoà & 100\%\\
+\end{xltabular}}
+
+\section{Issues and impacts}
+\begin{ocnote}{Issues of the week}
+\begin{itemize}
+    \item \textbf{Goals not met.} The scenario task (\#357) stayed open until 21 December. The four UC-08 manual cases were not rerun, and \#68 is still open. The seed problems (\#529, \#530) are not fixed. No slide is in the repository yet (\#361). The Week 10 report merged on 19 December, three days after its due date, and this report was due on 20 December.
+    \item \textbf{Test run.} The PA5 run of 19 December did not fully pass: 4 of 651 system runs failed, because the phone bell became a button in \#700 and two scenarios still looked for a link; \#719 fixed them after the run. 3 of 927 browser-mode runs failed in Firefox under load (\#708).
+    \item \textbf{Demo risks.} The README lists the AI key on production as missing (\#68); without it the advisor answers 503. A staging run on 21 December found six issues (\#747--\#752); the worst, group names that mix Vietnamese and English (\#747), shows on almost every screen.
+    \item \textbf{Privacy.} Redaction gaps stay open: passwords without a cue word, grouped codes and digit runs (\#565, \#586, \#636, \#691).
+    \item \textbf{Backlog.} The triage of 21 December closed \#19, \#400, \#561 and \#241, and \#649 as a duplicate of \#536.
+\end{itemize}
+\end{ocnote}
+
+\section{Next week's goals}
+Owners and order follow the backlog triage of 21 December, a proposal the owners have not yet confirmed.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
+\hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
+\endhead
+1 & Week 11 and Week 12 reports (\#360) & 21/12/2026, 28/12/2026 & Lâm\\
+2 & Slides and speakers, at least 2 minutes each (\#361); proposed, pending the Project Lead: comments, last changes, rehearsal & 25/12/2026, 27/12/2026, 28/12/2026 & Lâm, All\\
+3 & AI key and its spend limit on production (\#68), then rerun the four blocked UC-08 manual cases & 28/12/2026 & Lâm, Thắng\\
+4 & Staging-run fixes: group names (\#747), ``ADR 0022'' shown to students (\#748), advisor plan facts (\#749), account, guides search and polish (\#750--\#752) & 27/12/2026 & Thắng, Triết, Lâm, Hoà\\
+5 & Seed problems before anyone edits data on production (\#529, \#530) & 27/12/2026 & Thắng, Triết\\
+6 & Redaction: decide the rules (\#565, \#691), then build them with \#636 and \#586 & 27/12/2026 & Thắng, Lâm\\
+7 & Plan saves: a board revision and a 409 on a stale save, token rotation by age, the shared-plan load (\#531, \#671, \#535, \#532) & 27/12/2026 & Triết, Hoà\\
+8 & Planner and generator: no graduation-group slot (\#533), notices for an unmet credit goal and skipped terms (\#738, \#739) & 27/12/2026 & Hoà, Lâm\\
+9 & Academic questions to a person at the school (\#534, \#585) & 27/12/2026 & Thắng\\
+10 & Presentation at 13:00, then the PA5 submission (\#355) & 29/12/2026, 31/12/2026 & All\\
+\end{xltabular}}
+
+\end{document}
