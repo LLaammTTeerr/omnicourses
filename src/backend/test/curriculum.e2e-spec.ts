@@ -43,7 +43,7 @@ describe('Curriculum API (e2e)', () => {
     expect(byCode.APCS).toEqual({
       code: 'APCS',
       nameVi: apcs2024.program.name_vi,
-      nameEn: null,
+      nameEn: apcs2024.program.name_en,
       faculty: null,
       trainingType: 'advanced',
       cohortYears: [2024, 2025, 2026],
@@ -63,6 +63,7 @@ describe('Curriculum API (e2e)', () => {
       program: { code: 'APCS' },
       cohortYear: 2024,
       nameVi: apcs2024.curriculum.name_vi,
+      nameEn: apcs2024.curriculum.name_en,
       language: 'en',
       totalCreditsMin: 163,
     });
@@ -70,10 +71,12 @@ describe('Curriculum API (e2e)', () => {
     const expected = apcs2024.groups
       .map((g) => ({
         name: g.name,
+        nameEn: g.name_en ?? null,
         kind: g.kind,
         creditsTotal: g.credits_total,
         creditsTotalMin: g.credits_total_min,
         officialNotes: g.official_notes,
+        officialNotesEn: g.official_notes_en ?? null,
         courses: g.rows.map((r) => r.code).sort(),
         options: g.options_are_rules ? (g.options ?? []).map((o) => [...o.codes].sort()) : [],
       }))
@@ -150,7 +153,7 @@ describe('Curriculum API (e2e)', () => {
       'offering_terms_not_recorded CS201',
       'offering_terms_not_recorded CS160',
     ]);
-    const groupA = drop.body.reports[0].issues.coverage.groups.find((g: { name: string }) => g.name === 'Kiến thức Computer Science (A): bắt buộc');
+    const groupA = drop.body.reports[0].issues.coverage.groups.find((g: { name: string }) => g.name === 'Khoa học máy tính (A) - Kiến thức bắt buộc');
     expect([groupA.credits, groupA.requiredCredits]).toEqual([12, 40]);
   });
 
@@ -162,12 +165,12 @@ describe('Curriculum API (e2e)', () => {
   });
 
   it('returns a course with the groups that link to it, across cohorts', async () => {
-    const code = apcs2024.groups.find((g) => g.name === 'Kiến thức Math')!.rows[0]!.code;
+    const code = apcs2024.groups.find((g) => g.name === 'Toán học - Kiến thức bắt buộc')!.rows[0]!.code;
     expect(code).toBe(FIRST_MATH_COURSE.code);
     const { body } = await get(`/api/courses/${code}`).expect(200);
     expect(body).toMatchObject(FIRST_MATH_COURSE);
     const apcs = (body.memberships as { programCode: string; cohortYear: number; requirementGroupName: string }[]).filter((m) => m.programCode === 'APCS');
-    expect(apcs).toContainEqual(expect.objectContaining({ cohortYear: 2024, curriculumCode: 'APCS2024', requirementGroupName: 'Kiến thức Math', kind: 'compulsory' }));
+    expect(apcs).toContainEqual(expect.objectContaining({ cohortYear: 2024, curriculumCode: 'APCS2024', requirementGroupName: 'Toán học - Kiến thức bắt buộc', kind: 'compulsory' }));
   });
 
   it('answers 404 for an unknown or malformed course code', async () => {

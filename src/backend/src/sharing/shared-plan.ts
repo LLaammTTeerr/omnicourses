@@ -58,7 +58,7 @@ const sharedIssue = (i: PlanIssue): SharedPlanIssueDto => ({
   message: i.message,
 });
 
-function nameOf(names: ReadonlyMap<string, string>, id: string | null, what: string): string | null {
+function nameOf<T>(names: ReadonlyMap<string, T>, id: string | null, what: string): T | null {
   if (id === null) return null;
   const name = names.get(id);
   if (name === undefined) throw new Error(`The rule engine reported an issue of a ${what} that its coverage does not list`);
@@ -67,7 +67,7 @@ function nameOf(names: ReadonlyMap<string, string>, id: string | null, what: str
 
 function sharedCoverage({ coverage }: PlanIssuesReport): SharedPlanCoverageDto {
   return {
-    groups: coverage.groups.map((g) => ({ name: g.name, kind: g.kind, requiredCredits: g.requiredCredits, credits: g.credits, remainingCredits: g.remainingCredits, met: g.met })),
+    groups: coverage.groups.map((g) => ({ name: g.name, nameEn: g.nameEn, kind: g.kind, requiredCredits: g.requiredCredits, credits: g.credits, remainingCredits: g.remainingCredits, met: g.met })),
     combinedMinimums: coverage.combinedMinimums.map((m) => ({ name: m.name, creditsMin: m.creditsMin, credits: m.credits, remainingCredits: m.remainingCredits, met: m.met })),
     totalRequired: coverage.totalRequired,
     totalCredits: coverage.totalCredits,
@@ -77,17 +77,21 @@ function sharedCoverage({ coverage }: PlanIssuesReport): SharedPlanCoverageDto {
 }
 
 function withTranscriptChecks(report: PlanIssuesReport): Pick<SharedPlanDto, 'issues' | 'issueCodesNotShown' | 'coverage'> {
-  const groupNames = new Map(report.coverage.groups.map((g) => [g.id, g.name]));
+  const groups = new Map(report.coverage.groups.map((g) => [g.id, g]));
   const minimumNames = new Map(report.coverage.combinedMinimums.map((m) => [m.id, m.name]));
   return {
     issues: report.issues
       .filter((i) => WITH_TRANSCRIPT_CHECKS.includes(i.code))
-      .map((i) => ({
-        ...sharedIssue(i),
-        missingCourseCodes: [...i.missingCourseCodes],
-        requirementGroupName: nameOf(groupNames, i.requirementGroupId, 'requirement group'),
-        combinedMinimumName: nameOf(minimumNames, i.combinedMinimumId, 'combined minimum'),
-      })),
+      .map((i) => {
+        const group = nameOf(groups, i.requirementGroupId, 'requirement group');
+        return {
+          ...sharedIssue(i),
+          missingCourseCodes: [...i.missingCourseCodes],
+          requirementGroupName: group?.name ?? null,
+          requirementGroupNameEn: group?.nameEn ?? null,
+          combinedMinimumName: nameOf(minimumNames, i.combinedMinimumId, 'combined minimum'),
+        };
+      }),
     issueCodesNotShown: notAmong(WITH_TRANSCRIPT_CHECKS),
     coverage: sharedCoverage(report),
   };
@@ -96,10 +100,18 @@ function withTranscriptChecks(report: PlanIssuesReport): Pick<SharedPlanDto, 'is
 function sharedPlacement(placement: Placement, courses: ReadonlyMap<string, CourseSummary>, curriculum: CurriculumLabels): SharedPlacementDto {
   if (placement.kind === 'course' && placement.courseCode !== null) {
     const course = courses.get(placement.courseCode);
-    return { kind: 'course', courseCode: placement.courseCode, nameVi: course?.nameVi ?? null, nameEn: course?.nameEn ?? null, credits: course?.credits ?? null, requirementGroupName: null };
+    return {
+      kind: 'course',
+      courseCode: placement.courseCode,
+      nameVi: course?.nameVi ?? null,
+      nameEn: course?.nameEn ?? null,
+      credits: course?.credits ?? null,
+      requirementGroupName: null,
+      requirementGroupNameEn: null,
+    };
   }
-  const groupName = placement.requirementGroupId === null ? null : (curriculum.groupNames.get(placement.requirementGroupId) ?? null);
-  return { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: placement.credits, requirementGroupName: groupName };
+  const group = placement.requirementGroupId === null ? undefined : curriculum.groupNames.get(placement.requirementGroupId);
+  return { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: placement.credits, requirementGroupName: group?.name ?? null, requirementGroupNameEn: group?.nameEn ?? null };
 }
 
 export function sharedPlan({ plan, report, courses, curriculum, ownerName, showTranscriptChecks = false }: SharedPlanSource): SharedPlanDto {

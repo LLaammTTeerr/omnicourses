@@ -11,7 +11,7 @@ const CourseSchema = z.object({
   nameEn: z.string().nullable().optional(),
   credits: z.number(),
   memberships: z
-    .array(z.object({ programCode: z.string(), cohortYear: z.number().int(), requirementGroupName: z.string(), kind: z.string() }))
+    .array(z.object({ programCode: z.string(), cohortYear: z.number().int(), requirementGroupName: z.string(), requirementGroupNameEn: z.string().nullable().optional(), kind: z.string() }))
     .optional(),
 });
 
@@ -313,7 +313,7 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       const c = fact.course;
       const name = vi || !c.nameEn ? c.nameVi : `${c.nameEn} (${c.nameVi})`;
       const groups = (c.memberships ?? []).map(
-        (m) => `${m.programCode} ${vi ? 'khóa' : 'cohort'} ${m.cohortYear}: ${m.requirementGroupName} (${KIND[m.kind]?.[language] ?? m.kind})`,
+        (m) => `${m.programCode} ${vi ? 'khóa' : 'cohort'} ${m.cohortYear}: ${(!vi && m.requirementGroupNameEn) || m.requirementGroupName} (${KIND[m.kind]?.[language] ?? m.kind})`,
       );
       return vi
         ? `Danh mục học phần: ${c.code} ${name}, ${c.credits} tín chỉ. Thuộc: ${list(groups, language)}.`

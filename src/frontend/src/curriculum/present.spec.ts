@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import type { RequirementGroup, RequirementGroupKind } from './api.js';
-import { fold, groupColour, matches, orderGroups } from './present.js';
+import { fold, groupColour, localGroupName, localGroupNotes, matches, orderGroups } from './present.js';
 
 const group = (name: string, kind: RequirementGroupKind = 'compulsory'): RequirementGroup => ({
   id: name,
   name,
+  nameEn: null,
   kind,
   creditsTotal: null,
   creditsTotalMin: null,
   officialNotes: null,
+  officialNotesEn: null,
   options: [],
   courses: [],
 });
 
 const APCS: [string, RequirementGroupKind, string][] = [
-  ['Kiến thức Computer Science (A): bắt buộc', 'compulsory', 'core'],
-  ['Kiến thức Computer Science (A): tự chọn', 'elective', 'elec'],
-  ['Kiến thức Math', 'compulsory', 'math'],
-  ['Kiến thức Non Computer Science', 'compulsory', 'gen'],
-  ['Kiến thức Physics', 'compulsory', 'phys'],
+  ['Khoa học máy tính (A) - Kiến thức bắt buộc', 'compulsory', 'core'],
+  ['Khoa học máy tính (A) - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Toán học - Kiến thức bắt buộc', 'compulsory', 'math'],
+  ['Kiến thức ngoài Khoa học máy tính', 'compulsory', 'gen'],
+  ['Vật lý', 'compulsory', 'phys'],
   ['Kiến thức tốt nghiệp', 'elective', 'thesis'],
-  ['Tự chọn Computer Science (C)', 'elective', 'elec'],
-  ['Tự chọn Math (B)', 'elective', 'math'],
+  ['Khoa học máy tính (C) - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Toán học (B) - Kiến thức tự chọn', 'elective', 'math'],
 ];
 
 describe('fold and matches', () => {
@@ -54,14 +56,28 @@ describe('orderGroups', () => {
   it('follows the design order of colours, compulsory first, then the heading', () => {
     const ordered = orderGroups(APCS.map(([name, kind]) => group(name, kind))).map((g) => g.name);
     expect(ordered).toEqual([
-      'Kiến thức Computer Science (A): bắt buộc',
-      'Kiến thức Math',
-      'Tự chọn Math (B)',
-      'Kiến thức Physics',
-      'Kiến thức Non Computer Science',
-      'Kiến thức Computer Science (A): tự chọn',
-      'Tự chọn Computer Science (C)',
+      'Khoa học máy tính (A) - Kiến thức bắt buộc',
+      'Toán học - Kiến thức bắt buộc',
+      'Toán học (B) - Kiến thức tự chọn',
+      'Vật lý',
+      'Kiến thức ngoài Khoa học máy tính',
+      'Khoa học máy tính (A) - Kiến thức tự chọn',
+      'Khoa học máy tính (C) - Kiến thức tự chọn',
       'Kiến thức tốt nghiệp',
     ]);
+  });
+});
+
+describe('localGroupName and localGroupNotes (#747)', () => {
+  const math = { ...group('Toán học - Kiến thức bắt buộc'), nameEn: 'Mathematics', officialNotes: '4 học phần', officialNotesEn: '4 courses' };
+
+  it('show the English name and notes in English, and the Vietnamese ones in Vietnamese', () => {
+    expect([localGroupName(math, 'en'), localGroupNotes(math, 'en')]).toEqual(['Mathematics', '4 courses']);
+    expect([localGroupName(math, 'vi'), localGroupNotes(math, 'vi')]).toEqual(['Toán học - Kiến thức bắt buộc', '4 học phần']);
+  });
+
+  it('fall back on the Vietnamese name and notes when no English is recorded', () => {
+    const unnamed = { ...math, nameEn: null, officialNotesEn: null };
+    expect([localGroupName(unnamed, 'en'), localGroupNotes(unnamed, 'en')]).toEqual(['Toán học - Kiến thức bắt buộc', '4 học phần']);
   });
 });

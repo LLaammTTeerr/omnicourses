@@ -89,6 +89,9 @@ export class SharedPlacementDto {
 
   @ApiProperty({ type: String, nullable: true, description: "A slot's requirement group. Null for a course." })
   requirementGroupName!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The English name of a slot's requirement group. Null for a course, or when none is recorded." })
+  requirementGroupNameEn!: string | null;
 }
 
 class SharedPlanTermDto extends PlanTermLoadDto {
@@ -149,6 +152,9 @@ export class SharedPlanIssueDto {
 
   @ApiProperty({ type: String, nullable: true, required: false, description: "Only when the owner chose to show the transcript's checks. requirement_not_covered of a requirement group: its name." })
   requirementGroupName?: string | null;
+
+  @ApiProperty({ type: String, nullable: true, required: false, description: 'requirementGroupName in English; null when none is recorded.' })
+  requirementGroupNameEn?: string | null;
 
   @ApiProperty({
     type: String,

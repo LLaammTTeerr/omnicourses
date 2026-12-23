@@ -24,7 +24,7 @@ export interface CurriculumLabels {
   nameVi: string;
   nameEn: string | null;
   program: { code: string; nameVi: string; nameEn: string | null };
-  groupNames: Map<string, string>;
+  groupNames: Map<string, { name: string; nameEn: string | null }>;
 }
 
 @Injectable()
@@ -75,6 +75,7 @@ export class CurriculumService {
         curriculumCode: g.curriculum.code,
         requirementGroupId: g.id,
         requirementGroupName: g.name,
+        requirementGroupNameEn: g.nameEn,
         kind: g.kind,
       }))
       .sort((a, b) => byText(a.programCode, b.programCode) || a.cohortYear - b.cohortYear || byText(a.requirementGroupName, b.requirementGroupName));
@@ -113,7 +114,7 @@ export class CurriculumService {
       nameVi: row.nameVi,
       nameEn: row.nameEn,
       program: { code: row.program.code, nameVi: row.program.nameVi, nameEn: row.program.nameEn },
-      groupNames: new Map(row.requirementGroups.map((g) => [g.id, g.name])),
+      groupNames: new Map(row.requirementGroups.map((g) => [g.id, { name: g.name, nameEn: g.nameEn }])),
     };
   }
 
@@ -161,10 +162,12 @@ function groupDto(group: RequirementGroup, rules: ReadRules): RequirementGroupDt
   return {
     id: group.id,
     name: group.name,
+    nameEn: group.nameEn,
     kind: group.kind,
     creditsTotal: group.creditsTotal,
     creditsTotalMin: group.creditsTotalMin,
     officialNotes: group.officialNotes,
+    officialNotesEn: group.officialNotesEn,
     options: rules.options.get(group.id) ?? [],
     courses: group.courseLinks.map((link) => curriculumCourseDto(link.course, rules)).sort((a, b) => byText(a.code, b.code)),
   };

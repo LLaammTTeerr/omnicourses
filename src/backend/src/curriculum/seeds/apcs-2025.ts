@@ -1,3 +1,4 @@
+import { APCS_GROUP_TEXTS as G, APCS_PROGRAM_NAME_EN, apcsCurriculumNameEn } from './apcs-group-texts.js';
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
 import { apcsRegistrationRules } from './apcs-registration-rules.js';
 import { bb, tc } from './rows.js';
@@ -8,7 +9,7 @@ export const apcs2025: CurriculumSeed = {
   program: {
     code: 'APCS',
     name_vi: 'Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến',
-    name_en: null,
+    name_en: APCS_PROGRAM_NAME_EN,
     faculty: null,
     training_type: 'advanced',
     page: 1,
@@ -17,7 +18,7 @@ export const apcs2025: CurriculumSeed = {
     cohort_year: 2025,
     code: 'APCS2025',
     name_vi: 'Chương trình đào tạo - Chương trình Tiên tiến ngành Khoa học máy tính - Khóa tuyển 2025',
-    name_en: null,
+    name_en: apcsCurriculumNameEn(2025),
     language: 'en',
     total_credits_min: 163,
     total_credits_pages: [4, 5],
@@ -33,11 +34,11 @@ export const apcs2025: CurriculumSeed = {
       credits: 110,
       at_least: false,
       groups: [
-        'Kiến thức Computer Science (A): bắt buộc',
-        'Kiến thức Computer Science (A): tự chọn',
-        'Kiến thức Non Computer Science',
-        'Kiến thức Math',
-        'Kiến thức Physics',
+        G.csCompulsory.name,
+        G.csElective.name,
+        G.nonCs.name,
+        G.math.name,
+        G.physics.name,
       ],
       page: 5,
     },
@@ -45,31 +46,26 @@ export const apcs2025: CurriculumSeed = {
       name: 'Kiến thức tự chọn',
       credits: 43,
       at_least: true,
-      groups: ['Tự chọn Math (B)', 'Tự chọn Computer Science (C)'],
+      groups: [G.mathElective.name, G.csLaterElective.name],
       page: 5,
     },
-    { name: 'Kiến thức tốt nghiệp', credits: 10, at_least: false, groups: ['Kiến thức tốt nghiệp'], page: 5 },
+    { name: G.graduation.name, credits: 10, at_least: false, groups: [G.graduation.name], page: 5 },
   ],
   subtotals: [
     {
-      name: 'Kiến thức Computer Science (A)',
+      name: 'Khoa học máy tính (A)',
       credits: 56,
-      groups: ['Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Computer Science (A): tự chọn'],
+      groups: [G.csCompulsory.name, G.csElective.name],
       page: 5,
       note: 'Sinh viên chọn học 16 tín chỉ trong các học phần tự chọn (TC) của khối.',
     },
   ],
   groups: [
     {
-      name: 'Kiến thức Computer Science (A): bắt buộc',
+      ...G.csCompulsory,
       kind: 'compulsory',
       credits_total: 40,
       credits_total_min: null,
-      official_notes:
-        'Các học phần BB của khối Computer Science (A) (tổng khối (A): 56 tín chỉ). ' +
-        'Sinh viên cần tích lũy tối thiểu 56 tín chỉ thuộc khối kiến thức Computer Science (A). ' +
-        'Sinh viên có thể dùng số tín chỉ dư thuộc (A) cho (C). ' +
-        'Sinh viên chọn học 16 tín chỉ trong các học phần tự chọn (TC) của khối.',
       page: 5,
       credits_pages: [5, 6],
       rows: [
@@ -86,18 +82,13 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Kiến thức Computer Science (A): tự chọn',
+      ...G.csElective,
       kind: 'elective',
       credits_total: null,
       credits_total_min: 16,
-      official_notes:
-        'Các học phần TC của khối Computer Science (A) (tổng khối (A): 56 tín chỉ). ' +
-        'Sinh viên cần tích lũy tối thiểu 56 tín chỉ thuộc khối kiến thức Computer Science (A). ' +
-        'Sinh viên có thể dùng số tín chỉ dư thuộc (A) cho (C). ' +
-        'Sinh viên chọn học 16 tín chỉ trong các học phần tự chọn (TC) của khối.',
       page: 5,
       credits_pages: [5, 6],
-      overflow_to: 'Tự chọn Computer Science (C)',
+      overflow_to: G.csLaterElective.name,
       rows: [
         tc('CS251', 'Cấu trúc logic', 4, 40, 30, 0, 0, 6),
         tc('CS252', 'Tư duy tính toán', 4, 40, 30, 0, 0, 6),
@@ -108,14 +99,10 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Kiến thức Non Computer Science',
+      ...G.nonCs,
       kind: 'compulsory',
       credits_total: 26,
       credits_total_min: null,
-      official_notes:
-        'Không kể các học phần Thể dục và Giáo dục quốc phòng – An ninh. ' +
-        'Các học phần BAA00021, BAA00022, BAA00030 bắt buộc phải đạt nhưng không tính vào 163 tín chỉ ' +
-        'của chương trình đào tạo và không tính điểm vào điểm trung bình.',
       page: 6,
       credits_pages: [5, 6],
       rows: [
@@ -134,11 +121,10 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Kiến thức Math',
+      ...G.math,
       kind: 'compulsory',
       credits_total: 16,
       credits_total_min: null,
-      official_notes: '4 học phần',
       page: 7,
       credits_pages: [5, 7],
       rows: [
@@ -149,11 +135,10 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Kiến thức Physics',
+      ...G.physics,
       kind: 'compulsory',
       credits_total: 12,
       credits_total_min: null,
-      official_notes: '3 học phần',
       page: 7,
       credits_pages: [5, 7],
       rows: [
@@ -163,13 +148,10 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Tự chọn Math (B)',
+      ...G.mathElective,
       kind: 'elective',
       credits_total: null,
       credits_total_min: 8,
-      official_notes:
-        'Sinh viên cần tích lũy ít nhất 8 tín chỉ tự chọn Math (B) (tương đương với 02 học phần). ' +
-        'Sinh viên chỉ cần bảo đảm tổng các phần (B) + (C) ít nhất 43 tín chỉ.',
       page: 7,
       credits_pages: [5, 7],
       rows: [
@@ -180,13 +162,10 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Tự chọn Computer Science (C)',
+      ...G.csLaterElective,
       kind: 'elective',
       credits_total: null,
       credits_total_min: null,
-      official_notes:
-        'Sinh viên cần tích lũy tín chỉ tự chọn Computer Science (C) để tổng số tín chỉ thuộc (B) và (C) ' +
-        'đạt tối thiểu 43 tín chỉ. Bảng cấu trúc ghi ≈ 35 tín chỉ.',
       page: 8,
       credits_pages: [5, 8],
       needs_check:
@@ -225,16 +204,10 @@ export const apcs2025: CurriculumSeed = {
       ],
     },
     {
-      name: 'Kiến thức tốt nghiệp',
+      ...G.graduation,
       kind: 'elective',
       credits_total: null,
       credits_total_min: 10,
-      official_notes:
-        'Kiến thức tốt nghiệp chiếm 10 tín chỉ. Sinh viên có thể hoàn tất kiến thức tốt nghiệp theo một trong hai ' +
-        'hình thức Khóa luận tốt nghiệp hoặc Đồ án tốt nghiệp thực tế. Nếu thực hiện Đồ án tốt nghiệp thực tế: ' +
-        '(i) sinh viên phải đảm bảo thực hiện cả hai học phần CS469 và CS470; (ii) trong trường hợp đã thực hiện ' +
-        'CS469 và không tiếp tục thực hiện CS470, số tín chỉ của học phần CS469 không được công nhận; (iii) nếu ' +
-        'sinh viên không hoàn thành CS469 sẽ không được tiếp tục thực hiện CS470.',
       page: 9,
       credits_pages: [5, 9],
       options_are_rules: true,

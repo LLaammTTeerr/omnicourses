@@ -12,7 +12,9 @@ const course = (courseCode: string): Placement => ({ kind: 'course', courseCode,
 const slot = (requirementGroupId: string, credits: number): Placement => ({ kind: 'slot', courseCode: null, requirementGroupId, credits });
 const at = (t: Term, ...placements: Placement[]): BoardTerm => ({ term: t, placements });
 
-const rules = zzCurriculum();
+const ENGLISH_GROUP_C = 'English name of group c';
+const zz = zzCurriculum();
+const rules = { ...zz, groups: zz.groups.map((g) => (g.id === 'c' ? { ...g, nameEn: ENGLISH_GROUP_C } : g)) };
 const ALL_CODES = rules.groups.flatMap((g) => g.courses.map((c) => c.code));
 const recorded = ALL_CODES.filter((c) => c !== 'ZZT1');
 const courseRules = {
@@ -37,7 +39,7 @@ const labels: CurriculumLabels = {
   nameVi: 'Chương trình đào tạo thử',
   nameEn: 'Test curriculum',
   program: { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null },
-  groupNames: new Map(rules.groups.map((g) => [g.id, g.name])),
+  groupNames: new Map(rules.groups.map((g) => [g.id, { name: g.name, nameEn: g.nameEn }])),
 };
 
 const catalog = new Map<string, CourseSummary>(rules.groups.flatMap((g) => g.courses.map((c) => [c.code, { nameVi: c.nameVi, nameEn: c.nameEn, credits: c.credits }] as const)));
@@ -87,7 +89,7 @@ describe('sharedPlan', () => {
           kind: 'main',
           credits: 4,
           caps: { min: 10, max: 22 },
-          placements: [{ kind: 'course', courseCode: 'ZZB1', nameVi: 'Học phần ZZB1', nameEn: null, credits: 4, requirementGroupName: null }],
+          placements: [{ kind: 'course', courseCode: 'ZZB1', nameVi: 'Học phần ZZB1', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null }],
         },
         {
           term: { year: 2025, number: 2 },
@@ -95,11 +97,11 @@ describe('sharedPlan', () => {
           credits: 4 + 10 + 4 + 3,
           caps: { min: 10, max: 22 },
           placements: [
-            { kind: 'course', courseCode: 'ZZC1', nameVi: 'Học phần ZZC1', nameEn: null, credits: 4, requirementGroupName: null },
-            { kind: 'course', courseCode: 'ZZGONE', nameVi: null, nameEn: null, credits: null, requirementGroupName: null },
-            { kind: 'course', courseCode: 'ZZT1', nameVi: 'Học phần ZZT1', nameEn: null, credits: 10, requirementGroupName: null },
-            { kind: 'course', courseCode: 'ZZA2', nameVi: 'Học phần ZZA2', nameEn: null, credits: 4, requirementGroupName: null },
-            { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 3, requirementGroupName: 'Group c' },
+            { kind: 'course', courseCode: 'ZZC1', nameVi: 'Học phần ZZC1', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null },
+            { kind: 'course', courseCode: 'ZZGONE', nameVi: null, nameEn: null, credits: null, requirementGroupName: null, requirementGroupNameEn: null },
+            { kind: 'course', courseCode: 'ZZT1', nameVi: 'Học phần ZZT1', nameEn: null, credits: 10, requirementGroupName: null, requirementGroupNameEn: null },
+            { kind: 'course', courseCode: 'ZZA2', nameVi: 'Học phần ZZA2', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null },
+            { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 3, requirementGroupName: 'Group c', requirementGroupNameEn: ENGLISH_GROUP_C },
           ],
         },
       ],
@@ -157,7 +159,7 @@ describe('sharedPlan', () => {
     expect(Object.keys(body.curriculum.program).sort()).toEqual(['code', 'nameEn', 'nameVi']);
     for (const t of body.terms) {
       expect(Object.keys(t).sort()).toEqual(['caps', 'credits', 'kind', 'placements', 'term']);
-      for (const p of t.placements) expect(Object.keys(p).sort()).toEqual(['courseCode', 'credits', 'kind', 'nameEn', 'nameVi', 'requirementGroupName']);
+      for (const p of t.placements) expect(Object.keys(p).sort()).toEqual(['courseCode', 'credits', 'kind', 'nameEn', 'nameVi', 'requirementGroupName', 'requirementGroupNameEn']);
     }
     for (const i of body.issues) expect(Object.keys(i).sort()).toEqual(['afterCourseCode', 'citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'requiredTerm', 'term']);
     const text = JSON.stringify(body);
@@ -189,6 +191,7 @@ describe('sharedPlan when the owner shows the checks that come from their transc
   const asReader = ({ requirementGroupId, combinedMinimumId, ...rest }: PlanIssue) => ({
     ...rest,
     requirementGroupName: groupName(requirementGroupId),
+    requirementGroupNameEn: requirementGroupId === 'c' ? ENGLISH_GROUP_C : null,
     combinedMinimumName: combinedMinimumId === null ? null : 'B + C',
   });
   const allKeys = (value: unknown): string[] => {
@@ -236,15 +239,15 @@ describe('sharedPlan when the owner shows the checks that come from their transc
     expect(coverage!.combinedMinimums.map((m) => m.name)).toEqual(['B + C']);
   });
 
-  it('holds exactly the fields of the answer without the choice, plus the coverage and three fields on each issue', () => {
+  it('holds exactly the fields of the answer without the choice, plus the coverage and four fields on each issue', () => {
     const body = sharedWith(RICH_TRANSCRIPT, 'Test Student');
     expect(Object.keys(body).sort()).toEqual(['coverage', 'curriculum', 'issueCodesNotShown', 'issues', 'name', 'ownerName', 'terms', 'updatedAt']);
     expect(body.issues.length).toBeGreaterThan(0);
     for (const i of body.issues) {
-      expect(Object.keys(i).sort()).toEqual(['afterCourseCode', 'citation', 'code', 'combinedMinimumName', 'courseCode', 'credits', 'kind', 'limit', 'message', 'missingCourseCodes', 'offeredTermNumbers', 'position', 'requiredTerm', 'requirementGroupName', 'term']);
+      expect(Object.keys(i).sort()).toEqual(['afterCourseCode', 'citation', 'code', 'combinedMinimumName', 'courseCode', 'credits', 'kind', 'limit', 'message', 'missingCourseCodes', 'offeredTermNumbers', 'position', 'requiredTerm', 'requirementGroupName', 'requirementGroupNameEn', 'term']);
     }
     expect(Object.keys(body.coverage!).sort()).toEqual(['combinedMinimums', 'graduation', 'groups', 'totalCredits', 'totalRemaining', 'totalRequired']);
-    for (const g of body.coverage!.groups) expect(Object.keys(g).sort()).toEqual(['credits', 'kind', 'met', 'name', 'remainingCredits', 'requiredCredits']);
+    for (const g of body.coverage!.groups) expect(Object.keys(g).sort()).toEqual(['credits', 'kind', 'met', 'name', 'nameEn', 'remainingCredits', 'requiredCredits']);
     for (const m of body.coverage!.combinedMinimums) expect(Object.keys(m).sort()).toEqual(['credits', 'creditsMin', 'met', 'name', 'remainingCredits']);
     const { coverage: _coverage, issues: _issues, issueCodesNotShown: _notShown, ...rest } = body;
     const { issues: _offIssues, issueCodesNotShown: _offNotShown, ...offRest } = shared(RICH_TRANSCRIPT, 'Test Student');

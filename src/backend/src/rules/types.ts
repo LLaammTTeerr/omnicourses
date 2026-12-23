@@ -29,6 +29,7 @@ export interface GroupOptionCoverage {
 export interface GroupCoverage {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   passedCredits: number;
@@ -298,7 +299,7 @@ export interface PlanTermLoad {
   caps: CreditCaps | null;
 }
 
-export type PlanGroupCoverage = Pick<GroupCoverage, 'id' | 'name' | 'kind' | 'requiredCredits' | 'remainingCredits' | 'met'> & {
+export type PlanGroupCoverage = Pick<GroupCoverage, 'id' | 'name' | 'nameEn' | 'kind' | 'requiredCredits' | 'remainingCredits' | 'met'> & {
   credits: number;
 };
 

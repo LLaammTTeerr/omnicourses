@@ -40,10 +40,12 @@ export const curriculumCourse = (code: string, nameVi: string, credits = 4): Cur
 export const group = (id: string, name: string, kind: RequirementGroup['kind'], courses: CurriculumCourse[]): RequirementGroup => ({
   id,
   name,
+  nameEn: null,
   kind,
   creditsTotal: null,
   creditsTotalMin: null,
   officialNotes: null,
+  officialNotesEn: null,
   options: [],
   courses,
 });

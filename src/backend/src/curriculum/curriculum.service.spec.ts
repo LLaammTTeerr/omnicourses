@@ -16,14 +16,18 @@ const course = (code: string, credits = 4): Course =>
 
 const program = { id: 'p1', code: 'ZZ', nameVi: 'Chương trình thử', nameEn: 'Test program', faculty: null } as Program;
 
+const ENGLISH_NAMES: Readonly<Record<string, string>> = { 'Bắt buộc': 'Compulsory' };
+
 const group = (id: string, name: string, kind: 'compulsory' | 'elective', codes: string[]): RequirementGroup =>
   ({
     id,
     name,
+    nameEn: ENGLISH_NAMES[name] ?? null,
     kind,
     creditsTotal: kind === 'compulsory' ? 8 : null,
     creditsTotalMin: kind === 'elective' ? 4 : null,
     officialNotes: null,
+    officialNotesEn: null,
     courseLinks: codes.map((code) => ({ courseCode: code, course: course(code) })),
   }) as unknown as RequirementGroup;
 
@@ -76,9 +80,9 @@ describe('CurriculumService', () => {
     const result = await svc.getCurriculum('ZZ', 2030);
     expect(findOne).toHaveBeenCalledWith(expect.objectContaining({ where: { cohortYear: 2030, program: { code: 'ZZ' } } }));
     expect(result.program).toEqual({ code: 'ZZ', nameVi: 'Chương trình thử', nameEn: 'Test program', faculty: null });
-    expect(result.requirementGroups.map((g) => [g.name, g.kind, g.creditsTotal, g.creditsTotalMin, g.courses.map((c) => c.code)])).toEqual([
-      ['Bắt buộc', 'compulsory', 8, null, ['ZZ001', 'ZZ002']],
-      ['Tự chọn', 'elective', null, 4, ['ZZ001', 'ZZ003']],
+    expect(result.requirementGroups.map((g) => [g.name, g.nameEn, g.kind, g.creditsTotal, g.creditsTotalMin, g.courses.map((c) => c.code)])).toEqual([
+      ['Bắt buộc', 'Compulsory', 'compulsory', 8, null, ['ZZ001', 'ZZ002']],
+      ['Tự chọn', null, 'elective', null, 4, ['ZZ001', 'ZZ003']],
     ]);
     expect(result.requirementGroups[0]!.courses[0]).toEqual({
       code: 'ZZ001',
@@ -211,7 +215,10 @@ describe('CurriculumService bulk reads for plans', () => {
       nameVi: 'Chương trình đào tạo thử',
       nameEn: null,
       program: { code: 'ZZ', nameVi: 'Chương trình thử', nameEn: 'Test program' },
-      groupNames: new Map([['g2', 'Tự chọn'], ['g1', 'Bắt buộc']]),
+      groupNames: new Map([
+        ['g2', { name: 'Tự chọn', nameEn: null }],
+        ['g1', { name: 'Bắt buộc', nameEn: 'Compulsory' }],
+      ]),
     });
     await expect(bulk({ curriculum: null }).svc.curriculumLabels('c9')).resolves.toBeNull();
   });

@@ -15,6 +15,7 @@ const makeCredits = (overrides: Partial<CreditSummary> = {}): CreditSummary => (
 const makeGroup = (overrides: Partial<GroupCoverage> = {}): GroupCoverage => ({
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Compulsory Core',
+  nameEn: null,
   kind: 'compulsory',
   requiredCredits: 40,
   passedCredits: 40,
@@ -115,6 +116,14 @@ describe('graduationStatus (ADR 0011, ADR 0013)', () => {
     ]);
     const conditions = [...verdict.met, ...verdict.unmet, ...verdict.notChecked];
     expect(conditions.map((c) => c.kind).sort()).toEqual([...GRADUATION_CONDITION_KINDS].sort());
+  });
+
+  it('describes a requirement group by its English name, or by its name when it has none (#747)', () => {
+    const named = graduationStatus([makeGroup({ id: 'g-en', name: 'Toán học', nameEn: 'Mathematics' }), makeGroup({ id: 'g-vi', name: 'Vật lý' })], [], makeCredits());
+    expect([...named.met, ...named.unmet].filter((c) => c.kind === 'requirement_group').map((c) => c.description)).toEqual([
+      'Requirement group "Mathematics"',
+      'Requirement group "Vật lý"',
+    ]);
   });
 
   it('keeps a compulsory group a condition when its credit total is not recorded, since its courses must still be passed (ADR 0013)', () => {

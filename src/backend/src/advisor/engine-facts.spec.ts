@@ -137,6 +137,13 @@ describe('engine facts', () => {
     expect(renderFact(unlisted, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: none.');
   });
 
+  it('names a requirement group in English in an English answer when the group has an English name (#747)', () => {
+    const math = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Toán học', requirementGroupNameEn: 'Mathematics', kind: 'compulsory' };
+    const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [math] })[0]!.fact;
+    expect(renderFact(listed, 'en')).toContain('Listed in: APCS cohort 2025: Mathematics (compulsory).');
+    expect(renderFact(listed, 'vi')).toContain('Thuộc: APCS khóa 2025: Toán học (bắt buộc).');
+  });
+
   it('removes an invisible format character from a name, and puts nothing in its place (R17)', () => {
     const course = courseFacts({ ...SYNTHETIC_COURSE, nameVi: 'Nhập môn\u200b lập trình' })[0]!.fact;
     expect(renderFact(course, 'vi')).toBe('Danh mục học phần: CSC10001 Nhập môn lập trình, 4 tín chỉ. Thuộc: APCS khóa 2024: Core (bắt buộc).');

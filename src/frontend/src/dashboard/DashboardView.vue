@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
+import { localGroupName } from '../curriculum/present.js';
 import { GROUPS, groupShort } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
@@ -128,7 +129,7 @@ const shortGrade = (v: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].t
 
 const shortName = (state: RowState) => {
   const shared = (dash.value?.rows ?? []).filter((r) => r.colour === state.row.colour).length > 1;
-  return shared ? state.row.name : (GROUPS.find((g) => g.id === state.row.colour)?.short[locale.lang] ?? state.row.name);
+  return shared ? localGroupName(state.row, locale.lang) : (GROUPS.find((g) => g.id === state.row.colour)?.short[locale.lang] ?? localGroupName(state.row, locale.lang));
 };
 
 const plannerTo = computed(() => (extras.value?.plan ? { name: 'plan', params: { id: extras.value.plan.id } } : { name: 'plans' }));
@@ -337,7 +338,7 @@ const attention = computed<AttentionItem[]>(() => {
     items.push({ tone: 'warn', mark: { icon: 'flag' }, title: unmet ? m.value.noLanguageCertificate : m.value.languageNotChecked, cta: unmet ? m.value.seeCondition : m.value.certificateUnknown, to: auditTo(conditionAnchor(language)) });
   }
   for (const c of a.graduation.unmet.filter((c) => c.id !== LANGUAGE_CONDITION && !CHECKED_ELSEWHERE.test(c.id))) {
-    items.push({ tone: 'warn', mark: { icon: 'flag' }, title: conditionLabel(a, c, am.value), cta: m.value.seeCondition, to: auditTo(conditionAnchor(c)) });
+    items.push({ tone: 'warn', mark: { icon: 'flag' }, title: conditionLabel(a, c, am.value, locale.lang), cta: m.value.seeCondition, to: auditTo(conditionAnchor(c)) });
   }
   const slots = dash.value?.slotCredits() ?? 0;
   if (slots) items.push({ tone: 'warn', mark: { icon: 'plus' }, title: m.value.unchosenElectives(slots), cta: m.value.chooseCourse, to: plannerTo.value });
@@ -450,7 +451,7 @@ onBeforeUnmount(() => {
               <svg
                 viewBox="0 0 200 200"
                 role="img"
-                :aria-label="m.donutLabel(snap.passed, a.credits.totalRequired, snap.rows.map((x) => m.donutPart(x.row.name, x.d, x.row.required)).join(', '))"
+                :aria-label="m.donutLabel(snap.passed, a.credits.totalRequired, snap.rows.map((x) => m.donutPart(localGroupName(x.row, locale.lang), x.d, x.row.required)).join(', '))"
               >
                 <defs>
                   <pattern v-for="c in colours" :id="`db-hatch-${c}`" :key="c" :class="`g-${c}`" patternUnits="userSpaceOnUse" width="9.35" height="9.35" patternTransform="rotate(45)">
@@ -535,7 +536,7 @@ onBeforeUnmount(() => {
                   :class="[`g-${x.row.colour}`, { on: focus === x.row.key }]"
                   :data-g="x.row.key"
                   :to="auditTo(x.row.hash)"
-                  :title="x.row.name"
+                  :title="localGroupName(x.row, locale.lang)"
                   @mouseenter="focus = x.row.key"
                   @focus="focus = x.row.key"
                   @mouseleave="focus = null"
@@ -567,7 +568,7 @@ onBeforeUnmount(() => {
                   @toggle="onToggle(x.row.key, $event)"
                 >
                   <summary>
-                    <span class="nm">{{ x.row.name }}</span>
+                    <span class="nm">{{ localGroupName(x.row, locale.lang) }}</span>
                     <span class="cnt" data-test="group-credits"><b>{{ count(x.d) }}</b>/{{ x.row.required }}</span>
                     <span class="db-bar" role="img" :aria-label="m.barLabel(x.d, x.c, x.left, x.row.required)">
                       <i class="d" :style="{ width: `${(Math.min(x.d, x.row.required) / x.row.required) * 100}%` }"></i>

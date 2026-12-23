@@ -132,6 +132,7 @@ export interface PlanTermLoad {
 export interface PlanGroupCoverage {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   credits: number;

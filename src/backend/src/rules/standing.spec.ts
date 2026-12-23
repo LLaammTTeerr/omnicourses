@@ -13,6 +13,7 @@ const makeRules = (overrides: Partial<CurriculumRules> = {}): CurriculumRules =>
     {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'Core',
+      nameEn: null,
       kind: 'compulsory',
       creditsTotal: 20,
       creditsTotalMin: null,

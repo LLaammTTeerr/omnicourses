@@ -50,6 +50,7 @@ describe('degree audit types against the contract (F3, ADR 0013)', () => {
       all([
         'id',
         'name',
+        'nameEn',
         'kind',
         'requiredCredits',
         'passedCredits',

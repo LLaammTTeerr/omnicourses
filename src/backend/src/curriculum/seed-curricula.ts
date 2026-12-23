@@ -137,10 +137,10 @@ async function insertGroups(writer: SeedWriter, curriculumId: string, groups: Gr
     const groupId = await writer.insertOrFind(
       'requirement_groups',
       [
-        `INSERT INTO requirement_groups (curriculum_id, name, kind, official_notes, credits_total, credits_total_min)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO requirement_groups (curriculum_id, name, name_en, kind, official_notes, official_notes_en, credits_total, credits_total_min)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (curriculum_id, name) DO NOTHING RETURNING id`,
-        [curriculumId, group.name, group.kind, group.official_notes, group.credits_total, group.credits_total_min],
+        [curriculumId, group.name, group.name_en ?? null, group.kind, group.official_notes, group.official_notes_en ?? null, group.credits_total, group.credits_total_min],
       ],
       [`SELECT id FROM requirement_groups WHERE curriculum_id = $1 AND name = $2`, [curriculumId, group.name]],
     );

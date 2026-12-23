@@ -481,8 +481,8 @@ function groupNotCovered(group: GroupCoverage): PlanIssue {
     credits,
     limit: group.requiredCredits,
     message: missing.length
-      ? `With the plan completed, "${group.name}" still needs ${missing.join(', ')}.`
-      : `With the plan completed, "${group.name}" has ${credits} of ${group.requiredCredits} credits.`,
+      ? `With the plan completed, "${group.nameEn ?? group.name}" still needs ${missing.join(', ')}.`
+      : `With the plan completed, "${group.nameEn ?? group.name}" has ${credits} of ${group.requiredCredits} credits.`,
   });
 }
 
@@ -508,7 +508,7 @@ function totalNotCovered({ towardTotal, totalRequired }: CreditSummary): PlanIss
 function projectedCoverage(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): { coverage: PlanCoverage; issues: PlanIssue[] } {
   const projected = projectedRequirementCoverage(input, placed, terms);
   const issues = [...projected.groups.filter((g) => !g.met).map(groupNotCovered), ...projected.combinedMinimums.filter((m) => !m.met).map(minimumNotCovered), ...totalNotCovered(projected.credits)];
-  const groups = projected.groups.map((g) => ({ id: g.id, name: g.name, kind: g.kind, requiredCredits: g.requiredCredits, credits: projectedCredits(g), remainingCredits: g.remainingCredits, met: g.met }));
+  const groups = projected.groups.map((g) => ({ id: g.id, name: g.name, nameEn: g.nameEn, kind: g.kind, requiredCredits: g.requiredCredits, credits: projectedCredits(g), remainingCredits: g.remainingCredits, met: g.met }));
   const combinedMinimums = projected.combinedMinimums.map((m) => ({ id: m.id, name: m.name, creditsMin: m.creditsMin, credits: m.credits, remainingCredits: m.remainingCredits, met: m.met }));
   const { towardTotal, totalRequired, remaining } = projected.credits;
   return {
