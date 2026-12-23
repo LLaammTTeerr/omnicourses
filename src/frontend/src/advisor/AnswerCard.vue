@@ -3,16 +3,18 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { knownSegments, type AdvisorAnswer, type AdvisorSegment, type SegmentKind } from './api.js';
+import { knownSegments, shownBadge, type AdvisorAnswer, type AdvisorPlanRef, type AdvisorSegment, type SegmentKind } from './api.js';
 import { GUIDE_MESSAGES } from '../guides/messages.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
-const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean }>();
+const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean; planNames: ReadonlyMap<string, string> }>();
 defineEmits<{ share: [] }>();
 const m = useMessages(ADVISOR_MESSAGES);
 const guideM = useMessages(GUIDE_MESSAGES);
 
 const shown = computed(() => knownSegments(props.answer));
+const badge = computed(() => shownBadge(props.answer));
+const planLabel = (plans: readonly AdvisorPlanRef[]) => plans.map((p) => props.planNames.get(p.planId) ?? m.value.planFallback(p.number)).join(', ');
 
 const runs = computed(() =>
   shown.value.reduce<{ kind: SegmentKind; segments: AdvisorSegment[] }[]>((all, segment) => {
@@ -40,7 +42,7 @@ const leftOutUnsaid = computed(
     <section v-for="(run, i) in runs" :key="i" :class="['run', run.kind]" :data-test="`run-${run.kind}`">
       <h3 v-if="label[run.kind]" class="source">{{ label[run.kind] }}</h3>
       <ul v-if="run.kind === 'engine'" class="facts">
-        <li v-for="(s, j) in run.segments" :key="j">{{ s.text }}</li>
+        <li v-for="(s, j) in run.segments" :key="j"><b v-if="s.plans?.length" class="plans" data-test="fact-plans">{{ planLabel(s.plans) }}</b>{{ s.text }}</li>
       </ul>
       <ul v-else-if="run.kind === 'guide'" class="guides">
         <li v-for="(s, j) in run.segments" :key="j">
@@ -63,7 +65,7 @@ const leftOutUnsaid = computed(
     <p v-if="answer.outcome === 'needs_consent'">
       <button class="btn sm primary" type="button" :disabled="sharing" data-test="share-from-answer" @click="$emit('share')">{{ m.shareRecord }}</button>
     </p>
-    <p class="badge" data-test="badge"><Icon name="info" size="sm" />{{ answer.badge }}</p>
+    <p v-if="badge" class="badge" data-test="badge"><Icon name="info" size="sm" />{{ badge }}</p>
   </div>
 </template>
 
@@ -92,4 +94,5 @@ cite { font-style: normal; }
 
 .badge { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--ink-3); }
 .badge .icon { margin-top: 2px; }
+.facts .plans { margin-right: 6px; }
 </style>
