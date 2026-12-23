@@ -1,4 +1,4 @@
-import { courseName, groupColour, orderGroups } from '../curriculum/present.js';
+import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssueKind } from '../plans/api.js';
@@ -46,8 +46,9 @@ export interface IssueLists {
   violationCount: number;
 }
 
-export function wordIssue(planner: PlannerText, issue: SharedPlanIssue): string {
-  const requirementName = () => issue.requirementGroupName ?? issue.combinedMinimumName ?? null;
+export function wordIssue(planner: PlannerText, issue: SharedPlanIssue, lang: Lang): string {
+  const groupName = issue.requirementGroupName ? localGroupName({ name: issue.requirementGroupName, nameEn: issue.requirementGroupNameEn ?? null }, lang) : null;
+  const requirementName = () => groupName ?? issue.combinedMinimumName ?? null;
   return planner.issue[issue.code](issue, { requirementName });
 }
 
@@ -55,7 +56,8 @@ function buildTileView(placement: SharedPlacement, posIssues: SharedPlanIssue[],
   const tone = toneOf(posIssues);
   const slot = placement.kind === 'slot';
   const colour = slot && placement.requirementGroupName ? groupColour({ name: placement.requirementGroupName, kind: 'elective' }) : null;
-  const title = slot ? planner.slot(placement.requirementGroupName ?? planner.slotGroupUnknown) : (placement.courseCode ?? '?');
+  const groupName = placement.requirementGroupName ? localGroupName({ name: placement.requirementGroupName, nameEn: placement.requirementGroupNameEn }, lang) : null;
+  const title = slot ? planner.slot(groupName ?? planner.slotGroupUnknown) : (placement.courseCode ?? '?');
   const name = !slot && placement.nameVi !== null ? courseName({ nameVi: placement.nameVi, nameEn: placement.nameEn }, lang) : null;
   return {
     placement,

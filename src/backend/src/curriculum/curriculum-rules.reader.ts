@@ -119,6 +119,7 @@ function toRuleGroup(group: RequirementGroup, overflowTo: ReadonlyMap<string, st
   return {
     id: group.id,
     name: group.name,
+    nameEn: group.nameEn,
     kind: group.kind,
     creditsTotal: group.creditsTotal,
     creditsTotalMin: group.creditsTotalMin,

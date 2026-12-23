@@ -2,12 +2,13 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
 import { fetchCurriculum } from '../curriculum/api.js';
-import { courseName } from '../curriculum/present.js';
+import { courseName, localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import { termKey, termName, type Term } from '../terms.js';
 import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, LeftOut, PlanIssue } from './api.js';
 import CapMeter from './CapMeter.vue';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
+import { compareTerms } from './board.js';
 import { termsAfterTarget } from './generator.js';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
@@ -26,14 +27,15 @@ const { data: curriculum } = useAsyncLoad(
 );
 const catalog = computed(() => courseMap(curriculum.value?.requirementGroups ?? []));
 const nameOf = (term: Term) => termName(term, locale.lang);
-const groupNames = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, group.name])));
+const groupNames = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, localGroupName(group, locale.lang)])));
 const minimumNames = computed(() => new Map(props.plan.check.coverage.combinedMinimums.map((minimum) => [minimum.id, minimum.name])));
 const groupName = (id: string | null) => groupNames.value.get(id ?? '') ?? planner.value.slotGroupUnknown;
 const late = computed(() => termsAfterTarget(props.goal.targetGraduationTerm, props.plan.estimatedGraduationTerm));
 
 const rows = computed(() => {
   const loads = new Map(props.plan.check.terms.map((load) => [termKey(load.term), load]));
-  return props.plan.terms.map((row) => {
+  const empty = props.plan.emptyTerms.map((term) => ({ term, placements: [] }));
+  return [...props.plan.terms, ...empty].sort((a, b) => compareTerms(a.term, b.term)).map((row) => {
     const load = loads.get(termKey(row.term)) ?? null;
     const issues = props.plan.check.issues.filter((issue) => issue.term && termKey(issue.term) === termKey(row.term));
     const placements = row.placements.map((placement) => ({ placement, course: catalog.value.get(placement.courseCode ?? '')?.course }));
@@ -78,6 +80,7 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
     <section class="card preview-summary">
       <h3 data-test="estimated-graduation">{{ plan.estimatedGraduationTerm ? m.graduation(nameOf(plan.estimatedGraduationTerm)) : m.noGraduation }}</h3>
       <p v-if="late" class="t2">{{ m.afterTarget(late) }}</p>
+      <p v-if="plan.emptyTerms.length" class="t2" data-test="empty-terms">{{ m.emptyTerms(plan.emptyTerms.map(nameOf)) }}</p>
       <div v-if="plan.goalNotMet.length" class="goals">
         <h4>{{ m.goals }}</h4>
         <ul>
@@ -101,7 +104,8 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
             </p>
           </header>
           <CapMeter v-if="row.meter" :meter="row.meter" :cap="row.cap" variant="shared" />
-          <ul class="placements">
+          <p v-if="!row.placements.length" class="t2 small" data-test="empty-term">{{ m.emptyTerm }}</p>
+          <ul v-else class="placements">
             <li v-for="({ placement, course }, index) in row.placements" :key="index" data-test="generated-placement">
               <div class="placement-label">
                 <template v-if="placement.kind === 'course'">

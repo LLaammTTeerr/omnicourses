@@ -136,6 +136,7 @@ export function groupCoverage(
     return {
       id: t.group.id,
       name: t.group.name,
+      nameEn: t.group.nameEn,
       kind: t.group.kind,
       requiredCredits: t.required,
       passedCredits: t.passed,

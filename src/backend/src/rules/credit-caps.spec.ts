@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
 import type { TrainingType } from '../curriculum/curriculum-rules.js';
-import { checkTermLoad, countsInTermLoad, creditCaps, everyRowExempt, mainTermMaximum, termKind } from './credit-caps.js';
+import { checkTermLoad, countsInTermLoad, creditCaps, everyRowExempt, mainTermMaximum, termKind, termLoadRange } from './credit-caps.js';
 import { term } from './testing/fixtures.js';
 
 const CAP_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2';
@@ -135,6 +135,23 @@ describe('the term minimum of letter 1856/KHTN-ĐT for cohorts 2025 and earlier 
 
   it('cites Điều 7.2 for the maximum, also in a term the letter lowers the minimum of', () => {
     expect(checkTermLoad(rules('advanced', 2024), FIRST_TERM, load(23)).violations.map((v) => v.citation)).toEqual([CAP_CITATION]);
+  });
+});
+
+describe('the credit range of one term (#749)', () => {
+  it('gives the caps of the term with the source of each limit', () => {
+    expect(termLoadRange({ trainingType: 'standard', cohortYear: 2024 }, term(2025, 3))).toEqual({
+      term: term(2025, 3),
+      min: null,
+      max: 12,
+      minimumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
+      maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
+    });
+    expect(termLoadRange({ trainingType: 'high_quality', cohortYear: 2024 }, term(2026, 1))).toMatchObject({ min: 8, max: 22, minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a' });
+  });
+
+  it('gives none when the training type is not recorded', () => {
+    expect(termLoadRange({ trainingType: null, cohortYear: 2024 }, term(2026, 1))).toBeNull();
   });
 });
 

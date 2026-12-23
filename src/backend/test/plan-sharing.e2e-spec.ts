@@ -24,7 +24,7 @@ const KEYS = {
   curriculum: ['code', 'cohortYear', 'nameEn', 'nameVi', 'program'],
   program: ['code', 'nameEn', 'nameVi'],
   term: ['caps', 'credits', 'kind', 'placements', 'term'],
-  placement: ['courseCode', 'credits', 'kind', 'nameEn', 'nameVi', 'requirementGroupName'],
+  placement: ['courseCode', 'credits', 'kind', 'nameEn', 'nameVi', 'requirementGroupName', 'requirementGroupNameEn'],
   issue: ['afterCourseCode', 'citation', 'code', 'courseCode', 'credits', 'kind', 'limit', 'message', 'offeredTermNumbers', 'position', 'requiredTerm', 'term'],
 };
 const keys = (value: object) => Object.keys(value).sort();
@@ -243,7 +243,7 @@ describe('Plan sharing API (e2e)', () => {
         updatedAt: saved.updatedAt,
         issueCodesNotShown: ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'],
       });
-      const tile = (n: number) => ({ kind: 'course', courseCode: code(n), nameVi: `Học phần thử ${n}`, nameEn: n === 1 ? 'Test course 1' : null, credits: 4, requirementGroupName: null });
+      const tile = (n: number) => ({ kind: 'course', courseCode: code(n), nameVi: `Học phần thử ${n}`, nameEn: n === 1 ? 'Test course 1' : null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null });
       expect(body.terms).toEqual([
         { term: { year: 2030, number: 1 }, kind: 'main', credits: 12, caps: { min: 10, max: 22 }, placements: [tile(2), tile(1), tile(3)] },
         {
@@ -251,7 +251,7 @@ describe('Plan sharing API (e2e)', () => {
           kind: 'main',
           credits: 4 + 3 + 4,
           caps: { min: 10, max: 22 },
-          placements: [tile(5), { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 3, requirementGroupName: 'Electives' }, tile(6)],
+          placements: [tile(5), { kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: 3, requirementGroupName: 'Electives', requirementGroupNameEn: null }, tile(6)],
         },
       ]);
 
@@ -336,8 +336,8 @@ describe('Plan sharing API (e2e)', () => {
           credits: 8,
           caps: { min: 10, max: 22 },
           placements: [
-            { kind: 'course', courseCode: code(1), nameVi: 'Học phần thử 1', nameEn: 'Test course 1', credits: 4, requirementGroupName: null },
-            { kind: 'course', courseCode: code(4), nameVi: 'Học phần thử 4', nameEn: null, credits: 4, requirementGroupName: null },
+            { kind: 'course', courseCode: code(1), nameVi: 'Học phần thử 1', nameEn: 'Test course 1', credits: 4, requirementGroupName: null, requirementGroupNameEn: null },
+            { kind: 'course', courseCode: code(4), nameVi: 'Học phần thử 4', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null },
           ],
         },
       ]);
@@ -428,7 +428,7 @@ describe('Plan sharing API (e2e)', () => {
       const groupNames = new Map<string, string>(own.coverage.groups.map((g: { id: string; name: string }) => [g.id, g.name]));
       const asReader = ({ requirementGroupId, combinedMinimumId, ...rest }: Record<string, unknown>) => {
         expect(combinedMinimumId).toBeNull();
-        return { ...rest, requirementGroupName: requirementGroupId === null ? null : groupNames.get(requirementGroupId as string), combinedMinimumName: null };
+        return { ...rest, requirementGroupName: requirementGroupId === null ? null : groupNames.get(requirementGroupId as string), requirementGroupNameEn: null, combinedMinimumName: null };
       };
       expect(on.issues).toEqual(own.issues.map(asReader));
       expect(on.issueCodesNotShown).toEqual([]);
@@ -447,8 +447,8 @@ describe('Plan sharing API (e2e)', () => {
       expect(on.coverage).toEqual({ ...totals, combinedMinimums, groups: groups.map(({ id: _id, ...rest }: { id: string }) => rest) });
       expect(on.coverage).toMatchObject({ totalRequired: 16, totalCredits: 12, totalRemaining: 4, graduation: 'not_yet', combinedMinimums: [] });
       expect(on.coverage.groups).toEqual([
-        { name: 'Core', kind: 'compulsory', requiredCredits: 8, credits: 4, remainingCredits: 4, met: false },
-        { name: 'Electives', kind: 'elective', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true },
+        { name: 'Core', nameEn: null, kind: 'compulsory', requiredCredits: 8, credits: 4, remainingCredits: 4, met: false },
+        { name: 'Electives', nameEn: null, kind: 'elective', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true },
       ]);
 
       expect(keys(on)).toEqual([...KEYS.plan, 'coverage'].sort());
@@ -458,9 +458,9 @@ describe('Plan sharing API (e2e)', () => {
         expect(keys(t)).toEqual(KEYS.term);
         for (const p of t.placements) expect(keys(p)).toEqual(KEYS.placement);
       }
-      for (const i of on.issues) expect(keys(i)).toEqual([...KEYS.issue, 'combinedMinimumName', 'missingCourseCodes', 'requirementGroupName'].sort());
+      for (const i of on.issues) expect(keys(i)).toEqual([...KEYS.issue, 'combinedMinimumName', 'missingCourseCodes', 'requirementGroupName', 'requirementGroupNameEn'].sort());
       expect(keys(on.coverage)).toEqual(['combinedMinimums', 'graduation', 'groups', 'totalCredits', 'totalRemaining', 'totalRequired']);
-      for (const g of on.coverage.groups) expect(keys(g)).toEqual(['credits', 'kind', 'met', 'name', 'remainingCredits', 'requiredCredits']);
+      for (const g of on.coverage.groups) expect(keys(g)).toEqual(['credits', 'kind', 'met', 'name', 'nameEn', 'remainingCredits', 'requiredCredits']);
       const { coverage: _c, issues: _i, issueCodesNotShown: _n, ...rest } = on;
       const { issues: _oi, issueCodesNotShown: _on, ...offRest } = off;
       expect(rest).toEqual(offRest);
@@ -521,6 +521,7 @@ describe('Plan sharing API (e2e)', () => {
       const asReader = ({ requirementGroupId, combinedMinimumId: _m, ...rest }: Record<string, unknown>) => ({
         ...rest,
         requirementGroupName: requirementGroupId === null ? null : groupNames.get(requirementGroupId as string),
+        requirementGroupNameEn: null,
         combinedMinimumName: null,
       });
       expect(on.issues).toEqual(own.issues.map(asReader));

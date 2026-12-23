@@ -501,6 +501,19 @@ describe('Curriculum administration API (e2e)', () => {
     await as(admin.token).delete(`${cohort(apcs, apcs2025)}/requirement-groups/${group2025}`).expect(404);
   });
 
+  it.each([
+    { edit: 'the name', change: { name: 'Synthetic corrected name' }, english: { name_en: null, official_notes_en: 'English notes' } },
+    { edit: 'the notes', change: { officialNotes: 'Synthetic corrected notes' }, english: { name_en: 'English name', official_notes_en: null } },
+    { edit: 'neither text', change: { name: 'Synthetic bilingual group', officialNotes: 'Synthetic notes', creditsTotalMin: 4 }, english: { name_en: 'English name', official_notes_en: 'English notes' } },
+  ])('clears only the English text whose Vietnamese source changed: $edit', async ({ change, english }) => {
+    const groups = `${cohort(apcs, apcs2025)}/requirement-groups`;
+    const { body } = await as(admin.token).post(groups, { name: 'Synthetic bilingual group', kind: 'elective', officialNotes: 'Synthetic notes' }).expect(201);
+    await db.query(`UPDATE requirement_groups SET name_en = 'English name', official_notes_en = 'English notes' WHERE id = $1`, [body.id]);
+    await as(admin.token).patch(`${groups}/${body.id}`, change).expect(200);
+    expect(await db.query('SELECT name_en, official_notes_en FROM requirement_groups WHERE id = $1', [body.id])).toEqual([english]);
+    await as(admin.token).delete(`${groups}/${body.id}`).expect(204);
+  });
+
   it('blocks the next write once a grant is revoked', async () => {
     const helper = await signedInUser(app);
     try {

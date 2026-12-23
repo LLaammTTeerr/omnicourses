@@ -48,6 +48,13 @@ function assertTotalsFitKind(group: GroupTotals): void {
   if (mismatch) throw fieldProblemFailed(mismatch);
 }
 
+function clearedStaleEnglish(group: RequirementGroup, patch: Partial<RequirementGroup>): Partial<RequirementGroup> {
+  return {
+    ...(patch.name !== undefined && patch.name !== group.name ? { nameEn: null } : {}),
+    ...(patch.officialNotes !== undefined && patch.officialNotes !== group.officialNotes ? { officialNotesEn: null } : {}),
+  };
+}
+
 @Injectable()
 export class CurriculumAdminService {
   constructor(
@@ -94,7 +101,8 @@ export class CurriculumAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       const group = await groupIn(em, programId, curriculumId, groupId);
       if (dto.name !== undefined && dto.name !== group.name) await assertGroupNameFree(em, curriculumId, dto.name);
-      const patch = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<RequirementGroup>;
+      const sent = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<RequirementGroup>;
+      const patch = { ...sent, ...clearedStaleEnglish(group, sent) };
       assertTotalsFitKind({ ...group, ...patch });
       if (Object.keys(patch).length) await em.getRepository(RequirementGroup).update({ id: groupId }, patch);
       return groupDto(await em.getRepository(RequirementGroup).findOneByOrFail({ id: groupId }));

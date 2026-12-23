@@ -236,7 +236,7 @@ classDiagram
     GlobalAdminGrant ..> GlobalPermission
 ```
 
-A program administrator is a user with a `ProgramAdminGrant` for that program; a catalog maintainer and an access manager are users with the matching `GlobalAdminGrant`. No grant implies another (`grant-scope.ts`, `missingPermission`). `granted_by` is `SET NULL` because the row belongs to the recipient, not to the granter ([ADR 0004](adr/0004-account-export-and-deletion.md)).
+A program administrator is a user with a `ProgramAdminGrant` for that program; a catalog maintainer and an access manager are users with the matching `GlobalAdminGrant`. No grant implies another (`missingPermission` in `admin-access/grants.ts`). `granted_by` is `SET NULL` because the row belongs to the recipient, not to the granter ([ADR 0004](adr/0004-account-export-and-deletion.md)).
 
 ### 1.4 Plans
 
@@ -397,7 +397,7 @@ classDiagram
 | `User` | `Session`, `OnboardingAnswers`, `TranscriptRow`, `AiUsage`, `Plan`, `PlanPlacement`, `PlanShare`, `Notification`, `ProgramAdminGrant` and `GlobalAdminGrant` the user holds | none | grants the user gave (`granted_by`); `AcademicCalendarEvent` rows the user created or last changed (`created_by`, `updated_by`) |
 | `Program` | none | `Curriculum`, `ProgramAdminGrant`, `AcademicCalendarEvent` | none |
 | `Curriculum` | `RequirementGroup`, `CombinedMinimum`, `CoursePrerequisiteList`, `CourseOfferingTerm` | `Plan` | none |
-| `RequirementGroup` | `RequirementGroupCourse` | `PlanPlacement` slots; `CombinedMinimumGroup` (`fk_combined_minimum_groups_group`); `RequirementGroupOverflow` (`fk_group_overflows_from`, `fk_group_overflows_to`) | none |
+| `RequirementGroup` | `RequirementGroupCourse` | `PlanPlacement` slots; `CombinedMinimumGroup` (`combined_minimum_groups_requirement_group_id_fkey`); `RequirementGroupOverflow` (`requirement_group_overflows_from_group_id_fkey`, `requirement_group_overflows_to_group_id_fkey`) | none |
 | `Course` | none | `RequirementGroupCourse`, `CoursePrerequisiteList`, `CoursePrerequisite`, `CourseOfferingTerm` | none |
 | `Plan` | `PlanPlacement`, `PlanShare` | none | none |
 | `Guide` | `GuideText` | none | none |
@@ -1358,7 +1358,7 @@ classDiagram
 - Recipients: the students whose saved onboarding program is the date's program at that moment, without the accounts waiting for deletion. One `INSERT … SELECT … ON CONFLICT DO NOTHING` per school date and kind writes all their rows. Each statement runs on its own: one that fails is counted, logged by its kind only (`failureKind` in `common/failure-kind.ts`), and tried again at the next run.
 - Two callers run `createDue`. `NotificationSchedule` runs it for everyone when the app starts and then on a timer: every 10 minutes, and at 00:00 in Vietnam when that comes first (`msUntilNextRun`). The timer is unref'd and stops when the app closes. `list` and `unreadCount` run it first for the caller alone, so a school date entered for today shows at once; if that run fails, the read still answers from the stored rows.
 - The transcript: `TranscriptService.replace` (§3.2) calls its listeners inside the save's transaction with a `TranscriptSave`. The service writes one `transcript_changed` row through that transaction when `changed` is true and `wasEmpty` is false. A save that fails leaves no row, and the listener is never given a transcript row.
-- Reading: the caller's own notifications only; no route takes a user ID. `list` orders by `createdAt` then `id`, both descending, and takes the filters `unread` and `kind`, `limit` (default 50, at most 100) and `before` (the ID of the last notification of the previous page). `NotificationDto.links` holds keys (`calendar`, `planner`, `audit`), never a URL. Another student's ID, an unknown ID and a malformed ID (`NotificationIdPipe`) all answer 404 `not_found`.
+- Reading: the caller's own notifications only; no route takes a user ID. `list` orders by `createdAt` then `id`, both descending, and takes the filters `unread` and `kind`, `limit` (default 50, at most 100) and `before` (the ID of the last notification of the previous page). `NotificationDto.links` holds keys (`calendar`, `planner`, `audit`), never a URL. Another student's ID, an unknown ID and a malformed ID (`notificationIdPipe`) all answer 404 `not_found`.
 - `markRead` and `markAllRead` can be repeated without effect: `readAt` keeps the first time.
 - In the single-page app, `notifications/` (§4) renders the inbox at `/notifications` (`NotificationsView`) and the unread badge (`UnreadBadge`, fed by `useUnread`).
 
@@ -1425,7 +1425,7 @@ The Vue app has no classes of its own apart from `HttpError`; each feature folde
 
 | Folder | Views | Store or composable | API module (functions) | Pure helpers |
 | --- | --- | --- | --- | --- |
-| `/` (root) | `App.vue`, `views/HomeView.vue` | `async-load.ts` (`useAsyncLoad`, `useAttempt`, `reportFailure`), `locale.ts` | `api.ts`: `send`, `request`, `getJson`, `statusOf`, `HttpError` | `router.ts`, `terms.ts` |
+| `/` (root) | `App.vue`, `views/HomeView.vue` | `async-load.ts` (`useAsyncLoad`, `useAttempt`, `reportFailure`), `locale.ts` | `api.ts`: `send`, `request`, `statusOf`, `HttpError` | `router.ts`, `terms.ts` |
 | `auth/` | `SignInView`, `SignUpView` | `store.ts`: `useAuth` (`start`, `signIn`, `signUp`, `signOut`, `authed`, `clear`) | `signUp`, `signIn`, `refresh`, `signOut`, `listSessions`, `revokeSession` | `redirect.ts`, `password-strength.ts` |
 | `onboarding/` | `OnboardingView`, `StudySettings`, `GoalFields` | `store.ts`: `useOnboarding` (`load`, `save`) | `fetchOnboarding`, `saveOnboarding` | `answers.ts` |
 | `transcript/` | `TranscriptView` | `codes.ts`: `useTranscriptCodes` | `fetchTranscript`, `saveTranscript` | `rows.ts` (`DraftRow`, `problems`, `toRow`, `fromRow`, `blankRow`), `paste.ts` (deterministic grades-table parser and diff), `draft.ts` (`useTranscriptDraft`, `autoFill`) |

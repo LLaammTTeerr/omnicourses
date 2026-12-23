@@ -52,7 +52,7 @@ const SHARED_WITHOUT_COVERAGE: SharedPlan = {
       kind: 'main',
       credits: 4,
       caps: { min: 10, max: 22 },
-      placements: [{ kind: 'course', courseCode: 'ZZ101', nameVi: 'Nhập môn thử', nameEn: null, credits: 4, requirementGroupName: null }],
+      placements: [{ kind: 'course', courseCode: 'ZZ101', nameVi: 'Nhập môn thử', nameEn: null, credits: 4, requirementGroupName: null, requirementGroupNameEn: null }],
     },
   ],
   issues: [],

@@ -56,6 +56,7 @@ export interface GroupOptionCoverage {
 export interface GroupCoverage {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   passedCredits: number;

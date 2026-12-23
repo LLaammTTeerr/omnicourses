@@ -35,11 +35,17 @@ export class RequirementGroup {
   @Column({ type: 'varchar', length: NAME_MAX_LENGTH })
   name!: string;
 
+  @Column({ name: 'name_en', type: 'varchar', length: NAME_MAX_LENGTH, nullable: true })
+  nameEn!: string | null;
+
   @Column({ type: 'varchar', length: 20 })
   kind!: RequirementGroupKind;
 
   @Column({ name: 'official_notes', type: 'text', nullable: true })
   officialNotes!: string | null;
+
+  @Column({ name: 'official_notes_en', type: 'text', nullable: true })
+  officialNotesEn!: string | null;
 
   @Column({ name: 'credits_total', type: 'integer', nullable: true })
   creditsTotal!: number | null;

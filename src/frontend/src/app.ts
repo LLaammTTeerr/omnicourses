@@ -1,3 +1,4 @@
+import './fonts.css';
 import './styles.css';
 import './forced-colours.css';
 import { createPinia } from 'pinia';

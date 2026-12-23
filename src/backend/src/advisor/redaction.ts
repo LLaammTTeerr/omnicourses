@@ -44,6 +44,9 @@ const FEWEST_DIGITS_AFTER_STUDENT_ID_CUE = 5;
 const DIGIT_GAP = '[\\s.\\-/]';
 const NOT_INSIDE_A_NUMBER = `(?<!\\d${DIGIT_GAP}?)`;
 const WHOLE_DIGIT_RUN = (fewest: number) => `${NOT_INSIDE_A_NUMBER}(\\d(?:${DIGIT_GAP}?\\d){${fewest - 1},})(?![\\d]|[.,]\\d)`;
+const SHORTEST_CODE_DIGITS = 4;
+const LONGEST_CODE_DIGITS = 8;
+const WHOLE_CODE = `#?${NOT_INSIDE_A_NUMBER}(\\d(?:${DIGIT_GAP}?\\d){${SHORTEST_CODE_DIGITS - 1},${LONGEST_CODE_DIGITS - 1}})(?!${DIGIT_GAP}?\\d|[.,]\\d)`;
 const DIGIT_WORD = '(?:khong|linh|le|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|zero|oh|o|one|two|three|four|five|six|seven|eight|nine|\\d)(?![\\p{L}\\p{N}])';
 const SPELLED_DIGITS = `(${DIGIT_WORD}(?:[\\s,-]+${DIGIT_WORD}){7,${LONGEST_ID_DIGITS - 1}})`;
 const MONTH = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
@@ -96,7 +99,7 @@ function holdsPassword(run: string, piecesStartBefore: number): boolean {
 }
 
 const RULES: Rule[] = [
-  { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED}|${SPACE_OR_COMMA}+(\\d{4,8})(?!\\d))`), accept: strongSecret },
+  { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${WHOLE_CODE}|${BARE})|${SPACE_OR_COMMA}+(?:${QUOTED}|${WHOLE_CODE}))`), accept: strongSecret },
   { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(WORDS_BEFORE_SEPARATOR)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: strongSecret },
   { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(3)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: weakSecret },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*[\\[({<]\\s*at\\s*[\\])}>]\\s*${LABEL}(?:${DOT}${LABEL})+)`) },

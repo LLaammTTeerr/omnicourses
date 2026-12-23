@@ -113,7 +113,7 @@ export class GeneratedPlanTermDto {
   @ApiProperty({ type: TermDto })
   term!: TermDto;
 
-  @ApiProperty({ type: [GeneratedPlacementDto], description: 'In order. A term with nothing placed is left out.' })
+  @ApiProperty({ type: [GeneratedPlacementDto], description: 'In order. A term with nothing placed is left out, and listed in `emptyTerms` when it is a main term inside the plan.' })
   placements!: GeneratedPlacementDto[];
 }
 
@@ -160,6 +160,13 @@ export class GeneratedPlanDto {
 
   @ApiProperty({ type: [GeneratedPlanTermDto], description: 'Oldest first: the current term with only its courses in progress, then the plan from the next term to graduation (ADR 0006). Nothing is saved.' })
   terms!: GeneratedPlanTermDto[];
+
+  @ApiProperty({
+    type: [TermDto],
+    description:
+      "Oldest first: the main terms, by the rule engine's calendar, from the first term the plan may use up to its last planned term, in which nothing is placed. They are not in `terms` and are not saved. `check` reports each one's load of 0 credits and any load issue, as `load_below_minimum` with its citation. A summer term and a term after the last planned term are never listed. [] when the plan leaves no main term empty.",
+  })
+  emptyTerms!: TermDto[];
 
   @ApiProperty({ type: GeneratedPlanIssuesDto, description: "The rule engine's check of the whole plan, as GET /plans/{id}/issues reports a saved one." })
   check!: GeneratedPlanIssuesDto;

@@ -146,8 +146,11 @@ export class RequirementGroupDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ example: 'Kiến thức Math', description: 'The heading as printed in the official curriculum' })
+  @ApiProperty({ example: 'Toán học', description: 'The heading in the official curriculum' })
   name!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Mathematics', description: 'The English name; null when none is recorded, so the UI shows name' })
+  nameEn!: string | null;
 
   @ApiProperty({ enum: REQUIREMENT_GROUP_KINDS, description: 'compulsory: every course must be passed. elective: the student chooses courses up to creditsTotalMin.' })
   kind!: RequirementGroupKind;
@@ -164,6 +167,9 @@ export class RequirementGroupDto {
 
   @ApiProperty({ type: String, nullable: true, description: 'The printed rule text, for rules the columns cannot express' })
   officialNotes!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'officialNotes in English; null when none is recorded, so the UI shows officialNotes' })
+  officialNotesEn!: string | null;
 
   @ApiProperty({
     type: 'array',
@@ -222,8 +228,11 @@ class CourseMembershipDto {
   @ApiProperty({ format: 'uuid' })
   requirementGroupId!: string;
 
-  @ApiProperty({ example: 'Kiến thức Math' })
+  @ApiProperty({ example: 'Toán học' })
   requirementGroupName!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Mathematics', description: 'The English name; null when none is recorded, so the UI shows requirementGroupName' })
+  requirementGroupNameEn!: string | null;
 
   @ApiProperty({ enum: REQUIREMENT_GROUP_KINDS })
   kind!: RequirementGroupKind;

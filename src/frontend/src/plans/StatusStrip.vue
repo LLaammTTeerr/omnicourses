@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { groupColour } from '../curriculum/present.js';
+import { groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass, groupGlyph } from '../groups.js';
-import { useMessages } from '../locale.js';
+import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { PlanGroupCoverage } from './api.js';
 import type { AttachedIssues } from './board.js';
@@ -16,6 +16,7 @@ const props = defineProps<{
   saveState: 'saved' | 'saving' | 'failed' | 'signed_out';
 }>();
 const m = useMessages(PLANNER_MESSAGES);
+const locale = useLocale();
 
 const report = computed(() => props.attached?.report ?? null);
 const placementViolations = computed(() => report.value?.issues.filter((i) => i.kind === 'violation' && i.term !== null).length ?? 0);
@@ -45,11 +46,11 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
         v-for="g in report.coverage.groups"
         :key="g.id"
         :class="[groupClass(glyphOf(g).colour), { miss: !g.met }]"
-        :title="m.coverageTitle(g.name, g.credits, g.requiredCredits)"
+        :title="m.coverageTitle(localGroupName(g, locale.lang), g.credits, g.requiredCredits)"
         data-test="strip-group"
       >
         <span class="glyph sm" aria-hidden="true">{{ glyphOf(g).glyph }}</span>
-        <span class="sr-only">{{ m.coverageTitle(g.name, g.credits, g.requiredCredits) }}</span>
+        <span class="sr-only">{{ m.coverageTitle(localGroupName(g, locale.lang), g.credits, g.requiredCredits) }}</span>
         <span aria-hidden="true"><b class="num">{{ g.credits }}</b><template v-if="g.requiredCredits !== null">/{{ g.requiredCredits }}</template></span>
       </li>
     </ul>

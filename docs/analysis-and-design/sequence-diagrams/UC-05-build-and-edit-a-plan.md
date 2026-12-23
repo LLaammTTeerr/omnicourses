@@ -207,7 +207,7 @@ sequenceDiagram
     end
 ```
 
-- **Opening a plan that is not the student's:** `GET /api/plans/{id}` answers 404 and the editor shows "no such plan" with a link to the plan list. `PlanIdPipe` turns a malformed id into the same 404.
+- **Opening a plan that is not the student's:** `GET /api/plans/{id}` answers 404 and the editor shows "no such plan" with a link to the plan list. `PlanId` turns a malformed id into the same 404.
 - **The issues check fails** while the plan itself loaded: the Issues panel says so with a retry button (`retryCheck`); the board stays usable and still saves.
 - **Lock:** a plan locked on this browser (`lock.ts`, `localStorage`) refuses every change in the editor until it is unlocked; the API knows nothing of it.
 - **A6, several plans:** rename is `PATCH /api/plans/{id}`, duplicate `POST /api/plans/{id}/duplicate`, delete `DELETE /api/plans/{id}` after a confirmation dialog; each is one call to the `PlansService` method of the same name.

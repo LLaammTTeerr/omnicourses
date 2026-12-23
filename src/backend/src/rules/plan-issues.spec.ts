@@ -4,7 +4,7 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
-import { checkPlan, courseCodesOf, projectedTranscript } from './plan-issues.js';
+import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript, requirementsShort } from './plan-issues.js';
 import type { BoardTerm, Placement, PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
@@ -515,7 +515,16 @@ describe('checkPlan', () => {
       expect(coverage[0]!.message).toBe('With the plan completed, "Group a-bb" still needs ZZA2.');
       expect(coverage[1]!.message).toBe('With the plan completed, "Group a-tc" has 0 of 4 credits.');
       expect(report.coverage).toMatchObject({ totalCredits: 13, totalRemaining: 25, graduation: 'not_yet' });
-      expect(report.coverage.groups.find((g) => g.id === 'b')).toEqual({ id: 'b', name: 'Group b', kind: 'elective', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true });
+      expect(report.coverage.groups.find((g) => g.id === 'b')).toEqual({ id: 'b', name: 'Group b', nameEn: null, kind: 'elective', requiredCredits: 4, credits: 4, remainingCredits: 0, met: true });
+    });
+
+    it('words a group short of its requirement by its English name, and carries that name in the coverage (#747)', () => {
+      const zz = zzCurriculum();
+      const rules = { ...zz, groups: zz.groups.map((g) => (g.id === 'a-bb' ? { ...g, nameEn: 'Core in English' } : g)) };
+      const report = check([at(term(2025, 1), course('ZZA1'))], { rules });
+      const short = report.issues.find((i) => i.code === 'requirement_not_covered' && i.requirementGroupId === 'a-bb');
+      expect(short?.message).toBe('With the plan completed, "Core in English" still needs ZZA2.');
+      expect(report.coverage.groups.find((g) => g.id === 'a-bb')).toMatchObject({ name: 'Group a-bb', nameEn: 'Core in English' });
     });
 
     it('counts the transcript, courses in progress and slots as the course chosen for them would count', () => {
@@ -531,6 +540,26 @@ describe('checkPlan', () => {
       expect(report.coverage.groups.find((g) => g.id === 'a-tc')).toMatchObject({ credits: 8, met: true });
       expect(report.coverage.groups.find((g) => g.id === 'c')).toMatchObject({ credits: 8, met: true });
       expect(report.coverage).toMatchObject({ totalCredits: 38, graduation: 'done' });
+    });
+
+    it.each([
+      { scheduled: [], missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']], remainingCredits: 10, met: false, choices: 'ZZT1 or ZZT2 + ZZT3' },
+      { scheduled: ['ZZT2'], missingOptions: [['ZZT1'], ['ZZT3']], remainingCredits: 5, met: false, choices: 'ZZT1 or ZZT3' },
+      { scheduled: ['ZZT2', 'ZZT3'], remainingCredits: 0, met: true },
+    ])('explains graduation options with a saved slot and courses $scheduled', ({ scheduled, missingOptions, remainingCredits, met, choices }) => {
+      const rules = zzCurriculum();
+      rules.groups = rules.groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g));
+      const report = check([at(term(2025, 1), slot('tn', 10), ...scheduled.map(course))], { rules });
+      const coverage = report.coverage.groups.find((g) => g.id === 'tn');
+      const issue = report.issues.find((i) => i.requirementGroupId === 'tn');
+      expect(coverage).toMatchObject({ met, remainingCredits });
+      if (!choices) {
+        expect(issue).toBeUndefined();
+        expect(coverage?.missingOptions).toBeUndefined();
+        return;
+      }
+      expect(coverage).toMatchObject({ credits: 10, missingOptions });
+      expect(issue).toMatchObject({ code: 'requirement_not_covered', missingOptions, message: `With the plan completed, "Group tn" still needs one option: ${choices}.` });
     });
 
     it('counts slots of two groups each in its own group', () => {
@@ -846,5 +875,29 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
 describe('courseCodesOf', () => {
   it('lists the courses a board places, in board order, and never a slot', () => {
     expect(courseCodesOf([at(term(2025, 1), slot('b', 2), course('ZZA1')), at(term(2025, 2), course('ZZB1'))])).toEqual(['ZZA1', 'ZZB1']);
+  });
+});
+
+describe('the planner counts of a plan check (#749)', () => {
+  it('counts the issues placed in a term by kind, and leaves a requirement shortfall with no term out', () => {
+    const at = term(2025, 1);
+    expect(
+      placedIssueCounts([
+        { kind: 'violation', term: at },
+        { kind: 'violation', term: at },
+        { kind: 'flag', term: at },
+        { kind: 'unknown', term: at },
+        { kind: 'violation', term: null },
+      ]),
+    ).toEqual({ violation: 2, flag: 1, unknown: 1 });
+    expect(placedIssueCounts([])).toEqual({ violation: 0, flag: 0, unknown: 0 });
+  });
+
+  it('counts the requirements an empty plan leaves short apart from the issues placed in a term', () => {
+    const { issues } = check([]);
+    expect(placedIssueCounts(issues)).toEqual({ violation: 0, flag: 0, unknown: 0 });
+    expect(issues.length).toBeGreaterThan(0);
+    expect(requirementsShort(issues)).toBe(issues.length);
+    expect(requirementsShort(check(COMPLETE_PLAN).issues)).toBe(0);
   });
 });
