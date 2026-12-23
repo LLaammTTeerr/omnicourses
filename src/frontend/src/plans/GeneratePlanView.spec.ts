@@ -12,6 +12,7 @@ import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan } from './api.js';
 import { nextTerm } from './board.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
+import { PLANNER_MESSAGES } from './messages.js';
 import { readLastPlan } from './last-plan.js';
 import { CORE_GROUP, CURRICULUM, ELECTIVE_GROUP, PLAN_ID, course, issue, plan, report } from './testing/fixtures.js';
 
@@ -47,6 +48,7 @@ const GENERATED: GeneratedPlan = {
   leftOut: [{ courseCode: 'ZZ102', requirementGroupId: null, reason: { code: 'already_passed', courseCode: null, term: null, requirementGroupId: null } }],
   estimatedGraduationTerm: ESTIMATE,
   goalNotMet: [{ code: 'target_not_reachable', term: TARGET, limit: 18, citation: CITATION, courseCodes: ['ZZ101'] }],
+  emptyTerms: [],
 };
 const SAVED_TERMS = [{ term: ESTIMATE, placements: [course('ZZ101'), SLOT] }];
 const FORM = 'form.generator-form';
@@ -239,6 +241,34 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(w.findAll('[data-test="issue-text"]')).toHaveLength(2);
     expect(w.findAll('[data-test="issue-unknown"]')).toHaveLength(1);
     expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
+  });
+
+  it.each(['vi', 'en'] as const)('shows in %s a main term the plan leaves empty, in its place among the terms, with the engine’s 0-credit load and flag (#739)', async (lang) => {
+    const EMPTY = nextTerm(ESTIMATE);
+    const LAST = nextTerm(EMPTY);
+    const emptyFlag = issue({ code: 'load_below_minimum', kind: 'flag', term: EMPTY, credits: 0, limit: 14 });
+    const generated: GeneratedPlan = {
+      ...GENERATED,
+      terms: [...GENERATED.terms, { term: LAST, placements: [{ ...course('ZZ103'), reason: { code: 'compulsory', courseCode: null, term: null, requirementGroupId: CORE_GROUP } }] }],
+      emptyTerms: [EMPTY],
+      check: {
+        ...check,
+        terms: [...check.terms, { term: EMPTY, kind: 'main', credits: 0, caps: { min: 14, max: 24 } }, { term: LAST, kind: 'main', credits: 4, caps: { min: 14, max: 24 } }],
+        issues: [...check.issues, emptyFlag],
+      },
+    };
+    useLocale().set(lang);
+    const { w } = await render({ [GENERATE]: generated });
+    await generate(w);
+    const text = GENERATOR_MESSAGES[lang];
+    const rows = w.findAll('[data-test^="generated-term-"]').map((row) => row.attributes('data-test'));
+    expect(rows).toEqual([ESTIMATE, EMPTY, LAST].map((term) => `generated-term-${termKey(term)}`));
+    const empty = w.get(`[data-test="generated-term-${termKey(EMPTY)}"]`);
+    expect(empty.get('.term-header').text()).toContain(`${PLANNER_MESSAGES[lang].credits(0)} · ${PLANNER_MESSAGES[lang].caps(14, 24)}`);
+    expect(empty.get('[data-test="empty-term"]').text()).toBe(text.emptyTerm);
+    expect(empty.findAll('[data-test="generated-placement"]')).toHaveLength(0);
+    expect(w.get('[data-test="empty-terms"]').text()).toBe(text.emptyTerms([termName(EMPTY, lang)]));
+    expect(w.findAll('[data-test="issue-text"]').map((entry) => entry.text())).toContain(PLANNER_MESSAGES[lang].issue.load_below_minimum(emptyFlag, { requirementName: () => null }));
   });
 
   it('still shows course codes without curriculum titles and handles a null graduation estimate', async () => {

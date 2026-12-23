@@ -259,6 +259,7 @@ export interface GeneratedPlan {
   programCode: string;
   cohortYear: number;
   terms: GeneratedTerm[];
+  emptyTerms: Term[];
   check: GeneratedPlanCheck;
   leftOut: LeftOut[];
   estimatedGraduationTerm: Term | null;

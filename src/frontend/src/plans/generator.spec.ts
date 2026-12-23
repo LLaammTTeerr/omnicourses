@@ -30,14 +30,14 @@ describe('F6 generator calculations', () => {
     expect(termsAfterTarget(TERM, null)).toBe(0);
   });
 
-  it('strips placement reasons and keeps the ordered terms, courses and reserved credits when saving', () => {
+  it('strips placement reasons and keeps the ordered terms, courses and reserved credits when saving, leaving the empty terms out', () => {
     const slot = { kind: 'slot', courseCode: null, requirementGroupId: ELECTIVE_GROUP, credits: 6 } as const;
     const terms: GeneratedTerm[] = [
       { term: TERM, placements: [{ ...course('ZZ101'), reason: { code: 'compulsory', courseCode: null, requirementGroupId: CORE_GROUP, term: null } }] },
       { term: AFTER, placements: [{ ...slot, reason: { code: 'group_slot', courseCode: null, requirementGroupId: ELECTIVE_GROUP, term: null } }] },
     ];
     const { planId: _planId, ...check }: PlanIssues = report();
-    const plan: GeneratedPlan = { programCode: 'APCS', cohortYear: 2024, terms, check, leftOut: [], goalNotMet: [], estimatedGraduationTerm: null };
+    const plan: GeneratedPlan = { programCode: 'APCS', cohortYear: 2024, terms, check, leftOut: [], goalNotMet: [], estimatedGraduationTerm: null, emptyTerms: [{ year: 2027, number: 1 }] };
     expect(generatedPlanBody(plan, 'Synthetic plan')).toEqual({
       name: 'Synthetic plan',
       programCode: 'APCS',
@@ -116,7 +116,7 @@ describe('F6 generation errors', () => {
 describe('useGenerator', () => {
   const GENERATE = 'POST /plans/generate';
   const { planId: _planId, ...check } = report();
-  const PLAN: GeneratedPlan = { programCode: 'APCS', cohortYear: 2024, terms: [], check, leftOut: [], goalNotMet: [], estimatedGraduationTerm: null };
+  const PLAN: GeneratedPlan = { programCode: 'APCS', cohortYear: 2024, terms: [], check, leftOut: [], goalNotMet: [], estimatedGraduationTerm: null, emptyTerms: [] };
   let scope: EffectScope;
 
   beforeEach(() => {

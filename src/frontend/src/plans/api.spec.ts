@@ -184,7 +184,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
 describe('plan generator contract (F6)', () => {
   it.each([
     ['GeneratePlanDto', { targetGraduationTerm: 'required', creditsPerTerm: 'required', internshipTerm: 'optional', coursesToTake: 'required', coursesToAvoid: 'required' } satisfies Shape<GeneratePlanBody>],
-    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
+    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', emptyTerms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
     ['GeneratedPlanIssuesDto', { trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<GeneratedPlanCheck>],
     ['GeneratedPlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<GeneratedTerm>],
     ['GeneratedPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional', reason: 'required' } satisfies Shape<GeneratedPlacement>],

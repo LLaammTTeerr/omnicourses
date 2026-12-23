@@ -629,4 +629,30 @@ describe('generatePlan', () => {
     expect(placedCodes(planner)).toContain('ZZAT2');
     expect(generatePlan(planner).estimatedGraduationTerm).not.toBeNull();
   });
+
+  describe('a main term the plan leaves empty (#739)', () => {
+    const thesisInYearTwoTermTwo: Partial<CurriculumRules> = { cohortYear: CURRENT_TERM.year, registrationRules: zzRegistrationRules() };
+
+    it('lists a main term before the last planned term with nothing placed, and leaves it off the terms to save', () => {
+      const plan = generatePlan(input({}, thesisInYearTwoTermTwo));
+      expect(board(input({}, thesisInYearTwoTermTwo))).toEqual(['2026-2: ZZA1 ZZA2 ZZN1 ZZPE1 ZZAT1 ZZB1', '2026-3: ZZB2 ZZC1', '2027-2: ZZT1']);
+      expect(plan.emptyTerms).toEqual([term(2027, 1)]);
+    });
+
+    it("has the engine check the empty term's load, so its 0 credits and the minimum it misses come with the engine's citation", () => {
+      const { check } = generatePlan(input({}, thesisInYearTwoTermTwo));
+      expect(check.terms).toContainEqual(expect.objectContaining({ term: term(2027, 1), credits: 0, kind: 'main' }));
+      expect(check.issues.filter((i) => i.term?.year === 2027 && i.term.number === 1)).toEqual([
+        expect.objectContaining({ code: 'load_below_minimum', kind: 'flag', credits: 0, limit: 10, citation: expect.stringContaining('Điều') }),
+      ]);
+    });
+
+    it('leaves out a summer term of the standard training type and the terms after the last planned term', () => {
+      expect(generatePlan(input({}, { ...thesisInYearTwoTermTwo, trainingType: 'standard' })).emptyTerms).toEqual([]);
+      expect(generatePlan(input()).emptyTerms).toEqual([]);
+      const neverOffered = input({}, { offeringTerms: new Map([['ZZT1', []]]) });
+      expect(placeCourses(neverOffered, selectCourses(neverOffered).items).window).toHaveLength(MAX_BOARD_TERMS);
+      expect(generatePlan(neverOffered).emptyTerms).toEqual([]);
+    });
+  });
 });
