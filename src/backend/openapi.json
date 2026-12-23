@@ -12972,7 +12972,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Kiến thức Math",
+            "example": "Toán học",
             "maxLength": 255,
             "description": "The heading as printed; unique within the curriculum"
           },
