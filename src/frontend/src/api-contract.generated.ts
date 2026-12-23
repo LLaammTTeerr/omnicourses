@@ -81,11 +81,17 @@ export interface AdvisorMessageDto {
   content: string;
 }
 
+export interface AdvisorPlanRefDto {
+  number: number;
+  planId: string;
+}
+
 export interface AdvisorSegmentDto {
   kind: 'engine' | 'passage' | 'guide' | 'explanation' | 'notice';
   text: string;
   citation: AdvisorCitationDto | null;
   guide?: AdvisorGuideLinkDto;
+  plans?: AdvisorPlanRefDto[];
 }
 
 export interface AffectedCurriculumDto {
@@ -245,6 +251,7 @@ export interface CourseMembershipDto {
   curriculumCode: string;
   requirementGroupId: string;
   requirementGroupName: string;
+  requirementGroupNameEn: string | null;
   kind: 'compulsory' | 'elective';
 }
 
@@ -442,6 +449,7 @@ export interface GeneratedPlanDto {
   programCode: string;
   cohortYear: number;
   terms: GeneratedPlanTermDto[];
+  emptyTerms: TermDto[];
   check: GeneratedPlanIssuesDto;
   leftOut: LeftOutDto[];
   estimatedGraduationTerm: TermDto | null;
@@ -501,6 +509,7 @@ export interface GraduationStatusDto {
 export interface GroupCoverageDto {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: 'compulsory' | 'elective';
   requiredCredits: number | null;
   passedCredits: number;
@@ -834,10 +843,12 @@ export interface PlanGeneratorUnavailableDto {
 export interface PlanGroupCoverageDto {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: 'compulsory' | 'elective';
   requiredCredits: number | null;
   credits: number;
   remainingCredits: number | null;
+  missingOptions?: string[][];
   met: boolean;
 }
 
@@ -850,6 +861,7 @@ export interface PlanIssueDto {
   requirementGroupId: string | null;
   combinedMinimumId: string | null;
   missingCourseCodes: string[];
+  missingOptions?: string[][];
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
@@ -1007,10 +1019,12 @@ export interface RequirementGroupAdminDto {
 export interface RequirementGroupDto {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: 'compulsory' | 'elective';
   creditsTotal: number | null;
   creditsTotalMin: number | null;
   officialNotes: string | null;
+  officialNotesEn: string | null;
   options: string[][];
   courses: CurriculumCourseDto[];
 }
@@ -1068,10 +1082,12 @@ export interface SharedCurriculumDto {
 
 export interface SharedGroupCoverageDto {
   name: string;
+  nameEn: string | null;
   kind: 'compulsory' | 'elective';
   requiredCredits: number | null;
   credits: number;
   remainingCredits: number | null;
+  missingOptions?: string[][];
   met: boolean;
 }
 
@@ -1082,6 +1098,7 @@ export interface SharedPlacementDto {
   nameEn: string | null;
   credits: number | null;
   requirementGroupName: string | null;
+  requirementGroupNameEn: string | null;
 }
 
 export interface SharedPlanCoverageDto {
@@ -1118,7 +1135,9 @@ export interface SharedPlanIssueDto {
   citation: string;
   message: string;
   missingCourseCodes?: string[];
+  missingOptions?: string[][];
   requirementGroupName?: string | null;
+  requirementGroupNameEn?: string | null;
   combinedMinimumName?: string | null;
 }
 
