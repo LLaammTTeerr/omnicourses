@@ -306,6 +306,12 @@ describe('engine facts', () => {
     expect(planFacts({ engine: 'available', result: { issues: [{ ...issueOf('placed_twice'), code: 'synthetic_issue' }] } })).toEqual([]);
   });
 
+  it('names the graduation choices instead of a full credit ratio when a slot holds the credits', () => {
+    const issue = { ...issueOf('requirement_not_covered'), requirementName: 'Kiến thức tốt nghiệp', credits: 10, limit: 10, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] };
+    const [result] = planFacts({ engine: 'available', result: { issues: [issue] } });
+    expect(renderFact(result!.fact, 'vi')).toContain('Kiến thức tốt nghiệp vẫn cần hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3.');
+  });
+
   it('names no credit figure for a requirement with no credit minimum of its own', () => {
     const uncovered = { ...issueOf('requirement_not_covered'), limit: null, missingCourseCodes: [] };
     expect(renderFact(issueFact(uncovered), 'vi')).toBe(

@@ -136,6 +136,11 @@ describe('wordIssue', () => {
     expect(wordIssue(PLANNER_MESSAGES.vi, issue, 'vi')).toContain('Toán học');
   });
 
+  it('names the unfinished alternatives when a graduation option is missing', () => {
+    const issue = coverageIssue({ requirementGroupName: 'Graduation knowledge', credits: 10, limit: 10, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] });
+    expect(wordIssue(planner, issue, 'en')).toBe('Graduation knowledge. Complete one option: ZZT1 or ZZT2 + ZZT3.');
+  });
+
   it('falls back to the combined minimum, then to the whole plan', () => {
     expect(wordIssue(planner, coverageIssue({ combinedMinimumName: 'Electives together' }), 'en')).toContain('Electives together still short');
     expect(wordIssue(planner, coverageIssue({}), 'en')).toContain('Total credits still short');

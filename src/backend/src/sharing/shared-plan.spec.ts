@@ -223,6 +223,20 @@ describe('sharedPlan when the owner shows the checks that come from their transc
     expect(sharedWith([]).issues.find((i) => i.code === 'prerequisite_not_met')).toMatchObject({ courseCode: 'ZZB1', missingCourseCodes: ['ZZA1'], requirementGroupName: null, combinedMinimumName: null });
   });
 
+  it('includes missing graduation options only when transcript checks are shared', () => {
+    const missingOptions = [['ZZT1'], ['ZZT2', 'ZZT3']];
+    const terms = [at(term(2025, 1), slot('tn', 10))];
+    const groups = rules.groups.map((g) => (g.id === 'tn' ? { ...g, options: missingOptions } : g));
+    const report = checkPlan({ planId: plan.id, rules: { ...rules, groups }, transcript: [], terms, catalogCredits: new Map(), currentTerm: BEFORE_THE_BOARD });
+    const source = { plan: { ...plan, terms }, report, courses: catalog, curriculum: labels, ownerName: null };
+    const shared = sharedPlan({ ...source, showTranscriptChecks: true });
+    expect(shared.coverage!.groups.find((g) => g.name === 'Group tn')).toMatchObject({ missingOptions });
+    expect(shared.issues.find((i) => i.requirementGroupName === 'Group tn')).toMatchObject({ missingOptions });
+    const hidden = sharedPlan(source);
+    expect(hidden.coverage).toBeUndefined();
+    expect(allKeys(hidden)).not.toContain('missingOptions');
+  });
+
   it("gives the engine's coverage and graduation status by name, with no id", () => {
     const report = reportWith(RICH_TRANSCRIPT);
     const { coverage } = sharedWith(RICH_TRANSCRIPT);

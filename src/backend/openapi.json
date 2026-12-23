@@ -10380,7 +10380,18 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "The larger of the remaining credit minimum and the credits needed to complete the smallest unfinished option. Null when neither applies."
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Each inner array lists the courses still needed for one option. Omitted when an option is complete or the group has no options."
           },
           "met": {
             "type": "boolean"
@@ -10480,6 +10491,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "requirement_not_covered of a group with options. Each inner array lists the courses still needed for one option."
           },
           "offeredTermNumbers": {
             "description": "not_offered: the term numbers the course is taught in.",
@@ -11694,7 +11715,18 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "The larger of the remaining credit minimum and the credits needed to complete the smallest unfinished option. Null when neither applies."
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Each inner array lists the courses still needed for one option. Omitted when an option is complete or the group has no options."
           },
           "met": {
             "type": "boolean"
@@ -12021,6 +12053,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Only when the owner shares transcript checks. Each inner array lists the courses still needed for one option."
           },
           "requirementGroupName": {
             "type": [

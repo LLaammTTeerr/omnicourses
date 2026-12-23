@@ -219,7 +219,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
         coverage: {
           groups: [
             { name: 'Kiến thức Computer Science: bắt buộc', nameEn: null, kind: 'compulsory', requiredCredits: 48, credits: 48, remainingCredits: 0, met: true },
-            { name: 'Khóa luận tốt nghiệp', nameEn: null, kind: 'compulsory', requiredCredits: 10, credits: 0, remainingCredits: 10, met: false },
+            { name: 'Khóa luận tốt nghiệp', nameEn: null, kind: 'elective', requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] },
           ],
           combinedMinimums: [
             { name: 'Tự chọn Toán và KHMT', creditsMin: 43, credits: 40, remainingCredits: 3, met: false },
@@ -244,7 +244,11 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     expect(cov.text()).toContain('125/138 credits');
     expect(cov.get('[data-test="graduation-verdict"]').text()).toBe('Not enough to graduate yet');
     expect(cov.get('[data-test="groups-short"]').text()).toBe('2 groups still short');
-    expect(cov.findAll('[data-test="coverage-group"]')).toHaveLength(2);
+    const groups = cov.findAll('[data-test="coverage-group"]');
+    expect(groups).toHaveLength(2);
+    const graduation = groups.find((group) => group.text().includes('Khóa luận tốt nghiệp'))!;
+    expect(graduation.text()).toContain('Complete one option: ZZT1 or ZZT2 + ZZT3');
+    expect(graduation.text()).not.toContain('10 cr short');
     expect(cov.get('[data-test="coverage-combined"]').text()).toContain('40/43 cr · 3 cr short');
 
     const rail = w.get('[data-test="shared-issues"]');
@@ -308,7 +312,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     );
     expect(w.get('[data-test="violation-count"]').text()).toBe('0');
     expect(w.get('[data-test="no-issues"]').text()).toContain('Không có vi phạm trong các học kỳ');
-    expect(w.get('[data-test="no-issues"]').text()).toContain('1 nhóm thiếu tín chỉ');
+    expect(w.get('[data-test="no-issues"]').text()).toContain('1 nhóm chưa đủ yêu cầu');
   });
 
   it('calls window.print() when Print / Save as PDF is clicked', async () => {

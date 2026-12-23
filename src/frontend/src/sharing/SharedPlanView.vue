@@ -164,8 +164,9 @@ function printPlan(): void {
               <span class="v">
                 {{ planner.groupCredits(group.credits, group.requiredCredits) }}
                 <template v-if="group.met"> · {{ planner.met }}</template>
-                <template v-else-if="group.remainingCredits !== null"> · {{ planner.short(group.remainingCredits) }}</template>
+                <template v-else-if="!group.missingOptions?.length && group.remainingCredits !== null"> · {{ planner.short(group.remainingCredits) }}</template>
               </span>
+              <span v-if="group.missingOptions?.length" class="small">{{ planner.completeOption(group.missingOptions) }}</span>
             </div>
           </li>
         </ul>

@@ -67,7 +67,10 @@ function nameOf<T>(names: ReadonlyMap<string, T>, id: string | null, what: strin
 
 function sharedCoverage({ coverage }: PlanIssuesReport): SharedPlanCoverageDto {
   return {
-    groups: coverage.groups.map((g) => ({ name: g.name, nameEn: g.nameEn, kind: g.kind, requiredCredits: g.requiredCredits, credits: g.credits, remainingCredits: g.remainingCredits, met: g.met })),
+    groups: coverage.groups.map((g) => ({
+      name: g.name, nameEn: g.nameEn, kind: g.kind, requiredCredits: g.requiredCredits, credits: g.credits, remainingCredits: g.remainingCredits, met: g.met,
+      ...(g.missingOptions ? { missingOptions: g.missingOptions } : {}),
+    })),
     combinedMinimums: coverage.combinedMinimums.map((m) => ({ name: m.name, creditsMin: m.creditsMin, credits: m.credits, remainingCredits: m.remainingCredits, met: m.met })),
     totalRequired: coverage.totalRequired,
     totalCredits: coverage.totalCredits,
@@ -87,6 +90,7 @@ function withTranscriptChecks(report: PlanIssuesReport): Pick<SharedPlanDto, 'is
         return {
           ...sharedIssue(i),
           missingCourseCodes: [...i.missingCourseCodes],
+          ...(i.missingOptions ? { missingOptions: i.missingOptions } : {}),
           requirementGroupName: group?.name ?? null,
           requirementGroupNameEn: group?.nameEn ?? null,
           combinedMinimumName: nameOf(minimumNames, i.combinedMinimumId, 'combined minimum'),

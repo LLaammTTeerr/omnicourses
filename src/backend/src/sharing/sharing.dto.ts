@@ -150,6 +150,9 @@ export class SharedPlanIssueDto {
   })
   missingCourseCodes?: string[];
 
+  @ApiProperty({ type: 'array', items: { type: 'array', items: { type: 'string' } }, required: false, description: 'Only when the owner shares transcript checks. Each inner array lists the courses still needed for one option.' })
+  missingOptions?: string[][];
+
   @ApiProperty({ type: String, nullable: true, required: false, description: "Only when the owner chose to show the transcript's checks. requirement_not_covered of a requirement group: its name." })
   requirementGroupName?: string | null;
 

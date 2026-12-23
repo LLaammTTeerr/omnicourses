@@ -542,6 +542,26 @@ describe('checkPlan', () => {
       expect(report.coverage).toMatchObject({ totalCredits: 38, graduation: 'done' });
     });
 
+    it.each([
+      { scheduled: [], missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']], remainingCredits: 10, met: false, choices: 'ZZT1 or ZZT2 + ZZT3' },
+      { scheduled: ['ZZT2'], missingOptions: [['ZZT1'], ['ZZT3']], remainingCredits: 5, met: false, choices: 'ZZT1 or ZZT3' },
+      { scheduled: ['ZZT2', 'ZZT3'], remainingCredits: 0, met: true },
+    ])('explains graduation options with a saved slot and courses $scheduled', ({ scheduled, missingOptions, remainingCredits, met, choices }) => {
+      const rules = zzCurriculum();
+      rules.groups = rules.groups.map((g) => (g.id === 'tn' ? { ...g, options: [['ZZT1'], ['ZZT2', 'ZZT3']] } : g));
+      const report = check([at(term(2025, 1), slot('tn', 10), ...scheduled.map(course))], { rules });
+      const coverage = report.coverage.groups.find((g) => g.id === 'tn');
+      const issue = report.issues.find((i) => i.requirementGroupId === 'tn');
+      expect(coverage).toMatchObject({ met, remainingCredits });
+      if (!choices) {
+        expect(issue).toBeUndefined();
+        expect(coverage?.missingOptions).toBeUndefined();
+        return;
+      }
+      expect(coverage).toMatchObject({ credits: 10, missingOptions });
+      expect(issue).toMatchObject({ code: 'requirement_not_covered', missingOptions, message: `With the plan completed, "Group tn" still needs one option: ${choices}.` });
+    });
+
     it('counts slots of two groups each in its own group', () => {
       const report = check([at(term(2027, 1), slot('b', 4)), at(term(2027, 2), slot('a-tc', 4))]);
       expect(report.coverage.groups.filter((g) => g.id === 'b' || g.id === 'a-tc')).toMatchObject([

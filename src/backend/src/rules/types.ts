@@ -283,6 +283,7 @@ export interface PlanIssue {
   requirementGroupId: string | null;
   combinedMinimumId: string | null;
   missingCourseCodes: string[];
+  missingOptions?: string[][];
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
@@ -301,6 +302,7 @@ export interface PlanTermLoad {
 
 export type PlanGroupCoverage = Pick<GroupCoverage, 'id' | 'name' | 'nameEn' | 'kind' | 'requiredCredits' | 'remainingCredits' | 'met'> & {
   credits: number;
+  missingOptions?: string[][];
 };
 
 export type PlanCombinedMinimumCoverage = Pick<CombinedMinimumCoverage, 'id' | 'name' | 'creditsMin' | 'credits' | 'remainingCredits' | 'met'>;

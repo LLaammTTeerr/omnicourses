@@ -46,6 +46,9 @@ class PlanIssueDto implements PlanIssue {
   @ApiProperty({ type: [String], description: 'prerequisite_not_met: the missing prerequisites. requirement_not_covered of a compulsory group: its courses neither passed nor placed.' })
   missingCourseCodes!: string[];
 
+  @ApiProperty({ type: 'array', items: { type: 'array', items: { type: 'string' } }, required: false, description: 'requirement_not_covered of a group with options. Each inner array lists the courses still needed for one option.' })
+  missingOptions?: string[][];
+
   @ApiProperty({ type: [Number], description: 'not_offered: the term numbers the course is taught in.' })
   offeredTermNumbers!: number[];
 
@@ -109,8 +112,11 @@ export class PlanGroupCoverageDto implements PlanGroupCoverage {
   @ApiProperty({ description: 'Credits passed, in progress or placed, toward the cohort total, overflow in included.' })
   credits!: number;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ type: Number, nullable: true, description: 'The larger of the remaining credit minimum and the credits needed to complete the smallest unfinished option. Null when neither applies.' })
   remainingCredits!: number | null;
+
+  @ApiProperty({ type: 'array', items: { type: 'array', items: { type: 'string' } }, required: false, description: 'Each inner array lists the courses still needed for one option. Omitted when an option is complete or the group has no options.' })
+  missingOptions?: string[][];
 
   @ApiProperty()
   met!: boolean;

@@ -66,6 +66,7 @@ export interface SharedPlanIssue {
   citation: string;
   message: string;
   missingCourseCodes?: string[];
+  missingOptions?: string[][];
   requirementGroupName?: string | null;
   requirementGroupNameEn?: string | null;
   combinedMinimumName?: string | null;
@@ -78,6 +79,7 @@ export interface SharedGroupCoverage {
   requiredCredits: number | null;
   credits: number;
   remainingCredits: number | null;
+  missingOptions?: string[][];
   met: boolean;
 }
 
