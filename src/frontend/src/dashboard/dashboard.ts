@@ -12,6 +12,7 @@ export interface Row {
   key: string;
   hash: string;
   name: string;
+  nameEn: string | null;
   colour: GroupId;
   required: number;
   groupIds: string[];
@@ -274,11 +275,12 @@ function rowsOf(audit: DegreeAudit): Row[] {
     audit.groups.filter((g) => ids.includes(g.id)).flatMap((g) => g.courses.filter((c) => c.status !== 'counted_in_other_group').map((c) => c.code));
   const groups = shown
     .filter(({ group }) => group.requiredCredits !== null)
-    .map(({ group, colour }) => ({ key: group.id, hash: `#group-${group.id}`, name: group.name, colour, required: group.requiredCredits!, groupIds: [group.id], codes: codesOf([group.id]) }));
+    .map(({ group, colour }) => ({ key: group.id, hash: `#group-${group.id}`, name: group.name, nameEn: group.nameEn, colour, required: group.requiredCredits!, groupIds: [group.id], codes: codesOf([group.id]) }));
   const combined = audit.combinedMinimums.map((c) => ({
     key: c.id,
     hash: `#combined-${c.id}`,
     name: c.name,
+    nameEn: null,
     colour: shown.find((s) => c.groupIds.includes(s.group.id))?.colour ?? FALLBACK_COMBINED_COLOUR,
     required: c.creditsMin,
     groupIds: [...c.groupIds],

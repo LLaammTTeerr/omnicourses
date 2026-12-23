@@ -39,6 +39,7 @@ const SHARED_PLAN: SharedPlan = {
           nameEn: 'Introduction to Programming',
           credits: 4,
           requirementGroupName: null,
+          requirementGroupNameEn: null,
         },
       ],
     },

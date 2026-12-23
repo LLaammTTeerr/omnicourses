@@ -20,6 +20,7 @@ import { AddAiUsageFinishedAt1796000000000 } from './1796000000000-add-ai-usage-
 import { AddCourseRegistrationRulesAndGroupOptions1796100000000 } from './1796100000000-add-course-registration-rules-and-group-options.js';
 import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from './1796200000000-add-course-registration-rule-directly-after.js';
 import { AddCurriculumsOffered1796300000000 } from './1796300000000-add-curriculums-offered.js';
+import { AddRequirementGroupEnglishTexts1796400000000 } from './1796400000000-add-requirement-group-english-texts.js';
 
 export const MIGRATIONS = [
   CreateUsersAndSessions1761696000000,
@@ -44,4 +45,5 @@ export const MIGRATIONS = [
   AddCourseRegistrationRulesAndGroupOptions1796100000000,
   AddCourseRegistrationRuleDirectlyAfter1796200000000,
   AddCurriculumsOffered1796300000000,
+  AddRequirementGroupEnglishTexts1796400000000,
 ];

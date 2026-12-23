@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, type Ref } from 'vue';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit, type DegreeAudit } from '../audit/api.js';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
-import { courseName, groupColour, orderGroups } from '../curriculum/present.js';
+import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import { groupClass, groupShort, type GroupId } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { useTranscriptCodes } from '../transcript/codes.js';
@@ -158,7 +158,10 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
   const nameOf = (term: Term) => termName(term, locale.lang);
   const shortName = (colour: GroupId) => groupShort(colour, locale.lang);
   const gradeText = (n: number) => n.toLocaleString(LANGUAGES[locale.lang].tag, { maximumFractionDigits: GRADE_DECIMALS });
-  const slotTitle = (groupId: string | null | undefined) => m.value.slot(groupNames.value.get(groupId ?? '')?.name ?? m.value.slotGroupUnknown);
+  const slotTitle = (groupId: string | null | undefined) => {
+    const group = groupNames.value.get(groupId ?? '');
+    return m.value.slot(group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown);
+  };
 
   function tileTitle(tile: Tile): string {
     const p = tile.placement;
@@ -175,7 +178,8 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
   const ctx = computed<IssueContext>(() => ({
     requirementName: (issue: WordedIssue) => {
       const coverage = issues.value?.report.coverage;
-      if (issue.requirementGroupId) return coverage?.groups.find((g) => g.id === issue.requirementGroupId)?.name ?? null;
+      const group = issue.requirementGroupId ? coverage?.groups.find((g) => g.id === issue.requirementGroupId) : undefined;
+      if (issue.requirementGroupId) return group ? localGroupName(group, locale.lang) : null;
       if (issue.combinedMinimumId) return coverage?.combinedMinimums.find((c) => c.id === issue.combinedMinimumId)?.name ?? null;
       return null;
     },

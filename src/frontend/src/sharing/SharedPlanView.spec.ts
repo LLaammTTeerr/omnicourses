@@ -39,6 +39,7 @@ function sharedFixture(overrides: Partial<SharedPlan> = {}): SharedPlan {
             nameEn: 'Introduction to Programming',
             credits: 4,
             requirementGroupName: null,
+            requirementGroupNameEn: null,
           },
           {
             kind: 'slot',
@@ -47,6 +48,7 @@ function sharedFixture(overrides: Partial<SharedPlan> = {}): SharedPlan {
             nameEn: null,
             credits: 4,
             requirementGroupName: 'Tự chọn Computer Science (C)',
+            requirementGroupNameEn: null,
           },
         ],
       },
@@ -203,6 +205,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
             courseCode: null,
             missingCourseCodes: ['CS499'],
             requirementGroupName: 'Khóa luận tốt nghiệp',
+            requirementGroupNameEn: null,
             combinedMinimumName: null,
             offeredTermNumbers: [],
             credits: 0,
@@ -215,8 +218,8 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
         ],
         coverage: {
           groups: [
-            { name: 'Kiến thức Computer Science: bắt buộc', kind: 'compulsory', requiredCredits: 48, credits: 48, remainingCredits: 0, met: true },
-            { name: 'Khóa luận tốt nghiệp', kind: 'elective', requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] },
+            { name: 'Kiến thức Computer Science: bắt buộc', nameEn: null, kind: 'compulsory', requiredCredits: 48, credits: 48, remainingCredits: 0, met: true },
+            { name: 'Khóa luận tốt nghiệp', nameEn: null, kind: 'elective', requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] },
           ],
           combinedMinimums: [
             { name: 'Tự chọn Toán và KHMT', creditsMin: 43, credits: 40, remainingCredits: 3, met: false },
@@ -279,6 +282,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
             courseCode: null,
             missingCourseCodes: ['CS499'],
             requirementGroupName: 'Khóa luận tốt nghiệp',
+            requirementGroupNameEn: null,
             combinedMinimumName: null,
             offeredTermNumbers: [],
             credits: 0,
@@ -291,7 +295,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
         ],
         coverage: {
           groups: [
-            { name: 'Khóa luận tốt nghiệp', kind: 'compulsory', requiredCredits: 10, credits: 0, remainingCredits: 10, met: false },
+            { name: 'Khóa luận tốt nghiệp', nameEn: null, kind: 'compulsory', requiredCredits: 10, credits: 0, remainingCredits: 10, met: false },
           ],
           combinedMinimums: [],
           totalRequired: 138,

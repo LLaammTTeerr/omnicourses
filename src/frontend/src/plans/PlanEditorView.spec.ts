@@ -32,7 +32,7 @@ const REPORT: PlanIssues = report({
     issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: 'g-elec', credits: 0, limit: 4, citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b' }),
   ],
   coverage: {
-    groups: [{ id: 'g-elec', name: 'Tự chọn thử', kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }],
+    groups: [{ id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }],
     combinedMinimums: [],
     totalRequired: 20,
     totalCredits: 8,
@@ -258,7 +258,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('never says "no problem" while a group is short or a rule could not be checked', async () => {
-    const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
+    const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
     const { w } = await render({ reports: [report({ coverage: { ...REPORT.coverage, groups: [shortGroup] } })] });
     expect(w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạm trong các học kỳNhưng còn 1 nhóm chưa đủ yêu cầu, xem bên dưới.');
     wrapper!.unmount();
@@ -273,7 +273,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
   ] as const)('names unfinished graduation options in $lang when a slot covers the credits', async ({ lang, name, action, oldAction }) => {
     const missingOptions = [['ZZT1'], ['ZZT2', 'ZZT3']];
     const requirementGroupId = 'tn';
-    const graduationGroup = { id: requirementGroupId, name, kind: 'elective' as const, requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions };
+    const graduationGroup = { id: requirementGroupId, name, nameEn: null, kind: 'elective' as const, requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions };
     const { w } = await render({
       reports: [report({
         coverage: { ...REPORT.coverage, groups: [graduationGroup] },
@@ -1378,7 +1378,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
           report({
             terms: [{ term: t1, kind: 'main', credits: 8, caps: { min: 10, max: 22 } }],
             issues: [issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: t1, position: 0, courseCode: 'ZZ101' })],
-            coverage: { groups: [{ id: 'g-core', name: 'Kiến thức Computer Science (A): bắt buộc', kind: 'compulsory', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true }], combinedMinimums: [], totalRequired: 8, totalCredits: 8, totalRemaining: 0, graduation: 'done' },
+            coverage: { groups: [{ id: 'g-core', name: 'Kiến thức Computer Science (A): bắt buộc', nameEn: null, kind: 'compulsory', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true }], combinedMinimums: [], totalRequired: 8, totalCredits: 8, totalRemaining: 0, graduation: 'done' },
           }),
         ],
       });

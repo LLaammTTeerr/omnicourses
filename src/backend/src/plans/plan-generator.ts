@@ -474,10 +474,19 @@ const graduationNotReached = (estimated: Term | null, notPlaced: readonly string
 const asBoard = (terms: readonly GeneratedPlanTermDto[]): BoardTerm[] =>
   terms.map(({ term, placements: tiles }) => ({ term, placements: tiles.map(({ kind, courseCode, requirementGroupId, credits }) => ({ kind, courseCode, requirementGroupId, credits })) }));
 
+function emptyTermsOf({ planned, window }: PlacedCourses): Term[] {
+  const last = planned.at(-1)?.term;
+  const plannedKeys = new Set(planned.map((t) => termKey(t.term)));
+  return last ? window.filter((term) => compareTerms(term, last) < 0 && !plannedKeys.has(termKey(term))).map(copyTerm) : [];
+}
+
+const emptyBoardTerm = (term: Term): BoardTerm => ({ term: copyTerm(term), placements: [] });
+
 export function generatePlan(input: PlannerInput): GeneratedPlanDto {
   const { selection, placed, excluded } = selectAndPlace(input);
   const terms = [...placed.held, ...placed.planned];
-  const report = checkPlan(checkInputOf(input, asBoard(terms)));
+  const emptyTerms = emptyTermsOf(placed);
+  const report = checkPlan(checkInputOf(input, [...asBoard(terms), ...emptyTerms.map(emptyBoardTerm)]));
   const estimated = estimatedGraduationTerm(input, terms, report);
   const noTermFound = [
     ...excluded.map((courseCode) => leftOutOf('no_term_found', { courseCode })),
@@ -487,6 +496,7 @@ export function generatePlan(input: PlannerInput): GeneratedPlanDto {
     programCode: input.rules.programCode,
     cohortYear: input.rules.cohortYear,
     terms,
+    emptyTerms,
     check: { trainingType: report.trainingType, terms: report.terms, issues: report.issues, coverage: report.coverage },
     leftOut: [...inProgressInEarlierTerms(input), ...selection.leftOut, ...noTermFound],
     estimatedGraduationTerm: estimated,

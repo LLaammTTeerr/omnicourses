@@ -42,10 +42,12 @@ const CURRICULUM: Curriculum = {
     {
       id: '00000000-0000-4000-8000-000000000a01',
       name: 'Nhóm bắt buộc thử',
+      nameEn: null,
       kind: 'compulsory',
       creditsTotal: 11,
       creditsTotalMin: null,
       officialNotes: null,
+      officialNotesEn: null,
       options: [],
       courses: [catalogCourse('ZZ101', 'Môn thử một', 4), catalogCourse('ZZ102', 'Môn thử hai', 3), catalogCourse('ZZ104', 'Môn tự động điền', 4)],
     },

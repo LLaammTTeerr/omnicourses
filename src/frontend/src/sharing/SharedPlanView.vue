@@ -4,7 +4,7 @@ import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
-import { groupColour } from '../curriculum/present.js';
+import { groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass, groupGlyph, groupShort } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -67,7 +67,7 @@ const notShared = computed(() => status.value === 'loaded' && shared.value === n
 
 usePageTitle(() => shared.value?.name ?? (notShared.value ? m.value.notSharedTitle : m.value.sharedPlanTitle));
 
-const wordSharedIssue = (issue: SharedPlanIssue) => wordIssue(planner.value, issue);
+const wordSharedIssue = (issue: SharedPlanIssue) => wordIssue(planner.value, issue, locale.lang);
 
 const curriculumMeta = computed(() => (shared.value ? curriculumMetaOf(shared.value.curriculum, locale.lang, m.value) : ''));
 const withheldTitles = computed(() => (shared.value ? withheldTitlesOf(shared.value, planner.value) : []));
@@ -160,7 +160,7 @@ function printPlan(): void {
           >
             <span class="glyph sm" aria-hidden="true">{{ groupGlyph(groupColour(group)) }}</span>
             <div class="cov-body">
-              <span class="nm">{{ group.name }}</span>
+              <span class="nm">{{ localGroupName(group, locale.lang) }}</span>
               <span class="v">
                 {{ planner.groupCredits(group.credits, group.requiredCredits) }}
                 <template v-if="group.met"> · {{ planner.met }}</template>

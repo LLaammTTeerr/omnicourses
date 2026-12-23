@@ -18,10 +18,12 @@ export interface PrintedRow {
 
 export interface PrintedGroup {
   name: string;
+  name_en?: string;
   kind: 'compulsory' | 'elective';
   credits_total: number | null;
   credits_total_min: number | null;
   official_notes: string | null;
+  official_notes_en?: string;
   page: Page;
   credits_pages: Page[];
   options?: { codes: string[]; page: Page; at_least?: boolean }[];

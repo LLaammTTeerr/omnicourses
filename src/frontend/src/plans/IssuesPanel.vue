@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
+import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termKey, termName } from '../terms.js';
@@ -150,7 +151,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
           <ul class="cov-list">
             <li v-for="group in coverage.groups" :key="group.id" :class="{ short: !group.met }">
               <span class="nm">
-                {{ group.name }}
+                {{ localGroupName(group, locale.lang) }}
                 <span v-if="group.missingOptions?.length" class="option-choices">{{ m.completeOption(group.missingOptions) }}</span>
               </span>
               <span class="v">

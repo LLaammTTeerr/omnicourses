@@ -67,10 +67,12 @@ export const course = (code: string, overrides: Partial<CurriculumCourse> = {}):
 export const group = (id: string, name: string, overrides: Partial<RequirementGroup> = {}): RequirementGroup => ({
   id,
   name,
+  nameEn: null,
   kind: 'compulsory',
   creditsTotal: null,
   creditsTotalMin: null,
   officialNotes: null,
+  officialNotesEn: null,
   options: [],
   courses: [],
   ...overrides,
@@ -114,8 +116,8 @@ export const AFFECTED_2025: AffectedCurriculum = { curriculumId: CURRICULUM_2025
 export const SHARED_COURSE = catalogCourse('ZZ101', {
   nameEn: 'Test course ZZ101',
   memberships: [
-    { programCode: 'ZZPROG', cohortYear: 2024, curriculumCode: 'ZZPROG2024', requirementGroupId: GROUP_BASE_ID, requirementGroupName: 'Kiến thức cơ sở thử', kind: 'compulsory' },
-    { programCode: 'ZZPROG', cohortYear: 2025, curriculumCode: 'ZZPROG2025', requirementGroupId: '00000000-0000-4000-8000-000000000b01', requirementGroupName: 'Nhóm thử khóa 2025', kind: 'elective' },
+    { programCode: 'ZZPROG', cohortYear: 2024, curriculumCode: 'ZZPROG2024', requirementGroupId: GROUP_BASE_ID, requirementGroupName: 'Kiến thức cơ sở thử', requirementGroupNameEn: null, kind: 'compulsory' },
+    { programCode: 'ZZPROG', cohortYear: 2025, curriculumCode: 'ZZPROG2025', requirementGroupId: '00000000-0000-4000-8000-000000000b01', requirementGroupName: 'Nhóm thử khóa 2025', requirementGroupNameEn: null, kind: 'elective' },
   ],
 });
 

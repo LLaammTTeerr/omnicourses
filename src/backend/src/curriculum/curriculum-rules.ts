@@ -27,6 +27,7 @@ export interface CurriculumRuleCourse {
 export interface CurriculumRuleGroup {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   creditsTotal: number | null;
   creditsTotalMin: number | null;

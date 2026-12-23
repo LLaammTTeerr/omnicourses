@@ -218,7 +218,7 @@ case "$TARGET" in
       FILES=("$TARGET")
     else
       echo "Unknown target: $TARGET"
-      echo "Options: all, weekly, pa1, pa2, pa3, pa4, week1..week10, pa1-package, pa2-package, pa4-package, clean"
+      echo "Options: all, weekly, pa1, pa2, pa3, pa4, week1..week11, pa1-package, pa2-package, pa4-package, clean"
       exit 1
     fi
     ;;

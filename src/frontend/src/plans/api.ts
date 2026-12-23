@@ -133,6 +133,7 @@ export interface PlanTermLoad {
 export interface PlanGroupCoverage {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   credits: number;
@@ -261,6 +262,7 @@ export interface GeneratedPlan {
   programCode: string;
   cohortYear: number;
   terms: GeneratedTerm[];
+  emptyTerms: Term[];
   check: GeneratedPlanCheck;
   leftOut: LeftOut[];
   estimatedGraduationTerm: Term | null;

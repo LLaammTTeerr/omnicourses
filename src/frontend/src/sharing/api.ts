@@ -41,6 +41,7 @@ export interface SharedPlacement {
   nameEn: string | null;
   credits: number | null;
   requirementGroupName: string | null;
+  requirementGroupNameEn: string | null;
 }
 
 export interface SharedPlanTerm {
@@ -67,11 +68,13 @@ export interface SharedPlanIssue {
   missingCourseCodes?: string[];
   missingOptions?: string[][];
   requirementGroupName?: string | null;
+  requirementGroupNameEn?: string | null;
   combinedMinimumName?: string | null;
 }
 
 export interface SharedGroupCoverage {
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   credits: number;

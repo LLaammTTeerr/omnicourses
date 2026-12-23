@@ -26,8 +26,10 @@ import {
   type GroupCoverage,
   type Placement,
   type PlanCoverage,
+  PLAN_ISSUE_KINDS,
   type PlanGroupCoverage,
   type PlanIssue,
+  type PlanIssueKind,
   type PlanIssuesReport,
   type PlanTermLoad,
   type RequirementCoverage,
@@ -123,6 +125,16 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   issues.push(...coverage.issues);
   return { planId: input.planId, trainingType: input.rules.trainingType, terms: loads, issues, coverage: coverage.coverage };
 }
+
+export type PlanIssueCounts = Record<PlanIssueKind, number>;
+
+export function placedIssueCounts(issues: readonly Pick<PlanIssue, 'kind' | 'term'>[]): PlanIssueCounts {
+  const counts = Object.fromEntries(PLAN_ISSUE_KINDS.map((kind) => [kind, 0])) as PlanIssueCounts;
+  for (const { kind, term } of issues) if (term !== null) counts[kind] += 1;
+  return counts;
+}
+
+export const requirementsShort = (issues: readonly Pick<PlanIssue, 'code'>[]): number => issues.filter(({ code }) => code === 'requirement_not_covered').length;
 
 function memoizedByTerm<T>(compute: (term: Term) => T): (term: Term) => T {
   const known = new Map<string, T>();
@@ -464,8 +476,8 @@ const notCovered = (fields: Partial<PlanIssue> & Pick<PlanIssue, 'message'>): Pl
 const unfinishedCourses = (group: GroupCoverage) => group.courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group');
 
 function projectedGroup(group: GroupCoverage): PlanGroupCoverage {
-  const { id, name, kind, requiredCredits, remainingCredits, met } = group;
-  const coverage: PlanGroupCoverage = { id, name, kind, requiredCredits, credits: projectedCredits(group), remainingCredits, met };
+  const { id, name, nameEn, kind, requiredCredits, remainingCredits, met } = group;
+  const coverage: PlanGroupCoverage = { id, name, nameEn, kind, requiredCredits, credits: projectedCredits(group), remainingCredits, met };
   if (met || !group.options.length || group.options.some((o) => o.passed)) return coverage;
 
   const incomplete = new Map(unfinishedCourses(group).map((c) => [c.code, c.credits]));
@@ -476,7 +488,7 @@ function projectedGroup(group: GroupCoverage): PlanGroupCoverage {
 
 function groupNotCovered(group: GroupCoverage, { credits, missingOptions }: PlanGroupCoverage): PlanIssue {
   const missing = group.kind === 'compulsory' ? unfinishedCourses(group).map((c) => c.code) : [];
-  const prefix = `With the plan completed, "${group.name}"`;
+  const prefix = `With the plan completed, "${group.nameEn ?? group.name}"`;
   const message = missingOptions
     ? `${prefix} still needs one option: ${missingOptions.map((codes) => codes.join(' + ')).join(' or ')}.`
     : missing.length

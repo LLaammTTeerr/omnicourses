@@ -43,8 +43,8 @@ const EXPECTED_AUDIT_RULES = {
   overflows: [
     ...['APCS2024', 'APCS2025'].map((curriculum) => ({
       curriculum,
-      from_group: 'Kiến thức Computer Science (A): tự chọn',
-      to_group: 'Tự chọn Computer Science (C)',
+      from_group: 'Khoa học máy tính (A) - Kiến thức tự chọn',
+      to_group: 'Khoa học máy tính (C) - Kiến thức tự chọn',
     })),
     ...['Khoa học máy tính - Kiến thức tự chọn', 'Toán học - Kiến thức tự chọn'].map((from_group) => ({
       curriculum: 'APCS2026',
@@ -56,7 +56,7 @@ const EXPECTED_AUDIT_RULES = {
     curriculum,
     name: 'Kiến thức tự chọn',
     credits_min: 43,
-    groups: ['Tự chọn Computer Science (C)', 'Tự chọn Math (B)'],
+    groups: ['Khoa học máy tính (C) - Kiến thức tự chọn', 'Toán học (B) - Kiến thức tự chọn'],
   })),
 };
 
@@ -201,12 +201,12 @@ describe('db:seed', () => {
        FROM requirement_groups g
        JOIN curriculums c ON c.id = g.curriculum_id
        LEFT JOIN requirement_group_courses l ON l.requirement_group_id = g.id
-       WHERE c.code = 'APCS2024' AND g.name LIKE 'Kiến thức Computer Science (A)%'
+       WHERE c.code = 'APCS2024' AND g.name LIKE 'Khoa học máy tính (A)%'
        GROUP BY g.id ORDER BY g.name`,
     );
     expect(splitA).toEqual([
-      { name: 'Kiến thức Computer Science (A): bắt buộc', kind: 'compulsory', credits_total: 40, credits_total_min: null, courses: 10 },
-      { name: 'Kiến thức Computer Science (A): tự chọn', kind: 'elective', credits_total: null, credits_total_min: 16, courses: 6 },
+      { name: 'Khoa học máy tính (A) - Kiến thức bắt buộc', kind: 'compulsory', credits_total: 40, credits_total_min: null, courses: 10 },
+      { name: 'Khoa học máy tính (A) - Kiến thức tự chọn', kind: 'elective', credits_total: null, credits_total_min: 16, courses: 6 },
     ]);
   });
 
@@ -407,9 +407,9 @@ describe('db:seed', () => {
   });
 
   it('keeps an admin edit to a group, and aborts on a catalog course edited to a new name', async () => {
-    await dataSource.query(`UPDATE requirement_groups SET official_notes = 'edited by an admin' WHERE name = 'Kiến thức Math'`);
+    await dataSource.query(`UPDATE requirement_groups SET official_notes = 'edited by an admin' WHERE name = 'Toán học - Kiến thức bắt buộc'`);
     await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-    const notes = await dataSource.query(`SELECT official_notes FROM requirement_groups WHERE name = 'Kiến thức Math'`);
+    const notes = await dataSource.query(`SELECT official_notes FROM requirement_groups WHERE name = 'Toán học - Kiến thức bắt buộc'`);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes.every((n: { official_notes: string }) => n.official_notes === 'edited by an admin')).toBe(true);
 

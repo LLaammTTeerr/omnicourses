@@ -35,6 +35,23 @@ function service(
   return { rules: new RulesService(reader, transcript, onboarding, catalog, { now: () => now } as Clock), reads, transcriptReads };
 }
 
+describe('RulesService.nextTermLoadFor (ADR 0012, #749)', () => {
+  it('gives the credit range of the term after the current one, for the student’s training type and cohort', async () => {
+    expect(await service(ANSWERS).rules.nextTermLoadFor('u')).toEqual({
+      term: { year: 2026, number: 2 },
+      min: 9,
+      max: 22,
+      minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a',
+      maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
+    });
+  });
+
+  it('gives none before onboarding, or for a curriculum with no training type recorded', async () => {
+    expect(await service(null).rules.nextTermLoadFor('u')).toBeNull();
+    expect(await service(ANSWERS, { 'ZZPROG-2024': zzCurriculum({ trainingType: null }) }).rules.nextTermLoadFor('u')).toBeNull();
+  });
+});
+
 describe('RulesService.auditFor', () => {
   it('audits the transcript against the onboarding program and cohort', async () => {
     const { rules, reads } = service(ANSWERS);
