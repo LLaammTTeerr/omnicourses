@@ -60,6 +60,7 @@ const content = ref<HTMLElement | null>(null);
 const retry = runThenFocus(reload, content);
 async function show(next: number): Promise<void> {
   step.value = next;
+  missing.value = null;
   await nextTick();
   heading.value?.focus();
 }

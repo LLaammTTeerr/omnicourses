@@ -174,7 +174,8 @@ usePageTitle(() => m.value.signUp);
 </template>
 
 <style scoped>
-.privacy-link {
+.privacy-link, .box > .field-error {
+  display: block;
   margin: 6px 0 0 calc(20px + 10px);
 }
 </style>

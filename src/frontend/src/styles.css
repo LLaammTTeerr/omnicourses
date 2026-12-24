@@ -32,6 +32,7 @@
   --thesis: #41495b;
 
   --r: 14px;
+  --r-sm: 10px;
   --forced-colours-ring: 2px solid transparent;
   --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --display: var(--font);

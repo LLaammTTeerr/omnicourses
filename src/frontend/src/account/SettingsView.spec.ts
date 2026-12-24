@@ -187,6 +187,25 @@ describe('SettingsView', () => {
     expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.revoked);
   });
 
+  it('keeps the revoke dialog open until the answer arrives', async () => {
+    let answer!: (response: Response) => void;
+    const { w } = await render({
+      [`DELETE /auth/sessions/${PHONE.id}`]: () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    await rows(w)[1]!.get('button').trigger('click');
+    await flushPromises();
+    const button = (name: string) => w.get('dialog[open]').findAll('button').find((b) => b.text() === name)!;
+    await button(SETTINGS_MESSAGES.vi.revoke).trigger('click');
+    expect(button(SETTINGS_MESSAGES.vi.cancel).attributes('disabled')).toBeDefined();
+
+    await w.get('dialog[open]').trigger('cancel');
+    expect(w.find('dialog[open]').exists()).toBe(true);
+
+    answer(new Response(null, { status: 204 }));
+    await flushPromises();
+    expect(w.find('dialog[open]').exists()).toBe(false);
+  });
+
   it('puts the focus on the sessions heading after a revoke, since the row that opened the dialog is gone (A11Y-01b, #119)', async () => {
     let listed = 0;
     const { w } = await render({

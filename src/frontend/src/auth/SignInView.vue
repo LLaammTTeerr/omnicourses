@@ -106,9 +106,3 @@ usePageTitle(() => m.value.signIn);
     </template>
   </AuthFrame>
 </template>
-
-<style scoped>
-.auth-fields { display: grid; gap: 14px; }
-.auth-fields .field > label { font-weight: 650; font-size: 13.5px; }
-.lead { margin-top: 8px; }
-</style>
