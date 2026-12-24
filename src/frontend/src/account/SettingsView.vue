@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { codePoints, failureKind, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import type { Session } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
-import { GROUPS, groupClass } from '../groups.js';
 import { formatDateTime, LANGUAGES, useLocale, useMessages, type Lang } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -269,12 +268,8 @@ usePageTitle(() => m.value.title);
             </div>
           </div>
           <div class="srow">
-            <div class="txt"><b>{{ m.groups }}</b><p>{{ m.groupsNote }}</p></div>
-            <ul class="chips">
-              <li v-for="group in GROUPS" :key="group.id" :class="['chip', 'c', groupClass(group.id)]">
-                <span aria-hidden="true">{{ group.glyph }}</span>{{ group.short[locale.lang] }}
-              </li>
-            </ul>
+            <div class="txt"><b>{{ m.groups }}</b></div>
+            <RouterLink class="btn sm" :to="{ name: 'dashboard' }">{{ m.groupsLegend }}</RouterLink>
           </div>
         </section>
 
@@ -334,7 +329,6 @@ usePageTitle(() => m.value.title);
 .profile-field b { font-size: 14.5px; }
 .profile-field p:not(.field-error) { font-size: 13.5px; color: var(--ink-2); }
 .profile-save { display: grid; gap: 6px; flex: 1 1 100%; justify-items: start; }
-.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .danger-zone { border-color: var(--bad); box-shadow: 4px 4px 0 var(--bad); }
 .sign-out { justify-self: start; }
 .sessions td .chip { margin-left: 6px; vertical-align: middle; }

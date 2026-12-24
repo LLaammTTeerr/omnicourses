@@ -52,7 +52,7 @@ interface SettingsMessages {
   light: string;
   dark: string;
   groups: string;
-  groupsNote: string;
+  groupsLegend: string;
   exportTitle: string;
   exportNote: string;
   export: string;
@@ -128,7 +128,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     light: 'Sáng',
     dark: 'Tối',
     groups: 'Màu theo nhóm tín chỉ',
-    groupsNote: 'Mỗi nhóm có màu và ký hiệu riêng, để không phải dựa vào màu.',
+    groupsLegend: 'Xem chú giải trên Tổng quan',
     exportTitle: 'Xuất toàn bộ dữ liệu',
     exportNote: 'Một file JSON gồm tài khoản, bảng điểm và mọi thứ OmniCourse lưu về bạn. Không có mật khẩu.',
     export: 'Xuất dữ liệu',
@@ -204,7 +204,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     light: 'Light',
     dark: 'Dark',
     groups: 'Colours by credit group',
-    groupsNote: 'Each group has its own colour and glyph, so colour is never the only cue.',
+    groupsLegend: 'View legend on Dashboard',
     exportTitle: 'Export all your data',
     exportNote: 'One JSON file with your account, your transcript and everything OmniCourse holds about you. No passwords.',
     export: 'Export data',
