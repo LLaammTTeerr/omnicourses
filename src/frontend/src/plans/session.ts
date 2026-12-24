@@ -85,6 +85,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const issuesStatus = ref<'loading' | 'failed' | 'idle'>('loading');
   let checkCall = 0;
   let savedIssues: AttachedIssues | null = null;
+  let sentWithoutAnswer: Board[] = [];
 
   function dropCheckInFlight(): void {
     ++checkCall;
@@ -155,7 +156,8 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     const found = await fetchPlan(mine.id);
     if (mine !== opened) return null;
     if (sameTerms(boardBody(sending), found.terms)) return { updated: found, report: null };
-    if (!mayRetry || !sameTerms(boardBody(saved.value), found.terms)) throw new PlanChangedElsewhere();
+    const isOurs = [saved.value, ...sentWithoutAnswer].some((ours) => sameTerms(boardBody(ours), found.terms));
+    if (!mayRetry || !isOurs) throw new PlanChangedElsewhere();
     plan.value = found;
     return null;
   }
@@ -170,9 +172,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
         await wait(retryMs);
         return null;
       }
-      const updated = mayHaveSaved(e) ? await recoverSaved(mine, sending) : null;
-      if (!updated) throw e;
-      return { updated, report: null };
+      if (!mayHaveSaved(e)) throw e;
+      const updated = await recoverSaved(mine, sending);
+      if (updated) return { updated, report: null };
+      if (mine === opened) sentWithoutAnswer.push(sending);
+      throw e;
     }
   }
 
@@ -189,6 +193,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       report = answer.report;
       plan.value = answer.updated;
       saved.value = sending;
+      sentWithoutAnswer = [];
       savedIssues = report && attachIssues(sending, report);
     }
     saved.value = board.value;
@@ -251,6 +256,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
       issues.value = savedIssues = null;
+      sentWithoutAnswer = [];
       saveState.value = { status: 'saved' };
       hooks.reset();
       const found = await fetchPlan(mine.id);

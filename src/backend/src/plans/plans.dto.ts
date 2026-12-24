@@ -115,7 +115,7 @@ export class SavePlanBoardDto extends PlanBoardDto {
     required: false,
     description: 'The `updatedAt` of the copy of the plan this board was edited from. A plan changed since then (a rename too) is refused with 409 `plan_changed`. Left out: the board replaces whatever the plan holds.',
   })
-  @IsOptional()
+  @ValidateIf((dto: SavePlanBoardDto) => dto.expectedUpdatedAt !== undefined)
   @Type(() => Date)
   @IsDate()
   expectedUpdatedAt?: Date;

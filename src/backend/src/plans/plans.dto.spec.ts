@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, RenamePlanDto } from './plans.dto.js';
+import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, RenamePlanDto, SavePlanBoardDto } from './plans.dto.js';
 
 const GROUP = '3f2b8c1e-0d4a-4c6b-9e1f-2a3b4c5d6e7f';
 const course = (overrides: Record<string, unknown> = {}) => ({ kind: 'course', courseCode: 'ZZ001', ...overrides });
@@ -16,6 +16,15 @@ async function errorsFor<T extends object>(cls: new () => T, body: unknown): Pro
   return flatten(await validate(plainToInstance(cls, body) as object), '');
 }
 const boardErrors = (terms: unknown) => errorsFor(PlanBoardDto, { terms });
+
+describe('SavePlanBoardDto validation', () => {
+  it('takes the version of the plan as a date-time or not at all, never null, which would save without a check', async () => {
+    const errors = (body: object) => errorsFor(SavePlanBoardDto, { terms: [], ...body });
+    expect(await errors({})).toEqual([]);
+    expect(await errors({ expectedUpdatedAt: '2030-01-02T00:00:00.000Z' })).toEqual([]);
+    for (const expectedUpdatedAt of [null, 'yesterday', '']) expect(await errors({ expectedUpdatedAt })).toEqual(['expectedUpdatedAt:isDate']);
+  });
+});
 
 describe('PlanBoardDto validation', () => {
   it('accepts courses and slots, with the other kind’s fields null or left out', async () => {
