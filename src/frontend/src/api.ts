@@ -1,7 +1,4 @@
-export interface Health {
-  status: 'ok' | 'degraded';
-  database: 'up' | 'down';
-}
+import type { HealthDto } from './api-contract.generated.js';
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 
@@ -99,9 +96,9 @@ export async function request<T>(method: string, path: string, options: RequestO
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-export async function fetchHealth(): Promise<Health> {
+export async function fetchHealth(): Promise<HealthDto> {
   try {
-    return await request<Health>('GET', '/health');
+    return await request<HealthDto>('GET', '/health');
   } catch (error) {
     if (
       error instanceof HttpError &&

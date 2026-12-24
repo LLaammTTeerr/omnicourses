@@ -11,7 +11,7 @@
     "test:e2e": "vitest run --config vitest.e2e.config.mts",
     "test:live": "vitest run --config vitest.live.config.mts",
     "test:mutation": "stryker run",
-    "openapi": "node dist/openapi.js",
+    "openapi": "node dist/openapi.js && node ../../scripts/api-types.mjs",
     "db:migrate": "node dist/database/migrate.js",
     "db:seed": "node dist/database/seed.js",
     "admin:bootstrap": "node dist/curriculum-admin/bootstrap-cli.js"

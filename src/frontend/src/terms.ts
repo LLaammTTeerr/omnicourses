@@ -1,11 +1,8 @@
+import type { TermDto } from './api-contract.generated.js';
 import type { Lang } from './locale.js';
 
-export const TERM_NUMBERS = [1, 2, 3] as const;
-
-export interface Term {
-  year: number;
-  number: (typeof TERM_NUMBERS)[number];
-}
+export type Term = TermDto;
+export const TERM_NUMBERS = [1, 2, 3] as const satisfies readonly Term['number'][];
 
 type TermStarts = readonly [string, string, string];
 

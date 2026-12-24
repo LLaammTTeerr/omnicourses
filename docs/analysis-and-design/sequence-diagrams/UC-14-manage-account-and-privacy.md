@@ -84,7 +84,7 @@ sequenceDiagram
         Svc->>DB: COMMIT
         Svc-->>Ctrl: DeletionScheduledDto { purgeAfter }
         Ctrl-->>Api: 202 { purgeAfter }
-        Api-->>Dialog: DeletionScheduled
+        Api-->>Dialog: DeletionScheduledDto
         Dialog->>Dialog: router.push(home), then auth.clear()
         Dialog-->>Student: toast with the date the account will be purged
     else wrong password

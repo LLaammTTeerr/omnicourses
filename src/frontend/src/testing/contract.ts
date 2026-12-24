@@ -83,6 +83,14 @@ export function contractMinimum(schema: string, property: string): number | unde
 
 export const contractSchemaNames = (): string[] => Object.keys(schemas);
 
+const SCHEMA_REFERENCE = /#\/components\/schemas\/(\w+)/g;
+
+export function withNestedSchemas(names: Iterable<string>): Set<string> {
+  const found = new Set(names);
+  for (const name of found) for (const [, nested] of JSON.stringify(schemaOf(name)).matchAll(SCHEMA_REFERENCE)) found.add(nested!);
+  return found;
+}
+
 const ORIGIN_WHEN_API_URL_IS_A_PATH = 'http://localhost';
 const API_PREFIX = new URL(API_URL, ORIGIN_WHEN_API_URL_IS_A_PATH).pathname;
 const PARAMETER_SEGMENT = /^\{[^}]+\}$/;

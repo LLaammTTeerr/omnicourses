@@ -2,3 +2,6 @@
 
 # pdftotext output is committed byte for byte: its sha256 is checked by a test.
 *.pdftotext.txt -text
+
+# The lint check compares this file with the generator's output byte for byte.
+src/frontend/src/api-contract.generated.ts text eol=lf

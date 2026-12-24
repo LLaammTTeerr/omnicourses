@@ -1421,7 +1421,7 @@ classDiagram
 
 ## 4. Single-page app modules
 
-The Vue app has no classes of its own apart from `HttpError`; each feature folder in `src/frontend/src/` holds views (`<script setup>` single-file components), an `api.ts` with the calls and the response types, and sometimes a Pinia store or pure helper modules. The response types are hand-written and checked against `src/backend/openapi.json` by each folder's `api.spec.ts`.
+The Vue app has no classes of its own apart from `HttpError`; each feature folder in `src/frontend/src/` holds views (`<script setup>` single-file components), an `api.ts` with the calls and the response types, and sometimes a Pinia store or pure helper modules. The response types come from `api-contract.generated.ts`, which is written from `src/backend/openapi.json`; five folders still write theirs by hand and check them in `api.spec.ts` (architecture.md, API types).
 
 | Folder | Views | Store or composable | API module (functions) | Pure helpers |
 | --- | --- | --- | --- | --- |

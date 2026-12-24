@@ -1,50 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL } from '../api.js';
-import { contractEnum, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
+import { contractEnum } from '../testing/contract.js';
 import { signedInPinia } from '../testing/signed-in.js';
-import {
-  fetchNotifications,
-  fetchUnreadCount,
-  markAllRead,
-  markRead,
-  NOTIFICATION_KINDS,
-  NOTIFICATION_LINKS,
-  type Notification,
-  type NotificationEvent,
-  type NotificationList,
-  type UnreadCount,
-} from './api.js';
+import { fetchNotifications, fetchUnreadCount, markAllRead, markRead, NOTIFICATION_KINDS, NOTIFICATION_LINKS } from './api.js';
 import { SOON } from './testing/fixtures.js';
 
-const NULLABLE: Record<string, string[]> = {
-  NotificationListDto: nullableKeys<NotificationList>({ nextBefore: true }),
-  NotificationDto: nullableKeys<Notification>({ event: true, readAt: true }),
-  NotificationEventDto: nullableKeys<NotificationEvent>({ term: true, titleEn: true }),
-};
-
-describe('notification types against the contract (ADR 0018)', () => {
-  it.each([
-    ['NotificationListDto', { notifications: 'required', nextBefore: 'required' } satisfies Shape<NotificationList>],
-    ['NotificationDto', { id: 'required', kind: 'required', createdAt: 'required', readAt: 'required', event: 'required', links: 'required' } satisfies Shape<Notification>],
-    [
-      'NotificationEventDto',
-      {
-        id: 'required',
-        programCode: 'required',
-        academicYear: 'required',
-        term: 'required',
-        startsOn: 'required',
-        endsOn: 'required',
-        title: 'required',
-        titleEn: 'required',
-      } satisfies Shape<NotificationEvent>,
-    ],
-    ['UnreadCountDto', { unread: 'required' } satisfies Shape<UnreadCount>],
-  ])('has the fields of %s', (schema, shape) => {
-    expect(contractShape(schema)).toEqual(shape);
-    expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
-  });
-
+describe('notification values against the contract (ADR 0018)', () => {
   it('has the kinds and link keys of the contract', () => {
     expect([...NOTIFICATION_KINDS].sort()).toEqual(contractEnum('NotificationDto', 'kind'));
     expect([...NOTIFICATION_LINKS].sort()).toEqual(contractEnum('NotificationDto', 'links'));
