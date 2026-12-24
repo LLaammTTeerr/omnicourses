@@ -39,6 +39,22 @@ const rows = (w: VueWrapper) => w.findAll('[data-test="sessions"] tbody tr');
 beforeAll(() => warmRoutes('home'));
 
 describe('SettingsView', () => {
+  it('shows last use and offers one confirmed action for all other devices', async () => {
+    let listed = 0;
+    const mostRecent = '2026-11-03T08:00:00.000Z';
+    const { w, fetch } = await render({
+      'GET /auth/sessions': () => Response.json(listed++ === 0 ? [OLD, { ...PHONE, lastUsedAt: mostRecent }, HERE] : [HERE]),
+      'DELETE /auth/sessions/others': status(204),
+    });
+    expect(w.get('#security').text()).toContain(formatDateTime(mostRecent, 'vi'));
+    await w.get('[data-test="sign-out-others"]').trigger('click');
+    await w.get('[data-test="confirm-sign-out-others"]').trigger('click');
+    await flushPromises();
+    expect(rows(w)).toHaveLength(1);
+    expect(w.find('[data-test="sign-out-others"]').exists()).toBe(false);
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
+  });
+
   it('shows the profile the API knows', async () => {
     const { w } = await render();
     expect(w.get('h1').text()).toBe(SETTINGS_MESSAGES.vi.title);

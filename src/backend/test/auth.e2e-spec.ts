@@ -69,6 +69,36 @@ describe('Auth against PostgreSQL (e2e)', () => {
     await http().get('/api/users/me').set('Authorization', `Bearer ${second}`).expect(401);
   });
 
+  it('shows recent use and signs out other sessions without revoking the current or another account', async () => {
+    const current = await signedInUser(app);
+    const unrelated = await signedInUser(app);
+    const headers = (token: string) => `Bearer ${token}`;
+    const signInAgain = async () => (await http().post('/api/auth/sign-in').send({ email: current.email, password }).expect(200)).body.token as string;
+    const firstOther = await signInAgain();
+    const secondOther = await signInAgain();
+    const list = () => http().get('/api/auth/sessions').set('Authorization', headers(current.token)).expect(200);
+    const me = (token: string) => http().get('/api/users/me').set('Authorization', headers(token));
+    const original = (await list()).body as { id: string; current: boolean; createdAt: string; lastUsedAt?: string }[];
+    const active = original.find((row) => row.current)!;
+    expect(original).toHaveLength(3);
+    expect(active.lastUsedAt).toBe(active.createdAt);
+
+    const afterUse = Date.parse(active.createdAt) + 6 * 60 * SECOND_MS;
+    const clock = vi.spyOn(app.get(Clock), 'now').mockReturnValue(new Date(afterUse));
+    try {
+      await me(current.token).expect(200);
+      expect((await list()).body.find((row: { current: boolean }) => row.current).lastUsedAt).toBe(new Date(afterUse).toISOString());
+      await http().delete('/api/auth/sessions/others').set('Authorization', headers(current.token)).expect(204);
+      await http().delete('/api/auth/sessions/others').set('Authorization', headers(current.token)).expect(204);
+      expect((await list()).body).toEqual([expect.objectContaining({ id: active.id, current: true })]);
+      await me(firstOther).expect(401);
+      await me(secondOther).expect(401);
+      await me(unrelated.token).expect(200);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('answers 201 and 409 to two concurrent sign-ups with one email', async () => {
     const body = { email: `student-${randomUUID()}@example.com`, password, displayName: 'Test Student', acceptedTerms: true };
     const statuses = (await Promise.all([1, 2].map(() => http().post('/api/auth/sign-up').send(body)))).map((r) => r.status);

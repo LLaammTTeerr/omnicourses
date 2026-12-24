@@ -3677,6 +3677,45 @@
         ]
       }
     },
+    "/api/auth/sessions/others": {
+      "delete": {
+        "operationId": "AuthController_revokeOthers",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The other sessions of the signed-in user are revoked. The current session stays active."
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/sessions/{id}": {
       "delete": {
         "operationId": "AuthController_revoke",
@@ -11554,6 +11593,11 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Most recently recorded use, using the latest known time for older sessions."
           },
           "current": {
             "type": "boolean",

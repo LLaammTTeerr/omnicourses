@@ -71,6 +71,9 @@ export class SessionDto {
   @ApiProperty({ type: String, format: 'date-time' })
   expiresAt!: Date;
 
+  @ApiProperty({ type: String, format: 'date-time', required: false, description: 'Most recently recorded use, using the latest known time for older sessions.' })
+  lastUsedAt?: Date;
+
   @ApiProperty({ description: 'True for the session making this request.' })
   current!: boolean;
 }
