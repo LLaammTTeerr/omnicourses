@@ -7,13 +7,14 @@ import Icon from '../shell/Icon.vue';
 import type { PlanGroupCoverage } from './api.js';
 import type { AttachedIssues } from './board.js';
 import { PLANNER_MESSAGES } from './messages.js';
+import type { SaveState } from './session.js';
 
 const props = defineProps<{
   attached: AttachedIssues | null;
   fresh: boolean;
   checking: boolean;
   groupCount: number;
-  saveState: 'saved' | 'saving' | 'failed' | 'signed_out';
+  saveState: SaveState['status'];
 }>();
 const m = useMessages(PLANNER_MESSAGES);
 const locale = useLocale();
