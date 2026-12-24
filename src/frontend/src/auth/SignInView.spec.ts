@@ -1,5 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
+import { useLocale } from '../locale.js';
 import { mockApi, sentBody, status, restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import SignInView from './SignInView.vue';
@@ -46,6 +48,21 @@ describe('SignInView (F1, issue #13)', () => {
     expect(w.get('#sign-in-password-error').text()).toBe(AUTH_MESSAGES.vi.passwordRequired);
     expect(w.get('#sign-in-email').attributes('aria-describedby')).toBe('sign-in-email-error');
     expect(document.activeElement?.id).toBe('sign-in-email');
+  });
+
+  it('rewords what is already shown when the language changes', async () => {
+    mockApi({ 'POST /auth/sign-in': status(401) });
+    const { w } = await render();
+    await fill(w, 'not-an-email', '');
+    useLocale().set('en');
+    await nextTick();
+    expect(w.get('#sign-in-email-error').text()).toBe(AUTH_MESSAGES.en.emailInvalid);
+    expect(w.get('#sign-in-password-error').text()).toBe(AUTH_MESSAGES.en.passwordRequired);
+    useLocale().set('vi');
+    await fill(w, 'zz-student@example.com', 'zz-password-1');
+    useLocale().set('en');
+    await nextTick();
+    expect(w.get('[role="alert"]').text()).toBe(AUTH_MESSAGES.en.wrongCredentials);
   });
 
   it('signs in, keeps the session, and opens the page the guard came from', async () => {

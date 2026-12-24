@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref } from 'vue';
+import { nextTick, reactive, ref, shallowRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { failureKind } from '../api.js';
 import { useMessages } from '../locale.js';
@@ -18,14 +18,15 @@ const m = useMessages(AUTH_MESSAGES);
 
 const email = ref('');
 const password = ref('');
-const errors = reactive<{ email?: string | undefined; password?: string | undefined }>({});
-const failure = ref<string | null>(null);
+type Said = () => string;
+const errors = reactive<{ email?: Said | undefined; password?: Said | undefined }>({});
+const failure = shallowRef<Said | null>(null);
 const busy = ref(false);
 
 async function submit(): Promise<void> {
   failure.value = null;
-  errors.email = looksLikeEmail(email.value) ? undefined : m.value.emailInvalid;
-  errors.password = password.value ? undefined : m.value.passwordRequired;
+  errors.email = looksLikeEmail(email.value) ? undefined : () => m.value.emailInvalid;
+  errors.password = password.value ? undefined : () => m.value.passwordRequired;
   if (errors.email || errors.password) {
     await nextTick();
     document.getElementById(errors.email ? 'sign-in-email' : 'sign-in-password')?.focus();
@@ -37,13 +38,13 @@ async function submit(): Promise<void> {
     await router.replace(afterSignIn(route.query.redirect));
   } catch (e) {
     const kind = failureKind(e);
-    if (kind === 'unauthorized') failure.value = m.value.wrongCredentials;
-    else if (isAccountLocked(e)) failure.value = m.value.accountLocked;
-    else if (kind === 'rate_limited') failure.value = m.value.rateLimited;
-    else if (kind === 'invalid') failure.value = m.value.checkFields;
+    if (kind === 'unauthorized') failure.value = () => m.value.wrongCredentials;
+    else if (isAccountLocked(e)) failure.value = () => m.value.accountLocked;
+    else if (kind === 'rate_limited') failure.value = () => m.value.rateLimited;
+    else if (kind === 'invalid') failure.value = () => m.value.checkFields;
     else {
       console.error('Signing in failed:', e);
-      failure.value = m.value.unreachable;
+      failure.value = () => m.value.unreachable;
     }
   } finally {
     busy.value = false;
@@ -73,7 +74,7 @@ usePageTitle(() => m.value.signIn);
           :aria-invalid="errors.email ? 'true' : undefined"
           :aria-describedby="errors.email ? 'sign-in-email-error' : undefined"
         />
-        <small v-if="errors.email" id="sign-in-email-error" class="field-error">{{ errors.email }}</small>
+        <small v-if="errors.email" id="sign-in-email-error" class="field-error">{{ errors.email() }}</small>
       </div>
       <div class="field">
         <label for="sign-in-password">{{ m.password }}</label>
@@ -87,9 +88,9 @@ usePageTitle(() => m.value.signIn);
           :aria-invalid="errors.password ? 'true' : undefined"
           :aria-describedby="errors.password ? 'sign-in-password-error' : undefined"
         />
-        <small v-if="errors.password" id="sign-in-password-error" class="field-error">{{ errors.password }}</small>
+        <small v-if="errors.password" id="sign-in-password-error" class="field-error">{{ errors.password() }}</small>
       </div>
-      <p v-if="failure" class="callout bad small" role="alert" data-test="failure"><Icon name="alert" size="sm" /><span>{{ failure }}</span></p>
+      <p v-if="failure" class="callout bad small" role="alert" data-test="failure"><Icon name="alert" size="sm" /><span>{{ failure() }}</span></p>
       <button class="btn primary block big" type="submit" :disabled="busy">
         {{ busy ? m.signingIn : m.signIn }} <Icon name="right" size="sm" />
       </button>

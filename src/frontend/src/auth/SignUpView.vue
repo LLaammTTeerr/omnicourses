@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, shallowRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { codePoints, failureKind } from '../api.js';
 import ExternalLink from '../components/ExternalLink.vue';
@@ -19,9 +19,10 @@ const router = useRouter();
 const m = useMessages(AUTH_MESSAGES);
 
 type Field = 'displayName' | 'email' | 'password' | 'consent';
+type Said = () => string;
 const form = reactive({ displayName: '', email: '', password: '', consent: false });
-const errors = reactive<Partial<Record<Field, string | undefined>>>({});
-const failure = ref<'taken' | string | null>(null);
+const errors = reactive<Partial<Record<Field, Said | undefined>>>({});
+const failure = shallowRef<'taken' | Said | null>(null);
 const busy = ref(false);
 
 const strength = computed(() => passwordStrength(form.password));
@@ -32,18 +33,14 @@ const strengthText = computed(() => {
 });
 const strengthColour = computed(() => ({ short: 'var(--bad)', weak: 'var(--bad)', fair: 'var(--warn)', strong: 'var(--ok)', 'very-strong': 'var(--ok)' })[strength.value]);
 
-function check(): Partial<Record<Field, string | undefined>> {
+function check(): Partial<Record<Field, Said | undefined>> {
   const name = form.displayName.trim();
+  const missing = PASSWORD_MIN_LENGTH - form.password.length;
   return {
-    displayName: !name ? m.value.displayNameRequired : codePoints(name) > DISPLAY_NAME_MAX_LENGTH ? m.value.displayNameTooLong : undefined,
-    email: looksLikeEmail(form.email) ? undefined : m.value.emailInvalid,
-    password:
-      form.password.length < PASSWORD_MIN_LENGTH
-        ? m.value.passwordShort(PASSWORD_MIN_LENGTH - form.password.length)
-        : form.password.length > PASSWORD_MAX_LENGTH
-          ? m.value.passwordTooLong
-          : undefined,
-    consent: form.consent ? undefined : m.value.consentRequired,
+    displayName: !name ? () => m.value.displayNameRequired : codePoints(name) > DISPLAY_NAME_MAX_LENGTH ? () => m.value.displayNameTooLong : undefined,
+    email: looksLikeEmail(form.email) ? undefined : () => m.value.emailInvalid,
+    password: missing > 0 ? () => m.value.passwordShort(missing) : form.password.length > PASSWORD_MAX_LENGTH ? () => m.value.passwordTooLong : undefined,
+    consent: form.consent ? undefined : () => m.value.consentRequired,
   };
 }
 
@@ -65,11 +62,11 @@ async function submit(): Promise<void> {
   } catch (e) {
     const kind = failureKind(e);
     if (kind === 'conflict') failure.value = 'taken';
-    else if (kind === 'rate_limited') failure.value = m.value.rateLimited;
-    else if (kind === 'invalid') failure.value = m.value.checkFields;
+    else if (kind === 'rate_limited') failure.value = () => m.value.rateLimited;
+    else if (kind === 'invalid') failure.value = () => m.value.checkFields;
     else {
       console.error('Signing up failed:', e);
-      failure.value = m.value.unreachable;
+      failure.value = () => m.value.unreachable;
     }
   } finally {
     busy.value = false;
@@ -98,7 +95,7 @@ usePageTitle(() => m.value.signUp);
           :aria-describedby="describedBy('displayName', 'sign-up-displayName-hint')"
         />
         <small id="sign-up-displayName-hint" class="hint">{{ m.displayNameHint }}</small>
-        <small v-if="errors.displayName" id="sign-up-displayName-error" class="field-error">{{ errors.displayName }}</small>
+        <small v-if="errors.displayName" id="sign-up-displayName-error" class="field-error">{{ errors.displayName() }}</small>
       </div>
       <div class="field">
         <label for="sign-up-email">{{ m.email }}</label>
@@ -113,7 +110,7 @@ usePageTitle(() => m.value.signUp);
           :aria-invalid="errors.email ? 'true' : undefined"
           :aria-describedby="describedBy('email')"
         />
-        <small v-if="errors.email" id="sign-up-email-error" class="field-error">{{ errors.email }}</small>
+        <small v-if="errors.email" id="sign-up-email-error" class="field-error">{{ errors.email() }}</small>
       </div>
       <div class="field">
         <label for="sign-up-password">{{ m.password }}</label>
@@ -130,7 +127,7 @@ usePageTitle(() => m.value.signUp);
         />
         <span class="meter" aria-hidden="true"><i :style="{ width: `${strengthFill(form.password) * 100}%`, background: strengthColour }" /></span>
         <small id="sign-up-password-strength" class="hint" data-test="strength">{{ strengthText }}</small>
-        <small v-if="errors.password" id="sign-up-password-error" class="field-error">{{ errors.password }}</small>
+        <small v-if="errors.password" id="sign-up-password-error" class="field-error">{{ errors.password() }}</small>
       </div>
       <div class="box">
         <label class="check">
@@ -147,14 +144,14 @@ usePageTitle(() => m.value.signUp);
         <p class="small privacy-link">
           <ExternalLink class="link" :href="router.resolve({ name: 'privacy' }).href" data-test="privacy-link">{{ m.privacyLink }}</ExternalLink>
         </p>
-        <small v-if="errors.consent" id="sign-up-consent-error" class="field-error">{{ errors.consent }}</small>
+        <small v-if="errors.consent" id="sign-up-consent-error" class="field-error">{{ errors.consent() }}</small>
       </div>
       <p v-if="failure" class="callout bad small" role="alert" data-test="failure">
         <Icon name="alert" size="sm" />
         <span v-if="failure === 'taken'">
           {{ m.emailTaken }} <RouterLink class="link" :to="{ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.signInInstead }}</RouterLink>
         </span>
-        <span v-else>{{ failure }}</span>
+        <span v-else>{{ failure() }}</span>
       </p>
       <button class="btn primary block big" type="submit" :disabled="busy">
         {{ busy ? m.signingUp : m.signUp }} <Icon name="right" size="sm" />
