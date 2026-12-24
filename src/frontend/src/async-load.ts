@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch, type WatchSource } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, watch, type WatchSource } from 'vue';
 import { statusOf } from './api.js';
 
 export function newestOnly() {
@@ -26,7 +26,7 @@ export function awaitedLater<T>(promise: Promise<T>): Promise<T> {
 const SIGNED_OUT_STATUS = 401;
 
 export function reportFailure(what: string, e: unknown): boolean {
-  if (statusOf(e) === SIGNED_OUT_STATUS) return false;
+  if (statusOf(e) === SIGNED_OUT_STATUS || (typeof e === 'object' && e !== null && 'name' in e && e.name === 'AbortError')) return false;
   console.error(`${what} failed:`, e);
   return true;
 }
@@ -80,6 +80,7 @@ export function useAsyncLoad<T>(what: string, load: () => Promise<T>, key: Watch
     }
   }
 
+  onScopeDispose(newest.drop);
   watch(key, reload, { immediate: true });
   return { status, data, error, reload };
 }
