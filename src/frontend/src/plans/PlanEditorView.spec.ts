@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RouterView } from 'vue-router';
+import { loadRouteLocation, RouterView } from 'vue-router';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
@@ -917,7 +917,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     });
   });
 
-  it('never writes this plan’s board into another plan opened in the same editor', async () => {
+  it('never writes this plan’s board into another plan if the editor is reused while saving', async () => {
     const puts = held();
     const other: PlanTerm[][] = [];
     const otherLoad = held();
@@ -940,7 +940,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
     await flushPromises();
-    await router.push(`/plans/${OTHER_ID}`);
+    router.currentRoute.value = await loadRouteLocation(router.resolve(`/plans/${OTHER_ID}`));
     await flushPromises();
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
