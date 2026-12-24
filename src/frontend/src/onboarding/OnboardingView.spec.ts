@@ -123,6 +123,41 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2024 }]);
   });
 
+  it('gives the cohort question the same way out when the cohort is not listed, in both languages', async () => {
+    const { w, fetch } = await render(onboarding({ cohort: null, finished: false }));
+    await w.get('[data-test="cohort-2024"]').trigger('click');
+    const choice = w.get('[role="group"] button[data-test="not-listed-choice"]');
+    expect(choice.text()).toBe('Khóa của tôi không có trong danh sách');
+    await choice.trigger('click');
+    expect(choice.attributes('aria-pressed')).toBe('true');
+    expect(w.get('[data-test="cohort-2024"]').attributes('aria-pressed')).toBe('false');
+    const wayOut = w.get('[data-test="not-listed"]');
+    expect(statusRegions(w)).toContain(statusRegionOf(wayOut));
+    expect(wayOut.get('p').text()).toBe('Bản này chỉ hỗ trợ các khóa có trong danh sách.');
+    expect(wayOut.findAll('a').map((a) => a.attributes('href'))).toEqual(['/guides', '/settings']);
+    expect(wayOut.find('button[data-test="sign-out"]').exists()).toBe(true);
+    expect(w.find('button[type="submit"]').exists()).toBe(false);
+    useLocale().set('en');
+    await nextTick();
+    expect(choice.text()).toBe('My cohort isn’t listed');
+    expect(wayOut.get('p').text()).toBe('Only the listed cohorts are supported in this release.');
+    expect(puts(fetch)).toEqual([]);
+
+    await w.get('[data-test="cohort-2025"]').trigger('click');
+    expect(w.find('[data-test="not-listed"]').exists()).toBe(false);
+    expect(w.find('button[type="submit"]').exists()).toBe(true);
+  });
+
+  it('forgets "not listed" when the student goes back to the program', async () => {
+    const { w } = await render(onboarding({ cohort: null, finished: false }));
+    await w.get('[data-test="not-listed-choice"]').trigger('click');
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('false');
+    expect(w.get('[data-test="program-APCS"]').attributes('aria-pressed')).toBe('true');
+    expect(w.find('button[type="submit"]').exists()).toBe(true);
+  });
+
   it('drops the error of a step when the student goes back', async () => {
     const { w } = await render(onboarding({ cohort: null, finished: false }));
     const errors = () => w.findAll('#missing').map((error) => error.text());
