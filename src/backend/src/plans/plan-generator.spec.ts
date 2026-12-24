@@ -481,6 +481,41 @@ describe('generatePlan', () => {
     expect(plan.check.terms.every((t) => t.credits <= 10)).toBe(true);
   });
 
+  describe('a credit goal that meets the minimum but leaves a term under it (#738)', () => {
+    const fourCreditCourses = (count: number): Partial<CurriculumRules> => ({
+      groups: [group('fours', 'compulsory', null, Array.from({ length: count }, (_, i) => course(`ZZF${i + 10}`, 4)))],
+      combinedMinimums: [],
+      totalCreditsMin: 0,
+    });
+    const underloaded = { code: 'credits_per_term_underloads_term', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', courseCodes: [] };
+
+    it.each([10, 11])('reports %i credits per term, which hold only two 4-credit courses, once for the first term, with the engine minimum', (creditsPerTerm) => {
+      const plan = generatePlan(input({ creditsPerTerm }, fourCreditCourses(6)));
+      expect(plan.check.terms.filter((t) => t.credits > 0).map((t) => t.credits)).toEqual([8, 8, 8]);
+      expect(plan.goalNotMet).toEqual([underloaded]);
+    });
+
+    it('reports nothing for a goal every planned term reaches the minimum with', () => {
+      expect(generatePlan(input({ creditsPerTerm: 12 }, fourCreditCourses(6))).goalNotMet).toEqual([]);
+    });
+
+    it('reports nothing for a light last term, which only takes what is left', () => {
+      const plan = generatePlan(input({ creditsPerTerm: 12 }, fourCreditCourses(5)));
+      expect(plan.check.terms.filter((t) => t.credits > 0).map((t) => t.credits)).toEqual([12, 8]);
+      expect(plan.goalNotMet).toEqual([]);
+    });
+
+    it('reports nothing without a credit goal, though the last term is light', () => {
+      const plan = generatePlan(input({}, fourCreditCourses(6)));
+      expect(plan.check.issues.map((i) => i.code)).toContain('load_below_minimum');
+      expect(plan.goalNotMet).toEqual([]);
+    });
+
+    it('keeps the below-minimum outcome alone for a goal under the minimum', () => {
+      expect(generatePlan(input({ creditsPerTerm: 8 }, fourCreditCourses(6))).goalNotMet).toEqual([{ ...underloaded, code: 'credits_per_term_below_minimum' }]);
+    });
+  });
+
   it('reports a plan that reaches no graduation within its length, with the courses no term took', () => {
     const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZA1', []]]) }));
     expect(plan.estimatedGraduationTerm).toBeNull();
@@ -603,7 +638,7 @@ describe('generatePlan', () => {
 
   it("accepts credits per term equal to the engine's cap or minimum", () => {
     expect(generatePlan(input({ creditsPerTerm: 22 })).goalNotMet).toEqual([]);
-    expect(generatePlan(input({ creditsPerTerm: 9 })).goalNotMet).toEqual([]);
+    expect(generatePlan(input({ creditsPerTerm: 9 })).goalNotMet.map((g) => g.code)).toEqual(['credits_per_term_underloads_term']);
   });
 
   it('reports a target and graduation it cannot reach for a curriculum with no training type, naming only course codes', () => {

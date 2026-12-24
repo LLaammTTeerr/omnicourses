@@ -5,7 +5,7 @@ import { fetchCurriculum } from '../curriculum/api.js';
 import { courseName, localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import { termKey, termName, type Term } from '../terms.js';
-import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, LeftOut, PlanIssue } from './api.js';
+import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlanIssue } from './api.js';
 import CapMeter from './CapMeter.vue';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { compareTerms } from './board.js';
@@ -32,11 +32,11 @@ const minimumNames = computed(() => new Map(props.plan.check.coverage.combinedMi
 const groupName = (id: string | null) => groupNames.value.get(id ?? '') ?? planner.value.slotGroupUnknown;
 const late = computed(() => termsAfterTarget(props.goal.targetGraduationTerm, props.plan.estimatedGraduationTerm));
 
+const loads = computed(() => new Map(props.plan.check.terms.map((load) => [termKey(load.term), load])));
 const rows = computed(() => {
-  const loads = new Map(props.plan.check.terms.map((load) => [termKey(load.term), load]));
   const empty = props.plan.emptyTerms.map((term) => ({ term, placements: [] }));
   return [...props.plan.terms, ...empty].sort((a, b) => compareTerms(a.term, b.term)).map((row) => {
-    const load = loads.get(termKey(row.term)) ?? null;
+    const load = loads.value.get(termKey(row.term)) ?? null;
     const issues = props.plan.check.issues.filter((issue) => issue.term && termKey(issue.term) === termKey(row.term));
     const placements = row.placements.map((placement) => ({ placement, course: catalog.value.get(placement.courseCode ?? '')?.course }));
     return { term: row.term, placements, load, meter: meter(load, load?.credits ?? 0), cap: capOf(issues, load?.credits ?? 0) };
@@ -65,6 +65,16 @@ function reasonText(placement: GeneratedPlacement): string {
   });
 }
 
+function goalText({ code, term, limit, courseCodes }: GoalNotMet): string {
+  return m.value.goalNotMet[code]({
+    requested: props.goal.creditsPerTerm,
+    term: term ? nameOf(term) : null,
+    limit,
+    load: term ? loads.value.get(termKey(term))?.credits ?? null : null,
+    courses: courseCodes,
+  });
+}
+
 function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): string {
   return m.value.leftOut[reason.code]({
     group: groupName(requirementGroupId),
@@ -85,7 +95,7 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
         <h4>{{ m.goals }}</h4>
         <ul>
           <li v-for="(entry, index) in plan.goalNotMet" :key="index" data-test="unmet-goal">
-            {{ m.goalNotMet[entry.code]({ requested: goal.creditsPerTerm, term: entry.term ? nameOf(entry.term) : null, limit: entry.limit, courses: entry.courseCodes }) }}
+            {{ goalText(entry) }}
             <span v-if="entry.citation" class="t3 small">{{ entry.citation }}</span>
           </li>
         </ul>

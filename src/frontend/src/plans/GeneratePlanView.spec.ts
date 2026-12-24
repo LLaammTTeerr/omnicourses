@@ -243,6 +243,14 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
   });
 
+  it('says which term the requested credits leave under the minimum, with the load the engine found there (#738)', async () => {
+    const [load] = check.terms;
+    const { w } = await render({ [GENERATE]: { ...GENERATED, goalNotMet: [{ code: 'credits_per_term_underloads_term', term: load!.term, limit: 9, citation: CITATION, courseCodes: [] }] } });
+    await generate(w);
+    const text = w.get('[data-test="unmet-goal"]').text();
+    for (const part of [termName(load!.term, 'vi'), `chỉ có ${load!.credits} tín chỉ`, '9 tín chỉ', CITATION]) expect(text).toContain(part);
+  });
+
   it.each(['vi', 'en'] as const)('shows in %s a main term the plan leaves empty, in its place among the terms, with the engine’s 0-credit load and flag (#739)', async (lang) => {
     const EMPTY = nextTerm(ESTIMATE);
     const LAST = nextTerm(EMPTY);

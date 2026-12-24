@@ -8489,13 +8489,14 @@
             "enum": [
               "credits_per_term_above_cap",
               "credits_per_term_below_minimum",
+              "credits_per_term_underloads_term",
               "target_not_reachable",
               "graduation_not_reached"
             ],
-            "description": "The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took."
+            "description": "The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. The last planned term, which takes what is left, is never named. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took."
           },
           "term": {
-            "description": "The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, or the target; null for `graduation_not_reached`.",
+            "description": "The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, the first planned term left under its minimum, or the target; null for `graduation_not_reached`.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TermDto"

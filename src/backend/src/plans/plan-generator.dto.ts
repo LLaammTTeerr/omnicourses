@@ -13,7 +13,7 @@ import { PlanPlacementDto } from './plans.dto.js';
 
 export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
 export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
-export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'target_not_reachable', 'graduation_not_reached'] as const;
+export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'credits_per_term_underloads_term', 'target_not_reachable', 'graduation_not_reached'] as const;
 export type PlacementReasonCode = (typeof PLACEMENT_REASON_CODES)[number];
 export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
 export type GoalNotMetCode = (typeof GOAL_NOT_MET_CODES)[number];
@@ -132,11 +132,11 @@ export class GoalNotMetDto {
   @ApiProperty({
     enum: GOAL_NOT_MET_CODES,
     description:
-      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took.',
+      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. The last planned term, which takes what is left, is never named. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took.',
   })
   code!: GoalNotMetCode;
 
-  @ApiProperty({ type: TermDto, nullable: true, description: 'The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, or the target; null for `graduation_not_reached`.' })
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, the first planned term left under its minimum, or the target; null for `graduation_not_reached`.' })
   term!: TermDto | null;
 
   @ApiProperty({ type: 'integer', nullable: true, example: 22, description: "The number the code names: the rule engine's cap or minimum for the credits-per-term codes, the load kept to for `target_not_reachable`, the most terms of a plan for `graduation_not_reached`." })
