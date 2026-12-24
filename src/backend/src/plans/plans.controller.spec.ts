@@ -95,9 +95,9 @@ describe('PlansController', () => {
 
   it('saves the board and returns the plan with its check', async () => {
     const { plans, rules, controller } = setup();
-    const board = { terms: [] } as unknown as PlanBoardDto;
+    const board = { terms: [], expectedUpdatedAt: new Date('2030-01-02T00:00:00Z') };
     await expect(controller.replacePlacements(user, PLAN_ID, board)).resolves.toEqual({ ...plan, check: issues });
-    expect(plans.replacePlacements).toHaveBeenCalledWith(user.id, PLAN_ID, board.terms);
+    expect(plans.replacePlacements).toHaveBeenCalledWith(user.id, PLAN_ID, board.terms, board.expectedUpdatedAt);
     expect(rules.issuesFor).toHaveBeenCalledWith(plan, user.id);
   });
 

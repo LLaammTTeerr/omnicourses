@@ -1029,6 +1029,11 @@ export interface RequirementGroupDto {
   courses: CurriculumCourseDto[];
 }
 
+export interface SavePlanBoardDto {
+  terms: PlanTermDto[];
+  expectedUpdatedAt?: string;
+}
+
 export interface SavedPlanDto {
   id: string;
   name: string;

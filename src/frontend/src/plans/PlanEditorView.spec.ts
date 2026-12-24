@@ -675,6 +675,65 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.find('[data-test="save-error"]').exists()).toBe(false);
   });
 
+  describe('when the plan changed somewhere else since it was opened (#531)', () => {
+    const NEWER = '2026-10-02T00:00:00.000Z';
+    const changed = () => Response.json({ statusCode: 409, code: 'plan_changed', message: 'The plan changed' }, { status: 409 });
+    const elsewhere: PlanTerm[] = [{ term: { year: 2026, number: 2 }, placements: [course('ZZ103')] }];
+
+    async function renderWithServerPlan(later: Plan) {
+      const versions: (string | undefined)[] = [];
+      let opened = false;
+      const app = await render({
+        routes: {
+          [`GET /plans/${PLAN_ID}`]: () => {
+            const answer = opened ? later : plan(SAVED);
+            opened = true;
+            return Response.json(answer);
+          },
+          [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+            const { terms, expectedUpdatedAt } = sentBody(init) as { terms: PlanTerm[]; expectedUpdatedAt?: string };
+            versions.push(expectedUpdatedAt);
+            return expectedUpdatedAt === later.updatedAt ? savedAnswer(terms) : changed();
+          },
+        },
+      });
+      return { ...app, versions };
+    }
+
+    it('shows the newer board and says the unsaved change was not kept, never sending over it', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(elsewhere, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toEqual([plan(SAVED).updatedAt]);
+      expect(rowCodes(w)).toContain('HK2 2026–2027: ZZ103');
+      expect(w.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+      expect(useToast().message).toBe(PLANNER_MESSAGES.vi.changedElsewhere);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+    });
+
+    it('saves the change after all when only the plan’s name changed', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(SAVED, { name: 'Tên mới', updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toEqual([plan(SAVED).updatedAt, NEWER]);
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(useToast().message).toBe('');
+    });
+
+    it('keeps the board on screen when the plan already holds it', async () => {
+      const mine: PlanTerm[] = [
+        { term: { year: 2026, number: 1 }, placements: [course('ZZ102')] },
+        { term: { year: 2026, number: 2 }, placements: [course('ZZ101')] },
+      ];
+      const { w, versions } = await renderWithServerPlan(plan(mine, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toHaveLength(1);
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(w.get('[data-test="save-state"]').text()).not.toBe('Chưa lưu');
+    });
+  });
+
   it('shows the server’s reason when it refuses a board (400)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });

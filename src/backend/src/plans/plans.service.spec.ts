@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { DataSource, Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import type { CurriculumService } from '../curriculum/curriculum.service.js';
@@ -6,7 +6,7 @@ import type { OnboardingService } from '../onboarding/onboarding.service.js';
 import type { BoardTerm, Placement } from '../rules/types.js';
 import { toTerm } from '../terms/term.js';
 import type { PlanPlacement } from './plan-placement.entity.js';
-import type { Plan } from './plan.entity.js';
+import { Plan } from './plan.entity.js';
 import { PlansService } from './plans.service.js';
 
 const course = (courseCode: string): Placement => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null });
@@ -29,7 +29,8 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; plan
     count: vi.fn().mockResolvedValue(found.planCount ?? 0),
     insert: vi.fn().mockResolvedValue({ identifiers: [{ id: 'p1' }] }),
     delete: vi.fn(),
-    query: vi.fn().mockResolvedValue([{ curriculum_id: 'c1', name: 'Main plan', program_code: 'ZZ', cohort_year: 2030 }]),
+    query: vi.fn().mockResolvedValue([{ curriculum_id: 'c1', name: 'Main plan', program_code: 'ZZ', cohort_year: 2030, updated_at: storedPlan.updatedAt }]),
+    getRepository: (entity: unknown) => (entity === Plan ? plans : placements),
   };
   const db = { transaction: vi.fn((work: (t: typeof tx) => unknown) => work(tx)) } as unknown as DataSource;
   const plans = {
@@ -177,6 +178,16 @@ describe('PlansService', () => {
     expect(tx.query.mock.calls[0]).toEqual([expect.stringContaining('FOR NO KEY UPDATE'), ['p1', 'u1']]);
     expect(tx.delete).toHaveBeenCalledWith(expect.anything(), { planId: 'p1' });
     expect(tx.insert.mock.calls[0]![1]).toEqual([expect.objectContaining({ planId: 'p1', userId: 'u1', courseCode: 'ZZ001', position: 0 })]);
+  });
+
+  it('replaces the placements only when the plan is still the copy the board was edited from (#531)', async () => {
+    const { svc, tx } = service();
+    const error = await svc.replacePlacements('u1', 'p1', board(course('ZZ001')), new Date('2030-01-01T00:00:00Z')).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).getResponse()).toMatchObject({ statusCode: 409, code: 'plan_changed' });
+    expect(tx.delete).not.toHaveBeenCalled();
+    expect(tx.insert).not.toHaveBeenCalled();
+    await expect(svc.replacePlacements('u1', 'p1', board(course('ZZ001')), new Date(storedPlan.updatedAt))).resolves.toMatchObject({ id: 'p1' });
   });
 
   it('copies a plan under the original name unless given one', async () => {

@@ -41,6 +41,7 @@ import {
   type Placement,
   type Plan,
   type PlanBoardBody,
+  type SavePlanBoardBody,
   type PlanCombinedMinimumCoverage,
   type PlanCoverage,
   type PlanCurriculum,
@@ -100,6 +101,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ['RenamePlanDto', { name: 'required' } satisfies Shape<RenamePlanBody>],
     ['DuplicatePlanDto', { name: 'optional' } satisfies Shape<DuplicatePlanBody>],
     ['PlanBoardDto', { terms: 'required' } satisfies Shape<PlanBoardBody>],
+    ['SavePlanBoardDto', { terms: 'required', expectedUpdatedAt: 'optional' } satisfies Shape<SavePlanBoardBody>],
     ['PlanDropPreviewDto', { terms: 'required', placement: 'required', targets: 'required' } satisfies Shape<PlanDropPreview>],
     ['PlanDropReportDto', { term: 'required', issues: 'required' } satisfies Shape<PlanDropReport>],
     ['PlanDropReportsDto', { reports: 'required' } satisfies Shape<PlanDropReports>],
@@ -223,7 +225,7 @@ describe('plan requests', () => {
     await renamePlan(PLAN_ID, 'B');
     await duplicatePlan(PLAN_ID, 'C');
     await expect(deletePlan(PLAN_ID)).resolves.toBeUndefined();
-    await savePlacements(PLAN_ID, terms);
+    await savePlacements(PLAN_ID, terms, '2026-10-01T00:00:00.000Z');
     await fetchPlanIssues(PLAN_ID);
     await previewPlanIssues(PLAN_ID, terms);
     const drops: PlanDropPreview = { terms: [], placement: course('ZZ101'), targets: [{ year: 2026, number: 1 }] };
@@ -237,7 +239,7 @@ describe('plan requests', () => {
       ['PATCH', `/plans/${PLAN_ID}`, { name: 'B' }],
       ['POST', `/plans/${PLAN_ID}/duplicate`, { name: 'C' }],
       ['DELETE', `/plans/${PLAN_ID}`, undefined],
-      ['PUT', `/plans/${PLAN_ID}/placements`, { terms }],
+      ['PUT', `/plans/${PLAN_ID}/placements`, { terms, expectedUpdatedAt: '2026-10-01T00:00:00.000Z' }],
       ['GET', `/plans/${PLAN_ID}/issues`, undefined],
       ['POST', `/plans/${PLAN_ID}/issues`, { terms }],
       ['POST', `/plans/${PLAN_ID}/issues/drops`, drops],

@@ -278,6 +278,37 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     expect(await db.query('SELECT 1 FROM plan_placements WHERE user_id = $1', [userId])).toEqual([]);
   });
 
+  it('refuses a board built from an older copy of the plan, so two devices never overwrite each other unnoticed (#531)', async () => {
+    const { auth } = await student();
+    const { id } = await newPlan(auth);
+    const loaded = (await http().get(`/api/plans/${id}`).set(auth).expect(200)).body;
+    const put = (placed: string, expectedUpdatedAt?: unknown) =>
+      http().put(`/api/plans/${id}/placements`).set(auth).send({ terms: [{ term: { year: 2030, number: 1 }, placements: [course(placed)] }], expectedUpdatedAt });
+
+    const laptop = (await put(code(1), loaded.updatedAt).expect(200)).body;
+    const phone = await put(code(2), loaded.updatedAt).expect(409);
+    expect(phone.body).toMatchObject({ statusCode: 409, code: 'plan_changed' });
+    expect((await http().get(`/api/plans/${id}`).set(auth).expect(200)).body.terms).toEqual(laptop.terms);
+
+    const again = (await put(code(2), laptop.updatedAt).expect(200)).body;
+    expect(again.updatedAt).not.toBe(laptop.updatedAt);
+    await http().patch(`/api/plans/${id}`).set(auth).send({ name: 'Renamed' }).expect(200);
+    await put(code(1), again.updatedAt).expect(409);
+    await put(code(1), 'yesterday').expect(400);
+    await put(code(1)).expect(200);
+  });
+
+  it('lets only one of two saves sent together from the same copy through (#531)', async () => {
+    const { auth } = await student();
+    const plan = await newPlan(auth);
+    const put = (placed: string) =>
+      http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: [{ term: { year: 2030, number: 1 }, placements: [course(placed)] }], expectedUpdatedAt: plan.updatedAt });
+    const answers = await Promise.all([put(code(1)), put(code(2))]);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
+    const { body } = await http().get(`/api/plans/${plan.id}`).set(auth).expect(200);
+    expect(body.terms).toEqual(answers.find((r) => r.status === 200)!.body.terms);
+  });
+
   it('keeps a curriculum and a requirement group that a plan uses from being deleted (ADR 0011)', async () => {
     const { auth } = await student();
     await newPlan(auth, { terms: board() });

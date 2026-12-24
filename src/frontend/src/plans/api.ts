@@ -74,6 +74,12 @@ export interface PlanBoardBody {
   terms: PlanTerm[];
 }
 
+export interface SavePlanBoardBody extends PlanBoardBody {
+  expectedUpdatedAt?: string;
+}
+
+export const PLAN_CHANGED = 'plan_changed';
+
 export const PLAN_ISSUE_CODES = [
   'prerequisite_not_met',
   'prerequisites_not_recorded',
@@ -186,7 +192,8 @@ export interface SavedPlan extends Plan {
   check: PlanIssues;
 }
 
-export const savePlacements = (id: string, terms: PlanTerm[]) => requestAsUser<SavedPlan>('PUT', `${path(id)}/placements`, { body: { terms } satisfies PlanBoardBody });
+export const savePlacements = (id: string, terms: PlanTerm[], expectedUpdatedAt: string) =>
+  requestAsUser<SavedPlan>('PUT', `${path(id)}/placements`, { body: { terms, expectedUpdatedAt } satisfies SavePlanBoardBody });
 
 export const fetchPlanIssues = (id: string) => requestAsUser<PlanIssues>('GET', `${path(id)}/issues`);
 

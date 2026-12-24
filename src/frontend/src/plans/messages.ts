@@ -57,6 +57,7 @@ interface PlannerMessages {
   notSaved: string;
   signedOutNotSaved: string;
   saveSessionEnded: string;
+  changedElsewhere: string;
   saveFailed: string;
   saveRefused: { lead: string; rest: string };
   checking: string;
@@ -242,6 +243,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     notSaved: 'Chưa lưu',
     signedOutNotSaved: 'Hết phiên · chưa lưu',
     saveSessionEnded: 'Phiên đăng nhập đã kết thúc — thay đổi vừa rồi chưa được lưu. Hãy đăng nhập lại.',
+    changedElsewhere: 'Kế hoạch này vừa được thay đổi ở nơi khác. Đây là bản mới nhất; thay đổi chưa lưu của bạn không được giữ lại.',
     saveFailed: 'Chưa lưu được thay đổi. Kế hoạch đã trở về lần lưu gần nhất.',
     saveRefused: { lead: 'Máy chủ không nhận thay đổi này', rest: 'Kế hoạch đã trở về lần lưu gần nhất.' },
     checking: 'Đang kiểm tra…',
@@ -460,6 +462,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     notSaved: 'Not saved',
     signedOutNotSaved: 'Session expired · not saved',
     saveSessionEnded: 'Your session has ended — your last change was not saved. Please sign in again.',
+    changedElsewhere: 'This plan was just changed somewhere else. This is the latest version; your unsaved changes were not kept.',
     saveFailed: 'The change could not be saved. The plan is back to its last saved state.',
     saveRefused: { lead: 'The server refused this change', rest: 'The plan is back to its last saved state.' },
     checking: 'Checking…',
