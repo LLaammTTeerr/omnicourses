@@ -1552,6 +1552,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(rowCodes(w)[1]).toBe('HK2 2026–2027:');
     });
 
+    it('goes back to the term it opened with in "Add to" when Undo takes the chosen term away', async () => {
+      const { w, sent } = await render();
+      await w.get('[data-test="add-ZZ201"]').trigger('click');
+      await w.get('[data-test="add-row"]').trigger('click');
+      await flushPromises();
+      await chooseOption(w.get('[data-test="add-to"]'), 'HK3 2027–2028');
+      await w.get('[data-test="undo"]').trigger('click');
+      await flushPromises();
+      expect(w.get('[data-test="add-to"]').text()).toContain('HK1 2026–2027');
+      await w.get('[data-test="add-ZZ201"]').trigger('click');
+      await flushPromises();
+      expect(sent.at(-1)!.find((t) => t.placements.some((p) => p.courseCode === 'ZZ201'))!.term).toEqual({ year: 2026, number: 1 });
+    });
+
     it('shows the engine’s graduation status as it reports it, guesses no graduation term, and never calls an unknown a pass', async () => {
       const { w } = await render({
         reports: [

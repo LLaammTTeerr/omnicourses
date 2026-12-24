@@ -64,6 +64,8 @@ const boardEl = ref<HTMLElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const trayTitle = ref<HTMLHeadingElement | null>(null);
 
+const defaultAddTarget = (rows: Board) => termKey(rows.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? rows[0]!.term);
+
 const session = usePlanSession(() => props.id, {
   reset() {
     lifted.value = null;
@@ -75,7 +77,7 @@ const session = usePlanSession(() => props.id, {
     endDrag();
     lifted.value = null;
     locked.value = isLocked(found.id);
-    addTarget.value = termKey(start.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? start[0]!.term);
+    addTarget.value = defaultAddTarget(start);
   },
   revert(toSaved) {
     animate(toSaved);
@@ -299,7 +301,10 @@ function addFromTray(code: string): void {
 
 const query = ref('');
 const poolGroup = ref<GroupId | ''>('');
-const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? board.value[0]?.term ?? null);
+const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? null);
+watch(board, (rows) => {
+  if (rows.length && !addTargetTerm.value) addTarget.value = defaultAddTarget(rows);
+});
 const unplaced = computed(() => {
   const placed = placedCodes(board.value);
   const now = new Set(inProgressNow.value.map((c) => c.code));
