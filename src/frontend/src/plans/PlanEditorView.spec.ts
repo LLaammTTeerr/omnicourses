@@ -1460,6 +1460,17 @@ describe('PlanEditorView (F5, UC-05)', () => {
         await flushPromises();
         expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
       });
+
+      it('offers a term when the course only takes along an unknown it already has', async () => {
+        const unrecorded = (term: PlanTerm['term']) => issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term, position: 0, courseCode: 'ZZ101' });
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t1, 0), unrecorded(t1)] })],
+          previews: (terms) => report({ issues: [unrecorded(termOf(terms, 'ZZ101')!)] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK2 2026–2027');
+      });
     });
 
     it('shows the plans as tabs, and copies the plan open into a new one, opened at once', async () => {
