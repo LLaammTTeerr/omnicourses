@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
+import LoadFailed from '../components/LoadFailed.vue';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -80,9 +81,7 @@ usePageTitle(() => m.value.title);
         </div>
       </div>
 
-      <p v-if="!access.grants && !pinned" class="callout bad" role="alert" data-test="admin-grants-failed">
-        <Icon name="alert" /><span>{{ m.grantsFailed }} <button class="btn sm" type="button" @click="retryCheck">{{ m.retry }}</button></span>
-      </p>
+      <LoadFailed v-if="!access.grants && !pinned" :text="m.grantsFailed" data-test="admin-grants-failed" @retry="retryCheck" />
       <section v-else-if="!access.any && !pinned" class="card admin-none" aria-labelledby="admin-none-title" data-test="admin-no-permission">
         <span class="ic" aria-hidden="true"><Icon name="lock" /></span>
         <h2 id="admin-none-title">{{ m.noPermissionTitle }}</h2>

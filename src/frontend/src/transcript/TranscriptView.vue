@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import { fetchCurriculum, type CurriculumCourse } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
@@ -162,9 +163,7 @@ usePageTitle(() => m.value.title);
       <div class="callout"><Icon name="shield" /><div><b>{{ m.replaceTitle }}</b><p>{{ m.replaceText }}</p></div></div>
     </div>
 
-    <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
     <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
 
     <template v-else>

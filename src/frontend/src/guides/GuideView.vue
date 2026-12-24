@@ -8,7 +8,7 @@ import { formatDate, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import ContentLink from './ContentLink.vue';
 import { fetchGuide } from './api.js';
-import LoadFailed from './LoadFailed.vue';
+import GuideLoadFailed from './GuideLoadFailed.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
 
@@ -49,7 +49,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       <p>{{ m.notFoundText }}</p>
       <RouterLink :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
     </div>
-    <LoadFailed v-else-if="status === 'failed'" @retry="retry" />
+    <GuideLoadFailed v-else-if="status === 'failed'" @retry="retry" />
     <p v-else-if="t === null">{{ m.loading }}</p>
 
     <article v-else class="guide">

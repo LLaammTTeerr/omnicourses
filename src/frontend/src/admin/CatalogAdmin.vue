@@ -5,6 +5,7 @@ import { newestOnly, reportFailure } from '../async-load.js';
 import { isCourseCode } from '../course-code.js';
 import { fetchCourse, type Course, type CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -65,30 +66,26 @@ async function find(): Promise<void> {
   }
 }
 
-type Dialog = { type: 'create' } | { type: 'edit' } | { type: 'delete' };
+type Dialog = { type: 'create' } | { type: 'edit'; course: CourseDetail } | { type: 'delete' };
 const review = shallowRef<ImpactReview | null>(null);
-const editing = shallowRef<CourseDetail | null>(null);
 const notice = ref(false);
 let written = '';
 const stale = ref<string | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const retryFind = runThenFocus(find, heading);
 
-const { dialog, writes, busy, close, cancel, finish: finishDialog, ...dialogs } = useAdminDialog<Dialog>({
+const { dialog, writes, busy, close, cancel, finish: finishDialog, recheck: recheckDialog, ...dialogs } = useAdminDialog<Dialog>({
   fallback: 'catalog-code',
   notice,
   stale: { reloadId: 'catalog-reload', is: () => stale.value !== null, mark: () => (stale.value = written) },
-  onClose: () => {
-    review.value = null;
-    editing.value = null;
-  },
+  onClose: () => (review.value = null),
 });
+const edited = computed(() => (dialog.value?.type === 'edit' ? (course.value ?? dialog.value.course) : null));
 
 function open(next: Dialog, from: Event): void {
   if (stale.value) return;
   review.value = null;
   notice.value = false;
-  editing.value = next.type === 'edit' ? course.value : null;
   dialogs.open(next, from);
 }
 
@@ -137,7 +134,7 @@ async function create(values: CourseValues): Promise<void> {
 }
 
 async function correct(body: ImpactReview['body'], confirming: ImpactReview | null): Promise<void> {
-  const of = (course.value ?? editing.value)?.code;
+  const of = edited.value?.code;
   if (!of) return;
   written = of;
   const result = await writes.send(
@@ -160,9 +157,8 @@ async function correct(body: ImpactReview['body'], confirming: ImpactReview | nu
 
 async function save(values: CourseValues): Promise<void> {
   if (dialog.value?.type === 'create') return create(values);
-  const base = course.value && course.value.code === editing.value?.code ? course.value : editing.value;
-  if (!base) return;
-  const body = courseChanges(base, values);
+  if (!edited.value) return;
+  const body = courseChanges(edited.value, values);
   if (Object.keys(body).length === 0) {
     await close();
     toast.show(text.value.noChange);
@@ -175,6 +171,12 @@ async function confirmImpact(): Promise<void> {
   if (review.value) await correct(review.value.body, review.value);
 }
 
+function forgetCourse(): void {
+  course.value = null;
+  status.value = 'idle';
+  typed.value = '';
+}
+
 async function remove(): Promise<void> {
   const of = course.value?.code;
   if (!of) return;
@@ -183,27 +185,18 @@ async function remove(): Promise<void> {
     () => deleteCourse(of),
     async () => (await refresh(of)) === null,
   );
-  if (result.outcome !== 'saved' && result.outcome !== 'confirmed') return;
-  course.value = null;
-  status.value = 'idle';
-  typed.value = '';
-  await close();
-  if (result.outcome === 'saved') toast.show(text.value.deleted(of));
-  else notice.value = true;
+  await finishDialog(result, text.value.deleted(of), { before: forgetCourse });
 }
 
-async function recheck(): Promise<void> {
-  if ((await writes.recheck())?.outcome !== 'confirmed') return;
-  if (dialog.value?.type === 'delete') {
-    course.value = null;
-    status.value = 'idle';
-    typed.value = '';
-  } else typed.value = code.value;
-  await close();
-  notice.value = true;
-}
+const recheck = () =>
+  recheckDialog({
+    before: () => {
+      if (dialog.value?.type === 'delete') forgetCourse();
+      else typed.value = code.value;
+    },
+  });
 
-const problem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields) : null));
+const problem = computed(() => describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields));
 const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((field) => field !== 'nameVi' && field !== 'nameEn').map((field) => ({ field, value: course.value![field] })) : []));
 </script>
 
@@ -233,9 +226,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
           <Icon name="alert" /><span>{{ m.stale }} <button id="catalog-reload" class="btn sm" type="button" data-test="catalog-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-        <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="catalog-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
-        </p>
+        <LoadFailed v-else-if="status === 'failed'" :text="text.lookupFailed" data-test="catalog-failed" @retry="retryFind" />
         <p v-else-if="status === 'missing'" class="callout" role="status" data-test="catalog-not-found">
           <Icon name="info" /><span>{{ text.notFound(code) }} {{ creatable ? text.notFoundAdd : text.notACode }}</span>
         </p>
@@ -249,7 +240,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
             <p class="small t3" lang="en" data-test="catalog-name-en">{{ course.nameEn ?? '' }}</p>
           </div>
           <div class="head-actions">
-            <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.editLabel(course.code)" data-test="catalog-edit" @click="open({ type: 'edit' }, $event)"><Icon name="edit" size="sm" />{{ text.edit }}</button>
+            <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.editLabel(course.code)" data-test="catalog-edit" @click="open({ type: 'edit', course }, $event)"><Icon name="edit" size="sm" />{{ text.edit }}</button>
             <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.deleteLabel(course.code)" data-test="catalog-delete" @click="open({ type: 'delete' }, $event)"><Icon name="trash" size="sm" />{{ text.delete }}</button>
           </div>
         </div>
@@ -273,10 +264,10 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
 
     <CourseDialog
       :open="dialog?.type === 'create' || dialog?.type === 'edit'"
-      :course="dialog?.type === 'edit' ? (course ?? editing) : null"
+      :course="edited"
       :start-code="creatable ? code : ''"
       :busy="busy"
-      :problem="dialog?.type === 'delete' ? null : problem"
+      :problem="problem"
       :review="review"
       @close="cancel"
       @save="save"
@@ -290,7 +281,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
       :body="course ? text.deleteBody(course.code) : ''"
       :confirm="text.delete"
       :busy="busy"
-      :problem="dialog?.type === 'delete' ? problem : null"
+      :problem="problem"
       @close="cancel"
       @confirm="remove"
       @reload="recheck"

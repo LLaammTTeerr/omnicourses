@@ -19,6 +19,7 @@ export const SHELL_MESSAGES = {
     regulation: 'Quy chế đào tạo 2021',
     sessionEnded: 'Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.',
     working: 'Đang xử lý…',
+    retry: 'Thử lại',
   },
   en: {
     skip: 'Skip to main content',
@@ -38,6 +39,7 @@ export const SHELL_MESSAGES = {
     regulation: 'Training regulation 2021',
     sessionEnded: 'Your session has ended. Please sign in again.',
     working: 'Working…',
+    retry: 'Try again',
   },
 } satisfies Record<Lang, Record<string, string>>;
 

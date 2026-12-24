@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
 import { groupClass } from '../groups.js';
@@ -165,9 +166,7 @@ async function loadOlder(): Promise<void> {
       <p v-else-if="status === 'loaded' && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
     </StatusRegion>
 
-    <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
     <template v-else-if="status === 'loaded'">
       <section v-if="visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
         <Icon name="check" size="lg" />

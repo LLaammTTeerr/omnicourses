@@ -133,7 +133,10 @@ export function fieldDescription<F extends string>(problem: ProblemView<F> | nul
   return [hint, problem?.fields[field] && `${prefix}-${field}-error`].filter(Boolean).join(' ') || undefined;
 }
 
-export function describeProblem<F extends string = never>(problem: Problem, m: AdminText, fields: readonly F[] = [], labels: FieldLabels<F> = {}): ProblemView<F> {
+export function describeProblem<F extends string = never>(problem: Problem, m: AdminText, fields?: readonly F[], labels?: FieldLabels<F>): ProblemView<F>;
+export function describeProblem<F extends string = never>(problem: Problem | null, m: AdminText, fields?: readonly F[], labels?: FieldLabels<F>): ProblemView<F> | null;
+export function describeProblem<F extends string = never>(problem: Problem | null, m: AdminText, fields: readonly F[] = [], labels: FieldLabels<F> = {}): ProblemView<F> | null {
+  if (!problem) return null;
   if (problem.outcome === 'refused') return { serverText: false, ...refusal(problem.failure, m, fields, labels, problem.emptyFields ?? []), tone: 'bad', reload: false };
   if (problem.outcome === 'not_applied') return { code: 'not_applied', tone: 'warn', text: m.problem.notApplied, items: [], serverText: false, fields: {}, reload: false };
   return { code: 'unknown', tone: 'warn', text: m.problem.unknown, items: [], serverText: false, fields: {}, reload: true };
