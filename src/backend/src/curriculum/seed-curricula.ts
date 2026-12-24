@@ -1,6 +1,6 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
-import { buildCatalog, type CatalogConflict, conflictText, seedLabel } from './seeds/catalog.js';
+import { buildCatalog, type CatalogConflict, conflictText } from './seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from './seeds/index.js';
 import type { CatalogCourse, CatalogDecision, CurriculumSeed, RegistrationRuleSeed } from './seeds/seed-types.js';
 
@@ -18,7 +18,6 @@ const SEEDED_TABLES = [
   'registration_rules',
 ] as const;
 type SeededTable = (typeof SEEDED_TABLES)[number];
-type Query = [sql: string, parameters: unknown[]];
 type Group = CurriculumSeed['groups'][number];
 
 interface SeedReport {
@@ -67,27 +66,26 @@ class SeedWriter {
     readonly report: SeedReport,
   ) {}
 
-  query(...[sql, parameters]: Query): Promise<unknown[]> {
+  query(sql: string, parameters: unknown[]): Promise<unknown[]> {
     return this.em.query(sql, parameters);
   }
 
-  async insert(table: SeededTable, ...query: Query): Promise<unknown[]> {
-    const rows = await this.query(...query);
+  async insert(table: SeededTable, sql: string, parameters: unknown[]): Promise<unknown[]> {
+    const rows = await this.query(sql, parameters);
     if (rows.length) this.report.inserted[table]++;
     else this.report.skipped[table]++;
     return rows;
   }
 
-  async insertOrFind(table: SeededTable, insert: Query, find: Query): Promise<string> {
-    await this.insert(table, ...insert);
-    return ((await this.query(...find))[0] as { id: string }).id;
+  async insertReturningId(table: SeededTable, sql: string, parameters: unknown[]): Promise<string> {
+    return ((await this.insert(table, sql, parameters))[0] as { id: string }).id;
   }
 }
 
 async function cohortsNotLoaded(em: EntityManager, seeds: CurriculumSeed[]): Promise<CurriculumSeed[]> {
   const rows: { code: string; cohort_year: number }[] = await em.query(`SELECT p.code, c.cohort_year FROM curriculums c JOIN programs p ON p.id = c.program_id`);
-  const loaded = new Set(rows.map((row) => `${row.code} ${row.cohort_year}`));
-  return seeds.filter((seed) => !loaded.has(seedLabel(seed)));
+  const isLoaded = ({ program, curriculum }: CurriculumSeed) => rows.some((row) => row.code === program.code && row.cohort_year === curriculum.cohort_year);
+  return seeds.filter((seed) => !isLoaded(seed));
 }
 
 function coursesOf(seeds: CurriculumSeed[], catalog: Map<string, CatalogCourse>): CatalogCourse[] {
@@ -118,24 +116,12 @@ async function insertCourses(writer: SeedWriter, courses: CatalogCourse[]): Prom
 
 async function insertCurriculum(writer: SeedWriter, seed: CurriculumSeed): Promise<void> {
   const { program, curriculum } = seed;
-  const programId = await writer.insertOrFind(
-    'programs',
-    [
-      `INSERT INTO programs (code, name_vi, name_en, faculty, training_type) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (code) DO NOTHING RETURNING id`,
-      [program.code, program.name_vi, program.name_en, program.faculty, program.training_type],
-    ],
-    [`SELECT id FROM programs WHERE code = $1`, [program.code]],
-  );
-  const curriculumId = await writer.insertOrFind(
+  const programId = await insertOrFindProgram(writer, program);
+  const curriculumId = await writer.insertReturningId(
     'curriculums',
-    [
-      `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, name_en, language, total_credits_min, offered)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       ON CONFLICT (program_id, cohort_year) DO NOTHING RETURNING id`,
-      [programId, curriculum.cohort_year, curriculum.code, curriculum.name_vi, curriculum.name_en, curriculum.language, curriculum.total_credits_min, seed.offered],
-    ],
-    [`SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = $2`, [programId, curriculum.cohort_year]],
+    `INSERT INTO curriculums (program_id, cohort_year, code, name_vi, name_en, language, total_credits_min, offered)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [programId, curriculum.cohort_year, curriculum.code, curriculum.name_vi, curriculum.name_en, curriculum.language, curriculum.total_credits_min, seed.offered],
   );
   const groupIds = await insertGroups(writer, curriculumId, seed.groups);
   const groupId = (name: string): string => {
@@ -149,18 +135,25 @@ async function insertCurriculum(writer: SeedWriter, seed: CurriculumSeed): Promi
   await insertRegistrationRules(writer, curriculumId, seed.registration_rules ?? []);
 }
 
+async function insertOrFindProgram(writer: SeedWriter, program: CurriculumSeed['program']): Promise<string> {
+  await writer.insert(
+    'programs',
+    `INSERT INTO programs (code, name_vi, name_en, faculty, training_type) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (code) DO NOTHING RETURNING id`,
+    [program.code, program.name_vi, program.name_en, program.faculty, program.training_type],
+  );
+  const [found] = await writer.query(`SELECT id FROM programs WHERE code = $1`, [program.code]);
+  return (found as { id: string }).id;
+}
+
 async function insertGroups(writer: SeedWriter, curriculumId: string, groups: Group[]): Promise<Map<string, string>> {
   const groupIds = new Map<string, string>();
   for (const group of groups) {
-    const groupId = await writer.insertOrFind(
+    const groupId = await writer.insertReturningId(
       'requirement_groups',
-      [
-        `INSERT INTO requirement_groups (curriculum_id, name, name_en, kind, official_notes, official_notes_en, credits_total, credits_total_min)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (curriculum_id, name) DO NOTHING RETURNING id`,
-        [curriculumId, group.name, group.name_en ?? null, group.kind, group.official_notes, group.official_notes_en ?? null, group.credits_total, group.credits_total_min],
-      ],
-      [`SELECT id FROM requirement_groups WHERE curriculum_id = $1 AND name = $2`, [curriculumId, group.name]],
+      `INSERT INTO requirement_groups (curriculum_id, name, name_en, kind, official_notes, official_notes_en, credits_total, credits_total_min)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [curriculumId, group.name, group.name_en ?? null, group.kind, group.official_notes, group.official_notes_en ?? null, group.credits_total, group.credits_total_min],
     );
     groupIds.set(group.name, groupId);
     await insertGroupCourses(writer, groupId, group);
@@ -174,8 +167,7 @@ async function insertGroupCourses(writer: SeedWriter, groupId: string, group: Gr
     await writer.insert(
       'links',
       `INSERT INTO requirement_group_courses (requirement_group_id, course_code, counts_toward_total, counts_toward_gpa)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (requirement_group_id, course_code) DO NOTHING RETURNING course_code`,
+       VALUES ($1, $2, $3, $4) RETURNING course_code`,
       [groupId, row.code, row.counts_toward_total, row.counts_toward_gpa],
     );
   }
@@ -186,8 +178,7 @@ async function insertGroupOptions(writer: SeedWriter, groupId: string, group: Gr
     for (const code of option.codes) {
       await writer.insert(
         'group_options',
-        `INSERT INTO requirement_group_option_courses (requirement_group_id, option_number, course_code) VALUES ($1, $2, $3)
-         ON CONFLICT DO NOTHING RETURNING course_code`,
+        `INSERT INTO requirement_group_option_courses (requirement_group_id, option_number, course_code) VALUES ($1, $2, $3) RETURNING course_code`,
         [groupId, index + 1, code],
       );
     }
@@ -201,8 +192,7 @@ async function insertRegistrationRules(writer: SeedWriter, curriculumId: string,
       'registration_rules',
       `INSERT INTO course_registration_rules (curriculum_id, course_code, earliest_year_of_study, earliest_term_number,
          accumulated_credits_min, credits_min_from_year, credits_min_from_term_number, is_internship, directly_after_course_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (curriculum_id, course_code) DO NOTHING RETURNING course_code`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING course_code`,
       [
         curriculumId,
         rule.code,
@@ -220,21 +210,13 @@ async function insertRegistrationRules(writer: SeedWriter, curriculumId: string,
 
 async function insertCombinedMinimums(writer: SeedWriter, curriculumId: string, blocks: CurriculumSeed['blocks'], groupId: (name: string) => string): Promise<void> {
   for (const block of blocks.filter((b) => b.at_least)) {
-    const minimumId = await writer.insertOrFind(
+    const minimumId = await writer.insertReturningId(
       'combined_minimums',
-      [
-        `INSERT INTO combined_minimums (curriculum_id, name, credits_min) VALUES ($1, $2, $3)
-         ON CONFLICT (curriculum_id, name) DO NOTHING RETURNING id`,
-        [curriculumId, block.name, block.credits],
-      ],
-      [`SELECT id FROM combined_minimums WHERE curriculum_id = $1 AND name = $2`, [curriculumId, block.name]],
+      `INSERT INTO combined_minimums (curriculum_id, name, credits_min) VALUES ($1, $2, $3) RETURNING id`,
+      [curriculumId, block.name, block.credits],
     );
     for (const name of block.groups) {
-      await writer.query(
-        `INSERT INTO combined_minimum_groups (combined_minimum_id, requirement_group_id) VALUES ($1, $2)
-         ON CONFLICT DO NOTHING`,
-        [minimumId, groupId(name)],
-      );
+      await writer.query(`INSERT INTO combined_minimum_groups (combined_minimum_id, requirement_group_id) VALUES ($1, $2)`, [minimumId, groupId(name)]);
     }
   }
 }
@@ -243,8 +225,7 @@ async function insertOverflows(writer: SeedWriter, groups: Group[], groupId: (na
   for (const group of groups.filter((g) => g.overflow_to !== undefined)) {
     await writer.insert(
       'overflows',
-      `INSERT INTO requirement_group_overflows (from_group_id, to_group_id) VALUES ($1, $2)
-       ON CONFLICT (from_group_id) DO NOTHING RETURNING from_group_id`,
+      `INSERT INTO requirement_group_overflows (from_group_id, to_group_id) VALUES ($1, $2) RETURNING from_group_id`,
       [groupId(group.name), groupId(group.overflow_to!)],
     );
   }
@@ -255,17 +236,12 @@ type PrintedPrerequisites = NonNullable<CurriculumSeed['no_prerequisites']>['exc
 async function insertPrerequisiteLists(writer: SeedWriter, curriculumId: string, groups: Group[], except: PrintedPrerequisites): Promise<void> {
   const printed = new Map(except.map((e) => [e.code, e.requires]));
   for (const code of new Set(groups.flatMap((g) => g.rows.map((r) => r.code)))) {
-    const list = await writer.insert(
+    await writer.insert(
       'prerequisite_lists',
-      `INSERT INTO course_prerequisite_lists (curriculum_id, course_code) VALUES ($1, $2)
-       ON CONFLICT (curriculum_id, course_code) DO NOTHING RETURNING course_code`,
+      `INSERT INTO course_prerequisite_lists (curriculum_id, course_code) VALUES ($1, $2) RETURNING course_code`,
       [curriculumId, code],
     );
     for (const prerequisite of printed.get(code) ?? []) {
-      if (!list.length) {
-        writer.report.skipped.prerequisites++;
-        continue;
-      }
       await writer.insert(
         'prerequisites',
         `INSERT INTO course_prerequisites (curriculum_id, course_code, prerequisite_code) VALUES ($1, $2, $3) RETURNING course_code`,
