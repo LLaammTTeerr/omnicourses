@@ -88,6 +88,16 @@ describe('SignInView (F1, issue #13)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/dashboard');
   });
 
+  it('marks the email the API refuses, with no general callout (400)', async () => {
+    mockApi({ 'POST /auth/sign-in': status(400, { statusCode: 400, code: 'validation_failed', message: ['email must be an email'] }) });
+    const { w } = await render();
+    await fill(w, 'zz-student@example.com.', 'zz-password-1');
+    expect(w.get('#sign-in-email').attributes('aria-invalid')).toBe('true');
+    expect(w.get('#sign-in-email-error').text()).toBe(AUTH_MESSAGES.vi.emailInvalid);
+    expect(document.activeElement?.id).toBe('sign-in-email');
+    expect(w.find('[data-test="failure"]').exists()).toBe(false);
+  });
+
   it.each([
     [401, 'Email hoặc mật khẩu không đúng.'],
     [429, 'Quá nhiều lần thử từ mạng này. Đợi một phút rồi thử lại.'],

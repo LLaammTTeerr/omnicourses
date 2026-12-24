@@ -7,7 +7,7 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { isAccountLocked } from './api.js';
 import AuthFrame from './AuthFrame.vue';
-import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
+import { AUTH_MESSAGES, looksLikeEmail, refusedEmail } from './messages.js';
 import { afterSignIn } from './redirect.js';
 import { useAuth } from './store.js';
 
@@ -23,15 +23,18 @@ const errors = reactive<{ email?: Said | undefined; password?: Said | undefined 
 const failure = shallowRef<Said | null>(null);
 const busy = ref(false);
 
+async function focusFirstInvalid(): Promise<boolean> {
+  if (!errors.email && !errors.password) return false;
+  await nextTick();
+  document.getElementById(errors.email ? 'sign-in-email' : 'sign-in-password')?.focus();
+  return true;
+}
+
 async function submit(): Promise<void> {
   failure.value = null;
   errors.email = looksLikeEmail(email.value) ? undefined : () => m.value.emailInvalid;
   errors.password = password.value ? undefined : () => m.value.passwordRequired;
-  if (errors.email || errors.password) {
-    await nextTick();
-    document.getElementById(errors.email ? 'sign-in-email' : 'sign-in-password')?.focus();
-    return;
-  }
+  if (await focusFirstInvalid()) return;
   busy.value = true;
   try {
     await auth.signIn({ email: email.value.trim(), password: password.value });
@@ -41,7 +44,10 @@ async function submit(): Promise<void> {
     if (kind === 'unauthorized') failure.value = () => m.value.wrongCredentials;
     else if (isAccountLocked(e)) failure.value = () => m.value.accountLocked;
     else if (kind === 'rate_limited') failure.value = () => m.value.rateLimited;
-    else if (kind === 'invalid') failure.value = () => m.value.checkFields;
+    else if (kind === 'invalid' && refusedEmail(e)) {
+      errors.email = () => m.value.emailInvalid;
+      await focusFirstInvalid();
+    } else if (kind === 'invalid') failure.value = () => m.value.checkFields;
     else {
       console.error('Signing in failed:', e);
       failure.value = () => m.value.unreachable;

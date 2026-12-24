@@ -138,6 +138,17 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(useAuth().signedIn).toBe(false);
   });
 
+  it('marks the email the API refuses, with no general callout (400)', async () => {
+    mockApi({ 'POST /auth/sign-up': status(400, { statusCode: 400, code: 'validation_failed', message: ['email must be an email'] }) });
+    const { w } = await render();
+    await fill(w, { email: 'zz-student@example.com.' });
+    await submit(w);
+    expect(w.get('#sign-up-email').attributes('aria-invalid')).toBe('true');
+    expect(w.get('#sign-up-email-error').text()).toBe(AUTH_MESSAGES.vi.emailInvalid);
+    expect(document.activeElement?.id).toBe('sign-up-email');
+    expect(w.find('[data-test="failure"]').exists()).toBe(false);
+  });
+
   it.each([
     [429, 'Quá nhiều lần thử từ mạng này. Đợi một phút rồi thử lại.'],
     [400, 'Có ô chưa hợp lệ. Kiểm tra lại rồi gửi lần nữa.'],

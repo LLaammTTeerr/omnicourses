@@ -8,7 +8,7 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './api.js';
 import AuthFrame from './AuthFrame.vue';
-import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
+import { AUTH_MESSAGES, looksLikeEmail, refusedEmail } from './messages.js';
 import { passwordStrength, strengthFill } from './password-strength.js';
 import { afterSignIn } from './redirect.js';
 import { useAuth } from './store.js';
@@ -46,15 +46,18 @@ function check(): Partial<Record<Field, Said | undefined>> {
 
 const describedBy = (field: Field, ...more: string[]) => [errors[field] ? `sign-up-${field}-error` : '', ...more].filter(Boolean).join(' ') || undefined;
 
+async function focusFirstInvalid(): Promise<boolean> {
+  const firstInvalid = (['displayName', 'email', 'password', 'consent'] as const).find((field) => errors[field]);
+  if (!firstInvalid) return false;
+  await nextTick();
+  document.getElementById(`sign-up-${firstInvalid}`)?.focus();
+  return true;
+}
+
 async function submit(): Promise<void> {
   failure.value = null;
   Object.assign(errors, check());
-  const firstInvalid = (['displayName', 'email', 'password', 'consent'] as const).find((field) => errors[field]);
-  if (firstInvalid) {
-    await nextTick();
-    document.getElementById(`sign-up-${firstInvalid}`)?.focus();
-    return;
-  }
+  if (await focusFirstInvalid()) return;
   busy.value = true;
   try {
     await auth.signUp({ displayName: form.displayName.trim(), email: form.email.trim(), password: form.password, acceptedTerms: true });
@@ -63,7 +66,10 @@ async function submit(): Promise<void> {
     const kind = failureKind(e);
     if (kind === 'conflict') failure.value = 'taken';
     else if (kind === 'rate_limited') failure.value = () => m.value.rateLimited;
-    else if (kind === 'invalid') failure.value = () => m.value.checkFields;
+    else if (kind === 'invalid' && refusedEmail(e)) {
+      errors.email = () => m.value.emailInvalid;
+      await focusFirstInvalid();
+    } else if (kind === 'invalid') failure.value = () => m.value.checkFields;
     else {
       console.error('Signing up failed:', e);
       failure.value = () => m.value.unreachable;
