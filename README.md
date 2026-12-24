@@ -74,7 +74,7 @@ cp .env.example .env
 npm install
 npm run db:up            # PostgreSQL 18.6 on localhost:5432
 npm run build -w src/backend && npm run db:migrate -w src/backend
-npm run db:seed           # curriculum seed data (APCS, CLC; insert-only) and the guides
+npm run db:seed           # curriculum seed data (APCS, CLC; only cohorts not loaded yet) and the guides
 npm run dev:backend      # http://localhost:3000/api, Swagger at /api/docs
 npm run dev:frontend     # http://localhost:5173
 ```
