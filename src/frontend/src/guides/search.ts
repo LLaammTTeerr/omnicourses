@@ -1,4 +1,4 @@
-import type { GuideListItem } from './api.js';
+import type { GuideListItem, GuideListText } from './api.js';
 
 function fold(text: string): string {
   return text
@@ -10,8 +10,10 @@ function fold(text: string): string {
     .trim();
 }
 
-export function matches(item: GuideListItem, query: string): boolean {
+export function matches(item: GuideListItem, query: string, displayed?: GuideListText): boolean {
   const q = fold(query);
   if (!q) return true;
-  return Object.values(item.texts).some((text) => text !== undefined && [text.title, ...text.keywords].some((s) => fold(s).includes(q)));
+  const contains = (text: string) => fold(text).includes(q);
+  if (displayed && [displayed.portal.name, ...(displayed.searchText ?? [])].some(contains)) return true;
+  return Object.values(item.texts).some((text) => text !== undefined && [text.title, ...text.keywords].some(contains));
 }

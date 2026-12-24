@@ -9128,6 +9128,13 @@
               "type": "string"
             }
           },
+          "searchText": {
+            "description": "Searchable body text and referenced portal names in this published translation. Included in list responses.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "portal": {
             "$ref": "#/components/schemas/GuidePortalDto"
           },
@@ -9239,6 +9246,13 @@
           },
           "keywords": {
             "description": "Words the search matches besides the title",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "searchText": {
+            "description": "Searchable body text and referenced portal names in this published translation. Included in list responses.",
             "type": "array",
             "items": {
               "type": "string"

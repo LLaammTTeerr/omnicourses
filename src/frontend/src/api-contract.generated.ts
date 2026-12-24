@@ -594,6 +594,7 @@ export interface GuideListItemDto {
 export interface GuideListTextDto {
   title: string;
   keywords: string[];
+  searchText?: string[];
   portal: GuidePortalDto;
   version: number;
   lastCheckedOn: string;
@@ -626,6 +627,7 @@ export interface GuidePortalDto {
 export interface GuideTextDto {
   title: string;
   keywords: string[];
+  searchText?: string[];
   portal: GuidePortalDto;
   version: number;
   lastCheckedOn: string;
