@@ -1,5 +1,5 @@
 import { applyDecorators, Controller, HttpCode, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiOkResponse, ApiOperation, ApiPayloadTooLargeResponse, ApiTags, ApiUnsupportedMediaTypeResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiOkResponse, ApiOperation, ApiPayloadTooLargeResponse, ApiTags, ApiUnsupportedMediaTypeResponse } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -36,7 +36,6 @@ export class CsvImportController {
   @HttpCode(200)
   @ImportErrors()
   @ApiOperation({ summary: `Preview a catalog courses file. Header: ${CATALOG_COURSES_HEADER.join(',')}`, description: PREVIEW })
-  @ApiBody({ type: ImportPreviewRequestDto })
   @ApiOkResponse({ type: CatalogImportPreviewDto })
   previewCatalog(@CurrentUser() user: User, @StrictBody() dto: ImportPreviewRequestDto): Promise<CatalogImportPreviewDto> {
     return this.imports.previewCatalog(user.id, dto);
@@ -46,7 +45,6 @@ export class CsvImportController {
   @HttpCode(200)
   @ImportErrors()
   @ApiOperation({ summary: 'Save a previewed catalog courses file', description: CONFIRM })
-  @ApiBody({ type: ImportConfirmRequestDto })
   @ApiOkResponse({ type: ImportResultDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmCatalog(@CurrentUser() user: User, @StrictBody() dto: ImportConfirmRequestDto): Promise<ImportResultDto> {
@@ -57,7 +55,6 @@ export class CsvImportController {
   @HttpCode(200)
   @ImportErrors()
   @ApiOperation({ summary: `Preview a group-links file for this cohort. Header: ${GROUP_LINKS_HEADER.join(',')}`, description: PREVIEW })
-  @ApiBody({ type: ImportPreviewRequestDto })
   @ApiOkResponse({ type: GroupLinkImportPreviewDto })
   previewLinks(
     @CurrentUser() user: User,
@@ -72,7 +69,6 @@ export class CsvImportController {
   @HttpCode(200)
   @ImportErrors()
   @ApiOperation({ summary: 'Save a previewed group-links file for this cohort', description: CONFIRM })
-  @ApiBody({ type: ImportConfirmRequestDto })
   @ApiOkResponse({ type: ImportResultDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmLinks(

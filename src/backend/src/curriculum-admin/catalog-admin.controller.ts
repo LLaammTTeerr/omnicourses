@@ -1,5 +1,5 @@
 import { Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
-import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody } from '../common/api-requests.js';
@@ -18,8 +18,6 @@ export class CatalogAdminController {
   constructor(private readonly catalog: CatalogAdminService) {}
 
   @Post()
-  @AdminErrors()
-  @ApiBody({ type: CreateCourseDto })
   @ApiCreatedResponse({ type: CourseDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: the catalog has the code already' })
   create(@CurrentUser() user: User, @StrictBody() dto: CreateCourseDto): Promise<CourseDto> {
@@ -27,8 +25,6 @@ export class CatalogAdminController {
   }
 
   @Patch(':courseCode')
-  @AdminErrors()
-  @ApiBody({ type: UpdateCourseDto })
   @ApiOkResponse({ type: CourseDto, description: 'Saved; every curriculum that links the course reads the new values.' })
   @ApiConflictResponse({
     type: ImpactConfirmationDto,

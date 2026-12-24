@@ -5,7 +5,7 @@ import { MODULE_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants.j
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { describe, expect, it } from 'vitest';
 import { fieldProblem, fieldProblemFailed, withClientErrorCode } from './common/api-errors.js';
-import { UuidOr404Pipe } from './common/api-requests.js';
+import { strictPipe, UuidOr404Pipe } from './common/api-requests.js';
 import { prerequisiteCycle } from './curriculum-admin/admin-errors.js';
 import { FEATURE_MODULES } from './features.js';
 import { buildOpenApiDocument, serializeOpenApi } from './openapi-document.js';
@@ -51,10 +51,17 @@ interface RouteArgument {
 }
 
 const controllersOf = (module: Type<unknown>) => (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module) ?? []) as Type<unknown>[];
+const argumentsOf = (controller: Type<unknown>, method: string) =>
+  Object.entries((Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) ?? {}) as Record<string, RouteArgument>);
+const readsBody = ([key, argument]: [string, RouteArgument]) => key.startsWith(`${RouteParamtypes.BODY}:`) || (argument.pipes?.includes(strictPipe) ?? false);
+const handlersThatReadABody = (controller: Type<unknown>) =>
+  Object.getOwnPropertyNames(controller.prototype)
+    .filter((method) => argumentsOf(controller, method).some(readsBody))
+    .map((method) => `${controller.name}_${method}`);
 const parsesUuid = (argument: RouteArgument) => argument.pipes?.some((pipe) => pipe instanceof ParseUUIDPipe || pipe instanceof UuidOr404Pipe) ?? false;
 const uuidPathParameters = (controller: Type<unknown>) =>
   Object.getOwnPropertyNames(controller.prototype).flatMap((method) =>
-    Object.entries((Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) ?? {}) as Record<string, RouteArgument>)
+    argumentsOf(controller, method)
       .filter(([key, argument]) => key.startsWith(`${RouteParamtypes.PARAM}:`) && parsesUuid(argument))
       .map(([, argument]) => `${controller.name}_${method} ${String(argument.data)}`),
   );
@@ -144,6 +151,14 @@ describe('openapi.json', () => {
     const parsed = FEATURE_MODULES.flatMap((module) => controllersOf(module)).flatMap(uuidPathParameters);
     expect(parsed.length).toBeGreaterThan(0);
     expect(parsed.filter((parameter) => !documented.has(parameter))).toEqual([]);
+  });
+
+  it('documents the body of every route that reads one', async () => {
+    const contract = (await buildOpenApiDocument()) as unknown as Contract;
+    const documented = operations(contract).filter(([, operation]) => operation.requestBody).map(([, operation]) => operation.operationId);
+    const read = FEATURE_MODULES.flatMap((module) => controllersOf(module)).flatMap(handlersThatReadABody);
+    expect(read.length).toBeGreaterThan(0);
+    expect(read.filter((handler) => !documented.includes(handler))).toEqual([]);
   });
 
   it('describes each 400 body of PUT …/prerequisites by exactly one branch of its oneOf', () => {
