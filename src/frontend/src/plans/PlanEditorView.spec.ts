@@ -675,6 +675,131 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.find('[data-test="save-error"]').exists()).toBe(false);
   });
 
+  describe('when the plan changed somewhere else since it was opened (#531)', () => {
+    const NEWER = '2026-10-02T00:00:00.000Z';
+    const changed = () => Response.json({ statusCode: 409, code: 'plan_changed', message: 'The plan changed' }, { status: 409 });
+    const elsewhere: PlanTerm[] = [{ term: { year: 2026, number: 2 }, placements: [course('ZZ103')] }];
+
+    async function renderWithServerPlan(later: Plan) {
+      const versions: (string | undefined)[] = [];
+      let opened = false;
+      const app = await render({
+        routes: {
+          [`GET /plans/${PLAN_ID}`]: () => {
+            const answer = opened ? later : plan(SAVED);
+            opened = true;
+            return Response.json(answer);
+          },
+          [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+            const { terms, expectedUpdatedAt } = sentBody(init) as { terms: PlanTerm[]; expectedUpdatedAt?: string };
+            versions.push(expectedUpdatedAt);
+            return expectedUpdatedAt === later.updatedAt ? savedAnswer(terms) : changed();
+          },
+        },
+      });
+      return { ...app, versions };
+    }
+
+    it('shows the newer board and says the unsaved change was not kept, never sending over it', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(elsewhere, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toEqual([plan(SAVED).updatedAt]);
+      expect(rowCodes(w)).toContain('HK2 2026–2027: ZZ103');
+      expect(w.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      const notice = w.get('[data-test="changed-elsewhere"]');
+      expect(notice.attributes('role')).toBe('alert');
+      expect(notice.text()).toContain(PLANNER_MESSAGES.vi.changedElsewhere);
+    });
+
+    it('keeps saying so through the next saves, until the student dismisses it', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(elsewhere, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      await tile(w, 'ZZ103').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions.at(-1)).toBe(NEWER);
+      await w.get('[data-test="changed-elsewhere"] button').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(w.get('h1').element);
+    });
+
+    describe('after a save whose answer was lost, with the plan out of reach', () => {
+      async function renderAfterLostAnswer() {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const server = { plan: plan(SAVED), saves: 0, online: true };
+        const store = (terms: PlanTerm[]) => (server.plan = plan(terms, { updatedAt: `2026-10-02T00:00:0${++server.saves}.000Z` }));
+        const lost = () => new Response(null, { status: 503 });
+        const { w } = await render({
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: () => (server.online ? Response.json(server.plan) : lost()),
+            [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+              const { terms, expectedUpdatedAt } = sentBody(init) as { terms: PlanTerm[]; expectedUpdatedAt?: string };
+              if (expectedUpdatedAt !== server.plan.updatedAt) return changed();
+              store(terms);
+              return server.online ? Response.json(savedPlan(terms, REPORT, { updatedAt: server.plan.updatedAt })) : lost();
+            },
+          },
+        });
+        server.online = false;
+        await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(w.find('[data-test="save-error"]').exists()).toBe(true);
+        expect(server.saves).toBe(1);
+        server.online = true;
+        return { w, server, store };
+      }
+
+      it('takes that save for the student’s own and saves the next change', async () => {
+        const { w, server } = await renderAfterLostAnswer();
+        await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(server.saves).toBe(2);
+        expect(server.plan.terms).toEqual([
+          { term: { year: 2026, number: 1 }, placements: [course('ZZ101')] },
+          { term: { year: 2026, number: 2 }, placements: [course('ZZ102')] },
+        ]);
+        expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ101', 'HK2 2026–2027: ZZ102']);
+        expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(false);
+        expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      });
+
+      it('still shows the newer plan when another device changed it after that', async () => {
+        const { w, server, store } = await renderAfterLostAnswer();
+        store(elsewhere);
+        await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(server.plan.terms).toEqual(elsewhere);
+        expect(rowCodes(w)).toContain('HK2 2026–2027: ZZ103');
+        expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(true);
+      });
+    });
+
+    it('saves the change after all when only the plan’s name changed', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(SAVED, { name: 'Tên mới', updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toEqual([plan(SAVED).updatedAt, NEWER]);
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(false);
+    });
+
+    it('keeps the board on screen when the plan already holds it', async () => {
+      const mine: PlanTerm[] = [
+        { term: { year: 2026, number: 1 }, placements: [course('ZZ102')] },
+        { term: { year: 2026, number: 2 }, placements: [course('ZZ101')] },
+      ];
+      const { w, versions } = await renderWithServerPlan(plan(mine, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toHaveLength(1);
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(w.get('[data-test="save-state"]').text()).not.toBe('Chưa lưu');
+    });
+  });
+
   it('shows the server’s reason when it refuses a board (400)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });

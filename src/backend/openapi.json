@@ -4954,7 +4954,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanBoardDto"
+                "$ref": "#/components/schemas/SavePlanBoardDto"
               }
             }
           }
@@ -4992,6 +4992,16 @@
           },
           "404": {
             "description": "`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`plan_changed`: the plan changed after `expectedUpdatedAt`, for example on another device; nothing is changed. Load the plan again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11447,6 +11457,27 @@
           "officialNotesEn",
           "options",
           "courses"
+        ]
+      },
+      "SavePlanBoardDto": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "maxItems": 30,
+            "description": "One entry per term, each term once, at most 30 terms and 300 placements in all; a course is placed once. Prerequisites, offering terms and credit caps are not checked here: the rule engine reports them as issues.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanTermDto"
+            }
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The `updatedAt` of the copy of the plan this board was edited from. A plan changed since then (a rename too) is refused with 409 `plan_changed`. Left out: the board replaces whatever the plan holds."
+          }
+        },
+        "required": [
+          "terms"
         ]
       },
       "SavedPlanDto": {

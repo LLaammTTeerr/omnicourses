@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiParam, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiParam, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { DROP_PREVIEW_LIMIT, DROP_PREVIEW_THROTTLE } from '../auth/rate-limits.js';
@@ -12,7 +12,7 @@ import { GeneratedPlanDto, GeneratePlanDto } from './plan-generator.dto.js';
 import { PlanGeneratorService } from './plan-generator.service.js';
 import { PlanId } from './plan-id.js';
 import { PlanDropReportsDto, PlanIssuesDto } from './plan-issues.dto.js';
-import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, PlanDropPreviewDto, PlanDto, PlanListDto, RenamePlanDto, SavedPlanDto } from './plans.dto.js';
+import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, PlanDropPreviewDto, PlanDto, PlanListDto, RenamePlanDto, SavedPlanDto, SavePlanBoardDto } from './plans.dto.js';
 import { PlansService } from './plans.service.js';
 
 @ApiTags('plans')
@@ -145,8 +145,9 @@ export class PlansController {
       'A term or placement is invalid or a course is placed twice (`validation_failed`), a code is not in the catalog (`unknown_course`), or a slot names a group outside the plan’s curriculum (`requirement_group_not_in_curriculum`); nothing is changed.',
   })
   @PlanNotFoundResponse()
-  async replacePlacements(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: PlanBoardDto): Promise<SavedPlanDto> {
-    const plan = await this.plans.replacePlacements(user.id, id, dto.terms);
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`plan_changed`: the plan changed after `expectedUpdatedAt`, for example on another device; nothing is changed. Load the plan again.' })
+  async replacePlacements(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: SavePlanBoardDto): Promise<SavedPlanDto> {
+    const plan = await this.plans.replacePlacements(user.id, id, dto.terms, dto.expectedUpdatedAt);
     return { ...plan, check: await this.rules.issuesFor(plan, user.id) };
   }
 

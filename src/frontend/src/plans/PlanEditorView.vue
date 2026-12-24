@@ -57,6 +57,7 @@ const m = useMessages(PLANNER_MESSAGES);
 const lifted = shallowRef<{ key: number; target: number } | null>(null);
 const locked = ref(false);
 const sharing = ref(false);
+const changedElsewhereId = ref<string | null>(null);
 const history = shallowRef<{ board: Board; said: string }[]>([]);
 const addTarget = ref('');
 const boardEl = ref<HTMLElement | null>(null);
@@ -80,6 +81,10 @@ const session = usePlanSession(() => props.id, {
     animate(toSaved);
     forgetUnsaved();
     lifted.value = null;
+  },
+  changedElsewhere() {
+    changedElsewhereId.value = props.id;
+    retryPlan();
   },
 });
 const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, busy, save, loaded } = session;
@@ -161,6 +166,7 @@ function applyIssueMove(issue: PlanIssue): void {
 }
 
 const retryPlan = runThenFocus(loaded.reload, heading);
+const dismissChangedElsewhere = runThenFocus(() => (changedElsewhereId.value = null), heading);
 
 const retryCourses = runThenFocus(curriculum.reload, trayTitle);
 
@@ -567,6 +573,14 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
         <span v-if="saveState.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveState.serverText }}</span>). {{ m.saveRefused.rest }}</span>
         <span v-else>{{ m.saveFailed }}</span>
       </p>
+
+      <div v-if="changedElsewhereId === id" class="callout warn" role="alert" data-test="changed-elsewhere">
+        <Icon name="alert" />
+        <div>
+          <p>{{ m.changedElsewhere }}</p>
+          <button class="btn sm" type="button" @click="dismissChangedElsewhere">{{ m.dismiss }}</button>
+        </div>
+      </div>
 
       <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
         <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">

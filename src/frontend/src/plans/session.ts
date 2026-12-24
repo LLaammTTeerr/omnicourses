@@ -6,7 +6,7 @@ import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { useToast } from '../shell/toast.js';
 import { currentTermNow, termKey, type Term } from '../terms.js';
-import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
+import { fetchPlan, fetchPlanIssues, PLAN_CHANGED, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
 import {
   attachIssues,
   boardBody,
@@ -42,6 +42,7 @@ export interface SessionHooks {
   reset(): void;
   opened(plan: Plan, board: Board): void;
   revert(toSaved: () => void): void;
+  changedElsewhere(): void;
 }
 
 export type SaveState = { status: 'saved' | 'saving' | 'signed_out' } | { status: 'failed'; serverText: string | null };
@@ -57,6 +58,8 @@ interface Sent {
 interface Answer extends Sent {
   updated: Plan;
 }
+
+class PlanChangedElsewhere extends Error {}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -82,6 +85,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const issuesStatus = ref<'loading' | 'failed' | 'idle'>('loading');
   let checkCall = 0;
   let savedIssues: AttachedIssues | null = null;
+  let sentWithoutAnswer: Board[] = [];
 
   function dropCheckInFlight(): void {
     ++checkCall;
@@ -148,18 +152,31 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     return !isSignedOut(e) && (code === null || code >= FIRST_SERVER_ERROR);
   };
 
+  async function catchUp(mine: Opened, sending: Board, mayRetry: boolean): Promise<Answer | null> {
+    const found = await fetchPlan(mine.id);
+    if (mine !== opened) return null;
+    if (sameTerms(boardBody(sending), found.terms)) return { updated: found, report: null };
+    const isOurs = [saved.value, ...sentWithoutAnswer].some((ours) => sameTerms(boardBody(ours), found.terms));
+    if (!mayRetry || !isOurs) throw new PlanChangedElsewhere();
+    plan.value = found;
+    return null;
+  }
+
   async function send(mine: Opened, sending: Board, retryMs: number | undefined): Promise<Answer | null> {
     try {
-      const { check: report, ...updated } = await savePlacements(mine.id, boardBody(sending));
+      const { check: report, ...updated } = await savePlacements(mine.id, boardBody(sending), plan.value!.updatedAt);
       return { updated, report };
     } catch (e) {
+      if (e instanceof HttpError && e.code === PLAN_CHANGED) return catchUp(mine, sending, retryMs !== undefined);
       if (statusOf(e) === TOO_MANY_REQUESTS && retryMs !== undefined) {
         await wait(retryMs);
         return null;
       }
-      const updated = mayHaveSaved(e) ? await recoverSaved(mine, sending) : null;
-      if (!updated) throw e;
-      return { updated, report: null };
+      if (!mayHaveSaved(e)) throw e;
+      const updated = await recoverSaved(mine, sending);
+      if (updated) return { updated, report: null };
+      if (mine === opened) sentWithoutAnswer.push(sending);
+      throw e;
     }
   }
 
@@ -176,6 +193,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       report = answer.report;
       plan.value = answer.updated;
       saved.value = sending;
+      sentWithoutAnswer = [];
       savedIssues = report && attachIssues(sending, report);
     }
     saved.value = board.value;
@@ -217,7 +235,9 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       if (sent.report) show(saved.value, sent.report);
       else void check(saved.value);
     } catch (e) {
-      if (mine === opened) failSave(e);
+      if (mine !== opened) return;
+      if (e instanceof PlanChangedElsewhere) hooks.changedElsewhere();
+      else failSave(e);
     }
   }
 
@@ -236,6 +256,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
       issues.value = savedIssues = null;
+      sentWithoutAnswer = [];
       saveState.value = { status: 'saved' };
       hooks.reset();
       const found = await fetchPlan(mine.id);
