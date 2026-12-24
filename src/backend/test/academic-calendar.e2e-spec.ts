@@ -56,15 +56,6 @@ describe('Academic calendar API (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (db?.isInitialized && programA) {
-      const programs = [programA, programB].filter(Boolean);
-      const users = [adminA, adminB, manager, student, newcomer].map((u) => u.userId);
-      await db.query('DELETE FROM academic_calendar WHERE program_id = ANY($1)', [programs]);
-      await db.query('DELETE FROM program_admin_grants WHERE user_id = ANY($1) OR program_id = ANY($2)', [users, programs]);
-      await db.query('DELETE FROM global_admin_grants WHERE user_id = ANY($1)', [users]);
-      await db.query('DELETE FROM onboarding_answers WHERE user_id = ANY($1)', [users]);
-      await db.query('DELETE FROM programs WHERE id = ANY($1)', [programs]);
-    }
     await app?.close();
   });
 
