@@ -7,7 +7,7 @@ import { type CountedLink, placements } from '../rules/coverage.js';
 import { canPlace, checkPlan, type PlacementFacts, type PlanCheckInput, projectedRegistrationCredits, projectedRequirementCoverage } from '../rules/plan-issues.js';
 import { checkOfferingTerm, passedOrAssumedBefore } from '../rules/prerequisites.js';
 import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, internshipCourseOf, takenTermsOf } from '../rules/registration.js';
-import { type BoardTerm, CITATIONS, type Placement, type PlanIssuesReport, type RequirementCoverage } from '../rules/types.js';
+import { type BoardTerm, CITATIONS, type Placement, type PlanIssue, type PlanIssuesReport, type RequirementCoverage } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
@@ -418,9 +418,22 @@ function estimatedGraduationTerm(input: PlannerInput, terms: readonly GeneratedP
   return last ? copyTerm(last) : null;
 }
 
+const underloadedTerms = (issues: readonly PlanIssue[]) => issues.flatMap(({ code, term, limit, citation }) => (code === 'load_below_minimum' && term !== null ? [{ term, limit, citation }] : []));
+
+function termUnderloadedByGoal(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
+  const beforeTheLast = new Set(planned.slice(0, -1).map((t) => termKey(t.term)));
+  const underloaded = underloadedTerms(issues).filter(({ term }) => beforeTheLast.has(termKey(term)));
+  if (!underloaded.length) return [];
+  const withoutGoal = generatePlan({ ...input, goal: { ...input.goal, creditsPerTerm: null } });
+  const lightAnyway = new Set(underloadedTerms(withoutGoal.check.issues).map(({ term }) => termKey(term)));
+  const light = underloaded.find(({ term }) => !lightAnyway.has(termKey(term)));
+  return light ? [goalNotMet('credits_per_term_underloads_term', { term: light.term, limit: light.limit, citation: light.citation })] : [];
+}
+
 const goalNotMet = (code: GoalNotMetDto['code'], fields: Partial<GoalNotMetDto>): GoalNotMetDto => ({ code, term: null, limit: null, citation: null, courseCodes: [], ...fields });
 
-function loadOutsideCaps({ rules, goal }: PlannerInput, planned: readonly GeneratedPlanTermDto[]): GoalNotMetDto[] {
+function creditGoalNotMet(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
+  const { rules, goal } = input;
   const wanted = goal.creditsPerTerm;
   const trainingType = rules.trainingType;
   if (wanted === null || trainingType === null) return [];
@@ -429,7 +442,7 @@ function loadOutsideCaps({ rules, goal }: PlannerInput, planned: readonly Genera
     if (wanted > max) return [goalNotMet('credits_per_term_above_cap', { term: copyTerm(term), limit: max, citation: CITATIONS.creditCaps })];
     if (min !== null && wanted < min) return [goalNotMet('credits_per_term_below_minimum', { term: copyTerm(term), limit: min, citation: minimumCitation(rules, term) })];
   }
-  return [];
+  return termUnderloadedByGoal(input, planned, issues);
 }
 
 function targetNotReachable(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], estimated: Term | null): GoalNotMetDto[] {
@@ -481,7 +494,7 @@ export function generatePlan(input: PlannerInput): GeneratedPlanDto {
     leftOut: [...inProgressInEarlierTerms(input), ...selection.leftOut, ...noTermFound],
     estimatedGraduationTerm: estimated,
     goalNotMet: [
-      ...loadOutsideCaps(input, placed.planned),
+      ...creditGoalNotMet(input, placed.planned, report.issues),
       ...targetNotReachable(input, placed.planned, estimated),
       ...graduationNotReached(estimated, noTermFound.flatMap((l) => l.courseCode ?? [])),
     ],

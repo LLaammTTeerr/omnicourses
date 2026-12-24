@@ -13,6 +13,7 @@ interface GoalWords {
   requested: number | null;
   term: string | null;
   limit: number | null;
+  load: number | null;
   courses: string[];
 }
 
@@ -129,6 +130,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ vượt mức tối đa ${limit} tín chỉ của ${term}. Lộ trình áp dụng mức tối đa này.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ thấp hơn mức tối thiểu ${limit} tín chỉ của ${term}. Lộ trình giữ mức bạn chọn.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `Với mục tiêu ${requested} tín chỉ, ${term} chỉ có ${load} tín chỉ, dưới mức tối thiểu ${limit} tín chỉ.`,
       target_not_reachable: ({ term, limit, courses }) => [
         limit === null ? `Không thể tốt nghiệp vào ${term}.` : `Không thể tốt nghiệp vào ${term} với mức ${limit} tín chỉ mỗi học kỳ.`,
         courses.length ? `Môn xếp sau mục tiêu: ${courses.join(', ')}.` : '',
@@ -206,6 +208,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Your goal of ${requested} credits exceeds the ${limit}-credit cap for ${term}. The plan uses that cap.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Your goal of ${requested} credits is below the ${limit}-credit minimum for ${term}. The plan keeps your requested load.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `With your goal of ${requested} credits, ${term} holds only ${load} credits, below the ${limit}-credit minimum.`,
       target_not_reachable: ({ term, limit, courses }) => [
         limit === null ? `Graduating by ${term} is out of reach.` : `Graduating by ${term} is out of reach at ${limit} credits per term.`,
         courses.length ? `Courses placed after your target: ${courses.join(', ')}.` : '',

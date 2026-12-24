@@ -475,7 +475,7 @@ export interface GlobalGrantDto {
 }
 
 export interface GoalNotMetDto {
-  code: 'credits_per_term_above_cap' | 'credits_per_term_below_minimum' | 'target_not_reachable' | 'graduation_not_reached';
+  code: 'credits_per_term_above_cap' | 'credits_per_term_below_minimum' | 'credits_per_term_underloads_term' | 'target_not_reachable' | 'graduation_not_reached';
   term: TermDto | null;
   limit: number | null;
   citation: string | null;
