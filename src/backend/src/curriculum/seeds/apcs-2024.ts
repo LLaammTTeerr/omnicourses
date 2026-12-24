@@ -162,9 +162,6 @@ export const apcs2024: CurriculumSeed = {
       credits_total_min: null,
       page: 7,
       credits_pages: [5, 7],
-      needs_check:
-        'The structure table prints "≈ 35" (p.5); the rule is (B) + (C) ≥ 43 (p.5, p.7). The schema cannot ' +
-        'express a minimum over two groups, so credits_total_min is left null and the rule is in official_notes.',
       rows: [
         tc('CS404', 'Thực tập thực tế', 4, 30, 60, 0, 0, 7),
         tc('CS405', 'Kinh tế mở, khởi nghiệp và giáo dục', 4, 40, 30, 0, 0, 7),
