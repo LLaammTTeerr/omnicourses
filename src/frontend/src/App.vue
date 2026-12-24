@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
+import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
 import { arrivingRoute } from './router.js';
@@ -55,6 +56,7 @@ useUnreadPolling();
     <div class="column">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
+        <RestoredAccountNotice />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />

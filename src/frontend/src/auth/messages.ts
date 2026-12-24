@@ -18,6 +18,9 @@ interface AuthMessages {
   wrongCredentials: string;
   passwordRequired: string;
   restored: string;
+  restoredSharing: string;
+  choosePlanToShare: string;
+  dismissRestored: string;
   noAccount: string;
   createAccount: string;
   signInArtChip: string;
@@ -65,7 +68,10 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     signingIn: 'Đang đăng nhập…',
     wrongCredentials: 'Email hoặc mật khẩu không đúng.',
     passwordRequired: 'Nhập mật khẩu.',
-    restored: 'Chào mừng trở lại. Việc xóa tài khoản đã được hủy, dữ liệu của bạn vẫn còn nguyên.',
+    restored: 'Việc xóa tài khoản đã được hủy.',
+    restoredSharing: 'Các liên kết chia sẻ kế hoạch trước đây đã bị tắt.',
+    choosePlanToShare: 'Chọn kế hoạch để chia sẻ lại',
+    dismissRestored: 'Đóng thông báo',
     noAccount: 'Chưa có tài khoản?',
     createAccount: 'Tạo tài khoản',
     signInArtChip: 'Mẹo',
@@ -111,7 +117,10 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     signingIn: 'Signing in…',
     wrongCredentials: 'Wrong email or password.',
     passwordRequired: 'Enter your password.',
-    restored: 'Welcome back. Your account deletion is cancelled and your data is intact.',
+    restored: 'Your account deletion was cancelled.',
+    restoredSharing: 'Your previous plan share links were turned off.',
+    choosePlanToShare: 'Choose a plan to share again',
+    dismissRestored: 'Dismiss notice',
     noAccount: 'No account yet?',
     createAccount: 'Create account',
     signInArtChip: 'Tip',
