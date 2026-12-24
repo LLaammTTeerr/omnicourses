@@ -57,6 +57,8 @@ interface StudentRules {                        // from RulesService.forStudent(
 }
 ```
 
+`canPlace` is in the engine since 22 December 2026 (`rules/plan-issues.ts`), as a yes or no: a course may go in a term when the list the plan check reports from holds no violation, and a rule that is not recorded still allows it. Until then the planner had its own list of the five checks (prerequisites, offering terms, earliest term, directly after, registration credits), and the rules of #454 and #471 had to be added to both. The planner keeps only its own choices: the pinned internship term, and waiting for the course another one must follow.
+
 ## Consequences
 
 - The planner holds no academic rule. When a rule changes, only the engine changes.
