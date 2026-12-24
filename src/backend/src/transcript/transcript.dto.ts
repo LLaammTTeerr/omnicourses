@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsString, Matches, Max, Min, MinLength, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsString, Matches, Max, Min, MinLength, ValidateBy, ValidateIf } from 'class-validator';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
-import { IsNumberRoundedTo, MaxCodePoints, NoNullCharacter, trimString } from '../common/field-validators.js';
+import { IsNumberRoundedTo, MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
 import { TRANSCRIPT_RESULTS, TranscriptEntry, TranscriptResult } from './transcript-entry.js';
@@ -60,8 +60,7 @@ class TranscriptRowDto implements TranscriptEntry {
 
   @ApiProperty({ type: TermDto })
   @IsDefined()
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto)
   term!: TermDto;
 }
 
@@ -69,7 +68,6 @@ export class TranscriptDto {
   @ApiProperty({ type: [TranscriptRowDto], maxItems: MAX_TRANSCRIPT_ROWS, description: `The whole transcript, at most ${MAX_TRANSCRIPT_ROWS} rows. A retaken course has one row per attempt.` })
   @IsArray()
   @ArrayMaxSize(MAX_TRANSCRIPT_ROWS)
-  @ValidateNested({ each: true })
-  @Type(() => TranscriptRowDto)
+  @NestedList(() => TranscriptRowDto)
   rows!: TranscriptRowDto[];
 }

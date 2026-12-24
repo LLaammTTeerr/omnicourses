@@ -188,6 +188,39 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     expect(after.terms).toEqual(next);
   });
 
+  it.each([
+    ['an empty list as a board term', () => [[]], 'each value in terms must be an object'],
+    ['a list holding a board term', () => [[board()[0]]], 'each value in terms must be an object'],
+    ['an empty list as a term', () => [{ ...board()[0], term: [] }], 'terms.0.term must be an object'],
+    ['a list holding a term', () => [{ ...board()[0], term: [board()[0]!.term] }], 'terms.0.term must be an object'],
+    ['an empty list as a placement', () => [{ ...board()[0], placements: [[]] }], 'terms.0.each value in placements must be an object'],
+    ['a list holding a placement', () => [{ ...board()[0], placements: [[course(code(1))]] }], 'terms.0.each value in placements must be an object'],
+  ])('answers 400 to %s wherever a board is sent, and keeps the saved one', async (_, terms, message) => {
+    const { auth } = await student();
+    const plan = await newPlan(auth, { terms: board() });
+    const placement = course(code(4));
+    const sends = [
+      () => http().post('/api/plans').set(auth).send({ name: 'Second', programCode: program, cohortYear: 2030, terms: terms() }),
+      () => http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: terms() }),
+      () => http().post(`/api/plans/${plan.id}/issues`).set(auth).send({ terms: terms() }),
+      () => http().post(`/api/plans/${plan.id}/issues/drops`).set(auth).send({ terms: terms(), placement, targets: [board()[0]!.term] }),
+    ];
+    for (const send of sends) expect((await send().expect(400)).body.message).toEqual([message]);
+
+    expect((await http().get('/api/plans').set(auth).expect(200)).body.plans).toHaveLength(1);
+    expect((await http().get(`/api/plans/${plan.id}`).set(auth).expect(200)).body.terms).toEqual(board());
+  });
+
+  it.each([
+    ['an empty list as the dropped placement', { placement: [] }, 'placement must be an object'],
+    ['an empty list as a target term', { targets: [[]] }, 'each value in targets must be an object'],
+  ])('answers 400 to a drop preview with %s', async (_, sent, message) => {
+    const { auth } = await student();
+    const plan = await newPlan(auth);
+    const body = { terms: [], placement: course(code(4)), targets: [{ year: 2030, number: 1 }], ...sent };
+    expect((await http().post(`/api/plans/${plan.id}/issues/drops`).set(auth).send(body).expect(400)).body.message).toEqual([message]);
+  });
+
   it('empties a plan with an empty board', async () => {
     const { auth } = await student();
     const plan = await newPlan(auth, { terms: board() });

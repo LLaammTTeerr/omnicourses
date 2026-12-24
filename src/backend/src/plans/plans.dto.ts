@@ -18,11 +18,10 @@ import {
   MinLength,
   ValidateBy,
   ValidateIf,
-  ValidateNested,
 } from 'class-validator';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { CODE_MAX_LENGTH } from '../common/column-limits.js';
-import { MaxCodePoints, NoNullCharacter, trimString } from '../common/field-validators.js';
+import { MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { type BoardTerm, type Placement, PLACEMENT_KINDS, type PlacementKind } from '../rules/types.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
@@ -85,20 +84,18 @@ export class PlanPlacementDto implements Placement {
 class PlanTermDto implements BoardTerm {
   @ApiProperty({ type: TermDto })
   @IsDefined()
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto)
   term!: TermDto;
 
   @ApiProperty({ type: [PlanPlacementDto], description: `In order, at most ${MAX_TERM_PLACEMENTS}. A term with nothing placed is left out.` })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(MAX_TERM_PLACEMENTS)
-  @ValidateNested({ each: true })
-  @Type(() => PlanPlacementDto)
+  @NestedList(() => PlanPlacementDto)
   placements!: PlanPlacementDto[];
 }
 
-const BoardTerms = () => applyDecorators(Type(() => PlanTermDto), ValidateNested({ each: true }), ArrayMaxSize(MAX_BOARD_TERMS), IsArray());
+const BoardTerms = () => applyDecorators(NestedList(() => PlanTermDto), ArrayMaxSize(MAX_BOARD_TERMS), IsArray());
 
 const BOARD_DESCRIPTION = `One entry per term, each term once, at most ${MAX_BOARD_TERMS} terms and ${MAX_BOARD_PLACEMENTS} placements in all; a course is placed once. Prerequisites, offering terms and credit caps are not checked here: the rule engine reports them as issues.`;
 
@@ -128,16 +125,14 @@ export class PlanDropPreviewDto {
 
   @ApiProperty({ type: PlanPlacementDto, description: 'What is dropped. It is added at the end of each target term in turn.' })
   @IsDefined()
-  @ValidateNested()
-  @Type(() => PlanPlacementDto)
+  @NestedObject(() => PlanPlacementDto)
   placement!: PlanPlacementDto;
 
   @ApiProperty({ type: [TermDto], minItems: 1, maxItems: MAX_BOARD_TERMS, description: `The terms to try it in, each once, at most ${MAX_BOARD_TERMS}.` })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(MAX_BOARD_TERMS)
-  @ValidateNested({ each: true })
-  @Type(() => TermDto)
+  @NestedList(() => TermDto)
   targets!: TermDto[];
 }
 

@@ -1,8 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, TransformFnParams } from 'class-transformer';
+import { Transform, TransformFnParams, Type } from 'class-transformer';
 import { MAX_INTEGER } from './column-limits.js';
-import { buildMessage, IS_NUMBER, IsInt, IsNotEmpty, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
+import { buildMessage, IS_NUMBER, IsInt, IsNotEmpty, IsObject, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidateNested, ValidationOptions } from 'class-validator';
 
 export const MaxCodePoints = (max: number) =>
   ValidateBy({
@@ -39,6 +39,17 @@ export const IsNumberRoundedTo = (decimalPlaces: number) =>
       defaultMessage: buildMessage((each) => `${each}$property must be a number conforming to the specified constraints`),
     },
   });
+
+type NestedClass = () => new () => object;
+
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const onlyAList: ValidationOptions = { validateIf: (_, value: unknown) => isList(value) };
+const onlyAListHoldingAList: ValidationOptions = { each: true, validateIf: (_, value: unknown) => isList(value) && value.some(isList) };
+
+export const NestedObject = (nested: NestedClass, message?: string) =>
+  applyDecorators(IsObject(message === undefined ? onlyAList : { message }), ValidateNested(), Type(nested));
+
+export const NestedList = (nested: NestedClass) => applyDecorators(IsObject(onlyAListHoldingAList), ValidateNested({ each: true }), Type(nested));
 
 export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? value.trim() : value);
 
