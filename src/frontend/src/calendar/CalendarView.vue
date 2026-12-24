@@ -464,7 +464,7 @@ usePageTitle(() => m.value.title);
 .cal-nav { display: flex; align-items: center; gap: 4px; }
 .cal-scroll { position: relative; overflow-x: auto; }
 
-.cal-week { display: grid; grid-template-columns: repeat(7, minmax(88px, 1fr)); gap: 8px; min-width: 660px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(min-content, 1fr)); gap: 8px; min-width: 660px; }
 .cal-dh { display: flex; align-items: center; gap: 8px; padding: 4px 4px 6px; font-size: 13.5px; color: var(--ink-2); }
 .cal-dh b { font: 650 19px var(--display); color: var(--ink); width: 34px; height: 34px; display: grid; place-items: center; margin-left: -4px; border-radius: 50%; font-variant-numeric: tabular-nums; }
 .cal-dh.today b { background: var(--acc-bg); color: var(--acc-ink); }
@@ -472,16 +472,16 @@ usePageTitle(() => m.value.title);
 .cal-cell.weekend { background: color-mix(in oklab, var(--surface-2) 55%, var(--surface)); }
 .cal-cell.today { background: color-mix(in oklab, var(--info) 6%, var(--surface-2)); }
 .cal-ev {
-  display: grid; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+  display: grid; gap: 3px; min-width: min-content; padding: 10px 12px; border-radius: 12px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
   background: color-mix(in oklab, var(--c) 14%, var(--surface)); border: 1.5px solid color-mix(in oklab, var(--c) 70%, transparent);
   transition: background 0.15s, box-shadow 0.15s;
 }
 .cal-ev:hover { background: color-mix(in oklab, var(--c) 22%, var(--surface)); }
 .cal-ev.on { box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 35%, transparent); }
-.cal-ev .code { display: flex; align-items: center; gap: 6px; font: 700 11.5px var(--font); color: var(--c-ink); min-width: 0; }
+.cal-ev .code { display: flex; align-items: center; gap: 6px; font: 700 11.5px var(--font); color: var(--c-ink); }
 :root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
-.cal-ev .code span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.cal-ev .code span { white-space: normal; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
 .cal-ev b { font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .cal-ev .room { font: 600 12px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }

@@ -10,12 +10,14 @@ import { focused, pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
 import AdvisorView from './AdvisorView.vue';
 import AnswerCard from './AnswerCard.vue';
+import { ADVISOR_LIMITS } from './api.js';
 import { CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
 
 const THEMES: readonly Theme[] = ['light', 'dark'];
 const TEXT_CONTRAST_MIN = 4.5;
 const WIDTHS = [360, 768, 1280];
 const HEIGHT = 800;
+const CONVERSATION_PREVIEW_MAX_PX = 72;
 
 let wrapper: VueWrapper | undefined;
 
@@ -111,6 +113,19 @@ describe('the advisor in a real browser: where focus goes when a control removes
     await expect.poll(() => w.find('[data-test="answer"]').exists()).toBe(true);
     await expect.poll(focused).toBe('question');
     expect(first.attributes('aria-current')).toBe('true');
+  });
+
+  it.each(WIDTHS)('bounds the preview of a maximum-length question at %i px and exposes its full name', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await render({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': () => Response.json(CHECKED_ANSWER) }, '[data-test="question"]');
+    const words = 'Please explain how the course load relates to the study plan. ';
+    const limit = ADVISOR_LIMITS.questionLength;
+    const question = words.repeat(Math.ceil(limit / words.length)).slice(0, limit - 1) + '?';
+    await ask(w, question);
+
+    const preview = page.getByRole('button', { name: question, exact: true });
+    await expect.element(preview).toBeEnabled();
+    expect(preview.element().getBoundingClientRect().height).toBeLessThanOrEqual(CONVERSATION_PREVIEW_MAX_PX);
   });
 
   it('moves focus to the question box after "Ask again"', async () => {

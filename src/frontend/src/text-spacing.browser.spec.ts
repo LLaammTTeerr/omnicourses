@@ -23,6 +23,7 @@ const TEXT_SPACING_OVERRIDE = `
 const OVERFLOW_TOLERANCE_PX = 1;
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 360;
+const NARROW_PHONE_WIDTH = 320;
 const VIEWPORT_HEIGHT = 800;
 const WIDTHS = [DESKTOP_WIDTH, PHONE_WIDTH];
 const LANGS: readonly Lang[] = ['en', 'vi'];
@@ -294,6 +295,70 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     const chip = page.getByText('Answers use your pseudonymous record', { exact: true });
     await expect.element(chip).toBeVisible();
     expectWhole(chip.element(), chip.element());
+    expectNoSidewaysScroll();
+  });
+
+  it('wraps the advisor keyboard hint at 320 px on a desktop browser', async () => {
+    await open({ path: '/advisor', lang: 'en', width: NARROW_PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
+    const keys = page.getByText(/Enter sends/);
+    await expect.element(keys).toBeVisible();
+    await document.fonts.ready;
+    const hint = keys.element().parentElement!;
+    expect.soft(overhang(textBox(hint), hint.getBoundingClientRect()), 'keyboard hint fits its paragraph').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+    expectNoSidewaysScroll();
+  });
+
+  it('fits the Vietnamese advisor conversation name on a phone', async () => {
+    await open({ path: '/advisor', lang: 'vi', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
+    const conversation = page.getByRole('button', { name: 'Cuộc trò chuyện 1', exact: true });
+    await expect.element(conversation).toBeVisible();
+    await document.fonts.ready;
+    expectWhole(conversation.element().querySelector('span')!, conversation.element());
+  });
+
+  it('fits the Vietnamese Plan check heading on a phone', async () => {
+    await open({ path: `/plans/${PLAN_ID}`, lang: 'vi', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, ...PLAN_CURRICULUM } });
+    const heading = page.getByRole('heading', { name: 'Kiểm tra kế hoạch', exact: true });
+    await expect.element(heading).toBeVisible();
+    await document.fonts.ready;
+    expectWhole(heading.element(), heading.element());
+    expectNoSidewaysScroll();
+  });
+
+  it('fits a long Explorer program name beside the cohort at normal text spacing', async () => {
+    spacing?.remove();
+    const name = 'Synthetic Advanced Computer Science Program';
+    await open({
+      path: '/explorer', lang: 'en', width: PHONE_WIDTH,
+      routes: {
+        ...STUDENT_ROUTES, ...PLAN_CURRICULUM,
+        'GET /programs': { programs: [{ ...CURRICULUM.program, nameEn: name, cohortYears: [2024], offeredCohortYears: [2024] }] },
+        'GET /programs/APCS/curricula/2024/standing': { courses: [] },
+      },
+    });
+    const program = page.getByRole('combobox', { name: 'Program', exact: true });
+    await expect.element(program).toHaveTextContent(name);
+    await document.fonts.ready;
+    expectWhole(program.element().querySelector('.ui-select-value')!, program.element());
+    expectNoSidewaysScroll();
+  });
+
+  it('keeps whole words together in a Calendar week event kind on a phone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T03:00:00Z'));
+    const registration = event({ id: 'zz-week-registration', kind: 'registration', startsOn: '2026-11-12', title: 'Synthetic event' });
+    await open({ path: '/calendar', lang: 'en', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /academic-calendar': calendar([registration]) } });
+    const card = page.getByRole('button', { name: /^Course registration Synthetic event/ });
+    await expect.element(card).toBeVisible();
+    await document.fonts.ready;
+    const label = card.element().querySelector('.code span')!;
+    expectWhole(label, card.element());
+    const word = document.createRange();
+    for (const { 0: value, index } of label.textContent!.matchAll(/\S+/g)) {
+      word.setStart(label.firstChild!, index);
+      word.setEnd(label.firstChild!, index + value.length);
+      expect.soft(word.getClientRects().length, value).toBe(1);
+    }
     expectNoSidewaysScroll();
   });
 
