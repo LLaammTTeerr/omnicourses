@@ -194,14 +194,12 @@ export function overflowNote(section: string, extra = ''): string {
   );
 }
 
-export function graduationNote(fourCreditCodes: string[]): string {
-  return (
-    'Sinh viên tích lũy tối thiểu 10 tín chỉ, chọn 01 trong 03 phương án sau đây: (1) CSC10251 Khóa luận tốt nghiệp; ' +
-    '(2) CSC10252 Thực tập tốt nghiệp; (3) CSC10204 Thực tập dự án tốt nghiệp và chọn 01 học phần (04 tín chỉ) từ các ' +
-    `học phần tốt nghiệp sau: ${fourCreditCodes.join(', ')}.`
-  );
-}
-
-export function graduationOptions(fourCreditCodes: string[]): { codes: string[] }[] {
-  return [{ codes: ['CSC10251'] }, { codes: ['CSC10252'] }, ...fourCreditCodes.map((code) => ({ codes: ['CSC10204', code] }))];
+export function graduation(fourCreditCodes: string[]): { note: string; options: { codes: string[] }[] } {
+  return {
+    note:
+      'Sinh viên tích lũy tối thiểu 10 tín chỉ, chọn 01 trong 03 phương án sau đây: (1) CSC10251 Khóa luận tốt nghiệp; ' +
+      '(2) CSC10252 Thực tập tốt nghiệp; (3) CSC10204 Thực tập dự án tốt nghiệp và chọn 01 học phần (04 tín chỉ) từ các ' +
+      `học phần tốt nghiệp sau: ${fourCreditCodes.join(', ')}.`,
+    options: [{ codes: ['CSC10251'] }, { codes: ['CSC10252'] }, ...fourCreditCodes.map((code) => ({ codes: ['CSC10204', code] }))],
+  };
 }
