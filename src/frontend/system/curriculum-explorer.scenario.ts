@@ -43,12 +43,12 @@ test('a student sees CS470 unlock after saving a passing CS469 result', async ({
   await signUpAndOnboard(page);
   await page.goto('/explorer');
   const course = page.getByTestId('course-CS470').first();
-  await expect(course.getByTestId('course-readiness')).toHaveText('Locked');
+  await expect(course.getByTestId('course-readiness')).toHaveText('Prerequisites not met');
   await course.click();
   await expect(page.getByTestId('readiness-note')).toContainText('Needs first: CS469');
   await importTranscript(page, '2024-2\tCS469\tSynthetic capstone attempt\t5\t8.3');
   await page.goto('/explorer');
-  await expect(course.getByTestId('course-readiness')).toHaveText('Available');
+  await expect(course.getByTestId('course-readiness')).toHaveText('Prerequisites met');
 });
 
 test('a student finds courses after clearing a no-match search and choosing a cohort', async ({ page }) => {

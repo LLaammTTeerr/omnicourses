@@ -352,6 +352,7 @@ usePageTitle(() => m.value.title);
 
     <CourseDrawer
       :course="open?.course ?? null"
+      :cohort-year="curriculum.data.value?.cohortYear ?? null"
       :group="open?.group ?? null"
       :standing="open ? standingOf(open.course) : null"
       :unlocks="openUnlocks"

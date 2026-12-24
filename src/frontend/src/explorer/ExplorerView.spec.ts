@@ -467,14 +467,14 @@ describe('ExplorerView (F4)', () => {
     expect(w.get('[data-test="course-ZZ414"]').text()).toContain('Đang học');
 
     expect(w.get('[data-test="course-ZZ201"] [data-test="course-readiness"]').attributes('data-readiness')).toBe('available');
-    expect(w.get('[data-test="course-ZZ201"]').text()).toContain('Có thể học');
+    expect(w.get('[data-test="course-ZZ201"]').text()).toContain('Đủ tiên quyết');
 
     useLocale().set('en');
     await flushPromises();
     expect(w.get('[data-test="course-ZZ101"]').text()).toContain('Failed');
     expect(w.get('[data-test="course-ZZ102"]').text()).toContain('Passed');
     expect(w.get('[data-test="course-ZZ414"]').text()).toContain('In progress');
-    expect(w.get('[data-test="course-ZZ201"]').text()).toContain('Available');
+    expect(w.get('[data-test="course-ZZ201"]').text()).toContain('Prerequisites met');
   });
 
   it('lists a group in the order of UC-04 step 3: in progress, available, locked, passed; a failed course by its readiness, curriculum order kept within a state (#375)', async () => {
@@ -551,7 +551,7 @@ describe('ExplorerView (F4)', () => {
     });
     expect(unlockedRun.w.get('[data-test="course-CS469"] [data-test="transcript-status"]').attributes('data-status')).toBe('passed');
     expect(unlockedRun.w.get('[data-test="course-CS470"] [data-test="course-readiness"]').attributes('data-readiness')).toBe('available');
-    expect(unlockedRun.w.get('[data-test="course-CS470"]').text()).toContain('Có thể học');
+    expect(unlockedRun.w.get('[data-test="course-CS470"]').text()).toContain('Đủ tiên quyết');
   });
 
   it('shows no marks, and no error, when the curriculum standing cannot be loaded', async () => {
@@ -666,6 +666,27 @@ describe('ExplorerView (F4)', () => {
     await flushPromises();
 
     expect(document.activeElement).toBe(tile.element);
+  });
+
+  it('shows the registration rule the API sends for a course, in both languages, and none for a course without one', async () => {
+    const registrationRule = { earliest: { yearOfStudy: 4, number: 2 as const }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 as const } }, isInternship: false, directlyAfter: 'ZZ469' };
+    const ruled: Curriculum = {
+      ...CURRICULUM,
+      requirementGroups: [group('0a09', 'Tốt nghiệp', 'compulsory', [{ ...course('ZZ470', 'Khóa luận thử'), registrationRule }, course('ZZ102', 'Môn thường thử')])],
+    };
+    const { w } = await render({ 'GET /programs/APCS/curricula/2024': ruled, 'GET /courses/ZZ470': { ...DETAIL, code: 'ZZ470' }, 'GET /courses/ZZ102': { ...DETAIL, code: 'ZZ102' } });
+    const lines = () => w.findAll('dialog[open] [data-test="registration-note"] li').map((li) => li.text());
+    await w.get('[data-test="course-ZZ470"]').trigger('click');
+    await flushPromises();
+    expect(lines()).toEqual(['Học sớm nhất: HK2 2027–2028.', 'Ít nhất 140 tín chỉ tính vào tổng tín chỉ tốt nghiệp (từ HK1 2026–2027).', 'Ngay sau học kỳ học ZZ469.']);
+    useLocale().set('en');
+    await flushPromises();
+    expect(lines()).toEqual(['Earliest term: Term 2 2027–2028.', 'At least 140 credits that count toward graduation (from Term 1 2026–2027).', 'The term immediately after ZZ469.']);
+    await w.get('dialog[open] button[aria-label="Close"]').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="course-ZZ102"]').trigger('click');
+    await flushPromises();
+    expect(w.find('dialog[open] [data-test="registration-note"]').exists()).toBe(false);
   });
 
   it('switches to another cohort of the program', async () => {

@@ -34,6 +34,10 @@ interface ExplorerMessages {
   readiness: string;
   readinessStatuses: Record<CourseReadiness, string>;
   missingPrerequisites: (codes: string[]) => string;
+  registration: string;
+  earliestTerm: (term: string) => string;
+  creditMinimum: (credits: number, from: string) => string;
+  directlyAfter: (code: string) => string;
   unlocks: string;
   openPlanner: string;
   noMatch: string;
@@ -94,8 +98,12 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
       failed: 'Lần hoàn thành gần nhất trong bảng điểm bạn đã lưu chưa đạt học phần này.',
     },
     readiness: 'Điều kiện học',
-    readinessStatuses: { available: 'Có thể học', locked: 'Chưa đủ tiên quyết' },
+    readinessStatuses: { available: 'Đủ tiên quyết', locked: 'Chưa đủ tiên quyết' },
     missingPrerequisites: (codes) => `Cần đạt trước: ${codes.join(', ')}.`,
+    registration: 'Đăng ký',
+    earliestTerm: (term) => `Học sớm nhất: ${term}.`,
+    creditMinimum: (credits, from) => `Ít nhất ${credits} tín chỉ tính vào tổng tín chỉ tốt nghiệp (từ ${from}).`,
+    directlyAfter: (code) => `Ngay sau học kỳ học ${code}.`,
     unlocks: 'Mở khóa',
     openPlanner: 'Mở lộ trình học tập',
     noMatch: 'Không có học phần nào khớp.',
@@ -154,8 +162,12 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
       failed: 'Your latest completed attempt in the saved transcript failed this course.',
     },
     readiness: 'Readiness',
-    readinessStatuses: { available: 'Available', locked: 'Locked' },
+    readinessStatuses: { available: 'Prerequisites met', locked: 'Prerequisites not met' },
     missingPrerequisites: (codes) => `Needs first: ${codes.join(', ')}.`,
+    registration: 'Registration',
+    earliestTerm: (term) => `Earliest term: ${term}.`,
+    creditMinimum: (credits, from) => `At least ${credits} credits that count toward graduation (from ${from}).`,
+    directlyAfter: (code) => `The term immediately after ${code}.`,
     unlocks: 'Unlocks',
     openPlanner: 'Open planner',
     noMatch: 'No course matches.',

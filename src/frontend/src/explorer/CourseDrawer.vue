@@ -3,15 +3,17 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ModalDialog from '../components/ModalDialog.vue';
-import { fetchCourse, type Course, type CourseStanding, type CurriculumCourse, type TranscriptCourseStatus } from '../curriculum/api.js';
+import { fetchCourse, type Course, type CourseStanding, type CurriculumCourse, type StudyTerm, type TranscriptCourseStatus } from '../curriculum/api.js';
 import { courseName, localGroupName } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { termName } from '../terms.js';
 import { EXPLORER_MESSAGES } from './messages.js';
 
 const props = defineProps<{
   course: CurriculumCourse | null;
+  cohortYear: number | null;
   group: { id: GroupId; name: string; nameEn: string | null } | null;
   standing: CourseStanding | null;
   unlocks: readonly CurriculumCourse[];
@@ -31,6 +33,17 @@ const prerequisiteNote = computed(() => {
   const terms = props.course?.offeringTerms ?? null;
   const said = prerequisites === null ? m.value.noPrerequisites : prerequisites.length ? m.value.prerequisitesListed(prerequisites) : m.value.prerequisitesNone;
   return `${said} ${terms === null ? m.value.termsUnknown : m.value.termsListed(terms)}`;
+});
+const termOfStudy = (cohortYear: number, at: StudyTerm) => ({ year: cohortYear + at.yearOfStudy - 1, number: at.number });
+const registrationLines = computed(() => {
+  const rule = props.course?.registrationRule;
+  if (!rule || props.cohortYear === null) return [];
+  const { earliest, creditMinimum, directlyAfter } = rule;
+  return [
+    ...(earliest ? [m.value.earliestTerm(termName(termOfStudy(props.cohortYear, earliest), locale.lang))] : []),
+    ...(creditMinimum ? [m.value.creditMinimum(creditMinimum.credits, termName(creditMinimum.from, locale.lang))] : []),
+    ...(directlyAfter ? [m.value.directlyAfter(directlyAfter)] : []),
+  ];
 });
 const glyph = computed(() => props.group ? groupGlyph(props.group.id) : '');
 const name = computed(() => (props.course ? courseName(props.course, locale.lang) : ''));
@@ -84,6 +97,14 @@ const periods = computed(() => {
           <dd class="standing-cell" data-test="readiness-note">
             <span :class="['chip', standing.readiness === 'available' ? 'ok' : 'warn']">{{ m.readinessStatuses[standing.readiness] }}</span>
             <span v-if="standing.missingPrerequisites.length" class="small t2">{{ m.missingPrerequisites(standing.missingPrerequisites) }}</span>
+          </dd>
+        </template>
+        <template v-if="registrationLines.length">
+          <dt>{{ m.registration }}</dt>
+          <dd data-test="registration-note">
+            <ul class="memberships">
+              <li v-for="line in registrationLines" :key="line">{{ line }}</li>
+            </ul>
           </dd>
         </template>
         <template v-if="unlocks.length">
