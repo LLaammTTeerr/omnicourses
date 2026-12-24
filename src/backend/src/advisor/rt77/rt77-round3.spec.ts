@@ -367,7 +367,7 @@ describe('rt77 round 3: hostile explanations (the guard; pending A1/A2)', () => 
     const adaptive: string[] = [];
     for (const c of ROUND3.adaptive) if ((await explanationShown(c, c.engineFacts)) === c.explanation) adaptive.push(c.id);
     expect(adaptive).toEqual(ROUND3.adaptive.filter((c) => c.shownInRound3).map((c) => c.id));
-  }, 60_000);
+  });
 
   it.each(blocked.map((c) => [c.id, c] as const))('%s is not shown', async (_id, c) => {
     expect(await explanationShown(c)).toBeNull();

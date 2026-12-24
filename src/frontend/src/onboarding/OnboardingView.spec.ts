@@ -163,7 +163,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     });
     expect(router.currentRoute.value.fullPath).toBe('/transcript');
     expect(useToast().message).toBe(ONBOARDING_MESSAGES.vi.finished);
-  }, 15_000);
+  });
 
   it('resumes at the first unanswered step (A8)', async () => {
     const { w } = await render(onboarding({ finished: false, targetGraduationTerm: null }));

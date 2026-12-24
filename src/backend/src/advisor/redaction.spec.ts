@@ -3,10 +3,10 @@ import { REDACTION_NOTICE } from './advisor-prompt.js';
 import { ADVISOR_LIMITS } from './advisor.dto.js';
 import { PLACEHOLDERS, redactPersonalData } from './redaction.js';
 import { CHARS_AFTER_LOGIN_CUE } from './redaction.js';
+import { processorMs } from './testing/processor-time.js';
 
 const SCAN_BUDGET_MS = 1_000;
 const REQUEST_SCAN_BUDGET_MS = 250;
-const SLOW_SCAN_TIMEOUT_MS = 60_000;
 const TIMED_RUNS = 5;
 const MESSAGE_LENGTH = ADVISOR_LIMITS.assistantMessageLength;
 const MESSAGES_PER_REQUEST = ADVISOR_LIMITS.totalLength / MESSAGE_LENGTH;
@@ -15,14 +15,7 @@ const THIRD_OF_A_MESSAGE = Math.floor(MESSAGE_LENGTH / 3);
 const longestMessage = (head: string, unit: string, tail = '') =>
   head + unit.repeat(Math.floor((MESSAGE_LENGTH - head.length - tail.length) / unit.length)) + tail;
 
-function fastestRunMs(scan: () => void): number {
-  const runs = Array.from({ length: TIMED_RUNS }, () => {
-    const start = performance.now();
-    scan();
-    return performance.now() - start;
-  });
-  return Math.min(...runs);
-}
+const cheapestRunMs = (scan: () => void) => Math.min(...Array.from({ length: TIMED_RUNS }, () => processorMs(scan)));
 
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
@@ -226,10 +219,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     'finishes %s followed by %i comma-joined words in under a second',
     (_name, words, cue) => {
       const text = `${cue}${'a,'.repeat(words)}a`;
-      expect(fastestRunMs(() => redactPersonalData(text))).toBeLessThan(SCAN_BUDGET_MS);
+      expect(cheapestRunMs(() => redactPersonalData(text))).toBeLessThan(SCAN_BUDGET_MS);
       expect(redactPersonalData(text)).toEqual({ text, redacted: false });
     },
-    SLOW_SCAN_TIMEOUT_MS,
   );
 
   it.each([
@@ -265,9 +257,8 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
       const scanRequest = () => {
         for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
       };
-      expect(fastestRunMs(scanRequest)).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
+      expect(cheapestRunMs(scanRequest)).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
     },
-    SLOW_SCAN_TIMEOUT_MS,
   );
 
   it('has a notice in both languages with no digits', () => {

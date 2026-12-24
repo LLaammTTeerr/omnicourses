@@ -12,7 +12,6 @@ import { CATALOG_IMPORTS, COHORT_IMPORTS, ImportBodyGate } from './import-body-l
 const KIB = 1024;
 const SEVEN_MIB = 7 * KIB * KIB;
 const DEFAULT_LIMIT = 100 * KIB;
-const LONG_LOOP_TIMEOUT_MS = 60_000;
 const PROGRAM = '11111111-1111-4111-8111-111111111111';
 const OTHER_PROGRAM = '33333333-3333-4333-8333-333333333333';
 
@@ -121,7 +120,7 @@ describe('JSON body limits', () => {
       expect((await post(path, bodyOf(DEFAULT_LIMIT), caller).expect(200)).body).toEqual({ characters: DEFAULT_LIMIT - 10 });
       for (const bytes of [DEFAULT_LIMIT + 1, SEVEN_MIB]) expect([path, caller, (await post(path, bodyOf(bytes), caller).expect(413)).body]).toEqual([path, caller, DEFAULT_REFUSAL]);
     }
-  }, LONG_LOOP_TIMEOUT_MS);
+  });
 
   it('never asks the gate about a body the default parser takes on its declared length', async () => {
     for (const [path, caller] of GRANTED) {
@@ -186,7 +185,7 @@ describe('JSON body limits', () => {
       const refused = await post('/api/admin/catalog/courses', body).set('Content-Encoding', 'gzip').expect(415);
       expect(refused.body).toEqual({ statusCode: 415, code: 'unsupported_content_encoding', message: 'The server does not accept a compressed request body' });
     }
-  }, LONG_LOOP_TIMEOUT_MS);
+  });
 
   it('keeps the 100 KiB limit on every other route, which still gets its body parsed, whoever calls', async () => {
     const others = ['/api/admin/catalog/courses', '/api/admin/catalog/imports/preview/again', '/api/admin/catalog/imports/other', '/api/admin/catalog/imports', '/API/admin/catalog/imports/preview'];
