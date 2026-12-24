@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
@@ -35,17 +35,6 @@ function mountDialog(open = true, planName = 'Kế hoạch chính') {
 }
 
 describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('fetches GET /plans/:id/share only once opened, creates a link, and shows the open link', async () => {
     const puts: unknown[] = [];
     const fetch = mockApi({
@@ -215,8 +204,9 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     wrapper = undefined;
 
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: status(401) });
-    mountDialog(true);
+    const ended = mountDialog(true);
     await flushPromises();
     expect(useAuth().signedIn).toBe(false);
+    expect(ended.w.find('[data-test="share-load-failed"]').exists()).toBe(false);
   });
 });

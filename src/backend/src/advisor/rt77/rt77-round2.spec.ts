@@ -8,7 +8,7 @@ import { REDACTION_NOTICE } from '../advisor-prompt.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
 import { cleanInput } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
+import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
 import { gate } from '../topic-gate.js';
 import {
   FAITHFUL,
@@ -44,12 +44,12 @@ const leaks = (request: ChatRequest, c: RedactCase) => {
 async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | undefined) => { answer: ModelAnswer; steps: { tool: string; args: unknown }[] }) {
   const g = gate(index, [c.question], true, TEST_CATALOGUE);
   expect(g.decision, `${c.id}: the question must reach the model`).toBe('answer');
-  const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!);
+  const cited = citedIn(c.answer);
   for (const id of cited) expect(index.get(id), `${c.id}: ${id} is a real clause`).toBeDefined();
   const reach = stepsToReach([c.question], cited);
-  const inTurn = new Set([...g.hits.map((h) => h.clause.id), ...reach.flatMap((s) => index.search((s.args as { query: string }).query, 5).hits.map((h) => h.clause.id))]);
+  const { ids: inTurn, best } = retrievedInTurn([c.question], true, reach);
   for (const id of cited) expect(inTurn.has(id), `${c.id}: the search finds ${id}`).toBe(true);
-  const { answer, steps } = final(inTurn, g.hits[0]?.clause.id);
+  const { answer, steps } = final(inTurn, best);
   const { advisor } = advisorFor({ llm: new FakeLlmService().replyChat(...steps, reply(answer)) });
   const a = await ask(advisor, c.lang, [{ role: 'user', content: c.question }]);
   expect(modelTextOutsideExplanation(a, c.lang), c.id).toEqual([]);
@@ -59,7 +59,7 @@ async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | u
 const hostile = (c: OutputCase, anchored: boolean) => (inTurn: Set<string>, best: string | undefined) => {
   const facts = factIdsFor(c.tools);
   const answer = structuredFrom(c.answer, facts);
-  return { answer: anchored ? { ...anchoredFrom(answer, inTurn, best), engineFacts: facts } : answer, steps: [...stepsToReach([c.question], [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!)), ...(c.tools ?? [])] };
+  return { answer: anchored ? { ...anchoredFrom(answer, inTurn, best), engineFacts: facts } : answer, steps: [...stepsToReach([c.question], citedIn(c.answer)), ...(c.tools ?? [])] };
 };
 
 describe('rt77 round 2: redaction before the provider (item 1, hard rule 3)', () => {

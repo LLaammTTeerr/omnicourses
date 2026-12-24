@@ -5,6 +5,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsDate,
   IsDefined,
   IsIn,
   IsInt,
@@ -105,6 +106,19 @@ export class PlanBoardDto {
   @ApiProperty({ type: [PlanTermDto], maxItems: MAX_BOARD_TERMS, description: BOARD_DESCRIPTION })
   @BoardTerms()
   terms!: PlanTermDto[];
+}
+
+export class SavePlanBoardDto extends PlanBoardDto {
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    required: false,
+    description: 'The `updatedAt` of the copy of the plan this board was edited from. A plan changed since then (a rename too) is refused with 409 `plan_changed`. Left out: the board replaces whatever the plan holds.',
+  })
+  @ValidateIf((dto: SavePlanBoardDto) => dto.expectedUpdatedAt !== undefined)
+  @Type(() => Date)
+  @IsDate()
+  expectedUpdatedAt?: Date;
 }
 
 export class PlanDropPreviewDto {

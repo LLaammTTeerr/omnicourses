@@ -7,12 +7,18 @@ import { linkCourse, type CohortRef } from './api.js';
 import { groupHas, LINK_FIELDS, storedCode } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
-import { stayWhileBusy, useWrites } from './write.js';
+import { stayWhileBusy, useWrites, type WriteOutcome } from './write.js';
 
 export interface Scope {
   ref: CohortRef;
   programCode: string;
   cohortYear: number;
+}
+
+interface LateNote {
+  tone: 'ok' | 'bad' | 'warn';
+  text: string;
+  items: string[];
 }
 
 interface CourseLinkOptions {
@@ -33,7 +39,7 @@ export function useCourseLinks(options: CourseLinkOptions) {
   const text = computed(() => m.value.curriculum);
   const linkLabels = computed(() => ({ courseCode: text.value.linkLabel }));
   const linkWrites = useWrites();
-  const late = shallowRef<{ tone: 'ok' | 'bad' | 'warn'; text: string; items: string[] } | null>(null);
+  const late = shallowRef<LateNote | null>(null);
 
   stayWhileBusy(() => linkWrites.busy.value);
 
@@ -54,6 +60,14 @@ export function useCourseLinks(options: CourseLinkOptions) {
     await focusCodeBox();
   }
 
+  function lateNote(where: string, outcome: WriteOutcome<unknown>['outcome'], linked: string): LateNote | null {
+    const problem = linkProblem.value;
+    if (problem) return { tone: problem.tone, text: m.value.earlier(where, problem.text), items: [...(problem.fields.courseCode ?? []), ...problem.items] };
+    if (outcome === 'saved') return { tone: 'ok', text: m.value.earlier(where, linked), items: [] };
+    if (outcome === 'confirmed') return { tone: 'ok', text: m.value.earlier(where, m.value.problem.confirmed), items: [] };
+    return null;
+  }
+
   const linkCode = ref('');
   async function link(): Promise<void> {
     const [at, group, typed] = [scope.value, openGroup.value, linkCode.value];
@@ -67,11 +81,8 @@ export function useCourseLinks(options: CourseLinkOptions) {
     );
     if (!onScreen(at) || openId.value !== group.id) {
       const where = onScreen(at) ? text.value.groupLabel(at.programCode, at.cohortYear, group.name) : text.value.cohortLabel(at.programCode, at.cohortYear);
-      const problem = linkWrites.problem.value && describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS, linkLabels.value);
+      late.value = lateNote(where, result.outcome, text.value.linked(code, group.name));
       linkWrites.clear();
-      if (problem) late.value = { tone: problem.tone, text: m.value.earlier(where, problem.code === COMMON_ERROR_CODES.notFound ? text.value.linkNotFound : problem.text), items: [...(problem.fields.courseCode ?? []), ...problem.items] };
-      else if (result.outcome === 'saved' || result.outcome === 'confirmed')
-        late.value = { tone: 'ok', text: m.value.earlier(where, result.outcome === 'saved' ? text.value.linked(code, group.name) : m.value.problem.confirmed), items: [] };
       return;
     }
     if (result.outcome !== 'saved' && result.outcome !== 'confirmed') return;
@@ -84,9 +95,8 @@ export function useCourseLinks(options: CourseLinkOptions) {
   }
 
   const linkProblem = computed(() => {
-    if (!linkWrites.problem.value) return null;
     const problem = describeProblem(linkWrites.problem.value, m.value, LINK_FIELDS, linkLabels.value);
-    return problem.code === COMMON_ERROR_CODES.notFound ? { ...problem, text: text.value.linkNotFound } : problem;
+    return problem?.code === COMMON_ERROR_CODES.notFound ? { ...problem, text: text.value.linkNotFound } : problem;
   });
 
   return { linkWrites, late, dropLinkProblem, recheckLink, linkCode, link, linkProblem };

@@ -10,13 +10,11 @@ function systemPrefersDark(dark: boolean) {
 
 describe('theme store', () => {
   beforeEach(() => {
-    localStorage.clear();
     delete document.documentElement.dataset.theme;
     setActivePinia(createPinia());
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
   it('follows the system until the student chooses', async () => {

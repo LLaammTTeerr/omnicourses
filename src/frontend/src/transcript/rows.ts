@@ -40,13 +40,21 @@ export function parseGrade(text: string): number | null {
   return grade <= MAX_GRADE ? grade : null;
 }
 
-export function problems(row: DraftRow): Problem[] {
+export const isTranscriptYear = (year: number): boolean => Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR;
+
+export function courseProblems(row: Pick<DraftRow, 'courseCode' | 'courseName' | 'credits'>): Problem[] {
   const found: Problem[] = [];
-  if (!Number.isInteger(row.year) || row.year < MIN_YEAR || row.year > MAX_YEAR || !TERM_NUMBERS.includes(row.number)) found.push('term');
   if (!COURSE_CODE_PATTERN.test(normalizeCode(row.courseCode))) found.push('courseCode');
   const name = row.courseName.trim();
   if (name.length === 0 || codePoints(name) > MAX_NAME_LENGTH) found.push('courseName');
   if (parseCredits(row.credits) === null) found.push('credits');
+  return found;
+}
+
+export function problems(row: DraftRow): Problem[] {
+  const found: Problem[] = [];
+  if (!isTranscriptYear(row.year) || !TERM_NUMBERS.includes(row.number)) found.push('term');
+  found.push(...courseProblems(row));
   if (!(TRANSCRIPT_RESULTS as readonly string[]).includes(row.result)) found.push('result');
   else if (row.result === 'graded' && parseGrade(row.grade) === null) found.push('grade');
   return found;
@@ -112,53 +120,27 @@ function canonicalRowSignature(row: DraftRow): string {
 }
 
 export function diffRows(baseline: readonly DraftRow[], current: readonly DraftRow[]): TranscriptDiff {
-  const savedUsed = new Set<number>();
-  const draftUsed = new Set<number>();
-  const savedSig = baseline.map(canonicalRowSignature);
-  const draftSig = current.map(canonicalRowSignature);
+  const signatures = new Map([...baseline, ...current].map((row) => [row, canonicalRowSignature(row)]));
+  const saved = [...baseline];
+  let drafts = [...current];
 
-  for (let di = 0; di < current.length; di++) {
-    const sameKeyIndex = baseline.findIndex((s, si) => !savedUsed.has(si) && s.key === current[di]!.key && savedSig[si] === draftSig[di]);
-    if (sameKeyIndex >= 0) {
-      savedUsed.add(sameKeyIndex);
-      draftUsed.add(di);
-    }
-  }
-  for (let di = 0; di < current.length; di++) {
-    if (draftUsed.has(di)) continue;
-    const matchIndex = baseline.findIndex((_s, si) => !savedUsed.has(si) && savedSig[si] === draftSig[di]);
-    if (matchIndex >= 0) {
-      savedUsed.add(matchIndex);
-      draftUsed.add(di);
-    }
+  function pairOff(matches: (saved: DraftRow, draft: DraftRow) => boolean): number {
+    const before = drafts.length;
+    drafts = drafts.filter((draft) => {
+      const at = saved.findIndex((row) => matches(row, draft));
+      if (at >= 0) saved.splice(at, 1);
+      return at < 0;
+    });
+    return before - drafts.length;
   }
 
-  let changed = 0;
-  const pairUp = (predicate: (s: DraftRow, d: DraftRow) => boolean): void => {
-    for (let di = 0; di < current.length; di++) {
-      if (draftUsed.has(di)) continue;
-      const matchIndex = baseline.findIndex((s, si) => !savedUsed.has(si) && predicate(s, current[di]!));
-      if (matchIndex >= 0) {
-        savedUsed.add(matchIndex);
-        draftUsed.add(di);
-        changed++;
-      }
-    }
-  };
+  const sameKey = (s: DraftRow, d: DraftRow) => s.key === d.key;
+  const sameContent = (s: DraftRow, d: DraftRow) => signatures.get(s) === signatures.get(d);
+  const sameCourse = (s: DraftRow, d: DraftRow) => normalizeCode(d.courseCode) !== '' && normalizeCode(s.courseCode) === normalizeCode(d.courseCode);
+  const sameTerm = (s: DraftRow, d: DraftRow) => s.year === d.year && s.number === d.number;
 
-  pairUp((s, d) => {
-    const code = normalizeCode(d.courseCode);
-    return code !== '' && normalizeCode(s.courseCode) === code && s.year === d.year && s.number === d.number;
-  });
-  pairUp((s, d) => s.key === d.key);
-  pairUp((s, d) => {
-    const code = normalizeCode(d.courseCode);
-    return code !== '' && normalizeCode(s.courseCode) === code;
-  });
-
-  return {
-    added: current.length - draftUsed.size,
-    changed,
-    removed: baseline.length - savedUsed.size,
-  };
+  pairOff((s, d) => sameKey(s, d) && sameContent(s, d));
+  pairOff(sameContent);
+  const changed = pairOff((s, d) => sameCourse(s, d) && sameTerm(s, d)) + pairOff(sameKey) + pairOff(sameCourse);
+  return { added: drafts.length, changed, removed: saved.length };
 }

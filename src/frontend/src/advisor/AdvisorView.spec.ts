@@ -90,6 +90,9 @@ describe('AdvisorView (UC-08)', () => {
       await w.get('[data-test="agree"]').trigger('click');
       await flushPromises();
       expect(w.get('[data-test="consent"] [role="alert"]').text()).toBe(vi_.consentSaveFailed);
+      useLocale().set('en');
+      await flushPromises();
+      expect(w.get('[data-test="consent"] [role="alert"]').text()).toBe(ADVISOR_MESSAGES.en.consentSaveFailed);
     });
 
     it('withdraws consent on Stop sharing and continues in general mode', async () => {
@@ -123,6 +126,7 @@ describe('AdvisorView (UC-08)', () => {
       expect(answer.get('[data-test="run-explanation"]').text()).toContain(vi_.explanationLabel);
       expect(answer.get('[data-test="badge"]').text()).toBe(BADGE_EN);
       expect(w.get('[data-test="announcement"]').text()).toContain('tối đa 22 tín chỉ');
+      expect(w.get('[data-test="announcement"]').text()).toContain(BADGE_EN);
       expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
     });
 
@@ -176,15 +180,52 @@ describe('AdvisorView (UC-08)', () => {
       const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown])) });
       await askQuestion(w, 'q');
       expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
-      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.find('[data-test="badge"]').exists()).toBe(false);
       expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
     });
 
-    it('shows the badge with a refusal too, and says when part of the answer was left out', async () => {
-      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([{ kind: 'engine', text: 'fact', citation: null }], 'partial')) });
+    it('shows no badge when no AI text is shown, here an explanation the checks withheld, and says part of the answer was left out (#749)', async () => {
+      const withheld = { kind: 'notice', text: 'The AI explanation did not pass the checks, so it is not shown.', citation: null } as const;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([{ kind: 'engine', text: 'fact', citation: null }, withheld], 'partial')) });
       await askQuestion(w, 'q');
-      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
-      expect(w.get('[data-test="badge"]').text()).toBe(BADGE_EN);
+      expect(w.get('[data-test="answer"]').text()).toContain(withheld.text);
+      expect(w.find('[data-test="badge"]').exists()).toBe(false);
+      expect(w.get('[data-test="announcement"]').text()).not.toContain(BADGE_EN);
+    });
+
+    it('shows no badge with a refusal', async () => {
+      const refusal = { kind: 'notice', text: 'I only answer questions about the HCMUS regulations.', citation: null } as const;
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([refusal], 'off_topic')) });
+      await askQuestion(w, 'q');
+      expect(w.find('[data-test="badge"]').exists()).toBe(false);
+    });
+
+    it('shows the name the student gave each plan beside its fact, or the plan number when the plan is gone, and never sends a plan name back (#335, #749)', async () => {
+      const NAME = 'Synthetic plan name of Lan';
+      const fact = { kind: 'engine', text: 'Kiểm tra lộ trình (bộ máy quy tắc): 1 vi phạm, 0 cần xem lại, 0 chưa ghi nhận: mở trang Lộ trình để xem danh sách.', citation: null } as const;
+      const plans = [{ number: 1, planId: 'p1' }, { number: 2, planId: 'p-gone' }];
+      const { w, fetch } = await render({
+        'POST /advisor/ask': answering(answerOf([{ ...fact, plans }])),
+        'GET /plans': { plans: [{ id: 'p1', name: NAME }] },
+      });
+      await askQuestion(w, 'first');
+      expect(w.get('[data-test="fact-plans"]').text()).toBe(`${NAME}, ${vi_.planFallback(2)}`);
+      expect(w.get('[data-test="run-engine"]').text()).toContain(fact.text);
+      await askQuestion(w, 'second');
+      const outgoing = calls(fetch, 'POST /advisor/ask').map(([, init]) => JSON.stringify(sentBody(init)));
+      expect(outgoing).toHaveLength(2);
+      for (const body of outgoing) expect(body).not.toContain(NAME);
+      expect(w.get('[data-test="announcement"]').text()).not.toContain(NAME);
+      expect(w.get('[data-test="announcement"]').text()).toContain(`${vi_.planFallback(1)}, ${vi_.planFallback(2)}: ${fact.text}`);
+    });
+
+    it('shows the plan number when the plans cannot be read', async () => {
+      const fact: AdvisorSegment = { kind: 'engine', text: 'Plan check (rule engine): Only in the copy.', citation: null, plans: [{ number: 3, planId: 'p3' }] };
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w } = await render({ 'POST /advisor/ask': answering(answerOf([fact])), 'GET /plans': status(500) });
+      await askQuestion(w, 'q');
+      expect(w.get('[data-test="fact-plans"]').text()).toBe(vi_.planFallback(3));
+      expect(error).toHaveBeenCalled();
     });
 
     it('sends the earlier turns back as the answers’ text on a follow-up', async () => {
@@ -430,6 +471,23 @@ describe('AdvisorView (UC-08)', () => {
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
     expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
     expect(w.text()).not.toContain('First account question');
+  });
+
+  it('forgets the plan names of the account that signed out', async () => {
+    const NAME = 'Synthetic plan of the first account';
+    const fact: AdvisorSegment = { kind: 'engine', text: 'Plan check (rule engine): synthetic.', citation: null, plans: [{ number: 1, planId: 'p1' }] };
+    let reads = 0;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({
+      'POST /advisor/ask': answering(answerOf([fact])),
+      'GET /plans': () => (reads++ === 0 ? Response.json({ plans: [{ id: 'p1', name: NAME }] }) : status(500)),
+    });
+    await askQuestion(w, 'q');
+    expect(w.get('[data-test="fact-plans"]').text()).toBe(NAME);
+    useAuth().user = { ...user(), id: 'zz-other-user' };
+    await flushPromises();
+    await askQuestion(w, 'q');
+    expect(w.get('[data-test="fact-plans"]').text()).toBe(ADVISOR_MESSAGES.vi.planFallback(1));
   });
 
   it('clears every conversation on withdrawal and ignores a personal reply that arrives afterward', async () => {

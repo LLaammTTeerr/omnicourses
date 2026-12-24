@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue';
+import { computed, onScopeDispose, reactive, shallowRef } from 'vue';
 import { byField, failureKind, HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { creditsProblem, goalAnswers, goalDraft } from '../onboarding/answers.js';
@@ -57,29 +57,31 @@ function validationMessage(field: GoalInput | undefined, rule: unknown, text: Er
   return field ? text.invalidTerm[field] : text.invalid;
 }
 
+interface Refusal {
+  field: GoalInput | undefined;
+  rule: unknown;
+}
+
+const REFUSED_WITHOUT_FIELD: Refusal = { field: undefined, rule: null };
+
+function refusalsIn(error: HttpError): Refusal[] {
+  const fieldErrors = error.body?.fieldErrors;
+  if (Array.isArray(fieldErrors) && fieldErrors.length)
+    return fieldErrors.filter((entry) => typeof entry?.field === 'string').map(({ field, rule }) => ({ field: goalField(field.split('.')[0]!), rule }));
+  const { fields, other } = byField(error.details, Object.keys(GOAL_FIELDS) as GoalField[]);
+  return [...Object.keys(fields).map((name) => ({ field: goalField(name), rule: null })), ...other.map(() => REFUSED_WITHOUT_FIELD)];
+}
+
 function validationErrors(error: HttpError, text: ErrorText): GenerateFailure {
+  if (error.code === 'unknown_course') return { kind: 'validation', fields: {}, other: [text.unknownCourse] };
   const fields: Partial<Record<GoalInput, string[]>> = {};
   const other: string[] = [];
-  if (error.code === 'unknown_course') return { kind: 'validation', fields, other: [text.unknownCourse] };
-
-  const fieldErrors = error.body?.fieldErrors;
-  if (Array.isArray(fieldErrors) && fieldErrors.length) {
-    for (const entry of fieldErrors) {
-      if (typeof entry?.field !== 'string') continue;
-      const field = goalField(entry.field.split('.')[0]!);
-      const message = validationMessage(field, entry.rule, text);
-      const messages = field ? (fields[field] ??= []) : other;
-      if (!messages.includes(message)) messages.push(message);
-    }
-  } else {
-    const fallback = byField(error.details, Object.keys(GOAL_FIELDS) as GoalField[]);
-    for (const name of Object.keys(fallback.fields)) {
-      const field = goalField(name);
-      if (field) fields[field] = [validationMessage(field, null, text)];
-    }
-    if (fallback.other.length) other.push(text.invalid);
+  const refusals = refusalsIn(error);
+  for (const { field, rule } of refusals.length ? refusals : [REFUSED_WITHOUT_FIELD]) {
+    const message = validationMessage(field, rule, text);
+    const messages = field ? (fields[field] ??= []) : other;
+    if (!messages.includes(message)) messages.push(message);
   }
-  if (!Object.keys(fields).length && !other.length) other.push(text.invalid);
   return { kind: 'validation', fields, other };
 }
 
@@ -109,28 +111,24 @@ export function useGenerator(errorText: () => ErrorText) {
   const preview = shallowRef<GeneratedPlan | null>(null);
   const requestError = shallowRef<unknown>(null);
   const failure = computed(() => requestError.value === null ? null : classifyGeneration(requestError.value, errorText()));
-  const planning = ref(false);
-  let active: AbortController | null = null;
+  const active = shallowRef<AbortController | null>(null);
+  const planning = computed(() => active.value !== null);
 
   async function run(body: GeneratePlanBody): Promise<void> {
-    if (active) return;
+    if (active.value) return;
     const controller = new AbortController();
-    active = controller;
-    planning.value = true;
+    active.value = controller;
     requestError.value = null;
     submitted.value = body;
     try {
       const result = await generatePlan(body, controller.signal);
-      if (active === controller) preview.value = result;
+      if (active.value === controller) preview.value = result;
     } catch (error) {
-      if (active !== controller) return;
+      if (active.value !== controller) return;
       requestError.value = error;
       if (failure.value?.kind === 'retry') reportFailure('Generating a plan', error);
     } finally {
-      if (active === controller) {
-        active = null;
-        planning.value = false;
-      }
+      if (active.value === controller) active.value = null;
     }
   }
 
@@ -140,9 +138,8 @@ export function useGenerator(errorText: () => ErrorText) {
   }
 
   function cancel(): void {
-    const controller = active;
-    active = null;
-    planning.value = false;
+    const controller = active.value;
+    active.value = null;
     controller?.abort();
   }
 

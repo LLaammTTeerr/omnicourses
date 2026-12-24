@@ -26,7 +26,7 @@ const share = shallowRef<PlanShare | null>(null);
 const showName = ref(false);
 const showTranscriptChecks = ref(false);
 const pending = ref<'creating' | 'updating' | 'stopping' | null>(null);
-const { busy, error: actionError, run } = useAttempt(() => m.value.actionFailed);
+const { busy, error: actionError, clearError, run } = useAttempt(() => m.value.actionFailed);
 const busyWith = (kind: typeof pending.value) => busy.value && pending.value === kind;
 const copied = ref(false);
 const copyNotice = ref<string | null>(null);
@@ -67,7 +67,7 @@ function applyShare(next: PlanShare | null): void {
 async function loadState(): Promise<void> {
   const isNewest = loads.start();
   status.value = 'loading';
-  actionError.value = null;
+  clearError();
   clearCopyFeedback();
   try {
     const res = await fetchPlanShare(props.planId);
@@ -75,9 +75,7 @@ async function loadState(): Promise<void> {
     applyShare(res.share);
     status.value = 'loaded';
   } catch (e) {
-    if (!isNewest()) return;
-    reportFailure('Loading the plan share', e);
-    status.value = 'failed';
+    if (isNewest() && reportFailure('Loading the plan share', e)) status.value = 'failed';
   }
 }
 const title = ref<HTMLHeadingElement | null>(null);
@@ -89,7 +87,7 @@ watch(
     if (!open) {
       loads.drop();
       busy.value = false;
-      actionError.value = null;
+      clearError();
       clearCopyFeedback();
       return;
     }

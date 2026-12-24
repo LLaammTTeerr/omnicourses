@@ -1,8 +1,9 @@
-import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
+import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
@@ -16,7 +17,6 @@ import { PLANNER_MESSAGES } from './messages.js';
 import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
-const LONG_INTERACTION_TIMEOUT_MS = 60_000;
 const PLAN_TERM_CAP = 30;
 const FIRST_OCTOBER_2026_IN_VIETNAM = new Date('2026-10-01T03:00:00Z');
 
@@ -31,7 +31,7 @@ const REPORT: PlanIssues = report({
     issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: 'g-elec', credits: 0, limit: 4, citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b' }),
   ],
   coverage: {
-    groups: [{ id: 'g-elec', name: 'Tự chọn thử', kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }],
+    groups: [{ id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }],
     combinedMinimums: [],
     totalRequired: 20,
     totalCredits: 8,
@@ -43,7 +43,6 @@ const REPORT: PlanIssues = report({
 let wrapper: VueWrapper | undefined;
 
 beforeAll(() => warmRoutes({ name: 'plan', params: { id: PLAN_ID } }), WARM_ROUTES_TIMEOUT_MS);
-enableAutoUnmount(afterEach);
 
 const savedPlan = (terms: PlanTerm[], check: PlanIssues, overrides: Partial<Plan> = {}) => ({ ...plan(terms, overrides), check });
 let savedAnswer: (terms: PlanTerm[]) => Response = () => {
@@ -257,13 +256,34 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('never says "no problem" while a group is short or a rule could not be checked', async () => {
-    const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
+    const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
     const { w } = await render({ reports: [report({ coverage: { ...REPORT.coverage, groups: [shortGroup] } })] });
-    expect(w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạm trong các học kỳNhưng còn 1 nhóm thiếu tín chỉ, xem bên dưới.');
+    expect(w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạm trong các học kỳNhưng còn 1 nhóm chưa đủ yêu cầu, xem bên dưới.');
     wrapper!.unmount();
     const unknown = issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ101' });
     const again = await render({ reports: [report({ issues: [unknown] })] });
     expect(again.w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạmCòn 1 mục chưa kiểm tra được, xem bên dưới.');
+  });
+
+  it.each([
+    { lang: 'en', name: 'Graduation knowledge', action: 'Complete one option: ZZT1 or ZZT2 + ZZT3', oldAction: '10 cr short' },
+    { lang: 'vi', name: 'Kiến thức tốt nghiệp', action: 'Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3', oldAction: 'Thiếu 10 TC' },
+  ] as const)('names unfinished graduation options in $lang when a slot covers the credits', async ({ lang, name, action, oldAction }) => {
+    const missingOptions = [['ZZT1'], ['ZZT2', 'ZZT3']];
+    const requirementGroupId = 'tn';
+    const graduationGroup = { id: requirementGroupId, name, nameEn: null, kind: 'elective' as const, requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions };
+    const { w } = await render({
+      reports: [report({
+        coverage: { ...REPORT.coverage, groups: [graduationGroup] },
+        issues: [issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId, credits: 10, limit: 10, missingOptions })],
+      })],
+    });
+    useLocale().set(lang);
+    await flushPromises();
+    const coverage = w.get('[data-test="coverage"] .cov-list');
+    expect(coverage.text()).toContain(name);
+    expect(coverage.text()).toContain(action);
+    expect(coverage.text()).not.toContain(oldAction);
   });
 
   it('adds a course found by search to the chosen term, saves the board and checks it again', async () => {
@@ -370,7 +390,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await tile(w, 'ZZ102').trigger('keydown', { key: 'Delete' });
     await flushPromises();
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
-  }, LONG_INTERACTION_TIMEOUT_MS);
+  });
 
   it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
     const { w } = await render();
@@ -653,6 +673,131 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(sent[2]).toEqual(sent[0]);
     expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
     expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+  });
+
+  describe('when the plan changed somewhere else since it was opened (#531)', () => {
+    const NEWER = '2026-10-02T00:00:00.000Z';
+    const changed = () => Response.json({ statusCode: 409, code: 'plan_changed', message: 'The plan changed' }, { status: 409 });
+    const elsewhere: PlanTerm[] = [{ term: { year: 2026, number: 2 }, placements: [course('ZZ103')] }];
+
+    async function renderWithServerPlan(later: Plan) {
+      const versions: (string | undefined)[] = [];
+      let opened = false;
+      const app = await render({
+        routes: {
+          [`GET /plans/${PLAN_ID}`]: () => {
+            const answer = opened ? later : plan(SAVED);
+            opened = true;
+            return Response.json(answer);
+          },
+          [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+            const { terms, expectedUpdatedAt } = sentBody(init) as { terms: PlanTerm[]; expectedUpdatedAt?: string };
+            versions.push(expectedUpdatedAt);
+            return expectedUpdatedAt === later.updatedAt ? savedAnswer(terms) : changed();
+          },
+        },
+      });
+      return { ...app, versions };
+    }
+
+    it('shows the newer board and says the unsaved change was not kept, never sending over it', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(elsewhere, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toEqual([plan(SAVED).updatedAt]);
+      expect(rowCodes(w)).toContain('HK2 2026–2027: ZZ103');
+      expect(w.find('[data-test="tile-ZZ101"]').exists()).toBe(false);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      const notice = w.get('[data-test="changed-elsewhere"]');
+      expect(notice.attributes('role')).toBe('alert');
+      expect(notice.text()).toContain(PLANNER_MESSAGES.vi.changedElsewhere);
+    });
+
+    it('keeps saying so through the next saves, until the student dismisses it', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(elsewhere, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      await tile(w, 'ZZ103').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions.at(-1)).toBe(NEWER);
+      await w.get('[data-test="changed-elsewhere"] button').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(w.get('h1').element);
+    });
+
+    describe('after a save whose answer was lost, with the plan out of reach', () => {
+      async function renderAfterLostAnswer() {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const server = { plan: plan(SAVED), saves: 0, online: true };
+        const store = (terms: PlanTerm[]) => (server.plan = plan(terms, { updatedAt: `2026-10-02T00:00:0${++server.saves}.000Z` }));
+        const lost = () => new Response(null, { status: 503 });
+        const { w } = await render({
+          routes: {
+            [`GET /plans/${PLAN_ID}`]: () => (server.online ? Response.json(server.plan) : lost()),
+            [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
+              const { terms, expectedUpdatedAt } = sentBody(init) as { terms: PlanTerm[]; expectedUpdatedAt?: string };
+              if (expectedUpdatedAt !== server.plan.updatedAt) return changed();
+              store(terms);
+              return server.online ? Response.json(savedPlan(terms, REPORT, { updatedAt: server.plan.updatedAt })) : lost();
+            },
+          },
+        });
+        server.online = false;
+        await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(w.find('[data-test="save-error"]').exists()).toBe(true);
+        expect(server.saves).toBe(1);
+        server.online = true;
+        return { w, server, store };
+      }
+
+      it('takes that save for the student’s own and saves the next change', async () => {
+        const { w, server } = await renderAfterLostAnswer();
+        await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(server.saves).toBe(2);
+        expect(server.plan.terms).toEqual([
+          { term: { year: 2026, number: 1 }, placements: [course('ZZ101')] },
+          { term: { year: 2026, number: 2 }, placements: [course('ZZ102')] },
+        ]);
+        expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ101', 'HK2 2026–2027: ZZ102']);
+        expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(false);
+        expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      });
+
+      it('still shows the newer plan when another device changed it after that', async () => {
+        const { w, server, store } = await renderAfterLostAnswer();
+        store(elsewhere);
+        await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
+        await flushPromises();
+        expect(server.plan.terms).toEqual(elsewhere);
+        expect(rowCodes(w)).toContain('HK2 2026–2027: ZZ103');
+        expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(true);
+      });
+    });
+
+    it('saves the change after all when only the plan’s name changed', async () => {
+      const { w, versions } = await renderWithServerPlan(plan(SAVED, { name: 'Tên mới', updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toEqual([plan(SAVED).updatedAt, NEWER]);
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(false);
+    });
+
+    it('keeps the board on screen when the plan already holds it', async () => {
+      const mine: PlanTerm[] = [
+        { term: { year: 2026, number: 1 }, placements: [course('ZZ102')] },
+        { term: { year: 2026, number: 2 }, placements: [course('ZZ101')] },
+      ];
+      const { w, versions } = await renderWithServerPlan(plan(mine, { updatedAt: NEWER }));
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      expect(versions).toHaveLength(1);
+      expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
+      expect(w.get('[data-test="save-state"]').text()).not.toBe('Chưa lưu');
+    });
   });
 
   it('shows the server’s reason when it refuses a board (400)', async () => {
@@ -1356,7 +1501,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
           report({
             terms: [{ term: t1, kind: 'main', credits: 8, caps: { min: 10, max: 22 } }],
             issues: [issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: t1, position: 0, courseCode: 'ZZ101' })],
-            coverage: { groups: [{ id: 'g-core', name: 'Kiến thức Computer Science (A): bắt buộc', kind: 'compulsory', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true }], combinedMinimums: [], totalRequired: 8, totalCredits: 8, totalRemaining: 0, graduation: 'done' },
+            coverage: { groups: [{ id: 'g-core', name: 'Kiến thức Computer Science (A): bắt buộc', nameEn: null, kind: 'compulsory', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true }], combinedMinimums: [], totalRequired: 8, totalCredits: 8, totalRemaining: 0, graduation: 'done' },
           }),
         ],
       });
@@ -1986,7 +2131,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await hover(null);
       expect(sentTargets).toHaveLength(PLAN_TERM_CAP);
       await release();
-    }, LONG_INTERACTION_TIMEOUT_MS);
+    });
 
     it('uses a non-label wrapper for SelectMenu and omits draggable ARIA on pool items and locked tiles', async () => {
       const { w } = await render();

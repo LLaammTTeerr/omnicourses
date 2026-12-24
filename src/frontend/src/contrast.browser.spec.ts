@@ -29,8 +29,6 @@ function inTheme(theme: Theme): void {
 }
 
 afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
   host?.remove();
   host = undefined;
   delete document.documentElement.dataset.theme;

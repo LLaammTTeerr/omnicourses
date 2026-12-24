@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -28,7 +28,6 @@ async function loadedPicker(withReload: boolean) {
 
 describe('reloading the program list when the grants change', () => {
   beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
-  afterEach(() => vi.restoreAllMocks());
 
   it('does not happen for a picker alone', async () => {
     expect(programReads(await loadedPicker(false))).toBe(1);
@@ -40,8 +39,6 @@ describe('reloading the program list when the grants change', () => {
 });
 
 describe('a failed read of the program list', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it.each([
     [401, 0],
     [503, 1],

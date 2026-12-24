@@ -3,7 +3,7 @@ import { termName, type WeekOne } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind } from './api.js';
 
 export type WordedIssue = Pick<PlanIssue, 'code' | 'term' | 'courseCode' | 'offeredTermNumbers' | 'credits' | 'limit'> &
-  Partial<Pick<PlanIssue, 'missingCourseCodes' | 'requirementGroupId' | 'combinedMinimumId' | 'requiredTerm' | 'afterCourseCode'>>;
+  Partial<Pick<PlanIssue, 'missingCourseCodes' | 'missingOptions' | 'requirementGroupId' | 'combinedMinimumId' | 'requiredTerm' | 'afterCourseCode'>>;
 
 export interface IssueContext {
   requirementName: (issue: WordedIssue) => string | null;
@@ -57,6 +57,8 @@ interface PlannerMessages {
   notSaved: string;
   signedOutNotSaved: string;
   saveSessionEnded: string;
+  changedElsewhere: string;
+  dismiss: string;
   saveFailed: string;
   saveRefused: { lead: string; rest: string };
   checking: string;
@@ -176,11 +178,15 @@ interface PlannerMessages {
   groupCredits: (credits: number, required: number | null) => string;
   met: string;
   short: (n: number) => string;
+  completeOption: (options: string[][]) => string;
   issue: Record<PlanIssueCode, Worder>;
 }
 
 const list = (codes: readonly (string | number)[]) => codes.join(', ');
 const code = (issue: WordedIssue) => issue.courseCode ?? '?';
+const joinOptions = (options: string[][], separator: string) => options.map((codes) => codes.join(' + ')).join(separator);
+const completeOptionVi = (options: string[][]) => `Hoàn thành một phương án: ${joinOptions(options, ' hoặc ')}`;
+const completeOptionEn = (options: string[][]) => `Complete one option: ${joinOptions(options, ' or ')}`;
 const missing = (issue: WordedIssue) => issue.missingCourseCodes ?? [];
 const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termName(issue.requiredTerm, lang) : '?');
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
@@ -238,6 +244,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     notSaved: 'Chưa lưu',
     signedOutNotSaved: 'Hết phiên · chưa lưu',
     saveSessionEnded: 'Phiên đăng nhập đã kết thúc — thay đổi vừa rồi chưa được lưu. Hãy đăng nhập lại.',
+    changedElsewhere: 'Kế hoạch này vừa được thay đổi ở nơi khác. Đây là bản mới nhất; thay đổi chưa lưu của bạn không được giữ lại.',
+    dismiss: 'Đã hiểu',
     saveFailed: 'Chưa lưu được thay đổi. Kế hoạch đã trở về lần lưu gần nhất.',
     saveRefused: { lead: 'Máy chủ không nhận thay đổi này', rest: 'Kế hoạch đã trở về lần lưu gần nhất.' },
     checking: 'Đang kiểm tra…',
@@ -261,7 +269,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     sourceTitle: (c) => `Mở quy chế: ${c}`,
     noIssuesTitle: 'Không có vi phạm',
     noTermViolations: 'Không có vi phạm trong các học kỳ',
-    groupsStillShort: (n) => `Nhưng còn ${n} nhóm thiếu tín chỉ, xem bên dưới.`,
+    groupsStillShort: (n) => `Nhưng còn ${n} nhóm chưa đủ yêu cầu, xem bên dưới.`,
     unknownsLeft: (n) => `Còn ${n} mục chưa kiểm tra được, xem bên dưới.`,
     newTag: 'Mới',
     goneTag: 'Sẽ hết',
@@ -383,6 +391,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     groupCredits: (credits, required) => (required === null ? `${credits} TC` : `${credits}/${required} TC`),
     met: 'Đủ',
     short: (n) => `Thiếu ${n} TC`,
+    completeOption: completeOptionVi,
     issue: {
       prerequisite_not_met: (i) => `${code(i)} cần học xong ${list(missing(i))} ở một học kỳ trước.`,
       prerequisites_not_recorded: (i) => `${code(i)}: chưa ghi nhận môn tiên quyết.`,
@@ -398,9 +407,11 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       not_in_curriculum: (i) => `${code(i)} không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.`,
       credits_not_recorded: (i) => `${code(i)} không còn trong danh mục học phần; số tín chỉ không được tính.`,
       requirement_not_covered: (i, ctx) =>
-        `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
-        (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
-        (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
+        i.missingOptions?.length
+          ? `${ctx.requirementName(i) ?? 'Nhóm tốt nghiệp'}. ${completeOptionVi(i.missingOptions)}.`
+          : `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
+            (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
+            (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
       past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
       before_earliest_term: (i) => `Bạn có thể học ${code(i)} sớm nhất vào ${required(i, 'vi')}.`,
       not_directly_after: (i) => `Xếp ${code(i)} vào ${required(i, 'vi')}, ngay sau học kỳ học ${after(i)}.`,
@@ -453,6 +464,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     notSaved: 'Not saved',
     signedOutNotSaved: 'Session expired · not saved',
     saveSessionEnded: 'Your session has ended — your last change was not saved. Please sign in again.',
+    changedElsewhere: 'This plan was just changed somewhere else. This is the latest version; your unsaved changes were not kept.',
+    dismiss: 'Got it',
     saveFailed: 'The change could not be saved. The plan is back to its last saved state.',
     saveRefused: { lead: 'The server refused this change', rest: 'The plan is back to its last saved state.' },
     checking: 'Checking…',
@@ -476,7 +489,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     sourceTitle: (c) => `Open the regulation: ${c}`,
     noIssuesTitle: 'No violations',
     noTermViolations: 'No violation in the terms',
-    groupsStillShort: (n) => `But ${n} ${n === 1 ? 'group is' : 'groups are'} still short of credits, see below.`,
+    groupsStillShort: (n) => `But ${n} ${n === 1 ? 'group is' : 'groups are'} still incomplete. See below.`,
     unknownsLeft: (n) => `${n} ${n === 1 ? 'rule' : 'rules'} could not be checked, see below.`,
     newTag: 'New',
     goneTag: 'Goes away',
@@ -603,6 +616,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     groupCredits: (credits, required) => (required === null ? `${credits} cr` : `${credits}/${required} cr`),
     met: 'Met',
     short: (n) => `${n} cr short`,
+    completeOption: completeOptionEn,
     issue: {
       prerequisite_not_met: (i) => `${code(i)} needs ${list(missing(i))} passed or placed in an earlier term.`,
       prerequisites_not_recorded: (i) => `${code(i)}: prerequisites not recorded yet.`,
@@ -618,9 +632,11 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       not_in_curriculum: (i) => `${code(i)} is not in this curriculum, so it counts toward no requirement.`,
       credits_not_recorded: (i) => `${code(i)} is no longer in the course catalog; its credits are not counted.`,
       requirement_not_covered: (i, ctx) =>
-        `${ctx.requirementName(i) ?? 'Total credits'} still short` +
-        (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
-        (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),
+        i.missingOptions?.length
+          ? `${ctx.requirementName(i) ?? 'Graduation group'}. ${completeOptionEn(i.missingOptions)}.`
+          : `${ctx.requirementName(i) ?? 'Total credits'} still short` +
+            (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
+            (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),
       past_term_no_attempt: (i) => `${code(i)} is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
       before_earliest_term: (i) => `The earliest you can take ${code(i)} is ${required(i, 'en')}.`,
       not_directly_after: (i) => `Schedule ${code(i)} for ${required(i, 'en')}, the term immediately after you take ${after(i)}.`,

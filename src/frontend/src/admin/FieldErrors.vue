@@ -1,5 +1,10 @@
-<script setup lang="ts">
-defineProps<{ id: string; errors: readonly string[] | undefined; english?: readonly string[] | undefined }>();
+<script setup lang="ts" generic="F extends string">
+import { computed } from 'vue';
+import type { ProblemView } from './problem.js';
+
+const props = defineProps<{ id: string; problem: Pick<ProblemView<F>, 'fields' | 'english'> | null; field: NoInfer<F> }>();
+const errors = computed(() => props.problem?.fields[props.field]);
+const english = computed(() => props.problem?.english);
 </script>
 
 <template>

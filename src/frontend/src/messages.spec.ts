@@ -43,6 +43,7 @@ const SAMPLE_ARGUMENTS: unknown[][] = [
   [1, '2026-09-07'],
   ['ZZ101', 'ZZ102', 'ZZ103'],
   [['ZZ101'], ['ZZ102']],
+  [[['ZZ101'], ['ZZ102', 'ZZ103']]],
   [[1, 3]],
   [{ year: 2026, number: 1 }],
   [{ day: '2026-09-28', estimated: false }],

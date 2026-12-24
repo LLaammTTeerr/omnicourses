@@ -15,7 +15,7 @@ import {
   type RequirementGroup,
   type TranscriptCourseStatus,
 } from '../curriculum/api.js';
-import { courseName as nameIn, groupColour, matches, orderGroups } from '../curriculum/present.js';
+import { courseName as nameIn, groupColour, localGroupName, localGroupNotes, matches, orderGroups } from '../curriculum/present.js';
 import { GROUPS, groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { useProgramChoices } from '../onboarding/answers.js';
@@ -111,11 +111,11 @@ const shown = computed(() =>
 );
 const courseCount = computed(() => new Set(groups.value.flatMap(({ group }) => group.courses.map((course) => course.code))).size);
 
-const open = shallowRef<{ course: CurriculumCourse; group: { id: GroupId; name: string } } | null>(null);
+const open = shallowRef<{ course: CurriculumCourse; group: { id: GroupId; name: string; nameEn: string | null } } | null>(null);
 let openedFrom: HTMLElement | null = null;
 function openCourse(course: CurriculumCourse, group: RequirementGroup, colour: GroupId, tile: HTMLElement): void {
   openedFrom = tile;
-  open.value = { course, group: { id: colour, name: group.name } };
+  open.value = { course, group: { id: colour, name: group.name, nameEn: group.nameEn } };
 }
 async function closeCourse(): Promise<void> {
   open.value = null;
@@ -209,6 +209,7 @@ usePageTitle(() => m.value.title);
         <div class="field">
           <span class="label">{{ m.program }}</span>
           <SelectMenu
+            class="wrap-value"
             :model-value="selection?.program"
             :aria-label="m.program"
             :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))"
@@ -298,9 +299,9 @@ usePageTitle(() => m.value.title);
           <div class="ex-group-head">
             <span class="glyph" aria-hidden="true">{{ groupGlyph(colour) }}</span>
             <div>
-              <h2 :id="`group-${group.id}`">{{ group.name }}</h2>
+              <h2 :id="`group-${group.id}`">{{ localGroupName(group, locale.lang) }}</h2>
               <p class="small t3">{{ m.rule(group.kind, group.creditsTotal, group.creditsTotalMin) }} · {{ m.courses(group.courses.length) }}</p>
-              <p v-if="group.officialNotes" class="small t2 notes">{{ group.officialNotes }}</p>
+              <p v-if="group.officialNotes" class="small t2 notes">{{ localGroupNotes(group, locale.lang) }}</p>
             </div>
           </div>
           <ul class="ex-grid">

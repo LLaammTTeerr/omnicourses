@@ -42,6 +42,7 @@ interface AdvisorMessages {
   passageLabel: string;
   guideLabel: string;
   explanationLabel: string;
+  planFallback: (n: number) => string;
   citation: (c: AdvisorCitation) => string;
   partial: string;
   stopped: string;
@@ -103,6 +104,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     passageLabel: 'Trích nguyên văn văn bản của trường',
     guideLabel: 'Hướng dẫn trên OmniCourse',
     explanationLabel: 'Giải thích của AI',
+    planFallback: (n) => `Kế hoạch ${n}`,
     citation: (c) => `${c.document}, ${c.label}${pages('trang', 'trang', c.pages)}`,
     partial: 'Một phần câu trả lời không qua được kiểm tra nên không hiển thị.',
     stopped: 'Đã dừng',
@@ -160,6 +162,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     passageLabel: 'Quoted from the school’s documents',
     guideLabel: 'OmniCourse guides',
     explanationLabel: 'AI explanation',
+    planFallback: (n) => `Plan ${n}`,
     citation: (c) => `${c.document}, ${c.label}${pages('page', 'pages', c.pages)}`,
     partial: 'Part of the answer did not pass the checks, so it is left out.',
     stopped: 'Stopped',

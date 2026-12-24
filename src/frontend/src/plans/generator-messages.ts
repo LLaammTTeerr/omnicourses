@@ -13,6 +13,7 @@ interface GoalWords {
   requested: number | null;
   term: string | null;
   limit: number | null;
+  load: number | null;
   courses: string[];
 }
 
@@ -34,6 +35,8 @@ export interface GeneratorMessages {
   goals: string;
   terms: string;
   noPlacements: string;
+  emptyTerm: string;
+  emptyTerms: (terms: string[]) => string;
   leftOutHeading: string;
   checkHeading: string;
   finishOnboarding: string;
@@ -78,6 +81,8 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goals: 'Mục tiêu chưa đạt',
     terms: 'Các học kỳ',
     noPlacements: 'Không có môn học hoặc ô tín chỉ nào được xếp vào lộ trình.',
+    emptyTerm: 'Không có môn nào được xếp vào học kỳ này.',
+    emptyTerms: (terms) => `Không có môn nào được xếp vào ${terms.join(', ')}.`,
     leftOutHeading: 'Không xếp vào lộ trình',
     checkHeading: 'Kết quả kiểm tra lộ trình',
     finishOnboarding: 'Hoàn tất thiết lập',
@@ -125,6 +130,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ vượt mức tối đa ${limit} tín chỉ của ${term}. Lộ trình áp dụng mức tối đa này.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ thấp hơn mức tối thiểu ${limit} tín chỉ của ${term}. Lộ trình giữ mức bạn chọn.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `Với mục tiêu ${requested} tín chỉ, ${term} chỉ có ${load} tín chỉ, dưới mức tối thiểu ${limit} tín chỉ.`,
       target_not_reachable: ({ term, limit, courses }) => [
         limit === null ? `Không thể tốt nghiệp vào ${term}.` : `Không thể tốt nghiệp vào ${term} với mức ${limit} tín chỉ mỗi học kỳ.`,
         courses.length ? `Môn xếp sau mục tiêu: ${courses.join(', ')}.` : '',
@@ -153,6 +159,8 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goals: 'Goals not met',
     terms: 'Terms',
     noPlacements: 'There are no courses or reserved credits in this plan.',
+    emptyTerm: 'Nothing is planned in this term.',
+    emptyTerms: (terms) => `Nothing is planned in ${terms.join(', ')}.`,
     leftOutHeading: 'Left out of the plan',
     checkHeading: 'Plan check',
     finishOnboarding: 'Finish setup',
@@ -200,6 +208,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Your goal of ${requested} credits exceeds the ${limit}-credit cap for ${term}. The plan uses that cap.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Your goal of ${requested} credits is below the ${limit}-credit minimum for ${term}. The plan keeps your requested load.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `With your goal of ${requested} credits, ${term} holds only ${load} credits, below the ${limit}-credit minimum.`,
       target_not_reachable: ({ term, limit, courses }) => [
         limit === null ? `Graduating by ${term} is out of reach.` : `Graduating by ${term} is out of reach at ${limit} credits per term.`,
         courses.length ? `Courses placed after your target: ${courses.join(', ')}.` : '',

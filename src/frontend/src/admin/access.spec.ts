@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -18,7 +18,6 @@ describe('the signed-in user\'s own grants (ADR 0011)', () => {
     setActivePinia(createPinia());
     signIn();
   });
-  afterEach(() => vi.restoreAllMocks());
 
   it('holds nothing before the API answers, and nothing for a user with no grant', async () => {
     const fetch = mockApi({ 'GET /admin/grants': NO_GRANTS });

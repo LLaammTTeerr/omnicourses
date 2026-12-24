@@ -6,7 +6,7 @@ import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { useToast } from '../shell/toast.js';
 import { currentTermNow, termKey, type Term } from '../terms.js';
-import { fetchPlan, fetchPlanIssues, previewPlanDrops, savePlacements, type Plan, type PlanIssue, type PlanIssues } from './api.js';
+import { fetchPlan, fetchPlanIssues, PLAN_CHANGED, previewPlanDrops, savePlacements, type Plan, type PlanIssues } from './api.js';
 import {
   attachIssues,
   boardBody,
@@ -16,7 +16,6 @@ import {
   dropVerdict,
   homeOf,
   isHome,
-  issueId,
   MAX_PLAN_TERMS,
   placementOf,
   PREVIEW_KEY,
@@ -24,6 +23,7 @@ import {
   rowsFor,
   sameTerms,
   sameTiles,
+  worsensPlan,
   type AttachedIssues,
   type Board,
   type DropVerdict,
@@ -34,21 +34,32 @@ import { PLANNER_MESSAGES } from './messages.js';
 
 export const SAVE_RETRY_MS = [2000, 5000, 10000];
 export const FIRST_CHECK_WAIT_MS = 1_000;
+const BAD_REQUEST = 400;
+const TOO_MANY_REQUESTS = 429;
+const FIRST_SERVER_ERROR = 500;
 
 export interface SessionHooks {
   reset(): void;
   opened(plan: Plan, board: Board): void;
   revert(toSaved: () => void): void;
+  changedElsewhere(): void;
 }
+
+export type SaveState = { status: 'saved' | 'saving' | 'signed_out' } | { status: 'failed'; serverText: string | null };
 
 interface Opened {
   id: string;
-  saving: boolean;
 }
 
 interface Sent {
   report: PlanIssues | null;
 }
+
+interface Answer extends Sent {
+  updated: Plan;
+}
+
+class PlanChangedElsewhere extends Error {}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -62,7 +73,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const plan = shallowRef<Plan | null>(null);
   const board = shallowRef<Board>([]);
   const saved = shallowRef<Board>([]);
-  let opened: Opened = { id: id(), saving: false };
+  let opened: Opened = { id: id() };
   let disposed = false;
   onScopeDispose(() => {
     disposed = true;
@@ -74,6 +85,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const issuesStatus = ref<'loading' | 'failed' | 'idle'>('loading');
   let checkCall = 0;
   let savedIssues: AttachedIssues | null = null;
+  let sentWithoutAnswer: Board[] = [];
 
   function dropCheckInFlight(): void {
     ++checkCall;
@@ -117,14 +129,13 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   }
 
   function retryCheck(): void {
-    if (!opened.saving && auth.signedIn) void check(saved.value);
+    if (!busy.value && auth.signedIn) void check(saved.value);
   }
 
   const fresh = computed(() => shows(board.value));
 
-  const saveState = ref<'saved' | 'saving' | 'failed' | 'signed_out'>('saved');
-  const saveError = ref<{ serverText: string | null } | null>(null);
-  const busy = computed(() => saveState.value === 'saving');
+  const saveState = shallowRef<SaveState>({ status: 'saved' });
+  const busy = computed(() => saveState.value.status === 'saving');
 
   async function recoverSaved(mine: Opened, sending: Board): Promise<Plan | null> {
     try {
@@ -136,39 +147,57 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     }
   }
 
+  const mayHaveSaved = (e: unknown): boolean => {
+    const code = statusOf(e);
+    return !isSignedOut(e) && (code === null || code >= FIRST_SERVER_ERROR);
+  };
+
+  async function catchUp(mine: Opened, sending: Board, mayRetry: boolean): Promise<Answer | null> {
+    const found = await fetchPlan(mine.id);
+    if (mine !== opened) return null;
+    if (sameTerms(boardBody(sending), found.terms)) return { updated: found, report: null };
+    const isOurs = [saved.value, ...sentWithoutAnswer].some((ours) => sameTerms(boardBody(ours), found.terms));
+    if (!mayRetry || !isOurs) throw new PlanChangedElsewhere();
+    plan.value = found;
+    return null;
+  }
+
+  async function send(mine: Opened, sending: Board, retryMs: number | undefined): Promise<Answer | null> {
+    try {
+      const { check: report, ...updated } = await savePlacements(mine.id, boardBody(sending), plan.value!.updatedAt);
+      return { updated, report };
+    } catch (e) {
+      if (e instanceof HttpError && e.code === PLAN_CHANGED) return catchUp(mine, sending, retryMs !== undefined);
+      if (statusOf(e) === TOO_MANY_REQUESTS && retryMs !== undefined) {
+        await wait(retryMs);
+        return null;
+      }
+      if (!mayHaveSaved(e)) throw e;
+      const updated = await recoverSaved(mine, sending);
+      if (updated) return { updated, report: null };
+      if (mine === opened) sentWithoutAnswer.push(sending);
+      throw e;
+    }
+  }
+
   async function sendUntilSaved(mine: Opened): Promise<Sent | null> {
     let waits = 0;
     let report: PlanIssues | null = null;
-    for (;;) {
+    while (!sameTiles(board.value, saved.value)) {
       const sending = board.value;
-      if (sameTiles(sending, saved.value)) {
-        saved.value = sending;
-        return { report };
-      }
       checkWithSave(sending);
-      let updated: Plan;
-      try {
-        ({ check: report, ...updated } = await savePlacements(mine.id, boardBody(sending)));
-      } catch (e) {
-        const code = statusOf(e);
-        if (code === 429 && waits < SAVE_RETRY_MS.length) {
-          await wait(SAVE_RETRY_MS[waits++]!);
-          if (mine !== opened) return null;
-          continue;
-        }
-        if (isSignedOut(e)) throw e;
-        const recovered = code === null || code >= 500 ? await recoverSaved(mine, sending) : null;
-        if (mine !== opened) return null;
-        if (!recovered) throw e;
-        updated = recovered;
-        report = null;
-      }
-      waits = 0;
+      const answer = await send(mine, sending, SAVE_RETRY_MS[waits]);
       if (mine !== opened) return null;
-      plan.value = updated;
+      waits = answer ? 0 : waits + 1;
+      if (!answer) continue;
+      report = answer.report;
+      plan.value = answer.updated;
       saved.value = sending;
-      savedIssues = report ? attachIssues(sending, report) : null;
+      sentWithoutAnswer = [];
+      savedIssues = report && attachIssues(sending, report);
     }
+    saved.value = board.value;
+    return { report };
   }
 
   function showSavedIssues(): void {
@@ -180,39 +209,35 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     hooks.revert(() => (board.value = saved.value));
     if (isSignedOut(e)) {
       showSavedIssues();
-      saveState.value = 'signed_out';
-      saveError.value = null;
+      saveState.value = { status: 'signed_out' };
       const notice = m.value.saveSessionEnded;
       toast.show(notice);
       void nextTick(() => toast.show(notice));
       return;
     }
-    const code = statusOf(e);
-    saveState.value = 'failed';
     console.error('Saving the plan failed:', e);
-    const details = e instanceof HttpError ? e.details.join('; ') : '';
-    saveError.value = { serverText: code === 400 && details ? details : null };
+    const refusal = e instanceof HttpError && e.status === BAD_REQUEST ? e.details.join('; ') : '';
+    saveState.value = { status: 'failed', serverText: refusal || null };
     void check(saved.value);
   }
 
   async function save(): Promise<void> {
     const mine = opened;
-    if (mine.saving) {
+    if (busy.value) {
       checkWithSave(board.value);
       return;
     }
-    mine.saving = true;
-    saveState.value = 'saving';
+    saveState.value = { status: 'saving' };
     try {
       const sent = await sendUntilSaved(mine);
       if (!sent) return;
-      saveState.value = 'saved';
+      saveState.value = { status: 'saved' };
       if (sent.report) show(saved.value, sent.report);
       else void check(saved.value);
     } catch (e) {
-      if (mine === opened) failSave(e);
-    } finally {
-      mine.saving = false;
+      if (mine !== opened) return;
+      if (e instanceof PlanChangedElsewhere) hooks.changedElsewhere();
+      else failSave(e);
     }
   }
 
@@ -226,13 +251,13 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
   const loaded = useAsyncLoad(
     'the plan',
     async () => {
-      const mine: Opened = (opened = { id: id(), saving: false });
+      const mine: Opened = (opened = { id: id() });
       const userId = auth.user?.id;
       const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
       issues.value = savedIssues = null;
-      saveState.value = 'saved';
-      saveError.value = null;
+      sentWithoutAnswer = [];
+      saveState.value = { status: 'saved' };
       hooks.reset();
       const found = await fetchPlan(mine.id);
       const target = await graduationTarget();
@@ -262,7 +287,6 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     retryCheck,
     showPreviewed,
     saveState,
-    saveError,
     busy,
     save,
     loaded,
@@ -285,9 +309,7 @@ export type IssueMoveResult =
 const LOADING: RowPreview = { status: 'loading', attached: null, verdict: null };
 const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
 const UNASKED = null;
-const TOO_MANY_REQUESTS = 429;
 const DROP_PREVIEW_LIMIT_WINDOW_MS = 60_000;
-const reportedIssueKey = (i: PlanIssue) => `${i.kind}|${issueId(i)}`;
 
 export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId'>) {
   const auth = useAuth();
@@ -372,27 +394,17 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
     const snapshot = board.value;
     const what = { key };
     const source = homeOf(snapshot, what);
-    const sourceKey = source && termKey(source);
     const now = currentTermNow();
     const targets = snapshot.map((row) => row.term)
       .filter((term) => compareTerms(term, now) >= 0 && !isHome(snapshot, what, termKey(term)))
       .slice(0, MAX_PLAN_TERMS);
     if (!targets.length) return { status: 'none' };
-    const reportedNow = new Map(issues.value?.report.issues.map((issue) => [reportedIssueKey(issue), issue]));
+    const before = issues.value;
     const results = await requestPreviews(snapshot, what, targets, signal);
     if (!results) return refusedNow() ?? { status: 'failed' };
     for (const term of targets) {
-      const result = results.get(termKey(term));
-      if (!result?.attached) continue;
-      if (result.attached.report.issues.some((issue) => {
-        const previous = reportedNow.get(reportedIssueKey(issue));
-        if (!previous) return true;
-        if (issue.term === null || issue.credits === null || previous.credits === null) return false;
-        const affectedTerm = termKey(issue.term);
-        if (issue.code === 'load_below_minimum' && affectedTerm === sourceKey) return issue.credits < previous.credits;
-        return issue.code === 'load_above_maximum' && affectedTerm === termKey(term) && issue.credits > previous.credits;
-      })) continue;
-      return { status: 'ready', term, attached: result.attached };
+      const attached = results.get(termKey(term))?.attached;
+      if (attached && !worsensPlan(before, attached, source, term)) return { status: 'ready', term, attached };
     }
     return { status: targets.every((term) => results.has(termKey(term))) ? 'none' : 'failed' };
   }

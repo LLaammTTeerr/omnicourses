@@ -41,6 +41,7 @@ import {
   type Placement,
   type Plan,
   type PlanBoardBody,
+  type SavePlanBoardBody,
   type PlanCombinedMinimumCoverage,
   type PlanCoverage,
   type PlanCurriculum,
@@ -73,7 +74,7 @@ const NULLABLE: Record<string, string[]> = {
   CreditCapsDto: nullableKeys<CreditCaps>({ min: true }),
   PlanTermLoadDto: nullableKeys<PlanTermLoad>({ caps: true, kind: true }),
   PlanIssueDto: nullableKeys<PlanIssue>({ afterCourseCode: true, combinedMinimumId: true, courseCode: true, credits: true, limit: true, position: true, requiredTerm: true, requirementGroupId: true, term: true }),
-  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ remainingCredits: true, requiredCredits: true }),
+  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ nameEn: true, remainingCredits: true, requiredCredits: true }),
   PlanCoverageDto: nullableKeys<PlanCoverage>({ totalRemaining: true, totalRequired: true }),
   PlanIssuesDto: nullableKeys<PlanIssues>({ trainingType: true }),
   GeneratePlanDto: nullableKeys<GeneratePlanBody>({ targetGraduationTerm: true, creditsPerTerm: true, internshipTerm: true }),
@@ -100,6 +101,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ['RenamePlanDto', { name: 'required' } satisfies Shape<RenamePlanBody>],
     ['DuplicatePlanDto', { name: 'optional' } satisfies Shape<DuplicatePlanBody>],
     ['PlanBoardDto', { terms: 'required' } satisfies Shape<PlanBoardBody>],
+    ['SavePlanBoardDto', { terms: 'required', expectedUpdatedAt: 'optional' } satisfies Shape<SavePlanBoardBody>],
     ['PlanDropPreviewDto', { terms: 'required', placement: 'required', targets: 'required' } satisfies Shape<PlanDropPreview>],
     ['PlanDropReportDto', { term: 'required', issues: 'required' } satisfies Shape<PlanDropReport>],
     ['PlanDropReportsDto', { reports: 'required' } satisfies Shape<PlanDropReports>],
@@ -116,6 +118,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
         requirementGroupId: 'required',
         combinedMinimumId: 'required',
         missingCourseCodes: 'required',
+        missingOptions: 'optional',
         offeredTermNumbers: 'required',
         credits: 'required',
         limit: 'required',
@@ -127,7 +130,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
     ],
     [
       'PlanGroupCoverageDto',
-      { id: 'required', name: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', met: 'required' } satisfies Shape<PlanGroupCoverage>,
+      { id: 'required', name: 'required', nameEn: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', missingOptions: 'optional', met: 'required' } satisfies Shape<PlanGroupCoverage>,
     ],
     [
       'PlanCombinedMinimumCoverageDto',
@@ -184,7 +187,7 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
 describe('plan generator contract (F6)', () => {
   it.each([
     ['GeneratePlanDto', { targetGraduationTerm: 'required', creditsPerTerm: 'required', internshipTerm: 'optional', coursesToTake: 'required', coursesToAvoid: 'required' } satisfies Shape<GeneratePlanBody>],
-    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
+    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', emptyTerms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
     ['GeneratedPlanIssuesDto', { trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<GeneratedPlanCheck>],
     ['GeneratedPlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<GeneratedTerm>],
     ['GeneratedPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional', reason: 'required' } satisfies Shape<GeneratedPlacement>],
@@ -222,7 +225,7 @@ describe('plan requests', () => {
     await renamePlan(PLAN_ID, 'B');
     await duplicatePlan(PLAN_ID, 'C');
     await expect(deletePlan(PLAN_ID)).resolves.toBeUndefined();
-    await savePlacements(PLAN_ID, terms);
+    await savePlacements(PLAN_ID, terms, '2026-10-01T00:00:00.000Z');
     await fetchPlanIssues(PLAN_ID);
     await previewPlanIssues(PLAN_ID, terms);
     const drops: PlanDropPreview = { terms: [], placement: course('ZZ101'), targets: [{ year: 2026, number: 1 }] };
@@ -236,7 +239,7 @@ describe('plan requests', () => {
       ['PATCH', `/plans/${PLAN_ID}`, { name: 'B' }],
       ['POST', `/plans/${PLAN_ID}/duplicate`, { name: 'C' }],
       ['DELETE', `/plans/${PLAN_ID}`, undefined],
-      ['PUT', `/plans/${PLAN_ID}/placements`, { terms }],
+      ['PUT', `/plans/${PLAN_ID}/placements`, { terms, expectedUpdatedAt: '2026-10-01T00:00:00.000Z' }],
       ['GET', `/plans/${PLAN_ID}/issues`, undefined],
       ['POST', `/plans/${PLAN_ID}/issues`, { terms }],
       ['POST', `/plans/${PLAN_ID}/issues/drops`, drops],

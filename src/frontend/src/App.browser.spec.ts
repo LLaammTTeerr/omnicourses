@@ -3,7 +3,6 @@ import { page } from 'vitest/browser';
 import { render } from 'vue';
 import indexHtml from '../index.html?raw';
 import { HEALTHY } from './testing/health.js';
-import { restoreMocksAfterCheckingCalls } from './testing/fetch.js';
 
 const originalUrl = window.location.href;
 const originalHistoryState = window.history.state;
@@ -15,8 +14,6 @@ afterEach(() => {
     host.remove();
   }
   window.history.replaceState(originalHistoryState, '', originalUrl);
-  localStorage.clear();
-  restoreMocksAfterCheckingCalls();
 });
 
 it('boots the app entry and renders the home route inside the app shell', async () => {

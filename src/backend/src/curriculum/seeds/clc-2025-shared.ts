@@ -4,21 +4,7 @@ import type { CurriculumSeed, KnownDiscrepancy, Page, PrintedGroup, PrintedRow }
 
 const CLC_2025_BOOKLET = { file: 'TCTA_CTDT_2025_Khoa-2025-all.pdf', pages: 73 };
 
-export interface ClcRows {
-  llct: PrintedRow[];
-  khxh: PrintedRow[];
-  toan_bb: PrintedRow[];
-  toan_math: PrintedRow[];
-  toan_science: PrintedRow[];
-  tin: PrintedRow[];
-  gdtc: PrintedRow[];
-  gdqp: PrintedRow[];
-  csn: PrintedRow[];
-  bbcn: PrintedRow[];
-  tccn: PrintedRow[];
-  tn: PrintedRow[];
-  free: PrintedRow[];
-}
+type ClcRows = Record<keyof typeof CLC_2025_COMMON_GROUPS | keyof ClcOwnGroups, PrintedRow[]>;
 
 interface ClcSpecialisation {
   key: string;

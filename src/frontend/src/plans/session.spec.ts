@@ -5,13 +5,13 @@ import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
-import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { mockApi, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { readLastPlan, rememberLastPlan } from './last-plan.js';
 import { FIRST_CHECK_WAIT_MS, usePlanSession, type PlanSession } from './session.js';
 import { OTHER_ID, PLAN_ID, plan, report } from './testing/fixtures.js';
 
-const HOOKS = { reset: () => undefined, opened: () => undefined, revert: () => undefined };
+const HOOKS = { reset: () => undefined, opened: () => undefined, revert: () => undefined, changedElsewhere: () => undefined };
 const PLAN_PATH = `/plans/${PLAN_ID}`;
 const ISSUES_PATH = `${PLAN_PATH}/issues`;
 const OTHER_PATH = `/plans/${OTHER_ID}`;
@@ -51,13 +51,11 @@ function signInAs(account: typeof OTHER_ACCOUNT): void {
 
 describe('opening a plan', () => {
   beforeEach(() => {
-    localStorage.clear();
     signedInPinia();
     useOnboarding().seed(user().id, onboarding());
   });
   afterEach(() => {
     vi.useRealTimers();
-    restoreMocksAfterCheckingCalls();
   });
 
   it('shows the plan only once its first check is in, so the board is drawn with its check', async () => {

@@ -1,5 +1,7 @@
+import type { GuideDto, GuideLinkDto, GuideListDto, GuideListItemDto, GuideListTextDto, GuideNoteSourceDto, GuidePortalDto, GuideTextDto, GuideTextsDto } from '../api-contract.generated.js';
 import { HttpError, request, segment } from '../api.js';
 
+export type GuideGroup = GuideDto['group'];
 export const GUIDE_GROUPS = [
   'accounts-and-portals',
   'registration',
@@ -9,73 +11,29 @@ export const GUIDE_GROUPS = [
   'scholarships',
   'internship-and-thesis',
   'graduation',
-] as const;
-export type GuideGroup = (typeof GUIDE_GROUPS)[number];
+] as const satisfies readonly GuideGroup[];
 
-export const GUIDE_LANGS = ['vi', 'en'] as const;
-export type GuideLang = (typeof GUIDE_LANGS)[number];
+export type GuideLang = keyof GuideTextsDto;
+export const GUIDE_LANGS = ['vi', 'en'] as const satisfies readonly GuideLang[];
 export type GuideTexts<T> = Partial<Record<GuideLang, T>>;
 
-export interface GuideLink {
-  label: string;
-  url: string;
-}
+export type GuideLink = GuideLinkDto;
+export type GuidePortal = GuidePortalDto;
+export type GuideListText = GuideListTextDto;
+export type GuideListItem = GuideListItemDto;
 
-export interface GuidePortal {
-  name: string;
-  url: string;
-  account: string;
-}
+export type GuideNoteSource = (Required<GuideNoteSourceDto> & { kind: 'regulation' }) | { kind: 'team' };
 
-export interface GuideListText {
-  title: string;
-  keywords: string[];
-  portal: GuidePortal;
-  version: number;
-  lastCheckedOn: string;
-  outOfDate: boolean;
-}
-
-export interface GuideListItem {
-  id: string;
-  group: GuideGroup;
-  texts: GuideTexts<GuideListText>;
-}
-
-export interface GuideItem {
-  text: string;
-  link?: GuideLink;
-}
-
-export type GuideNoteSource = { kind: 'regulation'; document: string; clause: string; url: string } | { kind: 'team' };
-
-export interface GuideText extends GuideListText {
-  changeNote: string;
-  lastCheckedBy: string;
-  summary: string;
-  when: { text: string; announcement?: GuideLink };
-  appliesTo: string;
-  prepare: GuideItem[];
-  steps: GuideItem[];
+export interface GuideText extends Omit<GuideTextDto, 'notes'> {
   notes: { text: string; source: GuideNoteSource }[];
-  citations: { document: string; clause: string; url: string }[];
-  ifPortalDown: string | null;
-  related: GuideLink[];
-  portals: (GuidePortal & { purpose: string })[];
 }
 
-export interface Guide {
-  id: string;
-  group: GuideGroup;
+export interface Guide extends Omit<GuideDto, 'texts'> {
   texts: GuideTexts<GuideText>;
 }
 
-export interface GuideList {
-  guides: GuideListItem[];
-}
-
 export async function fetchGuides(): Promise<GuideListItem[]> {
-  return (await request<GuideList>('GET', '/guides')).guides;
+  return (await request<GuideListDto>('GET', '/guides')).guides;
 }
 
 export async function fetchGuide(id: string): Promise<Guide | null> {

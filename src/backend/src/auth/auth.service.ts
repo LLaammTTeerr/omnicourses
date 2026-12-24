@@ -71,17 +71,8 @@ export class AuthService {
 
   async signIn(dto: SignInDto, userAgent?: string): Promise<AuthResultDto> {
     const now = this.clock.now();
-    const attemptKey = accountAttemptKey(dto.email, this.attemptSecret);
-    await this.accountLockout.reserve(attemptKey, now);
-
-    const user = await this.users.findByEmailForAuth(dto.email);
-    const valid = user?.passwordHash
-      ? await verify(user.passwordHash, dto.password)
-      : (await verify(await this.dummyHash, dto.password), false);
-    if (!user || !valid) {
-      throw invalidCredentials();
-    }
-    await this.accountLockout.clear(attemptKey);
+    const user = await this.userWithPassword(dto.email, dto.password, now);
+    if (!user) throw invalidCredentials();
     const accountRestored = isWaitingForDeletion(user);
     if (accountRestored && !(await this.users.cancelDeletion(user.id, now))) {
       throw invalidCredentials();
@@ -90,12 +81,17 @@ export class AuthService {
   }
 
   async verifyPassword(user: User, password: string): Promise<boolean> {
-    const attemptKey = accountAttemptKey(user.email, this.attemptSecret);
-    await this.accountLockout.reserve(attemptKey, this.clock.now());
-    const passwordHash = user.passwordHash ?? (await this.users.findPasswordHash(user.id));
-    const valid = passwordHash ? await verify(passwordHash, password) : false;
-    if (valid) await this.accountLockout.clear(attemptKey);
-    return valid;
+    return (await this.userWithPassword(user.email, password, this.clock.now())) !== null;
+  }
+
+  private async userWithPassword(email: string, password: string, now: Date): Promise<User | null> {
+    const attemptKey = accountAttemptKey(email, this.attemptSecret);
+    await this.accountLockout.reserve(attemptKey, now);
+    const user = await this.users.findByEmailForAuth(email);
+    const matches = await verify(user?.passwordHash ?? (await this.dummyHash), password);
+    if (!user?.passwordHash || !matches) return null;
+    await this.accountLockout.clear(attemptKey);
+    return user;
   }
 
   async revokeAllWithin(manager: EntityManager, userId: string): Promise<void> {
@@ -213,7 +209,7 @@ function sessionExpiry(issuedAt: Date, lifetimeDays: number): Date {
 }
 
 function lifetimeEndMs(session: Session): number {
-  return session.createdAt ? session.createdAt.getTime() + maxSessionLifetimeMs() : Infinity;
+  return session.createdAt.getTime() + maxSessionLifetimeMs();
 }
 
 function cappedExpiry(session: Session): Date {

@@ -10,7 +10,7 @@ import type { BoardTerm, Placement } from '../rules/types.js';
 import { compareTerms, type Term, termKey, toTerm } from '../terms/term.js';
 import { lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { boardProblems, groupIdsOf, toBoard, toRows, withPlacement } from './plan-board.js';
-import { noCurriculumForPlan, planLimitReached, planNotFound, programNotOffered, requirementGroupsNotInCurriculum, unknownCourses } from './plan-errors.js';
+import { noCurriculumForPlan, planChanged, planLimitReached, planNotFound, programNotOffered, requirementGroupsNotInCurriculum, unknownCourses } from './plan-errors.js';
 import { PlanPlacement } from './plan-placement.entity.js';
 import { Plan } from './plan.entity.js';
 import { PlanDto, PlanListItemDto, PlanPreviewDto, PlanSummaryDto } from './plans.dto.js';
@@ -34,15 +34,17 @@ export class PlansService {
     return rows.map((plan) => ({ ...summary(plan), preview: preview(byPlan.get(plan.id) ?? []) }));
   }
 
-  async find(userId: string, planId: string): Promise<PlanDto | null> {
-    const plan = await this.plans.findOne({ where: { id: planId, userId }, relations: { curriculum: { program: true } } });
+  async find(userId: string, planId: string, manager?: EntityManager): Promise<PlanDto | null> {
+    const plans = manager?.getRepository(Plan) ?? this.plans;
+    const placements = manager?.getRepository(PlanPlacement) ?? this.placements;
+    const plan = await plans.findOne({ where: { id: planId, userId }, relations: { curriculum: { program: true } } });
     if (!plan) return null;
-    const rows = await this.placements.find({ where: { planId } });
+    const rows = await placements.find({ where: { planId } });
     return { ...summary(plan), terms: toBoard(rows) };
   }
 
-  async get(userId: string, planId: string): Promise<PlanDto> {
-    const plan = await this.find(userId, planId);
+  async get(userId: string, planId: string, manager?: EntityManager): Promise<PlanDto> {
+    const plan = await this.find(userId, planId, manager);
     if (!plan) throw planNotFound();
     return plan;
   }
@@ -94,16 +96,17 @@ export class PlansService {
     return this.get(userId, id);
   }
 
-  async replacePlacements(userId: string, planId: string, terms: BoardTerm[]): Promise<PlanDto> {
-    await this.db.transaction(async (tx) => {
-      const [plan] = await tx.query('SELECT "curriculum_id" FROM "plans" WHERE "id" = $1 AND "user_id" = $2 FOR NO KEY UPDATE', [planId, userId]);
+  async replacePlacements(userId: string, planId: string, terms: BoardTerm[], expectedUpdatedAt?: Date): Promise<PlanDto> {
+    return this.db.transaction(async (tx) => {
+      const [plan] = await tx.query('SELECT "curriculum_id", "updated_at" FROM "plans" WHERE "id" = $1 AND "user_id" = $2 FOR NO KEY UPDATE', [planId, userId]);
       if (!plan) throw planNotFound();
+      if (expectedUpdatedAt && plan.updated_at.getTime() !== expectedUpdatedAt.getTime()) throw planChanged();
       await this.checkBoard(plan.curriculum_id, terms, tx);
       await tx.delete(PlanPlacement, { planId });
       await insertBoard(tx, planId, userId, terms);
-      await tx.query('UPDATE "plans" SET "updated_at" = now() WHERE "id" = $1', [planId]);
+      await tx.query('UPDATE "plans" SET "updated_at" = clock_timestamp() WHERE "id" = $1', [planId]);
+      return this.get(userId, planId, tx);
     });
-    return this.get(userId, planId);
   }
 
   async withBoard(userId: string, planId: string, terms: BoardTerm[]): Promise<PlanDto> {

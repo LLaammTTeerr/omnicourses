@@ -5,13 +5,12 @@ import type { RequirementGroupKind } from './api.js';
 import { groupColour } from './present.js';
 
 const SEEDED_COLOURS: [string, RequirementGroupKind, GroupId][] = [
-  ['Kiến thức Computer Science (A): bắt buộc', 'compulsory', 'core'],
-  ['Kiến thức Computer Science (A): tự chọn', 'elective', 'elec'],
-  ['Kiến thức Non Computer Science', 'compulsory', 'gen'],
-  ['Kiến thức Math', 'compulsory', 'math'],
-  ['Kiến thức Physics', 'compulsory', 'phys'],
-  ['Tự chọn Math (B)', 'elective', 'math'],
-  ['Tự chọn Computer Science (C)', 'elective', 'elec'],
+  ['Khoa học máy tính (A) - Kiến thức bắt buộc', 'compulsory', 'core'],
+  ['Khoa học máy tính (A) - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Toán học - Kiến thức bắt buộc', 'compulsory', 'math'],
+  ['Toán học (B) - Kiến thức tự chọn', 'elective', 'math'],
+  ['Khoa học máy tính (C) - Kiến thức tự chọn', 'elective', 'elec'],
+  ['Kiến thức tốt nghiệp', 'elective', 'thesis'],
   ['Kiến thức tốt nghiệp', 'elective', 'thesis'],
   ['Lý luận chính trị - Pháp luật', 'compulsory', 'pol'],
   ['Khoa học xã hội - Kinh tế - Kỹ năng', 'elective', 'elec'],

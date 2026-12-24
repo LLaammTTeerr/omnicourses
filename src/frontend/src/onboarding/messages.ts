@@ -1,13 +1,13 @@
 import type { Lang } from '../locale.js';
-import type { CreditsProblem } from './answers.js';
+import type { CreditsProblem, Step } from './answers.js';
 
 interface OnboardingMessages {
   title: string;
   later: string;
   steps: string;
   step: (n: number, of: number, name: string) => string;
-  stepNames: [string, string, string, string];
-  programQuestion: string;
+  stepNames: Record<Step, string>;
+  questions: Record<Step, string>;
   programNote: (offeredPrograms: string) => string;
   noProgramOffered: string;
   otherPrograms: (n: number) => string;
@@ -16,13 +16,10 @@ interface OnboardingMessages {
   guides: string;
   settings: string;
   signOut: string;
-  cohortQuestion: string;
   cohortOption: (year: number) => string;
   cohortSub: (program: string, year: number) => string;
   cohortNote: string;
-  graduationQuestion: string;
   graduationNote: string;
-  loadQuestion: string;
   back: string;
   next: string;
   finish: string;
@@ -57,8 +54,8 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     later: 'Làm sau',
     steps: 'Các bước',
     step: (n, of, name) => `Câu ${n} / ${of} · ${name}`,
-    stepNames: ['Chương trình', 'Khóa', 'Mục tiêu', 'Tải học'],
-    programQuestion: 'Bạn đang học chương trình nào?',
+    stepNames: { program: 'Chương trình', cohort: 'Khóa', graduation: 'Mục tiêu', load: 'Tải học' },
+    questions: { program: 'Bạn đang học chương trình nào?', cohort: 'Bạn vào trường năm nào?', graduation: 'Bạn muốn tốt nghiệp vào học kỳ nào?', load: 'Mỗi học kỳ bạn muốn học bao nhiêu tín chỉ?' },
     programNote: (offered) => `Mỗi chương trình có CTĐT và quy định tín chỉ riêng. Bản này chỉ có ${offered}; chương trình khác sẽ có khi dữ liệu được kiểm tra xong.`,
     noProgramOffered: 'Bản này chưa mở chương trình nào; mỗi chương trình sẽ có khi dữ liệu được kiểm tra xong. Bạn có thể làm phần này sau.',
     otherPrograms: (n) => `${n} chương trình khác chưa hỗ trợ trong bản này`,
@@ -67,13 +64,10 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     guides: 'Hướng dẫn',
     settings: 'Cài đặt',
     signOut: 'Đăng xuất',
-    cohortQuestion: 'Bạn vào trường năm nào?',
     cohortOption: (year) => `Khóa ${year}`,
     cohortSub: (program, year) => `CTĐT ${program} của khóa nhập học ${year}`,
     cohortNote: 'Mỗi khóa theo CTĐT của khóa đó. Khóa sau đổi CTĐT không làm lộ trình của bạn sai.',
-    graduationQuestion: 'Bạn muốn tốt nghiệp vào học kỳ nào?',
     graduationNote: 'Đây là mục tiêu của bạn. Học kỳ tốt nghiệp dự kiến sẽ do rule engine tính từ lộ trình.',
-    loadQuestion: 'Mỗi học kỳ bạn muốn học bao nhiêu tín chỉ?',
     back: 'Quay lại',
     next: 'Tiếp',
     finish: 'Xong',
@@ -92,8 +86,8 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     later: 'Later',
     steps: 'Steps',
     step: (n, of, name) => `Question ${n} of ${of} · ${name}`,
-    stepNames: ['Program', 'Cohort', 'Goal', 'Load'],
-    programQuestion: 'Which program are you in?',
+    stepNames: { program: 'Program', cohort: 'Cohort', graduation: 'Goal', load: 'Load' },
+    questions: { program: 'Which program are you in?', cohort: 'Which year did you start?', graduation: 'When do you want to graduate?', load: 'How many credits do you want to take each term?' },
     programNote: (offered) => `Each program has its own curriculum and credit rules. This release has ${offered} only; others come once their data is checked.`,
     noProgramOffered: 'No program is open in this release yet; each comes once its data is checked. You can finish this step later.',
     otherPrograms: (n) => `${n} other ${n === 1 ? 'program is' : 'programs are'} not in this release yet`,
@@ -102,13 +96,10 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     guides: 'Guides',
     settings: 'Settings',
     signOut: 'Sign out',
-    cohortQuestion: 'Which year did you start?',
     cohortOption: (year) => `Cohort ${year}`,
     cohortSub: (program, year) => `The ${program} curriculum of the ${year} intake`,
     cohortNote: 'Each cohort follows its own curriculum. A later change to the curriculum does not make your plan wrong.',
-    graduationQuestion: 'When do you want to graduate?',
     graduationNote: 'This is your goal. The rule engine will work out the expected graduation term from your plan.',
-    loadQuestion: 'How many credits do you want to take each term?',
     back: 'Back',
     next: 'Next',
     finish: 'Finish',

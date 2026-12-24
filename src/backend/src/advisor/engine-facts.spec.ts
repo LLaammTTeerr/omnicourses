@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
-import { auditFacts, courseFacts, type EngineFact, graduationSummary, planFacts, planSummary, renderFact } from './engine-facts.js';
+import { auditFacts, courseFacts, type EngineFact, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
@@ -135,6 +135,13 @@ describe('engine facts', () => {
     const unlisted = courseFacts({ ...SYNTHETIC_COURSE, memberships: [] })[0]!.fact;
     expect(renderFact(unlisted, 'vi')).toBe('Danh mục học phần: CSC10001 Nhập môn lập trình, 4 tín chỉ. Thuộc: không có.');
     expect(renderFact(unlisted, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: none.');
+  });
+
+  it('names a requirement group in English in an English answer when the group has an English name (#747)', () => {
+    const math = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Toán học', requirementGroupNameEn: 'Mathematics', kind: 'compulsory' };
+    const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [math] })[0]!.fact;
+    expect(renderFact(listed, 'en')).toContain('Listed in: APCS cohort 2025: Mathematics (compulsory).');
+    expect(renderFact(listed, 'vi')).toContain('Thuộc: APCS khóa 2025: Toán học (bắt buộc).');
   });
 
   it('removes an invisible format character from a name, and puts nothing in its place (R17)', () => {
@@ -282,24 +289,33 @@ describe('engine facts', () => {
     ...FIGURES_BELOW_A_LIMIT[code],
   });
 
+  const DEFAULT_PLAN = { number: 1, planId: 'p-default', counts: { violation: 1, flag: 0, unknown: 0 }, requirementsShort: 0 };
+  const issueFact = (issue: object) => planFacts({ engine: 'available', result: { plans: [DEFAULT_PLAN], issues: [issue] } }).find((f) => f.id === 'plan:issue:1')!.fact;
+
   it.each(PLAN_ISSUE_CODES)('renders the plan issue %s in Vietnamese from its fields, and in English as the engine wrote it', (code) => {
-    const { fact } = planFacts({ engine: 'available', result: { issues: [issueOf(code)] } })[0]!;
-    expect(renderFact(fact, 'vi')).toBe(`Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: ${VI[code]} (QĐ 1175/QĐ-KHTN Điều 7)`);
-    expect(renderFact(fact, 'en')).toBe(`Plan check (rule engine), plan 1: Engine message for ${code}. (QĐ 1175/QĐ-KHTN Điều 7)`);
+    const fact = issueFact(issueOf(code));
+    expect(renderFact(fact, 'vi')).toBe(`Kiểm tra lộ trình (bộ máy quy tắc): ${VI[code]} (QĐ 1175/QĐ-KHTN Điều 7)`);
+    expect(renderFact(fact, 'en')).toBe(`Plan check (rule engine): Engine message for ${code}. (QĐ 1175/QĐ-KHTN Điều 7)`);
   });
 
   it('names the cohort total when a coverage issue has no requirement name, and gives no fact for an unknown issue code', () => {
     const total = { ...issueOf('requirement_not_covered'), requirementName: null, missingCourseCodes: [], credits: 120, limit: 138 };
-    expect(renderFact(planFacts({ engine: 'available', result: { issues: [total] } })[0]!.fact, 'vi')).toBe(
-      'Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
+    expect(renderFact(issueFact(total), 'vi')).toBe(
+      'Kiểm tra lộ trình (bộ máy quy tắc): Khi hoàn tất kế hoạch, tổng số tín chỉ của khóa vẫn còn thiếu: 120/138 tín chỉ. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
     expect(planFacts({ engine: 'available', result: { issues: [{ ...issueOf('placed_twice'), code: 'synthetic_issue' }] } })).toEqual([]);
   });
 
+  it('names the graduation choices instead of a full credit ratio when a slot holds the credits', () => {
+    const issue = { ...issueOf('requirement_not_covered'), requirementName: 'Kiến thức tốt nghiệp', credits: 10, limit: 10, missingOptions: [['ZZT1'], ['ZZT2', 'ZZT3']] };
+    const [result] = planFacts({ engine: 'available', result: { issues: [issue] } });
+    expect(renderFact(result!.fact, 'vi')).toContain('Kiến thức tốt nghiệp vẫn cần hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3.');
+  });
+
   it('names no credit figure for a requirement with no credit minimum of its own', () => {
     const uncovered = { ...issueOf('requirement_not_covered'), limit: null, missingCourseCodes: [] };
-    expect(renderFact(planFacts({ engine: 'available', result: { issues: [uncovered] } })[0]!.fact, 'vi')).toBe(
-      'Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1: Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu. (QĐ 1175/QĐ-KHTN Điều 7)',
+    expect(renderFact(issueFact(uncovered), 'vi')).toBe(
+      'Kiểm tra lộ trình (bộ máy quy tắc): Khi hoàn tất kế hoạch, Khối kiến thức cơ sở vẫn còn thiếu. (QĐ 1175/QĐ-KHTN Điều 7)',
     );
   });
 });
@@ -320,20 +336,75 @@ describe('the short rule-result lines beside a picked record fact (#465)', () =>
     );
   });
 
-  it('counts every plan issue, the ones past the cut too, and names the plans they are in', () => {
-    const issues = Array.from({ length: 22 }, (_, i) => ({ code: 'not_in_curriculum', message: `Issue ${i + 1}.`, citation: null, plans: [i % 2 ? 2 : 1] }));
-    const summary = planSummary(planFacts({ engine: 'available', result: { issues } }).map((f) => f.fact))!;
-    expect(renderFact(summary, 'en')).toBe('Plan check (rule engine), plans 1, 2: 22 issues: open the planner for the list.');
-    expect(renderFact(summary, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc), kế hoạch 1, 2: 22 vấn đề: mở trang Lộ trình để xem danh sách.');
+  const PLANS = [
+    { number: 1, planId: 'p-default', counts: { violation: 4, flag: 2, unknown: 2 }, requirementsShort: 0 },
+    { number: 2, planId: 'p-generated', counts: { violation: 0, flag: 0, unknown: 22 }, requirementsShort: 0 },
+  ];
+  const countsOf = (plans: object[]) => planCountFacts({ engine: 'available', result: { plans, issues: [] } });
+
+  it('gives each plan its own line with the planner counts, in both languages, and refers to the plan by id, never in the text (#749)', () => {
+    const lines = countsOf(PLANS);
+    expect(lines.map((f) => f.id)).toEqual(['plan:counts:1', 'plan:counts:2']);
+    expect(lines.map((f) => renderFact(f.fact, 'en'))).toEqual([
+      'Plan check (rule engine): 4 violations, 2 worth a look, 2 not recorded yet: open the planner for the list.',
+      'Plan check (rule engine): 0 violations, 0 worth a look, 22 not recorded yet: open the planner for the list.',
+    ]);
+    expect(renderFact(lines[0]!.fact, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc): 4 vi phạm, 2 cần xem lại, 2 chưa ghi nhận: mở trang Lộ trình để xem danh sách.');
+    expect(lines.map((f) => planRefsOf(f.fact))).toEqual([[{ number: 1, planId: 'p-default' }], [{ number: 2, planId: 'p-generated' }]]);
   });
 
-  it('names the plans of the plan line in increasing order', () => {
-    const issues = [10, 2, 1].map((plan) => ({ code: 'not_in_curriculum', message: `Issue in plan ${plan}.`, citation: null, plans: [plan] }));
-    const summary = planSummary(planFacts({ engine: 'available', result: { issues } }).map((f) => f.fact))!;
-    expect(renderFact(summary, 'en')).toBe('Plan check (rule engine), plans 1, 2, 10: 3 issues: open the planner for the list.');
+  it('reports a plan whose only issues are requirements still short, and never as a plan with nothing wrong, in both languages', () => {
+    const short = (requirementsShort: number, unknown = 0) => countsOf([{ number: 1, planId: 'p-short', counts: { violation: 0, flag: 0, unknown }, requirementsShort }]).map((f) => f.fact);
+    expect(planLines(short(9)).map((f) => renderFact(f, 'en'))).toEqual([
+      'Plan check (rule engine): 0 violations, 0 worth a look, 0 not recorded yet; 9 requirements still short: open the planner for the list.',
+    ]);
+    expect(renderFact(short(1, 4)[0]!, 'en')).toBe('Plan check (rule engine): 0 violations, 0 worth a look, 4 not recorded yet; 1 requirement still short: open the planner for the list.');
+    expect(renderFact(short(9, 4)[0]!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc): 0 vi phạm, 0 cần xem lại, 4 chưa ghi nhận; 9 yêu cầu còn thiếu: mở trang Lộ trình để xem danh sách.');
   });
 
-  it('has no plan line when the plans have no issue', () => {
-    expect(planSummary(planFacts({ engine: 'available', result: { issues: [] } }).map((f) => f.fact))).toBeNull();
+  it('refers a plan issue to every plan that has it', () => {
+    const facts = planFacts({ engine: 'available', result: { plans: PLANS, issues: [{ code: 'not_in_curriculum', message: 'In both.', citation: null, plans: [1, 2] }] } });
+    const fact = facts.find((f) => f.id === 'plan:issue:1')!.fact;
+    expect(renderFact(fact, 'en')).toBe('Plan check (rule engine): In both.');
+    expect(planRefsOf(fact)).toEqual([{ number: 1, planId: 'p-default' }, { number: 2, planId: 'p-generated' }]);
+  });
+
+  it('lists only the plans with something to report, the first five, and says how many more there are, in both languages', () => {
+    const clean = { number: 1, planId: 'p-clean', counts: { violation: 0, flag: 0, unknown: 0 }, requirementsShort: 0 };
+    expect(planLines(countsOf([clean]).map((f) => f.fact))).toEqual([]);
+    const many = Array.from({ length: MAX_PLAN_LINES + 3 }, (_, i) => ({ number: i + 2, planId: `p${i}`, counts: { violation: 1, flag: 0, unknown: 0 }, requirementsShort: 0 }));
+    const lines = planLines(countsOf([clean, ...many]).map((f) => f.fact));
+    expect(lines).toHaveLength(MAX_PLAN_LINES + 1);
+    expect(lines.slice(0, MAX_PLAN_LINES).flatMap(planRefsOf).map((r) => r.number)).toEqual([2, 3, 4, 5, 6]);
+    expect(renderFact(lines.at(-1)!, 'en')).toBe('Plan check (rule engine): …and 3 more plans with issues: open the planner for the list.');
+    expect(renderFact(lines.at(-1)!, 'vi')).toBe('Kiểm tra lộ trình (bộ máy quy tắc): …và 3 kế hoạch khác có vấn đề: mở trang Lộ trình để xem danh sách.');
+    expect(renderFact(planLines(countsOf(many.slice(0, MAX_PLAN_LINES + 1)).map((f) => f.fact)).at(-1)!, 'en')).toBe(
+      'Plan check (rule engine): …and 1 more plan with issues: open the planner for the list.',
+    );
+  });
+});
+
+describe('the credit range of the next term (#749, ADR 0012)', () => {
+  const withRange = (nextTermLoad: object | null) => ({ engine: 'available', result: { ...audit('not_yet').result, nextTermLoad } });
+  const rangeOf = (nextTermLoad: object | null) => auditFacts(null, withRange(nextTermLoad)).find((f) => f.id === 'audit:next_term_load')?.fact;
+  const LETTER_1856 = { term: { year: 2026, number: 2 }, min: 9, max: 22, minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2' };
+
+  it('states the engine minimum and maximum with their sources, in both languages', () => {
+    expect(renderFact(rangeOf(LETTER_1856)!, 'en')).toBe(
+      'Credit limits (rule engine): for term 2 of 2026–2027 you may register 9 to 22 credits (CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a; QĐ 1175/QĐ-KHTN Điều 7.2).',
+    );
+    expect(renderFact(rangeOf(LETTER_1856)!, 'vi')).toBe(
+      'Giới hạn tín chỉ (bộ máy quy tắc): học kỳ 2 năm học 2026–2027 được đăng ký từ 9 đến 22 tín chỉ (CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a; QĐ 1175/QĐ-KHTN Điều 7.2).',
+    );
+  });
+
+  it('states only the maximum for a term with no minimum, and cites a shared source once', () => {
+    const summer = { term: { year: 2025, number: 3 }, min: null, max: 12, minimumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2', maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2' };
+    expect(renderFact(rangeOf(summer)!, 'en')).toBe('Credit limits (rule engine): for term 3 of 2025–2026 you may register at most 12 credits (QĐ 1175/QĐ-KHTN Điều 7.2).');
+    expect(renderFact(rangeOf({ ...summer, min: 14, max: 25 })!, 'en')).toBe('Credit limits (rule engine): for term 3 of 2025–2026 you may register 14 to 25 credits (QĐ 1175/QĐ-KHTN Điều 7.2).');
+  });
+
+  it('has no range fact when the engine has none (no training type recorded)', () => {
+    expect(rangeOf(null)).toBeUndefined();
   });
 });

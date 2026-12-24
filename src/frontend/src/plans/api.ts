@@ -74,6 +74,12 @@ export interface PlanBoardBody {
   terms: PlanTerm[];
 }
 
+export interface SavePlanBoardBody extends PlanBoardBody {
+  expectedUpdatedAt?: string;
+}
+
+export const PLAN_CHANGED = 'plan_changed';
+
 export const PLAN_ISSUE_CODES = [
   'prerequisite_not_met',
   'prerequisites_not_recorded',
@@ -108,6 +114,7 @@ export interface PlanIssue {
   requirementGroupId: string | null;
   combinedMinimumId: string | null;
   missingCourseCodes: string[];
+  missingOptions?: string[][];
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
@@ -132,10 +139,12 @@ export interface PlanTermLoad {
 export interface PlanGroupCoverage {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   credits: number;
   remainingCredits: number | null;
+  missingOptions?: string[][];
   met: boolean;
 }
 
@@ -183,7 +192,8 @@ export interface SavedPlan extends Plan {
   check: PlanIssues;
 }
 
-export const savePlacements = (id: string, terms: PlanTerm[]) => requestAsUser<SavedPlan>('PUT', `${path(id)}/placements`, { body: { terms } satisfies PlanBoardBody });
+export const savePlacements = (id: string, terms: PlanTerm[], expectedUpdatedAt: string) =>
+  requestAsUser<SavedPlan>('PUT', `${path(id)}/placements`, { body: { terms, expectedUpdatedAt } satisfies SavePlanBoardBody });
 
 export const fetchPlanIssues = (id: string) => requestAsUser<PlanIssues>('GET', `${path(id)}/issues`);
 
@@ -208,7 +218,7 @@ export const previewPlanIssues = (id: string, terms: PlanTerm[], signal?: AbortS
 
 export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
 export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
-export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'target_not_reachable', 'graduation_not_reached'] as const;
+export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'credits_per_term_underloads_term', 'target_not_reachable', 'graduation_not_reached'] as const;
 export const GENERATOR_UNAVAILABLE_CODES = [...AUDIT_UNAVAILABLE_CODES, 'program_not_supported'] as const;
 export const MAX_GENERATOR_COURSES = 300;
 
@@ -259,6 +269,7 @@ export interface GeneratedPlan {
   programCode: string;
   cohortYear: number;
   terms: GeneratedTerm[];
+  emptyTerms: Term[];
   check: GeneratedPlanCheck;
   leftOut: LeftOut[];
   estimatedGraduationTerm: Term | null;

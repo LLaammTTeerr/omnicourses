@@ -197,6 +197,21 @@ export function placementOf(board: Board, what: Moving): Placement | null {
 
 export const issueId = (i: PlanIssue) => [i.code, i.courseCode ?? '', i.term ? termKey(i.term) : '', i.requirementGroupId ?? ''].join('|');
 
+function loadWorsens(issue: PlanIssue, previous: PlanIssue, from: Term | undefined, to: Term): boolean {
+  if (issue.term === null || issue.credits === null || previous.credits === null) return false;
+  const isIn = (term: Term | undefined) => term !== undefined && compareTerms(issue.term!, term) === 0;
+  if (issue.code === 'load_below_minimum') return isIn(from) && issue.credits < previous.credits;
+  return issue.code === 'load_above_maximum' && isIn(to) && issue.credits > previous.credits;
+}
+
+export function worsensPlan(before: AttachedIssues | null, after: AttachedIssues, from: Term | undefined, to: Term): boolean {
+  const reportedBefore = new Map(before?.report.issues.map((issue) => [issueId(issue), issue]));
+  return after.report.issues.some((issue) => {
+    const previous = reportedBefore.get(issueId(issue));
+    return !previous || loadWorsens(issue, previous, from, to);
+  });
+}
+
 export interface DropVerdict {
   kind: 'violation' | 'flag' | 'unknown' | null;
   issues: PlanIssue[];

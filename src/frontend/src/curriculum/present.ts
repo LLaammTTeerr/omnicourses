@@ -4,6 +4,11 @@ import type { RequirementGroup } from './api.js';
 
 export const courseName = (course: { nameVi: string; nameEn: string | null }, lang: Lang): string => (lang === 'en' && course.nameEn) || course.nameVi;
 
+export const localGroupName = (group: { name: string; nameEn: string | null }, lang: Lang): string => (lang === 'en' && group.nameEn) || group.name;
+
+export const localGroupNotes = (group: { officialNotes: string | null; officialNotesEn: string | null }, lang: Lang): string | null =>
+  (lang === 'en' && group.officialNotesEn) || group.officialNotes;
+
 export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 }

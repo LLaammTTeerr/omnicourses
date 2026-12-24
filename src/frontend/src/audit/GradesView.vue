@@ -18,7 +18,7 @@ const SCORE_SCALE = 10;
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
-const { status, data, error, reload, audit } = useAudit();
+const { status, data, reload, audit } = useAudit();
 const heading = ref<HTMLHeadingElement | null>(null);
 const retry = runThenFocus(reload, heading);
 const selectedTerm = ref('');
@@ -67,7 +67,7 @@ usePageTitle(() => m.value.gradesTitle);
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" :error="error" @retry="retry">
+    <AuditGate :status="status" :data="data" @retry="retry">
       <template v-if="terms.length">
         <section class="card grades-section" aria-labelledby="grades-trend-title">
           <h2 id="grades-trend-title">{{ m.gradesTrend }}</h2>

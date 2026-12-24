@@ -1,5 +1,6 @@
 import { user } from '../../auth/testing/fixtures.js';
 import type { CourseDetail, Curriculum, CurriculumCourse, RequirementGroup } from '../../curriculum/api.js';
+import { status } from '../../testing/fetch.js';
 import type { AccessProgramList, AdminProgramList, AffectedCurriculum } from '../api.js';
 import type { GlobalGrant, GlobalPermission, ProgramGrant, UserGrants } from '../grants.js';
 
@@ -28,6 +29,8 @@ export const NO_GRANTS = grants();
 export const PROGRAM_ADMIN = grants({ programs: [programGrant()] });
 export const CATALOG_MAINTAINER = grants({ permissions: [globalGrant('catalog_maintainer')] });
 export const ACCESS_MANAGER = grants({ permissions: [globalGrant('access_manager')] });
+export const BOTH_PROGRAMS = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' }), programGrant()] });
+export const NO_PROGRAM_PERMISSION = status(403, { statusCode: 403, code: 'permission_required', permission: 'program_admin', message: 'This needs the program_admin permission' });
 
 export const CURRICULUM_ID = '00000000-0000-4000-8000-0000000000c1';
 export const CURRICULUM_2025_ID = '00000000-0000-4000-8000-0000000000c2';
@@ -67,10 +70,12 @@ export const course = (code: string, overrides: Partial<CurriculumCourse> = {}):
 export const group = (id: string, name: string, overrides: Partial<RequirementGroup> = {}): RequirementGroup => ({
   id,
   name,
+  nameEn: null,
   kind: 'compulsory',
   creditsTotal: null,
   creditsTotalMin: null,
   officialNotes: null,
+  officialNotesEn: null,
   options: [],
   courses: [],
   ...overrides,
@@ -114,8 +119,8 @@ export const AFFECTED_2025: AffectedCurriculum = { curriculumId: CURRICULUM_2025
 export const SHARED_COURSE = catalogCourse('ZZ101', {
   nameEn: 'Test course ZZ101',
   memberships: [
-    { programCode: 'ZZPROG', cohortYear: 2024, curriculumCode: 'ZZPROG2024', requirementGroupId: GROUP_BASE_ID, requirementGroupName: 'Kiến thức cơ sở thử', kind: 'compulsory' },
-    { programCode: 'ZZPROG', cohortYear: 2025, curriculumCode: 'ZZPROG2025', requirementGroupId: '00000000-0000-4000-8000-000000000b01', requirementGroupName: 'Nhóm thử khóa 2025', kind: 'elective' },
+    { programCode: 'ZZPROG', cohortYear: 2024, curriculumCode: 'ZZPROG2024', requirementGroupId: GROUP_BASE_ID, requirementGroupName: 'Kiến thức cơ sở thử', requirementGroupNameEn: null, kind: 'compulsory' },
+    { programCode: 'ZZPROG', cohortYear: 2025, curriculumCode: 'ZZPROG2025', requirementGroupId: '00000000-0000-4000-8000-000000000b01', requirementGroupName: 'Nhóm thử khóa 2025', requirementGroupNameEn: null, kind: 'elective' },
   ],
 });
 

@@ -11,6 +11,7 @@ export const PLAN_ERROR_CODES = {
   unknownCourse: 'unknown_course',
   requirementGroupNotInCurriculum: 'requirement_group_not_in_curriculum',
   programNotSupported: 'program_not_supported',
+  planChanged: 'plan_changed',
 } as const;
 
 export const PLANNED_PROGRAMS = ['APCS'];
@@ -41,6 +42,8 @@ export const unknownCourses = (codes: string[]) => badRequest(PLAN_ERROR_CODES.u
 
 export const requirementGroupsNotInCurriculum = (groupIds: string[]) =>
   badRequest(PLAN_ERROR_CODES.requirementGroupNotInCurriculum, `Requirement group ${groupIds.join(', ')} is not in the plan's curriculum`);
+
+export const planChanged = () => conflict(PLAN_ERROR_CODES.planChanged, 'The plan changed since this copy of it was loaded; load it again before saving');
 
 export const PlanNotFoundResponse = () =>
   applyDecorators(ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).' }));

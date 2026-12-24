@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
@@ -24,12 +24,6 @@ const rendered = { timeout: FULL_TRANSCRIPT_RENDER_MS };
 
 describe('TranscriptView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
-
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
 
   async function render(rows: TranscriptRow[]): Promise<VueWrapper> {
     mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM });

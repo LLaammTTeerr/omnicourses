@@ -1,5 +1,5 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '../styles.css';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
@@ -16,26 +16,13 @@ const SHARE: PlanShare = {
 };
 
 describe('SharePlanDialog in a real browser: where focus goes when the pressed button goes away (APG dialog pattern)', () => {
-  let wrapper: VueWrapper | undefined;
-
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   function openWith(share: PlanShare | null) {
     mockApi({
       [`GET /plans/${PLAN_ID}/share`]: { share },
       [`PUT /plans/${PLAN_ID}/share`]: SHARE,
       [`DELETE /plans/${PLAN_ID}/share`]: status(204),
     });
-    wrapper = mount(SharePlanDialog, {
+    mount(SharePlanDialog, {
       props: { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' },
       global: { plugins: [signedInPinia()] },
       attachTo: document.body,

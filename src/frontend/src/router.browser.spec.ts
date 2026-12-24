@@ -7,7 +7,6 @@ import type { Guide, GuideListItem } from './guides/api.js';
 import { guideText, listText } from './guides/testing/guide-fixtures.js';
 import { createAppRouter } from './router.js';
 import { HEALTHY } from './testing/health.js';
-import { restoreMocksAfterCheckingCalls } from './testing/fetch.js';
 
 const WHOLE_PIXEL_SCROLL_ROUNDINGS = [Math.floor, Math.round];
 const title = (n: string) => `Hướng dẫn thử ${n}`;
@@ -29,8 +28,6 @@ afterEach(() => {
   router?.options.history.destroy();
   window.history.replaceState(originalHistoryState, '', originalUrl);
   window.scrollTo(0, 0);
-  localStorage.clear();
-  restoreMocksAfterCheckingCalls();
 });
 
 async function openApp(path: string): Promise<Router> {

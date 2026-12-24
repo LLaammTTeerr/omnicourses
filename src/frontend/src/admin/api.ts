@@ -1,137 +1,72 @@
+import type {
+  AccessProgramListDto,
+  AdminCurriculumDto,
+  AdminProgramDto,
+  AdminProgramListDto,
+  AffectedCurriculumDto,
+  CatalogImportPreviewDto,
+  CatalogImportRowDto,
+  CohortDetailsDto,
+  CohortListDto,
+  CourseRegistrationRuleDto,
+  CreateCalendarEventDto,
+  CreateCohortDto,
+  CreateCourseDto,
+  CreateProgramDto,
+  CreateRequirementGroupDto,
+  FieldErrorDto,
+  FieldErrorValuesDto,
+  GroupLinkImportPreviewDto,
+  GroupOptionsDto,
+  ImportConfirmRequestDto,
+  ImportPreviewRequestDto,
+  ImportResultDto,
+  ImportRowErrorDto,
+  OfferingTermsDto,
+  PrerequisitesDto,
+  ProgramDetailsDto,
+  RequirementGroupAdminDto,
+  SetGroupOptionsDto,
+  SetOfferingTermsDto,
+  SetPrerequisitesDto,
+  UpdateCalendarEventDto,
+  UpdateCohortDto,
+  UpdateCourseDto,
+  UpdateProgramDto,
+  UpdateRequirementGroupDto,
+} from '../api-contract.generated.js';
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import { CALENDAR_EVENT_KINDS, type AcademicCalendar, type CalendarEvent, type CalendarEventKind, type CalendarProgram } from '../calendar/api.js';
-import type { Course, RegistrationRule, RequirementGroupKind, TrainingType } from '../curriculum/api.js';
-import type { GlobalPermission, PermissionKind, UserGrants } from './grants.js';
+import type { Course } from '../curriculum/api.js';
+import type { GlobalPermission, UserGrants } from './grants.js';
 
 export { CALENDAR_EVENT_KINDS, type AcademicCalendar, type CalendarEvent, type CalendarEventKind, type CalendarProgram };
 
-export interface AdminCurriculum {
-  id: string;
-  code: string;
-  cohortYear: number;
-}
-
-export interface AdminProgram {
-  id: string;
-  code: string;
-  nameVi: string;
-  curricula: AdminCurriculum[];
-}
-
-export interface AdminProgramList {
-  programs: AdminProgram[];
-}
+export type AdminCurriculum = AdminCurriculumDto;
+export type AdminProgram = AdminProgramDto;
+export type AdminProgramList = AdminProgramListDto;
+export type AccessProgramList = AccessProgramListDto;
+export type CohortDetails = CohortDetailsDto;
 
 export interface CohortRef {
   programId: string;
   curriculumId: string;
 }
 
-export interface CreateProgramBody {
-  code: string;
-  nameVi: string;
-  nameEn?: string | null;
-  faculty?: string | null;
-  trainingType?: TrainingType | null;
-}
+export type CreateProgramBody = CreateProgramDto;
+export type UpdateProgramBody = UpdateProgramDto;
+export type CreateCohortBody = CreateCohortDto;
+export type UpdateCohortBody = UpdateCohortDto;
+export type CreateGroupBody = CreateRequirementGroupDto;
+export type UpdateGroupBody = UpdateRequirementGroupDto;
+export type CreateCourseBody = CreateCourseDto;
+export type UpdateCourseBody = UpdateCourseDto;
+export type CreateCalendarEventBody = CreateCalendarEventDto;
+export type UpdateCalendarEventBody = UpdateCalendarEventDto;
+export type CalendarTerm = NonNullable<CalendarEvent['term']>;
 
-export interface UpdateProgramBody {
-  nameVi?: string;
-  nameEn?: string | null;
-  faculty?: string | null;
-}
-
-export interface ProgramDetails {
-  id: string;
-  code: string;
-  nameVi: string;
-  nameEn: string | null;
-  faculty: string | null;
-  trainingType: TrainingType | null;
-  updatedAt: string;
-}
-
-export interface CreateCohortBody {
-  cohortYear: number;
-  code: string;
-  nameVi: string;
-  nameEn?: string | null;
-  language?: string | null;
-  totalCreditsMin?: number | null;
-  offered?: boolean;
-}
-
-export interface UpdateCohortBody {
-  nameVi?: string;
-  nameEn?: string | null;
-  language?: string | null;
-  totalCreditsMin?: number | null;
-  offered?: boolean;
-}
-
-export interface CohortDetails {
-  id: string;
-  programId: string;
-  cohortYear: number;
-  code: string;
-  nameVi: string;
-  nameEn: string | null;
-  language: string | null;
-  totalCreditsMin: number | null;
-  offered: boolean;
-  updatedAt: string;
-}
-
-export interface CohortList {
-  cohorts: CohortDetails[];
-}
-
-export interface CreateGroupBody {
-  name: string;
-  kind: RequirementGroupKind;
-  officialNotes?: string | null;
-  creditsTotal?: number | null;
-  creditsTotalMin?: number | null;
-}
-
-export interface UpdateGroupBody {
-  name?: string;
-  kind?: RequirementGroupKind;
-  officialNotes?: string | null;
-  creditsTotal?: number | null;
-  creditsTotalMin?: number | null;
-}
-
-export interface AdminGroup {
-  id: string;
-  curriculumId: string;
-  name: string;
-  kind: RequirementGroupKind;
-  officialNotes: string | null;
-  creditsTotal: number | null;
-  creditsTotalMin: number | null;
-  updatedAt: string;
-}
-
-export interface SetPrerequisitesBody {
-  prerequisites: string[];
-}
-
-export interface Prerequisites {
-  courseCode: string;
-  prerequisites: string[] | null;
-}
-
-export interface SetOfferingTermsBody {
-  terms: number[];
-}
-
-export interface OfferingTerms {
-  courseCode: string;
-  terms: number[] | null;
-}
-
+export type Entered<T> = { [K in keyof T]: T[K] | string | null };
 type EnteredNumber = number | string | null;
 
 export interface RegistrationRuleBody {
@@ -141,56 +76,18 @@ export interface RegistrationRuleBody {
   directlyAfter: string | null;
 }
 
-export interface CourseRegistrationRule {
-  courseCode: string;
-  registrationRule: RegistrationRule | null;
-}
+export type FieldError = FieldErrorDto;
+export type FieldErrorValues = FieldErrorValuesDto;
+export type AffectedCurriculum = AffectedCurriculumDto;
 
-export interface SetGroupOptionsBody {
-  options: string[][];
-}
-
-export interface GroupOptions {
-  requirementGroupId: string;
-  options: string[][];
-}
-
-export interface CreateCourseBody {
-  code: string;
-  nameVi: string;
-  nameEn?: string | null;
-  credits: number;
-  theoryPeriods?: number | null;
-  labPeriods?: number | null;
-  exercisePeriods?: number | null;
-  projectPeriods?: number | null;
-}
-
-export interface UpdateCourseBody {
-  nameVi?: string;
-  nameEn?: string | null;
-  credits?: number;
-  theoryPeriods?: number | null;
-  labPeriods?: number | null;
-  exercisePeriods?: number | null;
-  projectPeriods?: number | null;
-  confirmImpact?: string;
-}
-
-export type Entered<T> = { [K in keyof T]: T[K] | string | null };
-
-export interface AccessProgram {
-  id: string;
-  code: string;
-  nameVi: string;
-}
-
-export interface AccessProgramList {
-  programs: AccessProgram[];
-}
-
-export const IMPORT_FILE_TYPES = ['catalog_courses', 'group_links'] as const;
-export type ImportFileType = (typeof IMPORT_FILE_TYPES)[number];
+export type ImportRowError = ImportRowErrorDto;
+export type CatalogImportRow = CatalogImportRowDto;
+export type CatalogImportPreview = CatalogImportPreviewDto;
+export type GroupLinkImportPreview = GroupLinkImportPreviewDto;
+export type ImportPreview = CatalogImportPreview | GroupLinkImportPreview;
+export type ImportResult = ImportResultDto;
+export type ImportFileType = ImportResult['fileType'];
+export const IMPORT_FILE_TYPES = ['catalog_courses', 'group_links'] as const satisfies readonly ImportFileType[];
 
 export const IMPORT_HEADERS: Record<ImportFileType, readonly string[]> = {
   catalog_courses: ['code', 'name_vi', 'name_en', 'credits', 'theory_periods', 'lab_periods', 'exercise_periods', 'project_periods'],
@@ -205,156 +102,6 @@ export const IMPORT_MAX_RECORDS = 1000;
 export const IMPORT_MAX_ALL_RECORDS = 2 * IMPORT_MAX_RECORDS;
 export const SIGNED_OUT_BODY_MAX_KIB = 100;
 
-export interface ImportPreviewBody {
-  csv: string;
-}
-
-export interface ImportConfirmBody {
-  csv: string;
-  reviewVersion: string;
-}
-
-export interface ImportRowError {
-  record: number;
-  field: string | null;
-  rule: string;
-  values: FieldErrorValues;
-  message: string;
-}
-
-export interface ImportSummary {
-  inserts: number;
-  updates: number;
-  noOps: number;
-}
-
-export interface CatalogImportRow extends Course {
-  record: number;
-  action: 'insert' | 'update' | 'no_op';
-  changedFields: (keyof Course)[];
-  current: Course | null;
-  affectedCurricula: AffectedCurriculum[];
-}
-
-export interface GroupLinkImportRow {
-  record: number;
-  action: 'insert' | 'no_op';
-  requirementGroupName: string;
-  requirementGroupId: string;
-  courseCode: string;
-}
-
-interface ImportPreviewBase {
-  errors: ImportRowError[];
-  summary: ImportSummary;
-  reviewVersion: string | null;
-}
-
-export interface CatalogImportPreview extends ImportPreviewBase {
-  fileType: 'catalog_courses';
-  rows: CatalogImportRow[];
-  affectedCurricula: AffectedCurriculum[];
-}
-
-export interface GroupLinkImportPreview extends ImportPreviewBase {
-  fileType: 'group_links';
-  programId: string;
-  curriculumId: string;
-  rows: GroupLinkImportRow[];
-}
-
-export type ImportPreview = CatalogImportPreview | GroupLinkImportPreview;
-
-export interface ImportResult {
-  fileType: ImportFileType;
-  summary: ImportSummary;
-}
-
-export interface AdminErrorBody {
-  statusCode: number;
-  code: string;
-  message: string | string[];
-}
-
-export interface FieldErrorValues {
-  min?: number;
-  max?: number;
-  allowed?: (string | number)[];
-  value?: string;
-  against?: string;
-  codes?: string[];
-  academicYear?: number;
-  record?: number;
-  count?: number;
-  expected?: number;
-}
-
-export interface FieldError {
-  field: string;
-  rule: string;
-  each: boolean;
-  values: FieldErrorValues;
-  message: string;
-}
-
-export interface ValidationFailedBody extends AdminErrorBody {
-  fieldErrors?: FieldError[];
-}
-
-export interface PermissionRequiredBody extends AdminErrorBody {
-  permission: PermissionKind;
-}
-
-export interface PrerequisiteCycleBody extends ValidationFailedBody {
-  cycle: string[];
-}
-
-export interface ReferencedItemBody extends AdminErrorBody {
-  references: string[];
-}
-
-export interface AffectedCurriculum {
-  curriculumId: string;
-  curriculumCode: string;
-  programCode: string;
-  cohortYear: number;
-}
-
-export interface ImportRejectedBody extends ValidationFailedBody {
-  errors?: ImportRowError[];
-}
-
-export interface ImpactConfirmationBody extends AdminErrorBody {
-  affectedCurricula: AffectedCurriculum[];
-  reviewVersion: string;
-}
-
-export type CalendarTerm = 1 | 2 | 3;
-
-export interface CreateCalendarEventBody {
-  academicYear: number;
-  term?: CalendarTerm | null;
-  kind: CalendarEventKind;
-  startsOn: string;
-  endsOn?: string;
-  title: string;
-  titleEn?: string | null;
-  sourceUrl?: string | null;
-  notes?: string | null;
-}
-
-export interface UpdateCalendarEventBody {
-  academicYear?: number;
-  term?: CalendarTerm | null;
-  kind?: CalendarEventKind;
-  startsOn?: string;
-  endsOn?: string;
-  title?: string;
-  titleEn?: string | null;
-  sourceUrl?: string | null;
-  notes?: string | null;
-}
-
 const cohortPath = (cohort: CohortRef) => `/admin/programs/${segment(cohort.programId)}/cohorts/${segment(cohort.curriculumId)}`;
 const groupPath = (cohort: CohortRef, groupId: string) => `${cohortPath(cohort)}/requirement-groups/${segment(groupId)}`;
 const rulePath = (cohort: CohortRef, courseCode: string) => `${cohortPath(cohort)}/courses/${segment(courseCode)}`;
@@ -363,19 +110,19 @@ const calendarEventsPath = (programId: string) => `/admin/programs/${segment(pro
 
 export const fetchAdminPrograms = () => requestAsUser<AdminProgramList>('GET', '/admin/programs');
 
-export const createProgram = (body: Entered<CreateProgramBody>) => requestAsUser<ProgramDetails>('POST', '/admin/programs', { body });
+export const createProgram = (body: Entered<CreateProgramBody>) => requestAsUser<ProgramDetailsDto>('POST', '/admin/programs', { body });
 export const updateProgram = (programId: string, body: Entered<UpdateProgramBody>) =>
-  requestAsUser<ProgramDetails>('PATCH', `/admin/programs/${segment(programId)}`, { body });
-export const fetchCohorts = (programId: string) => requestAsUser<CohortList>('GET', `/admin/programs/${segment(programId)}/cohorts`);
+  requestAsUser<ProgramDetailsDto>('PATCH', `/admin/programs/${segment(programId)}`, { body });
+export const fetchCohorts = (programId: string) => requestAsUser<CohortListDto>('GET', `/admin/programs/${segment(programId)}/cohorts`);
 export const createCohort = (programId: string, body: Entered<CreateCohortBody>) =>
   requestAsUser<CohortDetails>('POST', `/admin/programs/${segment(programId)}/cohorts`, { body });
 export const fetchCohort = (cohort: CohortRef) => requestAsUser<CohortDetails>('GET', cohortPath(cohort));
 export const updateCohort = (cohort: CohortRef, body: Entered<UpdateCohortBody>) => requestAsUser<CohortDetails>('PATCH', cohortPath(cohort), { body });
 
 export const createGroup = (cohort: CohortRef, body: Entered<CreateGroupBody>) =>
-  requestAsUser<AdminGroup>('POST', `${cohortPath(cohort)}/requirement-groups`, { body });
+  requestAsUser<RequirementGroupAdminDto>('POST', `${cohortPath(cohort)}/requirement-groups`, { body });
 export const updateGroup = (cohort: CohortRef, groupId: string, body: Entered<UpdateGroupBody>) =>
-  requestAsUser<AdminGroup>('PATCH', groupPath(cohort, groupId), { body });
+  requestAsUser<RequirementGroupAdminDto>('PATCH', groupPath(cohort, groupId), { body });
 export const deleteGroup = (cohort: CohortRef, groupId: string) => requestAsUser<void>('DELETE', groupPath(cohort, groupId));
 
 export const linkCourse = (cohort: CohortRef, groupId: string, courseCode: string) =>
@@ -384,22 +131,22 @@ export const unlinkCourse = (cohort: CohortRef, groupId: string, courseCode: str
   requestAsUser<void>('DELETE', `${groupPath(cohort, groupId)}/courses/${segment(courseCode)}`);
 
 export const setPrerequisites = (cohort: CohortRef, courseCode: string, prerequisites: string[]) =>
-  requestAsUser<Prerequisites>('PUT', `${rulePath(cohort, courseCode)}/prerequisites`, { body: { prerequisites } satisfies SetPrerequisitesBody });
+  requestAsUser<PrerequisitesDto>('PUT', `${rulePath(cohort, courseCode)}/prerequisites`, { body: { prerequisites } satisfies SetPrerequisitesDto });
 export const clearPrerequisites = (cohort: CohortRef, courseCode: string) =>
-  requestAsUser<Prerequisites>('DELETE', `${rulePath(cohort, courseCode)}/prerequisites`);
+  requestAsUser<PrerequisitesDto>('DELETE', `${rulePath(cohort, courseCode)}/prerequisites`);
 
 export const setOfferingTerms = (cohort: CohortRef, courseCode: string, terms: number[]) =>
-  requestAsUser<OfferingTerms>('PUT', `${rulePath(cohort, courseCode)}/offering-terms`, { body: { terms } satisfies SetOfferingTermsBody });
+  requestAsUser<OfferingTermsDto>('PUT', `${rulePath(cohort, courseCode)}/offering-terms`, { body: { terms } satisfies SetOfferingTermsDto });
 export const clearOfferingTerms = (cohort: CohortRef, courseCode: string) =>
-  requestAsUser<OfferingTerms>('DELETE', `${rulePath(cohort, courseCode)}/offering-terms`);
+  requestAsUser<OfferingTermsDto>('DELETE', `${rulePath(cohort, courseCode)}/offering-terms`);
 
 export const setRegistrationRule = (cohort: CohortRef, courseCode: string, rule: RegistrationRuleBody) =>
-  requestAsUser<CourseRegistrationRule>('PUT', `${rulePath(cohort, courseCode)}/registration-rule`, { body: rule });
+  requestAsUser<CourseRegistrationRuleDto>('PUT', `${rulePath(cohort, courseCode)}/registration-rule`, { body: rule });
 export const clearRegistrationRule = (cohort: CohortRef, courseCode: string) =>
-  requestAsUser<CourseRegistrationRule>('DELETE', `${rulePath(cohort, courseCode)}/registration-rule`);
+  requestAsUser<CourseRegistrationRuleDto>('DELETE', `${rulePath(cohort, courseCode)}/registration-rule`);
 
 export const setGroupOptions = (cohort: CohortRef, groupId: string, options: string[][]) =>
-  requestAsUser<GroupOptions>('PUT', `${groupPath(cohort, groupId)}/options`, { body: { options } satisfies SetGroupOptionsBody });
+  requestAsUser<GroupOptionsDto>('PUT', `${groupPath(cohort, groupId)}/options`, { body: { options } satisfies SetGroupOptionsDto });
 
 export const createCourse = (body: Entered<CreateCourseBody>) => requestAsUser<Course>('POST', '/admin/catalog/courses', { body });
 export const updateCourse = (courseCode: string, body: Entered<UpdateCourseBody>) =>
@@ -418,13 +165,13 @@ export const revokeGlobal = (userId: string, permission: GlobalPermission) =>
   requestAsUser<UserGrants>('DELETE', `${userPath(userId)}/global/${segment(permission)}`);
 
 export const previewCatalogImport = (csv: string) =>
-  requestAsUser<CatalogImportPreview>('POST', '/admin/catalog/imports/preview', { body: { csv } satisfies ImportPreviewBody });
+  requestAsUser<CatalogImportPreview>('POST', '/admin/catalog/imports/preview', { body: { csv } satisfies ImportPreviewRequestDto });
 export const confirmCatalogImport = (csv: string, reviewVersion: string) =>
-  requestAsUser<ImportResult>('POST', '/admin/catalog/imports/confirm', { body: { csv, reviewVersion } satisfies ImportConfirmBody });
+  requestAsUser<ImportResult>('POST', '/admin/catalog/imports/confirm', { body: { csv, reviewVersion } satisfies ImportConfirmRequestDto });
 export const previewLinkImport = (cohort: CohortRef, csv: string) =>
-  requestAsUser<GroupLinkImportPreview>('POST', `${cohortPath(cohort)}/imports/preview`, { body: { csv } satisfies ImportPreviewBody });
+  requestAsUser<GroupLinkImportPreview>('POST', `${cohortPath(cohort)}/imports/preview`, { body: { csv } satisfies ImportPreviewRequestDto });
 export const confirmLinkImport = (cohort: CohortRef, csv: string, reviewVersion: string) =>
-  requestAsUser<ImportResult>('POST', `${cohortPath(cohort)}/imports/confirm`, { body: { csv, reviewVersion } satisfies ImportConfirmBody });
+  requestAsUser<ImportResult>('POST', `${cohortPath(cohort)}/imports/confirm`, { body: { csv, reviewVersion } satisfies ImportConfirmRequestDto });
 
 export const fetchProgramCalendar = (programCode: string) =>
   requestAsUser<AcademicCalendar>('GET', `/academic-calendar?program=${encodeURIComponent(programCode)}`);

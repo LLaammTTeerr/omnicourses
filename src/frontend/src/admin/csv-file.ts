@@ -19,39 +19,31 @@ export function readCsvFile(file: Blob): Promise<ReadFile> {
 
 export const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length;
 
+const CSV_TOKEN = /"([^"]*(?:""[^"]*)*)("?)|,|\r?\n|[^",\r\n]+|\r/g;
+
 function* csvRecords(text: string): Generator<string[]> {
   let record: string[] = [];
   let field = '';
-  let quoted = false;
   let recordStart = 0;
-  const endField = () => {
-    record.push(field.trim());
-    field = '';
+  const endRecord = () => {
+    const ended = [...record, field.trim()];
+    [record, field] = [[], ''];
+    return ended;
   };
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]!;
-    if (quoted) {
-      if (char === '"' && text[i + 1] === '"') {
-        field += char;
-        i++;
-      } else if (char === '"') quoted = false;
-      else field += char;
-    } else if (char === '"') quoted = true;
-    else if (char === ',') endField();
-    else if (char === '\n' || (char === '\r' && text[i + 1] === '\n')) {
-      const blankLine = i === recordStart;
-      if (char === '\r') i++;
-      recordStart = i + 1;
-      if (blankLine) continue;
-      endField();
-      yield record;
-      record = [];
-    } else field += char;
+  for (const match of text.matchAll(CSV_TOKEN)) {
+    const [token, quoted, closingQuote] = match;
+    if (quoted !== undefined) {
+      if (!closingQuote) return;
+      field += quoted.replaceAll('""', '"');
+    } else if (token === ',') {
+      record.push(field.trim());
+      field = '';
+    } else if (token.endsWith('\n')) {
+      if (match.index > recordStart) yield endRecord();
+      recordStart = match.index + token.length;
+    } else field += token;
   }
-  if (!quoted && recordStart < text.length) {
-    endField();
-    yield record;
-  }
+  if (recordStart < text.length) yield endRecord();
 }
 
 const isEmptyLine = (record: readonly string[]): boolean => record.length === 1 && record[0] === '';

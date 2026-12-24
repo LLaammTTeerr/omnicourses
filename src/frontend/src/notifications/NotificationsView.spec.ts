@@ -1,8 +1,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { hang, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { hang, mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import NotificationsView from './NotificationsView.vue';
 import { useUnread } from './store.js';
@@ -27,15 +27,6 @@ const calls = (fetch: ReturnType<typeof mockApi>, method: string, path: string) 
 beforeAll(() => warmRoutes('calendar', 'audit'));
 
 describe('NotificationsView (F10, UC-12)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    restoreMocksAfterCheckingCalls();
-  });
-
   it('words each kind in Vietnamese, with the date it announces, and marks the unread ones', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const [soon, term, transcript] = items(w);
@@ -205,6 +196,24 @@ describe('NotificationsView (F10, UC-12)', () => {
     answer(Response.json({ unread: 0 }));
     await flushPromises();
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
+  });
+
+  it('shows a notification that arrived during mark all as unread when the page opens again', async () => {
+    let answer!: (response: Response) => void;
+    const arrived = notification({ id: 'zz-arrived', kind: 'registration_open', event: SOON.event });
+    const { w, pinia, router } = await render({
+      'GET /notifications': list([arrived]),
+      'POST /notifications/read-all': () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    await w.get('[data-test="read-all"]').trigger('click');
+    answer(Response.json({ unread: 1 }));
+    await flushPromises();
+    w.unmount();
+
+    const reopened = mount(NotificationsView, { global: { plugins: [pinia, router] }, attachTo: document.body });
+    await flushPromises();
+    expect(reopened.findAll('.note.unread')).toHaveLength(1);
+    reopened.unmount();
   });
 
   it('offers mark all while the bell counts unread ones beyond this page', async () => {

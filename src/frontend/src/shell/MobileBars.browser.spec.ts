@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
@@ -64,14 +64,6 @@ function topBarRows(bar: Element) {
   const name = textBox(bar.querySelector('.brand .name')!);
   return { oneRow: end.top < brand.bottom, nameClearOfButtons: end.top >= name.bottom || name.right <= end.left + SUBPIXEL_TOLERANCE };
 }
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.restoreAllMocks();
-});
 
 it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', async (lang) => {
   await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);

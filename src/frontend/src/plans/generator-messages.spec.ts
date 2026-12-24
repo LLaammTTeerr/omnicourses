@@ -8,7 +8,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
   const course = 'ZZ101';
   const term = '2027–2028';
   const reason = { group, course, term, credits: 6 };
-  const goal = { requested: 29, limit: 25, term, courses: ['ZZ204'] };
+  const goal = { requested: 29, limit: 25, load: 21, term, courses: ['ZZ204'] };
 
   it('words every placement reason with its relevant parameters', () => {
     expect(Object.keys(placementReason).sort()).toEqual([...PLACEMENT_REASON_CODES].sort());
@@ -47,6 +47,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
     for (const code of ['credits_per_term_above_cap', 'credits_per_term_below_minimum'] as const) {
       for (const part of [term, '29', '25']) expect(goalNotMet[code](goal)).toContain(part);
     }
+    for (const part of [term, '29', '25', '21']) expect(goalNotMet.credits_per_term_underloads_term(goal)).toContain(part);
     for (const part of [term, '25', 'ZZ204']) expect(goalNotMet.target_not_reachable(goal)).toContain(part);
     for (const part of ['25', 'ZZ204']) expect(goalNotMet.graduation_not_reached(goal)).toContain(part);
     expect(goalNotMet.target_not_reachable({ ...goal, limit: null, courses: [] })).not.toMatch(/null|undefined|ZZ204/);

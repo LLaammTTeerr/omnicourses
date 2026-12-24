@@ -182,6 +182,16 @@ describe('degree audit', () => {
       ]);
     });
 
+    it.each([
+      { credits: 1, average: 8, classification: 'very_good' },
+      { credits: 2, average: 7.99, classification: 'good' },
+    ] as const)('classifies from the average rounded to two decimals: $credits credits at 7.9 and the rest of 20 at 8.0 is $classification', ({ credits, average, classification }) => {
+      const courses = [course('ZZA1', 20 - credits), course('ZZA2', credits)];
+      const audit = degreeAudit(zzCurriculum({ groups: [group('a', 'compulsory', 20, courses)], combinedMinimums: [] }), [graded('ZZA1', 20 - credits, 8), graded('ZZA2', credits, 7.9)]);
+      expect(audit.gpa).toMatchObject({ accumulatedAverage: average, classification });
+      expect(audit.terms[0]).toMatchObject({ cumulativeAccumulatedAverage: average, cumulativeClassification: classification });
+    });
+
     it('gives the year level and the classification of the cumulative average at the end of each term, never of the term average alone', () => {
       const graduating = degreeAudit(zzCurriculum(), zzGraduatingTranscript());
       expect(graduating.terms.map((t) => [t.cumulativeAccumulatedCredits, t.cumulativeYearLevel])).toEqual([
@@ -518,6 +528,21 @@ describe('degree audit', () => {
       accumulatedAverage: null,
       inProgressCourseCodes: ['ZZA1'],
     });
+  });
+
+  it('gives the same audit in either row order of two equally bad attempts in one term, counting the fewer credits (#585)', () => {
+    const rules = zzCurriculum({ groups: [group('e', 'elective', 4, [course('ZZA1', 4)])], combinedMinimums: [], totalCreditsMin: 4 });
+    const pairs = [
+      [ungraded('ZZA1', 2, 'pass'), ungraded('ZZA1', 4, 'pass')],
+      [graded('ZZA1', 2, 7), graded('ZZA1', 4, 7)],
+      [ungraded('ZZA1', 2, 'in_progress'), ungraded('ZZA1', 4, 'in_progress')],
+    ];
+    for (const rows of pairs) {
+      const audit = degreeAudit(rules, rows);
+      expect(degreeAudit(rules, [...rows].reverse())).toEqual(audit);
+      expect(audit.terms[0]!.credits).toBe(2);
+      expect(audit.graduation.status).toBe('not_yet');
+    }
   });
 
   it('checks no cap and no total when the curriculum does not record them', () => {

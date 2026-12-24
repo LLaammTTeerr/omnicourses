@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly } from '../async-load.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
@@ -20,6 +21,7 @@ import {
   type CohortRef,
   type ImportFileType,
   type ImportPreview,
+  type ImportResult,
   type ImportRowError,
 } from './api.js';
 import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes, type OverLimit } from './csv-file.js';
@@ -29,7 +31,7 @@ import { describeProblem, wordedImportRowError } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 import { useAdminAccess } from './access.js';
 import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
-import { stayWhileBusy, useWrites } from './write.js';
+import { stayWhileBusy, useWrites, type WriteOutcome } from './write.js';
 
 const access = useAdminAccess();
 const route = useRoute();
@@ -80,7 +82,8 @@ const targetKey = computed(() => (target.value ? `${target.value.type}:${target.
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const draft = shallowRef<{ name: string; bytes: number; csv: string } | null>(null);
-const fileProblem = ref<string | null>(null);
+const wordFileProblem = shallowRef<(() => string) | null>(null);
+const fileProblem = computed(() => wordFileProblem.value?.() ?? null);
 const newestFile = newestOnly();
 
 const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KiB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
@@ -101,22 +104,22 @@ async function choose(): Promise<void> {
   const file = fileInput.value?.files?.[0];
   dropPreview();
   draft.value = null;
-  fileProblem.value = null;
+  wordFileProblem.value = null;
   notice.value = false;
   if (!file) return;
   const read = await readCsvFile(file);
   if (!isNewestFile()) return;
   if (!read.ok) {
-    fileProblem.value = read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable;
+    wordFileProblem.value = () => (read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable);
     return;
   }
   const over = overLimit(read.text);
   if (over) {
-    fileProblem.value = overLimitText(over);
+    wordFileProblem.value = () => overLimitText(over);
     return;
   }
   if (hasSampleRows(read.text)) {
-    fileProblem.value = text.value.sampleRows;
+    wordFileProblem.value = () => text.value.sampleRows;
     return;
   }
   draft.value = { name: file.name, bytes: utf8Bytes(read.text), csv: read.text };
@@ -186,7 +189,6 @@ const errorTexts = computed(() => errors.value.map((error) => wordedImportRowErr
 
 const writes = useWrites();
 let landedPreview: { target: Target; csv: string; result: ImportPreview } | null = null;
-let sent: { target: Target; csv: string } | null = null;
 
 stayWhileBusy(() => writes.busy.value || previewing.value);
 
@@ -209,7 +211,6 @@ async function confirm(): Promise<void> {
   notice.value = false;
   changed.value = false;
   landedPreview = null;
-  sent = { target: of, csv };
   const result = await writes.send(
     () => (of.cohort ? confirmLinkImport(of.cohort, csv, version) : confirmCatalogImport(csv, version)),
     async () => {
@@ -218,46 +219,44 @@ async function confirm(): Promise<void> {
       return fresh.errors.length === 0 && fresh.summary.inserts + fresh.summary.updates === 0;
     },
   );
-  await settle(result.outcome, result.outcome === 'saved' ? result.value.summary : null, result.outcome === 'refused' ? result.failure : null);
+  if (result.outcome === 'refused' && result.failure.kind === 'review_changed') await previewAgain(of, csv);
+  else await settle(result);
 }
 
-async function settle(outcome: string, summary: { inserts: number; updates: number } | null, failure: Failure | null): Promise<void> {
-  if (outcome === 'saved' && summary) {
-    toast.show(text.value.saved(summary.inserts, summary.updates));
+async function previewAgain(of: Target, csv: string): Promise<void> {
+  const refused = writes.problem.value;
+  writes.clear();
+  const shown = await show(of, csv);
+  if (shown === 'shown') changed.value = true;
+  else if (shown === 'failed') writes.problem.value = refused;
+}
+
+async function settle(result: WriteOutcome<ImportResult>): Promise<void> {
+  if (result.outcome === 'saved') {
+    const { inserts, updates } = result.value.summary;
+    toast.show(text.value.saved(inserts, updates));
     await finishDraft();
-    return;
-  }
-  if (outcome === 'confirmed') {
+  } else if (result.outcome === 'confirmed') {
     await finishDraft();
     notice.value = true;
-    return;
-  }
-  if (outcome === 'not_applied' && landedPreview) preview.value = landedPreview;
-  if (failure?.kind === 'review_changed' && sent) {
-    const { target: of, csv } = sent;
-    const refused = writes.problem.value;
-    writes.clear();
-    const shown = await show(of, csv);
-    if (shown === 'shown') changed.value = true;
-    else if (shown === 'failed') writes.problem.value = refused;
-  }
+  } else if (result.outcome === 'not_applied' && landedPreview) preview.value = landedPreview;
 }
 
 async function recheck(): Promise<void> {
   const result = await writes.recheck();
-  if (result) await settle(result.outcome, null, result.outcome === 'refused' ? result.failure : null);
+  if (result) await settle(result);
 }
 
 async function cancel(): Promise<void> {
   if (writes.busy.value) return;
   const had = draft.value !== null;
   await finishDraft();
-  fileProblem.value = null;
+  wordFileProblem.value = null;
   notice.value = false;
   if (had) toast.show(text.value.cancelled);
 }
 
-const confirmProblem = computed(() => (writes.problem.value ? describeProblem(writes.problem.value, m.value) : null));
+const confirmProblem = computed(() => describeProblem(writes.problem.value, m.value));
 
 const header = computed(() => (type.value ? headerLine(type.value) : ''));
 const headerBox = ref<HTMLInputElement | null>(null);
@@ -314,9 +313,7 @@ function pickCohort(curriculumId: string): void {
 
         <template v-if="type === 'group_links'">
           <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-          <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="import-programs-failed">
-            <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
-          </p>
+          <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="import-programs-failed" @retry="retryPrograms" />
           <p v-else-if="!program" class="callout" role="status" data-test="import-no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
           <div v-else class="import-target" role="group" :aria-label="text.target">
             <div class="field">
@@ -370,9 +367,7 @@ function pickCohort(curriculumId: string): void {
         <StatusRegion>
           <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         </StatusRegion>
-        <p v-if="previewLost" class="callout bad" role="alert" data-test="import-preview-failed">
-          <Icon name="alert" /><span>{{ text.previewFailed }} <button class="btn sm" type="button" @click="retryPreview">{{ m.retry }}</button></span>
-        </p>
+        <LoadFailed v-if="previewLost" :text="text.previewFailed" data-test="import-preview-failed" @retry="retryPreview" />
         <ProblemNote :problem="refusalView" />
         <ProblemNote v-if="!preview && !errors.length" :problem="confirmProblem" />
       </div>

@@ -481,6 +481,60 @@ describe('generatePlan', () => {
     expect(plan.check.terms.every((t) => t.credits <= 10)).toBe(true);
   });
 
+  describe('a credit goal that meets the minimum but leaves a term under it (#738)', () => {
+    const fourCreditCourses = (count: number): Partial<CurriculumRules> => ({
+      groups: [group('fours', 'compulsory', null, Array.from({ length: count }, (_, i) => course(`ZZF${i + 10}`, 4)))],
+      combinedMinimums: [],
+      totalCreditsMin: 0,
+    });
+    const underloaded = { code: 'credits_per_term_underloads_term', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', courseCodes: [] };
+
+    it.each([10, 11])('reports %i credits per term, which hold only two 4-credit courses, once for the first term, with the engine minimum', (creditsPerTerm) => {
+      const plan = generatePlan(input({ creditsPerTerm }, fourCreditCourses(6)));
+      expect(plan.check.terms.filter((t) => t.credits > 0).map((t) => t.credits)).toEqual([8, 8, 8]);
+      expect(plan.goalNotMet).toEqual([underloaded]);
+    });
+
+    it('reports nothing for a goal every planned term reaches the minimum with', () => {
+      expect(generatePlan(input({ creditsPerTerm: 12 }, fourCreditCourses(6))).goalNotMet).toEqual([]);
+    });
+
+    it('reports nothing for a light last term, which only takes what is left', () => {
+      const plan = generatePlan(input({ creditsPerTerm: 12 }, fourCreditCourses(5)));
+      expect(plan.check.terms.filter((t) => t.credits > 0).map((t) => t.credits)).toEqual([12, 8]);
+      expect(plan.goalNotMet).toEqual([]);
+    });
+
+    it('reports nothing without a credit goal, though the last term is light', () => {
+      const plan = generatePlan(input({}, fourCreditCourses(6)));
+      expect(plan.check.issues.map((i) => i.code)).toContain('load_below_minimum');
+      expect(plan.goalNotMet).toEqual([]);
+    });
+
+    it('does not blame a goal for a term the plan leaves light without it too, as for a senior with few courses left', () => {
+      const seniorYear: Partial<CurriculumRules> = {
+        groups: [group('left', 'compulsory', null, [course('ZZF10', 4), course('ZZF11', 4), course('ZZT1', 10)])],
+        combinedMinimums: [],
+        totalCreditsMin: 0,
+        prerequisites: new Map([['ZZT1', ['ZZF10']]]),
+      };
+      const loads = (plan: ReturnType<typeof generatePlan>) => plan.check.terms.filter((t) => t.credits > 0).map((t) => t.credits);
+      const [withGoal, without] = [22, null].map((creditsPerTerm) => generatePlan(input({ creditsPerTerm }, seniorYear)));
+      expect([loads(withGoal!), loads(without!)]).toEqual([[8, 10], [8, 10]]);
+      expect(withGoal!.check.issues.map((i) => i.code)).toContain('load_below_minimum');
+      expect(withGoal!.goalNotMet).toEqual([]);
+    });
+
+    it('still blames a goal for its own light term when another term is light without it too', () => {
+      const plan = generatePlan(input({ creditsPerTerm: 10 }, { ...fourCreditCourses(6), registrationRules: new Map([['ZZF15', { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: false, directlyAfter: null }]]) }));
+      expect(plan.goalNotMet).toEqual([underloaded]);
+    });
+
+    it('keeps the below-minimum outcome alone for a goal under the minimum', () => {
+      expect(generatePlan(input({ creditsPerTerm: 8 }, fourCreditCourses(6))).goalNotMet).toEqual([{ ...underloaded, code: 'credits_per_term_below_minimum' }]);
+    });
+  });
+
   it('reports a plan that reaches no graduation within its length, with the courses no term took', () => {
     const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZA1', []]]) }));
     expect(plan.estimatedGraduationTerm).toBeNull();
@@ -603,7 +657,7 @@ describe('generatePlan', () => {
 
   it("accepts credits per term equal to the engine's cap or minimum", () => {
     expect(generatePlan(input({ creditsPerTerm: 22 })).goalNotMet).toEqual([]);
-    expect(generatePlan(input({ creditsPerTerm: 9 })).goalNotMet).toEqual([]);
+    expect(generatePlan(input({ creditsPerTerm: 9 })).goalNotMet.map((g) => g.code)).toEqual(['credits_per_term_underloads_term']);
   });
 
   it('reports a target and graduation it cannot reach for a curriculum with no training type, naming only course codes', () => {
@@ -628,5 +682,31 @@ describe('generatePlan', () => {
     const planner = input({ coursesToAvoid: ['ZZAT1', 'ZZAT2', 'ZZAT3'] }, { offeringTerms: new Map([['ZZAT1', []]]) });
     expect(placedCodes(planner)).toContain('ZZAT2');
     expect(generatePlan(planner).estimatedGraduationTerm).not.toBeNull();
+  });
+
+  describe('a main term the plan leaves empty (#739)', () => {
+    const thesisInYearTwoTermTwo: Partial<CurriculumRules> = { cohortYear: CURRENT_TERM.year, registrationRules: zzRegistrationRules() };
+
+    it('lists a main term before the last planned term with nothing placed, and leaves it off the terms to save', () => {
+      const plan = generatePlan(input({}, thesisInYearTwoTermTwo));
+      expect(board(input({}, thesisInYearTwoTermTwo))).toEqual(['2026-2: ZZA1 ZZA2 ZZN1 ZZPE1 ZZAT1 ZZB1', '2026-3: ZZB2 ZZC1', '2027-2: ZZT1']);
+      expect(plan.emptyTerms).toEqual([term(2027, 1)]);
+    });
+
+    it("has the engine check the empty term's load, so its 0 credits and the minimum it misses come with the engine's citation", () => {
+      const { check } = generatePlan(input({}, thesisInYearTwoTermTwo));
+      expect(check.terms).toContainEqual(expect.objectContaining({ term: term(2027, 1), credits: 0, kind: 'main' }));
+      expect(check.issues.filter((i) => i.term?.year === 2027 && i.term.number === 1)).toEqual([
+        expect.objectContaining({ code: 'load_below_minimum', kind: 'flag', credits: 0, limit: 10, citation: expect.stringContaining('Điều') }),
+      ]);
+    });
+
+    it('leaves out a summer term of the standard training type and the terms after the last planned term', () => {
+      expect(generatePlan(input({}, { ...thesisInYearTwoTermTwo, trainingType: 'standard' })).emptyTerms).toEqual([]);
+      expect(generatePlan(input()).emptyTerms).toEqual([]);
+      const neverOffered = input({}, { offeringTerms: new Map([['ZZT1', []]]) });
+      expect(placeCourses(neverOffered, selectCourses(neverOffered).items).window).toHaveLength(MAX_BOARD_TERMS);
+      expect(generatePlan(neverOffered).emptyTerms).toEqual([]);
+    });
   });
 });

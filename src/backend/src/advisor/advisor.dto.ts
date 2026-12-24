@@ -92,6 +92,14 @@ export class AdvisorGuideLinkDto {
   outOfDate!: boolean;
 }
 
+export class AdvisorPlanRefDto {
+  @ApiProperty({ example: 1, description: 'The plan’s place among the student’s plans, oldest first: the screen shows “Plan 1” when the plan is gone' })
+  number!: number;
+
+  @ApiProperty({ format: 'uuid', description: 'The plan (`GET /plans`); the screen shows the name the student gave it' })
+  planId!: string;
+}
+
 export class AdvisorSegmentDto {
   @ApiProperty({
     enum: ['engine', 'passage', 'guide', 'explanation', 'notice'],
@@ -116,6 +124,15 @@ export class AdvisorSegmentDto {
 
   @ApiProperty({ type: AdvisorGuideLinkDto, required: false, description: 'Present on a `guide` segment only' })
   guide?: AdvisorGuideLinkDto;
+
+  @ApiProperty({
+    type: [AdvisorPlanRefDto],
+    required: false,
+    description:
+      'Present on an `engine` segment about plans: the plans it is about. `text` never names a plan, because a plan name is free text the student typed ' +
+      'and the text goes back to the model as history; the screen shows each plan’s name beside the text.',
+  })
+  plans?: AdvisorPlanRefDto[];
 }
 
 export class AdvisorAnswerDto {

@@ -48,13 +48,6 @@ describe('Text fields refuse a null character and a value too long in code point
   });
 
   afterAll(async () => {
-    if (db?.isInitialized) {
-      await db.query('DELETE FROM users WHERE id = ANY($1)', [[student, admin].filter(Boolean).map((u) => u.userId)]);
-      await db.query('DELETE FROM academic_calendar WHERE program_id = $1', [programId]);
-      await db.query('DELETE FROM curriculums WHERE program_id = $1', [programId]);
-      await db.query('DELETE FROM programs WHERE id = $1', [programId]);
-      await db.query('DELETE FROM courses WHERE code = $1', [COURSE]);
-    }
     await app?.close();
   });
 

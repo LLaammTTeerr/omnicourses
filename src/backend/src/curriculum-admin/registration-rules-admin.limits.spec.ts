@@ -1,9 +1,9 @@
 import type { EntityManager } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
-import type { AdminWriteService } from '../admin-access/admin-write.service.js';
 import type { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { MAX_OPTION_COURSES, type SetGroupOptionsDto } from './curriculum-admin.dto.js';
 import { RegistrationRulesAdminService } from './registration-rules-admin.service.js';
+import { fakeWrites } from './testing/fake-admin-write.js';
 
 const CALLER = '00000000-0000-4000-8000-0000000000aa';
 const PROGRAM = '00000000-0000-4000-8000-0000000000bb';
@@ -18,8 +18,8 @@ function rulesService() {
     return [];
   });
   const em = { query, getRepository: () => ({ findOneBy: async () => ({ id: GROUP }) }) } as unknown as EntityManager;
-  const writes = { run: vi.fn((_c: string, _need: unknown, write: (em: EntityManager) => Promise<unknown>) => write(em)) } as unknown as AdminWriteService;
-  return { service: new RegistrationRulesAdminService(writes), query };
+  const writes = fakeWrites(em);
+  return { service: new RegistrationRulesAdminService(writes.service), query };
 }
 
 const writesOf = (query: { mock: { calls: unknown[][] } }) =>

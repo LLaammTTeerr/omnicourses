@@ -74,7 +74,7 @@ cp .env.example .env
 npm install
 npm run db:up            # PostgreSQL 18.6 on localhost:5432
 npm run build -w src/backend && npm run db:migrate -w src/backend
-npm run db:seed           # curriculum seed data (APCS, CLC; insert-only) and the guides
+npm run db:seed           # curriculum seed data (APCS, CLC; only cohorts not loaded yet) and the guides
 npm run dev:backend      # http://localhost:3000/api, Swagger at /api/docs
 npm run dev:frontend     # http://localhost:5173
 ```
@@ -93,7 +93,7 @@ npm run test:browser               # needs Playwright's Chromium: docs/test/brow
 npm run test:all                   # unit tests, Playwright system tests, all four coverage reports
 ```
 
-It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend against a private database, `pa5_system`, which they create when it is missing (run `npm run db:up` first). On a pull request the System workflow runs them in desktop Chromium and on a Chromium phone; it is not a required check, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
+It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend, on ports and a new, empty database that belong to this checkout (run `npm run db:up` first). On a pull request the System workflow runs them in desktop Chromium and on a Chromium phone; it is not a required check, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
 
 ## Rules for changing `main`
 

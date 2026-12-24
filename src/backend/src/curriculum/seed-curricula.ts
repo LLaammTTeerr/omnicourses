@@ -1,6 +1,6 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
-import { buildCatalog, CatalogConflictError, type CatalogConflict } from './seeds/catalog.js';
+import { buildCatalog, type CatalogConflict, conflictText, seedLabel } from './seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from './seeds/index.js';
 import type { CatalogCourse, CatalogDecision, CurriculumSeed, RegistrationRuleSeed } from './seeds/seed-types.js';
 
@@ -24,13 +24,18 @@ type Group = CurriculumSeed['groups'][number];
 interface SeedReport {
   inserted: Record<SeededTable, number>;
   skipped: Record<SeededTable, number>;
+  keptFromDatabase: CatalogConflict[];
 }
 
 const FIELDS_CHECKED_AGAINST_DATABASE = ['name_vi', 'credits'] as const;
 
 export async function seed(dataSource: DataSource): Promise<string[]> {
   const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-  return [`Inserted: ${JSON.stringify(report.inserted)}`, `Already present, left untouched: ${JSON.stringify(report.skipped)}`];
+  return [
+    `Inserted: ${JSON.stringify(report.inserted)}`,
+    `Already present, left untouched: ${JSON.stringify(report.skipped)}`,
+    ...report.keptFromDatabase.map((conflict) => `Warning: the database keeps its own value for a seeded course. ${conflictText(conflict)}`),
+  ];
 }
 
 export async function seedCurricula(
@@ -39,13 +44,15 @@ export async function seedCurricula(
   decisions: CatalogDecision[],
 ): Promise<SeedReport> {
   const catalog = buildCatalog(seeds, decisions);
-  const report: SeedReport = { inserted: noRows(), skipped: noRows() };
+  const report: SeedReport = { inserted: noRows(), skipped: noRows(), keptFromDatabase: [] };
   await dataSource.transaction(async (em) => {
     await em.query('SELECT pg_advisory_xact_lock($1)', [SINGLE_KEY_LOCKS.adminWrite]);
-    await assertNoCatalogConflictsWithDatabase(em, catalog);
+    report.keptFromDatabase = await differencesFromDatabase(em, catalog);
     const writer = new SeedWriter(em, report);
-    await insertCourses(writer, catalog);
-    for (const seed of seeds) await insertCurriculum(writer, seed);
+    const newCohorts = await cohortsNotLoaded(em, seeds);
+    report.skipped.curriculums = seeds.length - newCohorts.length;
+    await insertCourses(writer, coursesOf(newCohorts, catalog));
+    for (const seed of newCohorts) await insertCurriculum(writer, seed);
   });
   return report;
 }
@@ -77,8 +84,19 @@ class SeedWriter {
   }
 }
 
-async function insertCourses(writer: SeedWriter, catalog: Map<string, CatalogCourse>): Promise<void> {
-  for (const course of catalog.values()) {
+async function cohortsNotLoaded(em: EntityManager, seeds: CurriculumSeed[]): Promise<CurriculumSeed[]> {
+  const rows: { code: string; cohort_year: number }[] = await em.query(`SELECT p.code, c.cohort_year FROM curriculums c JOIN programs p ON p.id = c.program_id`);
+  const loaded = new Set(rows.map((row) => `${row.code} ${row.cohort_year}`));
+  return seeds.filter((seed) => !loaded.has(seedLabel(seed)));
+}
+
+function coursesOf(seeds: CurriculumSeed[], catalog: Map<string, CatalogCourse>): CatalogCourse[] {
+  const codes = new Set(seeds.flatMap((seed) => seed.groups.flatMap((group) => group.rows.map((row) => row.code))));
+  return [...catalog.values()].filter((course) => codes.has(course.code));
+}
+
+async function insertCourses(writer: SeedWriter, courses: CatalogCourse[]): Promise<void> {
+  for (const course of courses) {
     await writer.insert(
       'courses',
       `INSERT INTO courses (code, name_vi, name_en, credits, theory_periods, lab_periods, exercise_periods, project_periods)
@@ -137,10 +155,10 @@ async function insertGroups(writer: SeedWriter, curriculumId: string, groups: Gr
     const groupId = await writer.insertOrFind(
       'requirement_groups',
       [
-        `INSERT INTO requirement_groups (curriculum_id, name, kind, official_notes, credits_total, credits_total_min)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO requirement_groups (curriculum_id, name, name_en, kind, official_notes, official_notes_en, credits_total, credits_total_min)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (curriculum_id, name) DO NOTHING RETURNING id`,
-        [curriculumId, group.name, group.kind, group.official_notes, group.credits_total, group.credits_total_min],
+        [curriculumId, group.name, group.name_en ?? null, group.kind, group.official_notes, group.official_notes_en ?? null, group.credits_total, group.credits_total_min],
       ],
       [`SELECT id FROM requirement_groups WHERE curriculum_id = $1 AND name = $2`, [curriculumId, group.name]],
     );
@@ -257,7 +275,7 @@ async function insertPrerequisiteLists(writer: SeedWriter, curriculumId: string,
   }
 }
 
-async function assertNoCatalogConflictsWithDatabase(em: EntityManager, catalog: Map<string, CatalogCourse>): Promise<void> {
+async function differencesFromDatabase(em: EntityManager, catalog: Map<string, CatalogCourse>): Promise<CatalogConflict[]> {
   const existing: Pick<CatalogCourse, 'code' | (typeof FIELDS_CHECKED_AGAINST_DATABASE)[number]>[] = await em.query(
     `SELECT code, ${FIELDS_CHECKED_AGAINST_DATABASE.join(', ')} FROM courses WHERE code = ANY($1)`,
     [[...catalog.keys()]],
@@ -278,5 +296,5 @@ async function assertNoCatalogConflictsWithDatabase(em: EntityManager, catalog: 
       }
     }
   }
-  if (conflicts.length) throw new CatalogConflictError(conflicts);
+  return conflicts;
 }

@@ -4,9 +4,10 @@ import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
+import { readStored, writeStored } from '../browser-storage.js';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { courseName, matches } from '../curriculum/present.js';
+import { courseName, localGroupName, matches } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -56,6 +57,7 @@ const m = useMessages(PLANNER_MESSAGES);
 const lifted = shallowRef<{ key: number; target: number } | null>(null);
 const locked = ref(false);
 const sharing = ref(false);
+const changedElsewhereId = ref<string | null>(null);
 const history = shallowRef<{ board: Board; said: string }[]>([]);
 const addTarget = ref('');
 const boardEl = ref<HTMLElement | null>(null);
@@ -80,8 +82,12 @@ const session = usePlanSession(() => props.id, {
     forgetUnsaved();
     lifted.value = null;
   },
+  changedElsewhere() {
+    changedElsewhereId.value = props.id;
+    retryPlan();
+  },
 });
-const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, saveError, busy, save, loaded } = session;
+const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);
 const courses = usePlanCourses(plan);
 const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow, auditPending } = courses;
@@ -160,6 +166,7 @@ function applyIssueMove(issue: PlanIssue): void {
 }
 
 const retryPlan = runThenFocus(loaded.reload, heading);
+const dismissChangedElsewhere = runThenFocus(() => (changedElsewhereId.value = null), heading);
 
 const retryCourses = runThenFocus(curriculum.reload, trayTitle);
 
@@ -193,7 +200,6 @@ function change(next: Board, said?: string, undoing = false, lift?: Lift): void 
   if (next === board.value || locked.value) return;
   if (!undoing) history.value = [...history.value.slice(1 - HISTORY_MAX), { board: board.value, said: said ?? '' }];
   animate(() => (board.value = next), lift);
-  saveError.value = null;
   if (said) announce(said);
   void save();
 }
@@ -299,7 +305,8 @@ function add(code: string, to: Term | null = addTargetTerm.value, from?: DOMRect
 function addSlotTo(groupId: string, credits: number, to: Term | null = addTargetTerm.value, from?: DOMRect): number | null {
   if (!to) return null;
   const key = newKey();
-  const said = m.value.added(m.value.slot(groupNames.value.get(groupId)?.name ?? m.value.slotGroupUnknown), nameOf(to));
+  const group = groupNames.value.get(groupId);
+  const said = m.value.added(m.value.slot(group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown), nameOf(to));
   change(addSlot(board.value, groupId, credits, to, key), said, false, from && { flip: `tile-${key}`, rect: from });
   return key;
 }
@@ -481,19 +488,10 @@ function dropOn(what: Moving, target: DropTarget, from: DOMRect): number | null 
 }
 
 const RAIL_KEY = 'oc-planner-rail';
-function readRail(): boolean {
-  try {
-    return localStorage.getItem(RAIL_KEY) === 'mini';
-  } catch {
-    return false;
-  }
-}
-const collapsed = ref(readRail());
+const collapsed = ref(readStored(RAIL_KEY) === 'mini');
 function toggleRail(): void {
   collapsed.value = !collapsed.value;
-  try {
-    localStorage.setItem(RAIL_KEY, collapsed.value ? 'mini' : 'open');
-  } catch {}
+  writeStored(RAIL_KEY, collapsed.value ? 'mini' : 'open');
 }
 
 const tabs = ref<InstanceType<typeof PlanTabs> | null>(null);
@@ -553,7 +551,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     </header>
 
     <p v-if="loaded.status.value === 'loading'" class="t3">{{ m.loading }}</p>
-    <div v-else-if="loaded.status.value === 'failed' && auth.signedIn && statusOf(loaded.error.value) !== 401" class="callout bad" role="alert">
+    <div v-else-if="loaded.status.value === 'failed'" class="callout bad" role="alert">
       <Icon name="alert" />
       <div v-if="statusOf(loaded.error.value) === 404">
         <p>{{ m.notFound }}</p>
@@ -568,13 +566,21 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState" />
+      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState.status" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
-      <p v-if="saveError" class="callout bad save-error" role="alert" data-test="save-error">
+      <p v-if="saveState.status === 'failed'" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />
-        <span v-if="saveError.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveError.serverText }}</span>). {{ m.saveRefused.rest }}</span>
+        <span v-if="saveState.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveState.serverText }}</span>). {{ m.saveRefused.rest }}</span>
         <span v-else>{{ m.saveFailed }}</span>
       </p>
+
+      <div v-if="changedElsewhereId === id" class="callout warn" role="alert" data-test="changed-elsewhere">
+        <Icon name="alert" />
+        <div>
+          <p>{{ m.changedElsewhere }}</p>
+          <button class="btn sm" type="button" @click="dismissChangedElsewhere">{{ m.dismiss }}</button>
+        </div>
+      </div>
 
       <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
         <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">
@@ -616,7 +622,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               </div>
             </div>
             <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
-            <div v-else-if="curriculum.status.value === 'failed' && auth.signedIn && statusOf(curriculum.error.value) !== 401" class="callout warn small" role="alert">
+            <div v-else-if="curriculum.status.value === 'failed'" class="callout warn small" role="alert">
               <Icon name="alert" size="sm" />
               <div>
                 <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed }}</p>
@@ -675,13 +681,13 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     <span class="k">{{ shortName(s.colour) }}</span>
                     <span class="cr">{{ m.credits(s.credits) }}</span>
                   </span>
-                  <span class="nm">{{ s.group.name }}</span>
+                  <span class="nm">{{ localGroupName(s.group, locale.lang) }}</span>
                   <span class="sub"><span class="glabel">{{ m.slotNotChosen }}</span></span>
                   <button
                     class="add-btn"
                     type="button"
-                    :aria-label="m.addSlot(s.group.name, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                    :title="m.addSlot(s.group.name, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                     data-test="add-slot"
                     @click="addSlotTo(s.group.id, s.credits)"
                   >

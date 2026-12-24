@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, type EffectScope } from 'vue';
 import type { Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
-import { hung, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
 import { byField } from '../api.js';
@@ -87,9 +87,9 @@ describe('programChoices', () => {
 
 describe('resumeStep (UC-01 A8)', () => {
   it('resumes at the first unanswered step', () => {
-    expect(resumeStep(NOT_STARTED)).toBe(0);
-    expect(resumeStep({ ...NOT_STARTED, program: 'APCS' })).toBe(1);
-    expect(resumeStep(onboarding({ finished: false }))).toBe(2);
+    expect(resumeStep(NOT_STARTED)).toBe('program');
+    expect(resumeStep({ ...NOT_STARTED, program: 'APCS' })).toBe('cohort');
+    expect(resumeStep(onboarding({ finished: false }))).toBe('graduation');
   });
 });
 
@@ -121,7 +121,6 @@ describe('useAnswerForm', () => {
 
   afterEach(() => {
     scope.stop();
-    restoreMocksAfterCheckingCalls();
   });
 
   async function form(routes: Record<string, unknown> = {}, onLoaded: (answers: Onboarding) => void = () => {}) {

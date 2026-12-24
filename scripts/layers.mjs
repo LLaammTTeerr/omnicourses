@@ -112,11 +112,13 @@ export const fileCycleExceptions = [
 export const failureLogHomes = ['src/backend/src/common/failure-kind.ts'];
 export const frontendKernel = [
   'account-storage.ts',
+  'api-contract.generated.ts',
   'api.ts',
   'async-load.ts',
   'auth/api.ts',
   'auth/redirect.ts',
   'auth/store.ts',
+  'browser-storage.ts',
   'components/',
   'course-code.ts',
   'focus.ts',
@@ -154,12 +156,14 @@ export const frontendLayerExceptions = [];
 export const frontendFeatureEdges = [
   'account -> onboarding',
   'advisor -> guides',
+  'advisor -> plans',
   'admin -> calendar',
   'admin -> curriculum',
   'audit -> curriculum',
   'audit -> transcript',
   'dashboard -> audit',
   'dashboard -> calendar',
+  'dashboard -> curriculum',
   'dashboard -> notifications',
   'dashboard -> onboarding',
   'dashboard -> plans',

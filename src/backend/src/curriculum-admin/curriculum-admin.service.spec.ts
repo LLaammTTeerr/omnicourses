@@ -2,11 +2,11 @@ import { ConflictException } from '@nestjs/common';
 import type { DataSource, EntityManager } from 'typeorm';
 import { QueryFailedError } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
-import type { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY } from '../curriculum/requirement-group.entity.js';
 import { creditTotalMismatch, CurriculumAdminService, isPlanSlotRefusal } from './curriculum-admin.service.js';
 import type { CreateRequirementGroupDto, SetOfferingTermsDto, SetPrerequisitesDto, UpdateRequirementGroupDto } from './curriculum-admin.dto.js';
+import { fakeWrites } from './testing/fake-admin-write.js';
 
 const SLOT_KEY = 'plan_placements_requirement_group_id_fkey';
 const refused = (code: string, constraint = SLOT_KEY) =>
@@ -33,8 +33,8 @@ function serviceWith(answers: {
     return [];
   });
   const em = { query, getRepository: () => ({ findOneBy: async () => ({ id: 'g' }) }) } as unknown as EntityManager;
-  const writes = { run: (_caller: string, _need: unknown, write: (em: EntityManager) => Promise<unknown>) => write(em) } as unknown as AdminWriteService;
-  return { service: new CurriculumAdminService({} as DataSource, writes), sql };
+  const writes = fakeWrites(em);
+  return { service: new CurriculumAdminService({} as DataSource, writes.service), sql };
 }
 const deleteGroup = (service: CurriculumAdminService) => service.deleteGroup('caller', 'program', 'cohort', 'g');
 const bodyOf = async (promise: Promise<unknown>) => {
@@ -199,8 +199,8 @@ function adminService(options: { rows?: (sql: string, parameters?: unknown[]) =>
     update: vi.fn(async () => undefined),
   };
   const em = { query, getRepository: () => repo } as unknown as EntityManager;
-  const writes = { run: vi.fn((_c: string, _need: unknown, write: (em: EntityManager) => Promise<unknown>) => write(em)) } as unknown as AdminWriteService;
-  return { service: new CurriculumAdminService((options.db ?? {}) as DataSource, writes), query, repo };
+  const writes = fakeWrites(em);
+  return { service: new CurriculumAdminService((options.db ?? {}) as DataSource, writes.service), query, repo };
 }
 
 const COURSES_IN_COHORT = (sql: string) => (sql.includes('SELECT DISTINCT l."course_code"') ? [{ course_code: 'ZZ101' }, { course_code: 'ZZ102' }, { course_code: 'ZZ103' }] : undefined);

@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { useLocale } from '../locale.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -33,16 +33,6 @@ async function submit(w: VueWrapper) {
 beforeAll(() => warmRoutes('dashboard'));
 
 describe('SignUpView (F1, issue #13)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('creates the account with the consent the API records, and opens the dashboard', async () => {
     const fetch = mockApi({ 'POST /auth/sign-up': () => Response.json(authResult({ token: 'zz-new' }), { status: 201 }) });
     const { w, router } = await render();

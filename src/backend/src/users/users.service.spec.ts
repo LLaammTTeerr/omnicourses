@@ -69,20 +69,6 @@ describe('UsersService', () => {
     expect(queryBuilder.where).toHaveBeenCalledWith('u.email = :email', { email: 'student@example.com' });
   });
 
-  it('findPasswordHash reads u.passwordHash by user id and returns null when absent', async () => {
-    queryBuilder.getOne.mockResolvedValueOnce({ id: 'u1', passwordHash: '$argon2id$hash' } as User);
-    await expect(service.findPasswordHash('u1')).resolves.toBe('$argon2id$hash');
-    expect(repo.createQueryBuilder).toHaveBeenCalledWith('u');
-    expect(queryBuilder.addSelect).toHaveBeenCalledWith('u.passwordHash');
-    expect(queryBuilder.where).toHaveBeenCalledWith('u.id = :userId', { userId: 'u1' });
-
-    queryBuilder.getOne.mockResolvedValueOnce({ id: 'u2', passwordHash: null } as User);
-    await expect(service.findPasswordHash('u2')).resolves.toBeNull();
-
-    queryBuilder.getOne.mockResolvedValueOnce(null);
-    await expect(service.findPasswordHash('missing')).resolves.toBeNull();
-  });
-
   it('normalizes email to lowercase on create', async () => {
     const consentAt = new Date('2026-11-27T00:00:00Z');
     const saved = { id: 'u1' } as User;

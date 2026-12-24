@@ -42,9 +42,9 @@ const CLASSIFICATION_BANDS: { minPoints: number; classification: Classification;
   { minPoints: 4, classification: 'weak', lastCohort: null },
 ];
 
-export function classify(numerator: number, denominator: number, cohortYear: number): Classification {
+export function classify(roundedAverage: number, cohortYear: number): Classification {
   const band = CLASSIFICATION_BANDS.find(
-    (b) => (b.lastCohort === null || cohortYear <= b.lastCohort) && numerator >= b.minPoints * denominator,
+    (b) => (b.lastCohort === null || cohortYear <= b.lastCohort) && roundedAverage >= b.minPoints,
   );
   return band?.classification ?? 'poor';
 }

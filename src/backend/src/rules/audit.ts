@@ -2,7 +2,7 @@ import { byText, groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { compareTerms, copyTerm, type Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { attemptPasses, courseRecords, isCompleted, recordAsOf, resolve, type CourseRecord } from './attempts.js';
+import { attemptPasses, courseRecords, isCompleted, oneRowPerCourse, recordAsOf, type CourseRecord } from './attempts.js';
 import {
   type AuditWarning,
   CITATIONS,
@@ -137,12 +137,12 @@ function gpaCourses(records: Iterable<CourseRecord>, placed: ReadonlyMap<string,
 function gpaSummary(rules: CurriculumRules, records: ReadonlyMap<string, CourseRecord>, placed: ReadonlyMap<string, CountedLink>): GpaSummary {
   const options = optionCredits(rules, records);
   const passed = gpaCourses(records.values(), placed, options, true);
-  const accumulated = weightedAverage(passed);
+  const accumulatedAverage = weightedAverage(passed);
   return {
-    average: weightedAverage(gpaCourses(records.values(), placed, options, false))?.value ?? null,
-    accumulatedAverage: accumulated?.value ?? null,
-    accumulatedAverageFourPoint: fourPointAverage(passed)?.value ?? null,
-    classification: accumulated ? classify(accumulated.numerator, accumulated.denominator, rules.cohortYear) : null,
+    average: weightedAverage(gpaCourses(records.values(), placed, options, false)),
+    accumulatedAverage,
+    accumulatedAverageFourPoint: fourPointAverage(passed),
+    classification: accumulatedAverage === null ? null : classify(accumulatedAverage, rules.cohortYear),
     gradedCredits: passed.reduce((sum, i) => sum + i.credits, 0),
   };
 }
@@ -199,14 +199,6 @@ function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMa
   }, 0);
 }
 
-function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
-  return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
-    if (courseRows.length === 1) return courseRows[0]!;
-    const resolved = resolve(code, courseRows);
-    return resolved.official ?? resolved.attempts.at(-1)!;
-  });
-}
-
 function termGroupCoverage(group: GroupCoverage): TermGroupCoverage {
   return {
     id: group.id,
@@ -241,7 +233,7 @@ function termSummary(
   options: ReadonlyMap<string, OptionCredit>,
   previousCumulativeAverage: number | null,
 ): TermSummary {
-  const entries = deduplicateTermRows(rows);
+  const entries = oneRowPerCourse(rows);
   const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
   const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
   const recordsToDate = new Map(asOf.map((r) => [r.code, r]));
@@ -254,8 +246,7 @@ function termSummary(
   });
   const toDate = creditSummary(rules, recordsToDate, placed, optionsToDate);
   const groupsToDate = groupCoverage(rules, recordsToDate, placed, optionsToDate);
-  const cumulative = weightedAverage(gpaCourses(asOf, placed, optionsToDate, true));
-  const cumulativeAccumulatedAverage = cumulative?.value ?? null;
+  const cumulativeAccumulatedAverage = weightedAverage(gpaCourses(asOf, placed, optionsToDate, true));
   const load = checkTermLoad(
     rules,
     term,
@@ -267,14 +258,14 @@ function termSummary(
     credits: rowCredits(entries),
     loadCredits: load.credits,
     passedCredits: countedTermCredits(entries, placed, options),
-    average: weightedAverage(graded)?.value ?? null,
-    accumulatedAverage: weightedAverage(graded.filter((g) => g.passes))?.value ?? null,
+    average: weightedAverage(graded),
+    accumulatedAverage: weightedAverage(graded.filter((g) => g.passes)),
     cumulativeAccumulatedAverage,
     cumulativeAccumulatedAverageChange: averageChange(previousCumulativeAverage, cumulativeAccumulatedAverage),
     cumulativeAccumulatedCredits: toDate.accumulated,
     cumulativeTowardTotal: toDate.towardTotal,
     cumulativeYearLevel: toDate.yearLevel,
-    cumulativeClassification: cumulative ? classify(cumulative.numerator, cumulative.denominator, rules.cohortYear) : null,
+    cumulativeClassification: cumulativeAccumulatedAverage === null ? null : classify(cumulativeAccumulatedAverage, rules.cohortYear),
     cumulativeRemaining: toDate.remaining,
     cumulativeGroups: groupsToDate.map(termGroupCoverage),
     cumulativeCombinedMinimums: combinedMinimumCoverage(rules, groupsToDate).map(termCombinedMinimumCoverage),

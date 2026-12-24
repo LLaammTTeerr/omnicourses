@@ -128,7 +128,7 @@ describe('usePlanView', () => {
   });
 
   describe('requirement names in issue text', () => {
-    const coverage = { ...report().coverage, groups: [{ id: ELECTIVE_GROUP, name: 'Nhóm tự chọn thử', kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }], combinedMinimums: [{ id: 'zz-combined', name: 'Khối tự chọn thử', creditsMin: 8, credits: 0, remainingCredits: 8, met: false }] };
+    const coverage = { ...report().coverage, groups: [{ id: ELECTIVE_GROUP, name: 'Nhóm tự chọn thử', nameEn: 'Elective test group', kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }], combinedMinimums: [{ id: 'zz-combined', name: 'Khối tự chọn thử', creditsMin: 8, credits: 0, remainingCredits: 8, met: false }] };
 
     it('names the group or the combined minimum an issue is about, from the checked report', () => {
       const { ctx } = planView([{ term: T1, tiles: [] }], { report: report({ coverage }) });

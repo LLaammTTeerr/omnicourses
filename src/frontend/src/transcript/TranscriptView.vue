@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import { fetchCurriculum, type CurriculumCourse } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
@@ -12,6 +13,7 @@ import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
+import { parseTermKey, termKey } from '../terms.js';
 import { fetchTranscript, saveTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { useTranscriptDraft } from './draft.js';
@@ -62,14 +64,9 @@ const checked = computed(() => rows.value.map((row) => ({ row, problems: problem
 const toFix = computed(() => checked.value.filter((entry) => entry.problems.length > 0).length);
 const years = computed(() => yearChoices(rows.value));
 const counts = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ result, n: rows.value.filter((row) => row.result === result).length })));
-const termValue = (row: DraftRow) => `${row.year}-${row.number}`;
-const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.map((n) => ({ value: `${year}-${n}`, label: m.value.term(year, n) }))));
+const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.map((n) => ({ value: termKey({ year, number: n }), label: m.value.term(year, n) }))));
 const resultOptions = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ value: result, label: m.value.results[result] })));
-function setTerm(row: DraftRow, value: string): void {
-  const [year, number] = value.split('-').map(Number);
-  row.year = year!;
-  row.number = number as DraftRow['number'];
-}
+const setTerm = (row: DraftRow, value: string) => Object.assign(row, parseTermKey(value));
 const describedBy = (row: DraftRow, rowProblems: Problem[], field: Problem) => (rowProblems.includes(field) ? `problems-${row.key}` : undefined);
 const label = (index: number) => m.value.rowLabel(index + 1, normalizeCode(rows.value[index]!.courseCode));
 
@@ -85,7 +82,7 @@ function onCodeBlur(row: DraftRow): void {
 
 const pasteOpen = ref(false);
 const saving = ref(false);
-const saveError = ref<string | null>(null);
+const saveError = ref<'saveRefused' | 'saveFailed' | null>(null);
 watch(rows, () => (saveError.value = null), { deep: true });
 
 async function addRow(): Promise<void> {
@@ -129,10 +126,10 @@ async function save(): Promise<void> {
   } catch (e) {
     const code = statusOf(e);
     if (code === 401 || !auth.signedIn) return;
-    if (code === 400) saveError.value = m.value.saveRefused;
+    if (code === 400) saveError.value = 'saveRefused';
     else {
       console.error('Saving the transcript failed:', e);
-      saveError.value = m.value.saveFailed;
+      saveError.value = 'saveFailed';
     }
   } finally {
     saving.value = false;
@@ -166,9 +163,7 @@ usePageTitle(() => m.value.title);
       <div class="callout"><Icon name="shield" /><div><b>{{ m.replaceTitle }}</b><p>{{ m.replaceText }}</p></div></div>
     </div>
 
-    <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
     <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
 
     <template v-else>
@@ -200,7 +195,7 @@ usePageTitle(() => m.value.title);
         </div>
       </div>
       <p v-if="full" class="small t2">{{ m.full }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ saveError }}</span></p>
+      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
 
       <section class="card flush review-card" aria-labelledby="review-title">
         <div class="card-head"><h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
@@ -224,7 +219,7 @@ usePageTitle(() => m.value.title);
                 <tr :class="{ err: rowProblems.length }" :data-test="`row-${i}`">
                   <td class="term" :data-label="m.columns.term">
                     <SelectMenu
-                      :model-value="termValue(row)"
+                      :model-value="termKey(row)"
                       :options="termOptions"
                       :aria-label="m.fieldLabel(m.columns.term, label(i))"
                       :aria-invalid="rowProblems.includes('term') || undefined"

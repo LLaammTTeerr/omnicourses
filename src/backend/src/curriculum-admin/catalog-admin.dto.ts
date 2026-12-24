@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, IntersectionType, OmitType } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
 import { MAX_INTEGER, NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { PatchType } from '../common/patch-type.js';
 import { ifPresent, MaxCodePoints, NullableTextField, RequiredTextField, StorableInteger, WholeNumberFieldFromZero } from '../common/field-validators.js';
 
 const CONFIRM_IMPACT_MAX_LENGTH = 128;
@@ -40,33 +41,7 @@ export class CreateCourseDto {
 export const COURSE_FIELDS = ['nameVi', 'nameEn', 'credits', 'theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
 export type CourseField = (typeof COURSE_FIELDS)[number];
 
-export class UpdateCourseDto {
-  @ifPresent
-  @RequiredTextField({ required: false, maxLength: NAME_MAX_LENGTH })
-  nameVi?: string;
-
-  @NullableTextField({ maxLength: NAME_MAX_LENGTH })
-  nameEn?: string | null;
-
-  @ApiProperty({ required: false, minimum: 1, maximum: MAX_INTEGER })
-  @ifPresent
-  @IsInt()
-  @Min(1)
-  @StorableInteger()
-  credits?: number;
-
-  @WholeNumberFieldFromZero()
-  theoryPeriods?: number | null;
-
-  @WholeNumberFieldFromZero()
-  labPeriods?: number | null;
-
-  @WholeNumberFieldFromZero()
-  exercisePeriods?: number | null;
-
-  @WholeNumberFieldFromZero()
-  projectPeriods?: number | null;
-
+class ConfirmImpactDto {
   @ApiProperty({
     required: false,
     maxLength: CONFIRM_IMPACT_MAX_LENGTH,
@@ -79,3 +54,5 @@ export class UpdateCourseDto {
   @MaxCodePoints(CONFIRM_IMPACT_MAX_LENGTH)
   confirmImpact?: string;
 }
+
+export class UpdateCourseDto extends IntersectionType(PatchType(OmitType(CreateCourseDto, ['code'] as const)), ConfirmImpactDto) {}
