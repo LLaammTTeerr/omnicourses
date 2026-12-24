@@ -183,19 +183,6 @@ export const frontendFeatureEdges = [
   'transcript -> onboarding',
 ];
 export const complexFunctions = [
-  'src/backend/src/advisor/advisor-answer.ts: assembleAnswer',
   'src/backend/src/advisor/engine-facts.ts: renderTemplate',
-  'src/backend/src/advisor/explanation-guard.ts: guardExplanation',
-  'src/backend/src/advisor/number-reader.ts: readVietnamese',
-  'src/backend/src/advisor/number-reader.ts: readEnglish',
-  'src/backend/src/advisor/redaction.ts: spansOf',
-  'src/frontend/src/admin/course-links.ts: link',
-  'src/frontend/src/admin/csv-file.ts: csvRecords',
-  'src/frontend/src/admin/errors.ts: readFailure',
-  'src/frontend/src/admin/messages/shared.ts: reference',
   'src/frontend/src/dashboard/DashboardView.vue: attention',
-  'src/frontend/src/plans/generator.ts: validationErrors',
-  'src/frontend/src/plans/session.ts: sendUntilSaved',
-  'src/frontend/src/transcript/paste.ts: parseTermCell',
-  'src/frontend/src/transcript/paste.ts: parseSeparateResultAndGrade',
 ];
