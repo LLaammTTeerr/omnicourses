@@ -30,7 +30,7 @@ interface DashboardMessages {
   targetGraduation: string;
   targetTerm: (term: Term, kind: TermKind | null) => string;
   termGpa: string;
-  leftToGraduate: string;
+  leftOfTotal: string;
   inProgressCredits: (n: number) => string;
   inTermCredits: (n: number) => string;
   comparedWith: (term: string) => string;
@@ -93,7 +93,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     targetGraduation: 'Mục tiêu tốt nghiệp',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Hè' : `HK${term.number}`} ${years(term)}`,
     termGpa: 'ĐTB học kỳ',
-    leftToGraduate: 'Cần để tốt nghiệp',
+    leftOfTotal: 'Còn thiếu để đủ tổng',
     inProgressCredits: (n) => `${n} TC đang học`,
     inTermCredits: (n) => `${n} TC trong kỳ`,
     comparedWith: (term) => `So với cuối ${term}`,
@@ -154,7 +154,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     targetGraduation: 'Target graduation',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Summer' : `T${term.number}`} ${years(term)}`,
     termGpa: 'Term GPA',
-    leftToGraduate: 'Left to graduate',
+    leftOfTotal: 'Left to reach the total',
     inProgressCredits: (n) => `${n} cr in progress`,
     inTermCredits: (n) => `${n} cr in the term`,
     comparedWith: (term) => `Compared with the end of ${term}`,

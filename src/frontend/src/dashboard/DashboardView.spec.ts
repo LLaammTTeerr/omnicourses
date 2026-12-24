@@ -292,6 +292,15 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', 'false', undefined]);
   });
 
+  it('labels the credit shortfall as what is left of the total, not as what is left to graduate', async () => {
+    const { w } = await render();
+    const stat = () => w.get('[data-test="row2"] .k').text();
+    expect(stat()).toBe('Còn thiếu để đủ tổng');
+    useLocale().set('en');
+    await flushPromises();
+    expect(stat()).toBe('Left to reach the total');
+  });
+
   it('lists what needs attention: plan violations, the language standard, unchosen electives and unread notifications', async () => {
     const { w } = await render();
     const items = w.findAll('[data-test="attention"] a');

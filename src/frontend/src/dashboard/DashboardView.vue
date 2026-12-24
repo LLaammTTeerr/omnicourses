@@ -523,7 +523,7 @@ onBeforeUnmount(() => {
                 <div class="db-stat">
                   <div>
                     <div class="v"><span data-test="credits-remaining">{{ remaining === null ? '—' : count(remaining) }}</span><small v-if="remaining !== null">{{ m.creditUnit }}</small></div>
-                    <div class="k">{{ m.leftToGraduate }}</div>
+                    <div class="k">{{ m.leftOfTotal }}</div>
                   </div>
                   <div class="end">
                     <span class="small t3" data-test="credits-in-progress">{{ snap.live ? m.inProgressCredits(a.credits.inProgressTowardTotal) : m.inTermCredits(snap.summary?.credits ?? 0) }}</span>
