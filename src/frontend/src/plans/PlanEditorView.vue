@@ -86,6 +86,9 @@ const session = usePlanSession(() => props.id, {
     changedElsewhereId.value = props.id;
     retryPlan();
   },
+  deleted() {
+    retryPlan();
+  },
 });
 const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);

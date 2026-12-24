@@ -35,6 +35,7 @@ import { PLANNER_MESSAGES } from './messages.js';
 export const SAVE_RETRY_MS = [2000, 5000, 10000];
 export const FIRST_CHECK_WAIT_MS = 1_000;
 const BAD_REQUEST = 400;
+const NOT_FOUND = 404;
 const TOO_MANY_REQUESTS = 429;
 const FIRST_SERVER_ERROR = 500;
 
@@ -43,6 +44,7 @@ export interface SessionHooks {
   opened(plan: Plan, board: Board): void;
   revert(toSaved: () => void): void;
   changedElsewhere(): void;
+  deleted(): void;
 }
 
 export type SaveState = { status: 'saved' | 'saving' | 'signed_out' } | { status: 'failed'; serverText: string | null };
@@ -105,6 +107,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     issuesStatus.value = 'idle';
   }
 
+  function leaveDeleted(): void {
+    plan.value = null;
+    hooks.deleted();
+  }
+
   async function check(snapshot: Board): Promise<void> {
     const call = ++checkCall;
     issuesStatus.value = 'loading';
@@ -117,6 +124,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       if (call !== checkCall) return;
       if (isSignedOut(e)) {
         issuesStatus.value = 'idle';
+        return;
+      }
+      if (statusOf(e) === NOT_FOUND) {
+        leaveDeleted();
         return;
       }
       console.error('Checking the plan failed:', e);
@@ -237,6 +248,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     } catch (e) {
       if (mine !== opened) return;
       if (e instanceof PlanChangedElsewhere) hooks.changedElsewhere();
+      else if (statusOf(e) === NOT_FOUND) leaveDeleted();
       else failSave(e);
     }
   }

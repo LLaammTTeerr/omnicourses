@@ -801,6 +801,37 @@ describe('PlanEditorView (F5, UC-05)', () => {
     });
   });
 
+  describe('when the plan was deleted somewhere else', () => {
+    const NOT_FOUND = 'Không có kế hoạch này trong các kế hoạch của bạn.';
+    const gone = status(404, { statusCode: 404, code: 'not_found', message: 'Plan not found' });
+
+    it.each([
+      ['a save', { [`PUT /plans/${PLAN_ID}/placements`]: gone }],
+      ['the check after a save', { [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => Response.json({ ...plan((sentBody(init) as { terms: PlanTerm[] }).terms), check: null }), [`GET /plans/${PLAN_ID}/issues`]: failingFirst(async () => gone()) }],
+    ])('says so and offers the plan list when %s finds it gone', async (_name, routes) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      let deleted = false;
+      const { w } = await render({
+        routes: {
+          [`GET /plans/${PLAN_ID}`]: () => (deleted ? gone() : Response.json(plan(SAVED))),
+          ...routes,
+        },
+      });
+      deleted = true;
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      if (w.find('[data-test="issues-failed"]').exists()) {
+        await retryCheck(w);
+        await flushPromises();
+      }
+      expect(w.get('[role="alert"]').text()).toContain(NOT_FOUND);
+      expect(w.get('[role="alert"] a').attributes('href')).toBe('/plans/all');
+      expect(w.get('h1').text()).toBe(PLANNER_MESSAGES.vi.title);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      expect(w.find('[data-test="share-plan"]').exists()).toBe(false);
+    });
+  });
+
   it('shows the server’s reason when it refuses a board (400)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(400, { statusCode: 400, code: 'validation_failed', message: ['courseCode is not in the catalog'] }) } });
