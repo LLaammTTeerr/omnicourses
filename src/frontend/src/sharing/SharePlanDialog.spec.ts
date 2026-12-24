@@ -215,8 +215,9 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     wrapper = undefined;
 
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: status(401) });
-    mountDialog(true);
+    const ended = mountDialog(true);
     await flushPromises();
     expect(useAuth().signedIn).toBe(false);
+    expect(ended.w.find('[data-test="share-load-failed"]').exists()).toBe(false);
   });
 });

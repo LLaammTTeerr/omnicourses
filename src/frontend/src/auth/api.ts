@@ -46,6 +46,15 @@ const ACCOUNT_LOCKED_CODE = 'too_many_sign_in_attempts';
 
 export const isAccountLocked = (error: unknown): boolean => error instanceof HttpError && error.code === ACCOUNT_LOCKED_CODE;
 
+const UNAUTHORIZED = 401;
+
+export class SignedOutError extends HttpError {
+  constructor() {
+    super('', UNAUTHORIZED);
+    this.message = 'Not signed in';
+  }
+}
+
 export const signUp = (body: SignUpBody) => request<AuthResult>('POST', '/auth/sign-up', { body });
 export const signIn = (body: SignInBody) => request<AuthResult>('POST', '/auth/sign-in', { body });
 export const refresh = (token: string) => request<AuthResult>('POST', '/auth/refresh', { token });

@@ -19,8 +19,8 @@ export const useOnboarding = defineStore('onboarding', () => {
 
   async function save(next: Onboarding): Promise<Onboarding> {
     const userId = auth.user?.id;
-    if (!userId) throw new Error('Not signed in');
-    return cache.keep(userId, await saveOnboarding(next));
+    const saved = await saveOnboarding(next);
+    return userId ? cache.keep(userId, saved) : saved;
   }
 
   return { seed: cache.seed, answers, finished, load, save };

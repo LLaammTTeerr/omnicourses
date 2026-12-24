@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch, type WatchSource } from 'vue';
+import { computed, ref, shallowRef, watch, type WatchSource } from 'vue';
 import { statusOf } from './api.js';
 
 export function newestOnly() {
@@ -33,23 +33,28 @@ export function reportFailure(what: string, e: unknown): boolean {
 
 export function useAttempt(failureText: () => string) {
   const busy = ref(false);
-  const error = ref<string | null>(null);
+  const failed = ref(false);
+  const error = computed(() => (failed.value ? failureText() : null));
+
+  function clearError(): void {
+    failed.value = false;
+  }
 
   async function run(what: string, action: () => Promise<void>): Promise<boolean> {
     busy.value = true;
-    error.value = null;
+    clearError();
     try {
       await action();
       return true;
     } catch (e) {
-      if (reportFailure(what, e)) error.value = failureText();
+      failed.value = reportFailure(what, e);
       return false;
     } finally {
       busy.value = false;
     }
   }
 
-  return { busy, error, run };
+  return { busy, error, clearError, run };
 }
 
 export function useAsyncLoad<T>(what: string, load: () => Promise<T>, key: WatchSource = () => null) {
@@ -69,8 +74,7 @@ export function useAsyncLoad<T>(what: string, load: () => Promise<T>, key: Watch
       data.value = loaded;
       status.value = 'loaded';
     } catch (e) {
-      if (!isNewest()) return;
-      console.error(`Loading ${what} failed:`, e);
+      if (!isNewest() || !reportFailure(`Loading ${what}`, e)) return;
       error.value = e;
       status.value = 'failed';
     }

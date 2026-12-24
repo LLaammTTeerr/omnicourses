@@ -90,6 +90,9 @@ describe('AdvisorView (UC-08)', () => {
       await w.get('[data-test="agree"]').trigger('click');
       await flushPromises();
       expect(w.get('[data-test="consent"] [role="alert"]').text()).toBe(vi_.consentSaveFailed);
+      useLocale().set('en');
+      await flushPromises();
+      expect(w.get('[data-test="consent"] [role="alert"]').text()).toBe(ADVISOR_MESSAGES.en.consentSaveFailed);
     });
 
     it('withdraws consent on Stop sharing and continues in general mode', async () => {

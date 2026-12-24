@@ -272,6 +272,19 @@ describe('SettingsView', () => {
     expect(w.get('#data [role="alert"]').text()).toBe(SETTINGS_MESSAGES.vi.exportFailed);
   });
 
+  it.each([
+    { route: 'GET /users/me/export', press: (w: VueWrapper) => w.get('[data-test="export"]').trigger('click') },
+    { route: 'PATCH /users/me', press: (w: VueWrapper) => w.get('[data-test="profile-form"]').trigger('submit') },
+  ])('shows and logs no failure when $route finds the session ended', async ({ route, press }) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ [route]: status(401) });
+    await press(w);
+    await flushPromises();
+    expect(useAuth().signedIn).toBe(false);
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   async function openDeletion(w: VueWrapper) {
     await w.findAll('#data button').find((b) => b.text().includes('Xóa tài khoản'))!.trigger('click');
     await flushPromises();

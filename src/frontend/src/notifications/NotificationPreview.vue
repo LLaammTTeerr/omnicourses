@@ -43,9 +43,7 @@ async function load(): Promise<void> {
     items.value = result.notifications;
     status.value = 'loaded';
   } catch (error) {
-    if (!isNewest()) return;
-    reportFailure('Loading recent notifications', error);
-    status.value = 'failed';
+    if (isNewest() && reportFailure('Loading recent notifications', error)) status.value = 'failed';
   }
 }
 

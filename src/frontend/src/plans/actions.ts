@@ -23,7 +23,7 @@ export function usePlanActions(dialogOpen: () => boolean) {
   const auth = useAuth();
   const toast = useToast();
   const m = useMessages(PLANNER_MESSAGES);
-  const { busy, error: dialogError, run: attempt } = useAttempt(() => m.value.actionFailed);
+  const { busy, error: dialogError, clearError: clearDialogError, run: attempt } = useAttempt(() => m.value.actionFailed);
 
   async function attemptOrToast(what: string, action: () => Promise<void>): Promise<void> {
     const done = await attempt(what, action);
@@ -32,5 +32,5 @@ export function usePlanActions(dialogOpen: () => boolean) {
 
   onBeforeRouteLeave(() => !(busy.value && dialogOpen()) || !auth.signedIn);
 
-  return { busy, dialogError, attempt, attemptOrToast };
+  return { busy, dialogError, clearDialogError, attempt, attemptOrToast };
 }

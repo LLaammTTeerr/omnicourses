@@ -54,7 +54,8 @@ usePageTitle(() => m.value.title);
 const accountSession = ref(0);
 const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), accountSession);
 const savingConsent = ref(false);
-const consentError = ref<string | null>(null);
+const consentUnsaved = ref(false);
+const consentError = computed(() => (consentUnsaved.value ? m.value.consentSaveFailed : null));
 const declined = ref(false);
 const consented = computed(() => consent.data.value?.consented === true);
 const choosing = computed(() => consent.data.value?.consented === false && !declined.value);
@@ -78,7 +79,7 @@ async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boole
   if (!auth.user || savingConsent.value) return false;
   const session = accountSession.value;
   savingConsent.value = true;
-  consentError.value = null;
+  consentUnsaved.value = false;
   try {
     const saved = await action();
     if (session !== accountSession.value) return false;
@@ -89,7 +90,7 @@ async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boole
     consent.data.value = saved;
     return true;
   } catch (error) {
-    if (session === accountSession.value && reportFailure('Saving the advisor consent', error)) consentError.value = m.value.consentSaveFailed;
+    if (session === accountSession.value && reportFailure('Saving the advisor consent', error)) consentUnsaved.value = true;
     return false;
   } finally {
     if (session === accountSession.value) savingConsent.value = false;
@@ -229,7 +230,7 @@ watch(
     accountSession.value++;
     consent.data.value = null;
     savingConsent.value = false;
-    consentError.value = null;
+    consentUnsaved.value = false;
     declined.value = false;
     clearConversations();
   },

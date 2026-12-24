@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuth } from '../auth/store.js';
 import type { CourseDetail, Curriculum, CurriculumCourse, Program, RequirementGroup } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
@@ -619,6 +620,20 @@ describe('ExplorerView (F4)', () => {
     useLocale().set('en');
     await flushPromises();
     expect(drawerNote(w)).toBe('Prerequisites: ZZ201. Offering terms are not recorded yet.');
+  });
+
+  it('shows and logs no failed load when opening a course finds the session ended', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render(
+      { 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025 }, 'GET /courses/ZZ414': status(401) },
+      '/explorer',
+      { onboarded: onboarding({ cohort: 2025 }) },
+    );
+    await w.get('[data-test="course-ZZ414"]').trigger('click');
+    await flushPromises();
+    expect(useAuth().signedIn).toBe(false);
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('opens a course in a drawer, with its groups and a plain note that prerequisites are not recorded', async () => {
