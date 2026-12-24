@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-import { npmRun, runAlone, runTogether } from './steps.mjs';
-
-const WORKSPACES = ['src/backend', 'src/frontend'];
-const inEachWorkspace = (script) => WORKSPACES.map((workspace) => npmRun(script, workspace));
+import { inEachWorkspace, npmRun, runAlone, runTogether } from './steps.mjs';
 
 const EACH_ON_ONE_CORE = [npmRun('lint'), ...inEachWorkspace('typecheck'), ...inEachWorkspace('build')];
 const EACH_ON_ALL_CORES = inEachWorkspace('test');

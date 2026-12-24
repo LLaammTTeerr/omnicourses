@@ -6,12 +6,15 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NPM_CLI = process.env.npm_execpath;
 const MS_PER_SECOND = 1000;
+const WORKSPACES = ['src/backend', 'src/frontend'];
 
 export function npmRun(script, workspace) {
   const args = ['run', script, ...(workspace ? ['-w', workspace] : [])];
   const name = args.slice(1).join(' ');
   return NPM_CLI ? { name, command: process.execPath, args: [NPM_CLI, ...args] } : { name, command: 'npm', args, shell: true };
 }
+
+export const inEachWorkspace = (script) => WORKSPACES.map((workspace) => npmRun(script, workspace));
 
 export function runAlone({ command, args, shell = false }) {
   return spawnSync(command, args, { cwd: ROOT, stdio: 'inherit', shell }).status === 0;
