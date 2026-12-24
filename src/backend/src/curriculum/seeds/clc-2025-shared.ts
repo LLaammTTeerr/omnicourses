@@ -1,5 +1,6 @@
 import { CLC_2025_COMMON_GROUPS, clcPrintedRow, type ClcMember, type ClcOwnGroups } from './clc-2025-courses.js';
 import { totalFieldOf } from '../curriculum-rules.js';
+import { NOT_COUNTED } from './rows.js';
 import type { CurriculumSeed, KnownDiscrepancy, Page, PrintedGroup, PrintedRow } from './seed-types.js';
 
 const CLC_2025_BOOKLET = { file: 'TCTA_CTDT_2025_Khoa-2025-all.pdf', pages: 73 };
@@ -47,7 +48,7 @@ function group(
   };
 }
 
-const notCounted = (rows: PrintedRow[]) => rows.map((row) => ({ ...row, counts_toward_total: false, counts_toward_gpa: false }));
+const notCounted = (rows: PrintedRow[]) => rows.map((row) => ({ ...row, ...NOT_COUNTED }));
 
 const MATH_SCIENCE = 'Toán - Khoa học tự nhiên - Công nghệ - Môi trường';
 const OUTSIDE_TOTAL_NOTE = 'Không tính vào điểm trung bình, tính vào số tín chỉ tích lũy. Không kể vào 138 tín chỉ của chương trình.';

@@ -1,19 +1,12 @@
-import { APCS_GROUP_TEXTS as G, APCS_PROGRAM_NAME_EN, apcsCurriculumNameEn } from './apcs-group-texts.js';
+import { APCS_GROUP_TEXTS as G, APCS_PROGRAM, apcsCurriculumNameEn } from './apcs-group-texts.js';
 import { apcsNoPrerequisites } from './apcs-prerequisites.js';
 import { apcsRegistrationRules } from './apcs-registration-rules.js';
-import { bb, tc } from './rows.js';
+import { bb, NOT_COUNTED, tc } from './rows.js';
 import type { CurriculumSeed } from './seed-types.js';
 
 export const apcs2024: CurriculumSeed = {
   source: { file: 'ChuongTrinhDaoTao_APCS_2024.pdf', pages: 16 },
-  program: {
-    code: 'APCS',
-    name_vi: 'Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến',
-    name_en: APCS_PROGRAM_NAME_EN,
-    faculty: null,
-    training_type: 'advanced',
-    page: 1,
-  },
+  program: APCS_PROGRAM,
   curriculum: {
     cohort_year: 2024,
     code: 'APCS2024',
@@ -116,9 +109,9 @@ export const apcs2024: CurriculumSeed = {
         bb('BAA00104', 'Lịch sử Đảng Cộng sản Việt Nam', 2, 30, 0, 0, 0, 6),
         bb('BAA00003', 'Tư tưởng Hồ Chí Minh', 2, 30, 0, 0, 0, 6),
         bb('BAA00004', 'Pháp luật đại cương', 3, 45, 0, 0, 0, 6),
-        bb('BAA00021', 'Thể dục 1', 2, 15, 30, 0, 0, 6, { counts_toward_total: false, counts_toward_gpa: false }),
-        bb('BAA00022', 'Thể dục 2', 2, 15, 30, 0, 0, 6, { counts_toward_total: false, counts_toward_gpa: false }),
-        bb('BAA00030', 'Giáo dục quốc phòng - An ninh', 4, null, null, null, null, 6, { counts_toward_total: false, counts_toward_gpa: false }),
+        bb('BAA00021', 'Thể dục 1', 2, 15, 30, 0, 0, 6, NOT_COUNTED),
+        bb('BAA00022', 'Thể dục 2', 2, 15, 30, 0, 0, 6, NOT_COUNTED),
+        bb('BAA00030', 'Giáo dục quốc phòng - An ninh', 4, null, null, null, null, 6, NOT_COUNTED),
       ],
     },
     {
