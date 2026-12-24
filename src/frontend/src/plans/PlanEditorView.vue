@@ -246,7 +246,7 @@ const isUndoKey = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && 
 const inOwnUndoField = (target: EventTarget | null) => !!(target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
 function onWindowKey(event: KeyboardEvent): void {
-  if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target)) return;
+  if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target) || document.querySelector('dialog[open]')) return;
   event.preventDefault();
   undo();
 }

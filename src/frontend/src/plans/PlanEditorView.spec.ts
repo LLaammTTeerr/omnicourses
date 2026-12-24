@@ -1627,6 +1627,18 @@ describe('PlanEditorView (F5, UC-05)', () => {
       editable.remove();
     });
 
+    it('leaves Ctrl+Z alone while a dialog is open', async () => {
+      const { w, sent } = await render();
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      await w.get('[data-test="new-plan"]').trigger('click');
+      await flushPromises();
+      w.get('dialog[open] button').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+      await flushPromises();
+      expect(rowCodes(w)[1]).toBe('HK2 2026–2027: ZZ101');
+      expect(sent).toHaveLength(1);
+    });
+
     it('forgets a change that could not be saved, so Undo goes back to a change that was kept', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       let fail = false;
