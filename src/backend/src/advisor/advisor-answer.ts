@@ -142,6 +142,68 @@ function ruleResultsBeside(evidence: TurnEvidence, picked: readonly string[]): E
   ];
 }
 
+const reasonIf = (applies: boolean, reason: AnswerReason): AnswerReason[] => (applies ? [reason] : []);
+
+interface Picked<T> {
+  ids: string[];
+  items: T[];
+  unknown: boolean;
+}
+
+function pickById<T>(asked: readonly string[], retrieved: ReadonlyMap<string, T>): Picked<T> {
+  const ids = [...new Set(asked.map((id) => id.trim()))];
+  const known = ids.filter((id) => retrieved.has(id));
+  return { ids: known, items: known.map((id) => retrieved.get(id)!), unknown: known.length < ids.length };
+}
+
+interface Chosen {
+  passages: IndexedClause[];
+  guides: PublishedGuide[];
+  facts: EngineFact[];
+  reasons: AnswerReason[];
+}
+
+function chosenEvidence(model: ModelAnswer, evidence: TurnEvidence, consented: boolean): Chosen {
+  const passages = pickById(model.passageIds, evidence.clauses);
+  const guides = pickById(model.guideIds, evidence.guides);
+  const picked = pickById(model.engineFacts, evidence.facts);
+  const fromRecord = picked.items.some(isRecordFact);
+  const facts = fromRecord ? [...picked.items, ...ruleResultsBeside(evidence, picked.ids)] : picked.items;
+  const withdrawn = fromRecord && !consented;
+  return {
+    passages: passages.items,
+    guides: guides.items,
+    facts: withdrawn ? facts.filter((f) => !isRecordFact(f)) : facts,
+    reasons: [
+      ...reasonIf(passages.unknown, 'unknown_passage'),
+      ...reasonIf(guides.unknown, 'unknown_guide'),
+      ...reasonIf(picked.unknown, 'unknown_fact'),
+      ...reasonIf(withdrawn, 'consent_withdrawn'),
+    ],
+  };
+}
+
+function checkedExplanation(written: string | null, chosen: Chosen, input: AssembleInput): { text: string | null; reasons: AnswerReason[] } {
+  if (!written?.trim()) return { text: null, reasons: [] };
+  const verdict = guardExplanation({
+    explanation: written,
+    language: input.language,
+    shownPassageIds: new Set(chosen.passages.map((p) => p.id)),
+    index: input.index,
+    canary: input.canary,
+    instructions: input.instructions,
+    toolNames: input.toolNames,
+  });
+  if (verdict.text === null || chosen.reasons.length > 0) return { text: null, reasons: verdict.reasons };
+  if (chosen.passages.length === 0 && chosen.facts.length === 0) return { text: null, reasons: ['unanchored_explanation'] };
+  return verdict;
+}
+
+function contradictsAnswer(refusal: Refusal | null, { passages, facts }: Chosen, consented: boolean): boolean {
+  if (refusal === 'no_source') return passages.length > 0 || facts.length > 0;
+  return refusal === 'needs_consent' && (consented || facts.some(isRecordFact));
+}
+
 export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   const { language, evidence } = input;
   const lead = input.lead ?? [];
@@ -158,54 +220,12 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   const model = parseModelAnswer(input.text);
   if (!model) return fallback(['unparseable']);
 
-  const reasons = new Set<AnswerReason>();
-  const passages = [...new Set(model.passageIds.map((id) => id.trim()))].flatMap((id) => {
-    const clause = evidence.clauses.get(id);
-    if (!clause) reasons.add('unknown_passage');
-    return clause ? [clause] : [];
-  });
-  const guides = [...new Set(model.guideIds.map((id) => id.trim()))].flatMap((id) => {
-    const guide = evidence.guides.get(id);
-    if (!guide) reasons.add('unknown_guide');
-    return guide ? [guide] : [];
-  });
-  const factIds = [...new Set(model.engineFacts.map((id) => id.trim()))].filter((id) => {
-    if (!evidence.facts.has(id)) reasons.add('unknown_fact');
-    return evidence.facts.has(id);
-  });
-  let facts = factIds.map((id) => evidence.facts.get(id)!);
-  if (facts.some(isRecordFact)) facts = [...facts, ...ruleResultsBeside(evidence, factIds)];
-  if (!input.consented && facts.some(isRecordFact)) {
-    facts = facts.filter((f) => !isRecordFact(f));
-    reasons.add('consent_withdrawn');
-  }
-
-  let explanation: string | null = null;
-  const tainted = reasons.size > 0;
-  if (model.explanation !== null && model.explanation.trim()) {
-    const verdict = guardExplanation({
-      explanation: model.explanation,
-      language,
-      shownPassageIds: new Set(passages.map((p) => p.id)),
-      index: input.index,
-      canary: input.canary,
-      instructions: input.instructions,
-      toolNames: input.toolNames,
-    });
-    for (const r of verdict.reasons) reasons.add(r);
-    if (verdict.text !== null && !tainted) {
-      if (passages.length || facts.length) explanation = verdict.text;
-      else reasons.add('unanchored_explanation');
-    }
-  }
-
-  let refusal = model.refusal;
-  const contradicted =
-    (refusal === 'no_source' && (passages.length > 0 || facts.length > 0)) || (refusal === 'needs_consent' && (input.consented || facts.some(isRecordFact)));
-  if (contradicted) {
-    refusal = null;
-    reasons.add('contradictory_refusal');
-  }
+  const chosen = chosenEvidence(model, evidence, input.consented);
+  const { passages, guides, facts } = chosen;
+  const explanation = checkedExplanation(model.explanation, chosen, input);
+  const contradicted = contradictsAnswer(model.refusal, chosen, input.consented);
+  const refusal = contradicted ? null : model.refusal;
+  const reasons = [...chosen.reasons, ...explanation.reasons, ...reasonIf(contradicted, 'contradictory_refusal')];
 
   const segments: Segment[] = [...lead];
   if (refusal) segments.push(notice(FIXED_REPLIES[REFUSAL_TEXT[refusal]][language]));
@@ -213,10 +233,10 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
   for (const p of passages) segments.push(passageSegment(p));
   for (const g of guides) segments.push(guideSegment(g, language));
   if (!refusal || !REFUSALS_WITHOUT_GUIDE_NOTICE.includes(refusal)) segments.push(...noGuide);
-  if (explanation !== null) segments.push({ kind: 'explanation', text: explanation, citation: null });
+  if (explanation.text !== null) segments.push({ kind: 'explanation', text: explanation.text, citation: null });
 
   const shown = !!refusal || facts.length > 0 || passages.length > 0 || guides.length > 0;
-  if (!shown) return fallback([...reasons]);
-  if (reasons.size && model.explanation !== null && explanation === null) segments.push(notice(FIXED_REPLIES.explanationWithheld[language]));
-  return answer(reasons.size ? 'partial' : 'answered', segments, language, [...reasons]);
+  if (!shown) return fallback(reasons);
+  if (reasons.length > 0 && model.explanation !== null && explanation.text === null) segments.push(notice(FIXED_REPLIES.explanationWithheld[language]));
+  return answer(reasons.length > 0 ? 'partial' : 'answered', segments, language, reasons);
 }
