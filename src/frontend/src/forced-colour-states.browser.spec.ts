@@ -188,7 +188,7 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     expect(getComputedStyle(await drawn('.db-legend .left')).backgroundColor).toBe(systemColour('Canvas'));
     const courseLabels = await drawn('.db-term .term-course-labels');
     expect(courseLabels.textContent).toContain('ZZ101');
-    expect(courseLabels.textContent).toContain('Toán');
+    expect(courseLabels.textContent).toContain('Kiến thức Math');
     expect(getComputedStyle(courseLabels).display).toBe('grid');
     for (const strip of ['.db-term .cells', '.db-terms-key']) {
       const planned = getComputedStyle(await drawn(`${strip} .todo`));
