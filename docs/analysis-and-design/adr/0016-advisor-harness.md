@@ -53,7 +53,7 @@ Dũng supplied the school's student handbook 2024–2025 (Sổ tay sinh viên, 1
 6. The graduation award (khen thưởng Điều 6.2: average ≥ 9.0, or ≥ 8.0 with rèn luyện at least Khá, never disciplined) is a different thing from the graduation rank of QĐ 1175 Điều 15.2.b and 18.3; the advisor must not mix them.
 7. Rule-engine gaps (hard rule 1 keeps them out of the model's hands): re-marking deadlines (15 days to apply, results within a week) are only in the khảo thí excerpt; rèn luyện Điều 11.4 (Yếu or Kém two main terms in a row leads to a warning, then dismissal) is a dismissal ground the engine does not model.
 8. The khảo thí excerpt (QĐ 1421 of 2016) prints QĐ 1175's 2021 Điều 9 text as its items 4–7. Thi hộ penalties agree with QĐ 1175 Điều 23.2.
-9. The handbook prints one link two ways: `https://hcmus.edu.vn/phong-cong-tac-sinh-vien/` twice and `…/phong-cong-tacsinh-vien/` (a hyphen missing) three times. Both are kept as printed, so the advisor may repeat the broken one.
+9. The handbook prints one link two ways: `https://hcmus.edu.vn/phong-cong-tac-sinh-vien/` twice and `…/phong-cong-tacsinh-vien/` (a hyphen missing) three times. Both are kept as printed, so the advisor may repeat the broken one. Since 15 December 2026 (#591) the three broken ones carry the hyphenated address, which answers.
 
 ## Attack results
 
