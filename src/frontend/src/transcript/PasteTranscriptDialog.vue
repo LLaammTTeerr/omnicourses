@@ -110,7 +110,7 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
               <td><span class="code">{{ row.courseCode }}</span></td>
               <td>{{ row.courseName }}</td>
               <td>{{ row.credits }}</td>
-              <td>{{ m.results[row.result || 'in_progress'] }}</td>
+              <td>{{ m.results[row.result] }}</td>
               <td>{{ row.result === 'graded' ? row.grade : m.noGrade }}</td>
             </tr>
           </tbody>
