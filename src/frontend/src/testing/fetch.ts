@@ -4,11 +4,13 @@ import { contractHasRoute } from './contract.js';
 
 type Answer = unknown | ((init: RequestInit | undefined, url: string) => Response | Promise<Response>);
 
-function pathOf(input: unknown): string {
+function pathOfUrl(input: unknown): string {
   const url = String(input);
   if (!url.startsWith(API_URL)) throw new Error(`Call is not to the API: ${url}`);
   return url.slice(API_URL.length);
 }
+
+export const pathOf = ([input]: readonly unknown[]): string => pathOfUrl(input);
 
 function refuseRoutesOutsideContract(routes: Record<string, Answer>): void {
   for (const key of Object.keys(routes)) {
@@ -20,7 +22,7 @@ function refuseRoutesOutsideContract(routes: Record<string, Answer>): void {
 export function mockApi(routes: Record<string, Answer>) {
   refuseRoutesOutsideContract(routes);
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const path = pathOf(input).split('?')[0];
+    const path = pathOfUrl(input).split('?')[0];
     const key = `${init?.method ?? 'GET'} ${path}`;
     if (!Object.hasOwn(routes, key)) throw new Error(`Unexpected API call: ${key}`);
     const answer = routes[key];
@@ -32,7 +34,7 @@ function refuseCallsOutsideContract(): void {
   if (!vi.isMockFunction(globalThis.fetch)) return;
   for (const [input, init] of vi.mocked(globalThis.fetch).mock.calls) {
     const method = init?.method ?? 'GET';
-    const path = pathOf(input);
+    const path = pathOfUrl(input);
     if (!contractHasRoute(method, path)) throw new Error(`Call is not a route of openapi.json: ${method} ${path}`);
   }
 }
@@ -44,6 +46,18 @@ export function restoreMocksAfterCheckingCalls(): void {
     vi.restoreAllMocks();
   }
 }
+
+type ApiFetch = ReturnType<typeof mockApi>;
+
+const methodOf = (init: RequestInit | undefined): string => init?.method ?? 'GET';
+
+export const callsOf = (fetch: ApiFetch, method: string) => fetch.mock.calls.filter(([, init]) => methodOf(init) === method);
+
+export const writesOf = (fetch: ApiFetch) => fetch.mock.calls.filter(([, init]) => methodOf(init) !== 'GET');
+
+export const lost = () => {
+  throw new TypeError('Failed to fetch');
+};
 
 export const sentBody = (init: RequestInit | undefined): unknown => JSON.parse(String(init?.body));
 

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useLocale } from '../locale.js';
 import { SHELL_MESSAGES } from '../shell/messages.js';
 import ModalDialog from './ModalDialog.vue';
@@ -13,8 +13,6 @@ const status = (props: Record<string, unknown>) => {
 };
 
 describe('ModalDialog busy text', () => {
-  beforeEach(() => localStorage.clear());
-
   it('says the shell working text while busy, in the screen language', () => {
     expect(status({ busy: true }).text()).toBe(SHELL_MESSAGES.vi.working);
     useLocale().set('en');

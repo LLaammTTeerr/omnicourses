@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { useAuth } from '../auth/store.js';
 import { mockApi } from '../testing/fetch.js';
@@ -28,12 +28,6 @@ async function render(path: string, signedIn: boolean, routes: Record<string, un
 const grantReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/admin/grants')).length;
 
 describe('following the session for the administration grants', () => {
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('asks for the grants again on the next page when the first request failed, so the entry appears without a reload', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let down = true;

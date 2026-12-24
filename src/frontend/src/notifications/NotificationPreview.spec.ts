@@ -1,16 +1,10 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, expect, it } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { expect, it } from 'vitest';
 import { useLocale } from '../locale.js';
-import { mockApi, restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
+import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import NotificationPreview from './NotificationPreview.vue';
 import { list } from './testing/fixtures.js';
-
-enableAutoUnmount(afterEach);
-afterEach(() => {
-  localStorage.clear();
-  restoreMocksAfterCheckingCalls();
-});
 
 it('announces loading through a live region mounted outside the closed bell preview', async () => {
   let answer: (response: Response) => void = () => {};

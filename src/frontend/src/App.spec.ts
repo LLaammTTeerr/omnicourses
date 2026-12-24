@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { CHECKED_ANSWER, CONSENTED } from './advisor/testing/fixtures.js';
@@ -44,16 +44,6 @@ function skipTarget(w: VueWrapper): HTMLElement {
 }
 
 describe('App shell', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('frames the guides with the public header for a visitor and the sidebar for a student (ADR 0010)', async () => {
     const visitor = await render('/guides', false);
     expect(visitor.w.find('.pub-head').exists()).toBe(true);
@@ -239,16 +229,6 @@ describe('the frame of the first page while it loads', () => {
   const STILL_LOADING = '/zz-still-loading';
   const unanswered = () => new Promise<Response>(() => {});
 
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   function open(path: string, refresh: () => Promise<Response>): Router {
     mockApi({
       'POST /auth/refresh': refresh,
@@ -300,16 +280,6 @@ describe('the frame of the first page while it loads', () => {
 });
 
 describe('the notification bell (F10)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows the unread count on the Notifications entry, spoken as a count', async () => {
     const { w } = await render('/guides', true, { 'GET /notifications/unread-count': { unread: 3 } });
     const entry = w.get('[data-test="nav-notifications"]');

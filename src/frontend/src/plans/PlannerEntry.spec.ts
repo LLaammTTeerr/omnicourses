@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -24,13 +24,7 @@ async function render(routes: Record<string, unknown>, options: Parameters<typeo
 
 describe('PlannerEntry (F5)', () => {
   beforeEach(() => {
-    localStorage.clear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('opens the plan the student had open last', async () => {

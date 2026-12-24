@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, type EffectScope } from 'vue';
 import type { Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
-import { hung, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
+import { hung, mockApi, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
 import { byField } from '../api.js';
@@ -121,7 +121,6 @@ describe('useAnswerForm', () => {
 
   afterEach(() => {
     scope.stop();
-    restoreMocksAfterCheckingCalls();
   });
 
   async function form(routes: Record<string, unknown> = {}, onLoaded: (answers: Onboarding) => void = () => {}) {

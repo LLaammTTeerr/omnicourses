@@ -75,11 +75,7 @@ describe('DashboardView in a real browser', () => {
     await parkPointerInTheBottomRightCorner();
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     delete document.documentElement.dataset.theme;
-    sessionStorage.clear();
-    vi.restoreAllMocks();
   });
 
   describe('keyboard focus on the terms', () => {
@@ -180,12 +176,6 @@ describe('DashboardView in a real browser: where focus goes from "Back to now" (
   beforeEach(async () => {
     sessionStorage.setItem(INTRO_KEY, '1');
     await page.viewport(DESKTOP, HEIGHT);
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    sessionStorage.clear();
-    vi.restoreAllMocks();
   });
 
   it.each([

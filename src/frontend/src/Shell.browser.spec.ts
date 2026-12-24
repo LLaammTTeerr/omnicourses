@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { App as VueApp } from 'vue';
 import type { ProgramList } from './curriculum/api.js';
@@ -63,17 +63,10 @@ const SESSIONS = [
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
 
-beforeEach(() => {
-  sessionStorage.clear();
-  localStorage.clear();
-});
 afterEach(() => {
   app?.unmount();
   host?.remove();
   app = host = undefined;
-  sessionStorage.clear();
-  localStorage.clear();
-  vi.restoreAllMocks();
 });
 
 async function open(path: string, { signedIn = true, routes = {} as Record<string, unknown> } = {}): Promise<Router> {

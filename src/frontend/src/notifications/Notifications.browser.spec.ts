@@ -5,7 +5,7 @@ import '../styles.css';
 import { setup } from '../testing/signed-in.js';
 import NotificationsView from './NotificationsView.vue';
 import { list, REGISTRATION_EVENT, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
-import { mockApi, restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
+import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
 
 const PHONE = 360;
@@ -28,10 +28,7 @@ describe('NotificationsView layout in a real browser', () => {
   });
   afterEach(async () => {
     await page.viewport(DESKTOP, HEIGHT);
-    wrapper?.unmount();
-    wrapper = undefined;
     host.remove();
-    restoreMocksAfterCheckingCalls();
   });
 
   async function render(width: number) {
@@ -72,12 +69,6 @@ describe('NotificationsView layout in a real browser', () => {
 
 describe('NotificationsView in a real browser: where focus goes once the last older page is in (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
-
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    restoreMocksAfterCheckingCalls();
-  });
 
   it('moves focus from "Older" to the first notification it brought in', async () => {
     let page = 0;

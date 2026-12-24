@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -8,6 +8,7 @@ import { useAdminAccess } from './access.js';
 import { ACCESS_MANAGER, EVERY_GRANT, NO_GRANTS, PROGRAM_ADMIN } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { warmRoutes } from '../testing/routes.js';
+import { has } from './testing/screen.js';
 
 let wrapper: VueWrapper | undefined;
 let router: Router;
@@ -21,21 +22,9 @@ async function render(path: string, routes: Record<string, unknown>) {
   return { w: wrapper, fetch, ...app };
 }
 
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
-
 beforeAll(() => warmRoutes('admin-curriculum'));
 
 describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('tells a signed-in user without a grant that they have no permission, and where their user ID is', async () => {
     const { w } = await render('/admin', { 'GET /admin/grants': NO_GRANTS });
     expect(w.get('h1').text()).toBe(ADMIN_MESSAGES.vi.title);

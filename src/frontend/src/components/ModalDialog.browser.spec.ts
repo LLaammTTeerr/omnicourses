@@ -1,4 +1,4 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -26,12 +26,11 @@ const Parent = defineComponent({
 
 describe('ModalDialog in a real browser', () => {
   let host: HTMLDivElement;
-  let wrapper: VueWrapper | undefined;
   let events: string[];
   let showModal: ReturnType<typeof vi.spyOn>;
 
   async function render(errorHandler?: (e: unknown) => void): Promise<HTMLDialogElement> {
-    wrapper = mount(Parent, { attachTo: host, global: { plugins: [createPinia()], config: errorHandler === undefined ? {} : { errorHandler } } });
+    mount(Parent, { attachTo: host, global: { plugins: [createPinia()], config: errorHandler === undefined ? {} : { errorHandler } } });
     await expect.element(page.getByRole('dialog', { name: 'Xóa thử?' })).toBeVisible();
     const el = host.querySelector('dialog')!;
     el.addEventListener('cancel', (e) => events.push(`cancel:${e.cancelable}`));
@@ -53,10 +52,7 @@ describe('ModalDialog in a real browser', () => {
     document.body.append(host);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     host.remove();
-    vi.restoreAllMocks();
   });
 
   it('refuses Escape while busy, without closing, telling the parent or reopening, and says it is working', async () => {

@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
@@ -39,16 +39,6 @@ const rows = (w: VueWrapper) => w.findAll('[data-test="sessions"] tbody tr');
 beforeAll(() => warmRoutes('home'));
 
 describe('SettingsView', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows the profile the API knows', async () => {
     const { w } = await render();
     expect(w.get('h1').text()).toBe(SETTINGS_MESSAGES.vi.title);

@@ -1,12 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readLastPlan, rememberLastPlan } from './last-plan.js';
 
 describe('the last plan the student opened', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    localStorage.clear();
-  });
-
   it('is null before any plan was opened', () => {
     expect(readLastPlan()).toBeNull();
   });

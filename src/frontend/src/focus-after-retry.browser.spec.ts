@@ -1,5 +1,5 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { NOT_STARTED } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
@@ -68,25 +68,15 @@ const CASES: RetryCase[] = [
   { screen: 'opening the planner', path: '/plans', failing: 'GET /plans', retry: '[data-test="entry-failed"] button', target: '.page' },
 ];
 
-let wrapper: VueWrapper | undefined;
-
 beforeEach(() => {
-  localStorage.clear();
-  sessionStorage.clear();
   vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  vi.restoreAllMocks();
 });
 
 describe('Try again after a failed load, in a real browser: where focus goes once the failure notice is gone (APG dialog pattern, note 2)', () => {
   it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures }) => {
     mockApi({ [failing]: failingFirst(failures), ...routes });
     const app = await setup(path, { signedIn, ...(notOnboarded ? { onboarded: null } : {}) });
-    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => document.querySelector(retry)).not.toBeNull();
     const button = document.querySelector(retry)!;
     await pressEnterOn(button);
@@ -101,7 +91,7 @@ describe('Try again after a failed plan generation, in a real browser', () => {
   it('moves focus to Cancel while the plan is made again', async () => {
     mockApi({ 'GET /users/me/onboarding': onboarding({ targetGraduationTerm: goalTerms()[0]! }), 'GET /users/me/audit': hung, 'POST /plans/generate': failingFirst() });
     const app = await setup('/plans/generate', { onboarded: null });
-    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => document.querySelector('form.generator-form [type="submit"]')).not.toBeNull();
     await pressEnterOn(document.querySelector('form.generator-form [type="submit"]')!);
     await expect.poll(() => document.querySelector('[data-test="generator-failed"] button')).not.toBeNull();
@@ -115,7 +105,7 @@ describe('Try again after a failed plan generation, in a real browser', () => {
 describe('Try again in the share dialog, in a real browser', () => {
   it('moves focus to the dialog title, keeping it inside the dialog', async () => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: failingFirst() });
-    wrapper = mount(SharePlanDialog, { props: { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' }, attachTo: document.body, global: { plugins: [signedInPinia()] } });
+    mount(SharePlanDialog, { props: { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' }, attachTo: document.body, global: { plugins: [signedInPinia()] } });
     await expect.poll(() => document.querySelector('[data-test="share-retry"]')).not.toBeNull();
     const retry = document.querySelector('[data-test="share-retry"]')!;
     await pressEnterOn(retry);

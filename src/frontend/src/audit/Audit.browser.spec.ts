@@ -1,5 +1,5 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
@@ -12,16 +12,6 @@ import { degreeAudit } from './testing/fixtures.js';
 
 const NARROWEST_SUPPORTED_WIDTH = 360;
 const PHONE_HEIGHT = 780;
-
-let wrapper: VueWrapper | undefined;
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.restoreAllMocks();
-});
 
 function groupsWiderThanTheScreen(): string[] {
   const screen = document.documentElement.clientWidth;
@@ -40,7 +30,7 @@ it.each(['vi', 'en'] as const)('fits every requirement group on a 360 px phone s
     'GET /users/me/onboarding': NOT_STARTED,
   });
   const { pinia, router } = await setup('/audit');
-  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.poll(() => document.querySelectorAll('[data-test="group-state"]').length).toBeGreaterThan(0);
   await document.fonts.ready;
 

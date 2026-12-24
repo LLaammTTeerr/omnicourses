@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Program } from '../curriculum/api.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -29,16 +29,6 @@ async function render(saved: Onboarding, routes: Record<string, unknown> = {}) {
 const value = (w: VueWrapper, selector: string) => (w.get(selector).element as HTMLInputElement).value;
 
 describe('StudySettings (UC-01 A9)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows the saved answers and saves the whole object, still finished', async () => {
     const { w, fetch } = await render(onboarding());
     const [program, cohort] = w.findAll('.study-program [role="combobox"]');

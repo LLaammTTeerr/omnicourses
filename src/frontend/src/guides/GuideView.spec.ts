@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { useLocale } from '../locale.js';
@@ -56,13 +56,6 @@ async function render(guide: Guide | null = GUIDE, lang: 'vi' | 'en' = 'en') {
 }
 
 describe('GuideView (UC-10 steps 4–6)', () => {
-  beforeEach(() => localStorage.clear());
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows every part of UC-10 step 5', async () => {
     const w = await render();
     expect(w.get('h1').text()).toBe('Test guide');

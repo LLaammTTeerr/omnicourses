@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, ref } from 'vue';
 import { HttpError } from './api.js';
 import { awaitedLater, reportFailure, useAsyncLoad, useAttempt } from './async-load.js';
@@ -13,8 +13,6 @@ function deferred<T>() {
 }
 
 describe('useAsyncLoad with a key', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('keeps the answer for the current key when an older one arrives late', async () => {
     const key = ref('a');
     const pending = { a: deferred<string>(), b: deferred<string>() };
@@ -87,8 +85,6 @@ describe('awaitedLater', () => {
 });
 
 describe('reportFailure', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('stays silent when the student is signed out', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(reportFailure('Loading the thing', new HttpError('/thing', 401))).toBe(false);
@@ -104,8 +100,6 @@ describe('reportFailure', () => {
 });
 
 describe('useAttempt', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('is busy while the action runs and leaves no error after a success', async () => {
     const pending = deferred<void>();
     const attempt = useAttempt(() => 'It failed');

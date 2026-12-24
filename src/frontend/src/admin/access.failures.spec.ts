@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { mockApi } from '../testing/fetch.js';
@@ -19,7 +19,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mockApi({ 'GET /admin/grants': () => new Promise<Response>((resolve) => answers.push(resolve)) });
 });
-afterEach(() => vi.restoreAllMocks());
 
 async function failLatest(load: Promise<unknown>) {
   answers.at(-1)!(fails());

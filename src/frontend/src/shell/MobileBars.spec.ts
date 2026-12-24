@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Router } from 'vue-router';
 import { useAdminAccess } from '../admin/access.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
@@ -27,16 +27,6 @@ const sheet = (w: VueWrapper) => w.get('dialog#more-sheet');
 beforeAll(() => warmRoutes('guides'));
 
 describe('the phone tab bar', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows four pages, then More, in both languages', async () => {
     const w = await render('/dashboard');
     expect(tabs(w)).toEqual(['Tổng quan', 'Lộ trình', 'Tốt nghiệp', 'Chương trình', 'Thêm']);
@@ -158,13 +148,6 @@ describe('the phone tab bar', () => {
 });
 
 describe('the phone top bar', () => {
-  beforeEach(() => localStorage.clear());
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('has a bell that controls the preview and says how many are unread', async () => {
     const w = await render('/dashboard', 'top');
     const bell = w.get('[data-test="bell"]');

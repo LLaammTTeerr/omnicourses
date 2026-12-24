@@ -4,7 +4,6 @@ import { API_URL, HttpError } from '../api.js';
 import { requestAsUser, sendAsUser, SESSION_STORAGE_KEY, useAccountCache, useAuth } from './store.js';
 import { authResult, user } from './testing/fixtures.js';
 import { ACCOUNT_STORAGE_KEYS } from '../account-storage.js';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const fetchMock = () => vi.spyOn(globalThis, 'fetch');
 
@@ -16,7 +15,6 @@ function resetAuthState(): void {
 
 describe('auth store (ADR 0002)', () => {
   beforeEach(resetAuthState);
-  afterEach(() => restoreMocksAfterCheckingCalls());
 
   it('keeps the token in sessionStorage, never localStorage', async () => {
     fetchMock().mockResolvedValue(Response.json(authResult({ token: 'zz-new' })));

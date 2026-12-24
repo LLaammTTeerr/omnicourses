@@ -30,10 +30,7 @@ const unreadReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(u
 
 describe('polling the unread count', () => {
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   it('reads the count again on each page and every minute while the tab is shown, and never while signed out', async () => {
