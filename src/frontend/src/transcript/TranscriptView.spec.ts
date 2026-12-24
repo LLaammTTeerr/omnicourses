@@ -74,6 +74,7 @@ async function render(routes: Record<string, unknown> = {}) {
 const summary = (w: VueWrapper) => w.get('[data-test="summary"] b').text();
 const saveButton = (w: VueWrapper) => w.findAll('button').find((b) => b.text().includes('Lưu bảng điểm'))!;
 const row = (w: VueWrapper, i: number) => w.get(`[data-test="row-${i}"]`);
+const removeButton = (w: VueWrapper, i: number) => row(w, i).get('button.icon-only').element;
 
 describe('TranscriptView (F2, UC-02)', () => {
   beforeEach(() => {
@@ -201,8 +202,22 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(fetch).toHaveBeenCalledTimes(initialCalls);
     expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'PUT' }));
     expect(useToast().message).toBe('Đã bỏ dòng 1 (ZZ101) khỏi bảng. Bảng điểm đã lưu chỉ đổi khi bạn bấm lưu.');
-    expect(document.activeElement?.id).toBe('add-row');
+    expect(document.activeElement).toBe(removeButton(w, 0));
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
+  });
+
+  it('moves focus to the row above when the last row is removed', async () => {
+    const { w } = await render();
+    await row(w, 1).get('button.icon-only').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(removeButton(w, 0));
+  });
+
+  it('moves focus to "Add row" when the only row is removed', async () => {
+    const { w } = await render({ 'GET /users/me/transcript': { rows: SAVED.slice(0, 1) } });
+    await row(w, 0).get('button.icon-only').trigger('click');
+    await flushPromises();
+    expect(document.activeElement?.id).toBe('add-row');
   });
 
   it('says nothing was saved when the API refuses a row (400), and keeps the rows', async () => {

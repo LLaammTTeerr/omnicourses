@@ -116,7 +116,10 @@ async function removeRow(index: number): Promise<void> {
   const name = label(index);
   remove(index);
   toast.show(m.value.removed(name));
-  await focusOnceRendered(addRowButton);
+  const neighbour = rows.value[index] ?? rows.value.at(-1);
+  if (!neighbour) return focusOnceRendered(addRowButton);
+  await nextTick();
+  document.getElementById(`remove-${neighbour.key}`)?.focus();
 }
 
 async function save(): Promise<void> {
@@ -297,7 +300,7 @@ usePageTitle(() => m.value.title);
                     <span v-else class="st ok"><Icon name="check" size="sm" />{{ m.ok }}</span>
                   </td>
                   <td class="r">
-                    <button class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(i))" :title="m.removeRow(label(i))" @click="removeRow(i)">
+                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(i))" :title="m.removeRow(label(i))" @click="removeRow(i)">
                       <Icon name="trash" size="sm" />
                     </button>
                   </td>

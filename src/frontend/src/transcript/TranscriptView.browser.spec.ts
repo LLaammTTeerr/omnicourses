@@ -21,6 +21,8 @@ const savedRow = (i: number): TranscriptRow => ({
 const FULL_TRANSCRIPT = Array.from({ length: MAX_ROWS }, (_unused, i) => savedRow(i));
 const FULL_TRANSCRIPT_RENDER_MS = 10_000;
 const rendered = { timeout: FULL_TRANSCRIPT_RENDER_MS };
+const LONG_TRANSCRIPT_ROWS = 100;
+const REMOVED_ROW = 79;
 
 describe('TranscriptView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
@@ -38,6 +40,19 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await pressEnterOn(w.get('[data-test="cancel-edits"]').element);
     await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(false);
   }
+
+  it('keeps the page where it is when a row far down is removed, and focuses the row that takes its place', async () => {
+    const w = await render(FULL_TRANSCRIPT.slice(0, LONG_TRANSCRIPT_ROWS));
+    const removeButton = () => w.get(`[data-test="row-${REMOVED_ROW}"] button.icon-only`).element as HTMLElement;
+    await expect.poll(() => w.find(`[data-test="row-${LONG_TRANSCRIPT_ROWS - 1}"]`).exists(), rendered).toBe(true);
+    removeButton().scrollIntoView({ block: 'center' });
+    const scrolledTo = window.scrollY;
+    expect(scrolledTo).toBeGreaterThan(window.innerHeight);
+    await pressEnterOn(removeButton());
+    await expect.poll(() => w.findAll('[data-test^="row-"]').length, rendered).toBe(LONG_TRANSCRIPT_ROWS - 1);
+    await expect.poll(() => document.activeElement === removeButton(), rendered).toBe(true);
+    expect(Math.abs(window.scrollY - scrolledTo)).toBeLessThan(removeButton().offsetHeight);
+  });
 
   it('moves focus from "Cancel changes" to "Add row"', async () => {
     const w = await render([]);
