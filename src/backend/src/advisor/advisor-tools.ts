@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ChatTool } from '../ai/llm.service.js';
 import type { AuditSource, CourseSource, EngineResult, GuideSource, PlanIssuesSource, PublishedGuide, PublishedGuideText, RecordSource } from './advisor-sources.js';
-import { auditFacts, citablePlanCheck, courseFacts, type EngineFact, type IdentifiedFact, MAX_PLAN_ISSUES, planFacts } from './engine-facts.js';
+import { auditFacts, citablePlanCheck, courseFacts, type EngineFact, type IdentifiedFact, MAX_PLAN_ISSUES, planCountFacts, planFacts } from './engine-facts.js';
 import { type ClauseIndex, type IndexedClause, placeOf } from './retrieval/clause-index.js';
 import { contentWords } from './retrieval/text.js';
 
@@ -35,7 +35,7 @@ export interface ToolDeps {
   guides: GuideSource;
 }
 
-const SEARCH_LIMIT = 5;
+export const SEARCH_LIMIT = 5;
 export const GUIDE_LIMIT = 3;
 
 const guideTexts = (guide: PublishedGuide): PublishedGuideText[] => Object.values(guide.texts).filter((t) => t !== undefined);
@@ -52,6 +52,8 @@ export function matchGuides(query: string, guides: readonly PublishedGuide[]): P
 }
 const CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
+const LONGEST_QUERY = 200;
+const QUERY_ARGUMENTS = z.strictObject({ query: z.string().trim().min(1).max(LONGEST_QUERY) });
 
 export function advisorTools(deps: ToolDeps, userId: string, consented: boolean, evidence: TurnEvidence, stillConsented: () => Promise<boolean>): ChatTool<any>[] {
   const auditCheck = () => deps.audits.auditFor(userId).catch(() => CHECK_FAILED);
@@ -62,7 +64,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     tool(
       'search_regulations',
       'Search the HCMUS training regulation (QĐ 1175/QĐ-KHTN) and the HCMUS student handbook 2024–2025 (scholarships, conduct scores, exams and re-marking, discipline, dormitory, tuition support, the academic calendar, offices) and return the best matching passages with their ids, labels, pages and exact Vietnamese text. Put the ids you want shown in "passageIds".',
-      z.strictObject({ query: z.string().trim().min(1).max(200) }),
+      QUERY_ARGUMENTS,
       async ({ query }) => {
         const clauses = deps.index.search(query, SEARCH_LIMIT).hits.map((h) => h.clause);
         evidence.addClauses(clauses);
@@ -82,7 +84,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     tool(
       'find_guide',
       'Find the OmniCourse step-by-step guides for a school task (paying tuition, registering for courses, viewing grades, portal accounts) and return the published ones that match, with their ids, titles and versions. Put the ids you want linked in "guideIds". An empty list means no checked guide covers the task yet.',
-      z.strictObject({ query: z.string().trim().min(1).max(200) }),
+      QUERY_ARGUMENTS,
       async ({ query }) => {
         const guides = matchGuides(query, await deps.guides.published());
         evidence.addGuides(guides);
@@ -95,21 +97,23 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ...tools,
     tool(
       'get_my_audit',
-      `The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms), a summary of the degree audit and the rule engine's plan check (the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest). Takes no arguments: it always reads the signed-in student. Put the "factIds" you want shown in "engineFacts".`,
+      `The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms), a summary of the degree audit with the credit range the rules allow next term, and the rule engine's plan check (the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the record facts you pick). Takes no arguments: it always reads the signed-in student. For a question about how many credits to register, pick the credit range fact. Put the "factIds" you want shown in "engineFacts".`,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
         const [record, audit, issues] = await Promise.all([deps.records.recordFor(userId), auditCheck(), planCheck()]);
+        evidence.addFacts(planCountFacts(issues));
         return { record, audit, issues: citablePlanCheck(issues), factIds: evidence.addFacts([...auditFacts(record, audit), ...planFacts(issues)]) };
       },
     ),
     tool(
       'get_my_plan_issues',
-      `The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements; the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest) and a summary of the degree audit. Takes no arguments. The facts name each plan by a number the server adds; to point to a plan, put its fact in "engineFacts", and never write a plan number or name in the explanation. Put the "factIds" you want shown in "engineFacts".`,
+      `The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements; the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the facts you pick) and a summary of the degree audit with the credit range the rules allow next term. Takes no arguments. The result numbers each plan, and the screen names it beside each fact; to point to a plan, put its fact in "engineFacts", and never write a plan number or name in the explanation. Put the "factIds" you want shown in "engineFacts".`,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
         const [audit, issues] = await Promise.all([auditCheck(), planCheck()]);
+        evidence.addFacts(planCountFacts(issues));
         return { audit, issues: citablePlanCheck(issues), factIds: evidence.addFacts([...auditFacts(null, audit), ...planFacts(issues)]) };
       },
     ),

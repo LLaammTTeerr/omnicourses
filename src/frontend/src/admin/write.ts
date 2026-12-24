@@ -185,5 +185,10 @@ export function useAdminDialog<D>(options: AdminDialogOptions) {
     }
   }
 
-  return { dialog, writes, busy, rememberOpener, open, close, cancel, finish };
+  async function recheck(options?: FinishOptions): Promise<void> {
+    const result = await writes.recheck();
+    if (result) await finish(result, '', options);
+  }
+
+  return { dialog, writes, busy, rememberOpener, open, close, cancel, finish, recheck };
 }

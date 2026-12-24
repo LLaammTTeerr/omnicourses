@@ -303,10 +303,11 @@ test('onboarding steps', async ({ page }) => {
 
 test('student screens', async ({ page }) => {
   await signUpAndOnboard(page);
-  await importTranscript(page, [
+  const retakeRows = [
     '2024-1\tCS251\tSynthetic programming course\t4\t3.2',
     '2024-2\tCS251\tSynthetic programming course\t4\t8.7',
-  ].join('\n'));
+  ];
+  await importTranscript(page, retakeRows.join('\n'));
   await openPlan(page);
   const planUrl = page.url();
   await addCourse(page, 'CS252');
@@ -317,14 +318,27 @@ test('student screens', async ({ page }) => {
     await shows(p.getByTestId('generated-preview'));
   };
   const retakeHeading = (p: Page) => p.getByRole('heading', { level: 3, name: /^CS251\b/ });
+  const retakeAttempts = (p: Page) => p.getByTestId('grade-course').filter({ has: retakeHeading(p) }).locator('details');
   const grades: Screen = {
     name: 'grades with a retake',
     url: '/grades',
     ready: retakeHeading,
     open: async (p) => {
-      const attempts = p.getByTestId('grade-course').filter({ has: retakeHeading(p) }).locator('details');
+      const attempts = retakeAttempts(p);
       await expect(attempts).toHaveJSProperty('open', false);
-      await expect(attempts.getByTestId('grade-attempt')).toHaveCount(2);
+      await expect(attempts.getByTestId('grade-attempt')).toHaveCount(retakeRows.length);
+    },
+  };
+  const gradesWithOpenAttempts: Screen = {
+    ...grades,
+    name: 'grades with open retake attempts',
+    open: async (p) => {
+      const attempts = retakeAttempts(p);
+      await attempts.locator('summary').click();
+      await expect(attempts).toHaveJSProperty('open', true);
+      const rows = attempts.getByTestId('grade-attempt');
+      await expect(rows).toHaveCount(retakeRows.length);
+      for (const row of await rows.all()) await expect(row).toBeVisible();
     },
   };
   await checkScreens(page, [
@@ -338,6 +352,8 @@ test('student screens', async ({ page }) => {
     { name: 'audit', url: '/audit', ready: byTestId('graduation') },
     grades,
     { ...grades, name: 'grades with a retake, Vietnamese', lang: 'vi' },
+    gradesWithOpenAttempts,
+    { ...gradesWithOpenAttempts, name: 'grades with open retake attempts, Vietnamese', lang: 'vi' },
     { name: 'transcript', url: '/transcript', ready: byTestId('summary') },
     { name: 'transcript paste dialog', url: '/transcript', ready: byTestId('summary'), open: async (p) => {
       await p.getByRole('button', { name: 'Paste grades table' }).click();

@@ -45,15 +45,6 @@ watch(
 
 useGrantsFollowSession();
 useUnreadPolling();
-
-watch(
-  () => auth.accountRestored,
-  (restored) => {
-    if (!restored) return;
-    toast.show(m.value.restored);
-    auth.accountRestored = false;
-  },
-);
 </script>
 
 <template>

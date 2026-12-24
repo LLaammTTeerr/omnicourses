@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
 import { groupClass } from '../groups.js';
@@ -12,7 +13,7 @@ import { fetchNotifications, type Notification } from './api.js';
 import { INBOX_FILTERS, type NotificationFilterKey } from './inbox-filters.js';
 import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
 import { KIND_LOOK, LINK_ROUTES, opensElsewhere } from './present.js';
-import { useUnread } from './store.js';
+import { asRead, useUnread } from './store.js';
 
 const PAGE_SIZE = 50;
 const locale = useLocale();
@@ -27,7 +28,6 @@ const olderRequests = newestOnly();
 const items = ref<Notification[]>([]);
 const nextBefore = ref<string | null>(null);
 const olderStatus = ref<'idle' | 'loading' | 'failed'>('idle');
-const readIds = ref(new Set<string>());
 const filters = useTemplateRef<HTMLDivElement>('filters');
 const heading = useTemplateRef<HTMLHeadingElement>('heading');
 const list = useTemplateRef<HTMLUListElement>('list');
@@ -40,9 +40,8 @@ watch(data, (list) => {
   olderStatus.value = 'idle';
 });
 
-const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
-const unreadShown = computed(() => items.value.filter(isUnread).length);
-const visibleItems = computed(() => (filter.value === 'unread' ? items.value.filter(isUnread) : items.value));
+const unreadShown = computed(() => items.value.filter(unread.isUnread).length);
+const visibleItems = computed(() => (filter.value === 'unread' ? items.value.filter(unread.isUnread) : items.value));
 const anyUnread = computed(() => unreadShown.value > 0 || unread.count > 0);
 const titleId = (item: Notification) => `notification-${item.id}`;
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
@@ -54,10 +53,6 @@ function selectFilter(value: NotificationFilterKey): void {
   filter.value = value;
 }
 
-watch(() => unread.oneRead, (item) => {
-  if (item) readIds.value.add(item.id);
-});
-
 watch(() => unread.allRead, () => {
   if (status.value === 'loading') {
     void reload();
@@ -66,11 +61,11 @@ watch(() => unread.allRead, () => {
   olderRequests.drop();
   newerRequests.drop();
   olderStatus.value = 'idle';
-  for (const item of items.value) readIds.value.add(item.id);
+  items.value = asRead(items.value);
   if (filter.value === 'unread' && unread.count === 0) nextBefore.value = null;
 });
 
-const readOne = (item: Notification) => !isUnread(item) || unread.readOne(item.id);
+const readOne = (item: Notification) => !unread.isUnread(item) || unread.readOne(item.id);
 
 async function readAndCount(item: Notification): Promise<boolean> {
   const read = await readOne(item);
@@ -171,9 +166,7 @@ async function loadOlder(): Promise<void> {
       <p v-else-if="status === 'loaded' && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
     </StatusRegion>
 
-    <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
     <template v-else-if="status === 'loaded'">
       <section v-if="visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
         <Icon name="check" size="lg" />
@@ -181,12 +174,12 @@ async function loadOlder(): Promise<void> {
         <p class="t3">{{ m.emptyText }}</p>
       </section>
       <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
-        <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: isUnread(item) }]" data-test="notification">
+        <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
           <article :aria-labelledby="titleId(item)">
             <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]" aria-hidden="true"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
             <div class="note-body">
               <h2 :id="titleId(item)" class="note-title" tabindex="-1">
-                <span v-if="isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}
+                <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}
               </h2>
               <p class="note-detail">{{ detail(item) }}</p>
               <div class="note-actions">
@@ -196,7 +189,7 @@ async function loadOlder(): Promise<void> {
                   </a>
                 </RouterLink>
                 <button
-                  v-if="isUnread(item)"
+                  v-if="unread.isUnread(item)"
                   class="btn sm ghost"
                   type="button"
                   :aria-label="m.markReadOf(m.kinds[item.kind])"

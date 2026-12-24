@@ -47,7 +47,6 @@ interface CalendarMessages {
   foot: (program: string) => string;
   loading: string;
   loadFailed: string;
-  retry: string;
 }
 
 const pad = (n: string) => n.padStart(2, '0');
@@ -63,6 +62,27 @@ const enMonthShort = (iso: string) => enMonth(iso).slice(0, SHORT_MONTH_LENGTH);
 const viLongDay = (iso: string) => `${VI_WEEKDAYS[weekday(iso)]}, ${pad(parts(iso)[2])}/${pad(parts(iso)[1])}/${parts(iso)[0]}`;
 const viSpokenDay = (iso: string) => `${VI_SPOKEN_WEEKDAYS[weekday(iso)]}, ${Number(parts(iso)[2])}/${Number(parts(iso)[1])}/${parts(iso)[0]}`;
 const enLongDay = (iso: string) => `${EN_WEEKDAYS[weekday(iso)]}, ${Number(parts(iso)[2])} ${enMonthShort(iso)} ${parts(iso)[0]}`;
+
+export const CALENDAR_EVENT_KIND_NAMES: Record<Lang, Record<CalendarEventKind, string>> = {
+  vi: {
+    term_start: 'Bắt đầu học kỳ',
+    term_end: 'Kết thúc học kỳ',
+    registration: 'Đăng ký học phần',
+    add_drop: 'Điều chỉnh đăng ký',
+    exam_period: 'Thi',
+    holiday: 'Nghỉ',
+    other: 'Mốc khác',
+  },
+  en: {
+    term_start: 'Term starts',
+    term_end: 'Term ends',
+    registration: 'Course registration',
+    add_drop: 'Add and drop',
+    exam_period: 'Exams',
+    holiday: 'Holiday',
+    other: 'Other',
+  },
+};
 
 export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
   vi: {
@@ -86,15 +106,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     monthName: (iso) => `Tháng ${Number(parts(iso)[1])}, ${parts(iso)[0]}`,
     monthShort: (iso) => `Th${Number(parts(iso)[1])}`,
     days: (n) => `${n} ngày`,
-    kinds: {
-      term_start: 'Bắt đầu học kỳ',
-      term_end: 'Kết thúc học kỳ',
-      registration: 'Đăng ký học phần',
-      add_drop: 'Điều chỉnh đăng ký',
-      exam_period: 'Thi',
-      holiday: 'Nghỉ',
-      other: 'Mốc khác',
-    },
+    kinds: CALENDAR_EVENT_KIND_NAMES.vi,
     term: (n, year) => `Học kỳ ${n}, ${year}–${year + 1}`,
     wholeYear: (year) => `Cả năm học ${year}–${year + 1}`,
     termShort: (n) => `HK${n}`,
@@ -118,7 +130,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     foot: (program) => `Ngày do quản trị chương trình ${program} nhập từ thông báo của trường. Xem lại nguồn trước khi làm thủ tục.`,
     loading: 'Đang tải lịch…',
     loadFailed: 'Không tải được lịch.',
-    retry: 'Thử lại',
   },
   en: {
     title: 'Calendar',
@@ -141,15 +152,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     monthName: (iso) => `${enMonth(iso)} ${parts(iso)[0]}`,
     monthShort: enMonthShort,
     days: (n) => (n === 1 ? '1 day' : `${n} days`),
-    kinds: {
-      term_start: 'Term starts',
-      term_end: 'Term ends',
-      registration: 'Course registration',
-      add_drop: 'Add and drop',
-      exam_period: 'Exams',
-      holiday: 'Holiday',
-      other: 'Other',
-    },
+    kinds: CALENDAR_EVENT_KIND_NAMES.en,
     term: (n, year) => `Term ${n}, ${year}–${year + 1}`,
     wholeYear: (year) => `Whole year ${year}–${year + 1}`,
     termShort: (n) => `T${n}`,
@@ -173,6 +176,5 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     foot: (program) => `Dates entered by the ${program} program administrator from the school's announcements. Check the source before you act on one.`,
     loading: 'Loading the calendar…',
     loadFailed: 'The calendar could not be loaded.',
-    retry: 'Try again',
   },
 };

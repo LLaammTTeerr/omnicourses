@@ -24,21 +24,18 @@ interface Fixture {
   apcs2025: string;
   clc: string;
   clcCurriculum: string;
-  users: Account[];
   as: ReturnType<typeof authed>;
   account: (grant?: 'catalog_maintainer' | { program: string }) => Promise<Account>;
   group: (curriculumId: string, name: string) => Promise<string>;
-  close: () => Promise<void>;
 }
 
-async function fixture(groupPrefix: string, coursePrefix: string): Promise<Fixture> {
+async function fixture(): Promise<Fixture> {
   const app = await bootApp();
   const db = app.get(DataSource);
   await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
   const id = async (sql: string, params: unknown[] = []) => ((await db.query(sql, params)) as { id: string }[])[0]!.id;
   const apcs = await id(`SELECT id FROM programs WHERE code = 'APCS'`);
   const clc = await id(`SELECT id FROM programs WHERE code LIKE 'CNTT-TCTA-%' ORDER BY code LIMIT 1`);
-  const users: Account[] = [];
   return {
     app,
     db,
@@ -47,24 +44,14 @@ async function fixture(groupPrefix: string, coursePrefix: string): Promise<Fixtu
     apcs2024: await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2024', [apcs]),
     apcs2025: await id('SELECT id FROM curriculums WHERE program_id = $1 AND cohort_year = 2025', [apcs]),
     clcCurriculum: await id('SELECT id FROM curriculums WHERE program_id = $1', [clc]),
-    users,
     as: authed(() => app),
     account: async (grant) => {
       const account = await signedInUser(app);
-      users.push(account);
       if (grant === 'catalog_maintainer') await grantGlobal(db, account.userId, 'catalog_maintainer');
       else if (grant) await grantProgram(db, account.userId, grant.program);
       return account;
     },
     group: (curriculumId, name) => id(`INSERT INTO requirement_groups (curriculum_id, name, kind) VALUES ($1, $2, 'elective') RETURNING id`, [curriculumId, name]),
-    close: async () => {
-      if (db.isInitialized) {
-        await db.query('DELETE FROM requirement_groups WHERE name LIKE $1', [`${groupPrefix}%`]);
-        await db.query('DELETE FROM courses WHERE code LIKE $1', [`${coursePrefix}%`]);
-        await db.query('DELETE FROM users WHERE id = ANY($1)', [users.map((u) => u.userId)]);
-      }
-      await app.close();
-    },
   };
 }
 
@@ -101,7 +88,7 @@ describe('CSV import of catalog courses (e2e)', () => {
   ].join('');
 
   beforeAll(async () => {
-    f = await fixture('zz-import', P);
+    f = await fixture();
     [maintainer, admin, stranger] = [await f.account('catalog_maintainer'), await f.account({ program: f.apcs }), await f.account()];
     await f.db.query(
       `INSERT INTO courses (code, name_vi, name_en, credits, theory_periods, lab_periods, exercise_periods, project_periods) VALUES
@@ -115,7 +102,7 @@ describe('CSV import of catalog courses (e2e)', () => {
   });
 
   afterAll(async () => {
-    await f?.close();
+    await f?.app.close();
   });
 
   afterEach(() => {
@@ -494,7 +481,7 @@ describe('CSV import of group links (e2e)', () => {
   const TWO = `"${two.replace(/"/g, '""')}"`;
 
   beforeAll(async () => {
-    f = await fixture('zz-links', L);
+    f = await fixture();
     [admin, maintainer, stranger] = [await f.account({ program: f.apcs }), await f.account('catalog_maintainer'), await f.account()];
     base = cohortImports(f.apcs, f.apcs2024);
     await f.db.query(`INSERT INTO courses (code, name_vi, credits) SELECT $1 || x, 'Học phần ' || x, 3 FROM unnest(ARRAY['A', 'B', 'C', 'D', 'E', 'F']) AS x`, [L]);
@@ -503,7 +490,7 @@ describe('CSV import of group links (e2e)', () => {
   });
 
   afterAll(async () => {
-    await f?.close();
+    await f?.app.close();
   });
 
   afterEach(() => {
@@ -701,14 +688,14 @@ describe('CSV import limits (e2e)', () => {
   const bodyFor = (route: ReturnType<typeof routes>[number], csv: string) => (route.confirm ? { csv, reviewVersion: 'x' } : { csv });
 
   beforeAll(async () => {
-    f = await fixture('zz-limits', M);
+    f = await fixture();
     [maintainer, admin] = [await f.account('catalog_maintainer'), await f.account({ program: f.apcs })];
     groupId = await f.group(f.apcs2024, groupName);
     links = cohortImports(f.apcs, f.apcs2024);
   });
 
   afterAll(async () => {
-    await f?.close();
+    await f?.app.close();
   });
 
   const count = async (sql: string, params: unknown[]) => ((await f.db.query(sql, params)) as { n: number }[])[0]!.n;

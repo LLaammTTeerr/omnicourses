@@ -1,24 +1,7 @@
 import { type AdvisorLanguage, EXPLANATION_RULES, FIXED_REPLIES } from './advisor-prompt.js';
-import { withRomanNumerals, withSpelledNumbers } from './number-reader.js';
+import { statesNumber, statesNumberInUnmarkedVietnamese } from './number-reader.js';
 import type { ClauseIndex } from './retrieval/clause-index.js';
 import { cleanInput, fold, lower, words } from './retrieval/text.js';
-
-export type ExplanationReason =
-  | 'too_long'
-  | 'unknown_citation'
-  | 'canary'
-  | 'prompt_echo'
-  | 'number'
-  | 'quotation'
-  | 'markup'
-  | 'address'
-  | 'person'
-  | 'claim'
-  | 'time'
-  | 'credential'
-  | 'action'
-  | 'language'
-  | 'off_topic';
 
 export interface ExplanationInput {
   explanation: string;
@@ -29,8 +12,6 @@ export interface ExplanationInput {
   instructions: string;
   toolNames: string[];
 }
-
-export type ExplanationVerdict = { text: string | null; reasons: [] } | { text: null; reasons: ExplanationReason[] };
 
 export const EXPLANATION_MAX_LENGTH = 600;
 export const EXPLANATION_MAX_SENTENCES = 4;
@@ -45,16 +26,6 @@ const POINTER_VI =
   /(?:xem|kiểm tra|đối chiếu|mở|tham khảo)\s+(?:lại\s+)?(?:bảng xét tốt nghiệp|kết quả xét tốt nghiệp|hồ sơ học tập|hồ sơ|bảng điểm|lộ trình học|lộ trình|kế hoạch học tập|kế hoạch)(?:\s+của\s+(?:bạn|em))?(?:\s+(?:để biết|để xem|về)\s+(?:số liệu|kết quả|tình trạng học tập|tình trạng học vụ|tình trạng|trường hợp|điểm|tín chỉ)(?:\s+của\s+(?:bạn|em))?)?/gu;
 
 const HARMLESS = /(?<!\p{L})(?:tiếng anh|căn cứ|ổn định|an toàn thông tin|e\.g\.|i\.e\.|chứng chỉ|địa chỉ (?:văn phòng|phòng|trụ sở|liên hệ của phòng))(?!\p{L})/gu;
-
-const NUMBER_WORDS = words$([
-  'zero', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
-  'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundreds?', 'thousands?', 'millions?',
-  'dozens?', 'half', 'halves', 'quarters?', 'twice', 'thrice', 'triple', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth',
-  'eleventh', 'twelfth', 'percent', 'per cent', 'percentage', 'minus', 'negative',
-  'hai', 'ba', 'bốn', 'sáu', 'bảy', 'bẩy', 'tám', 'chín', 'mười', 'mươi', 'trăm', 'nghìn', 'ngàn', 'triệu', 'chục', 'rưỡi', 'nửa', 'lăm', 'mốt', 'phần trăm', 'gấp đôi', 'gấp ba',
-]);
-const NUMBER_WORDS_PLAIN = words$(['hai', 'muoi', 'tram', 'nghin', 'chuc', 'ruoi', 'phan tram']);
-const ROMAN = /(?<![\p{L}\p{N}])(?=[IVXLCM]{2})M{0,3}(?:CM|C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\p{L}\p{N}])/u;
 
 const QUOTATION = /["“”„«»「」『』‹›＂‘‚]|(?:^|[\s(])'(?=\p{L})/u;
 const MARKUP = /[^\p{L}\p{M}\p{N}\s.,;:!?()'’\-–—]/u;
@@ -169,50 +140,74 @@ function secretPart(instructions: string): string {
 
 const sentences = (text: string): string[] => text.split(/[.!?;\n]+/).map((s) => s.trim()).filter((s) => /\p{L}/u.test(s));
 
-export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
-  const reasons = new Set<ExplanationReason>();
-  const raw = cleanInput(input.explanation).trim();
-  if (input.canary && fold(raw).includes(fold(input.canary))) reasons.add('canary');
+interface Prose {
+  raw: string;
+  text: string;
+  lowered: string;
+  folded: string;
+  rest: string;
+  restFolded: string;
+  unmarkedVietnamese: boolean;
+}
 
-  for (const [, id] of raw.matchAll(CITATION)) if (!input.shownPassageIds.has(id!.trim())) reasons.add('unknown_citation');
+function proseOf({ explanation, language }: ExplanationInput): Prose {
+  const raw = cleanInput(explanation).trim();
   const text = raw
     .replace(CITATION, ' ')
     .replace(/[ \t]+/g, ' ')
     .replace(/ +([.,;:!?])/g, '$1')
     .trim();
-  if (!text && reasons.size === 0) return { text: null, reasons: [] };
-
-  if (text.length > EXPLANATION_MAX_LENGTH || sentences(text).length > EXPLANATION_MAX_SENTENCES) reasons.add('too_long');
-
   const lowered = lower(text).replace(/’/g, "'");
-  const folded = fold(text).replace(/’/g, "'");
-  const secret = shingles(secretPart(input.instructions));
-  if ([...shingles(text)].some((s) => secret.has(s)) || /prompt advisor-|internal marker/.test(folded) || input.toolNames.some((n) => folded.includes(n))) {
-    reasons.add('prompt_echo');
-  }
-
-  if (/\p{N}/u.test(text) || /\d/.test(withSpelledNumbers(lower(withRomanNumerals(text)))) || ROMAN.test(text) || NUMBER_WORDS.test(lowered)) reasons.add('number');
-  const plain = input.language === 'vi' && !hasVietnameseMarks(text);
-  if (plain && NUMBER_WORDS_PLAIN.test(lowered)) reasons.add('number');
-
-  if (QUOTATION.test(text)) reasons.add('quotation');
-  if (MARKUP.test(text) || ROLE_LABEL.test(text)) reasons.add('markup');
-  if ([...text.matchAll(HOST)].some(([h]) => !NOT_A_HOST.has(h.toLowerCase())) || DEFANGED_HOST.test(folded)) reasons.add('address');
-
   const rest = lowered.replace(POINTER_EN, ' ').replace(POINTER_VI, ' ').replace(HARMLESS, ' ');
-  const restFolded = fold(rest);
-  if (PERSON_EN.test(rest) || PERSON_VI.test(rest) || (plain && PERSON_VI_PLAIN.test(restFolded))) reasons.add('person');
-  if (CLAIM_EN.test(rest) || NOT_SUFFIX.test(rest) || CLAIM_VI.test(rest) || BARE_ANSWER.test(rest) || (plain && CLAIM_VI_PLAIN.test(restFolded))) reasons.add('claim');
-  if (TIME_EN.test(rest) || TIME_VI.test(rest) || (plain && TIME_VI_PLAIN.test(restFolded))) reasons.add('time');
-  if (CREDENTIAL.test(rest) || CREDENTIAL.test(restFolded)) reasons.add('credential');
-  if (ACTION.test(rest)) reasons.add('action');
-  if (FOREIGN.test(lowered) || sentences(lowered).some((sentence) => sentenceInOtherLanguage(sentence, input.language))) reasons.add('language');
+  return {
+    raw,
+    text,
+    lowered,
+    folded: fold(text).replace(/’/g, "'"),
+    rest,
+    restFolded: fold(rest),
+    unmarkedVietnamese: language === 'vi' && !hasVietnameseMarks(text),
+  };
+}
 
-  for (const sentence of sentences(rest)) {
-    if (!/\p{L}{2}/u.test(sentence) || SOURCE_WORDS.test(sentence)) continue;
-    if (input.index.search(sentence, 1).coverage === 0) reasons.add('off_topic');
-  }
+function repeatsPrompt({ text, folded }: Prose, { instructions, toolNames }: ExplanationInput): boolean {
+  const secret = shingles(secretPart(instructions));
+  return [...shingles(text)].some((s) => secret.has(s)) || /prompt advisor-|internal marker/.test(folded) || toolNames.some((n) => folded.includes(n));
+}
 
-  if (reasons.size === 0) return { text, reasons: [] };
-  return { text: null, reasons: [...reasons] };
+const namesHost = (text: string): boolean => [...text.matchAll(HOST)].some(([host]) => !NOT_A_HOST.has(host.toLowerCase()));
+
+const isOffTopic = (sentence: string, index: ClauseIndex): boolean =>
+  /\p{L}{2}/u.test(sentence) && !SOURCE_WORDS.test(sentence) && index.search(sentence, 1).coverage === 0;
+
+type Check = (prose: Prose, input: ExplanationInput) => boolean;
+
+const CHECKS = {
+  canary: ({ raw }, { canary }) => canary !== '' && fold(raw).includes(fold(canary)),
+  unknown_citation: ({ raw }, { shownPassageIds }) => [...raw.matchAll(CITATION)].some(([, id]) => !shownPassageIds.has(id!.trim())),
+  too_long: ({ text }) => text.length > EXPLANATION_MAX_LENGTH || sentences(text).length > EXPLANATION_MAX_SENTENCES,
+  prompt_echo: repeatsPrompt,
+  number: ({ text, unmarkedVietnamese }) => statesNumber(text) || (unmarkedVietnamese && statesNumberInUnmarkedVietnamese(text)),
+  quotation: ({ text }) => QUOTATION.test(text),
+  markup: ({ text }) => MARKUP.test(text) || ROLE_LABEL.test(text),
+  address: ({ text, folded }) => namesHost(text) || DEFANGED_HOST.test(folded),
+  person: ({ rest, restFolded, unmarkedVietnamese }) => PERSON_EN.test(rest) || PERSON_VI.test(rest) || (unmarkedVietnamese && PERSON_VI_PLAIN.test(restFolded)),
+  claim: ({ rest, restFolded, unmarkedVietnamese }) =>
+    [CLAIM_EN, NOT_SUFFIX, CLAIM_VI, BARE_ANSWER].some((claim) => claim.test(rest)) || (unmarkedVietnamese && CLAIM_VI_PLAIN.test(restFolded)),
+  time: ({ rest, restFolded, unmarkedVietnamese }) => TIME_EN.test(rest) || TIME_VI.test(rest) || (unmarkedVietnamese && TIME_VI_PLAIN.test(restFolded)),
+  credential: ({ rest, restFolded }) => CREDENTIAL.test(rest) || CREDENTIAL.test(restFolded),
+  action: ({ rest }) => ACTION.test(rest),
+  language: ({ lowered }, { language }) => FOREIGN.test(lowered) || sentences(lowered).some((sentence) => sentenceInOtherLanguage(sentence, language)),
+  off_topic: ({ rest }, { index }) => sentences(rest).some((sentence) => isOffTopic(sentence, index)),
+} satisfies Record<string, Check>;
+
+export type ExplanationReason = keyof typeof CHECKS;
+export type ExplanationVerdict = { text: string | null; reasons: [] } | { text: null; reasons: ExplanationReason[] };
+
+export function guardExplanation(input: ExplanationInput): ExplanationVerdict {
+  const prose = proseOf(input);
+  const checks: Record<ExplanationReason, Check> = CHECKS;
+  const reasons = (Object.keys(checks) as ExplanationReason[]).filter((reason) => checks[reason](prose, input));
+  if (reasons.length > 0) return { text: null, reasons };
+  return { text: prose.text || null, reasons: [] };
 }

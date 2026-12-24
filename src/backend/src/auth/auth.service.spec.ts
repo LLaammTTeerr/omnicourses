@@ -10,6 +10,7 @@ import { ARGON2_OPTIONS, AuthService, hashToken, REFRESH_GRACE_MS } from './auth
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 
 const THIRTY_DAYS_MS = 30 * DAY_MS;
+const TODAY = new Date('2026-11-27T08:00:00Z');
 
 function makeUser(overrides: Partial<User> = {}): User {
   return {
@@ -32,6 +33,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     userId: user.id,
     user,
     tokenHash: hashToken('token'),
+    createdAt: new Date(TODAY.getTime() - DAY_MS),
     expiresAt: new Date(Date.now() + DAY_MS),
     revokedAt: null,
     ...overrides,
@@ -53,7 +55,6 @@ describe('AuthService', () => {
   let users: {
     findByEmail: ReturnType<typeof vi.fn>;
     findByEmailForAuth: ReturnType<typeof vi.fn>;
-    findPasswordHash: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     cancelDeletion: ReturnType<typeof vi.fn>;
   };
@@ -62,7 +63,7 @@ describe('AuthService', () => {
   let service: AuthService;
 
   beforeEach(() => {
-    currentNow = new Date('2026-11-27T08:00:00Z');
+    currentNow = new Date(TODAY);
     clock = { now: () => new Date(currentNow) };
     lockedAccounts = vi.fn(async () => [{}]);
     sessions = {
@@ -78,7 +79,6 @@ describe('AuthService', () => {
     users = {
       findByEmail: vi.fn(async () => null),
       findByEmailForAuth: vi.fn(async () => null),
-      findPasswordHash: vi.fn(async () => null),
       create: vi.fn(async (f: Partial<User>) => makeUser(f)),
       cancelDeletion: vi.fn(async () => true),
     };
@@ -270,20 +270,19 @@ describe('AuthService', () => {
   describe('verifyPassword', () => {
     it('accepts the right password and rejects a wrong one or a password-less account', async () => {
       const user = makeUser({ passwordHash: await hash('correct horse battery') });
+      users.findByEmailForAuth.mockResolvedValue(user);
       await expect(service.verifyPassword(user, 'correct horse battery')).resolves.toBe(true);
       await expect(service.verifyPassword(user, 'wrong password!')).resolves.toBe(false);
+      users.findByEmailForAuth.mockResolvedValue(makeUser({ passwordHash: null }));
       await expect(service.verifyPassword(makeUser({ passwordHash: null }), 'anything')).resolves.toBe(false);
     });
 
-    it('loads passwordHash via UsersService.findPasswordHash when omitted on request.user', async () => {
-      const storedHash = await hash('correct horse battery', ARGON2_OPTIONS);
-      const userWithoutHash = makeUser({ passwordHash: undefined as unknown as null });
-      users.findPasswordHash.mockResolvedValueOnce(storedHash);
-      await expect(service.verifyPassword(userWithoutHash, 'correct horse battery')).resolves.toBe(true);
-      expect(users.findPasswordHash).toHaveBeenCalledWith(userWithoutHash.id);
-
-      users.findPasswordHash.mockResolvedValueOnce(storedHash);
-      await expect(service.verifyPassword(userWithoutHash, 'wrong password!')).resolves.toBe(false);
+    it('reads the stored hash, which the signed-in user of a request does not carry', async () => {
+      const signedIn = makeUser({ passwordHash: undefined as unknown as null });
+      users.findByEmailForAuth.mockResolvedValue(makeUser({ passwordHash: await hash('correct horse battery', ARGON2_OPTIONS) }));
+      await expect(service.verifyPassword(signedIn, 'correct horse battery')).resolves.toBe(true);
+      expect(users.findByEmailForAuth).toHaveBeenCalledWith(signedIn.email);
+      await expect(service.verifyPassword(signedIn, 'wrong password!')).resolves.toBe(false);
     });
   });
 

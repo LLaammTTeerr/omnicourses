@@ -2,7 +2,7 @@
 import { nextTick, ref, watch } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink, useRoute } from 'vue-router';
-import { courseName } from '../curriculum/present.js';
+import { courseName, localGroupName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -15,7 +15,7 @@ import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, 
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
-const { status, data, error, reload, audit } = useAudit();
+const { status, data, reload, audit } = useAudit();
 const heading = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
@@ -73,7 +73,7 @@ usePageTitle(() => m.value.auditTitle);
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" :error="error" @retry="retry">
+    <AuditGate :status="status" :data="data" @retry="retry">
       <template #default="{ audit: a }">
         <section id="graduation" class="card au-summary" aria-labelledby="au-graduation-title">
           <h2 id="au-graduation-title" class="sr-only">{{ m.graduation }}</h2>
@@ -108,20 +108,20 @@ usePageTitle(() => m.value.auditTitle);
             <div v-if="a.graduation.unmet.length" data-test="conditions-unmet">
               <h3>{{ m.unmetTitle }}</h3>
               <ul>
-                <li v-for="c in a.graduation.unmet" :key="c.id"><span class="state todo" aria-hidden="true">{{ stateGlyph(c) }}</span> {{ conditionLabel(a, c, m) }} <span class="cite">{{ c.citation }}</span></li>
+                <li v-for="c in a.graduation.unmet" :key="c.id"><span class="state todo" aria-hidden="true">{{ stateGlyph(c) }}</span> {{ conditionLabel(a, c, m, locale.lang) }} <span class="cite">{{ c.citation }}</span></li>
               </ul>
             </div>
             <div v-if="a.graduation.met.length" data-test="conditions-met">
               <h3>{{ m.metTitle }}</h3>
               <ul>
-                <li v-for="c in a.graduation.met" :key="c.id"><span class="state ok" aria-hidden="true">{{ stateGlyph(c) }}</span> {{ conditionLabel(a, c, m) }} <span class="cite">{{ c.citation }}</span></li>
+                <li v-for="c in a.graduation.met" :key="c.id"><span class="state ok" aria-hidden="true">{{ stateGlyph(c) }}</span> {{ conditionLabel(a, c, m, locale.lang) }} <span class="cite">{{ c.citation }}</span></li>
               </ul>
             </div>
             <div v-if="a.graduation.notChecked.length" data-test="conditions-not-checked">
               <h3>{{ m.notCheckedTitle }}</h3>
               <p class="small t2">{{ m.notCheckedText }}</p>
               <ul>
-                <li v-for="c in a.graduation.notChecked" :key="c.id"><span class="state" aria-hidden="true">{{ stateGlyph(c) }}</span> {{ conditionLabel(a, c, m) }} <span class="cite">{{ c.citation }}</span></li>
+                <li v-for="c in a.graduation.notChecked" :key="c.id"><span class="state" aria-hidden="true">{{ stateGlyph(c) }}</span> {{ conditionLabel(a, c, m, locale.lang) }} <span class="cite">{{ c.citation }}</span></li>
               </ul>
             </div>
           </div>
@@ -139,7 +139,7 @@ usePageTitle(() => m.value.auditTitle);
           <div class="au-group-head">
             <span class="glyph" aria-hidden="true">{{ glyph }}</span>
             <div class="au-group-title">
-              <h2 :id="`au-group-${group.id}`">{{ group.name }}</h2>
+              <h2 :id="`au-group-${group.id}`">{{ localGroupName(group, locale.lang) }}</h2>
               <p class="small t3">
                 {{ m.kinds[group.kind] }} ·
                 <template v-if="group.requiredCredits !== null">{{ m.groupCredits(group.passedCredits, group.requiredCredits) }}</template>
@@ -149,7 +149,7 @@ usePageTitle(() => m.value.auditTitle);
               <p v-if="group.overflowInCredits || group.overflowOutCredits" class="small t2">
                 <template v-if="group.overflowInCredits">{{ m.overflowIn(group.overflowInCredits) }}</template>
                 <template v-if="group.overflowInCredits && group.overflowOutCredits"> · </template>
-                <template v-if="group.overflowOutCredits">{{ m.overflowOut(group.overflowOutCredits, groupName(a, group.overflowToGroupId)) }}</template>
+                <template v-if="group.overflowOutCredits">{{ m.overflowOut(group.overflowOutCredits, groupName(a, group.overflowToGroupId, locale.lang)) }}</template>
               </p>
             </div>
             <span v-if="withoutOwnCondition(a, group)" class="chip" data-test="group-state">{{ m.byCombined }}</span>
@@ -162,7 +162,7 @@ usePageTitle(() => m.value.auditTitle);
           </div>
 
           <div class="table-wrap">
-            <table class="table au-courses" :aria-label="m.courseTable(group.name)">
+            <table class="table au-courses" :aria-label="m.courseTable(localGroupName(group, locale.lang))">
               <thead>
                 <tr>
                   <th scope="col">{{ m.code }}</th>
@@ -183,8 +183,8 @@ usePageTitle(() => m.value.auditTitle);
                   <td class="r" :data-label="m.credits">{{ course.credits }}</td>
                   <td class="au-course-status" :data-label="m.status">
                     <span :class="['status', course.status]">{{ m.statuses[course.status] }}</span>
-                    <span v-if="groupName(a, course.countedInGroupId)" class="small t3">
-                      · {{ m.countedIn(groupName(a, course.countedInGroupId)!) }}
+                    <span v-if="groupName(a, course.countedInGroupId, locale.lang)" class="small t3">
+                      · {{ m.countedIn(groupName(a, course.countedInGroupId, locale.lang)!) }}
                     </span>
                   </td>
                   <td class="r" :data-label="m.grade">{{ outcome(course) }}</td>
@@ -207,7 +207,7 @@ usePageTitle(() => m.value.auditTitle);
                 }}<template v-if="combined.inProgressCredits"> · {{ m.inProgress(combined.inProgressCredits) }}</template
                 ><template v-if="!combined.met && combined.remainingCredits"> · {{ m.missing }}: {{ m.missingCredits(combined.remainingCredits) }}</template>
               </p>
-              <p class="small t3">{{ m.combinedOf(combined.groupIds.map((id) => groupName(a, id) ?? id).join(', ')) }}</p>
+              <p class="small t3">{{ m.combinedOf(combined.groupIds.map((id) => groupName(a, id, locale.lang) ?? id).join(', ')) }}</p>
               <p v-if="combined.officialNotes" class="small t3">{{ combined.officialNotes }}</p>
               <span v-if="combinedCondition(a, combined.id)" class="cite">{{ m.citation }}: {{ combinedCondition(a, combined.id)!.citation }}</span>
             </li>

@@ -7,7 +7,6 @@ import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import CalendarView from './CalendarView.vue';
 import { calendar, event, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
@@ -31,11 +30,8 @@ describe('CalendarView layout in a real browser', () => {
     document.body.append(host);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     host.remove();
     vi.useRealTimers();
-    restoreMocksAfterCheckingCalls();
   });
 
   async function render(width: number, events = [REGISTRATION, LONG]) {

@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
@@ -39,16 +39,6 @@ const rows = (w: VueWrapper) => w.findAll('[data-test="sessions"] tbody tr');
 beforeAll(() => warmRoutes('home'));
 
 describe('SettingsView', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('shows the profile the API knows', async () => {
     const { w } = await render();
     expect(w.get('h1').text()).toBe(SETTINGS_MESSAGES.vi.title);
@@ -187,6 +177,25 @@ describe('SettingsView', () => {
     expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.revoked);
   });
 
+  it('keeps the revoke dialog open until the answer arrives', async () => {
+    let answer!: (response: Response) => void;
+    const { w } = await render({
+      [`DELETE /auth/sessions/${PHONE.id}`]: () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    await rows(w)[1]!.get('button').trigger('click');
+    await flushPromises();
+    const button = (name: string) => w.get('dialog[open]').findAll('button').find((b) => b.text() === name)!;
+    await button(SETTINGS_MESSAGES.vi.revoke).trigger('click');
+    expect(button(SETTINGS_MESSAGES.vi.cancel).attributes('disabled')).toBeDefined();
+
+    await w.get('dialog[open]').trigger('cancel');
+    expect(w.find('dialog[open]').exists()).toBe(true);
+
+    answer(new Response(null, { status: 204 }));
+    await flushPromises();
+    expect(w.find('dialog[open]').exists()).toBe(false);
+  });
+
   it('puts the focus on the sessions heading after a revoke, since the row that opened the dialog is gone (A11Y-01b, #119)', async () => {
     let listed = 0;
     const { w } = await render({
@@ -270,6 +279,19 @@ describe('SettingsView', () => {
     await w.findAll('button').find((b) => b.text().includes('Xuất dữ liệu'))!.trigger('click');
     await flushPromises();
     expect(w.get('#data [role="alert"]').text()).toBe(SETTINGS_MESSAGES.vi.exportFailed);
+  });
+
+  it.each([
+    { route: 'GET /users/me/export', press: (w: VueWrapper) => w.get('[data-test="export"]').trigger('click') },
+    { route: 'PATCH /users/me', press: (w: VueWrapper) => w.get('[data-test="profile-form"]').trigger('submit') },
+  ])('shows and logs no failure when $route finds the session ended', async ({ route, press }) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ [route]: status(401) });
+    await press(w);
+    await flushPromises();
+    expect(useAuth().signedIn).toBe(false);
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   async function openDeletion(w: VueWrapper) {

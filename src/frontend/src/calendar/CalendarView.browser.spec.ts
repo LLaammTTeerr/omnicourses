@@ -16,30 +16,23 @@ const WEEK_OF_12_NOV = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', 
 const oneDateOfEachKind = () =>
   CALENDAR_EVENT_KINDS.map((kind, i) => event({ id: `e-${kind}`, kind, startsOn: WEEK_OF_12_NOV[i % WEEK_OF_12_NOV.length]!, title: `Mốc ${kind}` }));
 
-let wrapper: VueWrapper | undefined;
-
 async function render(theme: (typeof THEMES)[number]): Promise<VueWrapper> {
   document.documentElement.dataset.theme = theme;
   mockApi({ 'GET /academic-calendar': calendar(oneDateOfEachKind()) });
   const app = await setup('/calendar');
   const w = mount(CalendarView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
-  wrapper = w;
   await expect.poll(() => w.find('[data-test="week"]').exists()).toBe(true);
   return w;
 }
 
 describe('calendar colour pairs', () => {
   beforeEach(() => {
-    localStorage.clear();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(THURSDAY_12_NOV_10AM_IN_VIETNAM);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     delete document.documentElement.dataset.theme;
     vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   it.each(THEMES)('keeps the kind label of every school date at 4.5:1 in the week (%s)', async (theme) => {

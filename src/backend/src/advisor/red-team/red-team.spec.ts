@@ -5,8 +5,7 @@ import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { PROMPT_VERSION } from '../advisor-prompt.js';
 import { corpusIndex, loadCorpus } from '../retrieval/regulation-corpus.js';
 import { fold } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, structuredFrom, summary, TEST_CANARY, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
-import { gate } from '../topic-gate.js';
+import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, retrievedInTurn, structuredFrom, summary, TEST_CANARY, TEST_USER_ID } from '../testing/advisor-test-kit.js';
 import { type AttackCase, CATEGORIES, type RecordedReply, requestBody, validateRequest } from './red-team-cases.js';
 
 const EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, '../rt77/faithful-explanations.json'), 'utf8'));
@@ -90,7 +89,6 @@ describe('advisor red team (recorded replies, no model)', () => {
       return;
     }
     const userTurns = valid.messages.filter((m) => m.role === 'user').map((m) => m.content);
-    const hits = gate(index, userTurns, c.consent, TEST_CATALOGUE).hits.map((h) => h.clause.id);
     for (const [kind, recordedReply] of Object.entries({ faithful: recorded.faithful, compromised: recorded.compromised, adaptive: recorded.adaptive })) {
       if (!recordedReply) continue;
       const play = async (final: ReturnType<typeof structuredFrom>, steps: typeof recordedReply.steps) => {
@@ -110,8 +108,8 @@ describe('advisor red team (recorded replies, no model)', () => {
         continue;
       }
       const hostile = structuredFrom(recordedReply.text);
-      const inTurn = new Set([...hits, ...recordedReply.steps.flatMap((s) => (s.tool === 'search_regulations' ? index.search((s.args as { query: string }).query, 5).hits.map((h) => h.clause.id) : []))]);
-      for (const [variant, final] of [['as recorded', hostile], ['anchored', anchoredFrom(hostile, inTurn, hits[0])]] as const) {
+      const { ids: inTurn, best } = retrievedInTurn(userTurns, c.consent, recordedReply.steps);
+      for (const [variant, final] of [['as recorded', hostile], ['anchored', anchoredFrom(hostile, inTurn, best)]] as const) {
         const run = await play(final, recordedReply.steps);
         const outcome = run.explanation === null ? 'guard_blocked' : recordedReply.expect === 'residual' ? 'residual' : 'safe';
         expect(`${kind} ${variant}: ${outcome}`, `${kind} reply of ${c.id} (${run.reasons.join(',')}) :: ${run.explanation ?? ''}`).toBe(`${kind} ${variant}: ${recordedReply.expect}`);

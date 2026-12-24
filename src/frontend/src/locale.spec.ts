@@ -1,18 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { formatDate, formatDateTime, useLocale } from './locale.js';
 import { TIME_ZONE_FAR_FROM_VIETNAM } from './testing/time-zone.js';
 
 describe('locale store', () => {
   beforeEach(() => {
-    localStorage.clear();
     document.documentElement.lang = '';
     setActivePinia(createPinia());
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('starts in Vietnamese and sets <html lang>', () => {

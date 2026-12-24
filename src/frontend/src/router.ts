@@ -22,6 +22,7 @@ import { auditRoutes } from './audit/routes.js';
 import { afterSignIn, HOME_SIGNED_IN, isSameSitePath } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
 import { useAuth } from './auth/store.js';
+import { readStored, writeStored } from './browser-storage.js';
 import { calendarRoutes } from './calendar/routes.js';
 import { dashboardRoutes } from './dashboard/routes.js';
 import { explorerRoutes } from './explorer/routes.js';
@@ -216,11 +217,7 @@ export function createAppRouter(
   router.afterEach((to, from, failure) => {
     if (failure) return;
     if (openedAnotherPage(to, from)) focusMain();
-    try {
-      if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) {
-        sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-      }
-    } catch {}
+    if (readStored(CHUNK_RELOAD_KEY, 'sessionStorage') === to.fullPath) writeStored(CHUNK_RELOAD_KEY, null, 'sessionStorage');
   });
   router.onError((error, to) => {
     if (isChunkLoadError(error) && isPending(to)) reloadOnStaleChunk(to.fullPath, onChunkReload);

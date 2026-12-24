@@ -5,6 +5,7 @@ import { TurnEvidence } from './advisor-tools.js';
 import { courseFacts } from './engine-facts.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_GUIDE } from './testing/advisor-test-kit.js';
+import { processorMs } from './testing/processor-time.js';
 
 const index = corpusIndex();
 const ID = 'qd-1175-2021/d7/k2/b';
@@ -56,16 +57,12 @@ describe('the model’s JSON answer', () => {
 
   it('reads a long reply that opens a fence and never closes it in linear time', () => {
     const reply = `\`\`\`json${'\n'.repeat(LONGEST_MODEL_REPLY)}x`;
-    const started = performance.now();
-    expect(parseModelAnswer(reply)).toBeUndefined();
-    expect(performance.now() - started).toBeLessThan(PARSE_BUDGET_MS);
+    expect(processorMs(() => expect(parseModelAnswer(reply)).toBeUndefined())).toBeLessThan(PARSE_BUDGET_MS);
   });
 
   it('reads a long fenced reply that closes its fence in linear time', () => {
     const reply = `\`\`\`json${'\n'.repeat(LONGEST_MODEL_REPLY)}${JSON.stringify(ok)}\n\`\`\``;
-    const started = performance.now();
-    expect(parseModelAnswer(reply)).toEqual(ok);
-    expect(performance.now() - started).toBeLessThan(PARSE_BUDGET_MS);
+    expect(processorMs(() => expect(parseModelAnswer(reply)).toEqual(ok))).toBeLessThan(PARSE_BUDGET_MS);
   });
 });
 

@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
 import type { Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
@@ -46,20 +46,10 @@ const puts = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, 
 beforeAll(() => warmRoutes('transcript', 'home'));
 
 describe('OnboardingView (UC-01 steps 6–9)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('offers only the programs of this release, and says why another cannot be picked (A7)', async () => {
     const { w } = await render();
     expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');
-    expect(w.get('h1').text()).toBe(ONBOARDING_MESSAGES.vi.programQuestion);
+    expect(w.get('h1').text()).toBe(ONBOARDING_MESSAGES.vi.questions.program);
     const apcs = w.get('[data-test="program-APCS"]');
     expect(apcs.text()).toContain('Chương trình Tiên tiến thử');
     expect(apcs.attributes('disabled')).toBeUndefined();
@@ -131,6 +121,17 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2024 }]);
   });
 
+  it('drops the error of a step when the student goes back', async () => {
+    const { w } = await render(onboarding({ cohort: null, finished: false }));
+    const errors = () => w.findAll('#missing').map((error) => error.text());
+    await next(w);
+    expect(errors()).toEqual([ONBOARDING_MESSAGES.vi.pickCohort]);
+
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await flushPromises();
+    expect(errors()).toEqual([]);
+  });
+
   it('saves the whole object after each step, then finishes and opens the page asked for', async () => {
     const { w, fetch } = await render();
     await w.get('[data-test="program-APCS"]').trigger('click');
@@ -163,10 +164,22 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     });
     expect(router.currentRoute.value.fullPath).toBe('/transcript');
     expect(useToast().message).toBe(ONBOARDING_MESSAGES.vi.finished);
-  }, 15_000);
+  });
 
   it('resumes at the first unanswered step (A8)', async () => {
     const { w } = await render(onboarding({ finished: false, targetGraduationTerm: null }));
+    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+  });
+
+  it('returns to the question that was left when Back is pressed during its save', async () => {
+    let answer!: (response: Response) => void;
+    const saved = onboarding({ finished: false, targetGraduationTerm: null });
+    const { w } = await render(saved, { 'PUT /users/me/onboarding': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await next(w);
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    expect(eyebrow(w)).toBe('Câu 2 / 4 · Khóa');
+    answer(Response.json(saved));
+    await flushPromises();
     expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
   });
 

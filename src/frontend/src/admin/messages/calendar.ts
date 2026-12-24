@@ -1,3 +1,4 @@
+import { CALENDAR_EVENT_KIND_NAMES } from '../../calendar/messages.js';
 import type { Lang } from '../../locale.js';
 import type { CalendarEventKind } from '../api.js';
 import type { CalendarEventField } from '../forms.js';
@@ -53,15 +54,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     addEvent: 'Thêm mốc lịch',
     noEvents: 'Chương trình này chưa có mốc lịch năm học nào.',
     columns: { title: 'Mốc lịch', kind: 'Loại', term: 'Học kỳ', dates: 'Thời gian', actions: 'Thao tác' },
-    kinds: {
-      term_start: 'Bắt đầu học kỳ',
-      term_end: 'Kết thúc học kỳ',
-      registration: 'Đăng ký học phần',
-      add_drop: 'Điều chỉnh đăng ký',
-      exam_period: 'Thi',
-      holiday: 'Nghỉ',
-      other: 'Mốc khác',
-    },
+    kinds: CALENDAR_EVENT_KIND_NAMES.vi,
     pickKind: 'Chọn loại mốc lịch',
     term: (number, year) => `HK${number} · ${year}–${year + 1}`,
     wholeYear: (year) => `Cả năm ${year}–${year + 1}`,
@@ -109,15 +102,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     addEvent: 'Add school date',
     noEvents: 'This program has no school dates yet.',
     columns: { title: 'School date', kind: 'Kind', term: 'Term', dates: 'Dates', actions: 'Actions' },
-    kinds: {
-      term_start: 'Term starts',
-      term_end: 'Term ends',
-      registration: 'Course registration',
-      add_drop: 'Add and drop',
-      exam_period: 'Exams',
-      holiday: 'Holiday',
-      other: 'Other',
-    },
+    kinds: CALENDAR_EVENT_KIND_NAMES.en,
     pickKind: 'Choose a kind',
     term: (number, year) => `Term ${number} · ${year}–${year + 1}`,
     wholeYear: (year) => `Whole year ${year}–${year + 1}`,

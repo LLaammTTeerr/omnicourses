@@ -2,8 +2,8 @@
 import { computed, nextTick, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { useRouter } from 'vue-router';
-import { codePoints, statusOf } from '../api.js';
-import { reportFailure, useAsyncLoad } from '../async-load.js';
+import { codePoints, failureKind, statusOf } from '../api.js';
+import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import type { Session } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -52,33 +52,25 @@ async function revoke(): Promise<void> {
   try {
     await revokeUnlessEnded(session.id);
     toast.show(m.value.revoked);
-    revoking.value = null;
-    await sessions.reload();
-    await nextTick();
-    securityTitle.value?.focus();
   } catch (e) {
-    revoking.value = null;
     if (reportFailure('Revoking a session', e)) toast.show(m.value.revokeFailed);
+    return;
   } finally {
     revokeBusy.value = false;
+    revoking.value = null;
   }
+  await sessions.reload();
+  await nextTick();
+  securityTitle.value?.focus();
 }
 
-const exporting = ref(false);
-const exportFailed = ref(false);
+const { busy: exporting, error: exportError, run: attemptExport } = useAttempt(() => m.value.exportFailed);
 async function download(): Promise<void> {
   if (exporting.value) return;
-  exporting.value = true;
-  exportFailed.value = false;
-  try {
+  await attemptExport('Exporting the account', async () => {
     saveFile(await exportAccount(), EXPORT_FILE_NAME);
     toast.show(m.value.exported(EXPORT_FILE_NAME));
-  } catch (e) {
-    console.error('Exporting the account failed:', e);
-    exportFailed.value = true;
-  } finally {
-    exporting.value = false;
-  }
+  });
 }
 
 const deleting = ref(false);
@@ -107,6 +99,7 @@ async function saveProfile(): Promise<void> {
     profileChecked.value = false;
     toast.show(m.value.profileSaved);
   } catch (e) {
+    if (failureKind(e) === 'unauthorized') return;
     console.error('Saving the student ID and class failed with status', statusOf(e));
     profileFailed.value = true;
   } finally {
@@ -290,7 +283,7 @@ usePageTitle(() => m.value.title);
           <div class="srow">
             <div class="txt">
               <b>{{ m.exportTitle }}</b><p>{{ m.exportNote }}</p>
-              <p v-if="exportFailed" class="field-error" role="alert">{{ m.exportFailed }}</p>
+              <p v-if="exportError" class="field-error" role="alert">{{ exportError }}</p>
             </div>
             <button class="btn sm" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download">
               <Icon name="download" size="sm" />{{ exporting ? m.exporting : m.export }}
@@ -306,12 +299,12 @@ usePageTitle(() => m.value.title);
       </div>
     </div>
 
-    <ModalDialog :open="revoking !== null" role="alertdialog" labelledby="revoke-title" describedby="revoke-body" @close="revoking = null">
+    <ModalDialog :open="revoking !== null" role="alertdialog" labelledby="revoke-title" describedby="revoke-body" :busy="revokeBusy" @close="revoking = null">
       <span class="ic" aria-hidden="true"><Icon name="lock" /></span>
       <h2 id="revoke-title">{{ m.revokeTitle }}</h2>
       <p id="revoke-body" class="t2">{{ revoking && m.revokeBody(deviceName(revoking)) }}</p>
       <div class="acts">
-        <button class="btn" type="button" autofocus @click="revoking = null">{{ m.cancel }}</button>
+        <button class="btn" type="button" autofocus :disabled="revokeBusy" @click="revoking = null">{{ m.cancel }}</button>
         <button class="btn danger" type="button" :disabled="revokeBusy" @click="revoke">{{ m.revoke }}</button>
       </div>
     </ModalDialog>

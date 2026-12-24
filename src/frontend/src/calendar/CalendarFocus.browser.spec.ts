@@ -24,10 +24,7 @@ describe('CalendarView in a real browser: where focus goes when the pressed cont
     vi.setSystemTime(THURSDAY_12_NOV_10AM_IN_VIETNAM);
   });
   afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
     vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   async function render(events = EVENTS): Promise<VueWrapper> {

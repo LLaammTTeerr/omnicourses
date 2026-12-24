@@ -1,5 +1,5 @@
 import type { TrainingType } from '../curriculum/curriculum-rules.js';
-import { compareTerms, type Term } from '../terms/term.js';
+import { compareTerms, copyTerm, type Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { CITATIONS } from './types.js';
 
@@ -50,6 +50,19 @@ export function creditCaps(scope: CapScope & { trainingType: TrainingType }, ter
 
 export const minimumCitation = (scope: CapScope, term: Term): string =>
   letter1856Minimum(scope, term) === null ? CITATIONS.creditCaps : CITATIONS.letter1856TermMinimum;
+
+export interface TermLoadRange extends CreditCaps {
+  term: Term;
+  minimumCitation: string;
+  maximumCitation: string;
+}
+
+export function termLoadRange(scope: CapScope, term: Term): TermLoadRange | null {
+  const { trainingType } = scope;
+  if (trainingType === null) return null;
+  const { min, max } = creditCaps({ ...scope, trainingType }, term);
+  return { term: copyTerm(term), min, max, minimumCitation: minimumCitation(scope, term), maximumCitation: CITATIONS.creditCaps };
+}
 
 export interface LoadCourse {
   credits: number;

@@ -1,9 +1,9 @@
-import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { mockApi, sentBody, status, pathOf } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -14,6 +14,7 @@ import { templateName } from './csv-file.js';
 import type { UserGrants } from './grants.js';
 import { AFFECTED_2024, AFFECTED_2025, adminPrograms, CATALOG_MAINTAINER, CURRICULUM_2025_ID, CURRICULUM_ID, EVERY_GRANT, GROUP_BASE_ID, grants, OTHER_PROGRAM_ID, PROGRAM_ADMIN, PROGRAM_ID, programGrant } from './testing/fixtures.js';
 import { ADMIN_MESSAGES } from './messages.js';
+import { get, has } from './testing/screen.js';
 
 const CATALOG = '/admin/catalog/imports';
 const LINKS = (curriculumId: string) => `/admin/programs/${PROGRAM_ID}/cohorts/${curriculumId}/imports`;
@@ -70,10 +71,7 @@ async function render(path = '/admin/import', routes: Record<string, unknown> = 
   return { w: wrapper, fetch, ...app };
 }
 
-type Scope = Pick<DOMWrapper<Element>, 'get'>;
-const get = (w: Scope, test: string) => w.get(`[data-test="${test}"]`);
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
-const posts = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => init?.method === 'POST').map((call) => [String(call[0]).split('/api')[1], sentBody(call[1])]);
+const posts = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => init?.method === 'POST').map((call) => [pathOf(call), sentBody(call[1])]);
 const disabled = (w: VueWrapper, test: string) => get(w, test).attributes('disabled') !== undefined;
 
 async function choose(w: VueWrapper, content: string | Uint8Array<ArrayBuffer>, name = 'zz-thu.csv') {
@@ -93,14 +91,7 @@ async function press(w: VueWrapper, test: string) {
 
 describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     own = EVERY_GRANT;
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('offers only the file types the user may import, each with its exact header to copy', async () => {
@@ -150,6 +141,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
 
     useLocale().set('en');
     await flushPromises();
+    expect(get(w, 'import-file-problem').text()).toBe('The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.');
     expect(w.get('#import-header-hint').text()).toContain('Delete the example rows before importing.');
     const [sampleHeader, , example] = csv.split('\r\n');
     const [, cleanRow] = clean.split(/\r?\n/);

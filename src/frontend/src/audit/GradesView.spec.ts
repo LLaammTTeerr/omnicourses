@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
 import { LANG_STORAGE_KEY } from '../locale.js';
@@ -10,14 +10,6 @@ import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { degreeAudit, emptyAudit } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.restoreAllMocks();
-});
 
 function auditWithHistory() {
   const first = degreeAudit().terms[0]!;

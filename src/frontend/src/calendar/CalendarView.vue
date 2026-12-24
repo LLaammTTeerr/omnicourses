@@ -4,6 +4,7 @@ import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import { useLocale, useMessages, LANGUAGES } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -264,9 +265,7 @@ usePageTitle(() => m.value.title);
       </div>
     </header>
 
-    <p v-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" /><span>{{ m.loadFailed }} <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
     <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
 
     <div v-else class="cal-wrap" :class="{ 'with-detail': selected }" :data-mode="mode">

@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
-import { HttpError, statusOf } from '../api.js';
+import { HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit } from '../audit/api.js';
 import { readyAudit } from '../audit/present.js';
@@ -123,7 +123,7 @@ async function save(name: string): Promise<void> {
     </div>
 
     <p v-if="answers.status.value === 'loading'" role="status" aria-busy="true" class="t3">{{ m.loading }}</p>
-    <div v-else-if="answers.status.value === 'failed' && statusOf(answers.error.value) !== 401" ref="errorNotice" class="callout bad" role="alert" tabindex="-1" data-test="generator-load-failed">
+    <div v-else-if="answers.status.value === 'failed'" ref="errorNotice" class="callout bad" role="alert" tabindex="-1" data-test="generator-load-failed">
       <Icon name="alert" />
       <div>
         <p>{{ m.loadFailed }}</p>

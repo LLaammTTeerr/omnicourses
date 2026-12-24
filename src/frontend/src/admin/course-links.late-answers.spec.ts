@@ -1,5 +1,5 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 import { computed, defineComponent, h, ref, shallowRef } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { mockApi } from '../testing/fetch.js';
@@ -15,8 +15,6 @@ const linkRoute = (code: string) => `PUT /admin/programs/${PROGRAM_ID}/cohorts/$
 const MALFORMED = { field: 'courseCode', rule: 'isCourseCode', each: false, values: { value: 'zz.1' }, message: 'courseCode: "zz.1" is not a course code (letters A-Z and digits, 2 to 20)' };
 const MALFORMED_WORDED = 'Mã học phần: “zz.1” không phải là mã học phần (chữ A-Z và chữ số, dài 2 đến 20 ký tự)';
 const ELSEWHERE = '/elsewhere';
-
-let wrapper: VueWrapper | undefined;
 
 async function linker(code: string, answer: unknown) {
   mockApi({ [linkRoute(code)]: answer });
@@ -35,7 +33,7 @@ async function linker(code: string, answer: unknown) {
   });
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: Host }, { path: ELSEWHERE, component: { render: () => null } }] });
   await router.push('/');
-  wrapper = mount(RouterView, { global: { plugins: [pinia, router] } });
+  mount(RouterView, { global: { plugins: [pinia, router] } });
   links.linkCode.value = code;
   return { links, scope, openId, router };
 }
@@ -61,13 +59,6 @@ async function answeredAway(code: string, response: Response, moveAway: (at: Lin
 
 const inBaseGroup = (text: string) => m.earlier(m.curriculum.groupLabel(SCOPE.programCode, SCOPE.cohortYear, BASE_GROUP.name), text);
 const saved = () => new Response(null, { status: 204 });
-
-beforeEach(() => localStorage.clear());
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  vi.restoreAllMocks();
-});
 
 describe('the answer to a link the administrator has moved away from (#160)', () => {
   it('says a link saved after another group was opened, naming the group it went to', async () => {

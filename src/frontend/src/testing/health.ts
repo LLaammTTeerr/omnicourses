@@ -1,3 +1,3 @@
-import type { Health } from '../api.js';
+import type { HealthDto } from '../api-contract.generated.js';
 
-export const HEALTHY: Health = { status: 'ok', database: 'up' };
+export const HEALTHY: HealthDto = { status: 'ok', database: 'up' };

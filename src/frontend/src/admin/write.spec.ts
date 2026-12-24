@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../api.js';
 import { requestAsUser, useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -20,7 +20,6 @@ const refusal = (status: number, code: string, extra: Record<string, unknown> = 
 
 describe('what a write ends in (UC-11 A7)', () => {
   beforeEach(signIn);
-  afterEach(() => vi.restoreAllMocks());
 
   it('reports saved when the API answers, without reloading', async () => {
     const landed = vi.fn(async () => true);
@@ -79,7 +78,6 @@ describe('what a write ends in (UC-11 A7)', () => {
 
 describe('useWrites', () => {
   beforeEach(signIn);
-  afterEach(() => vi.restoreAllMocks());
 
   it('is busy while the write is out, and has no problem once saved', async () => {
     const writes = useWrites();

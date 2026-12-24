@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, ref } from 'vue';
 import { HttpError } from './api.js';
 import { awaitedLater, reportFailure, useAsyncLoad, useAttempt } from './async-load.js';
+import { SignedOutError } from './auth/api.js';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -12,8 +13,6 @@ function deferred<T>() {
 }
 
 describe('useAsyncLoad with a key', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('keeps the answer for the current key when an older one arrives late', async () => {
     const key = ref('a');
     const pending = { a: deferred<string>(), b: deferred<string>() };
@@ -47,6 +46,31 @@ describe('useAsyncLoad with a key', () => {
     expect(state.status.value).toBe('loaded');
     expect(consoleError).not.toHaveBeenCalled();
   });
+
+  async function afterFailure(failure: unknown) {
+    let state!: ReturnType<typeof useAsyncLoad<string>>;
+    mount(defineComponent({ setup: () => ((state = useAsyncLoad<string>('the item', () => Promise.reject(failure), ref('a'))), () => null) }));
+    await flushPromises();
+    return state;
+  }
+
+  it('fails with the error, logged once', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new HttpError('/item', 500);
+    const { status, error } = await afterFailure(failure);
+    expect([status.value, error.value]).toEqual(['failed', failure]);
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith('Loading the item failed:', failure);
+  });
+
+  it.each([
+    ['the server finds the session ended', new HttpError('/item', 401)],
+    ['no session is left to send', new SignedOutError()],
+  ])('is no failure when %s: the app is on its way to sign-in', async (_, failure) => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { status, error } = await afterFailure(failure);
+    expect([status.value, error.value]).toEqual(['loading', null]);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
 });
 
 describe('awaitedLater', () => {
@@ -61,8 +85,6 @@ describe('awaitedLater', () => {
 });
 
 describe('reportFailure', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('stays silent when the student is signed out', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(reportFailure('Loading the thing', new HttpError('/thing', 401))).toBe(false);
@@ -78,8 +100,6 @@ describe('reportFailure', () => {
 });
 
 describe('useAttempt', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('is busy while the action runs and leaves no error after a success', async () => {
     const pending = deferred<void>();
     const attempt = useAttempt(() => 'It failed');
@@ -108,6 +128,16 @@ describe('useAttempt', () => {
     expect(attempt.busy.value).toBe(false);
     expect(attempt.error.value).toBe('It failed');
     expect(consoleError).toHaveBeenCalledExactlyOnceWith('Doing it failed:', failure);
+  });
+
+  it('words the failure in the language of the moment, not of the failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const text = ref('Không làm được');
+    const attempt = useAttempt(() => text.value);
+    await attempt.run('Doing it', () => Promise.reject(new HttpError('/it', 500)));
+    expect(attempt.error.value).toBe('Không làm được');
+    text.value = 'It failed';
+    expect(attempt.error.value).toBe('It failed');
   });
 
   it('says nothing when the student is signed out', async () => {

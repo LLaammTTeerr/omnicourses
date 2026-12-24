@@ -6280,6 +6280,25 @@
           "content"
         ]
       },
+      "AdvisorPlanRefDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "example": 1,
+            "description": "The plan’s place among the student’s plans, oldest first: the screen shows “Plan 1” when the plan is gone"
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The plan (`GET /plans`); the screen shows the name the student gave it"
+          }
+        },
+        "required": [
+          "number",
+          "planId"
+        ]
+      },
       "AdvisorSegmentDto": {
         "type": "object",
         "properties": {
@@ -6316,6 +6335,13 @@
                 "$ref": "#/components/schemas/AdvisorGuideLinkDto"
               }
             ]
+          },
+          "plans": {
+            "description": "Present on an `engine` segment about plans: the plans it is about. `text` never names a plan, because a plan name is free text the student typed and the text goes back to the model as history; the screen shows each plan’s name beside the text.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorPlanRefDto"
+            }
           }
         },
         "required": [
@@ -7134,7 +7160,15 @@
           },
           "requirementGroupName": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "requirementGroupNameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows requirementGroupName"
           },
           "kind": {
             "type": "string",
@@ -7150,6 +7184,7 @@
           "curriculumCode",
           "requirementGroupId",
           "requirementGroupName",
+          "requirementGroupNameEn",
           "kind"
         ]
       },
@@ -7610,7 +7645,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Kiến thức Math",
+            "example": "Toán học",
             "maxLength": 255,
             "description": "The heading as printed; unique within the curriculum"
           },
@@ -8300,6 +8335,13 @@
               "$ref": "#/components/schemas/GeneratedPlanTermDto"
             }
           },
+          "emptyTerms": {
+            "description": "Oldest first: the main terms, by the rule engine's calendar, from the first term the plan may use up to its last planned term, in which nothing is placed. They are not in `terms` and are not saved. `check` reports each one's load of 0 credits and any load issue, as `load_below_minimum` with its citation. A summer term and a term after the last planned term are never listed. [] when the plan leaves no main term empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermDto"
+            }
+          },
           "check": {
             "description": "The rule engine's check of the whole plan, as GET /plans/{id}/issues reports a saved one.",
             "allOf": [
@@ -8338,6 +8380,7 @@
           "programCode",
           "cohortYear",
           "terms",
+          "emptyTerms",
           "check",
           "leftOut",
           "estimatedGraduationTerm",
@@ -8398,7 +8441,7 @@
             "$ref": "#/components/schemas/TermDto"
           },
           "placements": {
-            "description": "In order. A term with nothing placed is left out.",
+            "description": "In order. A term with nothing placed is left out, and listed in `emptyTerms` when it is a main term inside the plan.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GeneratedPlacementDto"
@@ -8648,7 +8691,15 @@
           },
           "name": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -8715,6 +8766,7 @@
         "required": [
           "id",
           "name",
+          "nameEn",
           "kind",
           "requiredCredits",
           "passedCredits",
@@ -10296,7 +10348,15 @@
           },
           "name": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -10320,7 +10380,18 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "The larger of the remaining credit minimum and the credits needed to complete the smallest unfinished option. Null when neither applies."
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Each inner array lists the courses still needed for one option. Omitted when an option is complete or the group has no options."
           },
           "met": {
             "type": "boolean"
@@ -10329,6 +10400,7 @@
         "required": [
           "id",
           "name",
+          "nameEn",
           "kind",
           "requiredCredits",
           "credits",
@@ -10419,6 +10491,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "requirement_not_covered of a group with options. Each inner array lists the courses still needed for one option."
           },
           "offeredTermNumbers": {
             "description": "not_offered: the term numbers the course is taught in.",
@@ -11279,8 +11361,16 @@
           },
           "name": {
             "type": "string",
-            "example": "Kiến thức Math",
-            "description": "The heading as printed in the official curriculum"
+            "example": "Toán học",
+            "description": "The heading in the official curriculum"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -11310,6 +11400,13 @@
               "null"
             ],
             "description": "The printed rule text, for rules the columns cannot express"
+          },
+          "officialNotesEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "officialNotes in English; null when none is recorded, so the UI shows officialNotes"
           },
           "options": {
             "type": "array",
@@ -11341,10 +11438,12 @@
         "required": [
           "id",
           "name",
+          "nameEn",
           "kind",
           "creditsTotal",
           "creditsTotalMin",
           "officialNotes",
+          "officialNotesEn",
           "options",
           "courses"
         ]
@@ -11584,7 +11683,15 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Kiến thức Math"
+            "example": "Toán học"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Mathematics",
+            "description": "The English name; null when none is recorded, so the UI shows name"
           },
           "kind": {
             "type": "string",
@@ -11608,7 +11715,18 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "The larger of the remaining credit minimum and the credits needed to complete the smallest unfinished option. Null when neither applies."
+          },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Each inner array lists the courses still needed for one option. Omitted when an option is complete or the group has no options."
           },
           "met": {
             "type": "boolean"
@@ -11616,6 +11734,7 @@
         },
         "required": [
           "name",
+          "nameEn",
           "kind",
           "requiredCredits",
           "credits",
@@ -11668,6 +11787,13 @@
               "null"
             ],
             "description": "A slot's requirement group. Null for a course."
+          },
+          "requirementGroupNameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The English name of a slot's requirement group. Null for a course, or when none is recorded."
           }
         },
         "required": [
@@ -11676,7 +11802,8 @@
           "nameVi",
           "nameEn",
           "credits",
-          "requirementGroupName"
+          "requirementGroupName",
+          "requirementGroupNameEn"
         ]
       },
       "SharedPlanCoverageDto": {
@@ -11927,12 +12054,29 @@
               "type": "string"
             }
           },
+          "missingOptions": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Only when the owner shares transcript checks. Each inner array lists the courses still needed for one option."
+          },
           "requirementGroupName": {
             "type": [
               "string",
               "null"
             ],
             "description": "Only when the owner chose to show the transcript's checks. requirement_not_covered of a requirement group: its name."
+          },
+          "requirementGroupNameEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "requirementGroupName in English; null when none is recorded."
           },
           "combinedMinimumName": {
             "type": [
@@ -12602,7 +12746,8 @@
         "properties": {
           "academicYear": {
             "type": "number",
-            "example": 2026
+            "example": 2026,
+            "description": "ADR 0009: 2026 is 2026–2027. startsOn must fall in 2026 or 2027"
           },
           "term": {
             "type": [
@@ -12627,28 +12772,34 @@
               "exam_period",
               "holiday",
               "other"
-            ]
+            ],
+            "description": "term_start, term_end: first and last day of a term; registration: course registration window; add_drop: add/drop window; exam_period: final exams; holiday: no classes; other: anything else"
           },
           "startsOn": {
             "type": "string",
             "format": "date",
+            "example": "2026-07-20",
             "description": "Checked against the stored endsOn when sent alone"
           },
           "endsOn": {
             "type": "string",
             "format": "date",
+            "example": "2026-07-31",
             "description": "Checked against the stored startsOn when sent alone"
           },
           "title": {
             "type": "string",
-            "maxLength": 255
+            "maxLength": 255,
+            "example": "Đăng ký học phần học kỳ 1",
+            "description": "Vietnamese title, as the school words it"
           },
           "titleEn": {
             "type": [
               "string",
               "null"
             ],
-            "maxLength": 255
+            "maxLength": 255,
+            "example": "Term 1 course registration"
           },
           "sourceUrl": {
             "type": [
@@ -12656,7 +12807,7 @@
               "null"
             ],
             "maxLength": 2048,
-            "description": "https only; '' or null removes it"
+            "description": "The school's announcement; https only. '' or null: none"
           },
           "notes": {
             "type": [
@@ -12679,14 +12830,17 @@
               "string",
               "null"
             ],
-            "maxLength": 255
+            "maxLength": 255,
+            "description": "Blank is stored as null"
           },
           "language": {
             "type": [
               "string",
               "null"
             ],
-            "maxLength": 10
+            "maxLength": 10,
+            "example": "en",
+            "description": "Language of instruction, as text. Blank is stored as null."
           },
           "totalCreditsMin": {
             "type": [
@@ -12728,7 +12882,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Theory periods (\"LT\")"
           },
           "labPeriods": {
             "type": [
@@ -12736,7 +12891,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Lab periods (\"TH\")"
           },
           "exercisePeriods": {
             "type": [
@@ -12744,7 +12900,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Exercise periods (\"BT\")"
           },
           "projectPeriods": {
             "type": [
@@ -12752,7 +12909,8 @@
               "null"
             ],
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "description": "Project periods (\"ĐT\")"
           },
           "confirmImpact": {
             "type": "string",
@@ -12796,14 +12954,16 @@
               "string",
               "null"
             ],
-            "maxLength": 255
+            "maxLength": 255,
+            "description": "Blank is stored as null"
           },
           "faculty": {
             "type": [
               "string",
               "null"
             ],
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "The faculty that owns the program, as text. It is not a permission boundary (ADR 0011). Blank is stored as null."
           }
         }
       },
@@ -12812,7 +12972,9 @@
         "properties": {
           "name": {
             "type": "string",
-            "maxLength": 255
+            "example": "Toán học",
+            "maxLength": 255,
+            "description": "The heading as printed; unique within the curriculum"
           },
           "kind": {
             "type": "string",
@@ -12827,7 +12989,8 @@
               "string",
               "null"
             ],
-            "maxLength": 2000
+            "maxLength": 2000,
+            "description": "The printed rule text"
           },
           "creditsTotal": {
             "type": [

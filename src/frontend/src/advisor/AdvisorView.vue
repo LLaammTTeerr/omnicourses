@@ -6,17 +6,20 @@ import { useAuth } from '../auth/store.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import { fetchPlans } from '../plans/api.js';
 import Icon from '../shell/Icon.vue';
 import AnswerCard from './AnswerCard.vue';
 import {
   ADVISOR_LIMITS,
-  answerText,
   ask,
   askFailure,
   conversation,
   fetchConsent,
   grantConsent,
+  refersToPlans,
   secondsToWait,
+  shownBadge,
+  spokenText,
   withdrawConsent,
   type AdvisorAnswer,
   type AdvisorConsent,
@@ -51,7 +54,8 @@ usePageTitle(() => m.value.title);
 const accountSession = ref(0);
 const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), accountSession);
 const savingConsent = ref(false);
-const consentError = ref<string | null>(null);
+const consentUnsaved = ref(false);
+const consentError = computed(() => (consentUnsaved.value ? m.value.consentSaveFailed : null));
 const declined = ref(false);
 const consented = computed(() => consent.data.value?.consented === true);
 const choosing = computed(() => consent.data.value?.consented === false && !declined.value);
@@ -62,6 +66,7 @@ const emptyConversation = (): Conversation => ({ id: nextConversationId++, turns
 const chat = ref(emptyConversation());
 const chats = ref([chat.value]);
 const announcement = ref('');
+const planNames = ref<ReadonlyMap<string, string>>(new Map());
 const box = ref<HTMLTextAreaElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
@@ -74,7 +79,7 @@ async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boole
   if (!auth.user || savingConsent.value) return false;
   const session = accountSession.value;
   savingConsent.value = true;
-  consentError.value = null;
+  consentUnsaved.value = false;
   try {
     const saved = await action();
     if (session !== accountSession.value) return false;
@@ -85,7 +90,7 @@ async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boole
     consent.data.value = saved;
     return true;
   } catch (error) {
-    if (session === accountSession.value && reportFailure('Saving the advisor consent', error)) consentError.value = m.value.consentSaveFailed;
+    if (session === accountSession.value && reportFailure('Saving the advisor consent', error)) consentUnsaved.value = true;
     return false;
   } finally {
     if (session === accountSession.value) savingConsent.value = false;
@@ -120,6 +125,17 @@ async function shareFrom(turn: Turn): Promise<void> {
 
 const reveal = (turn: Turn) => nextTick(() => document.getElementById(`advisor-turn-${turn.id}`)?.scrollIntoView?.({ block: 'start' }));
 
+async function loadPlanNames(): Promise<void> {
+  const session = accountSession.value;
+  try {
+    const { plans } = await fetchPlans();
+    if (session !== accountSession.value) return;
+    planNames.value = new Map(plans.map((p) => [p.id, p.name]));
+  } catch (error) {
+    reportFailure('Loading the plan names', error);
+  }
+}
+
 async function send(): Promise<void> {
   const current = chat.value;
   const question = current.draft.trim();
@@ -138,7 +154,8 @@ async function send(): Promise<void> {
     controller.signal.throwIfAborted();
     turn.answer = answer;
     turn.state = 'answered';
-    announcement.value = `${answerText(answer)} ${answer.badge}`;
+    announcement.value = [spokenText(answer, m.value.planFallback), shownBadge(answer)].filter(Boolean).join(' ');
+    if (refersToPlans(answer)) void loadPlanNames();
     void reveal(turn);
   } catch (error) {
     if (running.value !== controller) return;
@@ -203,6 +220,7 @@ function clearConversations(): void {
   nextConversationId = 1;
   chat.value = emptyConversation();
   chats.value = [chat.value];
+  planNames.value = new Map();
   announcement.value = '';
 }
 
@@ -212,7 +230,7 @@ watch(
     accountSession.value++;
     consent.data.value = null;
     savingConsent.value = false;
-    consentError.value = null;
+    consentUnsaved.value = false;
     declined.value = false;
     clearConversations();
   },
@@ -307,7 +325,7 @@ const failureText = computed(() => {
           <p v-else-if="turn.state === 'stopped'" class="stopped" data-test="stopped">
             <span class="chip">{{ m.stopped }}</span><span class="t2 small">{{ m.stoppedNote }}</span>
           </p>
-          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" @share="shareFrom(turn)" />
+          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" :plan-names="planNames" @share="shareFrom(turn)" />
         </li>
       </ol>
       <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>

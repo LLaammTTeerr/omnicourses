@@ -38,10 +38,10 @@ const newPlanButton = useTemplateRef<HTMLButtonElement>('newPlanButton');
 
 const naming = shallowRef<{ plan: PlanSummary | null } | null>(null);
 const deleting = shallowRef<PlanSummary | null>(null);
-const { busy, dialogError, attempt, attemptOrToast } = usePlanActions(() => naming.value !== null || deleting.value !== null);
+const { busy, dialogError, clearDialogError, attempt, attemptOrToast } = usePlanActions(() => naming.value !== null || deleting.value !== null);
 
 function openNaming(plan: PlanSummary | null): void {
-  dialogError.value = null;
+  clearDialogError();
   naming.value = { plan };
 }
 
@@ -79,7 +79,7 @@ async function copy(plan: PlanListItem): Promise<void> {
 }
 
 function askDelete(plan: PlanSummary): void {
-  dialogError.value = null;
+  clearDialogError();
   deleting.value = plan;
 }
 

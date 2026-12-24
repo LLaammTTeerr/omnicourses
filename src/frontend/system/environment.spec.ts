@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { isConnectionRefused, unreachableDatabaseHint } from './environment.mjs';
+import { isConnectionRefused, ownedBy, unreachableDatabaseHint } from './environment.mjs';
+
+const FIRST_PORT_LINUX_GIVES_TO_CLIENTS = 32_768;
+const LAST_PRIVILEGED_PORT = 1_023;
+
+describe('what a checkout owns', () => {
+  const main = ownedBy('/home/student/omnicourses');
+  const worktree = ownedBy('/home/student/omnicourses/.claude/worktrees/a');
+
+  it('differs between two checkouts, so their system tests can run at the same time', () => {
+    expect(new Set([main.backendPort, main.frontendPort, worktree.backendPort, worktree.frontendPort]).size).toBe(4);
+    expect(main.database).not.toBe(worktree.database);
+  });
+
+  it('stays the same for one checkout, so a second run there meets the first one instead of sharing its files', () => {
+    expect(ownedBy('/home/student/omnicourses')).toEqual(main);
+  });
+
+  it('never is a port the system hands out, nor a database a person made', () => {
+    for (let i = 0; i < 1_000; i++) {
+      const { backendPort, frontendPort, database } = ownedBy(`/checkouts/${i}`);
+      expect(backendPort).toBeGreaterThan(LAST_PRIVILEGED_PORT);
+      expect(frontendPort).toBeLessThan(FIRST_PORT_LINUX_GIVES_TO_CLIENTS);
+      expect(database).toMatch(/^pa5_system_[0-9a-f]{8}$/);
+    }
+  });
+});
 
 const refused = (message: string) => Object.assign(new Error(message), { code: 'ECONNREFUSED' });
 

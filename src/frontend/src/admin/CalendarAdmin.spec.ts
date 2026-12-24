@@ -1,10 +1,10 @@
-import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { ADD_DROP, HOLIDAY, PROGRAM, REGISTRATION, TERM_START, calendar, event } from '../calendar/testing/fixtures.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { mockApi, sentBody, status, callsOf as calls, lost } from '../testing/fetch.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -12,14 +12,10 @@ import type { AcademicCalendar, CalendarEvent } from './api.js';
 import type { UserGrants } from './grants.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { useAdminAccess } from './access.js';
-import { adminPrograms, grants, OTHER_PROGRAM_ID, PROGRAM_ID, programGrant } from './testing/fixtures.js';
+import { adminPrograms, OTHER_PROGRAM_ID, PROGRAM_ID, BOTH_PROGRAMS, NO_PROGRAM_PERMISSION } from './testing/fixtures.js';
+import { get, has } from './testing/screen.js';
 
 const EVENTS_PATH = `/admin/programs/${PROGRAM_ID}/calendar-events`;
-const BOTH_PROGRAMS = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' }), programGrant()] });
-const NO_PROGRAM_PERMISSION = status(403, { statusCode: 403, code: 'permission_required', permission: 'program_admin', message: 'This needs the program_admin permission' });
-const lost = () => {
-  throw new TypeError('Failed to fetch');
-};
 
 let wrapper: VueWrapper | undefined;
 let savedByProgram: Record<string, AcademicCalendar>;
@@ -53,11 +49,7 @@ async function render(routes: Record<string, unknown> = {}, selectProgram = true
   return { w: wrapper, fetch: baseFetch, ...app };
 }
 
-type Scope = Pick<DOMWrapper<Element>, 'get'>;
-const get = (w: Scope, test: string) => w.get(`[data-test="${test}"]`);
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
 const eventRow = (w: VueWrapper, id: string) => w.get(`[data-test="event-row"][data-event-id="${id}"]`);
-const calls = (fetch: ReturnType<typeof mockApi>, method: string) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
 const submit = async (w: VueWrapper) => {
   await w.get('dialog[open] form').trigger('submit');
   await flushPromises();
@@ -65,18 +57,11 @@ const submit = async (w: VueWrapper) => {
 
 describe('CalendarAdmin (F10): school calendar administration for a program administrator', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     own = BOTH_PROGRAMS;
     savedByProgram = {
       ZZEMPTY: { program: { id: OTHER_PROGRAM_ID, code: 'ZZEMPTY', nameVi: 'Chương trình thử chưa có khóa', nameEn: null }, events: [] },
       ZZPROG: calendar([TERM_START, ADD_DROP, REGISTRATION, HOLIDAY]),
     };
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('picks an editable program and lists its school dates (term, add_drop, registration, holiday) in Vietnamese and English', async () => {

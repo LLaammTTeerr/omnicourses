@@ -6,7 +6,7 @@ import { logFailure } from '../common/failure-kind.js';
 import { Course } from '../curriculum/course.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { AffectedCurriculumDto, columnError, importRejected, ImportRowErrorDto, rowError } from './admin-errors.js';
-import type { ImportColumnRule, ImportRowRule } from './import-row-rules.js';
+import type { ImportRowRule } from './import-row-rules.js';
 import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { CatalogAdminService, type CourseChange, courseChange, type CourseValues, courseValuesInOrder, newCourseValues, reviewHash } from './catalog-admin.service.js';
@@ -29,7 +29,7 @@ const IMPORT_VALIDATION_REVISION = 'f12-structural-1';
 
 const CATALOG: Need = { permission: 'catalog_maintainer' };
 
-type RowError = ImportRowErrorDto & { reference?: true };
+const SAVED_DATA_RULES: ReadonlySet<string> = new Set<ImportRowRule>(['unknownGroup', 'notInCatalog']);
 
 type Action = 'insert' | 'update' | 'no_op';
 
@@ -54,7 +54,7 @@ interface LinkPlanRow {
 
 interface Plan<Row> {
   rows: Row[];
-  errors: RowError[];
+  errors: ImportRowErrorDto[];
   reviewVersion: string | null;
 }
 
@@ -76,10 +76,10 @@ interface ImportFlow<C extends string, Row extends { action: Action }> {
   plan: (em: EntityManager, file: CsvFile<C>) => Promise<Plan<Row>>;
   save: (em: EntityManager, row: Row) => Promise<void>;
 }
-export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ code: string | null; values: CourseValues | null; errors: RowError[] }> {
+export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ code: string | null; values: CourseValues | null; errors: ImportRowErrorDto[] }> {
   const code = parseCourseCode(row.values.code);
   const checked = await validateStrict(CreateCourseDto, catalogBody(row.values));
-  const errors: RowError[] = [
+  const errors: ImportRowErrorDto[] = [
     ...(code.error !== null ? [rowError(row.record, 'code', 'isCourseCode', code.error, { value: row.values.code })] : []),
     ...fieldErrorsOf(checked.errors ?? []).map((failed) => columnError(row.record, columnOf(failed.field), failed, withoutField(failed.message, failed.field))),
   ];
@@ -120,10 +120,8 @@ export const catalogReviewVersion = (revision: string, rows: Pick<CatalogPlanRow
 export const linksReviewVersion = (revision: string, programId: string, curriculumId: string, rows: Omit<LinkPlanRow, 'record'>[]): string =>
   reviewHash(revision, GROUP_LINKS_FILE, programId, curriculumId, rows.map((row) => [row.groupName, row.groupId, row.code, row.action]));
 
-const publicErrors = (errors: RowError[]): ImportRowErrorDto[] => errors.map(({ record, field, rule, values, message }) => ({ record, field, rule, values, message }));
-
-function inFileOrder(errors: RowError[], header: readonly string[]): RowError[] {
-  const column = (e: RowError) => (e.field === null ? -1 : header.indexOf(e.field));
+function inFileOrder(errors: ImportRowErrorDto[], header: readonly string[]): ImportRowErrorDto[] {
+  const column = (e: ImportRowErrorDto) => (e.field === null ? -1 : header.indexOf(e.field));
   return [...errors].sort((a, b) => a.record - b.record || column(a) - column(b));
 }
 
@@ -133,13 +131,13 @@ function summaryOf(rows: { action: Action }[]): ImportSummaryDto {
 }
 
 function assertReviewed(plan: Plan<unknown>, reviewVersion: string): void {
-  if (plan.errors.some((e) => !e.reference)) throw importRejected('The file has errors; correct it and preview it again', publicErrors(plan.errors));
+  if (plan.errors.some((e) => !SAVED_DATA_RULES.has(e.rule))) throw importRejected('The file has errors; correct it and preview it again', plan.errors);
   if (plan.reviewVersion === null || plan.reviewVersion !== reviewVersion) {
     throw conflict(CURRICULUM_ADMIN_ERROR_CODES.impactChanged, 'The file, or the saved data it touches, changed since the preview; preview it again');
   }
 }
 
-async function checkedCatalogRows(file: CsvFile<CatalogColumn>, errors: RowError[]): Promise<{ record: number; code: string; values: CourseValues }[]> {
+async function checkedCatalogRows(file: CsvFile<CatalogColumn>, errors: ImportRowErrorDto[]): Promise<{ record: number; code: string; values: CourseValues }[]> {
   const valid: { record: number; code: string; values: CourseValues }[] = [];
   const firstRecord = new Map<string, number>();
   for (const row of file.rows) {
@@ -167,21 +165,15 @@ async function cohortLinks(em: EntityManager, curriculumId: string): Promise<Coh
   return { groupIdOf: new Map(groups.map((g) => [g.name, g.id])), linked: new Set(links.map((l) => `${l.requirement_group_id} ${l.course_code}`)) };
 }
 
-const linkError = (record: number, field: GroupLinkColumn, rule: ImportRowRule | ImportColumnRule, message: string, values: ImportRowErrorDto['values'] = {}, reference?: true): RowError => ({
-  ...rowError(record, field, rule, message, values),
-  ...(reference && { reference }),
-});
-const referenceError = (record: number, field: GroupLinkColumn, rule: ImportRowRule, message: string, values: ImportRowErrorDto['values']): RowError => linkError(record, field, rule, message, values, true);
-
-function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: RowError[]): CheckedLink[] {
+function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: ImportRowErrorDto[]): CheckedLink[] {
   const rows: CheckedLink[] = [];
   const firstRecord = new Map<string, number>();
   for (const { record, values } of file.rows) {
     const groupName = values.requirement_group_name;
     const code = parseCourseCode(values.course_code);
     const shape = [
-      ...(groupName === '' ? [linkError(record, 'requirement_group_name', 'isNotEmpty', 'a value is required')] : []),
-      ...(code.error !== null ? [linkError(record, 'course_code', 'isCourseCode', code.error, { value: values.course_code })] : []),
+      ...(groupName === '' ? [rowError(record, 'requirement_group_name', 'isNotEmpty', 'a value is required')] : []),
+      ...(code.error !== null ? [rowError(record, 'course_code', 'isCourseCode', code.error, { value: values.course_code })] : []),
     ];
     if (shape.length || code.code === null) {
       errors.push(...shape);
@@ -190,7 +182,7 @@ function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: RowError[]): Ch
     const pair = JSON.stringify([groupName, code.code]);
     const first = firstRecord.get(pair);
     if (first !== undefined) {
-      errors.push(linkError(record, 'course_code', 'duplicateLink', `this group and ${code.code} are in record ${first} already; a file names a link once`, { codes: [code.code], record: first }));
+      errors.push(rowError(record, 'course_code', 'duplicateLink', `this group and ${code.code} are in record ${first} already; a file names a link once`, { codes: [code.code], record: first }));
       continue;
     }
     firstRecord.set(pair, record);
@@ -225,7 +217,7 @@ export class CsvImportService {
         programId,
         curriculumId,
         rows: plan.rows.map((row) => ({ record: row.record, action: row.action, requirementGroupName: row.groupName, requirementGroupId: row.groupId, courseCode: row.code })),
-        errors: publicErrors(plan.errors),
+        errors: plan.errors,
         summary: summaryOf(plan.rows),
         reviewVersion: plan.reviewVersion,
       };
@@ -281,7 +273,7 @@ export class CsvImportService {
   }
 
   private async planCatalog(em: EntityManager, file: CsvFile<CatalogColumn>): Promise<Plan<CatalogPlanRow>> {
-    const errors: RowError[] = [...file.errors];
+    const errors: ImportRowErrorDto[] = [...file.errors];
     const valid = await checkedCatalogRows(file, errors);
     const saved = new Map<string, Course>();
     if (valid.length) for (const course of await em.getRepository(Course).findBy({ code: In(valid.map((row) => row.code)) })) saved.set(course.code, course);
@@ -301,7 +293,7 @@ export class CsvImportService {
 
   private async planLinks(em: EntityManager, programId: string, curriculumId: string, file: CsvFile<GroupLinkColumn>): Promise<Plan<LinkPlanRow>> {
     const cohort = await cohortLinks(em, curriculumId);
-    const errors: RowError[] = [...file.errors];
+    const errors: ImportRowErrorDto[] = [...file.errors];
     const rows: LinkPlanRow[] = [];
     const inCatalog = new Map<string, boolean>();
     for (const link of checkedLinkRows(file, errors)) {
@@ -329,13 +321,13 @@ export class CsvImportService {
   }
 }
 
-function resolveLink(link: CheckedLink, cohort: CohortLinks, inCatalog: boolean): LinkPlanRow | { errors: RowError[] } {
+function resolveLink(link: CheckedLink, cohort: CohortLinks, inCatalog: boolean): LinkPlanRow | { errors: ImportRowErrorDto[] } {
   const groupId = cohort.groupIdOf.get(link.groupName);
   const references = [
     ...(groupId === undefined
-      ? [referenceError(link.record, 'requirement_group_name', 'unknownGroup', 'no requirement group of this cohort has this name; a file does not create groups', { value: link.groupName })]
+      ? [rowError(link.record, 'requirement_group_name', 'unknownGroup', 'no requirement group of this cohort has this name; a file does not create groups', { value: link.groupName })]
       : []),
-    ...(inCatalog ? [] : [referenceError(link.record, 'course_code', 'notInCatalog', noCatalogCourse(link.code), { codes: [link.code] })]),
+    ...(inCatalog ? [] : [rowError(link.record, 'course_code', 'notInCatalog', noCatalogCourse(link.code), { codes: [link.code] })]),
   ];
   if (references.length || groupId === undefined) return { errors: references };
   return { ...link, groupId, action: cohort.linked.has(`${groupId} ${link.code}`) ? 'no_op' : 'insert' };
@@ -355,7 +347,7 @@ function catalogPreview(plan: Plan<CatalogPlanRow>): CatalogImportPreviewDto {
       current: row.action === 'update' && row.current ? course(row.code, row.current) : null,
       affectedCurricula: row.affected,
     })),
-    errors: publicErrors(plan.errors),
+    errors: plan.errors,
     summary: summaryOf(plan.rows),
     affectedCurricula: [...affected.values()].sort(
       (a, b) => a.programCode.localeCompare(b.programCode, 'en') || a.cohortYear - b.cohortYear || a.curriculumId.localeCompare(b.curriculumId, 'en'),

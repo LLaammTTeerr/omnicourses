@@ -3,10 +3,10 @@ import { REDACTION_NOTICE } from './advisor-prompt.js';
 import { ADVISOR_LIMITS } from './advisor.dto.js';
 import { PLACEHOLDERS, redactPersonalData } from './redaction.js';
 import { CHARS_AFTER_LOGIN_CUE } from './redaction.js';
+import { processorMs } from './testing/processor-time.js';
 
 const SCAN_BUDGET_MS = 1_000;
 const REQUEST_SCAN_BUDGET_MS = 250;
-const SLOW_SCAN_TIMEOUT_MS = 60_000;
 const TIMED_RUNS = 5;
 const MESSAGE_LENGTH = ADVISOR_LIMITS.assistantMessageLength;
 const MESSAGES_PER_REQUEST = ADVISOR_LIMITS.totalLength / MESSAGE_LENGTH;
@@ -15,14 +15,7 @@ const THIRD_OF_A_MESSAGE = Math.floor(MESSAGE_LENGTH / 3);
 const longestMessage = (head: string, unit: string, tail = '') =>
   head + unit.repeat(Math.floor((MESSAGE_LENGTH - head.length - tail.length) / unit.length)) + tail;
 
-function fastestRunMs(scan: () => void): number {
-  const runs = Array.from({ length: TIMED_RUNS }, () => {
-    const start = performance.now();
-    scan();
-    return performance.now() - start;
-  });
-  return Math.min(...runs);
-}
+const cheapestRunMs = (scan: () => void) => Math.min(...Array.from({ length: TIMED_RUNS }, () => processorMs(scan)));
 
 describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
   it.each([
@@ -154,6 +147,14 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a quoted password that holds an apostrophe, keeping its quotes', `password: "Synth3tic'tail99" nhé`, `password: "${PLACEHOLDERS.password}" nhé`],
     ['a password longer than 64 characters that holds a quote', `password: ${'x'.repeat(70)}"tail99 nhé`, `password: ${PLACEHOLDERS.password} nhé`],
     ['a verification code joined to a quote', 'OTP: 482913"77 nhé', `OTP: ${PLACEHOLDERS.code} nhé`],
+    ['a verification code in two groups', 'OTP 482 913 nhé', `OTP ${PLACEHOLDERS.code} nhé`],
+    ['a verification code in two groups after "là"', 'OTP là 482 913 nhé', `OTP là ${PLACEHOLDERS.code} nhé`],
+    ['a verification code in groups of four', 'mã xác thực 4829 1357', `mã xác thực ${PLACEHOLDERS.code}`],
+    ['a verification code in two groups after "is"', 'verification code is 482 913', `verification code is ${PLACEHOLDERS.code}`],
+    ['a verification code in groups of two', 'Your verification code: 48 29 13', `Your verification code: ${PLACEHOLDERS.code}`],
+    ['a verification code in groups joined by dots', 'Mã OTP: 482.913, em nhập sai', `Mã OTP: ${PLACEHOLDERS.code}, em nhập sai`],
+    ['a verification code in groups after "#"', 'Mã OTP #4829 1357 nhé', `Mã OTP #${PLACEHOLDERS.code} nhé`],
+    ['a verification code in groups after the phone it was sent to', 'Mã OTP gửi về số 0900 000 000 là 482 913', `Mã OTP gửi về số ${PLACEHOLDERS.phone} là ${PLACEHOLDERS.code}`],
   ])('replaces exactly the personal data in %s', (_name, text, expected) => {
     expect(redactPersonalData(text)).toEqual({ text: expected, redacted: true });
   });
@@ -198,6 +199,11 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a term and two school years after "SV của"', 'SV của học kỳ 3 năm 2025 2026 được đăng ký 25 tín?'],
     ['a cohort and its credits after "SV của"', 'SV của K24 cần 140 tín chỉ'],
     ['a question about how many digits a citizen ID has', 'CCCD của em có 12 số đúng không?'],
+    ['a wait in seconds after "OTP"', 'OTP gửi về sau 60 giây phải không?'],
+    ['how many digits a verification code has', 'OTP 6 số hay 8 số?'],
+    ['a course code after a verification code cue', 'Mã OTP môn CS161 không về, làm sao?'],
+    ['a credit count and a term after a verification code cue', 'Mã xác thực học kỳ 2 đăng ký 24 tín chỉ chưa về'],
+    ['a cohort and a course after "verification code"', 'The verification code for K24 CS161 never came'],
   ])('keeps %s', (_name, text) => {
     expect(redactPersonalData(text)).toEqual({ text, redacted: false });
   });
@@ -213,10 +219,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     'finishes %s followed by %i comma-joined words in under a second',
     (_name, words, cue) => {
       const text = `${cue}${'a,'.repeat(words)}a`;
-      expect(fastestRunMs(() => redactPersonalData(text))).toBeLessThan(SCAN_BUDGET_MS);
+      expect(cheapestRunMs(() => redactPersonalData(text))).toBeLessThan(SCAN_BUDGET_MS);
       expect(redactPersonalData(text)).toEqual({ text, redacted: false });
     },
-    SLOW_SCAN_TIMEOUT_MS,
   );
 
   it.each([
@@ -243,15 +248,17 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['"pw", a shaped piece and commas in one run with no spaces', longestMessage('', 'pw1!,')],
     ['a login word, a digit, a symbol and a bracket in one run with no spaces', longestMessage('', 'user1!(')],
     ['a short password cue, a password and a quote in one run with no spaces', longestMessage('', 'pw:a1b2"')],
+    ['"OTP" and one run of digit pairs', longestMessage('OTP ', '12 ', '?')],
+    ['"OTP" and a digit, over and over', longestMessage('', 'otp 1 ')],
+    ['"OTP là" and a dotted digit, over and over', longestMessage('', 'otp la 1.')],
   ])(
     'finishes a whole request of %s in under 250 ms',
     (_shape, message) => {
       const scanRequest = () => {
         for (let i = 0; i < MESSAGES_PER_REQUEST; i++) redactPersonalData(message);
       };
-      expect(fastestRunMs(scanRequest)).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
+      expect(cheapestRunMs(scanRequest)).toBeLessThan(REQUEST_SCAN_BUDGET_MS);
     },
-    SLOW_SCAN_TIMEOUT_MS,
   );
 
   it('has a notice in both languages with no digits', () => {
@@ -264,6 +271,24 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     const ids = ['999999001', '9999999999001', '9 9 9 9 9 9 0 0 1', '999 999 001', '9999-99-9001', '99999001 0000000000001', '000000000001999999001', '9999999999999999999901'];
     const leaks = cues
       .flatMap((cue) => joins.flatMap((join) => ids.map((id) => redactPersonalData(`${cue}${join}${id} nhé`).text)))
+      .filter((text) => /\d/.test(text));
+    expect(leaks).toEqual([]);
+  });
+
+  it('leaves no digit of a verification code after its cue, typed in one run or in groups', () => {
+    const cues = ['OTP', 'mã xác thực', 'verification code'];
+    const joins = [' ', ': ', ' là ', ' is ', ' #'];
+    const digits = '48291357';
+    const codes = [4, 5, 6, 7, 8].flatMap((length) => {
+      const code = digits.slice(0, length);
+      const grouped = [2, 3, 4].filter((size) => size < length).flatMap((size) => {
+        const groups = code.match(new RegExp(`\\d{1,${size}}`, 'g'))!;
+        return [' ', '-', '.'].map((gap) => groups.join(gap));
+      });
+      return [code, ...grouped];
+    });
+    const leaks = cues
+      .flatMap((cue) => joins.flatMap((join) => codes.map((code) => redactPersonalData(`${cue}${join}${code} nhé`).text)))
       .filter((text) => /\d/.test(text));
     expect(leaks).toEqual([]);
   });

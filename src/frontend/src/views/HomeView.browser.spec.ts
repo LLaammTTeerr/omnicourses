@@ -1,4 +1,4 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -10,7 +10,6 @@ import '../styles.css';
 import { axeFindings } from '../testing/axe.js';
 import { HEALTHY } from '../testing/health.js';
 import HomeView from './HomeView.vue';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 360;
@@ -43,7 +42,6 @@ const WALKTHROUGH = [
 
 describe('HomeView in a real browser', () => {
   let host: HTMLDivElement;
-  let wrapper: VueWrapper | undefined;
 
   beforeEach(() => {
     host = document.createElement('div');
@@ -53,19 +51,15 @@ describe('HomeView in a real browser', () => {
   const plugins = () => [createPinia(), createAppRouter(createMemoryHistory())];
 
   afterEach(async () => {
-    wrapper?.unmount();
-    wrapper = undefined;
     host.remove();
-    localStorage.clear();
     await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
-    restoreMocksAfterCheckingCalls();
   });
 
   it('shows the home page while loading, then the server and database status, in Vietnamese', async () => {
     let respond!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { respond = resolve; });
     const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(response);
-    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+    mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByRole('heading', { level: 1, name: 'Biết chính xác còn thiếu gì để tốt nghiệp.' })).toBeVisible();
     await expect.element(page.getByText('Đang kiểm tra máy chủ…')).toBeVisible();
@@ -79,7 +73,7 @@ describe('HomeView in a real browser', () => {
 
   it('offers the roadmap planner and the advisor as available, with nothing marked coming soon', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(HEALTHY));
-    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+    mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByRole('heading', { level: 3, name: 'Lộ trình kéo thả', exact: true })).toBeVisible();
     await expect.element(page.getByRole('heading', { level: 3, name: 'Trợ lý có trích dẫn', exact: true })).toBeVisible();
@@ -91,7 +85,7 @@ describe('HomeView in a real browser', () => {
       await page.viewport(width, VIEWPORT_HEIGHT);
       localStorage.setItem(LANG_STORAGE_KEY, lang);
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(HEALTHY));
-      wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+      mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
       const features = page.getByRole('region', { name: featuresHeading }).element();
       const walkthrough = page.getByRole('region', { name: heading });
@@ -128,14 +122,14 @@ describe('HomeView in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       Response.json({ status: 'degraded', database: 'down' }),
     );
-    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+    mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByText('Máy chủ đang hoạt động nhưng chưa kết nối được cơ sở dữ liệu.')).toBeVisible();
   });
 
   it('shows an unsuccessful HTTP response', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 503 }));
-    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+    mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByText('Chưa kết nối được máy chủ.')).toBeVisible();
     expect(host.textContent).not.toContain('GET /health failed');
@@ -143,7 +137,7 @@ describe('HomeView in a real browser', () => {
 
   it('shows a network failure', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+    mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByText('Chưa kết nối được máy chủ.')).toBeVisible();
     expect(host.textContent).not.toContain('Failed to fetch');
@@ -157,7 +151,7 @@ describe('HomeView in a real browser', () => {
   ])('says the status in English %s, when the page is in English', async (_when, answer, text) => {
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     vi.spyOn(globalThis, 'fetch').mockImplementationOnce(answer);
-    wrapper = mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
+    mount(HomeView, { attachTo: host, global: { plugins: plugins() } });
 
     await expect.element(page.getByText(text, { exact: true })).toBeVisible();
   });

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref, watchEffect, type ComputedRef } from 'vue';
+import { readStored, writeStored } from './browser-storage.js';
 
 interface Language {
   tag: string;
@@ -22,12 +23,8 @@ function isLang(value: string | null): value is Lang {
 }
 
 function storedLang(): Lang {
-  try {
-    const value = localStorage.getItem(LANG_STORAGE_KEY);
-    return isLang(value) ? value : 'vi';
-  } catch {
-    return 'vi';
-  }
+  const value = readStored(LANG_STORAGE_KEY);
+  return isLang(value) ? value : 'vi';
 }
 
 export const useLocale = defineStore('locale', () => {
@@ -35,9 +32,7 @@ export const useLocale = defineStore('locale', () => {
 
   function set(next: Lang): void {
     lang.value = next;
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {}
+    writeStored(LANG_STORAGE_KEY, next);
   }
 
   watchEffect(() => {

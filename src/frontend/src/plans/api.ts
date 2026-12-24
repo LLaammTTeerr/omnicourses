@@ -108,6 +108,7 @@ export interface PlanIssue {
   requirementGroupId: string | null;
   combinedMinimumId: string | null;
   missingCourseCodes: string[];
+  missingOptions?: string[][];
   offeredTermNumbers: number[];
   credits: number | null;
   limit: number | null;
@@ -132,10 +133,12 @@ export interface PlanTermLoad {
 export interface PlanGroupCoverage {
   id: string;
   name: string;
+  nameEn: string | null;
   kind: RequirementGroupKind;
   requiredCredits: number | null;
   credits: number;
   remainingCredits: number | null;
+  missingOptions?: string[][];
   met: boolean;
 }
 
@@ -259,6 +262,7 @@ export interface GeneratedPlan {
   programCode: string;
   cohortYear: number;
   terms: GeneratedTerm[];
+  emptyTerms: Term[];
   check: GeneratedPlanCheck;
   leftOut: LeftOut[];
   estimatedGraduationTerm: Term | null;

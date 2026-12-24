@@ -1,3 +1,4 @@
+import { APCS_PROGRAM_NAME_EN } from './apcs-group-texts.js';
 import { bb, tc } from './rows.js';
 import type { CurriculumSeed } from './seed-types.js';
 
@@ -10,7 +11,7 @@ export const apcs2026: CurriculumSeed = {
   program: {
     code: 'APCS',
     name_vi: 'Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến',
-    name_en: null,
+    name_en: APCS_PROGRAM_NAME_EN,
     faculty: null,
     training_type: 'advanced',
     page: 1,

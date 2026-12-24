@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -107,7 +108,7 @@ const asking = useAdminDialog<Ask & { at: Scope }>({
   notice,
   stale: staleness,
 });
-const { dialog, writes: dialogWrites, busy, close, cancel } = asking;
+const { dialog, writes: dialogWrites, busy, close, cancel, recheck: recheckDialog } = asking;
 const { linkWrites, late, dropLinkProblem, recheckLink, linkCode, link, linkProblem } = useCourseLinks({ scope, openGroup, openId, stale, notice, readSaved, onScreen, showSaved });
 
 function open(next: Ask, from: Event): void {
@@ -122,12 +123,6 @@ function open(next: Ask, from: Event): void {
 
 const finish = (result: WriteOutcome<unknown>, saved: string, fallback?: string): Promise<boolean> =>
   asking.finish(result, saved, { before: () => (result.outcome === 'saved' ? showSaved() : undefined), fallback });
-
-async function recheckDialog(): Promise<void> {
-  if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
-  await close();
-  notice.value = true;
-}
 
 async function saveGroup(entered: GroupValues): Promise<void> {
   const current = dialog.value;
@@ -265,22 +260,14 @@ const {
   cohortProblem,
 } = useProgramDialogs({ picker, scope, notice, showSaved });
 
-const groupProblem = computed(() => (dialog.value?.type === 'group' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS, { name: m.value.curriculum.groupName, kind: m.value.curriculum.groupKind, officialNotes: m.value.curriculum.groupNotes }) : null));
-const prerequisitesProblem = computed(() =>
-  dialog.value?.type === 'prerequisites' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: m.value.curriculum.prerequisiteCodes }) : null,
-);
-const termsProblem = computed(() => (dialog.value?.type === 'terms' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: m.value.curriculum.termsLegend }) : null));
+const groupProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS, { name: text.value.groupName, kind: text.value.groupKind, officialNotes: text.value.groupNotes }));
+const prerequisitesProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: text.value.prerequisiteCodes }));
+const termsProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: text.value.termsLegend }));
 const registrationProblem = computed(() =>
-  dialog.value?.type === 'registration' && dialogWrites.problem.value
-    ? describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel })
-    : null,
+  describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel }),
 );
-const optionsProblem = computed(() =>
-  dialog.value?.type === 'options' && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsField }) : null,
-);
-const confirmProblem = computed(() =>
-  (dialog.value?.type === 'delete-group' || dialog.value?.type === 'unlink') && dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null,
-);
+const optionsProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsField }));
+const confirmProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 const confirmText = computed(() => {
   const current = dialog.value;
   if (current?.type === 'delete-group') return { title: text.value.deleteGroupTitle, body: text.value.deleteGroupBody(current.group.name), confirm: text.value.delete };
@@ -317,9 +304,7 @@ watch(openId, () => {
     <h2 id="curriculum-admin-title" ref="heading" class="sr-only" tabindex="-1">{{ text.heading }}</h2>
 
     <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-    <p v-else-if="programsStatus === 'failed'" class="callout bad" role="alert" data-test="programs-failed">
-      <Icon name="alert" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
-    </p>
+    <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="programs-failed" @retry="retryPrograms" />
     <p v-else-if="!program" class="callout" role="status" data-test="no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
     <template v-else>
       <CurriculumBanner
@@ -352,9 +337,7 @@ watch(openId, () => {
       <p v-if="!cohort" class="callout" role="status" data-test="no-cohorts"><Icon name="info" /><span>{{ text.noCohorts }}</span></p>
       <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
       <p v-else-if="status === 'missing'" class="callout" role="status" data-test="no-curriculum"><Icon name="info" /><span>{{ text.noCurriculum }}</span></p>
-      <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="curriculum-failed">
-        <Icon name="alert" /><span>{{ text.loadFailed }} <button class="btn sm" type="button" @click="retryCurriculum">{{ m.retry }}</button></span>
-      </p>
+      <LoadFailed v-else-if="status === 'failed'" :text="text.loadFailed" data-test="curriculum-failed" @retry="retryCurriculum" />
       <template v-else-if="curriculum">
         <p v-if="stale" class="callout warn" role="alert" data-test="curriculum-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="curriculum-reload" class="btn sm" type="button" data-test="curriculum-reload" @click="reloadStale">{{ m.reload }}</button></span>

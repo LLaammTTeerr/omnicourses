@@ -1,8 +1,9 @@
-import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
+import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
@@ -16,7 +17,6 @@ import { PLANNER_MESSAGES } from './messages.js';
 import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
-const LONG_INTERACTION_TIMEOUT_MS = 60_000;
 const PLAN_TERM_CAP = 30;
 const FIRST_OCTOBER_2026_IN_VIETNAM = new Date('2026-10-01T03:00:00Z');
 
@@ -31,7 +31,7 @@ const REPORT: PlanIssues = report({
     issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: 'g-elec', credits: 0, limit: 4, citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b' }),
   ],
   coverage: {
-    groups: [{ id: 'g-elec', name: 'Tự chọn thử', kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }],
+    groups: [{ id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective', requiredCredits: 4, credits: 0, remainingCredits: 4, met: false }],
     combinedMinimums: [],
     totalRequired: 20,
     totalCredits: 8,
@@ -43,7 +43,6 @@ const REPORT: PlanIssues = report({
 let wrapper: VueWrapper | undefined;
 
 beforeAll(() => warmRoutes({ name: 'plan', params: { id: PLAN_ID } }), WARM_ROUTES_TIMEOUT_MS);
-enableAutoUnmount(afterEach);
 
 const savedPlan = (terms: PlanTerm[], check: PlanIssues, overrides: Partial<Plan> = {}) => ({ ...plan(terms, overrides), check });
 let savedAnswer: (terms: PlanTerm[]) => Response = () => {
@@ -257,13 +256,34 @@ describe('PlanEditorView (F5, UC-05)', () => {
   });
 
   it('never says "no problem" while a group is short or a rule could not be checked', async () => {
-    const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
+    const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
     const { w } = await render({ reports: [report({ coverage: { ...REPORT.coverage, groups: [shortGroup] } })] });
-    expect(w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạm trong các học kỳNhưng còn 1 nhóm thiếu tín chỉ, xem bên dưới.');
+    expect(w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạm trong các học kỳNhưng còn 1 nhóm chưa đủ yêu cầu, xem bên dưới.');
     wrapper!.unmount();
     const unknown = issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ101' });
     const again = await render({ reports: [report({ issues: [unknown] })] });
     expect(again.w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạmCòn 1 mục chưa kiểm tra được, xem bên dưới.');
+  });
+
+  it.each([
+    { lang: 'en', name: 'Graduation knowledge', action: 'Complete one option: ZZT1 or ZZT2 + ZZT3', oldAction: '10 cr short' },
+    { lang: 'vi', name: 'Kiến thức tốt nghiệp', action: 'Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3', oldAction: 'Thiếu 10 TC' },
+  ] as const)('names unfinished graduation options in $lang when a slot covers the credits', async ({ lang, name, action, oldAction }) => {
+    const missingOptions = [['ZZT1'], ['ZZT2', 'ZZT3']];
+    const requirementGroupId = 'tn';
+    const graduationGroup = { id: requirementGroupId, name, nameEn: null, kind: 'elective' as const, requiredCredits: 10, credits: 10, remainingCredits: 10, met: false, missingOptions };
+    const { w } = await render({
+      reports: [report({
+        coverage: { ...REPORT.coverage, groups: [graduationGroup] },
+        issues: [issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId, credits: 10, limit: 10, missingOptions })],
+      })],
+    });
+    useLocale().set(lang);
+    await flushPromises();
+    const coverage = w.get('[data-test="coverage"] .cov-list');
+    expect(coverage.text()).toContain(name);
+    expect(coverage.text()).toContain(action);
+    expect(coverage.text()).not.toContain(oldAction);
   });
 
   it('adds a course found by search to the chosen term, saves the board and checks it again', async () => {
@@ -370,7 +390,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await tile(w, 'ZZ102').trigger('keydown', { key: 'Delete' });
     await flushPromises();
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
-  }, LONG_INTERACTION_TIMEOUT_MS);
+  });
 
   it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
     const { w } = await render();
@@ -1356,7 +1376,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
           report({
             terms: [{ term: t1, kind: 'main', credits: 8, caps: { min: 10, max: 22 } }],
             issues: [issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: t1, position: 0, courseCode: 'ZZ101' })],
-            coverage: { groups: [{ id: 'g-core', name: 'Kiến thức Computer Science (A): bắt buộc', kind: 'compulsory', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true }], combinedMinimums: [], totalRequired: 8, totalCredits: 8, totalRemaining: 0, graduation: 'done' },
+            coverage: { groups: [{ id: 'g-core', name: 'Kiến thức Computer Science (A): bắt buộc', nameEn: null, kind: 'compulsory', requiredCredits: 8, credits: 8, remainingCredits: 0, met: true }], combinedMinimums: [], totalRequired: 8, totalCredits: 8, totalRemaining: 0, graduation: 'done' },
           }),
         ],
       });
@@ -1986,7 +2006,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await hover(null);
       expect(sentTargets).toHaveLength(PLAN_TERM_CAP);
       await release();
-    }, LONG_INTERACTION_TIMEOUT_MS);
+    });
 
     it('uses a non-label wrapper for SelectMenu and omits draggable ARIA on pool items and locked tiles', async () => {
       const { w } = await render();

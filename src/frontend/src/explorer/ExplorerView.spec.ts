@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuth } from '../auth/store.js';
 import type { CourseDetail, Curriculum, CurriculumCourse, Program, RequirementGroup } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
@@ -29,10 +30,12 @@ const course = (code: string, nameVi: string, credits = 4, nameEn: string | null
 const group = (id: string, name: string, kind: RequirementGroup['kind'], courses: CurriculumCourse[], extra: Partial<RequirementGroup> = {}): RequirementGroup => ({
   id: `00000000-0000-4000-8000-00000000${id}`,
   name,
+  nameEn: null,
   kind,
   creditsTotal: kind === 'compulsory' ? 8 : null,
   creditsTotalMin: kind === 'elective' ? 12 : null,
   officialNotes: null,
+  officialNotesEn: null,
   options: [],
   courses,
   ...extra,
@@ -65,6 +68,7 @@ const DETAIL: CourseDetail = {
       curriculumCode: 'APCS2024',
       requirementGroupId: '00000000-0000-4000-8000-000000000a01',
       requirementGroupName: 'Tự chọn Computer Science (C)',
+      requirementGroupNameEn: null,
       kind: 'elective',
     },
   ],
@@ -558,6 +562,20 @@ describe('ExplorerView (F4)', () => {
     expect(w.find('[role="alert"]').exists()).toBe(false);
   });
 
+  it('shows each group by its English name and notes in English, and by its Vietnamese ones in Vietnamese (#747)', async () => {
+    const english = {
+      ...CURRICULUM,
+      requirementGroups: CURRICULUM.requirementGroups.map((g) => (g.officialNotes ? { ...g, name: 'Toán học', nameEn: 'Mathematics', officialNotesEn: 'Test notes of the group.' } : g)),
+    };
+    const { w } = await render({ 'GET /programs/APCS/curricula/2024': english });
+    const math = () => w.findAll('[data-test="group"]').find((g) => g.find('.notes').exists())!;
+    expect([math().get('h2').text(), math().get('.notes').text()]).toEqual(['Toán học', 'Ghi chú thử của nhóm.']);
+    useLocale().set('en');
+    await flushPromises();
+    expect([math().get('h2').text(), math().get('.notes').text()]).toEqual(['Mathematics', 'Test notes of the group.']);
+    expect(w.findAll('[data-test="group"] h2').map((h) => h.text())).toContain('Tự chọn Computer Science (C)');
+  });
+
   it('says a course recorded as having no prerequisite has none, in both languages, and still that its offering terms are not recorded', async () => {
     const { w } = await render({ 'GET /courses/ZZ201': { ...DETAIL, code: 'ZZ201' } });
     await w.get('[data-test="course-ZZ201"]').trigger('click');
@@ -602,6 +620,20 @@ describe('ExplorerView (F4)', () => {
     useLocale().set('en');
     await flushPromises();
     expect(drawerNote(w)).toBe('Prerequisites: ZZ201. Offering terms are not recorded yet.');
+  });
+
+  it('shows and logs no failed load when opening a course finds the session ended', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render(
+      { 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025 }, 'GET /courses/ZZ414': status(401) },
+      '/explorer',
+      { onboarded: onboarding({ cohort: 2025 }) },
+    );
+    await w.get('[data-test="course-ZZ414"]').trigger('click');
+    await flushPromises();
+    expect(useAuth().signedIn).toBe(false);
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('opens a course in a drawer, with its groups and a plain note that prerequisites are not recorded', async () => {

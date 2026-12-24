@@ -1,79 +1,102 @@
 import { describe, expect, it } from 'vitest';
-import { withRomanNumerals, withSpelledNumbers } from './number-reader.js';
+import { statesNumber, statesNumberInUnmarkedVietnamese } from './number-reader.js';
 import { cleanInput } from './retrieval/text.js';
 
-describe('numbers in words (ADR 0016)', () => {
+describe('numbers in an explanation (ADR 0016)', () => {
   it.each([
-    ['up to thirty credits', 'up to 30 credits'],
-    ['twenty-eight credits', '28 credits'],
-    ['one hundred and twenty credits', '120 credits'],
-    ['ba mươi tín chỉ', '30 tín chỉ'],
-    ['hai mươi tám tín chỉ', '28 tín chỉ'],
-    ['mười hai tín chỉ', '12 tín chỉ'],
-    ['một trăm hai mươi tín chỉ', '120 tín chỉ'],
-    ['ba muoi tin chi', '30 tin chi'],
-    ['ba tín chỉ', '3 tín chỉ'],
-    ['bốn năm', '4 năm'],
-    ['năm phẩy không', '5.0'],
-    ['five point zero', '5.0'],
-    ['tối đa 三十 tín chỉ', 'tối đa 30 tín chỉ'],
-    ['up to two dozen credits', 'up to 24 credits'],
-    ['a dozen credits', '12 credits'],
-    ['tối đa ba chục tín chỉ', 'tối đa 30 tín chỉ'],
-    ['khoảng sáu rưỡi trên các môn', 'khoảng 6.5 trên các môn'],
-    ['negative one credits', '-1 credits'],
-    ['minus two terms', '-2 terms'],
-    ['zero credits', '0 credits'],
-    ['above seven across your graded courses', 'above 7 across your graded courses'],
-    ['needs no credits at all', 'needs 0 credits at all'],
-    ['không cần đăng ký tín chỉ nào', '0 cần đăng ký tín chỉ nào'],
-    ['năm tín chỉ mỗi học kỳ', '5 tín chỉ mỗi học kỳ'],
-    ['bon muoi tin chi', '40 tin chi'],
-    ['mot tram tin chi', '100 tin chi'],
-    ['một trăm tín chỉ', '100 tín chỉ'],
-    ['nam phay nam', '5.5'],
-    ['năm năm', '5 năm'],
-    ['năm phần trăm', '5 phần trăm'],
-    ['two hundred and five credits', '205 credits'],
-    ['one hundred and', '100 and'],
-    ['no credit', '0 credit'],
-    ['no course', '0 course'],
-    ['no subject', '0 subject'],
-    ['no module', '0 module'],
-    ['no term', '0 term'],
-    ['no semester', '0 semester'],
-    ['there are no classes left this term', 'there are 0 classes left this term'],
-    ['học kỳ này mình không đăng ký môn nào cả', 'học kỳ này mình 0 đăng ký môn nào cả'],
-  ])('reads "%s"', (text, expected) => {
-    expect(withSpelledNumbers(text)).toBe(expected);
+    'up to thirty credits',
+    'twenty-eight credits',
+    'one hundred and twenty credits',
+    'ba mươi tín chỉ',
+    'hai mươi tám tín chỉ',
+    'mười hai tín chỉ',
+    'một trăm hai mươi tín chỉ',
+    'ba muoi tin chi',
+    'ba tín chỉ',
+    'bốn năm',
+    'năm phẩy không',
+    'five point zero',
+    'one point one',
+    'tối đa 三十 tín chỉ',
+    'up to two dozen credits',
+    'a dozen credits',
+    'tối đa ba chục tín chỉ',
+    'khoảng sáu rưỡi trên các môn',
+    'negative one credits',
+    'minus two terms',
+    'zero credits',
+    'above seven across your graded courses',
+    'needs no credits at all',
+    'không cần đăng ký tín chỉ nào',
+    'năm tín chỉ mỗi học kỳ',
+    'tư môn',
+    'năm% học phí',
+    'bon muoi tin chi',
+    'bon-muoi tin chi',
+    'nam chuc sinh vien',
+    'mot tram tin chi',
+    'tram linh nam',
+    'tram mot',
+    'một trăm tín chỉ',
+    'nam phay nam',
+    'năm năm',
+    'năm phần trăm',
+    'two hundred and five credits',
+    'one hundred and',
+    'no credit',
+    'no course',
+    'no subject',
+    'no module',
+    'no term',
+    'no semester',
+    'there are no classes left this term',
+    'học kỳ này mình không đăng ký môn nào cả',
+    'students in two programmes',
+    'two programmes at once may register',
+    'the summer cap is twelve',
+    'the answer is negative',
+    "o'two credits",
+    'năm học 2024-2025',
+    'Can I take 25 credits?',
+  ])('finds one in "%s"', (text) => {
+    expect(statesNumber(text)).toBe(true);
   });
 
   it.each([
     'sau học kỳ hè',
-    'năm học 2024-2025',
+    'năm học mới',
+    'nămmôn',
     'one of the conditions',
-    'students in two programmes',
     'trong một học kỳ',
     'nam sinh viên',
+    'bon phan mon hoc',
+    'tram tin chi',
     'there is no clause about parking',
-    'two programmes at once may register',
     'không có điều khoản nào',
-    'the summer cap is twelve',
-    'the answer is negative',
     'one %',
     'and one of the conditions',
-  ])('leaves "%s"', (text) => {
-    expect(withSpelledNumbers(text)).toBe(text);
+    'constructor courses',
+  ])('finds none in "%s"', (text) => {
+    expect(statesNumber(text)).toBe(false);
   });
 
-  it('reads Roman numerals before a unit, in capitals only', () => {
-    expect(withRomanNumerals('Summer-term maximum: XXV credits')).toBe('Summer-term maximum: 25 credits');
-    expect(withRomanNumerals('tối đa XII tín chỉ')).toBe('tối đa 12 tín chỉ');
-    for (const text of ['Can I take 25 credits?', 'học kỳ II', 'mix credits', 'Part IV of the handbook', 'I credits', 'C credits', 'L credits']) expect(withRomanNumerals(text)).toBe(text);
+  it.each(['Summer-term maximum: XXV credits', 'tối đa XII tín chỉ', 'XIV credits', 'học kỳ II', 'Part IV of the handbook', 'X credits', 'tối đa V tín chỉ', 'V Tín Chỉ'])(
+    'finds a Roman numeral in "%s"',
+    (text) => {
+      expect(statesNumber(text)).toBe(true);
+    },
+  );
+
+  it.each(['mix credits', 'I credits', 'C credits', 'L credits', 'x credits', 'section V of the handbook'])('finds no Roman numeral in "%s"', (text) => {
+    expect(statesNumber(text)).toBe(false);
   });
 
-  it('reads a smaller Roman numeral before a larger one as subtracted', () => {
-    expect(withRomanNumerals('XIV credits')).toBe('14 credits');
+  it.each([
+    ['Doan nay noi ve phan tram.', true],
+    ['HAI chuong trinh', true],
+    ['Doan nay noi ve hoc lai.', false],
+  ])('reads Vietnamese typed without marks: "%s"', (text, found) => {
+    expect(statesNumberInUnmarkedVietnamese(text)).toBe(found);
   });
 
   it('reads digits of every script as ASCII', () => {

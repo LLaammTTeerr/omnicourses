@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { useSavedDocument } from './saved-document.js';
 
@@ -7,8 +7,6 @@ interface Scope {
 }
 
 const FIRST: Scope = { id: 'first' };
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('the saved document as the scope on screen changes', () => {
   it('drops a read that answers after the screen left every scope, without calling it a failure', async () => {

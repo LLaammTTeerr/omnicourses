@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { edgeScroll, play, snapshot } from './flip.js';
 
 describe('dragging near the edge of the window', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('scrolls up near the top and down near the bottom, faster closer to the edge, and not in between', () => {
     const scroll = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
     expect(edgeScroll(0, 800)).toBe(-16);
@@ -20,8 +18,6 @@ describe('dragging near the edge of the window', () => {
 });
 
 describe('tiles gliding to their new place', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('plays each tile from where it was, fades in a new one, and leaves one that did not move', () => {
     const root = document.createElement('div');
     root.innerHTML = '<span data-flip="a"></span><span data-flip="b"></span><span data-flip="c"></span>';

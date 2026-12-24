@@ -1,16 +1,9 @@
+import type { OnboardingDto } from '../api-contract.generated.js';
 import { requestAsUser } from '../auth/store.js';
-import type { Term } from '../terms.js';
 
 export const NO_INTERNSHIP = 'none';
 
-export interface Onboarding {
-  program: string | null;
-  cohort: number | null;
-  targetGraduationTerm: Term | null;
-  creditsPerTerm: number | null;
-  internshipTerm: Term | typeof NO_INTERNSHIP | null;
-  finished: boolean;
-}
+export type Onboarding = OnboardingDto;
 
 export const NOT_STARTED: Onboarding = {
   program: null,

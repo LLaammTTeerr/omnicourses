@@ -3,10 +3,12 @@ import { computed, nextTick, ref, shallowRef } from 'vue';
 import { byField } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { SHELL_MESSAGES } from '../shell/messages.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
@@ -37,6 +39,7 @@ const locale = useLocale();
 const toast = useToast();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.access);
+const shell = useMessages(SHELL_MESSAGES);
 
 const programs = useAsyncLoad('the programs to grant', async () => (await fetchAccessPrograms()).programs);
 
@@ -223,8 +226,6 @@ async function programListed(values: ProgramValues): Promise<boolean> {
   return listed.some((item) => item.code === storedCode(values.code) && item.nameVi === values.nameVi.trim());
 }
 
-const endProgram = (result: WriteOutcome<unknown>, code: string) => programForm.finish(result, m.value.programs.programCreated(code), { before: programs.reload });
-
 async function saveProgram(values: ProgramValues): Promise<void> {
   programNotice.value = false;
   const body = newProgramBody(values);
@@ -233,31 +234,23 @@ async function saveProgram(values: ProgramValues): Promise<void> {
     () => programListed(values),
     body,
   );
-  await endProgram(result, result.outcome === 'saved' ? result.value.code : storedCode(values.code));
+  const code = result.outcome === 'saved' ? result.value.code : storedCode(values.code);
+  await programForm.finish(result, m.value.programs.programCreated(code), { before: programs.reload });
 }
 
-async function recheckProgram(): Promise<void> {
-  const result = await programWrites.recheck();
-  if (result?.outcome === 'confirmed') await endProgram(result, '');
-}
+const recheckProgram = () => programForm.recheck({ before: programs.reload });
 
 const programProblem = computed(() => {
-  if (!programWrites.problem.value) return null;
   const problem = describeProblem(programWrites.problem.value, m.value, PROGRAM_FIELDS, m.value.programs.fields);
-  return problem.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
+  return problem?.code === CURRICULUM_ADMIN_ERROR_CODES.duplicateCode ? { ...problem, text: m.value.programs.duplicateProgramCode } : problem;
 });
 
-const inlineProblem = computed(() => (inlineWrites.problem.value ? describeProblem(inlineWrites.problem.value, m.value) : null));
-const dialogProblem = computed(() => (dialogWrites.problem.value ? describeProblem(dialogWrites.problem.value, m.value) : null));
+const inlineProblem = computed(() => describeProblem(inlineWrites.problem.value, m.value));
+const dialogProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 async function recheckInline(): Promise<void> {
   if ((await inlineWrites.recheck())?.outcome !== 'confirmed') return;
   notice.value = true;
   await focusOnceRendered(grantsHeading);
-}
-async function recheckDialog(): Promise<void> {
-  if ((await dialogWrites.recheck())?.outcome !== 'confirmed') return;
-  await closeDialog();
-  notice.value = true;
 }
 </script>
 
@@ -286,12 +279,10 @@ async function recheckDialog(): Promise<void> {
           <button class="btn" type="submit" :disabled="!typed.trim() || status === 'loading' || writing" data-test="access-find"><Icon name="search" size="sm" />{{ text.find }}</button>
         </form>
         <p id="access-hint" class="hint">{{ text.hint }}</p>
-        <FieldErrors id="access-user-id-error" :errors="lookupRefusal?.errors" />
+        <FieldErrors id="access-user-id-error" :problem="lookupRefusal && { fields: { userId: lookupRefusal.errors } }" field="userId" />
 
         <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-        <p v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="access-failed">
-          <Icon name="alert" /><span>{{ text.lookupFailed }} <button class="btn sm" type="button" @click="retryFind">{{ m.retry }}</button></span>
-        </p>
+        <LoadFailed v-else-if="status === 'failed'" :text="text.lookupFailed" data-test="access-failed" @retry="retryFind" />
         <p v-else-if="lookupRefusal" class="callout" :class="{ bad: !lookupMissing }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
           <Icon :name="lookupMissing ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
         </p>
@@ -339,7 +330,7 @@ async function recheckDialog(): Promise<void> {
             </table>
           </div>
           <p v-if="programs.status.value === 'failed'" class="callout bad small" role="alert" data-test="access-programs-failed">
-            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ m.retry }}</button></span>
+            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ shell.retry }}</button></span>
           </p>
           <form v-else class="link-form" novalidate @submit.prevent="giveProgram">
             <div class="field">
@@ -432,7 +423,7 @@ async function recheckDialog(): Promise<void> {
       :problem="dialogProblem"
       @close="cancel"
       @confirm="revoke"
-      @reload="recheckDialog"
+      @reload="revocation.recheck"
     />
   </section>
 </template>

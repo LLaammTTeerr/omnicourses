@@ -12,9 +12,10 @@ import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
 const TODAY = new Date('2026-12-07T05:00:00Z');
+let now = TODAY;
 const goal = { targetGraduationTerm: { year: 2028, number: 3 }, creditsPerTerm: 18, internshipTerm: null, coursesToTake: ['CS414'], coursesToAvoid: ['CS404'] };
-const GROUP_C = 'Tự chọn Computer Science (C)';
-const OTHER_ELECTIVES_COUNTED_IN_B_AND_C = ['Kiến thức Computer Science (A): tự chọn', 'Tự chọn Math (B)'];
+const GROUP_C = 'Khoa học máy tính (C) - Kiến thức tự chọn';
+const OTHER_ELECTIVES_COUNTED_IN_B_AND_C = ['Khoa học máy tính (A) - Kiến thức tự chọn', 'Toán học (B) - Kiến thức tự chọn'];
 const codesOf = (seed: CurriculumSeed, groupName: string) => seed.groups.find((g) => g.name === groupName)!.rows.map((r) => r.code);
 const onboarded = (cohort: number) => ({ program: 'APCS', cohort, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true });
 
@@ -47,7 +48,7 @@ describe('POST /api/plans/generate (e2e)', () => {
   }
 
   beforeAll(async () => {
-    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => TODAY }));
+    app = await bootApp((builder) => builder.overrideProvider(Clock).useValue({ now: () => now }));
     await seedCurricula(app.get(DataSource), CURRICULUM_SEEDS, CATALOG_DECISIONS);
   });
 
@@ -156,6 +157,39 @@ describe('POST /api/plans/generate (e2e)', () => {
     expect(body.issues.filter((i: { code: string }) => i.code === 'registration_credits_below_minimum')).toEqual([
       expect.objectContaining({ kind: 'violation', courseCode: 'CS468', term: { year: 2027, number: 2 }, credits: audit.credits.towardTotal + audit.credits.inProgressTowardTotal, limit: 140 }),
     ]);
+  });
+
+  describe.each([
+    [2024, new Date('2024-09-15T05:00:00Z'), { year: 2027, number: 1 }, { year: 2027, number: 2 }],
+    [2025, new Date('2025-09-15T05:00:00Z'), { year: 2028, number: 1 }, { year: 2028, number: 2 }],
+  ])('the default plan of a new APCS %s student asked in their first September (#587, #739)', (cohort, asked, emptyTerm, capstoneTerm) => {
+    const DEFAULT_GOAL = { targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, coursesToTake: [], coursesToAvoid: [] };
+    let plan: Record<string, any>;
+
+    beforeAll(async () => {
+      const auth = await student(onboarded(cohort));
+      now = asked;
+      try {
+        plan = (await http().post('/api/plans/generate').set(auth).send(DEFAULT_GOAL).expect(200)).body;
+      } finally {
+        now = TODAY;
+      }
+    });
+
+    it('lists year 4 term 1 as empty, keeps it off the terms to save, and places the capstone in year 4 term 2', () => {
+      const planned = plan.terms.map((t: { term: object }) => t.term);
+      expect(plan.emptyTerms).toEqual([emptyTerm]);
+      expect(planned).not.toContainEqual(emptyTerm);
+      expect(planned.at(-1)).toEqual(capstoneTerm);
+    });
+
+    it('has the engine check year 4 term 1 at 0 credits, below the minimum it cites, and keeps every placement free of violations', () => {
+      expect(plan.check.terms).toContainEqual(expect.objectContaining({ term: emptyTerm, credits: 0 }));
+      expect(plan.check.issues.filter((i: { term: object | null }) => JSON.stringify(i.term) === JSON.stringify(emptyTerm))).toEqual([
+        expect.objectContaining({ code: 'load_below_minimum', kind: 'flag', credits: 0, citation: expect.any(String) }),
+      ]);
+      expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
+    });
   });
 
   describe.each([

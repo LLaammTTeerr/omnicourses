@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { LANGUAGES, type Lang } from '../locale.js';
 import { setup } from '../testing/signed-in.js';
 import LangButton from './LangButton.vue';
@@ -14,15 +14,6 @@ async function mountButton(short: boolean) {
 }
 
 describe('LangButton', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-  });
-
   it.each([true, false])('is named by the words it shows, so a speech user can say them (short: %s)', async (short) => {
     const button = await mountButton(short);
     expect(button.attributes('aria-label') ?? button.text()).toBe(button.text());

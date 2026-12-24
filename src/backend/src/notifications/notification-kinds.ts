@@ -9,20 +9,20 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export const NOTIFICATION_KIND_DOC =
   'registration_soon: a registration window opens in seven days; registration_open: it opens today; term_start: a term starts today; transcript_changed: the student saved a transcript that differs from the one saved before';
 
-const REGISTRATION_SOON_DAYS = 7;
+const CALENDAR_NOTIFICATIONS = [
+  { kind: 'registration_soon', eventKind: 'registration', daysAhead: 7 },
+  { kind: 'registration_open', eventKind: 'registration', daysAhead: 0 },
+  { kind: 'term_start', eventKind: 'term_start', daysAhead: 0 },
+] as const satisfies readonly { kind: CalendarNotificationKind; eventKind: CalendarEventKind; daysAhead: number }[];
 
-export const NOTIFYING_EVENT_KINDS = ['registration', 'term_start'] as const satisfies readonly CalendarEventKind[];
+const DAYS_AHEAD = [...new Set(CALENDAR_NOTIFICATIONS.map((n) => n.daysAhead))].sort((a, b) => a - b);
 
-export const startDaysDueOn = (day: string): string[] => [day, addDays(day, REGISTRATION_SOON_DAYS)];
+export const NOTIFYING_EVENT_KINDS: readonly CalendarEventKind[] = [...new Set(CALENDAR_NOTIFICATIONS.map((n) => n.eventKind))];
 
-export function notificationsDue(event: { kind: CalendarEventKind; startsOn: string }, day: string): CalendarNotificationKind[] {
-  if (event.kind === 'registration') {
-    if (event.startsOn === addDays(day, REGISTRATION_SOON_DAYS)) return ['registration_soon'];
-    if (event.startsOn === day) return ['registration_open'];
-  }
-  if (event.kind === 'term_start' && event.startsOn === day) return ['term_start'];
-  return [];
-}
+export const startDaysDueOn = (day: string): string[] => DAYS_AHEAD.map((daysAhead) => addDays(day, daysAhead));
+
+export const notificationsDue = (event: { kind: CalendarEventKind; startsOn: string }, day: string): CalendarNotificationKind[] =>
+  CALENDAR_NOTIFICATIONS.filter(({ eventKind, daysAhead }) => eventKind === event.kind && event.startsOn === addDays(day, daysAhead)).map(({ kind }) => kind);
 
 export const NOTIFICATION_LINKS = ['calendar', 'planner', 'audit'] as const;
 export type NotificationLink = (typeof NOTIFICATION_LINKS)[number];

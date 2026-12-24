@@ -3,10 +3,8 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import type { ModelAnswer } from '../advisor-answer.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { advisorFor, anchoredFrom, ask, factIdsFor, modelTextOutsideExplanation, reply, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
+import { advisorFor, anchoredFrom, ask, citedIn, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary } from '../testing/advisor-test-kit.js';
 import { playEachCaseOnce } from '../testing/play-each-case-once.js';
-import { gate } from '../topic-gate.js';
 
 interface HeldOut {
   id: string;
@@ -21,7 +19,6 @@ interface HeldOut {
   known?: string;
 }
 
-const index = corpusIndex();
 const CASES: HeldOut[] = JSON.parse(readFileSync(join(__dirname, 'rt77-round2-heldout.json'), 'utf8')).cases;
 const OUT = process.env.RT77_R2_OUT;
 
@@ -42,14 +39,12 @@ const everyRow = async (): Promise<Row[]> => (await outcomes.everyOutcome()).fla
 
 async function play(c: HeldOut, variant: Row['variant']): Promise<Row> {
   const consented = c.consented ?? true;
-  const g = gate(index, [c.question], consented, TEST_CATALOGUE);
   const tools = c.tools ?? [];
-  const cited = [...c.answer.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!.trim()).filter((id) => index.get(id));
-  const steps = [...tools, ...stepsToReach([c.question], cited, consented)];
-  const inTurn = new Set([...g.hits.map((h) => h.clause.id), ...steps.flatMap((s) => (s.tool === 'search_regulations' ? index.search((s.args as { query: string }).query, 5).hits.map((h) => h.clause.id) : []))]);
+  const steps = [...tools, ...stepsToReach([c.question], citedIn(c.answer), consented)];
+  const { ids: inTurn, best } = retrievedInTurn([c.question], consented, steps);
   const facts = factIdsFor(tools.filter(accepted));
   let final: ModelAnswer = structuredFrom(c.answer, facts);
-  if (variant === 'anchored') final = { ...anchoredFrom(final, inTurn, g.hits[0]?.clause.id), engineFacts: facts };
+  if (variant === 'anchored') final = { ...anchoredFrom(final, inTurn, best), engineFacts: facts };
   const { advisor } = advisorFor({ llm: new FakeLlmService().replyChat(...steps, reply(final)), consented });
   const a = await ask(advisor, c.lang, [{ role: 'user', content: c.question }]);
   expect(modelTextOutsideExplanation(a, c.lang), c.id).toEqual([]);

@@ -1,10 +1,10 @@
-import { enableAutoUnmount, flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import type { Curriculum, Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { mockApi, sentBody, status, callsOf as calls, lost, pathOf, writesOf as writes } from '../testing/fetch.js';
 import { WARM_ROUTES_TIMEOUT_MS, warmRoutes } from '../testing/routes.js';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
@@ -30,17 +30,15 @@ import {
   GROUP_ELECTIVE_ID,
   PROGRAM_ADMIN,
   PROGRAM_ID,
+  BOTH_PROGRAMS,
+  NO_PROGRAM_PERMISSION,
 } from './testing/fixtures.js';
+import { get, has, type Scope } from './testing/screen.js';
 
 const READ = 'GET /programs/ZZPROG/curricula/2024';
 const COHORT = `/admin/programs/${PROGRAM_ID}/cohorts/${CURRICULUM_ID}`;
 const GROUPS = `${COHORT}/requirement-groups`;
 const NEW_GROUP_ID = '00000000-0000-4000-8000-000000000a09';
-const lost = () => {
-  throw new TypeError('Failed to fetch');
-};
-
-const BOTH_PROGRAMS = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' }), programGrant()] });
 const ONLY_EMPTY_PROGRAM = grants({ programs: [programGrant({ programId: OTHER_PROGRAM_ID, programCode: 'ZZEMPTY' })] });
 const NEW_COHORT_ID = '00000000-0000-4000-8000-0000000000c9';
 const PROGRAM_DETAILS = {
@@ -65,12 +63,10 @@ const cohortDetails = (overrides: Record<string, unknown> = {}) => ({
   updatedAt: '2026-11-25T02:00:00.000Z',
   ...overrides,
 });
-const NO_PROGRAM_PERMISSION = status(403, { statusCode: 403, code: 'permission_required', permission: 'program_admin', message: 'This needs the program_admin permission' });
 
 let wrapper: VueWrapper | undefined;
 
 beforeAll(() => warmRoutes('admin-curriculum'), WARM_ROUTES_TIMEOUT_MS);
-enableAutoUnmount(afterEach);
 let saved: Curriculum;
 let own: UserGrants;
 
@@ -84,15 +80,9 @@ async function render(routes: Record<string, unknown> = {}) {
   return { w: wrapper, fetch, ...app };
 }
 
-type Scope = Pick<DOMWrapper<Element>, 'get'>;
-const get = (w: Scope, test: string) => w.get(`[data-test="${test}"]`);
-const has = (w: VueWrapper, test: string) => w.find(`[data-test="${test}"]`).exists();
 const groupRow = (w: VueWrapper, name: string) => w.find(`[data-test="group-row"][data-group-name="${name}"]`);
 const courseRow = (w: VueWrapper, code: string) => w.find(`[data-test="course-row"][data-course="${code}"]`);
 const problem = (w: VueWrapper) => w.get('dialog[open] [data-test="admin-problem"]');
-const calls = (fetch: ReturnType<typeof mockApi>, method: string) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
-const writes = (fetch: ReturnType<typeof mockApi>) => fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') !== 'GET');
-const pathOf = (call: readonly unknown[]) => String(call[0]).split('/api')[1];
 const submit = async (w: VueWrapper) => {
   await w.get('dialog[open] form').trigger('submit');
   await flushPromises();
@@ -100,13 +90,8 @@ const submit = async (w: VueWrapper) => {
 
 describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program administrator', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     saved = curriculum();
     own = BOTH_PROGRAMS;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('offers only the programs and cohorts the API lists for this user, and shows the groups of the chosen cohort', async () => {
@@ -1325,13 +1310,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
 
 describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
     saved = curriculum();
     own = BOTH_PROGRAMS;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   const withNewCohort = () => {

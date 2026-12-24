@@ -9,7 +9,7 @@ import StatusRegion from '../components/StatusRegion.vue';
 import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuidePortal } from './api.js';
-import LoadFailed from './LoadFailed.vue';
+import GuideLoadFailed from './GuideLoadFailed.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
 import { matches } from './search.js';
@@ -101,7 +101,7 @@ usePageTitle(() => m.value.listTitle);
     </div>
 
     <div id="guide-results">
-      <LoadFailed v-if="status === 'failed'" @retry="retry" />
+      <GuideLoadFailed v-if="status === 'failed'" @retry="retry" />
       <p v-else-if="guides === null">{{ m.loading }}</p>
       <p v-else-if="guides.length === 0">{{ m.noGuides }}</p>
       <template v-else>

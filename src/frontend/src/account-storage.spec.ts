@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ACCOUNT_STORAGE_KEYS, forgetAccountStorage } from './account-storage.js';
 
 describe('account storage', () => {
-  afterEach(() => localStorage.clear());
-
   it('removes every account key and leaves the display choices of the browser', () => {
     for (const key of Object.values(ACCOUNT_STORAGE_KEYS)) localStorage.setItem(key, 'zz');
     localStorage.setItem('omnicourse.theme', 'dark');

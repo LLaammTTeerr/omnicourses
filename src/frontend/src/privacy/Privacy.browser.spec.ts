@@ -7,7 +7,6 @@ import { createAppRouter } from '../router.js';
 import { THEME_STORAGE_KEY } from '../shell/theme.js';
 import { HEALTHY } from '../testing/health.js';
 import { PRIVACY_MESSAGES } from './messages.js';
-import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -15,8 +14,6 @@ afterEach(() => {
   app?.unmount();
   host?.remove();
   app = host = undefined;
-  localStorage.clear();
-  restoreMocksAfterCheckingCalls();
 });
 
 describe('privacy notice in a real browser (A11Y-01c)', () => {

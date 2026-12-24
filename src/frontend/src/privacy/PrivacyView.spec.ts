@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { useLocale } from '../locale.js';
 import { mockApi } from '../testing/fetch.js';
@@ -19,16 +19,6 @@ async function render(signedIn = false) {
 const headings = (w: VueWrapper) => w.findAll('h1, h2').map((h) => `${h.element.tagName} ${h.text()}`);
 
 describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
-  });
-
   it('opens signed out, with no API call', async () => {
     const { w, router, fetch } = await render();
     expect(router.currentRoute.value.name).toBe('privacy');

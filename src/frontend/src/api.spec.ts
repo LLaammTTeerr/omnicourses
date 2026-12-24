@@ -1,25 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { API_URL, codePoints, failureKind, fetchHealth, HttpError, request, REQUEST_TIMEOUT_MS, send, statusOf, type Health } from './api.js';
-import { contractEnum, contractNullable, contractShape, type Shape } from './testing/contract.js';
+import { API_URL, codePoints, failureKind, fetchHealth, HttpError, request, REQUEST_TIMEOUT_MS, send, statusOf } from './api.js';
 import { hang, restoreMocksAfterCheckingCalls } from './testing/fetch.js';
 
-describe('Health against the contract', () => {
+describe('fetchHealth', () => {
   afterEach(() => restoreMocksAfterCheckingCalls());
-
-  it('has the fields of HealthDto', () => {
-    expect(contractShape('HealthDto')).toEqual({ status: 'required', database: 'required' } satisfies Shape<Health>);
-  });
-
-  it('has no nullable field in HealthDto', () => {
-    expect(contractNullable('HealthDto')).toEqual([]);
-  });
-
-  it('has the values of HealthDto', () => {
-    const status: Record<Health['status'], true> = { ok: true, degraded: true };
-    const database: Record<Health['database'], true> = { up: true, down: true };
-    expect(Object.keys(status).sort()).toEqual(contractEnum('HealthDto', 'status'));
-    expect(Object.keys(database).sort()).toEqual(contractEnum('HealthDto', 'database'));
-  });
 
   it('returns the degraded payload on HTTP 503 database-down responses while still failing on proxy 502/503 HTML', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ status: 'degraded', database: 'down' }, { status: 503 }));

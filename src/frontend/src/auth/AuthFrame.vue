@@ -34,6 +34,9 @@ defineProps<{ tone: 'ink' | 'phys' }>();
 .auth-form .inner, .auth-form .content { width: min(420px, 100%); display: grid; gap: 18px; }
 .auth-form .content:focus { outline: none; }
 .auth-form :deep(h1) { font-size: clamp(26px, 3vw, 34px); }
+.auth-form :deep(.lead) { margin-top: 8px; }
+.auth-form :deep(.auth-fields) { display: grid; gap: 14px; }
+.auth-form :deep(.auth-fields .field > label) { font-weight: 650; font-size: 13.5px; }
 .auth-art { position: relative; overflow: hidden; border-left: 1px solid var(--edge); display: grid; place-items: center; padding: 40px; }
 .auth-art.tone-ink { background: #111827; color: #fff; }
 .auth-art.tone-phys { background: var(--phys); color: #fff; }

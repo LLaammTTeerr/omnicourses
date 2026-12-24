@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUrl, Matches, Max, Min } from 'class-validator';
 import { ifFilled, ifPresent, ifSet, IsCalendarDate, MaxCodePoints, NoNullCharacter, NullableTextField, RequiredTextField, trimString } from '../common/field-validators.js';
 import { CODE_MAX_LENGTH } from '../common/column-limits.js';
+import { PatchType } from '../common/patch-type.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS, type TermNumber } from '../terms/term.js';
 import {
   CALENDAR_EVENT_KIND_DOC,
@@ -149,54 +150,13 @@ export class CreateCalendarEventDto {
   notes?: string | null;
 }
 
-export class UpdateCalendarEventDto {
-  @ApiProperty({ required: false, example: 2026 })
-  @ifPresent
-  @IsInt()
-  @Min(MIN_ACADEMIC_YEAR)
-  @Max(MAX_ACADEMIC_YEAR)
-  academicYear?: number;
+export class UpdateCalendarEventDto extends PatchType(CreateCalendarEventDto) {
+  @ApiProperty({ description: 'null: the whole academic year' })
+  declare term?: TermNumber | null;
 
-  @ApiProperty({ type: Number, enum: TERM_NUMBERS, nullable: true, required: false, description: 'null: the whole academic year' })
-  @ifSet
-  @IsIn(TERM_NUMBERS)
-  term?: TermNumber | null;
+  @ApiProperty({ description: 'Checked against the stored endsOn when sent alone' })
+  declare startsOn?: string;
 
-  @ApiProperty({ enum: CALENDAR_EVENT_KINDS, required: false })
-  @ifPresent
-  @IsIn(CALENDAR_EVENT_KINDS)
-  kind?: CalendarEventKind;
-
-  @ApiProperty({ type: String, format: 'date', required: false, description: 'Checked against the stored endsOn when sent alone' })
-  @ifPresent
-  @IsCalendarDate()
-  startsOn?: string;
-
-  @ApiProperty({ type: String, format: 'date', required: false, description: 'Checked against the stored startsOn when sent alone' })
-  @ifPresent
-  @IsCalendarDate()
-  endsOn?: string;
-
-  @ifPresent
-  @RequiredTextField({ required: false, maxLength: TITLE_MAX_LENGTH })
-  title?: string;
-
-  @NullableTextField({ maxLength: TITLE_MAX_LENGTH })
-  titleEn?: string | null;
-
-  @ApiProperty({ type: String, nullable: true, required: false, maxLength: SOURCE_URL_MAX_LENGTH, description: "https only; '' or null removes it" })
-  @Transform(trimString)
-  @ifFilled
-  @NoNullCharacter
-  @MaxCodePoints(SOURCE_URL_MAX_LENGTH)
-  @httpsUrl
-  @lowercaseScheme
-  sourceUrl?: string | null;
-
-  @ApiProperty({ type: String, nullable: true, required: false, maxLength: NOTES_MAX_LENGTH })
-  @ifSet
-  @IsString()
-  @NoNullCharacter
-  @MaxCodePoints(NOTES_MAX_LENGTH)
-  notes?: string | null;
+  @ApiProperty({ description: 'Checked against the stored startsOn when sent alone' })
+  declare endsOn?: string;
 }

@@ -20,7 +20,7 @@ const plans = ref<PlanSummary[]>([]);
 const naming = ref(false);
 const deleting = ref(false);
 const canDelete = computed(() => plans.value.length > 1);
-const { busy: actionBusy, dialogError, attempt, attemptOrToast } = usePlanActions(() => naming.value || deleting.value);
+const { busy: actionBusy, dialogError, clearDialogError, attempt, attemptOrToast } = usePlanActions(() => naming.value || deleting.value);
 const busy = computed(() => Boolean(props.busy) || actionBusy.value);
 
 async function load(): Promise<void> {
@@ -47,7 +47,7 @@ defineExpose({ copy });
 
 function openNaming(): void {
   if (busy.value) return;
-  dialogError.value = null;
+  clearDialogError();
   naming.value = true;
 }
 async function create(name: string): Promise<void> {
@@ -63,7 +63,7 @@ async function create(name: string): Promise<void> {
 
 function askDelete(): void {
   if (busy.value) return;
-  dialogError.value = null;
+  clearDialogError();
   deleting.value = true;
 }
 async function confirmDelete(): Promise<void> {

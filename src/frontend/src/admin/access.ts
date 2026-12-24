@@ -18,7 +18,6 @@ export const useAdminAccess = defineStore('admin-access', () => {
   watch(
     () => auth.user?.id,
     () => {
-      cache.forget();
       failures.value = 0;
       failedFor.value = null;
       refusal.value = null;

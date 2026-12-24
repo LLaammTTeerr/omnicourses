@@ -4,7 +4,6 @@ import { isSidebarKey, useSidebar } from './sidebar.js';
 
 describe('sidebar store', () => {
   beforeEach(() => {
-    localStorage.clear();
     setActivePinia(createPinia());
   });
 

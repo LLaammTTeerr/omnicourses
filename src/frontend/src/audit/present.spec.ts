@@ -3,7 +3,7 @@ import { FIXED_CONDITION_VI } from '../../../backend/src/advisor/engine-facts.js
 import { CAP_RULES, checkTermLoad } from '../../../backend/src/rules/credit-caps.js';
 import type { GraduationCondition } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
-import { combinedNamesOf, conditionAnchor, conditionFor, conditionLabel, formatScore, hasPassedCreditsLeftOut, notPassedByStatus, share, withoutOwnCondition } from './present.js';
+import { combinedNamesOf, conditionAnchor, conditionFor, conditionLabel, formatScore, groupName, hasPassedCreditsLeftOut, notPassedByStatus, share, withoutOwnCondition } from './present.js';
 import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from './testing/fixtures.js';
 
 const OPAQUE_ID = 'zz-opaque-id';
@@ -22,15 +22,22 @@ describe('graduation conditions read by kind and subject, never by id (#266)', (
   const audit = degreeAudit();
 
   it('names a group, a combined minimum and the cohort total from the audit', () => {
-    expect(conditionLabel(audit, opaque('requirement_group', GROUP_A), m)).toBe('Kiến thức Computer Science (A): bắt buộc');
-    expect(conditionLabel(audit, opaque('combined_minimum', COMBINED), m)).toBe(m.combinedCondition('Kiến thức tự chọn', 12));
-    expect(conditionLabel(audit, opaque('total_credits', null), m)).toBe(m.totalCondition(audit.credits.totalRequired));
-    expect(conditionLabel(audit, opaque('foreign_language_standard', null), m)).toBe(m.conditions.foreign_language_standard);
+    expect(conditionLabel(audit, opaque('requirement_group', GROUP_A), m, 'vi')).toBe('Kiến thức Computer Science (A): bắt buộc');
+    expect(conditionLabel(audit, opaque('combined_minimum', COMBINED), m, 'vi')).toBe(m.combinedCondition('Kiến thức tự chọn', 12));
+    expect(conditionLabel(audit, opaque('total_credits', null), m, 'vi')).toBe(m.totalCondition(audit.credits.totalRequired));
+    expect(conditionLabel(audit, opaque('foreign_language_standard', null), m, 'vi')).toBe(m.conditions.foreign_language_standard);
+  });
+
+  it('names a group in English on the English screen when it has an English name (#747)', () => {
+    const named = { ...audit, groups: audit.groups.map((g) => (g.id === GROUP_A ? { ...g, nameEn: 'Computer Science (A): compulsory' } : g)) };
+    expect(conditionLabel(named, opaque('requirement_group', GROUP_A), AUDIT_MESSAGES.en, 'en')).toBe('Computer Science (A): compulsory');
+    expect(conditionLabel(named, opaque('requirement_group', GROUP_A), m, 'vi')).toBe('Kiến thức Computer Science (A): bắt buộc');
+    expect(groupName(named, GROUP_A, 'en')).toBe('Computer Science (A): compulsory');
   });
 
   it('falls back on the API’s words when the subject is not in the audit', () => {
-    expect(conditionLabel(audit, opaque('requirement_group', 'zz-gone'), m)).toBe('The API’s own words');
-    expect(conditionLabel(audit, opaque('combined_minimum', 'zz-gone'), m)).toBe('The API’s own words');
+    expect(conditionLabel(audit, opaque('requirement_group', 'zz-gone'), m, 'vi')).toBe('The API’s own words');
+    expect(conditionLabel(audit, opaque('combined_minimum', 'zz-gone'), m, 'vi')).toBe('The API’s own words');
   });
 
   it('links a group and a combined minimum to their section, and the rest to the graduation summary', () => {

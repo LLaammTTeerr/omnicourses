@@ -1,5 +1,5 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
@@ -14,16 +14,6 @@ import { degreeAudit } from './testing/fixtures.js';
 const PHONE_WIDTH = 360;
 const PHONE_HEIGHT = 780;
 
-let wrapper: VueWrapper | undefined;
-
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.restoreAllMocks();
-});
-
 it.each(['vi', 'en'] as const)('opens the Grades history by keyboard on a phone in %s', async (lang) => {
   await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);
   localStorage.setItem(LANG_STORAGE_KEY, lang);
@@ -37,7 +27,7 @@ it.each(['vi', 'en'] as const)('opens the Grades history by keyboard on a phone 
     'GET /users/me/onboarding': NOT_STARTED,
   });
   const { pinia, router } = await setup('/grades');
-  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.element(page.getByRole('heading', { level: 1, name: AUDIT_MESSAGES[lang].gradesTitle })).toBeVisible();
   const history = page.getByText(AUDIT_MESSAGES[lang].gradesHasFailure, { exact: true });
   await expect.element(history).toBeInTheDocument();

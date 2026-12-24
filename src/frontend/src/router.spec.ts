@@ -67,11 +67,8 @@ function builtByVite(load: () => Promise<RouteComponent>): () => Promise<RouteCo
 
 describe('router guard (issue #13)', () => {
   beforeEach(() => {
-    sessionStorage.clear();
-    localStorage.clear();
     window.dispatchEvent(new Event('pointerdown'));
   });
-  afterEach(() => vi.restoreAllMocks());
 
   it.each(['/transcript', '/settings'])('sends a signed-out visitor from %s to sign-in, and remembers where they were going', async (path) => {
     const { router } = await setup(`${path}?x=1`, { signedIn: false });
@@ -225,10 +222,8 @@ describe('router guard (issue #13)', () => {
 
 describe('loading a page while the saved session is restored', () => {
   beforeEach(() => {
-    sessionStorage.clear();
     setActivePinia(createPinia());
   });
-  afterEach(() => vi.restoreAllMocks());
 
   function lazyRoute(router: ReturnType<typeof createAppRouter>, path: string, auth: 'required' | 'guest') {
     const load = vi.fn(async () => ({ render: () => null }));
@@ -351,18 +346,11 @@ describe('loading a page while the saved session is restored', () => {
 describe('a page whose code fails after a navigation that never reached the guard replaced it', () => {
   const Page = defineComponent({ render: () => h('h1', 'Page') });
   const reloads: string[] = [];
-  let wrapper: VueWrapper | undefined;
 
   beforeEach(() => {
-    sessionStorage.clear();
     setActivePinia(createPinia());
     window.dispatchEvent(new Event('pointerdown'));
     reloads.length = 0;
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   function routerWithPage(path: string): Router {
@@ -407,7 +395,7 @@ describe('a page whose code fails after a navigation that never reached the guar
     router.addRoute({ path: '/zz-editor', component: Editor });
     const slowPage = routeLoading(router, '/zz-slow');
     await router.push('/zz-editor');
-    wrapper = mount(RouterView, { global: { plugins: [router] } });
+    mount(RouterView, { global: { plugins: [router] } });
     await flushPromises();
 
     const slow = router.push('/zz-slow');
@@ -447,7 +435,6 @@ describe('a page whose code fails in a production build, where Vite reports the 
   const reloadOnBuildError = (event: Event) => reloadOnPreloadError(event, (url) => reloads.push(url));
 
   beforeEach(() => {
-    sessionStorage.clear();
     setActivePinia(createPinia());
     window.dispatchEvent(new Event('pointerdown'));
     reloads.length = 0;
@@ -456,7 +443,6 @@ describe('a page whose code fails in a production build, where Vite reports the 
   afterEach(() => {
     window.removeEventListener('vite:preloadError', reloadOnBuildError);
     history.replaceState(null, '', '/');
-    vi.restoreAllMocks();
   });
 
   function heldRefresh(savedToken: string) {
@@ -570,7 +556,6 @@ describe('a page whose code fails in a production build, where Vite reports the 
 
 describe('the page being opened', () => {
   beforeEach(() => {
-    sessionStorage.clear();
     setActivePinia(createPinia());
   });
 
@@ -602,12 +587,6 @@ describe('the page being opened', () => {
 });
 
 describe('onboarding comes first (UC-01 A5, A8)', () => {
-  beforeEach(() => {
-    sessionStorage.clear();
-    localStorage.clear();
-  });
-  afterEach(() => vi.restoreAllMocks());
-
   it.each(['/transcript', '/explorer'])('sends a student who has not finished from %s to onboarding, and back after', async (path) => {
     mockApi({ 'GET /users/me/onboarding': NOT_STARTED });
     const { router } = await setup(path, { onboarded: null });
@@ -675,11 +654,6 @@ describe('focus after an in-app link (WCAG 2.4.3)', () => {
 
   beforeEach(() => {
     mockApi({});
-  });
-  afterEach(() => {
-    wrapper?.unmount();
-    wrapper = undefined;
-    vi.restoreAllMocks();
   });
 
   it('moves focus to the main region when a link opens another page', async () => {

@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { chooseOption, optionsOf } from '../testing/select.js';
 import SelectMenu from './SelectMenu.vue';
@@ -11,11 +11,6 @@ const OPTIONS = [
 ];
 
 let wrapper: VueWrapper | undefined;
-afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
-  vi.restoreAllMocks();
-});
 
 function render(start: string | null = 'a', attrs: Record<string, unknown> = {}) {
   const value = ref<string | null>(start);

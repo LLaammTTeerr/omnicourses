@@ -42,7 +42,7 @@ describe('grades (QĐ 1175/QĐ-KHTN)', () => {
   });
 
   it('classifies an average for cohorts from 2021 (Điều 15.2.b)', () => {
-    const at = (avg: number) => classify(avg * 100, 100, 2024);
+    const at = (avg: number) => classify(avg, 2024);
     expect(at(9)).toBe('excellent');
     expect(at(8.99)).toBe('very_good');
     expect(at(8)).toBe('very_good');
@@ -54,8 +54,8 @@ describe('grades (QĐ 1175/QĐ-KHTN)', () => {
   });
 
   it('keeps the "Trung bình khá" band for cohorts up to 2020', () => {
-    expect(classify(65, 10, 2020)).toBe('fairly_good');
-    expect(classify(59, 10, 2020)).toBe('average');
+    expect(classify(6.5, 2020)).toBe('fairly_good');
+    expect(classify(5.9, 2020)).toBe('average');
   });
 
   it('places the year of study by accumulated credits (Điều 15.3)', () => {

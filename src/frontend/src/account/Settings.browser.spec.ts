@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from '../App.vue';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
@@ -34,14 +34,9 @@ async function mountSettings(sessions = [CURRENT_SESSION], paddingTop = 0) {
 }
 
 afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
   host?.remove();
   host = undefined;
   window.scrollTo(0, 0);
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.restoreAllMocks();
 });
 
 it('keeps the Settings user ID visible above the phone tabs on forward Tab', async () => {

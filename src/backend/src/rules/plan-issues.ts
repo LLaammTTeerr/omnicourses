@@ -26,7 +26,10 @@ import {
   type GroupCoverage,
   type Placement,
   type PlanCoverage,
+  PLAN_ISSUE_KINDS,
+  type PlanGroupCoverage,
   type PlanIssue,
+  type PlanIssueKind,
   type PlanIssuesReport,
   type PlanTermLoad,
   type RequirementCoverage,
@@ -41,16 +44,20 @@ export interface PlanCheckInput {
   currentTerm: Term;
 }
 
-interface PlanContext {
+export interface PlacementFacts {
   rules: CurriculumRules;
+  passed: ReadonlySet<string>;
+  takenTerms: (courseCode: string) => readonly Term[];
+  registrationCreditsFor: (placementTerm: Term) => number;
+}
+
+interface PlanContext extends Omit<PlacementFacts, 'passed'> {
   currentTerm: Term;
   placed: ReadonlyMap<string, CountedLink>;
   records: ReadonlyMap<string, CourseRecord>;
   exemptSittings: ReadonlySet<string>;
   inProgressNow: readonly TranscriptEntry[];
   catalogCredits: ReadonlyMap<string, number>;
-  takenTerms: (courseCode: string) => readonly Term[];
-  registrationCreditsFor: (placementTerm: Term) => number;
 }
 
 interface CourseTile {
@@ -58,6 +65,8 @@ interface CourseTile {
   position: number;
   courseCode: string;
 }
+
+const existing = (issues: readonly (PlanIssue | null)[]): PlanIssue[] => issues.filter((i): i is PlanIssue => i !== null);
 
 const issue = (fields: Pick<PlanIssue, 'code' | 'kind' | 'citation' | 'message'> & Partial<PlanIssue>): PlanIssue => ({
   term: null,
@@ -122,6 +131,16 @@ export function checkPlan(input: PlanCheckInput): PlanIssuesReport {
   issues.push(...coverage.issues);
   return { planId: input.planId, trainingType: input.rules.trainingType, terms: loads, issues, coverage: coverage.coverage };
 }
+
+export type PlanIssueCounts = Record<PlanIssueKind, number>;
+
+export function placedIssueCounts(issues: readonly Pick<PlanIssue, 'kind' | 'term'>[]): PlanIssueCounts {
+  const counts = Object.fromEntries(PLAN_ISSUE_KINDS.map((kind) => [kind, 0])) as PlanIssueCounts;
+  for (const { kind, term } of issues) if (term !== null) counts[kind] += 1;
+  return counts;
+}
+
+export const requirementsShort = (issues: readonly Pick<PlanIssue, 'code'>[]): number => issues.filter(({ code }) => code === 'requirement_not_covered').length;
 
 function memoizedByTerm<T>(compute: (term: Term) => T): (term: Term) => T {
   const known = new Map<string, T>();
@@ -205,18 +224,28 @@ interface CourseFacts {
 function courseIssues(plan: PlanContext, tile: CourseTile, facts: CourseFacts): PlanIssue[] {
   const record = plan.records.get(tile.courseCode);
   return [
-    facts.credits === undefined ? creditsNotRecorded(tile) : null,
-    facts.first ? placedTwice(tile, facts.first) : null,
-    plan.placed.has(tile.courseCode) ? null : notInCurriculum(plan.rules, tile),
-    repeatIssue(record ? recordBefore(record, tile.term) : null, tile),
-    isUnrecordedPast(plan, tile) ? pastTermNoAttempt(tile) : null,
-    prerequisiteIssue(plan.rules, tile, facts.passed),
-    offeringIssue(plan.rules, tile),
-    earliestTermIssue(plan.rules, tile),
-    directlyAfterIssue(plan, tile),
-    registrationCreditsIssue(plan, tile),
-  ].filter((i): i is PlanIssue => i !== null);
+    ...existing([
+      facts.credits === undefined ? creditsNotRecorded(tile) : null,
+      facts.first ? placedTwice(tile, facts.first) : null,
+      plan.placed.has(tile.courseCode) ? null : notInCurriculum(plan.rules, tile),
+      repeatIssue(record ? recordBefore(record, tile.term) : null, tile),
+      isUnrecordedPast(plan, tile) ? pastTermNoAttempt(tile) : null,
+    ]),
+    ...placementIssues({ ...plan, passed: facts.passed }, tile),
+  ];
 }
+
+const placementIssues = (facts: PlacementFacts, tile: CourseTile): PlanIssue[] =>
+  existing([
+    prerequisiteIssue(facts.rules, tile, facts.passed),
+    offeringIssue(facts.rules, tile),
+    earliestTermIssue(facts.rules, tile),
+    directlyAfterIssue(facts, tile),
+    registrationCreditsIssue(facts, tile),
+  ]);
+
+export const canPlace = (facts: PlacementFacts, courseCode: string, term: Term): boolean =>
+  placementIssues(facts, { courseCode, term, position: 0 }).every(({ kind }) => kind !== 'violation');
 
 const creditsNotRecorded = (tile: CourseTile): PlanIssue =>
   issue({
@@ -331,8 +360,8 @@ function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue 
   });
 }
 
-function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
-  const check = checkDirectlyAfter(plan.rules, tile.courseCode, tile.term, plan.takenTerms);
+function directlyAfterIssue(facts: PlacementFacts, tile: CourseTile): PlanIssue | null {
+  const check = checkDirectlyAfter(facts.rules, tile.courseCode, tile.term, facts.takenTerms);
   if (check.status === 'allowed') return null;
   return issue({
     ...tile,
@@ -345,11 +374,11 @@ function directlyAfterIssue(plan: PlanContext, tile: CourseTile): PlanIssue | nu
   });
 }
 
-function registrationCreditsIssue(plan: PlanContext, tile: CourseTile): PlanIssue | null {
-  const minimum = creditMinimumOf(plan.rules, tile.courseCode);
+function registrationCreditsIssue(facts: PlacementFacts, tile: CourseTile): PlanIssue | null {
+  const minimum = creditMinimumOf(facts.rules, tile.courseCode);
   if (minimum === null) return null;
   const registrationTerm = registrationTermOf(tile.term);
-  const check = checkRegistrationCredits(minimum, registrationTerm, plan.registrationCreditsFor(tile.term));
+  const check = checkRegistrationCredits(minimum, registrationTerm, facts.registrationCreditsFor(tile.term));
   if (check.status !== 'not_met') return null;
   return issue({
     ...tile,
@@ -364,11 +393,11 @@ function registrationCreditsIssue(plan: PlanContext, tile: CourseTile): PlanIssu
 
 function loadIssues(rules: CurriculumRules, term: Term, checked: TermLoadCheck, unknownCredits: readonly string[]): PlanIssue[] {
   const violations = unknownCredits.length ? checked.violations.filter((v) => v.rule === 'above_maximum') : checked.violations;
-  return [
+  return existing([
     checked.caps === null ? capsNotChecked(rules, term, checked) : null,
     unknownCredits.length ? loadNotChecked(rules, term, checked, unknownCredits, violations.length > 0) : null,
     ...violations.map((v) => capViolationIssue(term, v)),
-  ].filter((i): i is PlanIssue => i !== null);
+  ]);
 }
 
 const capsNotChecked = (rules: CurriculumRules, term: Term, checked: TermLoadCheck): PlanIssue =>
@@ -460,17 +489,34 @@ const projectedCredits = (g: GroupCoverage): number => g.passedCredits + g.overf
 const notCovered = (fields: Partial<PlanIssue> & Pick<PlanIssue, 'message'>): PlanIssue =>
   issue({ code: 'requirement_not_covered', kind: 'violation', citation: CITATIONS.graduation, ...fields });
 
-function groupNotCovered(group: GroupCoverage): PlanIssue {
-  const credits = projectedCredits(group);
-  const missing = group.kind === 'compulsory' ? group.courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group').map((c) => c.code) : [];
+const unfinishedCourses = (group: GroupCoverage) => group.courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group');
+
+function projectedGroup(group: GroupCoverage): PlanGroupCoverage {
+  const { id, name, nameEn, kind, requiredCredits, remainingCredits, met } = group;
+  const coverage: PlanGroupCoverage = { id, name, nameEn, kind, requiredCredits, credits: projectedCredits(group), remainingCredits, met };
+  if (met || !group.options.length || group.options.some((o) => o.passed)) return coverage;
+
+  const incomplete = new Map(unfinishedCourses(group).map((c) => [c.code, c.credits]));
+  const missingOptions = group.options.map((o) => o.courseCodes.filter((code) => incomplete.has(code)));
+  const optionCredits = missingOptions.map((codes) => codes.reduce((sum, code) => sum + incomplete.get(code)!, 0));
+  return { ...coverage, missingOptions, remainingCredits: Math.max(remainingCredits ?? 0, Math.min(...optionCredits)) };
+}
+
+function groupNotCovered(group: GroupCoverage, { credits, missingOptions }: PlanGroupCoverage): PlanIssue {
+  const missing = group.kind === 'compulsory' ? unfinishedCourses(group).map((c) => c.code) : [];
+  const prefix = `With the plan completed, "${group.nameEn ?? group.name}"`;
+  const message = missingOptions
+    ? `${prefix} still needs one option: ${missingOptions.map((codes) => codes.join(' + ')).join(' or ')}.`
+    : missing.length
+      ? `${prefix} still needs ${missing.join(', ')}.`
+      : `${prefix} has ${credits} of ${group.requiredCredits} credits.`;
   return notCovered({
     requirementGroupId: group.id,
     missingCourseCodes: missing,
+    ...(missingOptions ? { missingOptions } : {}),
     credits,
     limit: group.requiredCredits,
-    message: missing.length
-      ? `With the plan completed, "${group.name}" still needs ${missing.join(', ')}.`
-      : `With the plan completed, "${group.name}" has ${credits} of ${group.requiredCredits} credits.`,
+    message,
   });
 }
 
@@ -495,8 +541,13 @@ function totalNotCovered({ towardTotal, totalRequired }: CreditSummary): PlanIss
 
 function projectedCoverage(input: PlanCheckInput, placed: ReadonlyMap<string, CountedLink>, terms: readonly BoardTerm[]): { coverage: PlanCoverage; issues: PlanIssue[] } {
   const projected = projectedRequirementCoverage(input, placed, terms);
-  const issues = [...projected.groups.filter((g) => !g.met).map(groupNotCovered), ...projected.combinedMinimums.filter((m) => !m.met).map(minimumNotCovered), ...totalNotCovered(projected.credits)];
-  const groups = projected.groups.map((g) => ({ id: g.id, name: g.name, kind: g.kind, requiredCredits: g.requiredCredits, credits: projectedCredits(g), remainingCredits: g.remainingCredits, met: g.met }));
+  const issues: PlanIssue[] = [];
+  const groups = projected.groups.map((group) => {
+    const coverage = projectedGroup(group);
+    if (!group.met) issues.push(groupNotCovered(group, coverage));
+    return coverage;
+  });
+  issues.push(...projected.combinedMinimums.filter((m) => !m.met).map(minimumNotCovered), ...totalNotCovered(projected.credits));
   const combinedMinimums = projected.combinedMinimums.map((m) => ({ id: m.id, name: m.name, creditsMin: m.creditsMin, credits: m.credits, remainingCredits: m.remainingCredits, met: m.met }));
   const { towardTotal, totalRequired, remaining } = projected.credits;
   return {

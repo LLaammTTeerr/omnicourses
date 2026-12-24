@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { assertPrivateDatabase, maintenanceUrl, quoteIdentifier } from '../src/frontend/system/environment.mjs';
 import { hasV8Dumps, recordSkip, summaryLine } from './coverage-summary.mjs';
 
 const REPORT = { name: 'System, backend', dir: 'coverage/system/backend' };
@@ -55,19 +54,5 @@ describe('summaryLine', () => {
     const total = { statements: { pct: 38.5 }, branches: { pct: 60.91 }, functions: { pct: 31.45 } };
     writeFileSync(path.join(dir, 'coverage-summary.json'), JSON.stringify({ total }));
     assert.match(summaryLine(REPORT, root), /statements 38.5%, branches 60.91%, functions 31.45%/);
-  });
-});
-
-describe('system test database', () => {
-  it('refuses the shared databases and accepts a private one', () => {
-    assert.throws(() => assertPrivateDatabase('postgres://u:p@localhost:5432/omnicourse'), /refuse the shared database/);
-    assert.throws(() => assertPrivateDatabase('postgres://u:p@localhost:5432/postgres'), /refuse the shared database/);
-    assert.doesNotThrow(() => assertPrivateDatabase('postgres://u:p@localhost:5432/pa5_system'));
-  });
-
-  it('quotes the name it creates and connects to the maintenance database to do it', () => {
-    assert.equal(quoteIdentifier('pa5_system'), '"pa5_system"');
-    assert.equal(quoteIdentifier('odd"name'), '"odd""name"');
-    assert.equal(maintenanceUrl('postgres://u:p@localhost:5432/pa5_system'), 'postgres://u:p@localhost:5432/postgres');
   });
 });

@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import { fetchCourse, type Course, type CourseStanding, type CurriculumCourse, type TranscriptCourseStatus } from '../curriculum/api.js';
-import { courseName } from '../curriculum/present.js';
+import { courseName, localGroupName } from '../curriculum/present.js';
 import { groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -12,7 +12,7 @@ import { EXPLORER_MESSAGES } from './messages.js';
 
 const props = defineProps<{
   course: CurriculumCourse | null;
-  group: { id: GroupId; name: string } | null;
+  group: { id: GroupId; name: string; nameEn: string | null } | null;
   standing: CourseStanding | null;
   unlocks: readonly CurriculumCourse[];
 }>();
@@ -57,7 +57,7 @@ const periods = computed(() => {
       <div :class="['drawer-head', group ? groupClass(group.id) : '']">
         <span v-if="group" class="glyph" aria-hidden="true">{{ glyph }}</span>
         <div class="drawer-title">
-          <p v-if="group" class="eyebrow">{{ group.name }}</p>
+          <p v-if="group" class="eyebrow">{{ localGroupName(group, locale.lang) }}</p>
           <h2 id="course-title">{{ name }}</h2>
           <p v-if="other" class="small t3">{{ other }}</p>
         </div>
@@ -102,7 +102,7 @@ const periods = computed(() => {
           <p v-else-if="detail.status.value === 'failed'" class="t3">{{ m.membershipsFailed }}</p>
           <ul v-else class="memberships">
             <li v-for="membership in detail.data.value?.memberships ?? []" :key="`${membership.curriculumCode}-${membership.requirementGroupId}`">
-              <span class="code">{{ membership.curriculumCode }}</span> {{ membership.requirementGroupName }}
+              <span class="code">{{ membership.curriculumCode }}</span> {{ localGroupName({ name: membership.requirementGroupName, nameEn: membership.requirementGroupNameEn }, locale.lang) }}
               <span class="t3">· {{ m.kinds[membership.kind] }}</span>
             </li>
           </ul>

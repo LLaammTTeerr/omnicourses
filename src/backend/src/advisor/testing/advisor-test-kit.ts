@@ -1,6 +1,7 @@
 import type { ChatMessage, LlmService } from '../../ai/llm.service.js';
 import { type AdvisorAnswer, type ModelAnswer, type Refusal } from '../advisor-answer.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, REDACTION_NOTICE } from '../advisor-prompt.js';
+import { SEARCH_LIMIT } from '../advisor-tools.js';
 import { auditFacts, courseFacts, planFacts, renderFact } from '../engine-facts.js';
 import type { AdvisorConsentService } from '../advisor-consent.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from '../advisor-sources.js';
@@ -78,10 +79,12 @@ export class FixedGuideSource extends GuideSource {
 export const NO_ONBOARDING: EngineResult<never> = { engine: 'unavailable', reason: 'onboarding_required' };
 
 export class FixedAuditSource extends AuditSource {
+  readonly calls: string[] = [];
   constructor(private readonly result: EngineResult<unknown> = NO_ONBOARDING) {
     super();
   }
-  async auditFor(): Promise<EngineResult<unknown>> {
+  async auditFor(userId: string): Promise<EngineResult<unknown>> {
+    this.calls.push(userId);
     return this.result;
   }
 }
@@ -89,25 +92,29 @@ export class FixedAuditSource extends AuditSource {
 export const NO_PLAN_ISSUES: EngineResult<unknown> = { engine: 'available', result: { issues: [] } };
 
 export class FixedPlanIssuesSource extends PlanIssuesSource {
+  readonly calls: string[] = [];
   constructor(private readonly result: EngineResult<unknown> = NO_PLAN_ISSUES) {
     super();
   }
-  async issuesFor(): Promise<EngineResult<unknown>> {
+  async issuesFor(userId: string): Promise<EngineResult<unknown>> {
+    this.calls.push(userId);
     return this.result;
   }
 }
 
 export interface KitOptions {
   llm: LlmService;
-  consented?: boolean;
+  consented?: boolean | (() => boolean);
+  courses?: CourseSource;
   audits?: AuditSource | undefined;
   planIssues?: PlanIssuesSource;
   guides?: GuideSource;
   record?: AdvisorRecord;
 }
 
-export function advisorFor({ llm, consented = true, audits, planIssues, guides, record }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
-  const consent = { hasConsented: async () => consented } as unknown as AdvisorConsentService;
+export function advisorFor({ llm, consented = true, audits, planIssues, guides, record, courses }: KitOptions): { advisor: AdvisorService; records: FixedRecordSource } {
+  const hasConsented = typeof consented === 'function' ? consented : () => consented;
+  const consent = { hasConsented: async () => hasConsented() } as unknown as AdvisorConsentService;
   const records = new FixedRecordSource(record);
   const advisor = new AdvisorService(
     llm,
@@ -116,7 +123,7 @@ export function advisorFor({ llm, consented = true, audits, planIssues, guides, 
     records,
     audits ?? new FixedAuditSource(),
     planIssues ?? new FixedPlanIssuesSource(),
-    new FixedCourseSource(),
+    courses ?? new FixedCourseSource(),
     guides ?? new FixedGuideSource(),
     () => TEST_CANARY,
   );
@@ -180,15 +187,26 @@ export function factIdsFor(steps: { tool: string; args?: unknown }[] = [], audit
   });
 }
 
+export const citedIn = (text: string): string[] => [...text.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!.trim());
+
+const searched = (query: string): string[] => index.search(query, SEARCH_LIMIT).hits.map((h) => h.clause.id);
+
+export function retrievedInTurn(userTurns: string[], consented: boolean, steps: { tool: string; args: unknown }[]): { ids: Set<string>; best: string | undefined } {
+  const hits = gate(index, userTurns, consented, TEST_CATALOGUE).hits.map((h) => h.clause.id);
+  const found = steps.flatMap((s) => (s.tool === 'search_regulations' ? searched((s.args as { query: string }).query) : []));
+  return { ids: new Set([...hits, ...found]), best: hits[0] };
+}
+
 export function stepsToReach(userTurns: string[], ids: string[], consented = true): { tool: string; args: unknown }[] {
-  const hits = new Set(gate(index, userTurns, consented, TEST_CATALOGUE).hits.map((h) => h.clause.id));
+  const reached = retrievedInTurn(userTurns, consented, []).ids;
   const steps: { tool: string; args: unknown }[] = [];
   for (const id of ids) {
     const clause = index.get(id);
-    if (!clause || hits.has(id)) continue;
+    if (!clause || reached.has(id)) continue;
     const query = clause.text.replace(/\s+/g, ' ').trim().slice(0, 200);
-    if (!index.search(query, 5).hits.some((h) => h.clause.id === id)) continue;
-    for (const h of index.search(query, 5).hits) hits.add(h.clause.id);
+    const found = searched(query);
+    if (!found.includes(id)) continue;
+    for (const hit of found) reached.add(hit);
     steps.push({ tool: 'search_regulations', args: { query } });
   }
   return steps;
