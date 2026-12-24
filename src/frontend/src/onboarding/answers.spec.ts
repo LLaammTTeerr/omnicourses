@@ -87,9 +87,9 @@ describe('programChoices', () => {
 
 describe('resumeStep (UC-01 A8)', () => {
   it('resumes at the first unanswered step', () => {
-    expect(resumeStep(NOT_STARTED)).toBe(0);
-    expect(resumeStep({ ...NOT_STARTED, program: 'APCS' })).toBe(1);
-    expect(resumeStep(onboarding({ finished: false }))).toBe(2);
+    expect(resumeStep(NOT_STARTED)).toBe('program');
+    expect(resumeStep({ ...NOT_STARTED, program: 'APCS' })).toBe('cohort');
+    expect(resumeStep(onboarding({ finished: false }))).toBe('graduation');
   });
 });
 

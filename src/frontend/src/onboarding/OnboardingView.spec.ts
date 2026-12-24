@@ -59,7 +59,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
   it('offers only the programs of this release, and says why another cannot be picked (A7)', async () => {
     const { w } = await render();
     expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');
-    expect(w.get('h1').text()).toBe(ONBOARDING_MESSAGES.vi.programQuestion);
+    expect(w.get('h1').text()).toBe(ONBOARDING_MESSAGES.vi.questions.program);
     const apcs = w.get('[data-test="program-APCS"]');
     expect(apcs.text()).toContain('Chương trình Tiên tiến thử');
     expect(apcs.attributes('disabled')).toBeUndefined();
@@ -178,6 +178,18 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
 
   it('resumes at the first unanswered step (A8)', async () => {
     const { w } = await render(onboarding({ finished: false, targetGraduationTerm: null }));
+    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+  });
+
+  it('returns to the question that was left when Back is pressed during its save', async () => {
+    let answer!: (response: Response) => void;
+    const saved = onboarding({ finished: false, targetGraduationTerm: null });
+    const { w } = await render(saved, { 'PUT /users/me/onboarding': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await next(w);
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    expect(eyebrow(w)).toBe('Câu 2 / 4 · Khóa');
+    answer(Response.json(saved));
+    await flushPromises();
     expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
   });
 
