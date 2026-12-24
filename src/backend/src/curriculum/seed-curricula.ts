@@ -1,6 +1,6 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
-import { buildCatalog, CatalogConflictError, type CatalogConflict } from './seeds/catalog.js';
+import { buildCatalog, type CatalogConflict, conflictText } from './seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from './seeds/index.js';
 import type { CatalogCourse, CatalogDecision, CurriculumSeed, RegistrationRuleSeed } from './seeds/seed-types.js';
 
@@ -24,13 +24,18 @@ type Group = CurriculumSeed['groups'][number];
 interface SeedReport {
   inserted: Record<SeededTable, number>;
   skipped: Record<SeededTable, number>;
+  keptFromDatabase: CatalogConflict[];
 }
 
 const FIELDS_CHECKED_AGAINST_DATABASE = ['name_vi', 'credits'] as const;
 
 export async function seed(dataSource: DataSource): Promise<string[]> {
   const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-  return [`Inserted: ${JSON.stringify(report.inserted)}`, `Already present, left untouched: ${JSON.stringify(report.skipped)}`];
+  return [
+    `Inserted: ${JSON.stringify(report.inserted)}`,
+    `Already present, left untouched: ${JSON.stringify(report.skipped)}`,
+    ...report.keptFromDatabase.map((conflict) => `Warning: the database keeps its own value for a seeded course. ${conflictText(conflict)}`),
+  ];
 }
 
 export async function seedCurricula(
@@ -39,10 +44,10 @@ export async function seedCurricula(
   decisions: CatalogDecision[],
 ): Promise<SeedReport> {
   const catalog = buildCatalog(seeds, decisions);
-  const report: SeedReport = { inserted: noRows(), skipped: noRows() };
+  const report: SeedReport = { inserted: noRows(), skipped: noRows(), keptFromDatabase: [] };
   await dataSource.transaction(async (em) => {
     await em.query('SELECT pg_advisory_xact_lock($1)', [SINGLE_KEY_LOCKS.adminWrite]);
-    await assertNoCatalogConflictsWithDatabase(em, catalog);
+    report.keptFromDatabase = await differencesFromDatabase(em, catalog);
     const writer = new SeedWriter(em, report);
     await insertCourses(writer, catalog);
     for (const seed of seeds) await insertCurriculum(writer, seed);
@@ -257,7 +262,7 @@ async function insertPrerequisiteLists(writer: SeedWriter, curriculumId: string,
   }
 }
 
-async function assertNoCatalogConflictsWithDatabase(em: EntityManager, catalog: Map<string, CatalogCourse>): Promise<void> {
+async function differencesFromDatabase(em: EntityManager, catalog: Map<string, CatalogCourse>): Promise<CatalogConflict[]> {
   const existing: Pick<CatalogCourse, 'code' | (typeof FIELDS_CHECKED_AGAINST_DATABASE)[number]>[] = await em.query(
     `SELECT code, ${FIELDS_CHECKED_AGAINST_DATABASE.join(', ')} FROM courses WHERE code = ANY($1)`,
     [[...catalog.keys()]],
@@ -278,5 +283,5 @@ async function assertNoCatalogConflictsWithDatabase(em: EntityManager, catalog: 
       }
     }
   }
-  if (conflicts.length) throw new CatalogConflictError(conflicts);
+  return conflicts;
 }

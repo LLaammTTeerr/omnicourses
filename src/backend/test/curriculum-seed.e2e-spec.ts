@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
-import { CatalogConflictError } from '../src/curriculum/seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from '../src/curriculum/seeds/index.js';
 import { AddAuditRulesToCurriculum1794300000000 } from '../src/database/migrations/1794300000000-add-audit-rules-to-curriculum.js';
 import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from '../src/database/migrations/1796200000000-add-course-registration-rule-directly-after.js';
@@ -406,17 +405,27 @@ describe('db:seed', () => {
     await dataSource.query(`INSERT INTO course_prerequisites (curriculum_id, course_code, prerequisite_code) VALUES ($1, 'CS470', 'CS469')`, [apcs2025]);
   });
 
-  it('keeps an admin edit to a group, and aborts on a catalog course edited to a new name', async () => {
+  it('keeps an admin edit to a group', async () => {
     await dataSource.query(`UPDATE requirement_groups SET official_notes = 'edited by an admin' WHERE name = 'Toán học - Kiến thức bắt buộc'`);
     await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     const notes = await dataSource.query(`SELECT official_notes FROM requirement_groups WHERE name = 'Toán học - Kiến thức bắt buộc'`);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes.every((n: { official_notes: string }) => n.official_notes === 'edited by an admin')).toBe(true);
+  });
 
-    await dataSource.query(`UPDATE courses SET name_vi = 'Renamed' WHERE code = 'CS160'`);
-    await expect(seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS)).rejects.toThrow(CatalogConflictError);
-    await expect(seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS)).rejects.toThrow(/CS160\.name_vi/);
-    await dataSource.query(`UPDATE courses SET name_vi = 'Nhập môn Tin học' WHERE code = 'CS160'`);
+  it('keeps a catalog maintainer\'s edit to a seeded course and names it in the seed output, so the deploy goes on (#530)', async () => {
+    const COURSE = `SELECT name_vi, credits FROM courses WHERE code = 'CS160'`;
+    const [seeded] = await dataSource.query(COURSE);
+    expect((await seed(dataSource)).filter((line) => line.startsWith('Warning'))).toEqual([]);
+
+    await dataSource.query(`UPDATE courses SET name_vi = 'Renamed', credits = credits + 1 WHERE code = 'CS160'`);
+    const lines = await seed(dataSource);
+    expect(await dataSource.query(COURSE)).toEqual([{ name_vi: 'Renamed', credits: seeded.credits + 1 }]);
+    expect(lines.filter((line) => line.startsWith('Warning'))).toEqual([
+      `Warning: the database keeps its own value for a seeded course. CS160.name_vi: "Renamed" (database) vs "${seeded.name_vi}" (seed)`,
+      `Warning: the database keeps its own value for a seeded course. CS160.credits: ${seeded.credits + 1} (database) vs ${seeded.credits} (seed)`,
+    ]);
+    await dataSource.query(`UPDATE courses SET name_vi = $1, credits = $2 WHERE code = 'CS160'`, [seeded.name_vi, seeded.credits]);
   });
 
   it('rolls back everything when one insert fails', async () => {

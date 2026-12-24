@@ -35,16 +35,15 @@ export interface CatalogConflict {
   values: { where: string; value: unknown }[];
 }
 
+export const conflictText = (conflict: CatalogConflict): string =>
+  `${conflict.code}.${conflict.field}: ` + conflict.values.map((v) => `${JSON.stringify(v.value)} (${v.where})`).join(' vs ');
+
 export class CatalogConflictError extends Error {
   constructor(readonly conflicts: CatalogConflict[]) {
     super(
       `Course catalog conflict: ${conflicts.length} value(s) differ for the same course code. ` +
         'Resolve each in the seed data or with an explicit catalog decision; the seed never lets the last write win.\n' +
-        conflicts
-          .map(
-            (c) => `  ${c.code}.${c.field}: ` + c.values.map((v) => `${JSON.stringify(v.value)} (${v.where})`).join(' vs '),
-          )
-          .join('\n'),
+        conflicts.map((c) => `  ${conflictText(c)}`).join('\n'),
     );
     this.name = 'CatalogConflictError';
   }
