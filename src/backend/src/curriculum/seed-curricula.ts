@@ -1,6 +1,6 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import { SINGLE_KEY_LOCKS } from '../common/advisory-locks.js';
-import { buildCatalog, type CatalogConflict, conflictText } from './seeds/catalog.js';
+import { buildCatalog, type CatalogConflict, conflictText, seedLabel } from './seeds/catalog.js';
 import { CATALOG_DECISIONS, CURRICULUM_SEEDS } from './seeds/index.js';
 import type { CatalogCourse, CatalogDecision, CurriculumSeed, RegistrationRuleSeed } from './seeds/seed-types.js';
 
@@ -49,8 +49,10 @@ export async function seedCurricula(
     await em.query('SELECT pg_advisory_xact_lock($1)', [SINGLE_KEY_LOCKS.adminWrite]);
     report.keptFromDatabase = await differencesFromDatabase(em, catalog);
     const writer = new SeedWriter(em, report);
-    await insertCourses(writer, catalog);
-    for (const seed of seeds) await insertCurriculum(writer, seed);
+    const newCohorts = await cohortsNotLoaded(em, seeds);
+    report.skipped.curriculums = seeds.length - newCohorts.length;
+    await insertCourses(writer, coursesOf(newCohorts, catalog));
+    for (const seed of newCohorts) await insertCurriculum(writer, seed);
   });
   return report;
 }
@@ -82,8 +84,19 @@ class SeedWriter {
   }
 }
 
-async function insertCourses(writer: SeedWriter, catalog: Map<string, CatalogCourse>): Promise<void> {
-  for (const course of catalog.values()) {
+async function cohortsNotLoaded(em: EntityManager, seeds: CurriculumSeed[]): Promise<CurriculumSeed[]> {
+  const rows: { code: string; cohort_year: number }[] = await em.query(`SELECT p.code, c.cohort_year FROM curriculums c JOIN programs p ON p.id = c.program_id`);
+  const loaded = new Set(rows.map((row) => `${row.code} ${row.cohort_year}`));
+  return seeds.filter((seed) => !loaded.has(seedLabel(seed)));
+}
+
+function coursesOf(seeds: CurriculumSeed[], catalog: Map<string, CatalogCourse>): CatalogCourse[] {
+  const codes = new Set(seeds.flatMap((seed) => seed.groups.flatMap((group) => group.rows.map((row) => row.code))));
+  return [...catalog.values()].filter((course) => codes.has(course.code));
+}
+
+async function insertCourses(writer: SeedWriter, courses: CatalogCourse[]): Promise<void> {
+  for (const course of courses) {
     await writer.insert(
       'courses',
       `INSERT INTO courses (code, name_vi, name_en, credits, theory_periods, lab_periods, exercise_periods, project_periods)

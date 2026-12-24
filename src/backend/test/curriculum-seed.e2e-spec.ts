@@ -95,6 +95,8 @@ const FIRST_LOAD_INSERTED = {
   registration_rules: FIRST_LOAD_ROWS.course_registration_rules,
 };
 
+const NOTHING = Object.fromEntries(Object.keys(FIRST_LOAD_INSERTED).map((table) => [table, 0]));
+
 async function recordedPrerequisiteLists(dataSource: DataSource): Promise<Record<string, number>> {
   const rows: { code: string; n: number }[] = await dataSource.query(
     `SELECT c.code, count(l.course_code)::int AS n FROM curriculums c
@@ -166,23 +168,8 @@ describe('db:seed', () => {
 
     const second = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     expect(await counts(dataSource)).toEqual(afterFirst);
-    expect(second.inserted).toEqual({
-      programs: 0,
-      curriculums: 0,
-      requirement_groups: 0,
-      courses: 0,
-      links: 0,
-      group_options: 0,
-      combined_minimums: 0,
-      overflows: 0,
-      prerequisite_lists: 0,
-      prerequisites: 0,
-      registration_rules: 0,
-    });
-    expect(second.skipped.group_options).toBe(FIRST_LOAD_ROWS.requirement_group_option_courses);
-    expect(second.skipped.registration_rules).toBe(FIRST_LOAD_ROWS.course_registration_rules);
-    expect(second.skipped.prerequisite_lists).toBe(FIRST_LOAD_ROWS.course_prerequisite_lists);
-    expect(second.skipped.prerequisites).toBe(FIRST_LOAD_ROWS.course_prerequisites);
+    expect(second.inserted).toEqual(NOTHING);
+    expect(second.skipped).toEqual({ ...NOTHING, curriculums: FIRST_LOAD_ROWS.curriculums });
   });
 
   it('writes the printed totals and the decided catalog values', async () => {
@@ -232,6 +219,7 @@ describe('db:seed', () => {
     expect(rules.programs).toEqual(EXPECTED_AUDIT_RULES.programs);
     expect(rules.notCounted).toEqual(EXPECTED_AUDIT_RULES.notCounted.filter((row) => !SEEDED_AFTER_IT.includes(row.curriculum)));
     expect(rules.overflows).toEqual([]);
+    await dataSource.query('DELETE FROM curriculums');
     await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     expect(await auditRules(dataSource)).toEqual(EXPECTED_AUDIT_RULES);
   });
@@ -335,74 +323,39 @@ describe('db:seed', () => {
     expect(migrated).toEqual(seeded);
   });
 
-  it('fills the graduation options and registration rules in on a database seeded before they existed', async () => {
-    const before = {
-      options: await dataSource.query(`SELECT * FROM requirement_group_option_courses ORDER BY 1, 2, 3`),
-      rules: await dataSource.query(`SELECT curriculum_id, course_code FROM course_registration_rules ORDER BY 1, 2`),
-    };
-    await dataSource.query(`DELETE FROM requirement_group_option_courses`);
-    await dataSource.query(`DELETE FROM course_registration_rules`);
-
-    const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-    expect([report.inserted.group_options, report.inserted.registration_rules, report.inserted.links]).toEqual([before.options.length, before.rules.length, 0]);
-    expect(await dataSource.query(`SELECT curriculum_id, course_code FROM course_registration_rules ORDER BY 1, 2`)).toEqual(before.rules);
-    expect((await dataSource.query(`SELECT * FROM requirement_group_option_courses ORDER BY 1, 2, 3`)).length).toBe(before.options.length);
-  });
-
-  it('adds the three APCS 2026 rows a scan mark crosses to a database seeded without them (the next deploy, #427)', async () => {
-    const CROSSED_BY_A_SCAN_MARK = ['CS350', 'CS494', 'MTH253'];
-    const LINKS = `SELECT g.name, l.course_code, l.counts_toward_total, l.counts_toward_gpa FROM requirement_group_courses l
-       JOIN requirement_groups g ON g.id = l.requirement_group_id JOIN curriculums c ON c.id = g.curriculum_id
-       WHERE c.code = 'APCS2026' AND l.course_code = ANY($1) ORDER BY l.course_code COLLATE "C"`;
-    const seeded = await dataSource.query(LINKS, [CROSSED_BY_A_SCAN_MARK]);
-    await dataSource.query(
-      `DELETE FROM requirement_group_courses l USING requirement_groups g, curriculums c
-       WHERE g.id = l.requirement_group_id AND c.id = g.curriculum_id AND c.code = 'APCS2026' AND l.course_code = ANY($1)`,
-      [CROSSED_BY_A_SCAN_MARK],
-    );
-
-    const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-    expect([report.inserted.links, report.inserted.courses, report.inserted.requirement_groups]).toEqual([3, 0, 0]);
-    expect(seeded).toEqual([
-      { name: 'Khoa học máy tính - Kiến thức tự chọn', course_code: 'CS350', counts_toward_total: true, counts_toward_gpa: true },
-      { name: 'Khoa học máy tính - Kiến thức tự chọn tự do', course_code: 'CS494', counts_toward_total: true, counts_toward_gpa: true },
-      { name: 'Toán học - Kiến thức tự chọn', course_code: 'MTH253', counts_toward_total: true, counts_toward_gpa: true },
-    ]);
-    expect(await dataSource.query(LINKS, [CROSSED_BY_A_SCAN_MARK])).toEqual(seeded);
-  });
-
-  it('fills the records in on a database seeded before they existed (the next deploy), and keeps what an administrator entered', async () => {
-    const before = await recordedPrerequisiteLists(dataSource);
-    await dataSource.query(`DELETE FROM course_prerequisite_lists`);
+  it('leaves a cohort that exists as its administrators left it: no renamed group, deleted rule, option, link or prerequisite list comes back (#529)', async () => {
     const [{ id: apcs2024 }] = await dataSource.query(`SELECT id FROM curriculums WHERE code = 'APCS2024'`);
-    await dataSource.query(`INSERT INTO course_prerequisite_lists (curriculum_id, course_code) VALUES ($1, 'CS163')`, [apcs2024]);
-    await dataSource.query(`INSERT INTO course_prerequisites (curriculum_id, course_code, prerequisite_code) VALUES ($1, 'CS163', 'CS160')`, [apcs2024]);
+    await dataSource.query(`UPDATE requirement_groups SET name = 'Math electives (renamed)' WHERE curriculum_id = $1 AND name = 'Toán học (B) - Kiến thức tự chọn'`, [apcs2024]);
+    await dataSource.query(`DELETE FROM course_registration_rules WHERE curriculum_id = $1`, [apcs2024]);
+    await dataSource.query(`DELETE FROM requirement_group_option_courses o USING requirement_groups g WHERE g.id = o.requirement_group_id AND g.curriculum_id = $1`, [apcs2024]);
+    await dataSource.query(`DELETE FROM requirement_group_courses l USING requirement_groups g WHERE g.id = l.requirement_group_id AND g.curriculum_id = $1 AND l.course_code = 'CS163'`, [apcs2024]);
+    await dataSource.query(`DELETE FROM course_prerequisite_lists WHERE curriculum_id = $1`, [apcs2024]);
+    const edited = await counts(dataSource);
 
     const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-    expect(await recordedPrerequisiteLists(dataSource)).toEqual(before);
-    expect([report.inserted.prerequisite_lists, report.skipped.prerequisite_lists]).toEqual([before.APCS2024! + before.APCS2025! - 1, 1]);
-    expect(report.inserted.links).toBe(0);
-    expect([report.inserted.prerequisites, report.skipped.prerequisites]).toEqual([2, 0]);
-    expect(
-      await dataSource.query(
-        `SELECT c.code, p.course_code, p.prerequisite_code FROM course_prerequisites p JOIN curriculums c ON c.id = p.curriculum_id ORDER BY 1, 2`,
-      ),
-    ).toEqual([
-      { code: 'APCS2024', course_code: 'CS163', prerequisite_code: 'CS160' },
-      { code: 'APCS2024', course_code: 'CS470', prerequisite_code: 'CS469' },
-      { code: 'APCS2025', course_code: 'CS470', prerequisite_code: 'CS469' },
-    ]);
-    await dataSource.query(`DELETE FROM course_prerequisites WHERE course_code = 'CS163'`);
+    expect(report.inserted).toEqual(NOTHING);
+    expect(await counts(dataSource)).toEqual(edited);
   });
 
-  it('leaves an existing list of CS470 as it is: the printed prerequisite comes only with a new list', async () => {
-    const [{ id: apcs2025 }] = await dataSource.query(`SELECT id FROM curriculums WHERE code = 'APCS2025'`);
-    await dataSource.query(`DELETE FROM course_prerequisites WHERE curriculum_id = $1 AND course_code = 'CS470'`, [apcs2025]);
-
+  it('still loads a cohort the database does not have, next to the ones it has', async () => {
+    await dataSource.query(`DELETE FROM curriculums WHERE code = 'APCS2024'`);
     const report = await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
-    expect([report.inserted.prerequisites, report.skipped.prerequisites]).toEqual([0, 2]);
-    expect(await dataSource.query(`SELECT course_code FROM course_prerequisites WHERE curriculum_id = $1`, [apcs2025])).toEqual([]);
-    await dataSource.query(`INSERT INTO course_prerequisites (curriculum_id, course_code, prerequisite_code) VALUES ($1, 'CS470', 'CS469')`, [apcs2025]);
+    expect([report.inserted.curriculums, report.skipped.curriculums]).toEqual([1, CURRICULUM_SEEDS.length - 1]);
+    expect(await counts(dataSource)).toEqual(FIRST_LOAD_ROWS);
+  });
+
+  it('does not bring back a course that only cohorts already loaded use', async () => {
+    const seeded = await dataSource.query(`SELECT * FROM courses WHERE code = 'CS163'`);
+    await dataSource.query(`DELETE FROM course_prerequisite_lists WHERE course_code = 'CS163'`);
+    await dataSource.query(`DELETE FROM requirement_group_courses WHERE course_code = 'CS163'`);
+    await dataSource.query(`DELETE FROM courses WHERE code = 'CS163'`);
+    expect(seeded).toHaveLength(1);
+    await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
+    expect(await dataSource.query(`SELECT code FROM courses WHERE code = 'CS163'`)).toEqual([]);
+
+    await dataSource.query('DELETE FROM curriculums');
+    await seedCurricula(dataSource, CURRICULUM_SEEDS, CATALOG_DECISIONS);
+    expect(await counts(dataSource)).toEqual(FIRST_LOAD_ROWS);
   });
 
   it('keeps an admin edit to a group', async () => {

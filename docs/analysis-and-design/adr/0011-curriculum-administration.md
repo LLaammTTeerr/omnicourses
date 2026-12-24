@@ -249,7 +249,7 @@ AGENTS.md hard rule 1 says that a language model never decides an academic rule,
 | **Offering terms stay not recorded** (`null`), for APCS too. | Seeding every term as offered. | The decision covers prerequisites only; no source gives offering terms. |
 | **The booklet's "Prior-course" lines, and any older prerequisite table, are not rules** and are not loaded. | Loading the lines that resolve to a course. | The decision above. The lines stay in `apcs-prerequisites.ts` as printed text for the advisor's course descriptions. |
 
-Two consequences of insert-only, both the same as for a seeded group link today:
+Two consequences of insert-only, both the same as for a seeded group link, until 24 December 2026 (the last amendment below: the seed no longer touches a cohort that exists):
 
 - `DELETE …/prerequisites` on a seeded APCS course returns it to `null` only until the next deploy, whose seed records "none" again (CS469, for CS470). To give an APCS course a prerequisite, `PUT` the list; that survives.
 - A seeded APCS course now has a recorded rule, so unlinking it from its last group answers `409 referenced_item` ("prerequisites of … are recorded") until its list is deleted. The seed would link it again on the next deploy in any case.
@@ -302,6 +302,17 @@ When the CSV import's `planLinks` was marked as the place to call a final-state 
 | **Duplicating a plan no longer checks the flag.** A copy stays on the plan's own cohort, as an edit of the plan does; only a new plan (`POST /api/plans`) must name an offered cohort. This reverses the 25 November refusal of a copy described above. | Refusing the copy, which left the student no way to keep working from a plan whose cohort was withdrawn. | #427; `test/plans.e2e-spec.ts` ("keeps serving, editing and copying…"). |
 
 Offering a cohort says nothing about its rules: an offered cohort is audited with whatever its curriculum holds, and a rule the engine lacks shows as not checked (hard rule 1).
+
+### Amendment, 24 December 2026: the seed loads a cohort once
+
+**Decided (Thắng, 24 December 2026, on #529 and #530).** Once a cohort is in the database, the database is its source of truth and only F12 or a migration changes it.
+
+| Decision | Alternatives rejected | Evidence |
+| --- | --- | --- |
+| **`db:seed` skips a cohort that exists**, with its groups, links, options, minimums, overflows, prerequisite lists, registration rules and the courses only such cohorts use. A new cohort still loads whole. | Recording every seeded row in a table and never inserting it again (a migration and more code); telling administrators not to rename or delete seeded rows. | A renamed group came back on the next deploy under its old name with every course link, so an elective group showed unmet; deleted rules and options came back too (#529). `test/curriculum-seed.e2e-spec.ts`. |
+| **A seeded course whose name or credits a catalog maintainer changed keeps the change**, and `db:seed` prints a `Warning:` line for each difference. Seed files must still agree with each other. | Failing the seed, which stopped every later deploy (#530); not comparing at all. | `test/curriculum-seed.e2e-spec.ts`. |
+
+A correction to the seed data of a cohort that is already loaded, or rows for a new rule table, now needs a migration or F12: the seed no longer fills them in on the next deploy.
 
 ## Verification required with implementation
 
