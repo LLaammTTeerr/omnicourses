@@ -41,26 +41,25 @@ export interface CourseRecord {
 
 const sameTerm = (a: Term, b: Term) => compareTerms(a, b) === 0;
 
+const exemptFirst = (a: TranscriptEntry, b: TranscriptEntry): number => Number(b.result === 'exempt') - Number(a.result === 'exempt');
+
+const countedLast = (a: TranscriptEntry, b: TranscriptEntry): number =>
+  compareTerms(a.term, b.term) || severity(b) - severity(a) || b.credits - a.credits || exemptFirst(a, b) || byText(a.courseName, b.courseName);
+
 export function courseRecords(entries: readonly TranscriptEntry[]): Map<string, CourseRecord> {
   const byCode = groupBy(entries, (entry) => entry.courseCode);
   const records = new Map<string, CourseRecord>();
   for (const [code, list] of [...byCode].sort(([a], [b]) => byText(a, b))) {
-    const attempts = [...list].sort((a, b) => compareTerms(a.term, b.term));
-    records.set(code, resolve(code, attempts));
+    records.set(code, resolve(code, list));
   }
   return records;
 }
 
-export function resolve(code: string, attempts: TranscriptEntry[]): CourseRecord {
+export function resolve(code: string, entries: readonly TranscriptEntry[]): CourseRecord {
+  const attempts = [...entries].sort(countedLast);
   const completed = attempts.filter(isCompleted);
-  const lastCompleted = completed.at(-1) ?? null;
-  let official: TranscriptEntry | null = null;
-  let sameTermAttempts = false;
-  if (lastCompleted) {
-    const inLastTerm = completed.filter((a) => sameTerm(a.term, lastCompleted.term));
-    sameTermAttempts = inLastTerm.length > 1;
-    official = inLastTerm.reduce((worst, a) => (severity(a) < severity(worst) ? a : worst));
-  }
+  const official = completed.at(-1) ?? null;
+  const sameTermAttempts = official !== null && completed.filter((a) => sameTerm(a.term, official.term)).length > 1;
   const inProgress = attempts.some((a) => a.result === 'in_progress' && (official === null || compareTerms(a.term, official.term) > 0));
   return {
     code,
@@ -71,6 +70,13 @@ export function resolve(code: string, attempts: TranscriptEntry[]): CourseRecord
     inProgress,
     sameTermAttempts,
   };
+}
+
+export function oneRowPerCourse(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
+  return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
+    const { official, attempts } = resolve(code, courseRows);
+    return official ?? attempts.at(-1)!;
+  });
 }
 
 export function courseStatus(record: CourseRecord): TranscriptCourseStatus {

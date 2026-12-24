@@ -2,7 +2,7 @@ import type { CurriculumRuleGroup, CurriculumRules } from '../curriculum/curricu
 import { groupBy } from '../common/collections.js';
 import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { courseRecords, type CourseRecord, recordBefore } from './attempts.js';
+import { courseRecords, type CourseRecord, oneRowPerCourse, recordBefore } from './attempts.js';
 import { requirementCoverage } from './audit.js';
 import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
@@ -194,8 +194,7 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
 }
 
 function inProgressIn(transcript: readonly TranscriptEntry[], term: Term): TranscriptEntry[] {
-  const rows = transcript.filter((e) => e.result === 'in_progress' && compareTerms(e.term, term) === 0);
-  return [...groupBy(rows, (e) => e.courseCode).values()].map((courseRows) => courseRows[0]!);
+  return oneRowPerCourse(transcript.filter((e) => e.result === 'in_progress' && compareTerms(e.term, term) === 0));
 }
 
 const inProgressLoad = (plan: Pick<PlanContext, 'inProgressNow' | 'placed'>, placedInTerm: ReadonlySet<string>): LoadCourse[] =>

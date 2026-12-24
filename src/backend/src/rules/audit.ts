@@ -2,7 +2,7 @@ import { byText, groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import { compareTerms, copyTerm, type Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { attemptPasses, courseRecords, isCompleted, recordAsOf, resolve, type CourseRecord } from './attempts.js';
+import { attemptPasses, courseRecords, isCompleted, oneRowPerCourse, recordAsOf, type CourseRecord } from './attempts.js';
 import {
   type AuditWarning,
   CITATIONS,
@@ -199,14 +199,6 @@ function countedTermCredits(rows: readonly TranscriptEntry[], placed: ReadonlyMa
   }, 0);
 }
 
-function deduplicateTermRows(rows: readonly TranscriptEntry[]): TranscriptEntry[] {
-  return [...groupBy(rows, (e) => e.courseCode)].map(([code, courseRows]) => {
-    if (courseRows.length === 1) return courseRows[0]!;
-    const resolved = resolve(code, courseRows);
-    return resolved.official ?? resolved.attempts.at(-1)!;
-  });
-}
-
 function termGroupCoverage(group: GroupCoverage): TermGroupCoverage {
   return {
     id: group.id,
@@ -241,7 +233,7 @@ function termSummary(
   options: ReadonlyMap<string, OptionCredit>,
   previousCumulativeAverage: number | null,
 ): TermSummary {
-  const entries = deduplicateTermRows(rows);
+  const entries = oneRowPerCourse(rows);
   const exemptCodes = new Set([...groupBy(rows, (e) => e.courseCode)].filter(([, courseRows]) => everyRowExempt(courseRows)).map(([code]) => code));
   const asOf = [...records.values()].map((r) => recordAsOf(r, term)).filter((r): r is CourseRecord => r !== null);
   const recordsToDate = new Map(asOf.map((r) => [r.code, r]));

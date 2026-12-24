@@ -340,6 +340,11 @@ describe('checkPlan', () => {
       const IN_PROGRESS = [ungraded('ZZA1', 4, 'in_progress', NOW), ungraded('ZZA2', 3, 'in_progress', NOW)];
       const checkNow = (...terms: BoardTerm[]) => check(terms, { transcript: IN_PROGRESS, currentTerm: NOW });
 
+      it('counts the fewer credits of two rows of one course, in either row order (#585)', () => {
+        const twice = [ungraded('ZZA1', 2, 'in_progress', NOW), ungraded('ZZA1', 4, 'in_progress', NOW)];
+        for (const transcript of [twice, [...twice].reverse()]) expect(check([at(NOW)], { transcript, currentTerm: NOW }).terms[0]!.credits).toBe(2);
+      });
+
       it('counts them in the load of the current term beside the planned courses', () => {
         const report = checkNow(at(NOW, course('ZZC1')));
         expect(report.terms[0]).toMatchObject({ term: NOW, credits: 11, caps: { min: 10, max: 22 } });
