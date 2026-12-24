@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
+import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { localGroupName } from '../curriculum/present.js';
 import { GROUPS, groupShort } from '../groups.js';
@@ -353,10 +354,8 @@ const attention = computed<AttentionItem[]>(() => {
 
 function playIntro(): void {
   if (reducedMotion()) return;
-  try {
-    if (sessionStorage.getItem(INTRO_KEY)) return;
-    sessionStorage.setItem(INTRO_KEY, '1');
-  } catch {}
+  if (readStored(INTRO_KEY, 'sessionStorage')) return;
+  writeStored(INTRO_KEY, '1', 'sessionStorage');
   intro.value = true;
   setTimeout(() => (intro.value = false), INTRO_MS);
   const ease = (t: number) => 1 - Math.pow(1 - t, 3);

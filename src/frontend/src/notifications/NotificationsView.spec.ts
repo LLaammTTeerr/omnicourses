@@ -207,6 +207,24 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
   });
 
+  it('shows a notification that arrived during mark all as unread when the page opens again', async () => {
+    let answer!: (response: Response) => void;
+    const arrived = notification({ id: 'zz-arrived', kind: 'registration_open', event: SOON.event });
+    const { w, pinia, router } = await render({
+      'GET /notifications': list([arrived]),
+      'POST /notifications/read-all': () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    await w.get('[data-test="read-all"]').trigger('click');
+    answer(Response.json({ unread: 1 }));
+    await flushPromises();
+    w.unmount();
+
+    const reopened = mount(NotificationsView, { global: { plugins: [pinia, router] }, attachTo: document.body });
+    await flushPromises();
+    expect(reopened.findAll('.note.unread')).toHaveLength(1);
+    reopened.unmount();
+  });
+
   it('offers mark all while the bell counts unread ones beyond this page', async () => {
     const { w } = await render({ 'GET /notifications': list([TERM], TERM.id) });
     expect(w.findAll('.note.unread')).toHaveLength(0);

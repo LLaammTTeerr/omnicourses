@@ -10,7 +10,7 @@ import Icon from '../shell/Icon.vue';
 import { fetchNotifications, type Notification } from './api.js';
 import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
 import { KIND_LOOK, LINK_ROUTES, opensElsewhere } from './present.js';
-import { useUnread } from './store.js';
+import { asRead, useUnread } from './store.js';
 import UnreadBadge from './UnreadBadge.vue';
 
 defineProps<{ mobile?: boolean; compact?: boolean }>();
@@ -26,11 +26,9 @@ const heading = useTemplateRef<HTMLHeadingElement>('heading');
 const open = ref(false);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
 const items = shallowRef<Notification[]>([]);
-const readIds = ref(new Set<string>());
 const requests = newestOnly();
 const retry = runThenFocus(load, heading);
 
-const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
 const destination = (item: Notification) => (item.links[0] ? LINK_ROUTES[item.links[0]] : { name: 'notifications' });
 
@@ -50,7 +48,6 @@ async function load(): Promise<void> {
 function toggle(event: Event): void {
   open.value = (event as ToggleEvent).newState === 'open';
   if (open.value) {
-    readIds.value.clear();
     void load();
   } else {
     requests.drop();
@@ -62,16 +59,13 @@ function dismiss(): void {
 }
 
 watch(() => route.fullPath, dismiss);
-watch(() => unread.oneRead, (item) => {
-  if (open.value && item) readIds.value.add(item.id);
-});
 watch(() => unread.allRead, () => {
   if (!open.value) return;
   if (status.value === 'loading') {
     void load();
     return;
   }
-  for (const item of items.value) readIds.value.add(item.id);
+  items.value = asRead(items.value);
 });
 
 async function readAll(): Promise<void> {
@@ -82,11 +76,11 @@ async function readAll(): Promise<void> {
 
 async function follow(event: MouseEvent, item: Notification, navigate: () => Promise<unknown>): Promise<void> {
   if (opensElsewhere(event)) {
-    if (isUnread(item) && await unread.readOne(item.id)) await unread.refresh();
+    if (unread.isUnread(item) && await unread.readOne(item.id)) await unread.refresh();
     return;
   }
   event.preventDefault();
-  if (isUnread(item) && await unread.readOne(item.id)) void unread.refresh();
+  if (unread.isUnread(item) && await unread.readOne(item.id)) void unread.refresh();
   dismiss();
   await navigate();
 }
@@ -125,7 +119,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     <header class="preview-head">
       <h2 :id="`${id}-title`" ref="heading" tabindex="-1" autofocus>{{ m.recent }}</h2>
       <button
-        v-if="status === 'loaded' && (unread.count > 0 || items.some(isUnread))"
+        v-if="status === 'loaded' && (unread.count > 0 || items.some(unread.isUnread))"
         class="btn sm"
         type="button"
         :disabled="unread.markingAll"
@@ -140,10 +134,10 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     <ul v-else class="preview-list">
       <li v-for="item in items" :key="item.id">
         <RouterLink :to="destination(item)" custom v-slot="{ href, navigate }">
-          <a :href="href" :class="{ unread: isUnread(item) }" @click="follow($event, item, navigate)" @auxclick.middle="follow($event, item, navigate)">
+          <a :href="href" :class="{ unread: unread.isUnread(item) }" @click="follow($event, item, navigate)" @auxclick.middle="follow($event, item, navigate)">
             <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
             <span class="preview-detail">
-              <strong><span v-if="isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}</strong>
+              <strong><span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}</strong>
               <span>{{ detail(item) }}</span>
               <time :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
             </span>

@@ -84,8 +84,7 @@ describe('auth store (ADR 0002)', () => {
 
   it('remembers that a sign-in cancelled a pending deletion (ADR 0004)', async () => {
     fetchMock().mockResolvedValue(Response.json(authResult({ accountRestored: true })));
-    await useAuth().signIn({ email: 'zz@example.com', password: 'zz-password-1' });
-    expect(useAuth().accountRestored).toBe(true);
+    await expect(useAuth().signIn({ email: 'zz@example.com', password: 'zz-password-1' })).resolves.toEqual({ accountRestored: true });
   });
 
   it('signs out on the server and forgets the session here', async () => {
@@ -272,7 +271,8 @@ describe('useAccountCache', () => {
     signIn();
     const cache = useAccountCache(fetchValue);
     const first = cache.load();
-    cache.forget();
+    useAuth().user = null;
+    signIn();
     out.resolve('zz-dropped');
     await first;
     expect(cache.value.value).toBeNull();

@@ -1,57 +1,42 @@
 import { defineStore } from 'pinia';
-import { computed, ref, shallowRef, type ComputedRef } from 'vue';
+import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue';
 import { request, send, statusOf, type RequestOptions } from '../api.js';
 import { forgetAccountStorage } from '../account-storage.js';
+import { readStored, writeStored } from '../browser-storage.js';
 import * as api from './api.js';
 import type { AuthResult, SignInBody, SignUpBody, User } from './api.js';
 
 export const SESSION_STORAGE_KEY = 'omnicourse.session';
 
-function readToken(): string | null {
-  try {
-    return sessionStorage.getItem(SESSION_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeToken(token: string | null): void {
-  try {
-    if (token) sessionStorage.setItem(SESSION_STORAGE_KEY, token);
-    else sessionStorage.removeItem(SESSION_STORAGE_KEY);
-  } catch {}
-}
-
 export const useAuth = defineStore('auth', () => {
   const token = ref<string | null>(null);
   const user = shallowRef<User | null>(null);
-  const accountRestored = ref(false);
   const signedIn = computed(() => user.value !== null);
   let started: Promise<void> | null = null;
 
   function adopt(result: AuthResult): void {
     token.value = result.token;
     user.value = result.user;
-    writeToken(result.token);
+    writeStored(SESSION_STORAGE_KEY, result.token, 'sessionStorage');
   }
 
   function clear(): void {
     token.value = null;
     user.value = null;
-    writeToken(null);
+    writeStored(SESSION_STORAGE_KEY, null, 'sessionStorage');
     forgetAccountStorage();
   }
 
   function start(): Promise<void> {
     if (signedIn.value) return Promise.resolve();
     started ??= (async () => {
-      const saved = readToken();
+      const saved = readStored(SESSION_STORAGE_KEY, 'sessionStorage');
       if (!saved) return;
       try {
         adopt(await api.refresh(saved));
       } catch (e) {
         if (statusOf(e) === 401) {
-          writeToken(null);
+          writeStored(SESSION_STORAGE_KEY, null, 'sessionStorage');
           forgetAccountStorage();
         } else {
           started = null;
@@ -63,13 +48,13 @@ export const useAuth = defineStore('auth', () => {
   }
 
   function mayBeSignedIn(): boolean {
-    return signedIn.value || readToken() !== null;
+    return signedIn.value || readStored(SESSION_STORAGE_KEY, 'sessionStorage') !== null;
   }
 
-  async function signIn(body: SignInBody): Promise<void> {
+  async function signIn(body: SignInBody): Promise<{ accountRestored: boolean }> {
     const result = await api.signIn(body);
     adopt(result);
-    accountRestored.value = result.accountRestored;
+    return { accountRestored: result.accountRestored };
   }
 
   async function signUp(body: SignUpBody): Promise<void> {
@@ -102,7 +87,7 @@ export const useAuth = defineStore('auth', () => {
     }
   }
 
-  return { token, user, signedIn, accountRestored, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
+  return { token, user, signedIn, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
 });
 
 type UserRequestOptions = Omit<RequestOptions, 'token'>;
@@ -126,7 +111,6 @@ interface AccountCache<T> {
   isLatest(load: Promise<T>): boolean;
   keep(userId: string, value: T): T;
   seed(userId: string, value: T): void;
-  forget(): void;
 }
 
 function sharedLoad<T>(fetchValue: () => Promise<T>, keep: (userId: string, value: T) => T) {
@@ -176,12 +160,13 @@ export function useAccountCache<T>(fetchValue: () => Promise<T>): AccountCache<T
     loads.drop();
   }
 
+  watch(() => auth.user?.id, forget, { flush: 'sync' });
+
   return {
     value,
     load,
     isLatest: loads.isLatest,
     keep,
     seed: (userId, next) => void (owned.value = { userId, value: next }),
-    forget,
   };
 }

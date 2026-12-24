@@ -75,7 +75,7 @@ describe('the unread count', () => {
     switchStudent();
     old.answer(Response.json({ ...SOON, readAt: SOON.createdAt }, { status: code }));
     expect(await late).toBe(false);
-    expect(unread.oneRead).toBeNull();
+    expect(unread.isUnread(SOON)).toBe(true);
     expect(useAuth().user?.id).toBe(OTHER_STUDENT);
     expect(useToast().message).toBe('');
   });

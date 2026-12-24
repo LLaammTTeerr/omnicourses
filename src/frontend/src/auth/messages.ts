@@ -17,6 +17,7 @@ interface AuthMessages {
   signingIn: string;
   wrongCredentials: string;
   passwordRequired: string;
+  restored: string;
   noAccount: string;
   createAccount: string;
   signInArtChip: string;
@@ -64,6 +65,7 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     signingIn: 'Đang đăng nhập…',
     wrongCredentials: 'Email hoặc mật khẩu không đúng.',
     passwordRequired: 'Nhập mật khẩu.',
+    restored: 'Chào mừng trở lại. Việc xóa tài khoản đã được hủy, dữ liệu của bạn vẫn còn nguyên.',
     noAccount: 'Chưa có tài khoản?',
     createAccount: 'Tạo tài khoản',
     signInArtChip: 'Mẹo',
@@ -109,6 +111,7 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     signingIn: 'Signing in…',
     wrongCredentials: 'Wrong email or password.',
     passwordRequired: 'Enter your password.',
+    restored: 'Welcome back. Your account deletion is cancelled and your data is intact.',
     noAccount: 'No account yet?',
     createAccount: 'Create account',
     signInArtChip: 'Tip',

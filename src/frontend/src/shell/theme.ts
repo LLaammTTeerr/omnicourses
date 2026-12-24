@@ -1,15 +1,14 @@
 import { defineStore } from 'pinia';
 import { ref, watchEffect } from 'vue';
+import { readStored, writeStored } from '../browser-storage.js';
 
 export type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'omnicourse.theme';
 
 function initialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {}
+  const saved = readStored(THEME_STORAGE_KEY);
+  if (saved === 'light' || saved === 'dark') return saved;
   return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
@@ -18,9 +17,7 @@ export const useTheme = defineStore('theme', () => {
 
   function set(next: Theme): void {
     theme.value = next;
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {}
+    writeStored(THEME_STORAGE_KEY, next);
   }
 
   function toggle(): void {

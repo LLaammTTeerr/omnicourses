@@ -165,14 +165,6 @@ describe('App shell', () => {
     expect(useToast().message).toBe('Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.');
   });
 
-  it('tells the student when signing in cancelled a pending deletion (ADR 0004)', async () => {
-    await render('/transcript', true);
-    useAuth().accountRestored = true;
-    await nextTick();
-    expect(useToast().message).toBe('Chào mừng trở lại. Việc xóa tài khoản đã được hủy, dữ liệu của bạn vẫn còn nguyên.');
-    expect(useAuth().accountRestored).toBe(false);
-  });
-
   it('narrows the sidebar with [ unless the student is typing', async () => {
     const { w } = await render('/settings', true);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
