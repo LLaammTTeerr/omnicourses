@@ -4,7 +4,7 @@ import { courseName as nameIn } from '../curriculum/present.js';
 import { useLocale } from '../locale.js';
 import type { TranscriptRow } from './api.js';
 import type { PastedRow } from './paste.js';
-import { blankRow, diffRows, fromRow, MAX_ROWS, normalizeCode, type DraftRow } from './rows.js';
+import { blankRow, canonicalRowSignature, diffRows, fromRow, MAX_ROWS, normalizeCode, type DraftRow } from './rows.js';
 
 export interface AutoFilled {
   name?: string | undefined;
@@ -45,6 +45,19 @@ const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(
 
 const copyRows = (list: readonly DraftRow[]): DraftRow[] => list.map((row) => ({ ...row }));
 
+function reviewOrder(saved: DraftRow[], reviewed: readonly DraftRow[]): DraftRow[] {
+  const positions = new Map<string, number[]>();
+  reviewed.forEach((row, index) => {
+    const signature = canonicalRowSignature(row);
+    const slots = positions.get(signature) ?? [];
+    slots.push(index);
+    positions.set(signature, slots);
+  });
+  return saved.map((row) => ({ row, index: positions.get(canonicalRowSignature(row))?.shift() ?? reviewed.length }))
+    .sort((a, b) => a.index - b.index)
+    .map(({ row }) => row);
+}
+
 export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, CurriculumCourse> | null>) {
   const locale = useLocale();
   const rows = ref<DraftRow[]>([]);
@@ -56,10 +69,11 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   const dirty = computed(() => snapshot(rows.value) !== savedState.value);
   const diff = computed(() => (dirty.value && baseline.value.length > 0 ? diffRows(baseline.value, rows.value) : null));
 
-  function adoptSaved(saved: readonly TranscriptRow[]): void {
+  function adoptSaved(saved: readonly TranscriptRow[], keepReviewOrder = false): void {
     const loaded = saved.map((row) => fromRow(row, nextKey++));
-    baseline.value = copyRows(loaded);
-    rows.value = loaded;
+    const ordered = keepReviewOrder ? reviewOrder(loaded, rows.value) : loaded;
+    baseline.value = copyRows(ordered);
+    rows.value = ordered;
   }
 
   function addBlankRow(): number {
