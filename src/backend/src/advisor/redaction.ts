@@ -44,6 +44,8 @@ const FEWEST_DIGITS_AFTER_STUDENT_ID_CUE = 5;
 const DIGIT_GAP = '[\\s.\\-/]';
 const NOT_INSIDE_A_NUMBER = `(?<!\\d${DIGIT_GAP}?)`;
 const WHOLE_DIGIT_RUN = (fewest: number) => `${NOT_INSIDE_A_NUMBER}(\\d(?:${DIGIT_GAP}?\\d){${fewest - 1},})(?![\\d]|[.,]\\d)`;
+const NOT_IN_A_DECIMAL = '(?<!(?<!\\d)\\d{1,2}\\.)';
+const UNBROKEN_DIGITS = (digits: string) => `(?<!\\d)${NOT_IN_A_DECIMAL}(${digits})(?!\\d)`;
 const SHORTEST_CODE_DIGITS = 4;
 const LONGEST_CODE_DIGITS = 8;
 const WHOLE_CODE = `#?${NOT_INSIDE_A_NUMBER}(\\d(?:${DIGIT_GAP}?\\d){${SHORTEST_CODE_DIGITS - 1},${LONGEST_CODE_DIGITS - 1}})(?!${DIGIT_GAP}?\\d|[.,]\\d)`;
@@ -89,12 +91,20 @@ const PIECES_OF_A_RUN = /[^"'“”‘’(){}<>,;]+/gu;
 const LEADING_WRAPPERS = /^[[(){}<>,;:="'“”‘’]+/u;
 const TRAILING_WRAPPERS = /(?<![.,;:!?()\]{}<>"'“”‘’])[.,;:!?()\]{}<>"'“”‘’]+$/u;
 const unwrap = (run: string) => run.replace(TRAILING_WRAPPERS, '').replace(LEADING_WRAPPERS, '');
+const STUDY_TERM = /^(?:[A-Z]{1,6}\d{1,5}|\d{2}[A-Z]{2,5}\d{0,2}|\d{1,2}h\d{0,2}|\d{1,3}tc)$/;
+const COURSE_CODE_IN_ANY_CASE = /^(?:[a-z]{2,4}\d{3}|[a-z]{3}\d{5})$/i;
+function shapedByItsEdge(piece: string): boolean {
+  const core = unwrap(piece);
+  const mark = /[=!?]/.exec(piece.replace(core, ''))?.[0];
+  if (mark === undefined || STUDY_TERM.test(core) || (mark === '?' && COURSE_CODE_IN_ANY_CASE.test(core))) return false;
+  return PASSWORD_SHAPE(core + mark);
+}
 function holdsPassword(run: string, piecesStartBefore: number): boolean {
   if (!HAS_PASSWORD_MARKS(run)) return false;
   if (PASSWORD_SHAPE(unwrap(run))) return true;
   for (const piece of run.matchAll(PIECES_OF_A_RUN)) {
     if (piece.index >= piecesStartBefore) break;
-    if (PASSWORD_SHAPE(unwrap(piece[0]))) return true;
+    if (PASSWORD_SHAPE(unwrap(piece[0])) || shapedByItsEdge(piece[0])) return true;
   }
   return false;
 }
@@ -114,9 +124,10 @@ const RULES: Rule[] = [
   { kind: 'studentId', pattern: g(`${cue(ID_CUE)}(?:\\s*cua(?:\\s+${WORD_AND_ITS_COMMAS})?)?(?:${ID_SEPARATOR})?\\s*${WHOLE_DIGIT_RUN(FEWEST_DIGITS_AFTER_STUDENT_ID_CUE)}`) },
   { kind: 'nationalId', pattern: g(`${cue(NATIONAL_ID_CUE)}${filler(WORDS_AFTER_ID_CUE)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
   { kind: 'studentId', pattern: g(`${cue(ID_CUE)}${filler(WORDS_AFTER_ID_CUE)}(?:${ID_SEPARATOR})?${SPACE_OR_COMMA}*${SPELLED_DIGITS}`) },
-  { kind: 'phone', pattern: g(`(?<![\\d.,])((?:\\(\\s*\\+?84\\s*\\)|\\+?84|0)(?:[\\s./-]?\\d){9,10})(?![\\d]|[.,]\\d)`) },
-  { kind: 'nationalId', pattern: g(`(?<![\\d.,/-])(\\d{12})(?![\\d]|[.,]\\d)`) },
-  { kind: 'studentId', pattern: g(`(?<![\\d.,/-])(\\d{8,10})(?![\\d]|[.,]\\d)`) },
+  { kind: 'phone', pattern: g(`(?<!\\d|\\d[.,])((?:\\(\\s*\\+?84\\s*\\)|\\+?84|0)(?:[\\s./-]?\\d){9,10})(?![\\d]|[.,]\\d)`) },
+  { kind: 'phone', pattern: g(UNBROKEN_DIGITS('(?:84|0)\\d{9,10}')) },
+  { kind: 'nationalId', pattern: g(UNBROKEN_DIGITS('\\d{12}')) },
+  { kind: 'studentId', pattern: g(UNBROKEN_DIGITS('\\d{8,10}')) },
 ];
 
 const DIGIT_GROUPS = /(?<![\d.,/-])\d{1,4}(?:[ -]\d{1,4}){2,}(?![\d]|[.,]\d)/g;
