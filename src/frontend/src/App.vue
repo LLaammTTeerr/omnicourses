@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
+import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
 import { arrivingRoute } from './router.js';
@@ -32,7 +33,7 @@ const layout = computed(() => {
   if (wanted !== 'auto') return wanted;
   return (routeResolved.value ? auth.signedIn : auth.mayBeSignedIn()) ? 'app' : 'public';
 });
-const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
+const skipTo = computed(() => `#${routeResolved.value && layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
 
 watch(
   () => auth.signedIn,
@@ -55,6 +56,9 @@ useUnreadPolling();
     <div class="column">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
+        <StatusRegion>
+          <p v-if="!routeResolved && arrivingRoute()" class="route-loading t3">{{ m.pageLoading }}</p>
+        </StatusRegion>
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />
@@ -70,6 +74,7 @@ useUnreadPolling();
 
 <style>
 #main:focus { outline: none; }
+.frame-bare .route-loading { padding: 24px 16px; }
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }

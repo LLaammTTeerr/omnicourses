@@ -17,7 +17,7 @@ import {
 import { accountRoutes } from './account/routes.js';
 import { adminRoutes } from './admin/routes.js';
 import { advisorRoutes } from './advisor/routes.js';
-import { awaitedLater } from './async-load.js';
+import { awaitedLater, reportFailure } from './async-load.js';
 import { auditRoutes } from './audit/routes.js';
 import { afterSignIn, HOME_SIGNED_IN, isSameSitePath } from './auth/redirect.js';
 import { authRoutes } from './auth/routes.js';
@@ -27,12 +27,15 @@ import { calendarRoutes } from './calendar/routes.js';
 import { dashboardRoutes } from './dashboard/routes.js';
 import { explorerRoutes } from './explorer/routes.js';
 import { guideRoutes } from './guides/routes.js';
+import { useMessages } from './locale.js';
 import { notificationRoutes } from './notifications/routes.js';
 import { onboardingRoutes } from './onboarding/routes.js';
 import { useOnboarding } from './onboarding/store.js';
 import { planRoutes } from './plans/routes.js';
 import { privacyRoutes } from './privacy/routes.js';
+import { SHELL_MESSAGES } from './shell/messages.js';
 import { MAIN_ID } from './shell/skip.js';
+import { useToast } from './shell/toast.js';
 import { sharingRoutes } from './sharing/routes.js';
 import { transcriptRoutes } from './transcript/routes.js';
 import { homeRoutes } from './views/routes.js';
@@ -72,7 +75,7 @@ async function onboardingFirst(to: RouteLocationNormalized): Promise<NavigationG
   try {
     ({ finished } = await useOnboarding().load());
   } catch (e) {
-    console.error('Loading the onboarding answers failed:', e);
+    reportFailure('Loading the onboarding answers', e);
     return true;
   }
   if (to.name === 'onboarding') {
@@ -89,14 +92,16 @@ function likelyShown(to: RouteLocationNormalized, mayBeSignedIn: boolean): boole
   return true;
 }
 
-async function admitOnceLoaded(verdict: NavigationGuardReturn, page: Promise<unknown> | null, stillPending: () => boolean): Promise<NavigationGuardReturn> {
-  if (verdict !== true) return verdict;
+function signInFor(to: RouteLocationNormalized) {
+  return { name: 'sign-in', query: { redirect: to.fullPath } };
+}
+
+async function waitForPage(page: Promise<unknown> | null, stillAdmitted: () => boolean): Promise<void> {
   try {
     await page;
   } catch (error) {
-    if (stillPending()) throw error;
+    if (stillAdmitted()) throw error;
   }
-  return verdict;
 }
 
 const arriving = shallowRef<RouteLocationNormalized | null>(null);
@@ -201,18 +206,27 @@ export function createAppRouter(
   const isPending = followPendingNavigation(router);
   watchForLeavingPage();
   recordArrivals(router);
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     const stillPending = () => isPending(to);
     const auth = getActivePinia() ? useAuth() : null;
     const likely = likelyShown(to, auth?.mayBeSignedIn() ?? false);
     const restoring = auth?.start();
     const page = likely ? awaitedLater(loadPageCode(to)) : null;
     await restoring;
-    const signedIn = auth?.signedIn ?? false;
-    if (to.meta.auth === 'required' && !signedIn) return { name: 'sign-in', query: { redirect: to.fullPath } };
-    if (to.meta.auth === 'guest' && signedIn) return afterSignIn(to.query.redirect);
-    if (signedIn && to.meta.auth === 'required' && to.meta.onboarding !== 'optional') return admitOnceLoaded(await onboardingFirst(to), page, stillPending);
-    return admitOnceLoaded(true, page, stillPending);
+    if (!stillPending()) return true;
+    const requiresAuth = to.meta.auth === 'required';
+    if (requiresAuth && !auth?.signedIn) return signInFor(to);
+    if (to.meta.auth === 'guest' && auth?.signedIn) return afterSignIn(to.query.redirect);
+
+    const stillAdmitted = () => stillPending() && (!requiresAuth || auth?.signedIn === true);
+    const verdict = requiresAuth && to.meta.onboarding !== 'optional' ? await onboardingFirst(to) : true;
+    if (verdict === true && stillAdmitted()) await waitForPage(page, stillAdmitted);
+    if (!stillPending()) return true;
+    if (requiresAuth && !auth?.signedIn) {
+      if (from.meta.auth !== 'required') useToast().show(useMessages(SHELL_MESSAGES).value.sessionEnded);
+      return signInFor(to);
+    }
+    return verdict;
   });
   router.afterEach((to, from, failure) => {
     if (failure) return;

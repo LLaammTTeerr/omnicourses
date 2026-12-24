@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { runThenFocus } from '../focus.js';
-import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import { readStored, writeStored } from '../browser-storage.js';
@@ -499,11 +499,14 @@ function whatIf(): void {
   if (plan.value && !busy.value) void tabs.value?.copy(m.value.whatIfName(plan.value.name));
 }
 
-onBeforeRouteLeave(() => {
+function canLeavePlan(): boolean {
   if (!session.busy.value || !auth.signedIn) return true;
   toast.show(m.value.savingWait);
   return false;
-});
+}
+
+onBeforeRouteLeave(canLeavePlan);
+onBeforeRouteUpdate((to, from) => to.params.id === from.params.id || canLeavePlan());
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (session.busy.value) event.preventDefault();
@@ -1056,7 +1059,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .trow.bad-drop .drop-reason { background: color-mix(in oklab, var(--bad) 12%, var(--surface)); color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
 .trow.home { opacity: 0.85; }
 .trow.failed-drop .drop-reason { background: var(--surface-2); color: var(--ink-3); }
-.trow.stale .tload, .trow.stale .cap, .trow.stale .row-issues { opacity: 0.55; }
+.trow.stale :deep(.cap .track) { opacity: 0.55; }
 @keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 

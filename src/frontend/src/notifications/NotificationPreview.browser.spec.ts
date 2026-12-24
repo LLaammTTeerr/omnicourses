@@ -8,7 +8,7 @@ import '../styles.css';
 import { mockApi, status } from '../testing/fetch.js';
 import { axeFindings } from '../testing/axe.js';
 import { setup } from '../testing/signed-in.js';
-import { list, SOON } from './testing/fixtures.js';
+import { list, SOON, TRANSCRIPT } from './testing/fixtures.js';
 
 const PHONE = 360;
 const DESKTOP = 1280;
@@ -149,4 +149,30 @@ it('retries a failed preview and updates the open unread inbox after marking eve
   await expect.element(preview.getByRole('link', { name: /Course registration opens soon/ })).toBeVisible();
   await expect.element(page.getByRole('button', { name: 'Notifications', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect.element(page.getByText('No matching notifications.', { exact: true })).toBeVisible();
+});
+
+
+it('shows recent notifications that arrived while marking everything read', async () => {
+  let marked = false;
+  mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /notifications': () => Response.json(list(marked ? [TRANSCRIPT, { ...SOON, readAt: SOON.createdAt }] : [SOON])),
+    'GET /notifications/unread-count': { unread: 1 },
+    'POST /notifications/read-all': () => {
+      marked = true;
+      return Response.json({ unread: 1 });
+    },
+  });
+  await page.viewport(DESKTOP, HEIGHT);
+  const { pinia, router } = await setup('/notifications');
+  useLocale().set('en');
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+
+  await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: 'Recent notifications' });
+  await preview.getByRole('button', { name: 'Mark all as read' }).click();
+
+  await expect.element(preview.getByRole('link', { name: /Unread: Your transcript changed/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Course registration opens soon/ })).not.toBeInTheDocument();
+  await expect.element(preview.getByRole('link', { name: /Course registration opens soon/ })).toBeVisible();
 });

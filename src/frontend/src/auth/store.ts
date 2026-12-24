@@ -109,16 +109,21 @@ interface AccountCache<T> {
   value: ComputedRef<T | null>;
   load(options?: { fresh?: boolean }): Promise<T>;
   isLatest(load: Promise<T>): boolean;
-  keep(userId: string, value: T): T;
+  replace(userId: string, value: T): void;
   seed(userId: string, value: T): void;
 }
 
 function sharedLoad<T>(fetchValue: () => Promise<T>, keep: (userId: string, value: T) => T) {
   let pending: { userId: string; load: Promise<T> } | null = null;
   let latest: Promise<T> | null = null;
+  let written: Owned<T> | null = null;
 
   function start(userId: string): Promise<T> {
-    const load: Promise<T> = fetchValue().then((loaded) => (latest === load ? keep(userId, loaded) : loaded));
+    const previousWrite = written;
+    const load: Promise<T> = fetchValue().then((loaded) => {
+      if (latest === load) return keep(userId, loaded);
+      return written !== previousWrite && written?.userId === userId ? written.value : loaded;
+    });
     latest = load;
     pending = { userId, load };
     const settle = () => {
@@ -128,11 +133,22 @@ function sharedLoad<T>(fetchValue: () => Promise<T>, keep: (userId: string, valu
     return load;
   }
 
+  function drop(): void {
+    pending = latest = written = null;
+  }
+
+  function replace(userId: string, value: T): void {
+    drop();
+    written = { userId, value };
+    keep(userId, value);
+  }
+
   return {
     start,
     pendingFor: (userId: string) => (pending?.userId === userId ? pending.load : null),
     isLatest: (load: Promise<T>) => load === latest,
-    drop: () => void ((pending = null), (latest = null)),
+    replace,
+    drop,
   };
 }
 
@@ -166,7 +182,9 @@ export function useAccountCache<T>(fetchValue: () => Promise<T>): AccountCache<T
     value,
     load,
     isLatest: loads.isLatest,
-    keep,
+    replace: (userId, next) => {
+      if (auth.user?.id === userId) loads.replace(userId, next);
+    },
     seed: (userId, next) => void (owned.value = { userId, value: next }),
   };
 }

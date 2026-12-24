@@ -252,6 +252,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     'the plan',
     async () => {
       const mine: Opened = (opened = { id: id() });
+      if (plan.value?.id !== mine.id) plan.value = null;
       const userId = auth.user?.id;
       const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();

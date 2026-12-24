@@ -92,15 +92,17 @@ function printPlan(): void {
 
 <template>
   <div ref="page" class="page shared-plan-page" tabindex="-1" :aria-busy="status === 'loading'">
-    <p v-if="status === 'loading'" class="t3" role="status" data-test="shared-loading">{{ m.viewLoading }}</p>
-
-    <div v-else-if="status === 'failed'" class="callout bad" role="alert" data-test="shared-failed">
-      <Icon name="alert" />
-      <div class="failed-body">
-        <p>{{ statusOf(error) === 429 ? m.rateLimited : m.viewLoadFailed }}</p>
-        <button class="btn sm" type="button" data-test="retry" @click="retry">{{ m.retry }}</button>
+    <template v-if="status !== 'loaded'">
+      <h1>{{ m.sharedPlanTitle }}</h1>
+      <p v-if="status === 'loading'" class="t3" role="status" data-test="shared-loading">{{ m.viewLoading }}</p>
+      <div v-else class="callout bad" role="alert" data-test="shared-failed">
+        <Icon name="alert" />
+        <div class="failed-body">
+          <p>{{ statusOf(error) === 429 ? m.rateLimited : m.viewLoadFailed }}</p>
+          <button class="btn sm" type="button" data-test="retry" @click="retry">{{ m.retry }}</button>
+        </div>
       </div>
-    </div>
+    </template>
 
     <div v-else-if="notShared" class="card not-shared-card" data-test="not-shared">
       <span class="glyph lg g-thesis" aria-hidden="true">∅</span>

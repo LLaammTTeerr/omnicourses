@@ -54,12 +54,12 @@ function selectFilter(value: NotificationFilterKey): void {
 }
 
 watch(() => unread.allRead, () => {
-  if (status.value === 'loading') {
+  olderRequests.drop();
+  newerRequests.drop();
+  if (status.value === 'loading' || unread.count > 0) {
     void reload();
     return;
   }
-  olderRequests.drop();
-  newerRequests.drop();
   olderStatus.value = 'idle';
   items.value = asRead(items.value);
   if (filter.value === 'unread' && unread.count === 0) nextBefore.value = null;

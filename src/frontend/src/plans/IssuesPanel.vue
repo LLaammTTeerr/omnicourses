@@ -217,7 +217,6 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 .option-choices { display: block; }
 .cov-list .v { white-space: nowrap; font-weight: 600; }
 .cov-list li.short .v { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.rail .stale { opacity: 0.55; }
 @media (max-width: 1180px) {
   .rail.mini .rail-head { flex-direction: row; padding: 14px 14px 12px; }
   .rail.mini .rail-head h2 { display: block; }

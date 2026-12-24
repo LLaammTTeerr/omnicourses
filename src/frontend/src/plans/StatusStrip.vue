@@ -84,7 +84,6 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 }
 .status-strip .cov li.miss { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .status-strip .num { font-weight: 750; }
-.status-strip .stale { opacity: 0.55; }
 .status-strip .placeholder .est-ic, .status-strip .placeholder .glyph, .status-strip .placeholder .bar { background: var(--surface-3); }
 .status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: 999px; }
 .status-strip .est.placeholder small .bar { width: 10em; }

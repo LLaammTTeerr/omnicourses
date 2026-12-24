@@ -100,6 +100,27 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     return w;
   }
 
+  it.each(['light', 'dark'])('keeps previous plan results readable while a save is checked (%s, #613)', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    let answer!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => (answer = resolve));
+    const w = await mountEditor(DESKTOP, { [`PUT /plans/${PLAN_ID}/placements`]: () => pending });
+    const estimate = '[data-test="estimate"]';
+    const later = '[data-test="tile-ZZ102"] [data-test="later"]';
+    try {
+      await expect.poll(() => w.find(estimate).exists() && w.find(later).exists()).toBe(true);
+      await w.get(later).trigger('click');
+      await expect.poll(() => w.find(`${estimate}.stale`).exists()).toBe(true);
+
+      for (const selector of [`${estimate} small`, '[data-test="strip-group"] .num', '[data-test="load"]', '[data-test="coverage"] summary']) {
+        expect(textContrast(w.get(selector).element), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+      }
+    } finally {
+      answer(Response.json({ ...plan(SAVED), check: REPORT }));
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
   const curriculumShown = (w: VueWrapper) => w.find('.tray-head .chip').exists();
 
   async function renderWithCheckHeld(width: number) {

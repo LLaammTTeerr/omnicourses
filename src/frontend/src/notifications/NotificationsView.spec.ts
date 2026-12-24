@@ -198,6 +198,27 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
   });
 
+  it('keeps a notification that arrives during mark all visible in the open unread filter', async () => {
+    const arrived = notification({ id: 'zz-arrived', kind: 'registration_open', event: SOON.event });
+    let marked = false;
+    const { w } = await render({
+      'GET /notifications': () => Response.json(list(marked ? [arrived] : [SOON])),
+      'GET /notifications/unread-count': { unread: 1 },
+      'POST /notifications/read-all': () => {
+        marked = true;
+        return Response.json({ unread: 1 });
+      },
+    });
+    await w.get('[data-test="filter-unread"]').trigger('click');
+    await flushPromises();
+
+    await w.get('[data-test="read-all"]').trigger('click');
+    await flushPromises();
+
+    expect(items(w).map((item) => item.get('h2').attributes('id'))).toEqual([`notification-${arrived.id}`]);
+    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc.');
+  });
+
   it('shows a notification that arrived during mark all as unread when the page opens again', async () => {
     let answer!: (response: Response) => void;
     const arrived = notification({ id: 'zz-arrived', kind: 'registration_open', event: SOON.event });

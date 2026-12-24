@@ -61,7 +61,7 @@ function dismiss(): void {
 watch(() => route.fullPath, dismiss);
 watch(() => unread.allRead, () => {
   if (!open.value) return;
-  if (status.value === 'loading') {
+  if (status.value === 'loading' || unread.count > 0) {
     void load();
     return;
   }

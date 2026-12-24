@@ -39,6 +39,25 @@ describe('useOnboarding', () => {
     expect(store.finished).toBe(true);
   });
 
+  it('keeps saved answers when an earlier read returns an older version', async () => {
+    let respond!: (answer: Response) => void;
+    const saved = onboarding();
+    mockApi({
+      'GET /users/me/onboarding': () => new Promise<Response>((resolve) => (respond = resolve)),
+      'PUT /users/me/onboarding': saved,
+    });
+    signIn();
+    const store = useOnboarding();
+    const loading = store.load();
+
+    await store.save(saved);
+    respond(Response.json(NOT_STARTED));
+
+    expect(await loading).toEqual(saved);
+    expect(await store.load()).toEqual(saved);
+    expect(store.finished).toBe(true);
+  });
+
   it('never shows one account the answers of another', async () => {
     mockApi({ 'GET /users/me/onboarding': onboarding() });
     signIn();

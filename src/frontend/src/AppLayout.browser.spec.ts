@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { defineComponent, h, type App as VueApp } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { createOmniCourseApp } from './app.js';
-import { routes } from './router.js';
+import { createAppRouter, routes } from './router.js';
+import { CONTENT_ID, MAIN_ID } from './shell/skip.js';
 
 const VIEWPORTS = [
   [1280, 800],
@@ -27,9 +28,12 @@ afterEach(() => {
   window.scrollTo(0, 0);
 });
 
-function open(component: typeof TallPage | (() => Promise<typeof ShortPage>)) {
-  const router = createRouter({ history: createMemoryHistory(), routes });
-  router.addRoute({ path: '/', name: 'home', component, meta: { layout: 'public' } });
+function open(
+  component: typeof TallPage | (() => Promise<typeof ShortPage>),
+  router = createRouter({ history: createMemoryHistory(), routes }),
+  layout: 'public' | 'bare' = 'public',
+) {
+  router.addRoute({ path: '/', name: 'home', component, meta: { layout } });
   host = document.createElement('div');
   document.body.append(host);
   app = createOmniCourseApp(router);
@@ -39,7 +43,7 @@ function open(component: typeof TallPage | (() => Promise<typeof ShortPage>)) {
 
 const footerBounds = () => document.querySelector('footer.pub-foot')!.getBoundingClientRect();
 
-async function openWhileFirstPageLoads() {
+async function openWhileFirstPageLoads(router?: Router, layout?: 'bare') {
   let resolvePage!: (component: typeof ShortPage) => void;
   let startLoading!: () => void;
   const loading = new Promise<void>((resolve) => { startLoading = resolve; });
@@ -47,10 +51,9 @@ async function openWhileFirstPageLoads() {
   const navigation = open(() => {
     startLoading();
     return pendingPage;
-  });
+  }, router, layout);
   await loading;
   await document.fonts.ready;
-  expect(document.querySelector('main')!.textContent).toBe('');
   return { navigation, show: resolvePage };
 }
 
@@ -94,4 +97,20 @@ describe('the public footer', () => {
     const header = document.querySelector('.pub-head')!.getBoundingClientRect();
     expect(Math.abs(header.top)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
   });
+});
+
+
+it('announces the first page load and gives the bare layout a working skip target (#654)', async () => {
+  const first = await openWhileFirstPageLoads(createAppRouter(createMemoryHistory()), 'bare');
+  const skip = page.getByRole('link', { name: 'Bỏ qua điều hướng' });
+  const main = page.getByRole('main');
+  try {
+    await expect.element(main.getByRole('status')).toHaveTextContent('Đang tải trang…');
+    await expect.element(skip).toHaveAttribute('href', `#${MAIN_ID}`);
+  } finally {
+    first.show(defineComponent({ render: () => h('div', { id: CONTENT_ID, tabindex: -1 }, SHORT_PAGE) }));
+    await first.navigation;
+  }
+  await expect.element(main.getByText(SHORT_PAGE)).toBeVisible();
+  await expect.element(skip).toHaveAttribute('href', `#${CONTENT_ID}`);
 });

@@ -107,14 +107,17 @@ usePageTitle(() => m.value.title);
     </div>
 
     <div :id="CONTENT_ID" ref="content" class="wizard-body" tabindex="-1">
-      <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-      <div v-else-if="status === 'failed'" class="callout bad" role="alert">
-        <Icon name="alert" />
-        <div>
-          <p>{{ m.loadFailed }}</p>
-          <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
+      <template v-if="status !== 'loaded'">
+        <h1 class="q">{{ m.title }}</h1>
+        <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
+        <div v-else class="callout bad" role="alert">
+          <Icon name="alert" />
+          <div>
+            <p>{{ m.loadFailed }}</p>
+            <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
+          </div>
         </div>
-      </div>
+      </template>
 
       <form v-else class="stack wizard-step" novalidate @submit.prevent="onNext">
         <div>
