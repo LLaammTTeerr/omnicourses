@@ -5,6 +5,7 @@ import { TermDto } from '../terms/term.dto.js';
 import {
   PLAN_ISSUE_CODES,
   PLAN_ISSUE_KINDS,
+  PLAN_ISSUE_TABLE,
   type PlanCombinedMinimumCoverage,
   type PlanCoverage,
   type PlanGroupCoverage,
@@ -17,12 +18,21 @@ import {
   type GraduationVerdict,
 } from '../rules/types.js';
 
+const LABEL_OF_KIND: Record<PlanIssueKind, string> = {
+  violation: 'violations',
+  flag: 'flags',
+  unknown: 'the data is not recorded, so the rule is neither passed nor failed',
+};
+
+const codesExplained = (kind: PlanIssueKind): string =>
+  PLAN_ISSUE_CODES.filter((code) => PLAN_ISSUE_TABLE[code].kind === kind)
+    .map((code) => `${code} (${PLAN_ISSUE_TABLE[code].explanation})`)
+    .join(', ');
+
+const CODE_DESCRIPTION = PLAN_ISSUE_KINDS.map((kind) => `${codesExplained(kind)}: ${LABEL_OF_KIND[kind]}.`).join(' ');
+
 class PlanIssueDto implements PlanIssue {
-  @ApiProperty({
-    enum: PLAN_ISSUE_CODES,
-    description:
-      'prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed.',
-  })
+  @ApiProperty({ enum: PLAN_ISSUE_CODES, description: CODE_DESCRIPTION })
   code!: PlanIssueCode;
 
   @ApiProperty({ enum: PLAN_ISSUE_KINDS, description: 'violation: breaks a rule. flag: allowed, worth a look. unknown: not recorded, not checked. None blocks saving the plan.' })

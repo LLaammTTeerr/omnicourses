@@ -9,6 +9,7 @@ import type { PlanDto } from '../plans/plans.dto.js';
 import type { TranscriptService } from '../transcript/transcript.service.js';
 import { RulesService, rulesUnavailable } from './rules.service.js';
 import { zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
+import { PLAN_ISSUE_CODES, PLAN_ISSUE_TABLE } from './types.js';
 
 const ANSWERS: StudentCohort = { programCode: 'ZZPROG', cohortYear: 2024 };
 const DURING_TERM_2026_1 = new Date('2026-11-29T05:00:00Z');
@@ -175,6 +176,10 @@ describe('RulesService.issuesFor', () => {
 
 describe('RulesService.issuesFor without a student', () => {
   const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'];
+
+  it('needs the transcript for exactly the codes the table marks', () => {
+    expect(PLAN_ISSUE_CODES.filter((code) => PLAN_ISSUE_TABLE[code].needsTranscript)).toEqual(TRANSCRIPT_CODES);
+  });
 
   it('checks the plan against its own curriculum and never reads a transcript', async () => {
     const { rules, reads, transcriptReads } = service({ programCode: 'OTHER', cohortYear: 2030 });

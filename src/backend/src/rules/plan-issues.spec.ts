@@ -5,7 +5,7 @@ import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
 import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript, requirementsShort } from './plan-issues.js';
-import type { BoardTerm, Placement, PlanIssue } from './types.js';
+import { type BoardTerm, type Placement, PLAN_ISSUE_CODES, PLAN_ISSUE_TABLE, type PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
 vi.mock('./audit.js', async (importOriginal) => {
@@ -874,6 +874,12 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
     expect(creditIssues([at(term(2025, 1), course('ZZB1')), ...capstones], TWELVE, rules).map((i) => i.courseCode)).toEqual(['ZZT2']);
     const passedCapstone1 = [...TWELVE, graded('ZZT2', 5, 8, term(2024, 2))];
     expect(creditIssues([at(term(2025, 1), course('ZZT3'))], passedCapstone1, rules).map((i) => [i.courseCode, i.credits])).toEqual([['ZZT3', 12]]);
+  });
+});
+
+describe('the table of plan issues', () => {
+  it('explains every code to the API reference', () => {
+    expect(PLAN_ISSUE_CODES.map((code) => PLAN_ISSUE_TABLE[code].explanation)).not.toContain('');
   });
 });
 

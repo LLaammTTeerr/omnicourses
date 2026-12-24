@@ -27,8 +27,10 @@ import {
   type Placement,
   type PlanCoverage,
   PLAN_ISSUE_KINDS,
+  PLAN_ISSUE_TABLE,
   type PlanGroupCoverage,
   type PlanIssue,
+  type PlanIssueCode,
   type PlanIssueKind,
   type PlanIssuesReport,
   type PlanTermLoad,
@@ -68,7 +70,10 @@ interface CourseTile {
 
 const existing = (issues: readonly (PlanIssue | null)[]): PlanIssue[] => issues.filter((i): i is PlanIssue => i !== null);
 
-const issue = (fields: Pick<PlanIssue, 'code' | 'kind' | 'citation' | 'message'> & Partial<PlanIssue>): PlanIssue => ({
+type IssueValues = Partial<Omit<PlanIssue, 'code' | 'kind' | 'citation'>> & Pick<PlanIssue, 'message'>;
+type UsuallyCitedCode = { [Code in PlanIssueCode]: (typeof PLAN_ISSUE_TABLE)[Code]['usualCitation'] extends string ? Code : never }[PlanIssueCode];
+
+const issueCiting = (citation: string, code: PlanIssueCode, values: IssueValues): PlanIssue => ({
   term: null,
   position: null,
   courseCode: null,
@@ -80,8 +85,13 @@ const issue = (fields: Pick<PlanIssue, 'code' | 'kind' | 'citation' | 'message'>
   limit: null,
   requiredTerm: null,
   afterCourseCode: null,
-  ...fields,
+  code,
+  kind: PLAN_ISSUE_TABLE[code].kind,
+  citation,
+  ...values,
 });
+
+const issue = (code: UsuallyCitedCode, values: IssueValues): PlanIssue => issueCiting(PLAN_ISSUE_TABLE[code].usualCitation, code, values);
 
 export const courseCodesOf = (terms: readonly BoardTerm[]): string[] =>
   terms.flatMap((t) => t.placements.flatMap((p) => (p.kind === 'course' && p.courseCode !== null ? [p.courseCode] : [])));
@@ -247,42 +257,30 @@ export const canPlace = (facts: PlacementFacts, courseCode: string, term: Term):
   placementIssues(facts, { courseCode, term, position: 0 }).every(({ kind }) => kind !== 'violation');
 
 const creditsNotRecorded = (tile: CourseTile): PlanIssue =>
-  issue({
+  issue('credits_not_recorded', {
     ...tile,
-    code: 'credits_not_recorded',
-    kind: 'unknown',
-    citation: CITATIONS.termLoad,
     message: `${tile.courseCode} is not in the catalog, so its credits are unknown and left out of the load of ${termLabel(tile.term)}.`,
   });
 
 const placedTwice = (tile: CourseTile, first: Term): PlanIssue =>
-  issue({ ...tile, code: 'placed_twice', kind: 'violation', citation: CITATIONS.planModel, message: `${tile.courseCode} is already placed in ${termLabel(first)}; a plan places a course once.` });
+  issue('placed_twice', { ...tile, message: `${tile.courseCode} is already placed in ${termLabel(first)}; a plan places a course once.` });
 
 const notInCurriculum = (rules: CurriculumRules, tile: CourseTile): PlanIssue =>
-  issue({
+  issue('not_in_curriculum', {
     ...tile,
-    code: 'not_in_curriculum',
-    kind: 'flag',
-    citation: CITATIONS.curriculum,
     message: `No requirement group of ${rules.curriculumCode} lists ${tile.courseCode}, so it counts toward nothing.`,
   });
 
 function repeatIssue(standing: CourseRecord | null, tile: CourseTile): PlanIssue | null {
   if (standing?.passed) {
-    return issue({
+    return issue('already_passed', {
       ...tile,
-      code: 'already_passed',
-      kind: 'flag',
-      citation: CITATIONS.gradeImprovement,
       message: `${tile.courseCode} is already passed. Taking it again is a grade improvement, and the last grade becomes official even if it is lower.`,
     });
   }
   if (standing?.inProgress) {
-    return issue({
+    return issue('already_in_progress', {
       ...tile,
-      code: 'already_in_progress',
-      kind: 'flag',
-      citation: CITATIONS.gradeImprovement,
       message: `${tile.courseCode} is in progress before ${termLabel(tile.term)}, and the plan assumes it passes. Taking it again is a grade improvement, or a retake if it fails.`,
     });
   }
@@ -290,32 +288,23 @@ function repeatIssue(standing: CourseRecord | null, tile: CourseTile): PlanIssue
 }
 
 const pastTermNoAttempt = (tile: CourseTile): PlanIssue =>
-  issue({
+  issue('past_term_no_attempt', {
     ...tile,
-    code: 'past_term_no_attempt',
-    kind: 'flag',
-    citation: CITATIONS.passingGrade,
     message: `${tile.courseCode} is placed in ${termLabel(tile.term)}, which is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.`,
   });
 
 function prerequisiteIssue(rules: CurriculumRules, tile: CourseTile, passed: ReadonlySet<string>): PlanIssue | null {
   const check = checkPrerequisites(rules.prerequisites.get(tile.courseCode) ?? null, passed);
   if (check.status === 'not_recorded') {
-    return issue({
+    return issue('prerequisites_not_recorded', {
       ...tile,
-      code: 'prerequisites_not_recorded',
-      kind: 'unknown',
-      citation: CITATIONS.prerequisite,
       message: `The prerequisites of ${tile.courseCode} are not recorded for ${rules.curriculumCode}: unknown, not checked.`,
     });
   }
   if (check.status === 'not_met') {
-    return issue({
+    return issue('prerequisite_not_met', {
       ...tile,
-      code: 'prerequisite_not_met',
-      kind: 'violation',
       missingCourseCodes: check.missing,
-      citation: CITATIONS.prerequisite,
       message: `${tile.courseCode} needs ${check.missing.join(', ')} passed before ${termLabel(tile.term)}.`,
     });
   }
@@ -325,21 +314,15 @@ function prerequisiteIssue(rules: CurriculumRules, tile: CourseTile, passed: Rea
 function offeringIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue | null {
   const check = checkOfferingTerm(rules.offeringTerms.get(tile.courseCode) ?? null, tile.term);
   if (check.status === 'not_recorded') {
-    return issue({
+    return issue('offering_terms_not_recorded', {
       ...tile,
-      code: 'offering_terms_not_recorded',
-      kind: 'unknown',
-      citation: CITATIONS.offering,
       message: `The offering terms of ${tile.courseCode} are not recorded for ${rules.curriculumCode}: unknown, not checked.`,
     });
   }
   if (check.status === 'not_offered') {
-    return issue({
+    return issue('not_offered', {
       ...tile,
-      code: 'not_offered',
-      kind: 'violation',
       offeredTermNumbers: check.offeredTermNumbers,
-      citation: CITATIONS.offering,
       message: `${tile.courseCode} is taught in term ${check.offeredTermNumbers.join(', ')}, not term ${tile.term.number}.`,
     });
   }
@@ -349,12 +332,9 @@ function offeringIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue | nu
 function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue | null {
   const check = checkEarliestTerm(earliestTermOf(rules, tile.courseCode), tile.term);
   if (check.status === 'allowed') return null;
-  return issue({
+  return issue('before_earliest_term', {
     ...tile,
-    code: 'before_earliest_term',
-    kind: 'violation',
     requiredTerm: check.earliest,
-    citation: CITATIONS.curriculumTerms,
     message: `${tile.courseCode} is taken no earlier than ${termLabel(check.earliest)} for the ${rules.cohortYear} cohort, not in ${termLabel(tile.term)}.`,
   });
 }
@@ -362,13 +342,10 @@ function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue 
 function directlyAfterIssue(facts: PlacementFacts, tile: CourseTile): PlanIssue | null {
   const check = checkDirectlyAfter(facts.rules, tile.courseCode, tile.term, facts.takenTerms);
   if (check.status === 'allowed') return null;
-  return issue({
+  return issue('not_directly_after', {
     ...tile,
-    code: 'not_directly_after',
-    kind: 'violation',
     requiredTerm: check.requiredTerm,
     afterCourseCode: check.after,
-    citation: CITATIONS.curriculumTerms,
     message: `${tile.courseCode} is registered in the term right after ${check.after}, ${termLabel(check.requiredTerm)}, not in ${termLabel(tile.term)}.`,
   });
 }
@@ -379,13 +356,10 @@ function registrationCreditsIssue(facts: PlacementFacts, tile: CourseTile): Plan
   const registrationTerm = registrationTermOf(tile.term);
   const check = checkRegistrationCredits(minimum, registrationTerm, facts.registrationCreditsFor(tile.term));
   if (check.status !== 'not_met') return null;
-  return issue({
+  return issue('registration_credits_below_minimum', {
     ...tile,
-    code: 'registration_credits_below_minimum',
-    kind: 'violation',
     credits: check.credits,
     limit: check.limit,
-    citation: CITATIONS.graduationProjectCredits,
     message: `${tile.courseCode} in ${termLabel(tile.term)} is registered in ${termLabel(registrationTerm)}, which needs ${check.limit} accumulated credits finished by ${termLabel(creditsFinishedBy(registrationTerm))}; the plan has ${check.credits}.`,
   });
 }
@@ -400,12 +374,9 @@ function loadIssues(rules: CurriculumRules, term: Term, checked: TermLoadCheck, 
 }
 
 const capsNotChecked = (rules: CurriculumRules, term: Term, checked: TermLoadCheck): PlanIssue =>
-  issue({
+  issue('caps_not_checked', {
     term,
-    code: 'caps_not_checked',
-    kind: 'unknown',
     credits: checked.credits,
-    citation: CITATIONS.creditCaps,
     message: `The training type of ${rules.programCode} is not recorded, so the load of ${termLabel(term)} is not checked.`,
   });
 
@@ -417,25 +388,19 @@ function loadNotChecked(rules: CurriculumRules, term: Term, checked: TermLoadChe
   if (!minOpen && !maxOpen) return null;
   const against = minOpen && maxOpen ? `the caps of ${min}–${max}` : minOpen ? `the minimum of ${min}` : `the maximum of ${max}`;
   const citations = new Set([...(minOpen ? [minimumCitation(rules, term)] : []), ...(maxOpen ? [CITATIONS.creditCaps] : [])]);
-  return issue({
+  return issueCiting([...citations].join('; '), 'load_not_checked', {
     term,
-    code: 'load_not_checked',
-    kind: 'unknown',
     credits: checked.credits,
-    citation: [...citations].join('; '),
     message: `The credits of ${unknownCredits.join(', ')} are unknown, so ${termLabel(term)} holds at least ${checked.credits} credits and is not checked against ${against}.`,
   });
 }
 
 function capViolationIssue(term: Term, violation: CapViolation): PlanIssue {
   const below = violation.rule === 'below_minimum';
-  return issue({
+  return issueCiting(violation.citation, below ? 'load_below_minimum' : 'load_above_maximum', {
     term,
-    code: below ? 'load_below_minimum' : 'load_above_maximum',
-    kind: 'flag',
     credits: violation.credits,
     limit: violation.limit,
-    citation: violation.citation,
     message: `${termLabel(term)} holds ${violation.credits} credits, ${below ? 'below the minimum' : 'above the maximum'} of ${violation.limit}. ${violation.petition}`,
   });
 }
@@ -485,9 +450,6 @@ export const projectedRegistrationCredits = (input: PlanCheckInput, placed: Read
 
 const projectedCredits = (g: GroupCoverage): number => g.passedCredits + g.overflowInCredits;
 
-const notCovered = (fields: Partial<PlanIssue> & Pick<PlanIssue, 'message'>): PlanIssue =>
-  issue({ code: 'requirement_not_covered', kind: 'violation', citation: CITATIONS.graduation, ...fields });
-
 const unfinishedCourses = (group: GroupCoverage) => group.courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group');
 
 function projectedGroup(group: GroupCoverage): PlanGroupCoverage {
@@ -509,7 +471,7 @@ function groupNotCovered(group: GroupCoverage, { credits, missingOptions }: Plan
     : missing.length
       ? `${prefix} still needs ${missing.join(', ')}.`
       : `${prefix} has ${credits} of ${group.requiredCredits} credits.`;
-  return notCovered({
+  return issue('requirement_not_covered', {
     requirementGroupId: group.id,
     missingCourseCodes: missing,
     ...(missingOptions ? { missingOptions } : {}),
@@ -520,7 +482,7 @@ function groupNotCovered(group: GroupCoverage, { credits, missingOptions }: Plan
 }
 
 const minimumNotCovered = (minimum: CombinedMinimumCoverage): PlanIssue =>
-  notCovered({
+  issue('requirement_not_covered', {
     combinedMinimumId: minimum.id,
     credits: minimum.credits,
     limit: minimum.creditsMin,
@@ -530,7 +492,7 @@ const minimumNotCovered = (minimum: CombinedMinimumCoverage): PlanIssue =>
 function totalNotCovered({ towardTotal, totalRequired }: CreditSummary): PlanIssue[] {
   if (totalRequired === null || towardTotal >= totalRequired) return [];
   return [
-    notCovered({
+    issue('requirement_not_covered', {
       credits: towardTotal,
       limit: totalRequired,
       message: `With the plan completed, ${towardTotal} of the ${totalRequired} credits of the cohort total are covered.`,
