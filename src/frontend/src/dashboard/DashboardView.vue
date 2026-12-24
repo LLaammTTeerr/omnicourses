@@ -846,7 +846,7 @@ onBeforeUnmount(() => {
 .db-term[data-hi] { cursor: pointer; }
 .db-term .cells { display: grid; grid-template-columns: repeat(5, 11px); grid-auto-rows: 11px; gap: 3px; align-content: start; min-height: 67px; }
 .db-term .cells i { border-radius: 3px; background: var(--c); }
-.db-term .cells i.cur { background: repeating-linear-gradient(135deg, var(--c) 0 2px, var(--c-half) 2px 4.5px); }
+.db-term .cells i.cur { background: repeating-linear-gradient(135deg, var(--c) 0 2px, var(--c-air) 2px 4.5px); }
 .db-term .cells i.todo { background: var(--c-air); }
 .db-term .cells i.fail { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bad); }
 .db-term .lb { font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }

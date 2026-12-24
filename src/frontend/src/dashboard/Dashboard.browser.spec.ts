@@ -40,6 +40,13 @@ function auditWithChange(change: number) {
   return degreeAudit({ terms: [first, graded] });
 }
 
+function inProgress() {
+  const base = degreeAudit();
+  const first = base.terms[0]!;
+  const attempt = { ...first.attempts[0]!, code: 'ZZ414', result: 'in_progress' as const, passed: false, inProgress: true };
+  return degreeAudit({ terms: [first, { ...first, term: { year: 2026, number: 1 as const }, inProgressCourseCodes: ['ZZ414'], attempts: [attempt] }] });
+}
+
 async function render(change: number, audit = auditWithChange(change)) {
   let markAuditServed = () => {};
   const auditServed = new Promise<void>((resolve) => (markAuditServed = resolve));
@@ -202,6 +209,13 @@ describe('DashboardView in a real browser', () => {
         expect(ringed()).toEqual([other.dataset.pick]);
       });
     });
+  });
+
+  it('hatches the cells of a course in progress in the strip', async () => {
+    const w = await render(CHANGES[0]!, inProgress());
+    await vi.waitFor(() => expect(w.find('[data-test="terms"] .cells i.cur').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
+
+    expect(getComputedStyle(w.get('[data-test="terms"] .cells i.cur').element).backgroundImage).toContain('repeating-linear-gradient');
   });
 
   it.each(THEMES)('keeps the GPA change chip at 4.5:1, up or down (%s, #119)', async (theme) => {
