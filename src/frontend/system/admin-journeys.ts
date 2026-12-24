@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import type { BrowserContext, Page } from '@playwright/test';
 import pg from 'pg';
 import { expect, test } from './fixtures.ts';
-import { API_URL, assertPrivateDatabase, BACKEND_DIR, SYSTEM_DATABASE_URL } from './environment.mjs';
+import { API_URL, BACKEND_DIR, SYSTEM_DATABASE_URL } from './environment.mjs';
 import { signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 const BOOTSTRAP_EMAIL_PREFIX = 'system-pa5-bootstrap-';
@@ -14,7 +14,6 @@ const runFile = promisify(execFile);
 const contextsHoldingTurn = new WeakSet<BrowserContext>();
 
 async function connectFixtureDatabase(): Promise<pg.Client> {
-  assertPrivateDatabase(SYSTEM_DATABASE_URL);
   const client = new pg.Client({ connectionString: SYSTEM_DATABASE_URL });
   await client.connect();
   return client;
