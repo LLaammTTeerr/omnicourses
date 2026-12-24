@@ -418,15 +418,22 @@ function estimatedGraduationTerm(input: PlannerInput, terms: readonly GeneratedP
   return last ? copyTerm(last) : null;
 }
 
-function termUnderloadedByGoal(planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
+const underloadedTerms = (issues: readonly PlanIssue[]) => issues.flatMap(({ code, term, limit, citation }) => (code === 'load_below_minimum' && term !== null ? [{ term, limit, citation }] : []));
+
+function termUnderloadedByGoal(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
   const beforeTheLast = new Set(planned.slice(0, -1).map((t) => termKey(t.term)));
-  const light = issues.find((issue) => issue.code === 'load_below_minimum' && issue.term !== null && beforeTheLast.has(termKey(issue.term)));
+  const underloaded = underloadedTerms(issues).filter(({ term }) => beforeTheLast.has(termKey(term)));
+  if (!underloaded.length) return [];
+  const withoutGoal = generatePlan({ ...input, goal: { ...input.goal, creditsPerTerm: null } });
+  const lightAnyway = new Set(underloadedTerms(withoutGoal.check.issues).map(({ term }) => termKey(term)));
+  const light = underloaded.find(({ term }) => !lightAnyway.has(termKey(term)));
   return light ? [goalNotMet('credits_per_term_underloads_term', { term: light.term, limit: light.limit, citation: light.citation })] : [];
 }
 
 const goalNotMet = (code: GoalNotMetDto['code'], fields: Partial<GoalNotMetDto>): GoalNotMetDto => ({ code, term: null, limit: null, citation: null, courseCodes: [], ...fields });
 
-function creditGoalNotMet({ rules, goal }: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
+function creditGoalNotMet(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
+  const { rules, goal } = input;
   const wanted = goal.creditsPerTerm;
   const trainingType = rules.trainingType;
   if (wanted === null || trainingType === null) return [];
@@ -435,7 +442,7 @@ function creditGoalNotMet({ rules, goal }: PlannerInput, planned: readonly Gener
     if (wanted > max) return [goalNotMet('credits_per_term_above_cap', { term: copyTerm(term), limit: max, citation: CITATIONS.creditCaps })];
     if (min !== null && wanted < min) return [goalNotMet('credits_per_term_below_minimum', { term: copyTerm(term), limit: min, citation: minimumCitation(rules, term) })];
   }
-  return termUnderloadedByGoal(planned, issues);
+  return termUnderloadedByGoal(input, planned, issues);
 }
 
 function targetNotReachable(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], estimated: Term | null): GoalNotMetDto[] {

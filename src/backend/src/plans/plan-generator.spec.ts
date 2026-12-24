@@ -511,6 +511,25 @@ describe('generatePlan', () => {
       expect(plan.goalNotMet).toEqual([]);
     });
 
+    it('does not blame a goal for a term the plan leaves light without it too, as for a senior with few courses left', () => {
+      const seniorYear: Partial<CurriculumRules> = {
+        groups: [group('left', 'compulsory', null, [course('ZZF10', 4), course('ZZF11', 4), course('ZZT1', 10)])],
+        combinedMinimums: [],
+        totalCreditsMin: 0,
+        prerequisites: new Map([['ZZT1', ['ZZF10']]]),
+      };
+      const loads = (plan: ReturnType<typeof generatePlan>) => plan.check.terms.filter((t) => t.credits > 0).map((t) => t.credits);
+      const [withGoal, without] = [22, null].map((creditsPerTerm) => generatePlan(input({ creditsPerTerm }, seniorYear)));
+      expect([loads(withGoal!), loads(without!)]).toEqual([[8, 10], [8, 10]]);
+      expect(withGoal!.check.issues.map((i) => i.code)).toContain('load_below_minimum');
+      expect(withGoal!.goalNotMet).toEqual([]);
+    });
+
+    it('still blames a goal for its own light term when another term is light without it too', () => {
+      const plan = generatePlan(input({ creditsPerTerm: 10 }, { ...fourCreditCourses(6), registrationRules: new Map([['ZZF15', { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: false, directlyAfter: null }]]) }));
+      expect(plan.goalNotMet).toEqual([underloaded]);
+    });
+
     it('keeps the below-minimum outcome alone for a goal under the minimum', () => {
       expect(generatePlan(input({ creditsPerTerm: 8 }, fourCreditCourses(6))).goalNotMet).toEqual([{ ...underloaded, code: 'credits_per_term_below_minimum' }]);
     });
