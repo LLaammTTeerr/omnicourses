@@ -1,10 +1,11 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsString, Matches, Max, Min } from 'class-validator';
 import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
 import { LANGUAGE_MAX_LENGTH } from '../curriculum/curriculum.entity.js';
 import { TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
+import { PatchType } from '../common/patch-type.js';
 import { FACULTY_MAX_LENGTH } from '../curriculum/program.entity.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
 import { CODE_MAX_LENGTH, NAME_MAX_LENGTH } from '../common/column-limits.js';
@@ -52,17 +53,7 @@ export class CreateProgramDto {
 
 export const PROGRAM_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
 
-export class UpdateProgramDto {
-  @ifPresent
-  @RequiredTextField({ required: false, maxLength: NAME_MAX_LENGTH })
-  nameVi?: string;
-
-  @NullableTextField({ maxLength: NAME_MAX_LENGTH })
-  nameEn?: string | null;
-
-  @NullableTextField({ maxLength: FACULTY_MAX_LENGTH })
-  faculty?: string | null;
-}
+export class UpdateProgramDto extends PatchType(OmitType(CreateProgramDto, ['code', 'trainingType'] as const)) {}
 
 export class ProgramDetailsDto {
   @ApiProperty({ format: 'uuid' })
@@ -130,23 +121,7 @@ export class CreateCohortDto {
 
 export const COHORT_FIELDS = ['nameVi', 'nameEn', 'language', 'totalCreditsMin', 'offered'] as const;
 
-export class UpdateCohortDto {
-  @ifPresent
-  @RequiredTextField({ required: false, maxLength: NAME_MAX_LENGTH })
-  nameVi?: string;
-
-  @NullableTextField({ maxLength: NAME_MAX_LENGTH })
-  nameEn?: string | null;
-
-  @NullableTextField({ maxLength: LANGUAGE_MAX_LENGTH })
-  language?: string | null;
-
-  @CreditTotalField('The minimum credits the cohort needs to graduate. null: not recorded, so the audit checks no cohort total (ADR 0013).')
-  totalCreditsMin?: number | null;
-
-  @OfferedField()
-  offered?: boolean;
-}
+export class UpdateCohortDto extends PatchType(OmitType(CreateCohortDto, ['cohortYear', 'code'] as const)) {}
 
 export class CohortDetailsDto {
   @ApiProperty({ format: 'uuid', description: 'The curriculum ID: the :curriculumId of the cohort routes' })

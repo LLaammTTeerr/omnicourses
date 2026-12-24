@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsString } from 'class-validator';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
+import { CreditTotalField, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
 import { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
+import { PatchType } from '../common/patch-type.js';
 import { TERM_NUMBERS } from '../terms/term.js';
 
 const MAX_PREREQUISITES = 50;
@@ -63,28 +64,9 @@ export class CreateRequirementGroupDto {
   creditsTotalMin?: number | null;
 }
 
-export class UpdateRequirementGroupDto {
-  @ifPresent
-  @RequiredTextField({ required: false, maxLength: NAME_MAX_LENGTH })
-  name?: string;
-
-  @ApiProperty({ enum: REQUIREMENT_GROUP_KINDS, required: false, description: 'Refused when the group would then store the other kind\'s credit total; clear it in the same request' })
-  @ifPresent
-  @IsIn(REQUIREMENT_GROUP_KINDS)
-  kind?: RequirementGroupKind;
-
-  @ApiProperty({ type: String, nullable: true, required: false, maxLength: OFFICIAL_NOTES_MAX_LENGTH })
-  @ifSet
-  @IsString()
-  @NoNullCharacter
-  @MaxCodePoints(OFFICIAL_NOTES_MAX_LENGTH)
-  officialNotes?: string | null;
-
-  @CreditTotalField('A compulsory group only: the fixed credit total it prints (ADR 0005). null clears it.')
-  creditsTotal?: number | null;
-
-  @CreditTotalField('An elective group only: the minimum credits a student takes from it (ADR 0005). null clears it.')
-  creditsTotalMin?: number | null;
+export class UpdateRequirementGroupDto extends PatchType(CreateRequirementGroupDto) {
+  @ApiProperty({ description: 'Refused when the group would then store the other kind\'s credit total; clear it in the same request' })
+  declare kind?: RequirementGroupKind;
 }
 
 export class RequirementGroupAdminDto {
