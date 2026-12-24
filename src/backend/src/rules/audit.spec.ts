@@ -182,6 +182,16 @@ describe('degree audit', () => {
       ]);
     });
 
+    it.each([
+      { credits: 1, average: 8, classification: 'very_good' },
+      { credits: 2, average: 7.99, classification: 'good' },
+    ] as const)('classifies from the average rounded to two decimals: $credits credits at 7.9 and the rest of 20 at 8.0 is $classification', ({ credits, average, classification }) => {
+      const courses = [course('ZZA1', 20 - credits), course('ZZA2', credits)];
+      const audit = degreeAudit(zzCurriculum({ groups: [group('a', 'compulsory', 20, courses)], combinedMinimums: [] }), [graded('ZZA1', 20 - credits, 8), graded('ZZA2', credits, 7.9)]);
+      expect(audit.gpa).toMatchObject({ accumulatedAverage: average, classification });
+      expect(audit.terms[0]).toMatchObject({ cumulativeAccumulatedAverage: average, cumulativeClassification: classification });
+    });
+
     it('gives the year level and the classification of the cumulative average at the end of each term, never of the term average alone', () => {
       const graduating = degreeAudit(zzCurriculum(), zzGraduatingTranscript());
       expect(graduating.terms.map((t) => [t.cumulativeAccumulatedCredits, t.cumulativeYearLevel])).toEqual([
