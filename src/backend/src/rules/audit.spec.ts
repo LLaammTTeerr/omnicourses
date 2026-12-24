@@ -530,6 +530,21 @@ describe('degree audit', () => {
     });
   });
 
+  it('gives the same audit in either row order of two equally bad attempts in one term, counting the fewer credits (#585)', () => {
+    const rules = zzCurriculum({ groups: [group('e', 'elective', 4, [course('ZZA1', 4)])], combinedMinimums: [], totalCreditsMin: 4 });
+    const pairs = [
+      [ungraded('ZZA1', 2, 'pass'), ungraded('ZZA1', 4, 'pass')],
+      [graded('ZZA1', 2, 7), graded('ZZA1', 4, 7)],
+      [ungraded('ZZA1', 2, 'in_progress'), ungraded('ZZA1', 4, 'in_progress')],
+    ];
+    for (const rows of pairs) {
+      const audit = degreeAudit(rules, rows);
+      expect(degreeAudit(rules, [...rows].reverse())).toEqual(audit);
+      expect(audit.terms[0]!.credits).toBe(2);
+      expect(audit.graduation.status).toBe('not_yet');
+    }
+  });
+
   it('checks no cap and no total when the curriculum does not record them', () => {
     const audit = degreeAudit(zzCurriculum({ trainingType: null, totalCreditsMin: null }), [graded('ZZA1', 4, 8)]);
     expect(audit.terms[0]).toMatchObject({ kind: null, caps: null, capViolations: [] });

@@ -66,9 +66,22 @@ describe('retakes (Điều 14)', () => {
     expect(one(graded('ZZ1', 4, 0, term(2024, 1)), ungraded('ZZ1', 4, 'fail', term(2024, 1))).official?.result).toBe('fail');
   });
 
-  it('keeps the first of two equally bad completed attempts in the same term by transcript row order, a tie the regulation does not decide', () => {
-    const r = one(ungraded('ZZ1', 4, 'pass', term(2024, 1)), ungraded('ZZ1', 3, 'exempt', term(2024, 1)));
-    expect([r.official?.result, r.official?.credits]).toEqual(['pass', 4]);
+  it.each([
+    ['two passes with different credits: fewer credits', ungraded('ZZ1', 2, 'pass'), ungraded('ZZ1', 4, 'pass')],
+    ['two exemptions with different credits: fewer credits', ungraded('ZZ1', 2, 'exempt'), ungraded('ZZ1', 4, 'exempt')],
+    ['two equal grades with different credits: fewer credits', graded('ZZ1', 2, 7), graded('ZZ1', 4, 7)],
+    ['an exemption with fewer credits than a pass: the exemption', ungraded('ZZ1', 3, 'exempt'), ungraded('ZZ1', 4, 'pass')],
+    ['a pass and an exemption with the same credits: the pass', ungraded('ZZ1', 4, 'pass'), ungraded('ZZ1', 4, 'exempt')],
+  ])('settles two equally bad attempts in one term the same way in either row order, %s (Thắng, 22 Dec 2026, #585)', (_name, counted, other) => {
+    for (const r of [one(counted, other), one(other, counted)]) {
+      expect(r.official).toBe(counted);
+      expect(r.sameTermAttempts).toBe(true);
+    }
+  });
+
+  it('names a course the same way in either row order of one term', () => {
+    const [first, second] = [graded('ZZ1', 4, 7), { ...graded('ZZ1', 4, 7), courseName: 'Another name' }];
+    expect(one(first, second).name).toBe(one(second, first).name);
   });
 
   it('reads a course completed and in progress in the same term by its completed attempt, not as in progress', () => {
