@@ -249,7 +249,6 @@ function onPreviewLeave(): void {
 function onPreviewClick(e: MouseEvent): void {
   const a = (e.target as Element).closest<HTMLElement | SVGElement>('[data-hi]');
   if (!a) return;
-  e.preventDefault();
   pick(Number(a.dataset.hi));
 }
 
@@ -661,11 +660,12 @@ onBeforeUnmount(() => {
             </div>
             <div class="db-terms-wrap">
               <div class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
-                <RouterLink
+                <component
+                  :is="t.index === null ? RouterLink : 'button'"
                   v-for="t in strip"
                   :key="`${t.term.year}-${t.term.number}`"
                   :class="['db-term', { now: t.now, sel: t.index !== null && t.index === view }]"
-                  :to="plannerTo"
+                  v-bind="t.index === null ? { to: plannerTo } : { type: 'button', 'aria-pressed': t.index === sel }"
                   :data-hi="t.index ?? undefined"
                   :aria-label="m.termAria(termLabel(t.term, t.now), t.credits)"
                 >
@@ -680,7 +680,7 @@ onBeforeUnmount(() => {
                       {{ c.code || m.slot }} · {{ m[CELL_STATUS[c.state]] }}<template v-if="c.colour !== 'none'"> · {{ namesByColour.get(c.colour) }}</template>
                     </span>
                   </span>
-                </RouterLink>
+                </component>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
               <div class="db-terms-key">
@@ -839,7 +839,7 @@ onBeforeUnmount(() => {
 
 .db-terms-wrap { padding: 4px 22px 20px; }
 .db-terms { display: flex; gap: 2px; overflow-x: auto; padding: 4px 0 6px; }
-.db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 8px; border-radius: 12px; text-decoration: none; color: var(--ink-3); }
+.db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 8px; border: 0; border-radius: 12px; background: none; text-align: inherit; text-decoration: none; color: var(--ink-3); }
 .db-term:hover { background: var(--surface-2); }
 .db-term.now { background: color-mix(in oklab, var(--info) 9%, var(--surface)); color: var(--info); }
 .db-term.sel:not(:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }

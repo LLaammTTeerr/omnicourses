@@ -211,6 +211,25 @@ describe('DashboardView in a real browser', () => {
     });
   });
 
+  it.each(['{Enter}', ' ', 'click'])('shows a past term of the strip and stays on the dashboard (%s)', async (key) => {
+    const w = await render(CHANGES[0]!, inProgress());
+    await expect.poll(() => w.find('[data-test="terms"] .db-term').exists()).toBe(true);
+    const past = w.get('[data-test="terms"] .db-term').element as HTMLElement;
+    const visited: string[] = [];
+    w.vm.$router.beforeEach((to) => {
+      visited.push(to.path);
+    });
+    if (key === 'click') await userEvent.click(past);
+    else {
+      past.focus();
+      await userEvent.keyboard(key);
+    }
+
+    await expect.poll(() => w.find('[data-test="back-to-now"]').exists()).toBe(true);
+    await flushPromises();
+    expect(visited).toEqual([]);
+  });
+
   it('hatches the cells of a course in progress in the strip', async () => {
     const w = await render(CHANGES[0]!, inProgress());
     await vi.waitFor(() => expect(w.find('[data-test="terms"] .cells i.cur').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
