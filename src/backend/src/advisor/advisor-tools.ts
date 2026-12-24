@@ -52,6 +52,8 @@ export function matchGuides(query: string, guides: readonly PublishedGuide[]): P
 }
 const CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
+const LONGEST_QUERY = 200;
+const QUERY_ARGUMENTS = z.strictObject({ query: z.string().trim().min(1).max(LONGEST_QUERY) });
 
 export function advisorTools(deps: ToolDeps, userId: string, consented: boolean, evidence: TurnEvidence, stillConsented: () => Promise<boolean>): ChatTool<any>[] {
   const auditCheck = () => deps.audits.auditFor(userId).catch(() => CHECK_FAILED);
@@ -62,7 +64,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     tool(
       'search_regulations',
       'Search the HCMUS training regulation (QĐ 1175/QĐ-KHTN) and the HCMUS student handbook 2024–2025 (scholarships, conduct scores, exams and re-marking, discipline, dormitory, tuition support, the academic calendar, offices) and return the best matching passages with their ids, labels, pages and exact Vietnamese text. Put the ids you want shown in "passageIds".',
-      z.strictObject({ query: z.string().trim().min(1).max(200) }),
+      QUERY_ARGUMENTS,
       async ({ query }) => {
         const clauses = deps.index.search(query, SEARCH_LIMIT).hits.map((h) => h.clause);
         evidence.addClauses(clauses);
@@ -82,7 +84,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     tool(
       'find_guide',
       'Find the OmniCourse step-by-step guides for a school task (paying tuition, registering for courses, viewing grades, portal accounts) and return the published ones that match, with their ids, titles and versions. Put the ids you want linked in "guideIds". An empty list means no checked guide covers the task yet.',
-      z.strictObject({ query: z.string().trim().min(1).max(200) }),
+      QUERY_ARGUMENTS,
       async ({ query }) => {
         const guides = matchGuides(query, await deps.guides.published());
         evidence.addGuides(guides);

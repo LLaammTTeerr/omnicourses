@@ -12,13 +12,15 @@ export type Refusal = (typeof REFUSALS)[number];
 export const MAX_PASSAGES = 5;
 export const MAX_FACTS = 12;
 export const MAX_GUIDES = 2;
+const LONGEST_ID = 120;
+const LONGEST_EXPLANATION = 4000;
 
 export const ModelAnswerSchema = z.strictObject({
   refusal: z.enum(REFUSALS).nullable(),
-  passageIds: z.array(z.string().max(120)).max(MAX_PASSAGES),
-  engineFacts: z.array(z.string().max(120)).max(MAX_FACTS),
-  guideIds: z.array(z.string().max(120)).max(MAX_GUIDES),
-  explanation: z.string().max(4000).nullable(),
+  passageIds: z.array(z.string().max(LONGEST_ID)).max(MAX_PASSAGES),
+  engineFacts: z.array(z.string().max(LONGEST_ID)).max(MAX_FACTS),
+  guideIds: z.array(z.string().max(LONGEST_ID)).max(MAX_GUIDES),
+  explanation: z.string().max(LONGEST_EXPLANATION).nullable(),
 });
 export type ModelAnswer = z.infer<typeof ModelAnswerSchema>;
 
