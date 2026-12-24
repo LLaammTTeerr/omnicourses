@@ -120,12 +120,14 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
   const saveFailed = ref(false);
   const errors = useAnswerErrors();
 
-  async function save(finished: boolean): Promise<boolean> {
+  async function save(finished: boolean, stillWanted?: () => Promise<boolean>): Promise<boolean> {
+    const answers = { program: program.value, cohort: cohort.value, ...goalAnswers(goal), finished };
     saving.value = true;
     saveFailed.value = false;
     errors.apiErrors.value = {};
     try {
-      await onboarding.save({ program: program.value, cohort: cohort.value, ...goalAnswers(goal), finished });
+      if (stillWanted && !(await stillWanted())) return false;
+      await onboarding.save(answers);
       return true;
     } catch (e) {
       const kind = failureKind(e);

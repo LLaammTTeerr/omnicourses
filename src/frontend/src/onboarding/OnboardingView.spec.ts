@@ -9,6 +9,7 @@ import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
+import { useOnboarding } from './store.js';
 import { onboarding } from './testing/fixtures.js';
 import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, ONBOARDING_MESSAGES } from './messages.js';
@@ -26,6 +27,7 @@ async function render(saved: Onboarding = NOT_STARTED, routes: Record<string, un
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
     'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
+    'GET /users/me/onboarding': saved,
     'GET /users/me/transcript': { rows: [] },
     ...routes,
   });
@@ -164,6 +166,37 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     });
     expect(router.currentRoute.value.fullPath).toBe('/transcript');
     expect(useToast().message).toBe(ONBOARDING_MESSAGES.vi.finished);
+  });
+
+  it('leaves for the page asked for and saves nothing when setup was finished elsewhere', async () => {
+    const { w, fetch } = await render(onboarding({ finished: false }), { 'GET /users/me/onboarding': onboarding() });
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(router.currentRoute.value.fullPath).toBe('/transcript');
+    expect(useOnboarding().answers).toEqual(onboarding());
+  });
+
+  it('saves nothing and keeps the step when it cannot check that setup is still unfinished', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w, fetch } = await render(onboarding({ finished: false }), { 'GET /users/me/onboarding': status(503) });
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+    expect(w.get('[data-test="save-failed"]').text()).toBe(ONBOARDING_MESSAGES.vi.saveFailed);
+  });
+
+  it('holds Next while the check is slow, then saves what was on screen when it was pressed', async () => {
+    let answer!: (response: Response) => void;
+    const saved = onboarding({ finished: false });
+    const { w, fetch } = await render(saved, { 'GET /users/me/onboarding': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await next(w);
+    expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    expect(puts(fetch)).toEqual([]);
+    await chooseOption(w.get('#onboarding-graduation'), 'HK1 2028–2029');
+    answer(Response.json(saved));
+    await flushPromises();
+    expect(puts(fetch)).toEqual([saved]);
+    expect(eyebrow(w)).toBe('Câu 4 / 4 · Tải học');
   });
 
   it('resumes at the first unanswered step (A8)', async () => {
