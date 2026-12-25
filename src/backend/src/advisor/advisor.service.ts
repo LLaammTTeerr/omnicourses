@@ -4,7 +4,7 @@ import { AI_REASONS, AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import type { ChatMessage } from '../ai/llm.service.js';
 import { LlmService } from '../ai/llm.service.js';
 import { AdvisorConsentService } from './advisor-consent.service.js';
-import { type AdvisorAnswer, answer, assembleAnswer, notice, type Segment } from './advisor-answer.js';
+import { type AdvisorAnswer, answer, assembleAnswer, notice, parseModelAnswer, type Segment } from './advisor-answer.js';
 import { type AdvisorLanguage, buildInstructions, FIXED_REPLIES, REDACTION_NOTICE } from './advisor-prompt.js';
 import { AuditSource, CourseSource, GuideSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 import { advisorTools, TurnEvidence } from './advisor-tools.js';
@@ -66,7 +66,8 @@ export class AdvisorService {
     );
 
     let text = '';
-    const events = this.llm.chat({ context: { userId, feature: 'advisor' }, instructions, messages, tools, maxToolCalls: ADVISOR_MAX_TOOL_CALLS })[Symbol.asyncIterator]();
+    const isUsable = (reply: string) => parseModelAnswer(reply) !== undefined;
+    const events = this.llm.chat({ context: { userId, feature: 'advisor' }, instructions, messages, tools, maxToolCalls: ADVISOR_MAX_TOOL_CALLS, isUsable })[Symbol.asyncIterator]();
     const stop = () => void events.return?.()?.catch(() => undefined);
     signal?.addEventListener('abort', stop, { once: true });
     let toolLimit = false;
