@@ -19,6 +19,8 @@ const SHARE: PlanShare = {
 const ESCAPES = 3;
 const PHONE_WIDTH = 375;
 const PHONE_HEIGHT = 800;
+const SMALL_PHONE_HEIGHT = 667;
+const BORDER_WIDTH = 1;
 
 describe('SharePlanDialog in a real browser: where focus goes when the pressed button goes away (APG dialog pattern)', () => {
   function openWith(share: PlanShare | null, displayName?: string) {
@@ -72,6 +74,42 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     openWith(null);
     await pressWithKeyboard('Tạo liên kết chia sẻ');
     await expect.element(page.getByRole('button', { name: 'Sao chép liên kết' })).toHaveFocus();
+  });
+
+  it('moves focus to "Copy link" once the choices are saved, because "Save" is off again', async () => {
+    openWith(SHARE);
+    await page.getByRole('checkbox', { name: /Hiện tên hiển thị/ }).click();
+    await pressWithKeyboard('Lưu thay đổi');
+    await expect.element(page.getByRole('button', { name: 'Sao chép liên kết' })).toHaveFocus();
+  });
+
+  it('keeps "Save" in view on a small phone while the choices above it are ticked', async () => {
+    await page.viewport(PHONE_WIDTH, SMALL_PHONE_HEIGHT);
+    openWith(SHARE);
+    const save = page.getByRole('button', { name: 'Lưu thay đổi' });
+    await page.getByRole('checkbox', { name: /Hiện tên hiển thị/ }).click();
+    await expect.element(save).toBeEnabled();
+    const dialog = document.querySelector('dialog')!;
+    for (const scrollTop of [0, dialog.scrollHeight]) {
+      dialog.scrollTop = scrollTop;
+      const { bottom } = dialog.querySelector('.share-acts')!.getBoundingClientRect();
+      expect(dialog.getBoundingClientRect().bottom - bottom).toBeCloseTo(BORDER_WIDTH, 0);
+      expect(save.element().getBoundingClientRect().bottom).toBeLessThan(bottom);
+    }
+  });
+
+  it.each([
+    [320, 568],
+    [PHONE_WIDTH, SMALL_PHONE_HEIGHT],
+  ])('shows the whole privacy warning above "Save" once its choice is ticked on a %i x %i phone (ADR 0010)', async (width, height) => {
+    await page.viewport(width, height);
+    openWith(SHARE);
+    const choice = page.getByRole('checkbox', { name: /Hiện cả kiểm tra từ bảng điểm/ });
+    await choice.click();
+    const dialog = document.querySelector('dialog')!;
+    const warning = () => dialog.querySelector('[data-test="transcript-checks-warning"]')!.getBoundingClientRect();
+    await expect.poll(() => warning().bottom).toBeLessThanOrEqual(dialog.querySelector('.share-acts')!.getBoundingClientRect().top);
+    expect(choice.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(dialog.getBoundingClientRect().top);
   });
 
   it('moves focus to the footer\'s "Close", where "Stop sharing" was, once sharing stops', async () => {

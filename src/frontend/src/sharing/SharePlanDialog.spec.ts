@@ -1,5 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
@@ -375,5 +377,30 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
     expect(useAuth().signedIn).toBe(false);
     expect(ended.w.find('[data-test="share-load-failed"]').exists()).toBe(false);
+  });
+
+  it.each(['/elsewhere', '/plan?view=2'])('asks before Back or a link to %s drops unsaved choices', async (to) => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/plan', component: { render: () => h(SharePlanDialog, { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' }) } },
+        { path: '/elsewhere', component: { render: () => null } },
+      ],
+    });
+    await router.push('/plan');
+    wrapper = mount(RouterView, { global: { plugins: [signedInPinia(), router] }, attachTo: document.body });
+    await flushPromises();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await wrapper.get('[data-test="share-show-name"]').setValue(true);
+    await router.push(to);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.fullPath).toBe('/plan');
+
+    await wrapper.get('[data-test="share-show-name"]').setValue(false);
+    await router.push(to);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.fullPath).toBe(to);
   });
 });

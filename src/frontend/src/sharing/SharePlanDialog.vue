@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue';
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -38,6 +39,7 @@ const copyNotice = ref<string | null>(null);
 const urlInput = ref<HTMLInputElement | null>(null);
 const copyButton = ref<HTMLButtonElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
+const privacyWarning = ref<HTMLElement | null>(null);
 
 const loads = newestOnly();
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -123,6 +125,11 @@ watch(hasUnsavedChoices, (unsaved) => {
   if (unsaved) clearCopyFeedback();
 });
 
+async function revealPrivacyWarning(): Promise<void> {
+  await nextTick();
+  privacyWarning.value?.scrollIntoView?.({ block: 'nearest' });
+}
+
 function warnBeforeUnload(event: BeforeUnloadEvent): void {
   if (hasUnsavedChoices.value && auth.signedIn) event.preventDefault();
 }
@@ -134,8 +141,12 @@ onBeforeUnmount(() => {
   clearCopyFeedback();
 });
 
+const mayDropChoices = () => !hasUnsavedChoices.value || !auth.signedIn || window.confirm(m.value.discardChoices);
+onBeforeRouteLeave(mayDropChoices);
+onBeforeRouteUpdate(mayDropChoices);
+
 function close(): void {
-  if (!hasUnsavedChoices.value || window.confirm(m.value.discardChoices)) emit('close');
+  if (mayDropChoices()) emit('close');
 }
 
 function attempt(what: string, action: () => Promise<void>): Promise<boolean> {
@@ -164,7 +175,7 @@ async function saveChoices(): Promise<void> {
   if (!share.value || busy.value || !hasUnsavedChoices.value) return;
   pending.value = 'updating';
   const sent = changedChoices.value;
-  await attempt('Updating the share link', async () => {
+  const saved = await attempt('Updating the share link', async () => {
     try {
       applyShare(await updatePlanShare(props.planId, sent));
     } catch (e) {
@@ -173,6 +184,7 @@ async function saveChoices(): Promise<void> {
     }
     toast.show(m.value.savedToast);
   });
+  if (saved) await focusOnceShown(copyButton);
 }
 
 function scheduleCopiedReset(): void {
@@ -318,6 +330,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
               type="checkbox"
               :disabled="busy"
               data-test="share-show-transcript-checks"
+              @change="revealPrivacyWarning"
             />
             <span>
               <span class="choice-title">{{ m.showTranscriptChecks }}</span>
@@ -327,6 +340,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 
           <div
             v-if="showTranscriptChecks"
+            ref="privacyWarning"
             class="callout warn small privacy-warning"
             role="note"
             data-test="transcript-checks-warning"
@@ -366,6 +380,21 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
           <p v-else-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
         </StatusRegion>
         <p class="hint">{{ m.linkAnyoneNote }}</p>
+        <div class="link-acts">
+          <a
+            class="btn sm"
+            :href="hasUnsavedChoices ? undefined : shareHref"
+            :aria-disabled="hasUnsavedChoices || undefined"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-test="open-shared-plan"
+          >
+            <Icon name="external" size="sm" />{{ m.openShared }}
+          </a>
+          <button class="btn sm danger" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink">
+            <Icon name="lock" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}
+          </button>
+        </div>
       </div>
 
       <div v-else class="callout info small" role="note" data-test="share-anyone-note">
@@ -379,49 +408,13 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
       </p>
 
       <div class="acts share-acts">
-        <template v-if="share">
-          <button
-            class="btn danger stop-btn"
-            type="button"
-            :disabled="busy"
-            data-test="stop-sharing"
-            @click="revokeLink"
-          >
-            <Icon name="lock" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}
-          </button>
-          <a
-            class="btn"
-            :href="hasUnsavedChoices ? undefined : shareHref"
-            :aria-disabled="hasUnsavedChoices || undefined"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-test="open-shared-plan"
-          >
-            <Icon name="external" size="sm" />{{ m.openShared }}
-          </a>
-          <button class="btn" type="button" :disabled="busy" @click="close">{{ m.close }}</button>
-          <button
-            class="btn primary"
-            type="button"
-            :disabled="busy || !hasUnsavedChoices"
-            data-test="save-share-options"
-            @click="saveChoices"
-          >
-            {{ busyWith('updating') ? m.savingChoices : m.saveChoices }}
-          </button>
-        </template>
-        <template v-else>
-          <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
-          <button
-            class="btn primary"
-            type="button"
-            :disabled="busy"
-            data-test="create-share-link"
-            @click="createLink"
-          >
-            <Icon name="globe" size="sm" />{{ busyWith('creating') ? m.creatingLink : m.createLink }}
-          </button>
-        </template>
+        <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="close">{{ m.close }}</button>
+        <button v-if="share" class="btn primary" type="button" :disabled="busy || !hasUnsavedChoices" data-test="save-share-options" @click="saveChoices">
+          {{ busyWith('updating') ? m.savingChoices : m.saveChoices }}
+        </button>
+        <button v-else class="btn primary" type="button" :disabled="busy" data-test="create-share-link" @click="createLink">
+          <Icon name="globe" size="sm" />{{ busyWith('creating') ? m.creatingLink : m.createLink }}
+        </button>
       </div>
     </template>
   </ModalDialog>
@@ -430,6 +423,14 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 <style scoped>
 .share-modal {
   width: min(560px, calc(100vw - 24px));
+}
+.share-modal[open] {
+  display: flex;
+  flex-direction: column;
+  scroll-padding: 24px 0 72px;
+}
+.share-modal:has(.share-acts) {
+  padding-bottom: 0;
 }
 .modal-head {
   display: flex;
@@ -506,15 +507,23 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
   min-width: 0;
   font-size: 12.5px;
 }
-.share-acts .stop-btn {
-  margin-right: auto;
+.link-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-acts {
+  position: sticky;
+  bottom: 0;
+  order: 1;
+  margin: 0 -24px;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--edge);
 }
 @media (max-width: 520px) {
   .url-row {
     flex-direction: column;
-  }
-  .share-acts .stop-btn {
-    margin-right: 0;
   }
 }
 </style>
