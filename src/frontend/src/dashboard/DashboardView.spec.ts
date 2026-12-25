@@ -348,6 +348,10 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(short.get('b').text()).toBe('2 nhóm còn thiếu');
     expect(short.attributes('href')).toBe(`/plans/${PLAN_ID}`);
   });
+    expect(short.get('small').text()).toBe('Mở lộ trình');
+    useLocale().set('en');
+    await flushPromises();
+    expect(short.get('small').text()).toBe('Open the plan');
 
   it('drops a notice whose date is over in Vietnam and dates the others as the inbox does', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -394,7 +398,7 @@ describe('DashboardView (F3, UC-03)', () => {
   it('links the needs-attention card to the inbox, and not the summary of a past term', async () => {
     const { w } = await render();
     const link = () => w.find('[data-test="attention"] .db-sec-head a');
-    expect([link().text(), link().attributes('href')]).toEqual([NOTIFICATION_MESSAGES.vi.viewAll, '/notifications']);
+    expect([link().text(), link().attributes('href')]).toEqual([NOTIFICATION_MESSAGES.vi.title, '/notifications']);
     await w.get('[data-test="previous-term"]').trigger('click');
     expect(link().exists()).toBe(false);
   });

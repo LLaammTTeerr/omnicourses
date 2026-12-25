@@ -367,7 +367,7 @@ const attention = computed<AttentionItem[]>(() => {
   const violations = report ? placementViolations(report).length : 0;
   if (violations) items.push({ tone: 'bad', mark: { count: violations }, title: m.value.violations(violations), cta: m.value.fixInPlan, to: plannerTo.value });
   const short = report ? shortCount(report.coverage) : 0;
-  if (short) items.push({ tone: 'warn', mark: { icon: 'info' }, title: pm.value.groupsShort(short), cta: nm.value.links.planner, to: plannerTo.value });
+  if (short) items.push({ tone: 'warn', mark: { icon: 'info' }, title: pm.value.groupsShort(short), cta: m.value.openPlan, to: plannerTo.value });
   const language = [...a.graduation.unmet, ...a.graduation.notChecked].find((c) => c.id === LANGUAGE_CONDITION);
   if (language) {
     const unmet = language.status === 'not_met';
@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
                 </div>
               </section>
               <section class="card" aria-labelledby="db-attn-title" data-test="attention">
-                <div class="db-sec-head"><h2 id="db-attn-title">{{ snap.live ? m.attention : m.termSummary }}</h2><RouterLink v-if="snap.live" class="db-inbox" :to="{ name: 'notifications' }">{{ nm.viewAll }}</RouterLink></div>
+                <div class="db-sec-head"><h2 id="db-attn-title">{{ snap.live ? m.attention : m.termSummary }}</h2><RouterLink v-if="snap.live" class="db-inbox" :to="{ name: 'notifications' }">{{ nm.title }}</RouterLink></div>
                 <div class="db-attn">
                   <template v-if="snap.live">
                     <RouterLink v-for="(item, i) in attention" :key="i" :class="item.tone" :to="item.to">
@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
 .db-sec-head .meta { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 .db-aside .db-sec-head h2 { font-size: 17px; }
 .db-aside .db-sec-head { flex-wrap: nowrap; }
-.db-inbox { font-size: 13.5px; font-weight: 600; color: var(--info); text-align: right; }
+.db-inbox { font-size: 13.5px; font-weight: 600; color: var(--info); text-decoration: none; white-space: nowrap; }
 .db-legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
 .db-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .db-legend i { width: 14px; height: 8px; border-radius: 2px; background: var(--ink-2); }
