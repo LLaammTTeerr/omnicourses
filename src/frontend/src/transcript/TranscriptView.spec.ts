@@ -281,13 +281,14 @@ describe('TranscriptView (F2, UC-02)', () => {
     afterEach(() => vi.useRealTimers());
 
     async function renderOnServer(saved: Transcript = { rows: SAVED, updatedAt: versionAfter(0) }) {
-      const server = { ...saved, saves: 0, versionsSent: [] as unknown[], loses: null as 'load' | 'save' | 'answer to a save' | null };
+      const server = { ...saved, saves: 0, versionsSent: [] as unknown[], loses: null as 'load' | 'save' | 'answer to a save' | null, refuses: null as number | null };
       const store = (rows: TranscriptRow[]) => Object.assign(server, { rows, updatedAt: versionAfter(++server.saves) });
       const answer = () => Response.json({ rows: server.rows, updatedAt: server.updatedAt });
       const { w } = await render({
         'GET /users/me/transcript': () => (server.loses === 'load' ? lost() : answer()),
         'PUT /users/me/transcript': (init: RequestInit) => {
           if (server.loses === 'save') return lost();
+          if (server.refuses) return status(server.refuses)();
           const { rows, expectedUpdatedAt } = sentBody(init) as { rows: TranscriptRow[]; expectedUpdatedAt?: unknown };
           server.versionsSent.push(expectedUpdatedAt);
           if (expectedUpdatedAt !== server.updatedAt) return Response.json({ statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }, { status: 409 });
@@ -300,6 +301,17 @@ describe('TranscriptView (F2, UC-02)', () => {
         await flushPromises();
       };
       return { w, server, store, save };
+    }
+
+    async function renderAfterFailedSave(failure: { loses: 'save' | 'answer to a save' } | { refuses: number }) {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const app = await renderOnServer();
+      await gradeOf(app.w).setValue('9.0');
+      Object.assign(app.server, failure);
+      await app.save();
+      expect(alertText(app.w)).toBe(TRANSCRIPT_MESSAGES.vi.saveFailed);
+      Object.assign(app.server, { loses: null, refuses: null });
+      return app;
     }
 
     it('keeps the edits, counts them against the newest saved rows, says nothing was saved, and saves over them only when asked again', async () => {
@@ -330,6 +342,26 @@ describe('TranscriptView (F2, UC-02)', () => {
       await vi.advanceTimersByTimeAsync(SLOW_DOUBLE_CLICK_MS);
       await save();
       expect(server.rows).toEqual([...SAVED, ADDED_ELSEWHERE]);
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+    });
+
+    it('saves without a word when the other device put the rows back as they were', async () => {
+      const { w, server, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      store([...SAVED, ADDED_ELSEWHERE]);
+      store(SAVED);
+      await save();
+      expect(server.rows).toEqual([{ ...SAVED[0], grade: 9 }, SAVED[1]]);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+    });
+
+    it('leaves the answer to the student when the reload still brings the copy that was refused', async () => {
+      const refusedOnce = vi.fn((init: RequestInit) => Response.json(sentBody(init))).mockImplementationOnce(status(409, { statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }));
+      const { w } = await render({ 'GET /users/me/transcript': { rows: SAVED, updatedAt: versionAfter(0) }, 'PUT /users/me/transcript': refusedOnce });
+      await gradeOf(w).setValue('9.0');
+      await saveButton(w).trigger('click');
+      await flushPromises();
+      expect(refusedOnce).toHaveBeenCalledOnce();
       expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
     });
 
@@ -400,16 +432,38 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(strip(w)).toBe('+0 thêm / ~1 sửa / -1 xóa');
     });
 
+    describe('when the other device saves the edit that failed to save here', () => {
+      const SAME_EDIT: TranscriptRow[] = [{ ...SAVED[0]!, grade: 9 }, SAVED[1]!];
+
+      async function expectWarningBeforeReplacingIt({ w, server, store, save }: Awaited<ReturnType<typeof renderAfterFailedSave>>) {
+        store(SAME_EDIT);
+        await row(w, 1).findAll('input')[1]!.setValue('Môn thử hai (sửa)');
+        await save();
+        expect(server.rows).toEqual(SAME_EDIT);
+        expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+      }
+
+      it('warns after "Cancel changes" took it back here', async () => {
+        const app = await renderAfterFailedSave({ loses: 'save' });
+        await app.w.get('[data-test="cancel-edits"]').trigger('click');
+        await expectWarningBeforeReplacingIt(app);
+      });
+
+      it('warns after the old grade was typed again here', async () => {
+        const app = await renderAfterFailedSave({ loses: 'save' });
+        await gradeOf(app.w).setValue('8.5');
+        await expectWarningBeforeReplacingIt(app);
+      });
+
+      it('warns when the API refused the save here, which cannot be the student’s own then', async () => {
+        await expectWarningBeforeReplacingIt(await renderAfterFailedSave({ refuses: 429 }));
+      });
+    });
+
     describe('after a save that reached the server but whose answer was lost', () => {
       async function renderAfterLostAnswer() {
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-        const app = await renderOnServer();
-        await gradeOf(app.w).setValue('9.0');
-        app.server.loses = 'answer to a save';
-        await app.save();
-        expect(alertText(app.w)).toBe(TRANSCRIPT_MESSAGES.vi.saveFailed);
+        const app = await renderAfterFailedSave({ loses: 'answer to a save' });
         expect(app.server.saves).toBe(1);
-        app.server.loses = null;
         return app;
       }
 

@@ -1,4 +1,5 @@
-import { computed, ref, shallowRef, type Ref } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
+import { mayHaveTakenEffect } from '../api.js';
 import type { CurriculumCourse } from '../curriculum/api.js';
 import { courseName as nameIn } from '../curriculum/present.js';
 import { useLocale } from '../locale.js';
@@ -70,6 +71,9 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
 
   const dirty = computed(() => snapshot(rows.value) !== savedState.value);
   const diff = computed(() => (dirty.value && baseline.value.length > 0 ? diffRows(baseline.value, rows.value) : null));
+  watch(dirty, (unsaved) => {
+    if (!unsaved) unconfirmed.clear();
+  });
 
   function rebase(saved: Transcript, reviewed: readonly DraftRow[] = []): void {
     baseline.value = reviewOrder(saved.rows.map((row) => fromRow(row, nextKey++)), reviewed);
@@ -87,15 +91,15 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
       return await saveTranscript(rows.value.map(toRow), version);
     } catch (e) {
       if (!isTranscriptChanged(e)) {
-        unconfirmed.add(snapshot(rows.value));
+        if (mayHaveTakenEffect(e)) unconfirmed.add(snapshot(rows.value));
         throw e;
       }
     }
     const newest = await fetchTranscript();
-    const isOwnSave = unconfirmed.has(snapshot(newest.rows.map(fromRow)));
+    const isKnownHere = newest.updatedAt !== version && [savedState.value, ...unconfirmed].includes(snapshot(newest.rows.map(fromRow)));
     rebase(newest);
     if (!dirty.value) return newest;
-    return isOwnSave ? send() : null;
+    return isKnownHere ? send() : null;
   }
 
   function addBlankRow(): number {
