@@ -46,17 +46,21 @@ const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(
 
 const copyRows = (list: readonly DraftRow[]): DraftRow[] => list.map((row) => ({ ...row }));
 
-function asReviewed(saved: DraftRow[], reviewed: readonly DraftRow[]): DraftRow[] {
-  const positions = new Map<string, number[]>();
-  reviewed.forEach((row, index) => {
+function withKnownKeys(saved: readonly DraftRow[], known: readonly DraftRow[]): DraftRow[] {
+  const keys = new Map<string, number[]>();
+  for (const row of known) {
     const signature = canonicalRowSignature(row);
-    const slots = positions.get(signature) ?? [];
-    slots.push(index);
-    positions.set(signature, slots);
-  });
-  return saved.map((row) => ({ row, index: positions.get(canonicalRowSignature(row))?.shift() ?? reviewed.length }))
-    .sort((a, b) => a.index - b.index)
-    .map(({ row, index }) => ({ ...row, key: reviewed[index]?.key ?? row.key }));
+    const sameContent = keys.get(signature) ?? [];
+    sameContent.push(row.key);
+    keys.set(signature, sameContent);
+  }
+  return saved.map((row) => ({ ...row, key: keys.get(canonicalRowSignature(row))?.shift() ?? row.key }));
+}
+
+function inOrderOf(reviewed: readonly DraftRow[], saved: readonly DraftRow[]): DraftRow[] {
+  const places = new Map(reviewed.map((row, index) => [row.key, index]));
+  const placeOf = (row: DraftRow) => places.get(row.key) ?? reviewed.length;
+  return [...saved].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, CurriculumCourse> | null>) {
@@ -75,14 +79,16 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     if (!unsaved) unconfirmed.clear();
   });
 
-  function rebase(saved: Transcript, reviewed: readonly DraftRow[] = []): void {
-    baseline.value = asReviewed(saved.rows.map((row) => fromRow(row, nextKey++)), reviewed);
+  function rebase(saved: Transcript, known: readonly DraftRow[]): void {
+    baseline.value = withKnownKeys(saved.rows.map((row) => fromRow(row, nextKey++)), known);
     version = saved.updatedAt;
     unconfirmed.clear();
   }
 
   function adoptSaved(saved: Transcript, keepReviewOrder = false): void {
-    rebase(saved, keepReviewOrder ? rows.value : []);
+    const reviewed = keepReviewOrder ? rows.value : [];
+    rebase(saved, reviewed);
+    baseline.value = inOrderOf(reviewed, baseline.value);
     cancel();
   }
 
