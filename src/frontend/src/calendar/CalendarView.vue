@@ -271,11 +271,13 @@ usePageTitle(() => m.value.title);
   <div class="page cal-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <div class="seg" role="group" :aria-label="m.view">
-        <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
-        <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
+      <div class="head-actions">
+        <div class="seg" role="group" :aria-label="m.view">
+          <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
+          <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
+        </div>
+        <button v-if="savable" class="btn sm" type="button" data-test="save-calendar" @click="addToMyCalendar"><Icon name="download" size="sm" />{{ m.addToMyCalendar }}</button>
       </div>
-      <button v-if="savable" class="btn sm" type="button" data-test="save-calendar" @click="addToMyCalendar"><Icon name="download" size="sm" />{{ m.addToMyCalendar }}</button>
     </header>
 
     <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />

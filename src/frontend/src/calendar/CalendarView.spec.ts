@@ -322,6 +322,13 @@ describe('CalendarView (F10 school dates)', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the view switch and the save button together at the end of the header', async () => {
+    const { w } = await render();
+    const actions = w.get('.page-head > .head-actions');
+    expect(actions.find('[data-test="tab-week"]').exists()).toBe(true);
+    expect(actions.find('[data-test="save-calendar"]').exists()).toBe(true);
+  });
+
   it('says there are no school dates yet, with no made-up ones', async () => {
     const { w } = await render(calendar([]));
     expect(text(w, 'no-dates')).toContain('Chưa có lịch của trường');
