@@ -327,7 +327,7 @@ const NEEDED_TEXT: Record<AdvisorLanguage, NeededWords> = {
     or: ' or ',
     options: (codes) => `one option to complete: ${codes}`,
     optionTaking: (code) => `${code} (in progress)`,
-    missing: (codes) => `still to pass: ${codes}`,
+    missing: (codes) => `still needs ${codes}`,
     taking: (codes) => `in progress: ${codes}`,
     toGo: (credits) => `${counted(credits, 'credit', 'credits')} to go`,
     inProgress: (credits) => `${counted(credits, 'credit', 'credits')} in progress`,

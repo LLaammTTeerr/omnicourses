@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
 import { auditFacts, courseFacts, type EngineFact, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
+import { redactPersonalData } from './redaction.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
@@ -88,7 +89,7 @@ describe('engine facts', () => {
   });
 
   it.each<[string, object, string, string]>([
-    ['courses missing, apart from those in progress', { missingCourses: [missing('ZZ101'), taking('ZZ102'), missing('ZZ103')], remainingCredits: 8, inProgressCredits: 4 }, 'còn thiếu ZZ101, ZZ103; đang học ZZ102', 'still to pass: ZZ101, ZZ103; in progress: ZZ102'],
+    ['courses missing, apart from those in progress', { missingCourses: [missing('ZZ101'), taking('ZZ102'), missing('ZZ103')], remainingCredits: 8, inProgressCredits: 4 }, 'còn thiếu ZZ101, ZZ103; đang học ZZ102', 'still needs ZZ101, ZZ103; in progress: ZZ102'],
     ['only courses in progress', { missingCourses: [taking('ZZ102')] }, 'đang học ZZ102', 'in progress: ZZ102'],
     ['the options left', { missingOptions: [[missing('ZZ108')], [missing('ZZ109'), missing('ZZ110')]], remainingCredits: 10 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 + ZZ110', 'one option to complete: ZZ108 or ZZ109 + ZZ110'],
     ['the option in progress', { missingOptions: [[missing('ZZ108')], [taking('ZZ109'), missing('ZZ110')]], inProgressCredits: 0 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 (đang học) + ZZ110', 'one option to complete: ZZ108 or ZZ109 (in progress) + ZZ110'],
@@ -102,6 +103,7 @@ describe('engine facts', () => {
       graduation: { status: 'not_yet', unmet: [unmet('requirement_group', 'g1', 'Requirement group "Physics"'), unmet('combined_minimum', 'm1', '"Tự chọn": at least 43 credits across its groups')], notChecked: [] },
     };
     const { fact } = auditFacts(null, { engine: 'available', result })[0]!;
+    for (const language of ['vi', 'en'] as const) expect(redactPersonalData(renderFact(fact, language)).redacted, 'the next question sends this text back').toBe(false);
     expect(renderFact(fact, 'vi')).toContain(`Điều kiện chưa đạt: Nhóm học phần "Vật lý" (${vi}); "Tự chọn": tối thiểu 43 tín chỉ (còn 23 tín chỉ). `);
     expect(renderFact(fact, 'en')).toContain(`Conditions not met: Requirement group "Physics" (${en}); "Tự chọn": at least 43 credits across its groups (23 credits to go). `);
   });
