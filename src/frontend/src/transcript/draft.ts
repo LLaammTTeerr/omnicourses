@@ -46,7 +46,7 @@ const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(
 
 const copyRows = (list: readonly DraftRow[]): DraftRow[] => list.map((row) => ({ ...row }));
 
-function reviewOrder(saved: DraftRow[], reviewed: readonly DraftRow[]): DraftRow[] {
+function asReviewed(saved: DraftRow[], reviewed: readonly DraftRow[]): DraftRow[] {
   const positions = new Map<string, number[]>();
   reviewed.forEach((row, index) => {
     const signature = canonicalRowSignature(row);
@@ -56,7 +56,7 @@ function reviewOrder(saved: DraftRow[], reviewed: readonly DraftRow[]): DraftRow
   });
   return saved.map((row) => ({ row, index: positions.get(canonicalRowSignature(row))?.shift() ?? reviewed.length }))
     .sort((a, b) => a.index - b.index)
-    .map(({ row }) => row);
+    .map(({ row, index }) => ({ ...row, key: reviewed[index]?.key ?? row.key }));
 }
 
 export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, CurriculumCourse> | null>) {
@@ -76,7 +76,7 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   });
 
   function rebase(saved: Transcript, reviewed: readonly DraftRow[] = []): void {
-    baseline.value = reviewOrder(saved.rows.map((row) => fromRow(row, nextKey++)), reviewed);
+    baseline.value = asReviewed(saved.rows.map((row) => fromRow(row, nextKey++)), reviewed);
     version = saved.updatedAt;
     unconfirmed.clear();
   }
@@ -97,7 +97,7 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     }
     const newest = await fetchTranscript();
     const isKnownHere = newest.updatedAt !== version && [savedState.value, ...unconfirmed].includes(snapshot(newest.rows.map(fromRow)));
-    rebase(newest);
+    rebase(newest, baseline.value);
     if (!dirty.value) return newest;
     return isKnownHere ? send() : null;
   }

@@ -206,6 +206,14 @@ describe('useTranscriptDraft', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('keeps the place and the key of each row when a save returns them in another order, the same row twice included', () => {
+    const draft = open();
+    draft.adoptSaved(saved('ZZ102', 'ZZ101', 'ZZ101'));
+    const reviewed = draft.rows.value.map(({ key, courseCode }) => ({ key, courseCode }));
+    draft.adoptSaved(saved('ZZ101', 'ZZ101', 'ZZ102'), true);
+    expect(draft.rows.value.map(({ key, courseCode }) => ({ key, courseCode }))).toEqual(reviewed);
+  });
+
   it('keeps what the student types after the code stopped matching, even when it equals the earlier fill', () => {
     const map = new Map([['ZZ101', { code: 'ZZ101', nameVi: 'Môn thử', nameEn: null, credits: 4 } as CurriculumCourse]]);
     const draft = open(map);

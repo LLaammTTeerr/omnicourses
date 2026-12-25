@@ -352,6 +352,15 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(TRANSCRIPT_MESSAGES[lang].changedElsewhere).toMatch(bothWays);
     });
 
+    it('counts a corrected code as one changed row against the newest rows too', async () => {
+      const { w, store, save } = await renderOnServer();
+      await row(w, 0).get('input.code-input').setValue('ZZ109');
+      expect(strip(w)).toBe('+0 thêm / ~1 sửa / -0 xóa');
+      store([...SAVED, ADDED_ELSEWHERE]);
+      await save();
+      expect(strip(w)).toBe('+0 thêm / ~1 sửa / -1 xóa');
+    });
+
     it('saves without a word when the other device put the rows back as they were', async () => {
       const { w, server, store, save } = await renderOnServer();
       await gradeOf(w).setValue('9.0');
