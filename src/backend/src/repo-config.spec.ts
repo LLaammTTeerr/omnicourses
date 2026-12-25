@@ -119,6 +119,7 @@ describe('pinned runtimes', () => {
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/release.yml': versionIn('.github/workflows/release.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
+      '.github/workflows/windows.yml': versionIn('.github/workflows/windows.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^NPM_VERSION=(\S+)$/m),
       ...versionsIn('AGENTS.md', /\bnpm (\d+\.\d+\.\d+)\b/),
       ...versionsIn('deploy/README.md', /\bnpm (\d+\.\d+\.\d+)\b/),
