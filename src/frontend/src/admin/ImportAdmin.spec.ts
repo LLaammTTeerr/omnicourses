@@ -230,6 +230,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       ['Bản ghi 7', 'code', 'a sentence the screen cannot word'],
     ]);
     expect(w.findAll('[data-test="import-error-message"]').map((cell) => cell.attributes('lang') ?? null)).toEqual([null, null, null, 'en']);
+    expect(list.text()).toContain(ADMIN_MESSAGES.vi.import.errorsInEnglish);
     expect(list.text()).not.toMatch(/dòng \d/i);
     expect(disabled(w, 'import-confirm')).toBe(true);
     useLocale().set('en');
@@ -241,6 +242,17 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       'ZZ300 is in record 2 already; a file names a course once',
       'a sentence the screen cannot word',
     ]);
+  });
+
+  it('does not say the messages are in English when every one is worded', async () => {
+    const errors = [{ record: 3, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' }];
+    const { w } = await render('/admin/import?type=catalog_courses', {
+      [`POST ${CATALOG}/preview`]: catalogPreview({ errors, reviewVersion: null }),
+    });
+    await choose(w, CATALOG_CSV);
+    await previewFile(w);
+    expect(get(w, 'import-errors').text()).toContain('Dòng tiêu đề là bản ghi 1');
+    expect(get(w, 'import-errors').text()).not.toContain('tiếng Anh');
   });
 
   it('confirms the same text with the review version, says what was saved, and drops the file', async () => {
