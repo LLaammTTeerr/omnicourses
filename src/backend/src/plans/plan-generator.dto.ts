@@ -150,7 +150,7 @@ export class GoalNotMetDto {
   @ApiProperty({ type: [String], description: 'For `target_not_reachable`, the courses placed after the target, oldest term first; for `graduation_not_reached`, the courses no term took; [] otherwise.' })
   courseCodes!: string[];
 
-  @ApiProperty({ type: 'integer', nullable: true, example: 18, description: 'For `target_not_reachable`, the lowest creditsPerTerm above the goal, from the minimum load to the credit cap, with which this planner meets the target; null when there is none, and for every other code.' })
+  @ApiProperty({ type: 'integer', nullable: true, example: 18, description: 'For `target_not_reachable`, the lowest creditsPerTerm above the goal, from the minimum load to the credit cap, with which this planner meets the target without `credits_per_term_underloads_term`; when each of them brings that, the lowest that meets the target. Null when none meets it, and for every other code.' })
   suggestedCreditsPerTerm!: number | null;
 
   @ApiProperty({

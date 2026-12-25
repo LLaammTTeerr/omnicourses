@@ -66,6 +66,7 @@ const coursesOf = (rules: CurriculumRules) => rules.groups.flatMap((g) => g.cour
 const passed = (rules: CurriculumRules, codes: (code: string) => boolean) => coursesOf(rules).filter(({ code }) => codes(code)).map(({ code, credits }) => graded(code, credits, 8, LAST_YEAR));
 const missedTarget = (planner: PlannerInput) => generatePlan(planner).goalNotMet.find(({ code }) => code === 'target_not_reachable');
 const withLoad = (planner: PlannerInput, creditsPerTerm: number | null): PlannerInput => ({ ...planner, goal: { ...planner.goal, creditsPerTerm } });
+const unmetWithLoad = (planner: PlannerInput, creditsPerTerm: number) => generatePlan(withLoad(planner, creditsPerTerm)).goalNotMet.map(({ code }) => code);
 const NO_CAUSE = { citation: null, suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null };
 const blockingRule = (fields: Partial<GoalNotMetDto['blockingRules'][number]>) => ({ missingCourseCodes: [], offeredTermNumbers: [], limit: null, requiredTerm: null, afterCourseCode: null, ...fields });
 
@@ -119,6 +120,13 @@ describe.each([
     const planner = plannerFor(rules, { targetGraduationTerm: term(2029, 3), creditsPerTerm: 14 });
     expect(missedTarget(planner)).toMatchObject({ ...NO_CAUSE, limit: 14, suggestedCreditsPerTerm: 18 });
     expect([15, 16, 17, 18].map((load) => missedTarget(withLoad(planner, load)) === undefined)).toEqual([false, false, false, true]);
+  });
+
+  it('is offered a load that also keeps its terms at the minimum, past a lower one whose plan would report a light term in its turn', () => {
+    const planner = plannerFor(rules, { targetGraduationTerm: term(2030, 1), creditsPerTerm: 14 });
+    expect(unmetWithLoad(planner, 16)).toEqual(['credits_per_term_underloads_term']);
+    expect(missedTarget(planner)).toMatchObject({ ...NO_CAUSE, suggestedCreditsPerTerm: 17 });
+    expect(unmetWithLoad(planner, 17)).toEqual([]);
   });
 
   it.each([null, 14, CAP, 30])('is the credit cap when no load within it reaches the target and a plan without it does (%s credits per term)', (creditsPerTerm) => {
@@ -197,6 +205,13 @@ describe('what keeps a plan from the target graduation term (UC-07 A5)', () => {
     expect(generatePlan(withLoad(planner, min)).goalNotMet).toEqual([]);
   });
 
+  it('offers a load that leaves a term light when every load that reaches the target does', () => {
+    const planner = plannerFor(only([10, 8, 2, 14, 5], { offeringTerms: new Map([['ZZF5', [2]]]) }), { targetGraduationTerm: term(2027, 1), creditsPerTerm: 14 });
+    expect([16, 18, CAP].map((load) => missedTarget(withLoad(planner, load)) === undefined)).toEqual([false, false, false]);
+    expect(unmetWithLoad(planner, 17)).toEqual(['credits_per_term_underloads_term']);
+    expect(missedTarget(planner)).toMatchObject({ ...NO_CAUSE, suggestedCreditsPerTerm: 17 });
+  });
+
   it('is the credit cap when one course alone is larger than it', () => {
     expect(missedTarget(plannerFor(only([CAP + 1]), { targetGraduationTerm: term(2027, 3) }))).toMatchObject({ ...NO_CAUSE, citation: CITATIONS.creditCaps });
   });
@@ -257,7 +272,7 @@ describe('the cause a plan names for a missed target, over random transcripts an
     { curriculum: 'APCS 2024', rules: rules2024, causes: APCS_CAUSES },
     { curriculum: 'APCS 2025', rules: rules2025, causes: APCS_CAUSES },
     { curriculum: 'a curriculum with a prerequisite chain and offering terms', rules: withAPrerequisiteChain, causes: ['target met', 'load', 'internship', 'prerequisite_not_met', 'not_offered', 'not_directly_after'] },
-  ])('offers only a load that meets the target and names only a rule the engine reports there, for $curriculum', ({ rules, causes }) => {
+  ])('offers the lowest load that meets the target with no light term, and names only a rule the engine reports there, for $curriculum', ({ rules, causes }) => {
     const random = randomFrom(rules.cohortYear);
     const { min } = creditCaps({ trainingType: 'advanced', cohortYear: rules.cohortYear }, CURRENT_TERM);
     const seen = new Set<string>();
@@ -277,8 +292,8 @@ describe('the cause a plan names for a missed target, over random transcripts an
         seen.add('load');
         const lowestOffered = Math.max(planner.goal.creditsPerTerm! + 1, min!);
         expect(load).toBeGreaterThanOrEqual(lowestOffered);
-        expect(missedTarget(withLoad(planner, load))).toBeUndefined();
-        if (load > lowestOffered) expect(missedTarget(withLoad(planner, load - 1))).toBeDefined();
+        expect(unmetWithLoad(planner, load)).toEqual([]);
+        if (load > lowestOffered) expect(unmetWithLoad(planner, load - 1)).not.toEqual([]);
       }
       if (citation !== null) seen.add('cap');
       if (internshipTerm !== null) seen.add('internship');

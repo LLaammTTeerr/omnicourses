@@ -399,11 +399,11 @@ function notOfferedInWindow(input: PlannerInput, placed: PlacedCourses): string[
 type Selection = ReturnType<typeof selectCourses>;
 type Select = (excluded: ReadonlySet<string>) => Selection;
 
-function selectOnce(input: PlannerInput): Select {
-  const known = new Map<string, Selection>();
-  return (excluded) => {
-    const key = [...excluded].join();
-    if (!known.has(key)) known.set(key, selectCourses(input, excluded));
+function memoized<A, V>(compute: (argument: A) => V, keyOf: (argument: A) => unknown = (argument) => argument): (argument: A) => V {
+  const known = new Map<unknown, V>();
+  return (argument) => {
+    const key = keyOf(argument);
+    if (!known.has(key)) known.set(key, compute(argument));
     return known.get(key)!;
   };
 }
@@ -491,10 +491,16 @@ function targetNotReachable(input: PlannerInput, plan: Planned, planAt: PlanAt):
   ];
 }
 
-const loadsToOffer = ({ goal, minimum, cap }: LoadLimit): number[] => Array.from({ length: cap }, (_, i) => i + 1).filter((load) => load > goal && load >= minimum);
+const loadsToTry = ({ goal, minimum, cap }: LoadLimit): number[] => Array.from({ length: cap }, (_, i) => i + 1).filter((load) => load > goal && load >= minimum);
+
+function loadToOffer(target: Term, limit: LoadLimit, planAt: PlanAt): number | undefined {
+  const loads = loadsToTry(limit);
+  const reaches = (load: number) => meets(target, planAt(load));
+  return loads.find((load) => reaches(load) && !termUnderloadedByGoal(planAt(load), planAt).length) ?? loads.find(reaches);
+}
 
 function causeOfMissing(target: Term, input: PlannerInput, limit: LoadLimit | null, planAt: PlanAt): Partial<GoalNotMetDto> {
-  const suggestedCreditsPerTerm = limit && loadsToOffer(limit).find((load) => meets(target, planAt(load)));
+  const suggestedCreditsPerTerm = limit && loadToOffer(target, limit, planAt);
   if (suggestedCreditsPerTerm) return { suggestedCreditsPerTerm };
   const unlimited = planAt(NO_LIMIT);
   if (meets(target, unlimited)) return { citation: CITATIONS.creditCaps };
@@ -559,14 +565,14 @@ interface Planned extends ReturnType<typeof selectAndPlace> {
 type PlanAt = (creditsPerTerm: number | null) => Planned;
 
 function plannerAtAnyLoad(input: PlannerInput): PlanAt {
-  const select = selectOnce(input);
-  return (creditsPerTerm) => {
+  const select: Select = memoized((excluded) => selectCourses(input, excluded), (excluded) => [...excluded].join());
+  return memoized((creditsPerTerm) => {
     const chosen = selectAndPlace({ ...input, goal: { ...input.goal, creditsPerTerm } }, select);
     const terms = [...chosen.placed.held, ...chosen.placed.planned];
     const emptyTerms = emptyTermsOf(chosen.placed);
     const report = checkPlan(checkInputOf(input, [...asBoard(terms), ...emptyTerms.map(emptyBoardTerm)]));
     return { ...chosen, terms, emptyTerms, report, estimated: estimatedGraduationTerm(input, terms, report) };
-  };
+  });
 }
 
 export function generatePlan(input: PlannerInput): GeneratedPlanDto {

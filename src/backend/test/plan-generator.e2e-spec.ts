@@ -168,16 +168,15 @@ describe('POST /api/plans/generate (e2e)', () => {
     ]);
   });
 
-  it('offers a new APCS 2024 student a load that reaches the target, and reaches it when planned with that load (UC-07 A5)', async () => {
+  it('offers a new APCS 2024 student a load that reaches the target, and meets the whole goal when planned with that load (UC-07 A5)', async () => {
     const auth = await student(onboarded(2024));
-    const missedWith = async (creditsPerTerm: number) => {
-      const body = { ...goal, targetGraduationTerm: { year: 2029, number: 3 }, creditsPerTerm };
-      const { goalNotMet } = (await http().post('/api/plans/generate').set(auth).send(body).expect(200)).body;
-      return goalNotMet.find((g: { code: string }) => g.code === 'target_not_reachable');
+    const unmetWith = async (creditsPerTerm: number) => {
+      const body = { ...goal, targetGraduationTerm: { year: 2030, number: 1 }, creditsPerTerm };
+      return (await http().post('/api/plans/generate').set(auth).send(body).expect(200)).body.goalNotMet;
     };
-    const { suggestedCreditsPerTerm } = await missedWith(14);
+    const { suggestedCreditsPerTerm } = (await unmetWith(14)).find((g: { code: string }) => g.code === 'target_not_reachable');
     expect(suggestedCreditsPerTerm).toBeGreaterThan(14);
-    expect(await missedWith(suggestedCreditsPerTerm)).toBeUndefined();
+    expect(await unmetWith(suggestedCreditsPerTerm)).toEqual([]);
   });
 
   it('reports a saved APCS 2024 plan whose thesis is registered below 140 credits, counting what the audit counts plus the courses in progress (#449)', async () => {
