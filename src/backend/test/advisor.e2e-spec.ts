@@ -309,12 +309,31 @@ describe('Advisor record tools through the gateway (e2e)', () => {
     const planIssues = JSON.parse(toolResultsInLastTurn()[1]!.content) as { issues: { result: { issues: unknown[] } }; factIds: string[] };
     expect(planIssues.issues.result.issues).not.toHaveLength(0);
     expect(planIssues.factIds).toContain('plan:issue:1');
+    expect(planIssues.factIds.filter((id) => id.startsWith('plan:next_term:'))).toHaveLength(MAX_PLAN_LINES);
     for (const result of toolResultsInLastTurn()) expect(result.content.length).toBeLessThan(TOOL_RESULT_SHARE);
     expect(JSON.stringify(model.sent)).not.toContain(TYPED_NAME);
     const planLines = (answered.body as AdvisorAnswerDto).segments.filter((segment) => segment.plans);
     expect(planLines).toHaveLength(MAX_PLAN_LINES);
     expect((answered.body as AdvisorAnswerDto).segments.map((segment) => segment.text)).toContain(`Plan check (rule engine): …and ${MAX_PLANS_PER_USER - MAX_PLAN_LINES} more plans with issues: open the planner for the list.`);
     expect(JSON.stringify([answered.body, model.sent])).not.toContain('Synthetic overloaded plan');
+  });
+
+  it('answers which courses to take next from the plan the student saved, and points to the planner when there is none (#834)', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    await http().put('/api/users/me/onboarding').set(auth).send(ONBOARDED).expect(200);
+    await http().put('/api/advisor/consent').set(auth).expect(200);
+    const nextCourses = async (factId: string) => {
+      model.turns = [{ toolCalls: [toolCall('a', 'get_my_plan_issues')] }, reply({ engineFacts: [factId] })];
+      const answered = await http().post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [{ role: 'user', content: 'Which courses should I take next term?' }] }).expect(200);
+      return (answered.body as AdvisorAnswerDto).segments[0]!;
+    };
+
+    expect((await nextCourses('plan:none')).text).toBe('You have no saved plan yet: open the planner to make one.');
+
+    const placements = ['CS160', 'CS163'].map((courseCode) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null }));
+    const saved = await http().post('/api/plans').set(auth).send({ name: 'Synthetic plan', programCode: 'APCS', cohortYear: 2024, terms: [{ term: { year: FIRST_PLANNED_YEAR, number: 2 }, placements }] }).expect(201);
+    expect(await nextCourses('plan:next_term:1')).toMatchObject({ kind: 'engine', text: 'Your saved plan: term 2 of 2027–2028 holds CS160, CS163 (8 credits).', plans: [{ number: 1, planId: saved.body.id }] });
   });
 });
 
