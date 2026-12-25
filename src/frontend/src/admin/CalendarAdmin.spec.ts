@@ -55,6 +55,8 @@ const submit = async (w: VueWrapper) => {
   await flushPromises();
 };
 
+const OUT_OF_DATE_VI = 'Những gì đang hiện có thể đã cũ.';
+
 describe('CalendarAdmin (F10): school calendar administration for a program administrator', () => {
   beforeEach(() => {
     own = BOTH_PROGRAMS;
@@ -314,6 +316,8 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     await get(w.get('dialog[open]'), closer).trigger('click');
     await flushPromises();
     expect(document.activeElement?.id).toBe('calendar-reload');
+    expect(get(w, 'calendar-stale').text()).toContain(OUT_OF_DATE_VI);
+    expect(get(w, 'calendar-stale').text()).not.toContain('Chưa tải lại được');
     await get(w, 'calendar-reload').trigger('click');
     await flushPromises();
     expect(w.find(`[data-test="event-row"][data-event-id="${HOLIDAY.id}"]`).exists()).toBe(false);

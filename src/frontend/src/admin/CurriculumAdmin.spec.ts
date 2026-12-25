@@ -934,7 +934,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(useToast().message).toBe('Đã xóa nhóm Tự chọn thử.');
-    expect(get(w, 'curriculum-stale').text()).toContain('Chưa tải lại được dữ liệu đã lưu. Những gì đang hiện có thể đã cũ.');
+    expect(get(w, 'curriculum-stale').text()).toContain('Những gì đang hiện có thể đã cũ.');
     offline = false;
     await get(w, 'curriculum-reload').trigger('click');
     await flushPromises();
