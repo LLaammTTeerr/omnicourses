@@ -35,6 +35,7 @@ interface AdvisorMessages {
   caution: string;
   keys: string;
   count: (used: number, max: number) => string;
+  tooLong: string;
   youAsked: string;
   checking: string;
   checkingNote: string;
@@ -97,6 +98,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     caution: 'Câu trả lời có thể sai: điều khoản được trích mới là căn cứ. Đừng nhập tên hay mã số sinh viên.',
     keys: 'Enter để gửi, Shift+Enter để xuống dòng.',
     count: (used, max) => `${used}/${max} ký tự`,
+    tooLong: 'Câu hỏi dài quá.',
     youAsked: 'Bạn hỏi',
     checking: 'Đang kiểm tra câu trả lời…',
     checkingNote: 'Chưa hiện chữ nào cho đến khi mọi phần đã được kiểm tra.',
@@ -155,6 +157,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     caution: 'Answers can be wrong: the quoted clause is the authority. Leave out names and student IDs.',
     keys: 'Enter sends, Shift+Enter starts a new line.',
     count: (used, max) => `${used}/${max} characters`,
+    tooLong: 'The question is too long.',
     youAsked: 'You asked',
     checking: 'Checking the answer…',
     checkingNote: 'Nothing is shown until every part has been checked.',

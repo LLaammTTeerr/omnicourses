@@ -1,8 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, TransformFnParams } from 'class-transformer';
+import { Transform, TransformFnParams, Type } from 'class-transformer';
 import { MAX_INTEGER } from './column-limits.js';
-import { buildMessage, IS_NUMBER, IsInt, IsNotEmpty, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidationOptions } from 'class-validator';
+import { buildMessage, IS_NUMBER, IsDate, IsInt, IsNotEmpty, IsObject, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidateNested, ValidationOptions } from 'class-validator';
 
 export const MaxCodePoints = (max: number) =>
   ValidateBy({
@@ -40,7 +40,24 @@ export const IsNumberRoundedTo = (decimalPlaces: number) =>
     },
   });
 
-export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? value.trim() : value);
+type NestedClass = () => new () => object;
+
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const onlyAList: ValidationOptions = { validateIf: (_, value: unknown) => isList(value) };
+const onlyAListHoldingAList: ValidationOptions = { each: true, validateIf: (_, value: unknown) => isList(value) && value.some(isList) };
+
+export const NestedObject = (nested: NestedClass, message?: string) =>
+  applyDecorators(IsObject(message === undefined ? onlyAList : { message }), ValidateNested(), Type(nested));
+
+export const NestedList = (nested: NestedClass) => applyDecorators(IsObject(onlyAListHoldingAList), ValidateNested({ each: true }), Type(nested));
+
+const dateOfText = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? new Date(value) : value);
+
+export const DateTimeField = () => applyDecorators(Transform(dateOfText), IsDate());
+
+export const composed = (text: string): string => text.normalize('NFC');
+
+export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? composed(value).trim() : value);
 
 export const trimmedOrNull = (value: string | null | undefined): string | null => (value?.trim() ? value.trim() : null);
 

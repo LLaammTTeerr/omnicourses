@@ -13,6 +13,9 @@ import type {
   CreateCohortDto,
   CreateCourseDto,
   CreateProgramDto,
+  ExpectedPrerequisitesDto,
+  ExpectedRegistrationRuleDto,
+  ExpectedTermsDto,
   CreateRequirementGroupDto,
   FieldErrorDto,
   FieldErrorValuesDto,
@@ -29,6 +32,7 @@ import type {
   SetGroupOptionsDto,
   SetOfferingTermsDto,
   SetPrerequisitesDto,
+  SetRegistrationRuleDto,
   UpdateCalendarEventDto,
   UpdateCohortDto,
   UpdateCourseDto,
@@ -38,7 +42,7 @@ import type {
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import { CALENDAR_EVENT_KINDS, type AcademicCalendar, type CalendarEvent, type CalendarEventKind, type CalendarProgram } from '../calendar/api.js';
-import type { Course } from '../curriculum/api.js';
+import type { Course, RegistrationRule } from '../curriculum/api.js';
 import type { GlobalPermission, UserGrants } from './grants.js';
 
 export { CALENDAR_EVENT_KINDS, type AcademicCalendar, type CalendarEvent, type CalendarEventKind, type CalendarProgram };
@@ -67,14 +71,9 @@ export type UpdateCalendarEventBody = UpdateCalendarEventDto;
 export type CalendarTerm = NonNullable<CalendarEvent['term']>;
 
 export type Entered<T> = { [K in keyof T]: T[K] | string | null };
-type EnteredNumber = number | string | null;
+type WithEnteredNumbers<T> = T extends number ? number | string | null : T extends object ? { [K in keyof T]: WithEnteredNumbers<T[K]> } : T;
 
-export interface RegistrationRuleBody {
-  earliest: { yearOfStudy: EnteredNumber; number: EnteredNumber } | null;
-  creditMinimum: { credits: EnteredNumber; from: { year: EnteredNumber; number: EnteredNumber } } | null;
-  isInternship: boolean;
-  directlyAfter: string | null;
-}
+export type RegistrationRuleBody = WithEnteredNumbers<Omit<SetRegistrationRuleDto, 'expected'>>;
 
 export type FieldError = FieldErrorDto;
 export type FieldErrorValues = FieldErrorValuesDto;
@@ -130,23 +129,25 @@ export const linkCourse = (cohort: CohortRef, groupId: string, courseCode: strin
 export const unlinkCourse = (cohort: CohortRef, groupId: string, courseCode: string) =>
   requestAsUser<void>('DELETE', `${groupPath(cohort, groupId)}/courses/${segment(courseCode)}`);
 
-export const setPrerequisites = (cohort: CohortRef, courseCode: string, prerequisites: string[]) =>
-  requestAsUser<PrerequisitesDto>('PUT', `${rulePath(cohort, courseCode)}/prerequisites`, { body: { prerequisites } satisfies SetPrerequisitesDto });
-export const clearPrerequisites = (cohort: CohortRef, courseCode: string) =>
-  requestAsUser<PrerequisitesDto>('DELETE', `${rulePath(cohort, courseCode)}/prerequisites`);
+const seen = <T>(expected: T | undefined): { expected?: T } => (expected === undefined ? {} : { expected });
 
-export const setOfferingTerms = (cohort: CohortRef, courseCode: string, terms: number[]) =>
-  requestAsUser<OfferingTermsDto>('PUT', `${rulePath(cohort, courseCode)}/offering-terms`, { body: { terms } satisfies SetOfferingTermsDto });
-export const clearOfferingTerms = (cohort: CohortRef, courseCode: string) =>
-  requestAsUser<OfferingTermsDto>('DELETE', `${rulePath(cohort, courseCode)}/offering-terms`);
+export const setPrerequisites = (cohort: CohortRef, courseCode: string, prerequisites: string[], expected?: string[] | null) =>
+  requestAsUser<PrerequisitesDto>('PUT', `${rulePath(cohort, courseCode)}/prerequisites`, { body: { prerequisites, ...seen(expected) } satisfies SetPrerequisitesDto });
+export const clearPrerequisites = (cohort: CohortRef, courseCode: string, expected?: string[] | null) =>
+  requestAsUser<PrerequisitesDto>('DELETE', `${rulePath(cohort, courseCode)}/prerequisites`, { body: seen(expected) satisfies ExpectedPrerequisitesDto });
 
-export const setRegistrationRule = (cohort: CohortRef, courseCode: string, rule: RegistrationRuleBody) =>
-  requestAsUser<CourseRegistrationRuleDto>('PUT', `${rulePath(cohort, courseCode)}/registration-rule`, { body: rule });
-export const clearRegistrationRule = (cohort: CohortRef, courseCode: string) =>
-  requestAsUser<CourseRegistrationRuleDto>('DELETE', `${rulePath(cohort, courseCode)}/registration-rule`);
+export const setOfferingTerms = (cohort: CohortRef, courseCode: string, terms: number[], expected?: number[] | null) =>
+  requestAsUser<OfferingTermsDto>('PUT', `${rulePath(cohort, courseCode)}/offering-terms`, { body: { terms, ...seen(expected) } satisfies SetOfferingTermsDto });
+export const clearOfferingTerms = (cohort: CohortRef, courseCode: string, expected?: number[] | null) =>
+  requestAsUser<OfferingTermsDto>('DELETE', `${rulePath(cohort, courseCode)}/offering-terms`, { body: seen(expected) satisfies ExpectedTermsDto });
 
-export const setGroupOptions = (cohort: CohortRef, groupId: string, options: string[][]) =>
-  requestAsUser<GroupOptionsDto>('PUT', `${groupPath(cohort, groupId)}/options`, { body: { options } satisfies SetGroupOptionsDto });
+export const setRegistrationRule = (cohort: CohortRef, courseCode: string, rule: RegistrationRuleBody, expected?: RegistrationRule | null) =>
+  requestAsUser<CourseRegistrationRuleDto>('PUT', `${rulePath(cohort, courseCode)}/registration-rule`, { body: { ...rule, ...seen(expected) } });
+export const clearRegistrationRule = (cohort: CohortRef, courseCode: string, expected?: RegistrationRule | null) =>
+  requestAsUser<CourseRegistrationRuleDto>('DELETE', `${rulePath(cohort, courseCode)}/registration-rule`, { body: seen(expected) satisfies ExpectedRegistrationRuleDto });
+
+export const setGroupOptions = (cohort: CohortRef, groupId: string, options: string[][], expected?: string[][]) =>
+  requestAsUser<GroupOptionsDto>('PUT', `${groupPath(cohort, groupId)}/options`, { body: { options, ...seen(expected) } satisfies SetGroupOptionsDto });
 
 export const createCourse = (body: Entered<CreateCourseBody>) => requestAsUser<Course>('POST', '/admin/catalog/courses', { body });
 export const updateCourse = (courseCode: string, body: Entered<UpdateCourseBody>) =>

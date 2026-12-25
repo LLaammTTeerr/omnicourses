@@ -408,6 +408,18 @@ export interface DuplicatePlanDto {
   name?: string;
 }
 
+export interface ExpectedPrerequisitesDto {
+  expected?: string[] | null;
+}
+
+export interface ExpectedRegistrationRuleDto {
+  expected?: RegistrationRuleDto | null;
+}
+
+export interface ExpectedTermsDto {
+  expected?: number[] | null;
+}
+
 export interface FieldErrorDto {
   field: string;
   rule: string;
@@ -1036,6 +1048,11 @@ export interface SavePlanBoardDto {
   expectedUpdatedAt?: string;
 }
 
+export interface SaveTranscriptDto {
+  rows: TranscriptRowDto[];
+  expectedUpdatedAt?: string | null;
+}
+
 export interface SavedPlanDto {
   id: string;
   name: string;
@@ -1056,14 +1073,25 @@ export interface SessionDto {
 
 export interface SetGroupOptionsDto {
   options: string[][];
+  expected?: string[][];
 }
 
 export interface SetOfferingTermsDto {
+  expected?: number[] | null;
   terms: number[];
 }
 
 export interface SetPrerequisitesDto {
+  expected?: string[] | null;
   prerequisites: string[];
+}
+
+export interface SetRegistrationRuleDto {
+  earliest: StudyTermDto | null;
+  creditMinimum: RegistrationCreditMinimumDto | null;
+  isInternship: boolean;
+  directlyAfter: string | null;
+  expected?: RegistrationRuleDto | null;
 }
 
 export interface SharePlanDto {
@@ -1244,6 +1272,7 @@ export interface TermSummaryDto {
 
 export interface TranscriptDto {
   rows: TranscriptRowDto[];
+  updatedAt: string | null;
 }
 
 export interface TranscriptRowDto {

@@ -16,6 +16,7 @@ export const CURRICULUM_ADMIN_ERROR_CODES = {
   prerequisiteCycle: 'prerequisite_cycle',
   impactConfirmationRequired: 'impact_confirmation_required',
   impactChanged: 'impact_changed',
+  listChanged: 'list_changed',
 } as const;
 
 export const ADMIN_ACCESS_ERROR_CODES = {

@@ -284,6 +284,71 @@ describe('AdvisorView (UC-08)', () => {
     });
   });
 
+  describe('a second click where Send was', () => {
+    it('does not stop the answer it just asked for, while one click or the keyboard still does', async () => {
+      const { w } = await render({ 'POST /advisor/ask': hung });
+      await askQuestion(w, 'q');
+      const stop = w.get('[data-test="stop"]').element;
+      stop.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+      await flushPromises();
+      expect(w.find('[data-test="checking"]').exists()).toBe(true);
+      await w.get('[data-test="stop"]').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="stopped"]').exists()).toBe(true);
+    });
+  });
+
+  describe('a question longer than the server takes once it has normalised it', () => {
+    const tooLong = `q${'…'.repeat(700)}`;
+
+    it('says so before sending, and sends nothing', async () => {
+      const { w, fetch } = await render();
+      const box = w.get('[data-test="question"]');
+      await box.setValue(tooLong);
+      await box.trigger('keydown', { key: 'Enter' });
+      await w.get('form').trigger('submit');
+      await flushPromises();
+      expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(0);
+      expect(w.get('[data-test="too-long"]').text()).toBe(vi_.tooLong);
+      expect(w.get('[data-test="count"]').text()).toBe(vi_.count(2101, 2000));
+      expect(box.attributes('aria-invalid')).toBe('true');
+      expect(w.get('[data-test="send"]').attributes('disabled')).toBeDefined();
+    });
+  });
+
+  describe('the character count', () => {
+    it('shows that the box is full of Vietnamese typed with separate accent marks', async () => {
+      const { w } = await render();
+      await w.get('[data-test="question"]').setValue('ế'.normalize('NFD').repeat(666) + 'ab');
+      expect(w.get('[data-test="count"]').text()).toBe(vi_.count(2000, 2000));
+    });
+
+    it('stands apart from the hint before it', async () => {
+      const { w } = await render();
+      await w.get('[data-test="question"]').setValue('a'.repeat(1900));
+      expect(w.get('#advisor-caution').text()).toContain(` ${vi_.count(1900, 2000)}`);
+    });
+  });
+
+  describe('consent changed in another tab', () => {
+    it.each([
+      ['withdrawn', CONSENTED, NOT_CONSENTED, 'general-mode', 'mode'],
+      ['granted', NOT_CONSENTED, CONSENTED, 'mode', 'general-mode'],
+    ])('says what the last answer could see when it was %s', async (_change, before, after, shown, gone) => {
+      let consent = before;
+      const { w } = await render({
+        'GET /advisor/consent': () => Response.json(consent),
+        'POST /advisor/ask': answering(CHECKED_ANSWER),
+      });
+      if (before === NOT_CONSENTED) await w.get('[data-test="not-now"]').trigger('click');
+      consent = after;
+      await askQuestion(w, 'q');
+      expect(w.find(`[data-test="${shown}"]`).exists()).toBe(true);
+      expect(w.find(`[data-test="${gone}"]`).exists()).toBe(false);
+      expect(w.find('[data-test="answer"]').exists()).toBe(true);
+    });
+  });
+
   describe('when the AI cannot answer (A2, A3, A4)', () => {
     it('keeps the question in the box and shows the manual path on a 503', async () => {
       const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
@@ -356,7 +421,7 @@ describe('AdvisorView (UC-08)', () => {
     const auth = useAuth();
     auth.clear();
     await flushPromises();
-    expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(1);
+    expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(2);
     expect(errors).not.toHaveBeenCalled();
     auth.token = 'zz-token';
     auth.user = user();

@@ -17,7 +17,7 @@ export interface PasteParseResult {
   errors: PasteLineError[];
 }
 
-const HEADER_CELL_PATTERN = /^(?:mã(?:\s*(?:mh|môn|hp|học\s*phần))?|course(?:\s*(?:code|name|title))?|code|tín\s*chỉ|credits?)$/iu;
+const HEADER_CELL_PATTERN = /^(?:mã(?:\s*(?:mh|môn(?:\s*học)?|hp|học\s*phần))?|course(?:\s*(?:code|name|title))?|code|tín\s*chỉ|credits?)$/iu;
 
 const TOKENS_OF_RESULT: Readonly<Record<TranscriptResult, readonly string[]>> = {
   graded: ['GRADED', 'CÓ ĐIỂM'],
@@ -41,7 +41,7 @@ const CLOSING_PIPE = /\|$/;
 const occurrences = (line: string, character: string): number => line.split(character).length - 1;
 
 const MIN_ROW_CELLS = 5;
-const MAX_ROW_CELLS = 7;
+const MAX_CELLS_AFTER_TERM = 5;
 
 function detectTextDelimiter(line: string): CellDelimiter {
   const pipes = occurrences(line, '|');
@@ -113,6 +113,7 @@ function parseSingleResultOrGrade(raw: string): Outcome {
 }
 
 function parseSeparateResultAndGrade(resultRaw: string, gradeRaw: string): Outcome {
+  if (gradeRaw.trim() === '' && NUMERIC_LIKE_PATTERN.test(resultRaw.trim())) return graded(resultRaw);
   const noGrade = ['', '--'].includes(gradeRaw.trim());
   const result = resultRaw.trim() === '' && !noGrade ? 'graded' : resultNamed(resultRaw);
   if (!result) return { ok: false, reason: 'result' };
@@ -132,11 +133,13 @@ function buildRow(term: Term | null, codeRaw: string, nameRaw: string, creditsRa
 }
 
 function parseCells(cells: readonly string[]): LineOutcome {
-  if (cells.length < MIN_ROW_CELLS || cells.length > MAX_ROW_CELLS) return { ok: false, reason: 'columns' };
-  const termInOneCell = cells.length < MAX_ROW_CELLS ? parseTermCell(cells[0]!) : null;
+  if (cells.length < MIN_ROW_CELLS) return { ok: false, reason: 'columns' };
+  const termInOneCell = parseTermCell(cells[0]!);
   const termCells = termInOneCell || cells.length === MIN_ROW_CELLS ? 1 : 2;
+  const afterTerm = cells.slice(termCells);
+  if (afterTerm.slice(MAX_CELLS_AFTER_TERM).some((cell) => cell.trim() !== '')) return { ok: false, reason: 'columns' };
   const term = termCells === 1 ? termInOneCell : parseSeparateTerm(cells[0]!, cells[1]!);
-  const [code, name, credits, result, grade] = cells.slice(termCells) as [string, string, string, string, string?];
+  const [code, name, credits, result, grade] = afterTerm as [string, string, string, string, string?];
   return buildRow(term, code, name, credits, grade === undefined ? parseSingleResultOrGrade(result) : parseSeparateResultAndGrade(result, grade));
 }
 

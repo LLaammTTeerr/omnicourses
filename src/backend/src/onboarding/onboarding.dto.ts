@@ -1,8 +1,7 @@
 import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsBoolean, IsObject, IsString, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { IsBoolean, IsString, ValidateBy, ValidateIf } from 'class-validator';
 import { CODE_MAX_LENGTH, MAX_INTEGER } from '../common/column-limits.js';
-import { MaxCodePoints } from '../common/field-validators.js';
+import { MaxCodePoints, NestedObject } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { NO_INTERNSHIP, YEARS_AHEAD } from './onboarding-options.js';
 
@@ -46,9 +45,7 @@ export class OnboardingDto {
     description: `Target graduation term, from the current term up to ${YEARS_AHEAD} academic years ahead; null when not set. A term equal to the saved one is kept even once it has passed.`,
   })
   @ValidateIf((dto: OnboardingDto) => dto.targetGraduationTerm !== null)
-  @IsObject({ message: 'targetGraduationTerm must be a term or null' })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, 'targetGraduationTerm must be a term or null')
   targetGraduationTerm!: TermDto | null;
 
   @ApiProperty({
@@ -75,9 +72,7 @@ export class OnboardingDto {
     description: `Internship term, in the same range as targetGraduationTerm; "${NO_INTERNSHIP}" when none is planned; null when not set.`,
   })
   @ValidateIf((dto: OnboardingDto) => dto.internshipTerm !== null && dto.internshipTerm !== NO_INTERNSHIP)
-  @IsObject({ message: `internshipTerm must be a term, "${NO_INTERNSHIP}" or null` })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, `internshipTerm must be a term, "${NO_INTERNSHIP}" or null`)
   internshipTerm!: TermDto | typeof NO_INTERNSHIP | null;
 
   @ApiProperty({

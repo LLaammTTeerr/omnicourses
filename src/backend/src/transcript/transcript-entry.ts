@@ -14,3 +14,8 @@ export interface TranscriptEntry {
   grade: number | null;
   term: Term;
 }
+
+export interface SavedTranscript {
+  rows: TranscriptEntry[];
+  updatedAt: Date | null;
+}

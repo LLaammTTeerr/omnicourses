@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TranscriptEntry } from '../src/transcript/transcript-entry.js';
+import type { SavedTranscript, TranscriptEntry } from '../src/transcript/transcript-entry.js';
 import { TranscriptService } from '../src/transcript/transcript.service.js';
 import { bootApp } from './support/app.js';
 import { backendPid, waitUntilConnectionsQueuedBehind, within } from './support/locks.js';
@@ -36,7 +36,7 @@ describe('Transcript against PostgreSQL (e2e)', () => {
   it('starts empty, saves the reviewed rows and returns them oldest term first', async () => {
     const { token } = await signedInUser(app);
     const auth = { Authorization: `Bearer ${token}` };
-    expect((await http().get('/api/users/me/transcript').set(auth).expect(200)).body).toEqual({ rows: [] });
+    expect((await http().get('/api/users/me/transcript').set(auth).expect(200)).body).toEqual({ rows: [], updatedAt: null });
 
     const saved = await http().put('/api/users/me/transcript').set(auth).send({ rows: [...first].reverse() }).expect(200);
     expect(saved.body.rows).toEqual(first);
@@ -48,14 +48,66 @@ describe('Transcript against PostgreSQL (e2e)', () => {
     const auth = { Authorization: `Bearer ${token}` };
     await http().put('/api/users/me/transcript').set(auth).send({ rows: first }).expect(200);
     const second = [{ ...first[1], grade: 9 }];
-    expect((await http().put('/api/users/me/transcript').set(auth).send({ rows: second }).expect(200)).body).toEqual({ rows: second });
-    expect((await http().put('/api/users/me/transcript').set(auth).send({ rows: [] }).expect(200)).body).toEqual({ rows: [] });
+    expect((await http().put('/api/users/me/transcript').set(auth).send({ rows: second }).expect(200)).body).toEqual({ rows: second, updatedAt: expect.any(String) });
+    expect((await http().put('/api/users/me/transcript').set(auth).send({ rows: [] }).expect(200)).body).toEqual({ rows: [], updatedAt: null });
+  });
+
+  describe('on two devices', () => {
+    async function student() {
+      const { token } = await signedInUser(app);
+      const auth = { Authorization: `Bearer ${token}` };
+      return {
+        load: async () => (await http().get('/api/users/me/transcript').set(auth).expect(200)).body,
+        save: (rows: TranscriptEntry[], expectedUpdatedAt?: string | null) => http().put('/api/users/me/transcript').set(auth).send({ rows, expectedUpdatedAt }),
+      };
+    }
+
+    it('refuses rows edited from an older copy and changes nothing, so neither device overwrites the other unnoticed', async () => {
+      const { load, save } = await student();
+      const onBoth = (await save([first[0]!]).expect(200)).body;
+      const phone = (await save([first[0]!, first[1]!], onBoth.updatedAt).expect(200)).body;
+      expect(phone.updatedAt).not.toBe(onBoth.updatedAt);
+
+      const laptop = await save([{ ...first[0]!, grade: 9 }], onBoth.updatedAt).expect(409);
+      expect(laptop.body).toMatchObject({ statusCode: 409, code: 'transcript_changed' });
+      expect(await load()).toEqual(phone);
+      await save([{ ...first[0]!, grade: 9 }], phone.updatedAt).expect(200);
+    });
+
+    it('takes null as the version of an empty copy', async () => {
+      const { load, save } = await student();
+      const { updatedAt: nothingSaved } = await load();
+      const phone = (await save([first[0]!], nothingSaved).expect(200)).body;
+      await save([first[1]!], nothingSaved).expect(409);
+      expect(await load()).toEqual(phone);
+
+      await save([], phone.updatedAt).expect(200);
+      await save([first[1]!], phone.updatedAt).expect(409);
+      expect(await load()).toEqual({ rows: [], updatedAt: null });
+      await save([first[1]!], null).expect(200);
+    });
+
+    it('lets only one of two saves sent together from the same copy through', async () => {
+      const { load, save } = await student();
+      const { updatedAt } = (await save([first[0]!]).expect(200)).body;
+      const answers = await Promise.all([save([first[1]!], updatedAt), save([first[2]!], updatedAt)]);
+      expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+      expect(await load()).toEqual(answers.find(({ status }) => status === 200)!.body);
+    });
+
+    it('replaces whatever is saved when the save names no copy', async () => {
+      const { load, save } = await student();
+      await save([first[0]!]).expect(200);
+      const replaced = (await save([first[1]!]).expect(200)).body;
+      expect(replaced.rows).toEqual([first[1]]);
+      expect(await load()).toEqual(replaced);
+    });
   });
 
   it('returns the same course twice in one term in the same order on every read', async () => {
     const userId = await storedUser(app);
     const transcript = app.get(TranscriptService);
-    const saved = await transcript.replace(userId, [first[0]!, { ...first[0]!, grade: 6 }, first[1]!]);
+    const { rows: saved } = await transcript.replace(userId, [first[0]!, { ...first[0]!, grade: 6 }, first[1]!]);
     await db.query(
       'WITH moved AS (DELETE FROM transcript_rows WHERE user_id = $1 AND grade = $2 RETURNING *) INSERT INTO transcript_rows SELECT * FROM moved',
       [userId, saved[0]!.grade],
@@ -76,6 +128,20 @@ describe('Transcript against PostgreSQL (e2e)', () => {
     await http().put('/api/users/me/transcript').set(auth).send({ rows: [first[0], resultless] }).expect(400);
     await http().put('/api/users/me/transcript').set(auth).send({ rows: [{ ...first[4], grade: 8 }] }).expect(400);
     await http().put('/api/users/me/transcript').set(auth).send({ rows: [{ ...first[0], term: { year: 2025, number: 4 } }] }).expect(400);
+    expect((await http().get('/api/users/me/transcript').set(auth).expect(200)).body.rows).toEqual(first);
+  });
+
+  it.each([
+    ['an empty list as a term', { ...first[0], term: [] }, 'rows.0.term must be an object'],
+    ['a list holding a term', { ...first[0], term: [first[0]!.term] }, 'rows.0.term must be an object'],
+    ['an empty list as a row', [], 'each value in rows must be an object'],
+    ['a list holding a row', [first[0]], 'each value in rows must be an object'],
+  ])('answers 400 to %s and keeps the saved transcript', async (_, row, message) => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    await http().put('/api/users/me/transcript').set(auth).send({ rows: first }).expect(200);
+
+    expect((await http().put('/api/users/me/transcript').set(auth).send({ rows: [row] }).expect(400)).body.message).toEqual([message]);
     expect((await http().get('/api/users/me/transcript').set(auth).expect(200)).body.rows).toEqual(first);
   });
 
@@ -112,7 +178,7 @@ describe('Transcript against PostgreSQL (e2e)', () => {
 
     const other = db.createQueryRunner();
     await other.connect();
-    let saving!: Promise<TranscriptEntry[]>;
+    let saving!: Promise<SavedTranscript>;
     try {
       await other.startTransaction();
       const pid = await backendPid(other);
@@ -131,7 +197,7 @@ describe('Transcript against PostgreSQL (e2e)', () => {
       await other.release();
     }
 
-    expect(await saving).toEqual([first[3]]);
+    expect((await saving).rows).toEqual([first[3]]);
   });
 
   it('lets the student sign in while a save is in progress', async () => {
@@ -210,7 +276,7 @@ describe('Transcript against PostgreSQL (e2e)', () => {
     const a = await signedInUser(app);
     const b = await signedInUser(app);
     await http().put('/api/users/me/transcript').set('Authorization', `Bearer ${a.token}`).send({ rows: first }).expect(200);
-    expect((await http().get('/api/users/me/transcript').set('Authorization', `Bearer ${b.token}`).expect(200)).body).toEqual({ rows: [] });
+    expect((await http().get('/api/users/me/transcript').set('Authorization', `Bearer ${b.token}`).expect(200)).body).toEqual({ rows: [], updatedAt: null });
 
     expect(await app.get(TranscriptService).rowsFor(a.userId)).toEqual(first);
   });
