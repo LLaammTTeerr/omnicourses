@@ -5825,7 +5825,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TranscriptDto"
+                "$ref": "#/components/schemas/SaveTranscriptDto"
               }
             }
           }
@@ -5853,6 +5853,16 @@
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`transcript_changed`: the transcript was saved again after the copy that `expectedUpdatedAt` names, for example on another device; nothing is changed. Load the transcript again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11494,6 +11504,30 @@
           "terms"
         ]
       },
+      "SaveTranscriptDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "maxItems": 300,
+            "description": "The whole transcript, at most 300 rows. A retaken course has one row per attempt.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptRowDto"
+            }
+          },
+          "expectedUpdatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The `updatedAt` of the copy of the transcript these rows were edited from, null for an empty copy. A transcript saved since then is refused with 409 `transcript_changed`. Left out: the rows replace whatever is saved."
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
       "SavedPlanDto": {
         "type": "object",
         "properties": {
@@ -12666,10 +12700,19 @@
             "items": {
               "$ref": "#/components/schemas/TranscriptRowDto"
             }
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When these rows were saved; null when none is. Send it back as `expectedUpdatedAt` with the next save."
           }
         },
         "required": [
-          "rows"
+          "rows",
+          "updatedAt"
         ]
       },
       "TranscriptRowDto": {

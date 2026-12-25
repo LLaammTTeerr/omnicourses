@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { MAX_TRANSCRIPT_ROWS, TranscriptDto } from './transcript.dto.js';
+import { MAX_TRANSCRIPT_ROWS, SaveTranscriptDto } from './transcript.dto.js';
 
 const row = (overrides: Record<string, unknown> = {}) => ({
   courseCode: 'CSC10001',
@@ -13,14 +13,14 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-async function errorsFor(rows: unknown[]): Promise<string[]> {
-  const dto = plainToInstance(TranscriptDto, { rows });
+async function errorsFor(rows: unknown[], version: Record<string, unknown> = {}): Promise<string[]> {
+  const dto = plainToInstance(SaveTranscriptDto, { rows, ...version });
   const flatten = (errors: Awaited<ReturnType<typeof validate>>, path: string): string[] =>
     errors.flatMap((e) => [...Object.keys(e.constraints ?? {}).map((c) => `${path}${e.property}:${c}`), ...flatten(e.children ?? [], `${path}${e.property}.`)]);
   return flatten(await validate(dto), '');
 }
 
-describe('TranscriptDto validation', () => {
+describe('SaveTranscriptDto validation', () => {
   it('accepts a graded row and a retake of it in the same term', async () => {
     expect(await errorsFor([row(), row({ grade: 3 })])).toEqual([]);
   });
@@ -30,7 +30,7 @@ describe('TranscriptDto validation', () => {
   });
 
   it('normalises the course code to upper case without spaces', () => {
-    const dto = plainToInstance(TranscriptDto, { rows: [row({ courseCode: ' csc10001 ', courseName: '  Intro  ' })] });
+    const dto = plainToInstance(SaveTranscriptDto, { rows: [row({ courseCode: ' csc10001 ', courseName: '  Intro  ' })] });
     expect(dto.rows[0]!.courseCode).toBe('CSC10001');
     expect(dto.rows[0]!.courseName).toBe('Intro');
   });
@@ -69,5 +69,11 @@ describe('TranscriptDto validation', () => {
   it(`rejects more than ${MAX_TRANSCRIPT_ROWS} rows`, async () => {
     const rows = Array.from({ length: MAX_TRANSCRIPT_ROWS + 1 }, (_, i) => row({ courseCode: `C${i}` }));
     expect(await errorsFor(rows)).toContain('rows:arrayMaxSize');
+  });
+
+  it('takes the version of the edited copy as a date-time, as null for an empty copy, or not at all', async () => {
+    expect(await errorsFor([])).toEqual([]);
+    for (const expectedUpdatedAt of ['2030-01-02T00:00:00.000Z', null]) expect(await errorsFor([], { expectedUpdatedAt })).toEqual([]);
+    for (const expectedUpdatedAt of ['yesterday', '']) expect(await errorsFor([], { expectedUpdatedAt })).toEqual(['expectedUpdatedAt:isDate']);
   });
 });
