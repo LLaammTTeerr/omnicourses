@@ -28,21 +28,25 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
 
   it('states what is stored, how long, the deletion grace period, backups and AI, in Vietnamese', async () => {
     const { w } = await render();
-    expect(headings(w)).toEqual(['H1 Quyền riêng tư', 'H2 Chúng tôi lưu gì', 'H2 Lưu bao lâu', 'H2 Xuất hoặc xóa dữ liệu', 'H2 Bản sao lưu', 'H2 AI']);
+    expect(headings(w)).toEqual(['H1 Quyền riêng tư', 'H2 Chúng tôi lưu gì', 'H2 Lưu bao lâu', 'H2 Xuất hoặc xóa dữ liệu', 'H2 Bản sao lưu', 'H2 Cloudflare', 'H2 AI']);
     const stored = w.findAll('[data-test="stored"] li').map((li) => li.text());
-    for (const start of ['Tài khoản:', 'Câu trả lời khi bắt đầu:', 'Bảng điểm:', 'Lộ trình:', 'Phiên đăng nhập:', 'Số lần dùng AI:']) {
+    for (const start of ['Tài khoản:', 'Câu trả lời khi bắt đầu:', 'Bảng điểm:', 'Lộ trình:', 'Phiên đăng nhập:', 'Số lần dùng AI:', 'Liên kết chia sẻ:', 'Thông báo:']) {
       expect(stored.some((item) => item.startsWith(start)), start).toBe(true);
     }
+    expect(stored[0]).toContain('mã số sinh viên và lớp nếu bạn đã nhập');
     expect(stored[0]).toContain('thời điểm bạn đồng ý');
     const text = w.text();
     expect(text).toContain(PRIVACY_MESSAGES.vi.kept);
     expect(text).toContain('Sau 30 ngày');
     expect(text).toContain('Đăng nhập lại trước hạn đó sẽ hủy việc xóa.');
     expect(text).toContain('14 bản gần nhất');
-    expect(text).toContain('giữ 7 ngày');
-    expect(text).toContain('Không bao giờ gửi tên, email hay mã số sinh viên.');
+    expect(text).toContain('Mỗi đêm, máy chủ cũng lưu một bản sao và giữ 14 bản gần nhất');
+    expect(text).not.toContain('chưa chạy');
+    expect(text).toContain('Cloudflare xử lý địa chỉ IP của bạn');
+    expect(text).toContain('Không bao giờ gửi tên, email hay mã số sinh viên từ tài khoản của bạn.');
+    expect(text).toContain(PRIVACY_MESSAGES.vi.notExported);
     expect(text).toContain('không bao giờ hỏi hay lưu mật khẩu cổng thông tin');
-    expect(text).toContain('Cập nhật ngày 07/12/2026.');
+    expect(text).toContain('Cập nhật ngày 25/12/2026.');
   });
 
   it('names the Settings labels the student will see to export or delete', async () => {
@@ -56,7 +60,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(document.title).toBe('Quyền riêng tư · OmniCourse');
     useLocale().set('en');
     await nextTick();
-    expect(headings(w)).toEqual(['H1 Privacy notice', 'H2 What we store', 'H2 How long we keep it', 'H2 Export or delete your data', 'H2 Backups', 'H2 AI']);
+    expect(headings(w)).toEqual(['H1 Privacy notice', 'H2 What we store', 'H2 How long we keep it', 'H2 Export or delete your data', 'H2 Backups', 'H2 Cloudflare', 'H2 AI']);
     expect(document.title).toBe('Privacy notice · OmniCourse');
     expect(document.documentElement.lang).toBe('en');
     const text = w.text();
@@ -66,7 +70,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(text).toContain('Signing in again before then cancels the deletion.');
     expect(text).toContain('AI usage counts');
     expect(text).toContain('Never what you asked or what the AI answered.');
-    expect(text).toContain('Last updated 7 Dec 2026.');
+    expect(text).toContain('Last updated 25 Dec 2026.');
     expect(w.get('[data-test="export"]').text()).toContain('Settings → Your data → Export data');
     expect(w.get('[data-test="delete"]').text()).toContain('Settings → Your data → Delete account');
   });

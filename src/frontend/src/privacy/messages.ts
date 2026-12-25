@@ -1,9 +1,10 @@
 import { DELETION_GRACE_DAYS } from '../account/api.js';
 import type { Lang } from '../locale.js';
 
-export const PRIVACY_UPDATED_ON = '2026-12-07';
+export const PRIVACY_UPDATED_ON = '2026-12-25';
 
 const DEPLOY_COPIES_KEPT = 14;
+const NIGHTLY_COPIES_KEPT = 14;
 
 interface SettingsPath {
   settings: string;
@@ -18,6 +19,7 @@ interface PrivacyMessages {
   storedTitle: string;
   storedIntro: string;
   stored: string[];
+  notExported: string;
   noPortalPassword: string;
   keptTitle: string;
   kept: string;
@@ -27,6 +29,8 @@ interface PrivacyMessages {
   deleteGrace: string;
   backupsTitle: string;
   backups: string[];
+  networkTitle: string;
+  network: string;
   aiTitle: string;
   ai: string[];
 }
@@ -37,33 +41,38 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     lead: 'OmniCourse lưu gì về bạn, lưu bao lâu, và cách xuất hoặc xóa dữ liệu. Căn cứ Luật 91/2025/QH15.',
     updated: (date) => `Cập nhật ngày ${date}.`,
     storedTitle: 'Chúng tôi lưu gì',
-    storedIntro: 'Gắn với tài khoản của bạn, OmniCourse lưu:',
+    storedIntro: 'Gắn với tài khoản của bạn, OmniCourse lưu các mục sau, kèm thời điểm lưu và thay đổi:',
     stored: [
-      'Tài khoản: email, tên hiển thị, mật khẩu (chỉ ở dạng băm một chiều, không ai đọc lại được), thời điểm bạn đồng ý cho xử lý dữ liệu, và ngày bạn yêu cầu xóa tài khoản nếu có.',
+      'Tài khoản: email, tên hiển thị, mã số sinh viên và lớp nếu bạn đã nhập, mật khẩu (chỉ ở dạng băm một chiều, không ai đọc lại được), thời điểm bạn đồng ý cho xử lý dữ liệu, và ngày bạn yêu cầu xóa tài khoản nếu có.',
       'Câu trả lời khi bắt đầu: chương trình, khóa, học kỳ dự định tốt nghiệp, số tín chỉ mỗi học kỳ, học kỳ thực tập.',
       'Bảng điểm: các dòng bạn lưu (mã môn, tên môn, tín chỉ, kết quả, điểm, học kỳ).',
       'Lộ trình: tên lộ trình và các môn bạn xếp vào từng học kỳ.',
       'Phiên đăng nhập: trình duyệt và hệ điều hành của mỗi thiết bị, giờ đăng nhập và giờ hết hạn.',
       'Số lần dùng AI: mỗi lần gọi AI ghi tính năng, mô hình, số token, thời gian và kết quả thành công hay không. Không bao giờ ghi nội dung bạn hỏi hay câu trả lời.',
+      'Liên kết chia sẻ: với mỗi lộ trình bạn chia sẻ, liên kết của lộ trình và lựa chọn của bạn về việc hiện tên và các kiểm tra từ bảng điểm. Khi bạn ngừng chia sẻ, liên kết bị xóa.',
+      'Thông báo: mỗi ngày của trường hoặc thay đổi bảng điểm mà ứng dụng đã báo cho bạn, và lúc bạn đọc.',
       'Quyền quản trị chương trình học, nếu bạn được cấp.',
     ],
+    notExported: 'Không có trong file xuất: khi đăng nhập sai, một mã tạo từ email và thời điểm thử, giữ ít nhất 30 phút để chặn dò mật khẩu; nếu bạn là quản trị viên, bạn đã nhập hoặc sửa ngày nào của trường và đã cấp quyền cho ai.',
     noPortalPassword: 'OmniCourse không bao giờ hỏi hay lưu mật khẩu cổng thông tin của trường.',
     keptTitle: 'Lưu bao lâu',
-    kept: 'Đến khi bạn xóa tài khoản.',
+    kept: 'Nhiều nhất là đến khi bạn xóa tài khoản.',
     controlTitle: 'Xuất hoặc xóa dữ liệu',
-    exportHow: (p) => `Xuất: vào ${p.settings} → ${p.section} → ${p.button}. Bạn nhận một file JSON gồm mọi thứ ở trên, không có mật khẩu hay mã phiên.`,
-    deleteHow: (p) => `Xóa: vào ${p.settings} → ${p.section} → ${p.button}, rồi nhập mật khẩu để xác nhận. Mọi thiết bị bị đăng xuất ngay.`,
+    exportHow: (p) => `Xuất: vào ${p.settings} → ${p.section} → ${p.button}. Bạn nhận một file JSON gồm mọi thứ trong danh sách trên, không có mật khẩu, mã phiên hay liên kết chia sẻ.`,
+    deleteHow: (p) => `Xóa: vào ${p.settings} → ${p.section} → ${p.button}, rồi nhập mật khẩu để xác nhận. Mọi thiết bị bị đăng xuất và mọi liên kết chia sẻ bị xóa ngay.`,
     deleteGrace: `Sau ${DELETION_GRACE_DAYS} ngày, tài khoản và mọi dữ liệu ở trên bị xóa vĩnh viễn. Đăng nhập lại trước hạn đó sẽ hủy việc xóa.`,
     backupsTitle: 'Bản sao lưu',
     backups: [
       `Trước mỗi lần cập nhật OmniCourse, máy chủ lưu một bản sao cơ sở dữ liệu để có thể quay lại nếu cập nhật lỗi. Chỉ giữ ${DEPLOY_COPIES_KEPT} bản gần nhất, nên dữ liệu của tài khoản đã xóa có thể còn trong các bản này cho tới khi thêm ${DEPLOY_COPIES_KEPT} lần cập nhật nữa.`,
-      'Sao lưu hằng đêm, giữ 7 ngày, đã có kế hoạch. Hiện chưa chạy.',
+      `Mỗi đêm, máy chủ cũng lưu một bản sao và giữ ${NIGHTLY_COPIES_KEPT} bản gần nhất, nên dữ liệu của tài khoản đã xóa còn trong các bản này thêm khoảng ${NIGHTLY_COPIES_KEPT} ngày.`,
     ],
+    networkTitle: 'Cloudflare',
+    network: 'OmniCourse chạy sau Cloudflare, một dịch vụ bảo vệ trang web. Mọi yêu cầu giữa trình duyệt của bạn và OmniCourse đi qua Cloudflare, nên Cloudflare xử lý địa chỉ IP của bạn và nội dung được gửi.',
     aiTitle: 'AI',
     ai: [
-      'Trợ lý học vụ xin bạn đồng ý trước khi dùng hồ sơ của bạn. Trợ lý gửi câu bạn hỏi, và từ hồ sơ của bạn chỉ gửi chương trình, khóa, mã môn, điểm và học kỳ. Không bao giờ gửi tên, email hay mã số sinh viên. Khi bạn chưa đồng ý, trợ lý chỉ trả lời về quy chế. Bạn ngừng chia sẻ ngay trên trang trợ lý bất cứ lúc nào.',
-      'Cuộc trò chuyện với trợ lý chỉ nằm trong trang đang mở: máy chủ không lưu. Chuyển sang trang khác của OmniCourse rồi quay lại vẫn giữ cuộc trò chuyện; tải lại trang, đăng xuất hoặc bấm Cuộc trò chuyện mới sẽ xóa nó. Máy chủ chỉ lưu thời điểm bạn đồng ý, cho tới khi bạn ngừng chia sẻ.',
-      'Khi bạn có thể tả mục tiêu lộ trình bằng lời của mình, chỉ câu bạn gõ và danh sách môn của chương trình học được gửi đi.',
+      'Trợ lý học vụ xin bạn đồng ý trước khi dùng hồ sơ của bạn. Khi bạn đồng ý, trợ lý gửi: những gì bạn gõ; chương trình và khóa; mã môn, tín chỉ, kết quả, điểm và học kỳ; kết quả xét tốt nghiệp và các vấn đề trong lộ trình. Khi bạn chưa đồng ý, trợ lý chỉ gửi những gì bạn gõ và chỉ trả lời về quy chế. Bạn ngừng chia sẻ ngay trên trang trợ lý bất cứ lúc nào.',
+      'Không bao giờ gửi tên, email hay mã số sinh viên từ tài khoản của bạn. Trong những gì bạn gõ, OmniCourse xóa email, mã số, số điện thoại và mật khẩu khi nhận ra, nhưng không xóa tên. Vì vậy, đừng gõ thông tin cá nhân.',
+      'Cuộc trò chuyện với trợ lý chỉ nằm trong trang đang mở: máy chủ không lưu. Chuyển sang trang khác của OmniCourse rồi quay lại vẫn giữ các cuộc trò chuyện, nhiều nhất 5; tải lại trang, đăng xuất hoặc ngừng chia sẻ hồ sơ sẽ xóa chúng. Máy chủ chỉ lưu thời điểm bạn đồng ý, cho tới khi bạn ngừng chia sẻ.',
       'AI được gọi qua Anthropic. OmniCourse đã xác nhận với Anthropic rằng câu hỏi không được dùng để huấn luyện mô hình.',
     ],
   },
@@ -72,33 +81,38 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     lead: 'What OmniCourse keeps about you, for how long, and how to export or delete it. Under Law 91/2025/QH15.',
     updated: (date) => `Last updated ${date}.`,
     storedTitle: 'What we store',
-    storedIntro: 'Tied to your account, OmniCourse stores:',
+    storedIntro: 'Tied to your account, OmniCourse stores the following, with the times it was saved and changed:',
     stored: [
-      'Your account: email, display name, your password (only as a one-way hash nobody can read back), when you agreed to the processing of your data, and when you asked to delete the account, if you did.',
+      'Your account: email, display name, your student ID and class if you entered them, your password (only as a one-way hash nobody can read back), when you agreed to the processing of your data, and when you asked to delete the account, if you did.',
       'Your onboarding answers: program, cohort, target graduation term, credits per term, internship term.',
       'Your transcript: the rows you save (course code, name, credits, result, grade, term).',
       'Your plans: each plan’s name and the courses you place in each term.',
       'Your sessions: the browser and operating system of each device, when it signed in and when the session expires.',
       'AI usage counts: for each AI call, the feature, the model, the number of tokens, how long it took and whether it worked. Never what you asked or what the AI answered.',
+      'Share links: for each plan you share, its link and whether it shows your name and the checks that use your transcript. The link is deleted when you stop sharing.',
+      'Notifications: each school date or transcript change the app told you about, and when you read it.',
       'Curriculum administration rights, if you are given any.',
     ],
+    notExported: 'Not in the export: after a failed sign-in, a code made from the email and the time, kept for at least 30 minutes to stop password guessing; and, if you are an administrator, which school dates you entered or changed and whom you gave rights.',
     noPortalPassword: 'OmniCourse never asks for or stores your school portal password.',
     keptTitle: 'How long we keep it',
-    kept: 'Until you delete your account.',
+    kept: 'Until you delete your account at the latest.',
     controlTitle: 'Export or delete your data',
-    exportHow: (p) => `Export: go to ${p.settings} → ${p.section} → ${p.button}. You get one JSON file with everything above, without passwords or session keys.`,
-    deleteHow: (p) => `Delete: go to ${p.settings} → ${p.section} → ${p.button}, then enter your password to confirm. Every device is signed out at once.`,
+    exportHow: (p) => `Export: go to ${p.settings} → ${p.section} → ${p.button}. You get one JSON file with everything in the list above, without passwords, session keys or share links.`,
+    deleteHow: (p) => `Delete: go to ${p.settings} → ${p.section} → ${p.button}, then enter your password to confirm. Every device is signed out and every share link is deleted at once.`,
     deleteGrace: `After ${DELETION_GRACE_DAYS} days, the account and everything above are deleted for good. Signing in again before then cancels the deletion.`,
     backupsTitle: 'Backups',
     backups: [
       `Before each update of OmniCourse, the server saves a copy of the database so a failed update can be undone. Only the ${DEPLOY_COPIES_KEPT} latest copies are kept, so data from a deleted account can stay in them until ${DEPLOY_COPIES_KEPT} more updates have run.`,
-      'Nightly backups, kept for 7 days, are planned. They are not running yet.',
+      `Every night the server also saves a copy and keeps the ${NIGHTLY_COPIES_KEPT} latest, so data from a deleted account stays in them for about ${NIGHTLY_COPIES_KEPT} more days.`,
     ],
+    networkTitle: 'Cloudflare',
+    network: 'OmniCourse runs behind Cloudflare, a service that protects websites. Every request between your browser and OmniCourse goes through Cloudflare, so it handles your IP address and what is sent.',
     aiTitle: 'AI',
     ai: [
-      'The advisor chat asks for your consent before it uses your record. It sends your questions and, from your record, only your program, cohort, course codes, grades and terms. Never your name, email or student ID. Without your consent it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
-      'An advisor chat conversation lives only in the open page: the server does not store it. Moving to another page of OmniCourse and back keeps the conversation; reloading the page, signing out or pressing New conversation clears it. The server keeps only when you consented, until you stop sharing.',
-      'When you can describe a planning goal in your own words, only that sentence and your curriculum’s course list will be sent.',
+      'The advisor chat asks for your consent before it uses your record. With your consent it sends: what you type; your program and cohort; your course codes, credits, results, grades and terms; your degree audit and the problems in your plans. Without your consent it sends only what you type, and it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
+      'It never sends your name, email or student ID from your account. From what you type, OmniCourse removes emails, ID numbers, phone numbers and passwords when it recognizes them, but not names. So do not type personal details.',
+      'An advisor chat conversation lives only in the open page: the server does not store it. Moving to another page of OmniCourse and back keeps your conversations, at most 5; reloading the page, signing out or stopping sharing clears them. The server keeps only when you consented, until you stop sharing.',
       'AI is reached through Anthropic. OmniCourse has confirmed with Anthropic that prompts are not used to train its models.',
     ],
   },

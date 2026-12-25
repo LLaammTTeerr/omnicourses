@@ -29,6 +29,7 @@ usePageTitle(() => m.value.title);
       <ul data-test="stored">
         <li v-for="item in m.stored" :key="item">{{ item }}</li>
       </ul>
+      <p>{{ m.notExported }}</p>
       <p>{{ m.noPortalPassword }}</p>
     </section>
 
@@ -50,6 +51,11 @@ usePageTitle(() => m.value.title);
       <ul>
         <li v-for="item in m.backups" :key="item">{{ item }}</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="privacy-network">
+      <h2 id="privacy-network">{{ m.networkTitle }}</h2>
+      <p>{{ m.network }}</p>
     </section>
 
     <section aria-labelledby="privacy-ai">
