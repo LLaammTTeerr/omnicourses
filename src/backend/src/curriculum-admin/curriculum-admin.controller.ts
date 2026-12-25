@@ -1,5 +1,5 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiNoContentResponse, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiNoContentResponse, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, clientErrorCode, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -10,6 +10,8 @@ import { AdminErrors } from '../admin-access/admin-error-responses.js';
 import {
   AdminProgramListDto,
   CreateRequirementGroupDto,
+  ExpectedPrerequisitesDto,
+  ExpectedTermsDto,
   OfferingTermsDto,
   PrerequisitesDto,
   RequirementGroupAdminDto,
@@ -20,6 +22,7 @@ import {
 import { UserGrantsDto } from './access-admin.dto.js';
 import { CurriculumAdminService } from './curriculum-admin.service.js';
 
+export const LIST_CHANGED = '`list_changed`: `expected` was sent and the recorded value differs from it';
 export const COHORT_PATH = 'admin/programs/:programId/cohorts/:curriculumId';
 const BODY_NOT_JSON = clientErrorCode(HttpStatus.BAD_REQUEST, 'Unexpected end of JSON input');
 
@@ -115,6 +118,7 @@ export class CurriculumAdminController {
   }
 
   @Put(`${COHORT_PATH}/courses/:courseCode/prerequisites`)
+  @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: PrerequisitesDto, description: 'The recorded list replaced the previous one.' })
   @ApiExtraModels(PrerequisiteCycleDto)
   @ApiBadRequestResponse({
@@ -139,6 +143,8 @@ export class CurriculumAdminController {
   }
 
   @Delete(`${COHORT_PATH}/courses/:courseCode/prerequisites`)
+  @ApiBody({ type: ExpectedPrerequisitesDto, required: false })
+  @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: PrerequisitesDto, description: 'Back to not recorded: the read API answers null.' })
   @AdminErrors()
   clearPrerequisites(
@@ -146,11 +152,13 @@ export class CurriculumAdminController {
     @UuidParam('programId') programId: string,
     @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
+    @StrictBody() dto: ExpectedPrerequisitesDto,
   ): Promise<PrerequisitesDto> {
-    return this.admin.clearPrerequisites(user.id, programId, curriculumId, courseCode);
+    return this.admin.clearPrerequisites(user.id, programId, curriculumId, courseCode, dto);
   }
 
   @Put(`${COHORT_PATH}/courses/:courseCode/offering-terms`)
+  @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: OfferingTermsDto, description: 'The recorded terms replaced the previous ones.' })
   @AdminErrors()
   setOfferingTerms(
@@ -164,6 +172,8 @@ export class CurriculumAdminController {
   }
 
   @Delete(`${COHORT_PATH}/courses/:courseCode/offering-terms`)
+  @ApiBody({ type: ExpectedTermsDto, required: false })
+  @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: OfferingTermsDto, description: 'Back to not recorded: the read API answers null.' })
   @AdminErrors()
   clearOfferingTerms(
@@ -171,7 +181,8 @@ export class CurriculumAdminController {
     @UuidParam('programId') programId: string,
     @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
+    @StrictBody() dto: ExpectedTermsDto,
   ): Promise<OfferingTermsDto> {
-    return this.admin.clearOfferingTerms(user.id, programId, curriculumId, courseCode);
+    return this.admin.clearOfferingTerms(user.id, programId, curriculumId, courseCode, dto);
   }
 }

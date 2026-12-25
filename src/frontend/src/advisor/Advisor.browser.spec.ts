@@ -18,6 +18,7 @@ const TEXT_CONTRAST_MIN = 4.5;
 const WIDTHS = [360, 768, 1280];
 const HEIGHT = 800;
 const CONVERSATION_PREVIEW_MAX_PX = 72;
+const LONG_PASTED_WORD = `https://forms.example.com/${'DangKyHocPhan'.repeat(20)}`;
 
 let wrapper: VueWrapper | undefined;
 
@@ -50,6 +51,19 @@ describe('the advisor text box (UC-08 usability)', () => {
     const box = wrapper.get('[data-test="question"]').element.getBoundingClientRect();
     expect(send.width).toBe(send.height);
     expect(send.bottom).toBe(box.bottom);
+  });
+
+  it.each(WIDTHS)('wraps a long pasted word inside the box, which grows, and keeps the page width at %i px', async (width) => {
+    await page.viewport(width, HEIGHT);
+    mockApi({ 'GET /advisor/consent': CONSENTED });
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find('[data-test="question"]').exists()).toBe(true);
+    const box = wrapper.get('[data-test="question"]').element;
+    const emptyHeight = box.getBoundingClientRect().height;
+    await wrapper.get('[data-test="question"]').setValue(LONG_PASTED_WORD);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    expect(box.getBoundingClientRect().height).toBeGreaterThan(emptyHeight);
   });
 });
 

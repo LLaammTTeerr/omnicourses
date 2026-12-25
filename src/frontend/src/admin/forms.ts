@@ -1,5 +1,6 @@
 import { reactive, watch } from 'vue';
 import { TERM_NUMBERS } from '../terms.js';
+import type { CurriculumMessages } from './messages/curriculum.js';
 import type { Course, CurriculumCourse, Curriculum, RegistrationRule, RequirementGroup, RequirementGroupKind } from '../curriculum/api.js';
 import type {
   AffectedCurriculum,
@@ -100,6 +101,16 @@ export const storedPrerequisites = (choice: PrerequisiteChoice): string[] | null
 export function sameList<T>(a: readonly T[] | null | undefined, b: readonly T[] | null): boolean {
   if (a == null || b === null) return (a ?? null) === b;
   return a.length === b.length && a.every((item, i) => item === b[i]);
+}
+
+export function ruleChips(rule: RegistrationRule | null, text: CurriculumMessages): string[] {
+  if (!rule) return [];
+  return [
+    ...(rule.earliest ? [text.earliestChip(rule.earliest.yearOfStudy, rule.earliest.number)] : []),
+    ...(rule.creditMinimum ? [text.creditMinimumChip(rule.creditMinimum.credits, rule.creditMinimum.from.year, rule.creditMinimum.from.number)] : []),
+    ...(rule.isInternship ? [text.internshipChip] : []),
+    ...(rule.directlyAfter ? [text.directlyAfterChip(rule.directlyAfter)] : []),
+  ];
 }
 
 export const REGISTRATION_FIELDS = ['earliest', 'creditMinimum', 'isInternship', 'directlyAfter'] as const;

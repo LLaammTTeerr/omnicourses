@@ -109,6 +109,24 @@ describe('CSV import of catalog courses (e2e)', () => {
     vi.restoreAllMocks();
   });
 
+  it('finds a group whose name was stored or written in decomposed form (NFD)', async () => {
+    const stored = `Tự chọn ${suffix}`;
+    await f.group(f.apcs2025, stored.normalize('NFD'));
+    for (const written of [stored, stored.normalize('NFD')]) {
+      const { body } = await f.as(admin).post(`${cohortImports(f.apcs, f.apcs2025)}/preview`, { csv: `${LINKS_HEADER}\n${written},${P}S` }).expect(200);
+      expect(body.errors).toEqual([]);
+    }
+  });
+
+  it('reads a line break inside an imported name, as Excel writes Alt+Enter, as one space', async () => {
+    const stored = `Cơ sở ${suffix}`;
+    await f.group(f.apcs2025, stored);
+    const links = await f.as(admin).post(`${cohortImports(f.apcs, f.apcs2025)}/preview`, { csv: `${LINKS_HEADER}\n"Cơ sở \r\n${suffix}",${P}S` }).expect(200);
+    expect(links.body.errors).toEqual([]);
+    const { body } = await preview(`${COURSES_HEADER}\n${P}NL,"Tên hai\ndòng","Two\r\n \r\n lines",3,,,,`).expect(200);
+    expect(body.rows[0]).toMatchObject({ nameVi: 'Tên hai dòng', nameEn: 'Two lines' });
+  });
+
   it('refuses the four import routes without a token', async () => {
     const http = request(f.app.getHttpServer());
     for (const base of [CATALOG, cohortImports(f.apcs, f.apcs2024)]) {
@@ -140,7 +158,7 @@ describe('CSV import of catalog courses (e2e)', () => {
     expect(body).toEqual({
       fileType: 'catalog_courses',
       rows: [
-        { record: 2, action: 'insert', code: `${P}N1`, nameVi: 'Giải tích, phần 1', nameEn: 'Calculus "A"\nsecond line', credits: 4, ...periods, theoryPeriods: 45, changedFields: [], current: null, affectedCurricula: [] },
+        { record: 2, action: 'insert', code: `${P}N1`, nameVi: 'Giải tích, phần 1', nameEn: 'Calculus "A" second line', credits: 4, ...periods, theoryPeriods: 45, changedFields: [], current: null, affectedCurricula: [] },
         { record: 3, action: 'insert', code: `${P}N2`, nameVi: 'Học phần mới', nameEn: null, credits: 3, ...periods, changedFields: [], current: null, affectedCurricula: [] },
         {
           record: 4,
@@ -250,7 +268,7 @@ describe('CSV import of catalog courses (e2e)', () => {
     const after = await savedCourses();
     expect(after.map((c) => [c.code, c.name_vi, c.name_en, c.credits, c.theory_periods])).toEqual([
       [`${P}K`, 'Kept course', 'Kept', 2, 30],
-      [`${P}N1`, 'Giải tích, phần 1', 'Calculus "A"\nsecond line', 4, 45],
+      [`${P}N1`, 'Giải tích, phần 1', 'Calculus "A" second line', 4, 45],
       [`${P}N2`, 'Học phần mới', null, 3, null],
       [`${P}O`, 'Omitted course', null, 1, 0],
       [`${P}S`, 'Shared course renamed', null, 3, null],
