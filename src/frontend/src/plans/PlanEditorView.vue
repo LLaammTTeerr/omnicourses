@@ -115,7 +115,7 @@ watch([board, issues, canSuggestMove], clearIssueMove, { flush: 'sync' });
 function canCheckMove(issue: PlanIssue): boolean {
   const key = issues.value?.tileOf.get(issue);
   return canSuggestMove.value && key !== undefined && !unavailableMoveKeys.value.has(key) && issue.kind === 'violation' && issue.courseCode !== null
-    && (issue.code === 'not_offered' || issue.code === 'prerequisite_not_met');
+    && (issue.code === 'not_offered' || issue.code === 'prerequisite_not_met' || issue.code === 'before_earliest_term');
 }
 
 const resultFor = (issue: PlanIssue) => issueMove.value?.issue === issue ? issueMove.value.result : null;
@@ -125,12 +125,19 @@ function issueMoveLabel(action: string, issue: PlanIssue): string {
   return [action, issue.courseCode, m.value.issueTitle[issue.code], term].filter(Boolean).join(' · ');
 }
 
+function missingEarliestTerm(issue: PlanIssue): Term | null {
+  const required = issue.requiredTerm;
+  if (issue.code !== 'before_earliest_term' || !required) return null;
+  return board.value.some(({ term }) => compareTerms(term, required) >= 0) ? null : required;
+}
+
 function issueMoveMessage(issue: PlanIssue): string {
+  const missing = missingEarliestTerm(issue);
   const result = resultFor(issue);
   switch (result?.status) {
     case 'checking': return m.value.issueMoveChecking;
     case 'ready': return m.value.issueMoveReady(nameOf(result.term));
-    case 'none': return m.value.issueMoveNone;
+    case 'none': return missing && issue.courseCode ? m.value.issueMoveMissingTerm(issue.courseCode, nameOf(missing)) : m.value.issueMoveNone;
     case 'failed': return m.value.issueMoveFailed;
     case 'limited': return m.value.issueMoveLimited(result.retryInSeconds);
     default: return '';
@@ -140,6 +147,10 @@ function issueMoveMessage(issue: PlanIssue): string {
 async function suggestMove(issue: PlanIssue): Promise<void> {
   if (!canCheckMove(issue) || resultFor(issue)?.status === 'checking') return;
   clearIssueMove();
+  if (missingEarliestTerm(issue)) {
+    issueMove.value = { issue, result: { status: 'none' } };
+    return;
+  }
   const key = issues.value!.tileOf.get(issue)!;
   const pending = (moveCheck = new AbortController());
   issueMove.value = { issue, result: { status: 'checking' } };
@@ -291,10 +302,16 @@ const unplaced = computed(() => {
   const now = new Set(inProgressNow.value.map((c) => c.code));
   return [...catalog.value.values()].filter(({ course }) => !placed.has(course.code) && !now.has(course.code));
 });
+const unplacedCount = computed(() => unplaced.value.filter(({ course }) => !passedCodes.value.has(course.code)).length);
 const poolGroups = computed(() => [...new Set(unplaced.value.map((c) => c.colour))]);
 const shown = computed(() =>
   unplaced.value.filter(({ course, colour }) => (!poolGroup.value || colour === poolGroup.value) && matches(query.value, course.code, course.nameVi, course.nameEn)),
 );
+
+function trayAction(code: string): string {
+  const term = addTargetTerm.value ? nameOf(addTargetTerm.value) : '';
+  return passedCodes.value.has(code) ? m.value.addGradeImprovement(code, term) : m.value.add(code, term);
+}
 
 function add(code: string, to: Term | null = addTargetTerm.value, from?: DOMRect): number | null {
   if (!to) return null;
@@ -596,7 +613,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           >
             <div class="tray-head">
               <h2 id="tray-title" ref="trayTitle" tabindex="-1">{{ m.courses }}</h2>
-              <span v-if="curriculum.status.value === 'loaded'" class="chip">{{ m.coursesCount(unplaced.length) }}</span>
+              <span v-if="curriculum.status.value === 'loaded'" class="chip" data-test="courses-count">{{ m.coursesCount(unplacedCount) }}</span>
               <div v-if="poolGroups.length > 1" class="pool-chips" role="group" :aria-label="m.groupFilter">
                 <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
                 <button
@@ -653,19 +670,19 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                   <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
                   <span class="sub">
                     <span class="glabel">{{ shortName(colour) }}</span>
-                    <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span>
+                    <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }} · {{ m.gradeImprovement }}</span>
                     <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
                   </span>
                   <button
                     class="add-btn"
                     type="button"
-                    :aria-label="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
-                    :title="m.add(course.code, addTargetTerm ? nameOf(addTargetTerm) : '')"
+                    :aria-label="trayAction(course.code)"
+                    :title="trayAction(course.code)"
                     :id="`add-${course.code}`"
                     :data-test="`add-${course.code}`"
                     @click="addFromTray(course.code)"
                   >
-                    <Icon name="plus" size="sm" />
+                    <Icon :name="passedCodes.has(course.code) ? 'undo' : 'plus'" size="sm" />
                   </button>
                 </li>
               </ul>

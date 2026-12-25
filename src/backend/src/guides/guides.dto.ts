@@ -82,6 +82,9 @@ export class GuideListTextDto {
   @ApiProperty({ type: [String], description: 'Words the search matches besides the title' })
   keywords!: string[];
 
+  @ApiProperty({ type: [String], required: false, description: 'Searchable body text and referenced portal names in this published translation. Included in list responses.' })
+  searchText?: string[];
+
   @ApiProperty({ type: GuidePortalDto })
   portal!: GuidePortalDto;
 

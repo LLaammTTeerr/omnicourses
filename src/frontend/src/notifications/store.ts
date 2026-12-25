@@ -42,7 +42,7 @@ export const useUnread = defineStore('notifications-unread', () => {
       const { unread } = await fetchUnreadCount();
       if (isNewest()) count.value = unread;
     } catch (e) {
-      reportFailure('Loading the unread notification count', e);
+      if (isNewest()) reportFailure('Loading the unread notification count', e);
     }
   }
 

@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { notFound } from '../common/api-errors.js';
 import { Clock } from '../config/clock.js';
 import { vietnamDate } from '../config/time.js';
-import { GUIDE_ID, GUIDE_ID_MAX } from './guide-file.js';
+import { GUIDE_ID, GUIDE_ID_MAX, type GuideContent } from './guide-file.js';
 import { GuideText } from './guide-text.entity.js';
 import { GuideDto, GuideListItemDto, GuideListTextDto, GuideTextDto } from './guides.dto.js';
 import { isOutOfDate } from './out-of-date.js';
@@ -22,7 +22,7 @@ export class GuidesService {
     const guides = new Map<string, GuideListItemDto>();
     for (const row of rows) {
       const item: GuideListItemDto = guides.get(row.guideId) ?? { id: row.guideId, group: row.guide.group, texts: {} };
-      item.texts[row.lang] = listText(row, today);
+      item.texts[row.lang] = { ...listText(row, today), searchText: searchableText(row.content) };
       guides.set(row.guideId, item);
     }
     return [...guides.values()];
@@ -48,6 +48,20 @@ function listText(row: GuideText, today: string): GuideListTextDto {
     lastCheckedOn: row.lastCheckedOn,
     outOfDate: isOutOfDate(row.lastCheckedOn, today),
   };
+}
+
+function searchableText(content: GuideContent): string[] {
+  const items = [...(content.prepare ?? []), ...content.steps];
+  return [
+    content.summary,
+    content.when.text,
+    content.appliesTo,
+    ...items.flatMap((item) => item.link ? [item.text, item.link.label] : [item.text]),
+    ...(content.notes ?? []).map((note) => note.text),
+    ...(content.ifPortalDown ? [content.ifPortalDown] : []),
+    ...(content.portals ?? []).flatMap((portal) => [portal.name, portal.purpose]),
+    ...(content.related ?? []).map((link) => link.label),
+  ];
 }
 
 function fullText(row: GuideText, today: string): GuideTextDto {

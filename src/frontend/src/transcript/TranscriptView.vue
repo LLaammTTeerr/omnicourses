@@ -121,7 +121,7 @@ async function save(): Promise<void> {
   saving.value = true;
   try {
     const { rows: saved } = await saveTranscript(rows.value.map(toRow));
-    adoptSaved(saved);
+    adoptSaved(saved, true);
     toast.show(m.value.saved(saved.length));
   } catch (e) {
     const code = statusOf(e);
@@ -172,7 +172,7 @@ usePageTitle(() => m.value.title);
           <span class="cap" aria-hidden="true"><Icon :name="toFix ? 'alert' : 'check'" /></span>
           <div role="status" data-test="summary">
             <b>{{ m.rowsCount(rows.length) }} · {{ toFix ? m.toFix(toFix) : dirty ? m.ready : m.unchanged }}</b>
-            <small>{{ toFix ? m.blockedNote : m.replaceNote }}</small>
+            <small v-if="toFix">{{ m.blockedNote }}</small>
             <span v-if="diff" class="diff-summary" data-test="diff-summary">{{ m.diffSummary(diff.added, diff.changed, diff.removed) }}</span>
           </div>
         </div>

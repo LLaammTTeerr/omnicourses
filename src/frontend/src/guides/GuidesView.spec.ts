@@ -150,6 +150,38 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(titles(w)).toEqual(['Đăng ký học phần']);
   });
 
+  it.each([
+    ['vi', 'học phí', 'Tài khoản và cổng thông tin'],
+    ['vi', 'hoc phi', 'Tài khoản và cổng thông tin'],
+    ['en', 'tuition', 'Accounts and portals'],
+    ['en', 'payment deadline', 'Accounts and portals'],
+  ] as const)('finds the accounts guide from its displayed body or portal name in %s for %s', async (lang, query, title) => {
+    const accounts = {
+      id: 'accounts-and-portals',
+      group: 'accounts-and-portals',
+      texts: {
+        vi: { ...text('Tài khoản và cổng thông tin', ['tài khoản']), searchText: ['Thu học phí online'] },
+        en: { ...text('Accounts and portals', ['account']), searchText: ['Online tuition portal', 'Check the payment deadline.'] },
+      },
+    } satisfies GuideListItem;
+    vi.mocked(fetchGuides).mockResolvedValue([accounts, LIST[1]!]);
+    const w = await render();
+    useLocale().set(lang);
+    await w.get('input[type="search"]').setValue(query);
+    expect(titles(w)).toEqual([title]);
+  });
+
+  it('searches the displayed translation for body text', async () => {
+    const guide = { ...LIST[1]!, texts: { ...LIST[1]!.texts, en: { ...LIST[1]!.texts.en!, searchText: ['activation code'] } } } satisfies GuideListItem;
+    vi.mocked(fetchGuides).mockResolvedValue([guide]);
+    const w = await render();
+    await w.get('input[type="search"]').setValue('activation code');
+    expect(titles(w)).toEqual([]);
+    useLocale().set('en');
+    await nextTick();
+    expect(titles(w)).toEqual(['Register for courses']);
+  });
+
   it('says no guide covers the query and offers the task groups to browse (A2)', async () => {
     const w = await render();
     const regions = statusRegions(w);

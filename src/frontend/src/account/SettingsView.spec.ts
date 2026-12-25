@@ -439,11 +439,10 @@ describe('SettingsView', () => {
     expect(w.get('#look .seg button[aria-pressed="true"]').text()).toBe('Dark');
   });
 
-  it('shows the requirement group colours with their glyphs', async () => {
+  it('links Appearance to the legend for the student’s curriculum', async () => {
     const { w } = await render();
-    const chips = w.findAll('#look .chips li');
-    expect(chips).toHaveLength(8);
-    expect(chips[0]!.text()).toBe('</>Cốt lõi');
+    expect(w.get('#look a[href="/dashboard"]').text()).toBe('Xem chú giải trên Tổng quan');
+    expect(w.find('#look .chips').exists()).toBe(false);
   });
 
   it('says when the sessions cannot be loaded, with a way to try again', async () => {

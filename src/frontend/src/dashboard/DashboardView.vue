@@ -5,7 +5,6 @@ import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { localGroupName } from '../curriculum/present.js';
-import { GROUPS, groupShort } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
@@ -20,7 +19,7 @@ import { currentTermNow, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
 import type { TermKind } from '../audit/api.js';
-import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type RowState } from './dashboard.js';
+import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type Colour } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
@@ -119,7 +118,16 @@ const termLabel = (term: Term, now: boolean): string => short(term) + (now ? m.v
 const snap = computed(() => dash.value?.snapshot(Math.min(view.value, dash.value.nowIndex), lang.value) ?? null);
 const segs = computed(() => (snap.value ? segments(snap.value.rows) : []));
 const strip = computed(() => dash.value?.strip(lang.value) ?? []);
-const colours = computed(() => [...new Set(dash.value?.rows.map((r) => r.colour) ?? [])]);
+const legend = computed(() => dash.value?.rows ?? []);
+const namesByColour = computed(() => new Map<Colour, string>(legend.value.map((row) => [row.colour, localGroupName(row, locale.lang)])));
+const FIRST_EXTRA_HUE = 330;
+const HUE_STEP = 137.5;
+const FULL_HUE = 360;
+const swatch = (colour: Colour) => {
+  if (!colour.startsWith('extra-')) return undefined;
+  const hue = (FIRST_EXTRA_HUE + Number(colour.slice('extra-'.length)) * HUE_STEP) % FULL_HUE;
+  return { '--c': `oklch(0.52 0.16 ${hue})` };
+};
 const history = computed(() => dash.value?.history ?? []);
 const nowIndex = computed(() => dash.value?.nowIndex ?? 0);
 
@@ -127,11 +135,6 @@ const fixed = (digits: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].t
 const score = (v: number) => fixed(2).format(v);
 const grade = (v: number) => fixed(1).format(v);
 const shortGrade = (v: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].tag, { maximumFractionDigits: 1 }).format(v);
-
-const shortName = (state: RowState) => {
-  const shared = (dash.value?.rows ?? []).filter((r) => r.colour === state.row.colour).length > 1;
-  return shared ? localGroupName(state.row, locale.lang) : (GROUPS.find((g) => g.id === state.row.colour)?.short[locale.lang] ?? localGroupName(state.row, locale.lang));
-};
 
 const plannerTo = computed(() => (extras.value?.plan ? { name: 'plan', params: { id: extras.value.plan.id } } : { name: 'plans' }));
 const auditTo = (hash: string | null) => ({ name: 'audit', ...(hash && { hash }) });
@@ -453,13 +456,13 @@ onBeforeUnmount(() => {
                 :aria-label="m.donutLabel(snap.passed, a.credits.totalRequired, snap.rows.map((x) => m.donutPart(localGroupName(x.row, locale.lang), x.d, x.row.required)).join(', '))"
               >
                 <defs>
-                  <pattern v-for="c in colours" :id="`db-hatch-${c}`" :key="c" :class="`g-${c}`" patternUnits="userSpaceOnUse" width="9.35" height="9.35" patternTransform="rotate(45)">
+                  <pattern v-for="{ colour } in legend" :id="`db-hatch-${colour}`" :key="colour" :class="`g-${colour}`" :style="swatch(colour)" patternUnits="userSpaceOnUse" width="9.35" height="9.35" patternTransform="rotate(45)">
                     <rect class="pa" width="9.35" height="9.35" /><rect class="pb" width="4.25" height="9.35" />
                   </pattern>
                 </defs>
                 <mask id="db-sweep"><circle class="sweep" cx="100" cy="100" :r="DONUT.sweepRadius" pathLength="100" transform="rotate(-90 100 100)" /></mask>
                 <g mask="url(#db-sweep)">
-                  <g v-for="(s, i) in segs" :key="i" :class="['arc', `g-${s.state.row.colour}`, { on: focus === s.state.row.key }]" :data-g="s.state.row.key">
+                  <g v-for="(s, i) in segs" :key="i" :class="['arc', `g-${s.state.row.colour}`, { on: focus === s.state.row.key }]" :style="swatch(s.state.row.colour)" :data-g="s.state.row.key">
                     <path v-if="s.kind === 'd'" class="solid" :d="s.path" />
                     <path v-else-if="s.kind === 'c'" :d="s.path" :style="{ fill: `url(#db-hatch-${s.state.row.colour})` }" />
                     <path v-else class="air" :d="s.path" />
@@ -469,7 +472,7 @@ onBeforeUnmount(() => {
               </svg>
               <div :class="['db-center', { swap: swapping }]">
                 <template v-if="centerRow">
-                  <small>{{ shortName(centerRow) }}</small><b>{{ count(centerRow.d) }}</b><span>{{ m.ofCredits(centerRow.row.required) }}</span>
+                  <small>{{ localGroupName(centerRow.row, locale.lang) }}</small><b>{{ count(centerRow.d) }}</b><span>{{ m.ofCredits(centerRow.row.required) }}</span>
                 </template>
                 <template v-else>
                   <b data-test="credits-toward-total">{{ count(snap.passed) }}</b><span>{{ m.ofCredits(a.credits.totalRequired) }}</span>
@@ -533,6 +536,7 @@ onBeforeUnmount(() => {
                   v-for="x in snap.rows"
                   :key="x.row.key"
                   :class="[`g-${x.row.colour}`, { on: focus === x.row.key }]"
+                  :style="swatch(x.row.colour)"
                   :data-g="x.row.key"
                   :to="auditTo(x.row.hash)"
                   :title="localGroupName(x.row, locale.lang)"
@@ -541,7 +545,7 @@ onBeforeUnmount(() => {
                   @mouseleave="focus = null"
                   @blur="focus = null"
                 >
-                  <i></i><span>{{ shortName(x) }}</span>
+                  <i></i><span>{{ localGroupName(x.row, locale.lang) }}</span>
                 </RouterLink>
               </div>
             </div>
@@ -560,6 +564,7 @@ onBeforeUnmount(() => {
                   v-for="x in snap.rows"
                   :key="x.row.key"
                   :class="['db-g', `g-${x.row.colour}`, { on: focus === x.row.key }]"
+                  :style="swatch(x.row.colour)"
                   :data-g="x.row.key"
                   :open="open.has(x.row.key)"
                   data-test="group"
@@ -599,7 +604,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div v-if="x.unplaced" class="db-sec">
                       <h3><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h3>
-                      <p class="db-none">{{ m.dragMore(shortName(x), x.row.required) }}</p>
+                      <p class="db-none">{{ m.dragMore(localGroupName(x.row, locale.lang), x.row.required) }}</p>
                     </div>
                     <div v-if="x.done.length" class="db-sec">
                       <h3><span>{{ m.passed }}</span><span>{{ m.credits(x.d) }}</span></h3>
@@ -619,7 +624,7 @@ onBeforeUnmount(() => {
                   <span class="meta">{{ snap.live ? m.inProgressCredits(a.credits.inProgressTowardTotal) : m.termMeta(snap.summary?.average == null ? '—' : score(snap.summary.average), snap.summary?.credits ?? 0) }}</span>
                 </div>
                 <div class="db-cur">
-                  <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" :class="['row', { g4: !snap.live || !c.inProgress }, `g-${c.colour}`]" :to="auditTo(c.rowHash)">
+                  <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" :class="['row', { g4: !snap.live || !c.inProgress }, `g-${c.colour}`]" :style="swatch(c.colour)" :to="auditTo(c.rowHash)">
                     <span :class="['sq', { cur: c.inProgress, fail: c.failed }]"></span><span>{{ c.name }}</span><span class="cd">{{ c.code }}</span>
                     <b v-if="!snap.live || !c.inProgress" class="gr">{{ c.grade === null ? '—' : grade(c.grade) }}</b>
                   </RouterLink>
@@ -652,7 +657,7 @@ onBeforeUnmount(() => {
           <section class="card db-terms-card" aria-labelledby="db-t-title">
             <div class="db-sec-head">
               <h2 id="db-t-title">{{ m.byTerm }}</h2>
-              <RouterLink class="meta" :to="{ name: 'transcript' }">{{ m.importTranscript }}</RouterLink>
+              <RouterLink v-if="!a.terms.length" class="meta" :to="{ name: 'transcript' }">{{ m.importTranscript }}</RouterLink>
             </div>
             <div class="db-terms-wrap">
               <div class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
@@ -666,20 +671,20 @@ onBeforeUnmount(() => {
                 >
                   <span class="cells">
                     <template v-for="(c, n) in t.cells" :key="n">
-                      <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
+                      <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :style="swatch(c.colour)" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
                     </template>
                   </span>
                   <span class="lb">{{ termLabel(t.term, t.now) }}</span>
                   <span v-if="t.cells.length" class="forced-colours-label term-course-labels">
                     <span v-for="(c, n) in t.cells" :key="n">
-                      {{ c.code || m.slot }} · {{ m[CELL_STATUS[c.state]] }}<template v-if="c.colour !== 'none'"> · {{ groupShort(c.colour, locale.lang) }}</template>
+                      {{ c.code || m.slot }} · {{ m[CELL_STATUS[c.state]] }}<template v-if="c.colour !== 'none'"> · {{ namesByColour.get(c.colour) }}</template>
                     </span>
                   </span>
                 </RouterLink>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
               <div class="db-terms-key">
-                <span v-for="c in colours" :key="c" :class="`g-${c}`"><i></i>{{ GROUPS.find((g) => g.id === c)?.short[locale.lang] }}</span>
+                <span v-for="row in legend" :key="row.key" :class="`g-${row.colour}`" :style="swatch(row.colour)"><i></i>{{ localGroupName(row, locale.lang) }}</span>
                 <span class="gap"></span><span><i></i>{{ m.passed }}</span><span><i class="fail"></i>{{ m.failed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="todo"></i>{{ m.planned }}</span>
               </div>
             </div>
@@ -690,8 +695,8 @@ onBeforeUnmount(() => {
 
     <Teleport to="body">
       <div ref="tipEl" :class="['db-tip', { show: tip.show && tipRow }]" role="tooltip" :aria-hidden="!tip.show" :style="{ transform: `translate(${tip.x}px,${tip.y}px)` }">
-        <div v-if="tipRow" :class="`g-${tipRow.row.colour}`">
-          <b><i></i>{{ tipRow.row.name }}</b>
+        <div v-if="tipRow" :class="`g-${tipRow.row.colour}`" :style="swatch(tipRow.row.colour)">
+          <b><i></i>{{ localGroupName(tipRow.row, locale.lang) }}</b>
           <p><span>{{ m.passed }}</span><span>{{ m.cr(tipRow.d) }}</span></p>
           <p><span>{{ m.inProgress }}</span><span>{{ m.cr(tipRow.c) }}</span></p>
           <p><span>{{ m.left }}</span><span>{{ tipRow.left === null ? '—' : m.cr(tipRow.left) }}</span></p>
@@ -725,9 +730,9 @@ onBeforeUnmount(() => {
 .db-center.swap { opacity: 0; transform: scale(0.96); }
 .db-center b { font: 700 clamp(32px, 2.8vw, 40px)/1 var(--display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--info) 72%, var(--ink)); }
 .db-center span { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
-.db-center small { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 2px; }
+.db-center small { max-width: 100px; text-wrap: balance; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 2px; }
 
-.db-side { display: grid; gap: 10px; min-width: 0; }
+.db-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .db-row { display: flex; gap: 10px; }
 .db-stat { flex: 1 1 0; min-width: 0; height: 68px; padding: 0 18px; border-radius: 16px; background: var(--surface-2); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .db-stat.wide { flex-grow: 1.45; }
@@ -849,7 +854,7 @@ onBeforeUnmount(() => {
 .db-term.grad .lb { font-weight: 650; }
 .db-terms-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
 .db-terms-key span { display: inline-flex; align-items: center; gap: 7px; }
-.db-terms-key i { width: 12px; height: 12px; border-radius: 3px; background: var(--c, var(--ink-3)); }
+.db-terms-key i { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c, var(--ink-3)); }
 .db-terms-key i.cur { background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, color-mix(in oklab, var(--ink-3) 20%, transparent) 2px 4.5px); }
 .db-terms-key i.todo { background: color-mix(in oklab, var(--ink-3) 20%, transparent); }
 .db-terms-key i.fail { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bad); }
@@ -901,12 +906,14 @@ onBeforeUnmount(() => {
   .db-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 @media (max-width: 1100px) {
-  .dashboard-page .db-top { grid-template-columns: 1fr; justify-items: center; }
+  .dashboard-page .db-top { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .db-side { width: 100%; }
 }
 @media (max-width: 760px) {
   .db-row { flex-direction: column; }
-  .db-stat, .db-stat.wide { flex: none; }
+  .db-stat, .db-stat.wide { flex: none; height: auto; min-height: 68px; padding-block: 10px; }
+  .db-stat .k { white-space: normal; }
+  .db-stat .end { flex: 0 1 auto; min-width: 0; text-align: end; }
   .db-key { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .db-aside { grid-template-columns: 1fr; }
   .db-tpick { right: auto; left: -30px; }

@@ -86,6 +86,34 @@ describe('TranscriptView (F2, UC-02)', () => {
     vi.restoreAllMocks();
   });
 
+  it('warns once that saving replaces the transcript in each language', async () => {
+    const { w } = await render();
+    for (const lang of ['vi', 'en'] as const) {
+      useLocale().set(lang);
+      await flushPromises();
+      expect(w.findAll('.notes .callout').map((callout) => callout.text()).join(' ')).toContain(TRANSCRIPT_MESSAGES[lang].replaceTitle);
+      expect(w.get('[data-test="summary"]').find('small').exists()).toBe(false);
+      expect(w.text()).not.toMatch(/Lưu lần sau sẽ thay|A later save replaces/);
+    }
+  });
+
+  it('keeps the rows in review order when the server returns them in another order', async () => {
+    const { w } = await render({
+      'PUT /users/me/transcript': (init: RequestInit) => {
+        const submitted = sentBody(init) as { rows: TranscriptRow[] };
+        return Response.json({ rows: [...submitted.rows].reverse() });
+      },
+    });
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
+    const displayedCodes = () => w.findAll('input.code-input').map((input) => (input.element as HTMLInputElement).value);
+    const reviewed = displayedCodes();
+    expect(reviewed).toEqual(['ZZ103', 'ZZ102']);
+    await saveButton(w).trigger('click');
+    await flushPromises();
+    expect(displayedCodes()).toEqual(reviewed);
+    expect(saveButton(w).attributes('disabled')).toBeDefined();
+  });
+
   it('shows the saved rows for review, and nothing to save until something changes', async () => {
     const { w } = await render();
     expect(w.findAll('tbody tr')).toHaveLength(2);

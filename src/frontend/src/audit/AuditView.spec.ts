@@ -277,6 +277,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(text('credits-remaining')).toBe('còn 12 TC');
     expect(text('credits-in-progress')).toBe('4 TC đang học');
     expect(text('credits-accumulated')).toBe('9 TC tích lũy');
+    expect(text('credits-excluded')).toBe('Trong đó 1 TC không tính vào tổng tín chỉ tốt nghiệp.');
     expect(text('gpa-average')).toBe('7,75');
     expect(text('gpa-accumulated-average')).toBe('8');
     expect(text('gpa-four-point')).toBe('3,5');

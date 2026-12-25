@@ -105,7 +105,7 @@ it('announces the first page load and gives the bare layout a working skip targe
   const skip = page.getByRole('link', { name: 'Bỏ qua điều hướng' });
   const main = page.getByRole('main');
   try {
-    await expect.element(main.getByRole('status')).toHaveTextContent('Đang tải trang…');
+    await expect.element(main.getByRole('status').filter({ hasText: 'Đang tải trang…' })).toBeInTheDocument();
     await expect.element(skip).toHaveAttribute('href', `#${MAIN_ID}`);
   } finally {
     first.show(defineComponent({ render: () => h('div', { id: CONTENT_ID, tabindex: -1 }, SHORT_PAGE) }));

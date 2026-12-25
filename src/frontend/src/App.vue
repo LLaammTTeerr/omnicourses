@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
+import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
 import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
@@ -59,6 +60,7 @@ useUnreadPolling();
         <StatusRegion>
           <p v-if="!routeResolved && arrivingRoute()" class="route-loading t3">{{ m.pageLoading }}</p>
         </StatusRegion>
+        <RestoredAccountNotice />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />

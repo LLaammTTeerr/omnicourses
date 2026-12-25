@@ -64,6 +64,9 @@ test('a student signs in during the grace period to cancel deletion', async ({ p
   await page.goto('/settings');
   await requestDeletion(page, account.password);
   await signIn(page, account);
-  await expect(page.getByText(/Your account deletion is cancelled/)).toBeVisible();
   await expect(page).toHaveURL('/dashboard');
+  const notice = page.getByTestId('restored-account');
+  await expect(notice.getByRole('status')).toContainText('Your account deletion was cancelled.');
+  await expect(notice.getByText('Your previous plan share links were turned off.')).toBeVisible();
+  await expect(notice.getByRole('link', { name: 'Choose a plan to share again' })).toBeVisible();
 });
