@@ -12881,7 +12881,7 @@
             }
           },
           "attempts": {
-            "description": "Every transcript row of the term, failed and retaken sittings included, by course code",
+            "description": "One row for each course of the term, failed and retaken courses included, by course code; of several attempts in one term, the one that counts",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TermAttemptDto"
