@@ -318,7 +318,7 @@ function onScrubberKey(e: KeyboardEvent): void {
 const hi = computed(() => (snap.value?.live ? nowIndex.value - 1 : view.value));
 const cumValues = computed(() => history.value.map((h) => h.cumulativeAccumulatedAverage));
 const gpaNow = computed(() => (snap.value?.live ? audit.value?.gpa.accumulatedAverage : snap.value?.summary?.cumulativeAccumulatedAverage) ?? null);
-const delta = computed(() => dash.value?.gpaChange(hi.value) ?? null);
+const delta = computed(() => (snap.value ? (dash.value?.gpaChange(snap.value.index) ?? null) : null));
 const spark = computed(() => {
   const plotted = cumValues.value.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
   if (plotted.length === 0) return null;
@@ -500,8 +500,8 @@ onBeforeUnmount(() => {
                     <div class="k">{{ m.cumulativeGpa }}</div>
                   </div>
                   <div class="end">
-                    <span v-if="delta" :class="['delta', delta.change >= 0 ? 'up' : 'down']" :title="m.comparedWith(short(delta.since))" data-test="gpa-change">
-                      {{ delta.change >= 0 ? '▲ ' : '▼ ' }}{{ score(Math.abs(delta.change)) }}
+                    <span v-if="delta" :class="['delta', delta.change > 0 ? 'up' : 'down']" :title="m.comparedWith(short(delta.since))" data-test="gpa-change">
+                      {{ delta.change > 0 ? '▲ ' : '▼ ' }}{{ score(Math.abs(delta.change)) }}
                     </span>
                     <svg
                       v-if="spark"

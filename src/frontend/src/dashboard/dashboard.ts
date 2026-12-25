@@ -250,10 +250,11 @@ export class Dashboard {
   }
 
   gpaChange(index: number): { change: number; since: Term } | null {
-    for (let i = Math.min(index, this.history.length - 1); i > 0; i--) {
-      const t = this.history[i]!;
+    const terms = this.live && this.live.average !== null ? [...this.history, this.live] : this.history;
+    for (let i = Math.min(index, terms.length - 1); i > 0; i--) {
+      const t = terms[i]!;
       if (t.average === null) continue;
-      return t.cumulativeAccumulatedAverageChange === null ? null : { change: t.cumulativeAccumulatedAverageChange, since: this.history[i - 1]!.term };
+      return t.cumulativeAccumulatedAverageChange ? { change: t.cumulativeAccumulatedAverageChange, since: terms[i - 1]!.term } : null;
     }
     return null;
   }

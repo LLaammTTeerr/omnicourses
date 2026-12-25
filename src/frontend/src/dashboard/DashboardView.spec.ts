@@ -354,6 +354,20 @@ describe('DashboardView (F3, UC-03)', () => {
     vi.useRealTimers();
   });
 
+  it.each([
+    [0.5, '▲ 0,50'],
+    [-0.25, '▼ 0,25'],
+    [0, null],
+  ])('puts beside the live average its own change from the last finished term (%s)', async (change, chip) => {
+    const audit = dashboardAudit();
+    const [first, live] = audit.terms;
+    const terms = [first!, { ...live!, average: 9, cumulativeAccumulatedAverage: 8.5, cumulativeAccumulatedAverageChange: change }];
+    const { w } = await render({ ...audit, terms });
+    const found = w.find('[data-test="gpa-change"]');
+    expect(found.exists() ? found.text() : null).toBe(chip);
+    if (chip) expect(found.attributes('title')).toContain('HK1 24–25');
+  });
+
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
     const { w } = await render();
     expect(w.find('[data-test="conduct"]').exists()).toBe(false);
