@@ -359,7 +359,9 @@ function conditionName(c: GraduationCondition, language: AdvisorLanguage): strin
   return FIXED_CONDITION_VI[c.kind ?? ''] ?? c.description;
 }
 
-const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
+const NONE: Record<AdvisorLanguage, string> = { vi: 'không có', en: 'none' };
+const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : NONE[language]);
+const bullets = (items: string[], language: AdvisorLanguage) => (items.length ? items : [NONE[language]]).map((item) => `• ${item}`);
 
 export function plainText(text: string): string {
   return text
@@ -369,11 +371,15 @@ export function plainText(text: string): string {
     .trim();
 }
 
-export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
-  return plainText(renderTemplate(fact, language));
+export function factLines(fact: EngineFact, language: AdvisorLanguage): string[] {
+  return [renderTemplate(fact, language)].flat().map(plainText);
 }
 
-function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
+export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
+  return factLines(fact, language).join(' ');
+}
+
+function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string | string[] {
   const vi = language === 'vi';
   switch (fact.kind) {
     case 'course': {
@@ -407,8 +413,8 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       const unchecked = g.notChecked.map((c) => conditionText(c, language));
       if (g.status === 'not_yet') {
         return vi
-          ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: ${list(unmet, language)}. Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`
-          : `Degree audit (rule engine): not complete. Conditions not met: ${list(unmet, language)}. Conditions the engine cannot check: ${list(unchecked, language)}.`;
+          ? ['Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:', ...bullets(unmet, language), `Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`]
+          : ['Degree audit (rule engine): not complete. Conditions not met:', ...bullets(unmet, language), `Conditions the engine cannot check: ${list(unchecked, language)}.`];
       }
       return vi
         ? `Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt. Nhà trường vẫn xét các điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`

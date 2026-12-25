@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
-import { auditFacts, courseFacts, type EngineFact, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
+import { auditFacts, courseFacts, type EngineFact, factLines, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
 import { redactPersonalData } from './redaction.js';
 import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
 
@@ -54,9 +54,11 @@ describe('engine facts', () => {
     expect(graduation).not.toMatch(/can graduate|eligible/i);
     expect(credits).toBe('Degree audit (rule engine): 7 of 138 credits count toward the program total; 4 credits in progress.');
     expect(gpa).toBe('Degree audit (rule engine): accumulated average 6.50 over 7 graded credits.');
-    expect(renderFact(auditFacts(null, audit('not_yet'))[0]!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Core: CSC10002. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ.',
-    );
+    expect(factLines(auditFacts(null, audit('not_yet'))[0]!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Core: CSC10002',
+      'Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ.',
+    ]);
   });
 
   it('words every graduation condition in the answer language, from the names the audit holds (#466)', () => {
@@ -77,15 +79,21 @@ describe('engine facts', () => {
       },
     };
     const [graduation] = auditFacts(null, { engine: 'available', result });
-    expect(renderFact(graduation!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Nhóm học phần "Kiến thức Math"; "Kiến thức tự chọn": tối thiểu 43 tín chỉ; ' +
-        'Tích lũy tối thiểu 163 tín chỉ của khóa. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ của trường; Chuẩn tin học của chương trình; ' +
+    expect(factLines(graduation!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Nhóm học phần "Kiến thức Math"',
+      '• "Kiến thức tự chọn": tối thiểu 43 tín chỉ',
+      '• Tích lũy tối thiểu 163 tín chỉ của khóa',
+      'Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ của trường; Chuẩn tin học của chương trình; ' +
         'Hoàn thành trong thời gian học tối đa; Chứng chỉ Giáo dục quốc phòng - An ninh; Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập.',
-    );
-    expect(renderFact(graduation!.fact, 'en')).toBe(
-      'Degree audit (rule engine): not complete. Conditions not met: Requirement group "Kiến thức Math"; "Kiến thức tự chọn": at least 43 credits across its groups; ' +
-        `At least 163 credits toward the cohort total. Conditions the engine cannot check: ${fixed.map((kind) => `English text of ${kind}`).join('; ')}.`,
-    );
+    ]);
+    expect(factLines(graduation!.fact, 'en')).toEqual([
+      'Degree audit (rule engine): not complete. Conditions not met:',
+      '• Requirement group "Kiến thức Math"',
+      '• "Kiến thức tự chọn": at least 43 credits across its groups',
+      '• At least 163 credits toward the cohort total',
+      `Conditions the engine cannot check: ${fixed.map((kind) => `English text of ${kind}`).join('; ')}.`,
+    ]);
   });
 
   it.each<[string, object, string, string]>([
@@ -104,8 +112,8 @@ describe('engine facts', () => {
     };
     const { fact } = auditFacts(null, { engine: 'available', result })[0]!;
     for (const language of ['vi', 'en'] as const) expect(redactPersonalData(renderFact(fact, language)).redacted, 'the next question sends this text back').toBe(false);
-    expect(renderFact(fact, 'vi')).toContain(`Điều kiện chưa đạt: Nhóm học phần "Vật lý" (${vi}); "Tự chọn": tối thiểu 43 tín chỉ (còn 23 tín chỉ). `);
-    expect(renderFact(fact, 'en')).toContain(`Conditions not met: Requirement group "Physics" (${en}); "Tự chọn": at least 43 credits across its groups (23 credits to go). `);
+    expect(factLines(fact, 'vi').slice(1, 3)).toEqual([`• Nhóm học phần "Vật lý" (${vi})`, '• "Tự chọn": tối thiểu 43 tín chỉ (còn 23 tín chỉ)']);
+    expect(factLines(fact, 'en').slice(1, 3)).toEqual([`• Requirement group "Physics" (${en})`, '• "Tự chọn": at least 43 credits across its groups (23 credits to go)']);
   });
 
   it('words a missing cohort total, and a condition it does not know, without inventing a name', () => {
@@ -120,9 +128,13 @@ describe('engine facts', () => {
         notChecked: [],
       },
     };
-    expect(renderFact(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Tổng tín chỉ của khóa chưa được ghi nhận; Requirement group "Kiến thức Math"; A condition added later. Điều kiện bộ máy không kiểm tra được: không có.',
-    );
+    expect(factLines(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Tổng tín chỉ của khóa chưa được ghi nhận',
+      '• Requirement group "Kiến thức Math"',
+      '• A condition added later',
+      'Điều kiện bộ máy không kiểm tra được: không có.',
+    ]);
   });
 
   it('renders a course and a transcript row in both languages', () => {
@@ -272,9 +284,12 @@ describe('engine facts', () => {
         notChecked: [],
       },
     };
-    expect(renderFact(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Requirement group "Gone"; "Gone": at least 10 credits across its groups. Điều kiện bộ máy không kiểm tra được: không có.',
-    );
+    expect(factLines(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Requirement group "Gone"',
+      '• "Gone": at least 10 credits across its groups',
+      'Điều kiện bộ máy không kiểm tra được: không có.',
+    ]);
   });
 
   const PETITION = 'Được phép nếu có đơn được duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
