@@ -1,73 +1,37 @@
+import type {
+  AdvisorAnswerDto,
+  AdvisorCitationDto,
+  AdvisorConsentDto,
+  AdvisorGuideLinkDto,
+  AdvisorMessageDto,
+  AdvisorPlanRefDto,
+  AdvisorSegmentDto,
+  AiUnavailableDto,
+  AskDto,
+} from '../api-contract.generated.js';
 import { failureKind, HttpError, retryAfterOf, SECOND_MS, type FailureKind } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
-import type { Lang } from '../locale.js';
 
-export const SEGMENT_KINDS = ['engine', 'passage', 'guide', 'explanation', 'notice'] as const;
-export type SegmentKind = (typeof SEGMENT_KINDS)[number];
+export const SEGMENT_KINDS = ['engine', 'passage', 'guide', 'explanation', 'notice'] as const satisfies readonly SegmentKind[];
+export type SegmentKind = AdvisorSegment['kind'];
 
-export const ADVISOR_OUTCOMES = ['answered', 'partial', 'replaced', 'off_topic', 'needs_consent'] as const;
-export type AdvisorOutcome = (typeof ADVISOR_OUTCOMES)[number];
+export const ADVISOR_OUTCOMES = ['answered', 'partial', 'replaced', 'off_topic', 'needs_consent'] as const satisfies readonly AdvisorOutcome[];
+export type AdvisorOutcome = AdvisorAnswer['outcome'];
 
-export const MESSAGE_ROLES = ['user', 'assistant'] as const;
+export const MESSAGE_ROLES = ['user', 'assistant'] as const satisfies readonly AdvisorMessageDto['role'][];
 
-export interface AdvisorCitation {
-  id: string;
-  label: string;
-  document: string;
-  pages: number[];
-}
+export type AdvisorCitation = AdvisorCitationDto;
+export type AdvisorGuideLink = AdvisorGuideLinkDto;
+export type AdvisorPlanRef = AdvisorPlanRefDto;
+export type AdvisorSegment = AdvisorSegmentDto;
+export type AdvisorAnswer = AdvisorAnswerDto;
+export type AdvisorMessage = AdvisorMessageDto;
+export type AskBody = AskDto;
+export type AdvisorConsent = AdvisorConsentDto;
 
-export interface AdvisorGuideLink {
-  id: string;
-  version: number;
-  outOfDate: boolean;
-}
-
-export interface AdvisorPlanRef {
-  number: number;
-  planId: string;
-}
-
-export interface AdvisorSegment {
-  kind: SegmentKind;
-  text: string;
-  citation: AdvisorCitation | null;
-  guide?: AdvisorGuideLink;
-  plans?: AdvisorPlanRef[];
-}
-
-export interface AdvisorAnswer {
-  outcome: AdvisorOutcome;
-  segments: AdvisorSegment[];
-  badge: string;
-  reasons: string[];
-  promptVersion: string;
-}
-
-export interface AdvisorMessage {
-  role: (typeof MESSAGE_ROLES)[number];
-  content: string;
-}
-
-export interface AskBody {
-  language: Lang;
-  messages: AdvisorMessage[];
-}
-
-export interface AdvisorConsent {
-  consented: boolean;
-  consentedAt: string | null;
-}
-
-export const AI_UNAVAILABLE_REASONS = ['daily_limit'] as const;
-export type AiUnavailableReason = (typeof AI_UNAVAILABLE_REASONS)[number];
-
-export interface AiUnavailable {
-  statusCode: number;
-  code: string;
-  message: string;
-  reason?: AiUnavailableReason;
-}
+export const AI_UNAVAILABLE_REASONS = ['daily_limit'] as const satisfies readonly AiUnavailableReason[];
+export type AiUnavailableReason = NonNullable<AiUnavailable['reason']>;
+export type AiUnavailable = AiUnavailableDto;
 
 export const ADVISOR_LIMITS = {
   messages: 20,
