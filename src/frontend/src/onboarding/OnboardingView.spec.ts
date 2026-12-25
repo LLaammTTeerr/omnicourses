@@ -143,6 +143,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(choice.text()).toBe('My cohort isn’t listed');
     expect(wayOut.get('p').text()).toBe('Only the listed cohorts are supported in this release.');
     expect(puts(fetch)).toEqual([]);
+    expect(w.text()).not.toContain(ONBOARDING_MESSAGES.en.cohortNote);
 
     await w.get('[data-test="cohort-2025"]').trigger('click');
     expect(w.find('[data-test="not-listed"]').exists()).toBe(false);

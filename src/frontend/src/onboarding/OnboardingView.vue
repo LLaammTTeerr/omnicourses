@@ -189,7 +189,7 @@ usePageTitle(() => m.value.title);
             </details>
             <p class="small t3" data-test="program-note">{{ offered.length ? m.programNote(offered.map((choice) => choice.code).join(', ')) : m.noProgramOffered }}</p>
           </template>
-          <p v-else class="small t3">{{ m.cohortNote }}</p>
+          <p v-else-if="!notListed" class="small t3">{{ m.cohortNote }}</p>
         </template>
 
         <template v-else>
