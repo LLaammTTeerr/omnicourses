@@ -87,13 +87,15 @@ export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ cod
   return { code: code.code, values: errors.length || !checked.value ? null : withBlankPeriodsKept(checked.value), errors };
 }
 
+const onOneLine = (name: string): string => name.replace(/\s+/g, (run) => (/[\r\n]/.test(run) ? ' ' : run));
+
 function catalogBody(cell: Record<CatalogColumn, string>): Record<'code' | CourseField, unknown> {
   const count = (text: string) => (text === '' ? undefined : wholeNumberOrText(text));
   const period = (text: string) => (text === '' ? null : wholeNumberOrText(text));
   return {
     code: cell.code,
-    nameVi: cell.name_vi,
-    nameEn: cell.name_en === '' ? null : cell.name_en,
+    nameVi: onOneLine(cell.name_vi),
+    nameEn: cell.name_en === '' ? null : onOneLine(cell.name_en),
     credits: count(cell.credits),
     theoryPeriods: period(cell.theory_periods),
     labPeriods: period(cell.lab_periods),
@@ -170,7 +172,7 @@ function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: ImportRowErrorD
   const rows: CheckedLink[] = [];
   const firstRecord = new Map<string, number>();
   for (const { record, values } of file.rows) {
-    const groupName = values.requirement_group_name;
+    const groupName = onOneLine(values.requirement_group_name);
     const code = parseCourseCode(values.course_code);
     const shape = [
       ...(groupName === '' ? [rowError(record, 'requirement_group_name', 'isNotEmpty', 'a value is required')] : []),
