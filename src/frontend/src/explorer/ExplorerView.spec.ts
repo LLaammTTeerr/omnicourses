@@ -678,10 +678,13 @@ describe('ExplorerView (F4)', () => {
     const lines = () => w.findAll('dialog[open] [data-test="registration-note"] li').map((li) => li.text());
     await w.get('[data-test="course-ZZ470"]').trigger('click');
     await flushPromises();
-    expect(lines()).toEqual(['Học sớm nhất: HK2 2027–2028.', 'Ít nhất 140 tín chỉ tính vào tổng tín chỉ tốt nghiệp (từ HK1 2026–2027).', 'Ngay sau học kỳ học ZZ469.']);
+    expect(lines()).toEqual(['Học sớm nhất vào HK2 2027–2028.', 'Đăng ký từ HK1 2026–2027: cần ít nhất 140 tín chỉ tính vào tổng tín chỉ tốt nghiệp.', 'Học ngay sau học kỳ học ZZ469.']);
+    const heading = () => w.get('dialog[open] [data-test="registration-note"]').element.previousElementSibling?.textContent;
+    expect(heading()).toBe('Điều kiện khác');
     useLocale().set('en');
     await flushPromises();
-    expect(lines()).toEqual(['Earliest term: Term 2 2027–2028.', 'At least 140 credits that count toward graduation (from Term 1 2026–2027).', 'The term immediately after ZZ469.']);
+    expect(heading()).toBe('Other conditions');
+    expect(lines()).toEqual(['Take it no earlier than Term 2 2027–2028.', 'To register from Term 1 2026–2027: at least 140 credits that count toward graduation.', 'Take it in the term right after ZZ469.']);
     await w.get('dialog[open] button[aria-label="Close"]').trigger('click');
     await flushPromises();
     await w.get('[data-test="course-ZZ102"]').trigger('click');

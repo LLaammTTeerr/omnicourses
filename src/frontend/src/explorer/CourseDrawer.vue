@@ -100,7 +100,7 @@ const periods = computed(() => {
           </dd>
         </template>
         <template v-if="registrationLines.length">
-          <dt>{{ m.registration }}</dt>
+          <dt>{{ m.conditions }}</dt>
           <dd data-test="registration-note">
             <ul class="memberships">
               <li v-for="line in registrationLines" :key="line">{{ line }}</li>

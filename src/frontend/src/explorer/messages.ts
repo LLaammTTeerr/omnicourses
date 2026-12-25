@@ -34,7 +34,7 @@ interface ExplorerMessages {
   readiness: string;
   readinessStatuses: Record<CourseReadiness, string>;
   missingPrerequisites: (codes: string[]) => string;
-  registration: string;
+  conditions: string;
   earliestTerm: (term: string) => string;
   creditMinimum: (credits: number, from: string) => string;
   directlyAfter: (code: string) => string;
@@ -100,10 +100,10 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     readiness: 'Điều kiện học',
     readinessStatuses: { available: 'Đủ tiên quyết', locked: 'Chưa đủ tiên quyết' },
     missingPrerequisites: (codes) => `Cần đạt trước: ${codes.join(', ')}.`,
-    registration: 'Đăng ký',
-    earliestTerm: (term) => `Học sớm nhất: ${term}.`,
-    creditMinimum: (credits, from) => `Ít nhất ${credits} tín chỉ tính vào tổng tín chỉ tốt nghiệp (từ ${from}).`,
-    directlyAfter: (code) => `Ngay sau học kỳ học ${code}.`,
+    conditions: 'Điều kiện khác',
+    earliestTerm: (term) => `Học sớm nhất vào ${term}.`,
+    creditMinimum: (credits, from) => `Đăng ký từ ${from}: cần ít nhất ${credits} tín chỉ tính vào tổng tín chỉ tốt nghiệp.`,
+    directlyAfter: (code) => `Học ngay sau học kỳ học ${code}.`,
     unlocks: 'Mở khóa',
     openPlanner: 'Mở lộ trình học tập',
     noMatch: 'Không có học phần nào khớp.',
@@ -164,10 +164,10 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     readiness: 'Readiness',
     readinessStatuses: { available: 'Prerequisites met', locked: 'Prerequisites not met' },
     missingPrerequisites: (codes) => `Needs first: ${codes.join(', ')}.`,
-    registration: 'Registration',
-    earliestTerm: (term) => `Earliest term: ${term}.`,
-    creditMinimum: (credits, from) => `At least ${credits} credits that count toward graduation (from ${from}).`,
-    directlyAfter: (code) => `The term immediately after ${code}.`,
+    conditions: 'Other conditions',
+    earliestTerm: (term) => `Take it no earlier than ${term}.`,
+    creditMinimum: (credits, from) => `To register from ${from}: at least ${credits} credits that count toward graduation.`,
+    directlyAfter: (code) => `Take it in the term right after ${code}.`,
     unlocks: 'Unlocks',
     openPlanner: 'Open planner',
     noMatch: 'No course matches.',
