@@ -7,7 +7,7 @@ import { Course } from '../curriculum/course.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { AffectedCurriculumDto, columnError, importRejected, ImportRowErrorDto, rowError } from './admin-errors.js';
 import type { ImportRowRule } from './import-row-rules.js';
-import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
+import { catalogCodesAmong, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { CatalogAdminService, type CourseChange, courseChange, type CourseValues, courseValuesInOrder, newCourseValues, reviewHash } from './catalog-admin.service.js';
 import { CATALOG_COLUMNS, CATALOG_COURSES_HEADER, type CatalogColumn, type CsvFile, type CsvRow, GROUP_LINKS_HEADER, type GroupLinkColumn, readCsv } from './csv-file.js';
@@ -286,11 +286,11 @@ export class CsvImportService {
   private async planLinks(em: EntityManager, programId: string, curriculumId: string, file: CsvFile<GroupLinkColumn>): Promise<Plan<LinkPlanRow>> {
     const cohort = await cohortLinks(em, curriculumId);
     const errors: ImportRowErrorDto[] = [...file.errors];
+    const links = checkedLinkRows(file, errors);
+    const catalogCodes = await catalogCodesAmong(em, links.map((link) => link.code));
     const rows: LinkPlanRow[] = [];
-    const inCatalog = new Map<string, boolean>();
-    for (const link of checkedLinkRows(file, errors)) {
-      if (!inCatalog.has(link.code)) inCatalog.set(link.code, await catalogHas(em, link.code));
-      const resolved = resolveLink(link, cohort, inCatalog.get(link.code)!);
+    for (const link of links) {
+      const resolved = resolveLink(link, cohort, catalogCodes.has(link.code));
       if ('errors' in resolved) errors.push(...resolved.errors);
       else rows.push(resolved);
     }

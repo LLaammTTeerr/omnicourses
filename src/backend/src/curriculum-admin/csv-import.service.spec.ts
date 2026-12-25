@@ -126,10 +126,10 @@ const LINKS_HEADER = 'requirement_group_name,course_code';
 const SAVED = { code: 'ZZ102', nameVi: 'Học phần cũ', nameEn: null, credits: 3, theoryPeriods: 0, labPeriods: 0, exercisePeriods: 0, projectPeriods: 0 };
 
 function importService(options: { saved?: object[]; affected?: object[]; groups?: object[]; links?: object[]; inCatalog?: boolean; cohortFound?: boolean } = {}) {
-  const query = vi.fn(async (sql: string) => {
+  const query = vi.fn(async (sql: string, [codes]: [string[]]) => {
     if (sql.includes('FROM "requirement_groups" WHERE')) return options.groups ?? [{ id: GROUP, name: 'Core' }];
     if (sql.includes('FROM "requirement_group_courses" l')) return options.links ?? [];
-    if (sql.includes('FROM "courses"')) return options.inCatalog === false ? [] : [{}];
+    if (sql.includes('FROM "courses"')) return options.inCatalog === false ? [] : codes.map((code) => ({ code }));
     return [];
   });
   const repo = {
@@ -144,7 +144,7 @@ function importService(options: { saved?: object[]; affected?: object[]; groups?
   };
   const curricula = { insertLink: vi.fn(async () => undefined) };
   const service = new CsvImportService(writes.service, catalog as unknown as CatalogAdminService, curricula as unknown as CurriculumAdminService);
-  return { service, catalog, curricula, writes };
+  return { service, catalog, curricula, writes, query };
 }
 
 const preview = (csv: string) => ({ csv }) as ImportPreviewRequestDto;
@@ -313,6 +313,13 @@ describe('CsvImportService group link import', () => {
     const result = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Nope,ZZ101', 'Core,ZZ102', ',ZZ103', 'Core,bad code')));
     expect(result.reviewVersion).toBeNull();
     expect(result.errors.map((e) => [e.record, e.field])).toEqual([[2, 'requirement_group_name'], [2, 'course_code'], [3, 'course_code'], [4, 'requirement_group_name'], [5, 'course_code']]);
+  });
+
+  it('asks the catalog once, however many courses the file names', async () => {
+    const { service, query } = importService({ inCatalog: false });
+    const result = await service.previewLinks(CALLER, PROGRAM, COHORT, preview(links('Core,ZZ103', 'Core,ZZ101', 'Core,ZZ102')));
+    expect(query.mock.calls.filter(([sql]) => sql.includes('FROM "courses"'))).toHaveLength(1);
+    expect(result.errors.map((e) => [e.record, e.values])).toEqual([[2, { codes: ['ZZ103'] }], [3, { codes: ['ZZ101'] }], [4, { codes: ['ZZ102'] }]]);
   });
 
   it('names a link twice in a file as an error on the second record', async () => {

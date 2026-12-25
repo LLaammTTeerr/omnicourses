@@ -32,6 +32,11 @@ export async function catalogHas(em: EntityManager, code: string): Promise<boole
   return Boolean(course);
 }
 
+export async function catalogCodesAmong(em: EntityManager, codes: string[]): Promise<Set<string>> {
+  const courses: { code: string }[] = await em.query('SELECT "code" FROM "courses" WHERE "code" = ANY($1::varchar[])', [codes]);
+  return new Set(courses.map((course) => course.code));
+}
+
 export const notCurriculumCourse = (code: string) => notFound(`${code} is not a course of this curriculum`);
 
 export async function coursesOf(em: EntityManager, curriculumId: string): Promise<Set<string>> {
