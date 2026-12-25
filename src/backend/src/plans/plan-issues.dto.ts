@@ -17,7 +17,7 @@ import {
   type GraduationVerdict,
 } from '../rules/types.js';
 
-class PlanIssueDto implements PlanIssue {
+export class PlanIssueDto implements PlanIssue {
   @ApiProperty({
     enum: PLAN_ISSUE_CODES,
     description:

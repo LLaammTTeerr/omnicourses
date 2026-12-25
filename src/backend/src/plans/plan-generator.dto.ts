@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, getSchemaPath, OmitType } from '@nestjs/swagger';
+import { ApiProperty, getSchemaPath, OmitType, PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
@@ -8,7 +8,7 @@ import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
 import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { TermDto } from '../terms/term.dto.js';
 import { MAX_BOARD_PLACEMENTS } from './plan-board.js';
-import { PlanIssuesDto } from './plan-issues.dto.js';
+import { PlanIssueDto, PlanIssuesDto } from './plan-issues.dto.js';
 import { PlanPlacementDto } from './plans.dto.js';
 
 export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
@@ -17,6 +17,8 @@ export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_te
 export type PlacementReasonCode = (typeof PLACEMENT_REASON_CODES)[number];
 export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
 export type GoalNotMetCode = (typeof GOAL_NOT_MET_CODES)[number];
+
+export const MAX_BLOCKING_RULES = 3;
 
 const REASON_DESCRIPTION =
   'Why the planner did what it did, a code the UI words. Placed: `in_progress` (a course in progress stays in its term and is assumed passed), `compulsory` (every student of the cohort must pass it, placed even when on coursesToAvoid), `internship` (the curriculum’s internship course, `courseCode`, placed in the goal’s internship term `term`, ADR 0022), `chosen_elective` (on coursesToTake), `group_elective` (picked because the rule engine reports a requirement group, combined minimum or the cohort total short, and smaller once the course is added; `requirementGroupId` is the group the course counts in), `avoided_but_needed` (on coursesToAvoid, placed only because no course off that list and in the curriculum closes the gap the rule engine reports; `requirementGroupId` as for `group_elective`), `group_slot` (credits held for a requirement group no course left closes), `prerequisite` (the rule engine lists it as a prerequisite of `courseCode`, so it is placed even when on coursesToAvoid). Left out: `internship_before_earliest_term` (the goal’s internship term is before the earliest term the rule engine allows the internship course `courseCode` for the cohort, `term`), `internship_term_not_allowed` (the goal’s internship term `term` is past, not planned or does not offer the internship course `courseCode`), `internship_not_recorded` (the curriculum records no internship course, so nothing is placed for the goal’s internship term `term`), `in_progress_in_earlier_term` (the transcript shows the course in progress in `term`, before the current term: it is assumed passed and kept off the plan, so the transcript needs updating), `not_in_curriculum` (a course on coursesToTake that the rule engine counts toward no requirement group of the student’s curriculum), `already_passed` (a course on coursesToTake, or the internship course asked for by internshipTerm, that the transcript shows passed), `already_in_progress` (the same, shown in progress), `no_term_found` (no term within the plan’s length where the rule engine allows it and its credits fit the load; an elective that no term of the plan offers is replaced by another course the engine counts).';
@@ -128,11 +130,13 @@ export class LeftOutDto {
   requirementGroupId!: string | null;
 }
 
+export class BlockingRuleDto extends PickType(PlanIssueDto, ['code', 'courseCode', 'missingCourseCodes', 'offeredTermNumbers', 'limit', 'requiredTerm', 'afterCourseCode', 'citation'] as const) {}
+
 export class GoalNotMetDto {
   @ApiProperty({
     enum: GOAL_NOT_MET_CODES,
     description:
-      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. Only a term that the plan without creditsPerTerm does not leave under its minimum too is named, and never the last planned term, which takes what is left. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took.',
+      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm, except that a course with more credits than that gets a term of its own (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. Only a term that the plan without creditsPerTerm does not leave under its minimum too is named, and never the last planned term, which takes what is left. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to and `courseCodes` are the courses placed after the target (UC-07 A5). The planner runs again to find out why: `suggestedCreditsPerTerm` when a higher creditsPerTerm meets the target, else `citation` when only a plan with no credit limit does, else `blockingRules` and `internshipTerm`. It fills terms in order and does not try every plan, so a target it misses is not proved impossible. `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took.',
   })
   code!: GoalNotMetCode;
 
@@ -142,11 +146,24 @@ export class GoalNotMetDto {
   @ApiProperty({ type: 'integer', nullable: true, example: 22, description: "The number the code names: the rule engine's cap or minimum for the credits-per-term codes, the load kept to for `target_not_reachable`, the most terms of a plan for `graduation_not_reached`." })
   limit!: number | null;
 
-  @ApiProperty({ type: String, nullable: true, example: 'QĐ 1175/QĐ-KHTN Điều 7.2', description: 'The rule behind `limit`, as the rule engine cites it; null when `limit` comes from the goal itself.' })
+  @ApiProperty({ type: String, nullable: true, example: 'QĐ 1175/QĐ-KHTN Điều 7.2', description: 'The rule behind `limit`, as the rule engine cites it; null when `limit` comes from the goal itself. For `target_not_reachable`, the credit cap when that cap is what keeps the plan from the target, else null.' })
   citation!: string | null;
 
   @ApiProperty({ type: [String], description: 'For `target_not_reachable`, the courses placed after the target, oldest term first; for `graduation_not_reached`, the courses no term took; [] otherwise.' })
   courseCodes!: string[];
+
+  @ApiProperty({ type: 'integer', nullable: true, example: 18, description: 'For `target_not_reachable`, the lowest creditsPerTerm above the goal, from the minimum load to the credit cap, with which this planner meets the target; null when there is none, and for every other code.' })
+  suggestedCreditsPerTerm!: number | null;
+
+  @ApiProperty({
+    type: [BlockingRuleDto],
+    maxItems: MAX_BLOCKING_RULES,
+    description: 'For `target_not_reachable`, the rules the rule engine reports for the courses that miss the target even with no credit limit, were they placed in the target term, the course planned last first. A course that only waits for another of them is left out. [] when the load or the credit cap is the reason, when no rule is, and for every other code.',
+  })
+  blockingRules!: BlockingRuleDto[];
+
+  @ApiProperty({ type: TermDto, nullable: true, description: 'For `target_not_reachable`, the internship term of the goal when it is after the target; null otherwise.' })
+  internshipTerm!: TermDto | null;
 }
 
 class GeneratedPlanIssuesDto extends OmitType(PlanIssuesDto, ['planId'] as const) {}

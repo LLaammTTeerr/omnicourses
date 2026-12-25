@@ -9,7 +9,7 @@ import { termKey, termName, goalTerms } from '../terms.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
-import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan } from './api.js';
+import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan, type GoalNotMet } from './api.js';
 import { nextTerm } from './board.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -35,6 +35,7 @@ const { planId: _planId, ...check } = report({
     combinedMinimums: [], totalRequired: 10, totalCredits: 7, totalRemaining: 3, graduation: 'not_yet',
   },
 });
+const unmet = (goal: Pick<GoalNotMet, 'code'> & Partial<GoalNotMet>): GoalNotMet => ({ term: TARGET, limit: 18, citation: null, courseCodes: ['ZZ101'], suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null, ...goal });
 const GENERATED: GeneratedPlan = {
   programCode: 'APCS', cohortYear: 2024,
   terms: [{
@@ -47,7 +48,7 @@ const GENERATED: GeneratedPlan = {
   check,
   leftOut: [{ courseCode: 'ZZ102', requirementGroupId: null, reason: { code: 'already_passed', courseCode: null, term: null, requirementGroupId: null } }],
   estimatedGraduationTerm: ESTIMATE,
-  goalNotMet: [{ code: 'target_not_reachable', term: TARGET, limit: 18, citation: CITATION, courseCodes: ['ZZ101'] }],
+  goalNotMet: [unmet({ code: 'target_not_reachable', citation: CITATION })],
   emptyTerms: [],
 };
 const SAVED_TERMS = [{ term: ESTIMATE, placements: [course('ZZ101'), SLOT] }];
@@ -245,7 +246,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
 
   it('says which term the requested credits leave under the minimum, with the load the engine found there (#738)', async () => {
     const [load] = check.terms;
-    const { w } = await render({ [GENERATE]: { ...GENERATED, goalNotMet: [{ code: 'credits_per_term_underloads_term', term: load!.term, limit: 9, citation: CITATION, courseCodes: [] }] } });
+    const { w } = await render({ [GENERATE]: { ...GENERATED, goalNotMet: [unmet({ code: 'credits_per_term_underloads_term', term: load!.term, limit: 9, citation: CITATION })] } });
     await generate(w);
     const text = w.get('[data-test="unmet-goal"]').text();
     for (const part of [termName(load!.term, 'vi'), `chỉ có ${load!.credits} tín chỉ`, '9 tín chỉ', CITATION]) expect(text).toContain(part);

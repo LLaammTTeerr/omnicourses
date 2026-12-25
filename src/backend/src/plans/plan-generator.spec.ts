@@ -4,6 +4,7 @@ import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTransc
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { nextTerm } from '../terms/term.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import type { GoalNotMetDto } from './plan-generator.dto.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
 import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
@@ -28,6 +29,7 @@ const thesisShortBy5: Partial<CurriculumRules> = {
   totalCreditsMin: 53,
 };
 const thesisOf = (credits: number): Partial<CurriculumRules> => ({ groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 10, [course('ZZT1', credits)]) : g)), totalCreditsMin: 28 + credits });
+const unmet = (goal: Partial<GoalNotMetDto>) => ({ term: null, limit: null, citation: null, courseCodes: [], suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null, ...goal });
 const internshipOnly = (code: string): Map<string, CourseRegistrationRule> => new Map([[code, { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null }]]);
 
 describe('selectCourses', () => {
@@ -461,23 +463,23 @@ describe('generatePlan', () => {
   it('estimates graduation in the last term of the plan, and reports a target it misses with the load that blocks it and the courses placed after it', () => {
     const plan = generatePlan(input({ targetGraduationTerm: term(2026, 2) }));
     expect(plan.estimatedGraduationTerm).toEqual(term(2026, 3));
-    expect(plan.goalNotMet).toEqual([{ code: 'target_not_reachable', term: term(2026, 2), limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: ['ZZT1', 'ZZB2', 'ZZC1'] }]);
+    expect(plan.goalNotMet).toEqual([unmet({ code: 'target_not_reachable', term: term(2026, 2), limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: ['ZZT1', 'ZZB2', 'ZZC1'] })]);
     expect(generatePlan(input({ targetGraduationTerm: term(2026, 3) })).goalNotMet).toEqual([]);
   });
 
   it("names the goal's own load, with no citation, when that load keeps the target out of reach", () => {
     expect(generatePlan(input({ targetGraduationTerm: term(2027, 1), creditsPerTerm: 12 })).goalNotMet).toEqual([
-      { code: 'target_not_reachable', term: term(2027, 1), limit: 12, citation: null, courseCodes: expect.any(Array) },
+      unmet({ code: 'target_not_reachable', term: term(2027, 1), limit: 12, courseCodes: expect.any(Array), suggestedCreditsPerTerm: 14 }),
     ]);
   });
 
   it("reports credits per term above the engine's cap, citing it", () => {
-    expect(generatePlan(input({ creditsPerTerm: 30 })).goalNotMet).toEqual([{ code: 'credits_per_term_above_cap', term: term(2026, 2), limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2', courseCodes: [] }]);
+    expect(generatePlan(input({ creditsPerTerm: 30 })).goalNotMet).toEqual([unmet({ code: 'credits_per_term_above_cap', term: term(2026, 2), limit: 22, citation: 'QĐ 1175/QĐ-KHTN Điều 7.2' })]);
   });
 
   it("reports credits per term below the engine's minimum, citing it, and keeps to the goal's load", () => {
     const plan = generatePlan(input({ creditsPerTerm: 5 }));
-    expect(plan.goalNotMet).toEqual([{ code: 'credits_per_term_below_minimum', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', courseCodes: [] }]);
+    expect(plan.goalNotMet).toEqual([unmet({ code: 'credits_per_term_below_minimum', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a' })]);
     expect(plan.check.terms.every((t) => t.credits <= 10)).toBe(true);
   });
 
@@ -487,7 +489,7 @@ describe('generatePlan', () => {
       combinedMinimums: [],
       totalCreditsMin: 0,
     });
-    const underloaded = { code: 'credits_per_term_underloads_term', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', courseCodes: [] };
+    const underloaded = unmet({ code: 'credits_per_term_underloads_term', term: term(2026, 2), limit: 9, citation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a' });
 
     it.each([10, 11])('reports %i credits per term, which hold only two 4-credit courses, once for the first term, with the engine minimum', (creditsPerTerm) => {
       const plan = generatePlan(input({ creditsPerTerm }, fourCreditCourses(6)));
@@ -538,7 +540,7 @@ describe('generatePlan', () => {
   it('reports a plan that reaches no graduation within its length, with the courses no term took', () => {
     const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZA1', []]]) }));
     expect(plan.estimatedGraduationTerm).toBeNull();
-    expect(plan.goalNotMet).toEqual([{ code: 'graduation_not_reached', term: null, limit: 30, citation: 'ADR 0014', courseCodes: ['ZZA1'] }]);
+    expect(plan.goalNotMet).toEqual([unmet({ code: 'graduation_not_reached', limit: 30, citation: 'ADR 0014', courseCodes: ['ZZA1'] })]);
   });
 
   describe('the internship term of the goal (#449, ADR 0022)', () => {
@@ -662,7 +664,7 @@ describe('generatePlan', () => {
 
   it('reports a target and graduation it cannot reach for a curriculum with no training type, naming only course codes', () => {
     const [target, graduation] = generatePlan(input({ targetGraduationTerm: term(2027, 3) }, { ...thesisShortBy5, trainingType: null })).goalNotMet;
-    expect(target).toEqual({ code: 'target_not_reachable', term: term(2027, 3), limit: null, citation: null, courseCodes: [] });
+    expect(target).toEqual(unmet({ code: 'target_not_reachable', term: term(2027, 3) }));
     expect(graduation!.courseCodes).toHaveLength(15);
     expect(graduation!.courseCodes.every((code) => code.startsWith('ZZ'))).toBe(true);
   });

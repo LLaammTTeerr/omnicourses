@@ -6567,6 +6567,97 @@
           "accountRestored"
         ]
       },
+      "BlockingRuleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "prerequisite_not_met",
+              "prerequisites_not_recorded",
+              "not_offered",
+              "offering_terms_not_recorded",
+              "load_below_minimum",
+              "load_above_maximum",
+              "caps_not_checked",
+              "load_not_checked",
+              "placed_twice",
+              "already_passed",
+              "already_in_progress",
+              "not_in_curriculum",
+              "credits_not_recorded",
+              "requirement_not_covered",
+              "past_term_no_attempt",
+              "before_earliest_term",
+              "not_directly_after",
+              "registration_credits_below_minimum"
+            ],
+            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
+          },
+          "courseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS161"
+          },
+          "missingCourseCodes": {
+            "description": "prerequisite_not_met: the missing prerequisites. requirement_not_covered of a compulsory group: its courses neither passed nor placed.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "offeredTermNumbers": {
+            "description": "not_offered: the term numbers the course is taught in.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "limit": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Load, coverage and registration_credits_below_minimum issues: the limit compared with."
+          },
+          "requiredTerm": {
+            "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterCourseCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "not_directly_after: the course this one is registered right after."
+          },
+          "citation": {
+            "type": "string",
+            "example": "QĐ 1175/QĐ-KHTN Điều 3.1.c",
+            "description": "Where the rule comes from."
+          }
+        },
+        "required": [
+          "code",
+          "courseCode",
+          "missingCourseCodes",
+          "offeredTermNumbers",
+          "limit",
+          "requiredTerm",
+          "afterCourseCode",
+          "citation"
+        ]
+      },
       "CalendarProgramDto": {
         "type": "object",
         "properties": {
@@ -8503,7 +8594,7 @@
               "target_not_reachable",
               "graduation_not_reached"
             ],
-            "description": "The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. Only a term that the plan without creditsPerTerm does not leave under its minimum too is named, and never the last planned term, which takes what is left. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took."
+            "description": "The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm, except that a course with more credits than that gets a term of its own (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. Only a term that the plan without creditsPerTerm does not leave under its minimum too is named, and never the last planned term, which takes what is left. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to and `courseCodes` are the courses placed after the target (UC-07 A5). The planner runs again to find out why: `suggestedCreditsPerTerm` when a higher creditsPerTerm meets the target, else `citation` when only a plan with no credit limit does, else `blockingRules` and `internshipTerm`. It fills terms in order and does not try every plan, so a target it misses is not proved impossible. `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took."
           },
           "term": {
             "description": "The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, the first planned term creditsPerTerm leaves under its minimum, or the target; null for `graduation_not_reached`.",
@@ -8530,7 +8621,7 @@
               "null"
             ],
             "example": "QĐ 1175/QĐ-KHTN Điều 7.2",
-            "description": "The rule behind `limit`, as the rule engine cites it; null when `limit` comes from the goal itself."
+            "description": "The rule behind `limit`, as the rule engine cites it; null when `limit` comes from the goal itself. For `target_not_reachable`, the credit cap when that cap is what keeps the plan from the target, else null."
           },
           "courseCodes": {
             "description": "For `target_not_reachable`, the courses placed after the target, oldest term first; for `graduation_not_reached`, the courses no term took; [] otherwise.",
@@ -8538,6 +8629,33 @@
             "items": {
               "type": "string"
             }
+          },
+          "suggestedCreditsPerTerm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 18,
+            "description": "For `target_not_reachable`, the lowest creditsPerTerm above the goal, from the minimum load to the credit cap, with which this planner meets the target; null when there is none, and for every other code."
+          },
+          "blockingRules": {
+            "maxItems": 3,
+            "description": "For `target_not_reachable`, the rules the rule engine reports for the courses that miss the target even with no credit limit, were they placed in the target term, the course planned last first. A course that only waits for another of them is left out. [] when the load or the credit cap is the reason, when no rule is, and for every other code.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockingRuleDto"
+            }
+          },
+          "internshipTerm": {
+            "description": "For `target_not_reachable`, the internship term of the goal when it is after the target; null otherwise.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -8545,7 +8663,10 @@
           "term",
           "limit",
           "citation",
-          "courseCodes"
+          "courseCodes",
+          "suggestedCreditsPerTerm",
+          "blockingRules",
+          "internshipTerm"
         ]
       },
       "GpaSummaryDto": {

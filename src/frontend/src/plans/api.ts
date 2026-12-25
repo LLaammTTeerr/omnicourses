@@ -255,12 +255,17 @@ export interface LeftOut {
   reason: PlanReason<LeftOutReasonCode>;
 }
 
+export type BlockingRule = Pick<PlanIssue, 'code' | 'courseCode' | 'missingCourseCodes' | 'offeredTermNumbers' | 'limit' | 'requiredTerm' | 'afterCourseCode' | 'citation'>;
+
 export interface GoalNotMet {
   code: GoalNotMetCode;
   term: Term | null;
   limit: number | null;
   citation: string | null;
   courseCodes: string[];
+  suggestedCreditsPerTerm: number | null;
+  blockingRules: BlockingRule[];
+  internshipTerm: Term | null;
 }
 
 export type GeneratedPlanCheck = Omit<PlanIssues, 'planId'>;
