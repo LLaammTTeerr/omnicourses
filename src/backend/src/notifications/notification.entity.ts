@@ -2,14 +2,14 @@ import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, 
 import { TITLE_MAX_LENGTH } from '../academic-calendar/academic-calendar-event.entity.js';
 import type { TermNumber } from '../terms/term.js';
 import { User } from '../users/user.entity.js';
-import type { NotificationKind } from './notification-kinds.js';
+import { NOTIFICATION_KINDS, type NotificationKind } from './notification-kinds.js';
 import { CODE_MAX_LENGTH } from '../common/column-limits.js';
 
 @Entity({ name: 'notifications' })
 @Unique('uq_notifications_user_event_kind', ['userId', 'calendarEventId', 'kind'])
 @Index('ix_notifications_user_created', ['userId', 'createdAt', 'id'])
 @Index('idx_notifications_unread', ['userId'], { where: `"read_at" IS NULL` })
-@Check('ck_notifications_kind', `"kind" IN ('registration_soon', 'registration_open', 'term_start', 'transcript_changed')`)
+@Check('ck_notifications_kind', `"kind" IN (${NOTIFICATION_KINDS.map((kind) => `'${kind}'`).join(', ')})`)
 @Check('ck_notifications_event', `("kind" = 'transcript_changed') = ("calendar_event_id" IS NULL)`)
 @Check(
   'ck_notifications_snapshot',
