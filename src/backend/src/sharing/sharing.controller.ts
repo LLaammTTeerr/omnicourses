@@ -38,7 +38,7 @@ export class PlanShareController {
   @ApiBody({ type: SharePlanDto, required: false, description: 'The choices to set. A request with no body, or with `{}`, sets none.' })
   @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: the body is not an object, or `showName` or `showTranscriptChecks` is sent and is not a boolean (`null` included).' })
   share(@CurrentUser() user: User, @PlanId() id: string, @Body(new ShareBodyPipe()) dto: SharePlanDto): Promise<PlanShareDto> {
-    return this.sharing.share(user.id, id, { showName: dto.showName, showTranscriptChecks: dto.showTranscriptChecks });
+    return this.sharing.share(user.id, id, dto);
   }
 
   @Delete()
