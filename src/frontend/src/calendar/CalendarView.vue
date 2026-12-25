@@ -490,7 +490,7 @@ usePageTitle(() => m.value.title);
 .cal-picker em { font-style: normal; font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: var(--acc-bg); color: var(--acc-ink); }
 .cal-nav { display: flex; align-items: center; gap: 4px; }
 .cal-scroll { position: relative; overflow-x: auto; }
-@media (max-width: 1340px) { .cal-wrap { grid-template-columns: minmax(0, 1fr) 260px; } }
+@media (max-width: 1340px) { .cal-wrap { grid-template-columns: minmax(0, 1fr) 240px; } }
 
 .cal-week { display: grid; grid-template-columns: repeat(7, minmax(min-content, 1fr)); gap: 8px; min-width: 660px; }
 .cal-dh { display: flex; align-items: center; gap: 8px; padding: 4px 4px 6px; font-size: 13.5px; color: var(--ink-2); }
