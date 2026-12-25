@@ -479,7 +479,7 @@ usePageTitle(() => m.value.title);
 .cal-ev:hover { background: color-mix(in oklab, var(--c) 22%, var(--surface)); }
 .cal-ev.on { box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 35%, transparent); }
 .cal-ev .code { display: flex; align-items: center; gap: 6px; font: 700 11.5px var(--font); color: var(--c-ink); }
-:root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
+@media screen { :root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); } }
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .cal-ev .code span { white-space: normal; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }

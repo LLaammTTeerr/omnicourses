@@ -44,5 +44,5 @@ const text = computed(() => m.value.curriculum);
 .admin-banner .field { min-width: 180px; }
 .admin-banner .grow { flex: 1; min-width: 200px; }
 .admin-banner .banner-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-:root[data-theme='dark'] .admin-banner { border-color: color-mix(in oklab, var(--info) 30%, var(--edge)); }
+@media screen { :root[data-theme='dark'] .admin-banner { border-color: color-mix(in oklab, var(--info) 30%, var(--edge)); } }
 </style>
