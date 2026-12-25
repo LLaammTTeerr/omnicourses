@@ -137,6 +137,13 @@ describe('engine facts', () => {
     expect(renderFact(unlisted, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: none.');
   });
 
+  it('does not repeat the kind after a group name that ends with it', () => {
+    const named = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Kiến thức Bắt buộc', requirementGroupNameEn: 'Computer Science (A): compulsory', kind: 'compulsory' };
+    const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [named] })[0]!.fact;
+    expect(renderFact(listed, 'en')).toContain('APCS cohort 2025: Computer Science (A): compulsory.');
+    expect(renderFact(listed, 'vi')).toContain('APCS khóa 2025: Kiến thức Bắt buộc.');
+  });
+
   it('names a requirement group in English in an English answer when the group has an English name (#747)', () => {
     const math = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Toán học', requirementGroupNameEn: 'Mathematics', kind: 'compulsory' };
     const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [math] })[0]!.fact;

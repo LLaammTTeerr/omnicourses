@@ -215,6 +215,7 @@ const KIND: Record<string, Record<AdvisorLanguage, string>> = {
   compulsory: { vi: 'bắt buộc', en: 'compulsory' },
   elective: { vi: 'tự chọn', en: 'elective' },
 };
+const withKind = (group: string, kind: string): string => (group.toLowerCase().endsWith(kind) ? group : `${group} (${kind})`);
 const ENGINE_GAP_TEXT: Record<Exclude<EngineGap, 'check_failed'>, Record<AdvisorLanguage, string>> = {
   onboarding_required: {
     vi: 'Bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn: bạn chưa chọn chương trình và khóa ở bước khai báo ban đầu.',
@@ -320,9 +321,10 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
     case 'course': {
       const c = fact.course;
       const name = vi || !c.nameEn ? c.nameVi : `${c.nameEn} (${c.nameVi})`;
-      const groups = (c.memberships ?? []).map(
-        (m) => `${m.programCode} ${vi ? 'khóa' : 'cohort'} ${m.cohortYear}: ${(!vi && m.requirementGroupNameEn) || m.requirementGroupName} (${KIND[m.kind]?.[language] ?? m.kind})`,
-      );
+      const groups = (c.memberships ?? []).map((m) => {
+        const group = (!vi && m.requirementGroupNameEn) || m.requirementGroupName;
+        return `${m.programCode} ${vi ? 'khóa' : 'cohort'} ${m.cohortYear}: ${withKind(group, KIND[m.kind]?.[language] ?? m.kind)}`;
+      });
       return vi
         ? `Danh mục học phần: ${c.code} ${name}, ${c.credits} tín chỉ. Thuộc: ${list(groups, language)}.`
         : `Course catalogue: ${c.code} ${name}, ${c.credits} credits. Listed in: ${list(groups, language)}.`;
