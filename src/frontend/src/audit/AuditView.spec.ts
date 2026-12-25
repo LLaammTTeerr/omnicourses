@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DegreeAudit, GraduationConditionKind } from './api.js';
+import type { CourseCoverage, DegreeAudit, GraduationConditionKind, GroupCoverage } from './api.js';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -379,5 +379,49 @@ describe('AuditView (F3, ADR 0013)', () => {
       AUDIT_MESSAGES.vi.cumulative,
       AUDIT_MESSAGES.vi.status,
     ]);
+  });
+
+  describe('a group that one of several options completes', () => {
+    const graduation = (options: GroupCoverage['options'], courses: CourseCoverage[], overrides: Partial<GroupCoverage> = {}) =>
+      degreeAudit({
+        groups: [group(GROUP_A, 'Kiến thức tốt nghiệp', { kind: 'elective', requiredCredits: 10, remainingCredits: 10, options, courses, ...overrides })],
+      });
+    const option = (courseCodes: string[], started = false, passed = false) => ({ courseCodes, started, passed });
+    const done = { status: 'passed', result: 'graded', grade: 8 } as const;
+    const doing = { status: 'in_progress', result: 'in_progress' } as const;
+    const missingOf = async (audit: DegreeAudit) => section((await render(audit)).w, GROUP_A).get('[data-test="missing"] p').text();
+    const thesis = () => option(['ZZT1']);
+
+    it.each([
+      ['vi', 'Còn thiếu: 10 TC · Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3'],
+      ['en', 'Still missing: 10 credits · Complete one option: ZZT1 or ZZT2 + ZZT3'],
+    ] as const)('lists the options when none is started (%s)', async (lang, line) => {
+      useLocale().set(lang);
+      expect(await missingOf(graduation([thesis(), option(['ZZT2', 'ZZT3'])], [course('ZZT1'), course('ZZT2'), course('ZZT3')]))).toBe(line);
+    });
+
+    it.each([
+      ['vi', 'Còn thiếu: 10 TC · Đạt ZZT3 để xong ZZT2 + ZZT3, hoặc đạt ZZT1'],
+      ['en', 'Still missing: 10 credits · Pass ZZT3 to finish ZZT2 + ZZT3, or pass ZZT1'],
+    ] as const)('names what is left of the started option first (%s)', async (lang, line) => {
+      useLocale().set(lang);
+      expect(await missingOf(graduation([thesis(), option(['ZZT2', 'ZZT3'], true)], [course('ZZT1'), course('ZZT2', done), course('ZZT3')]))).toBe(line);
+    });
+
+    it('counts a course passed in another group as done', async () => {
+      const courses = [course('ZZT1'), course('ZZT2', { status: 'counted_in_other_group' }), course('ZZT3')];
+      expect(await missingOf(graduation([thesis(), option(['ZZT2', 'ZZT3'], true)], courses))).toContain('Đạt ZZT3 để xong ZZT2 + ZZT3, hoặc đạt ZZT1');
+    });
+
+    it('puts an option in progress first and still asks to pass it', async () => {
+      const courses = [course('ZZT1'), course('ZZT2', doing), course('ZZT3')];
+      const audit = graduation([thesis(), option(['ZZT2', 'ZZT3'], true)], courses, { inProgressCredits: 5, remainingCredits: 5 });
+      expect(await missingOf(audit)).toContain('Đạt ZZT2 + ZZT3, hoặc đạt ZZT1');
+    });
+
+    it('says nothing about options once the group is met', async () => {
+      const audit = graduation([option(['ZZT1'], true, true), option(['ZZT2', 'ZZT3'])], [course('ZZT1', done)], { met: true, passedCredits: 10, remainingCredits: 0 });
+      expect(await missingOf(audit)).toBe(`Còn thiếu: ${AUDIT_MESSAGES.vi.nothingMissing}`);
+    });
   });
 });

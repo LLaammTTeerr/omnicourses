@@ -11,7 +11,7 @@ import { termName } from '../terms.js';
 import type { CourseCoverage, DegreeAudit, GraduationCondition, GroupCoverage } from './api.js';
 import AuditGate from './AuditGate.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, notPassedByStatus, shownGroups, useAudit, withoutOwnCondition } from './present.js';
+import { combinedNamesOf, conditionFor, conditionLabel, formatScore, groupName, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, notPassedByStatus, shownGroups, unfinishedOptions, useAudit, withoutOwnCondition } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -48,6 +48,8 @@ function missingLine(a: DegreeAudit, group: GroupCoverage): string {
   const parts: string[] = [];
   if (group.remainingCredits) parts.push(m.value.missingCredits(group.remainingCredits));
   if (group.inProgressCredits) parts.push(group.remainingCredits ? m.value.inProgress(group.inProgressCredits) : m.value.awaiting(group.inProgressCredits));
+  const options = unfinishedOptions(group, locale.lang);
+  if (options) parts.push(options);
   for (const { status: courseStatus, codes } of notPassedByStatus(group)) parts.push(`${m.value.statuses[courseStatus]}: ${codes.join(', ')}`);
   return parts.join(' · ');
 }

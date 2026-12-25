@@ -9,7 +9,7 @@ import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import type { DegreeAudit, TermAttempt } from '../audit/api.js';
 import DashboardView from './DashboardView.vue';
-import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
+import { COMBINED, course, coverageToDate, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 
 const PLAN_ID = '00000000-0000-4000-8000-0000000000c1';
@@ -472,5 +472,31 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(useAuth().signedIn).toBe(false);
     expect(w.find('[role="alert"]').exists()).toBe(false);
     expect(w.find('[data-test="group"]').exists()).toBe(false);
+  });
+
+  describe('a group that one of several options completes', () => {
+    function capstoneAudit(): DegreeAudit {
+      const base = dashboardAudit();
+      const courses = [course('ZZT1'), course('ZZT2', { status: 'passed', result: 'graded', grade: 8 }), course('ZZT3')];
+      const options = [
+        { courseCodes: ['ZZT1'], started: false, passed: false },
+        { courseCodes: ['ZZT2', 'ZZT3'], started: true, passed: false },
+      ];
+      const groups = [group(GROUP_A, 'Kiến thức tốt nghiệp', { kind: 'elective', requiredCredits: 10, remainingCredits: 10, options, courses })];
+      return { ...base, groups, combinedMinimums: [], terms: base.terms.map((t) => ({ ...t, ...coverageToDate({ groups, combinedMinimums: [] }) })) };
+    }
+    const line = (w: VueWrapper) => w.get(`[data-group="${GROUP_A}"] .db-none`).text();
+
+    it('says what is left of the started option instead of asking for more courses', async () => {
+      useLocale().set('en');
+      const { w } = await render(capstoneAudit());
+      expect(line(w)).toBe('Pass ZZT3 to finish ZZT2 + ZZT3, or pass ZZT1.');
+    });
+
+    it('lists the options alone in a past term, which records none of them as started', async () => {
+      const { w } = await render(capstoneAudit());
+      await w.get('[data-test="previous-term"]').trigger('click');
+      expect(line(w)).toBe('Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3.');
+    });
   });
 });

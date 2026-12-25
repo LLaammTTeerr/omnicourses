@@ -4,7 +4,7 @@ import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
-import { localGroupName } from '../curriculum/present.js';
+import { completeOption, localGroupName } from '../curriculum/present.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
@@ -22,7 +22,7 @@ import type { TermKind } from '../audit/api.js';
 import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type Colour } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
-import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
+import { conditionAnchor, conditionLabel, unfinishedOptions, useAudit } from '../audit/present.js';
 
 const locale = useLocale();
 const m = useMessages(DASHBOARD_MESSAGES);
@@ -135,6 +135,13 @@ const fixed = (digits: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].t
 const score = (v: number) => fixed(2).format(v);
 const grade = (v: number) => fixed(1).format(v);
 const shortGrade = (v: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].tag, { maximumFractionDigits: 1 }).format(v);
+
+function optionsLine(key: string): string | null {
+  const group = audit.value?.groups.find((g) => g.id === key);
+  if (!group?.options.length) return null;
+  const line = snap.value?.live ? unfinishedOptions(group, locale.lang) : completeOption(group.options.map((option) => option.courseCodes), locale.lang);
+  return line && `${line}.`;
+}
 
 const plannerTo = computed(() => (extras.value?.plan ? { name: 'plan', params: { id: extras.value.plan.id } } : { name: 'plans' }));
 const auditTo = (hash: string | null) => ({ name: 'audit', ...(hash && { hash }) });
@@ -603,7 +610,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div v-if="x.unplaced" class="db-sec">
                       <h3><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h3>
-                      <p class="db-none">{{ m.dragMore(localGroupName(x.row, locale.lang), x.row.required) }}</p>
+                      <p class="db-none">{{ optionsLine(x.row.key) ?? m.dragMore(localGroupName(x.row, locale.lang), x.row.required) }}</p>
                     </div>
                     <div v-if="x.done.length" class="db-sec">
                       <h3><span>{{ m.passed }}</span><span>{{ m.credits(x.d) }}</span></h3>

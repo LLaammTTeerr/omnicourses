@@ -1,3 +1,4 @@
+import { completeOption } from '../curriculum/present.js';
 import type { Lang } from '../locale.js';
 import { termName, type WeekOne } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind } from './api.js';
@@ -187,9 +188,6 @@ interface PlannerMessages {
 
 const list = (codes: readonly (string | number)[]) => codes.join(', ');
 const code = (issue: WordedIssue) => issue.courseCode ?? '?';
-const joinOptions = (options: string[][], separator: string) => options.map((codes) => codes.join(' + ')).join(separator);
-const completeOptionVi = (options: string[][]) => `Hoàn thành một phương án: ${joinOptions(options, ' hoặc ')}`;
-const completeOptionEn = (options: string[][]) => `Complete one option: ${joinOptions(options, ' or ')}`;
 const missing = (issue: WordedIssue) => issue.missingCourseCodes ?? [];
 const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termName(issue.requiredTerm, lang) : '?');
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
@@ -397,7 +395,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     groupCredits: (credits, required) => (required === null ? `${credits} TC` : `${credits}/${required} TC`),
     met: 'Đủ',
     short: (n) => `Thiếu ${n} TC`,
-    completeOption: completeOptionVi,
+    completeOption: (options) => completeOption(options, 'vi'),
     issue: {
       prerequisite_not_met: (i) => `${code(i)} cần học xong ${list(missing(i))} ở một học kỳ trước.`,
       prerequisites_not_recorded: (i) => `${code(i)}: chưa ghi nhận môn tiên quyết.`,
@@ -414,7 +412,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       credits_not_recorded: (i) => `${code(i)} không còn trong danh mục học phần; số tín chỉ không được tính.`,
       requirement_not_covered: (i, ctx) =>
         i.missingOptions?.length
-          ? `${ctx.requirementName(i) ?? 'Nhóm tốt nghiệp'}. ${completeOptionVi(i.missingOptions)}.`
+          ? `${ctx.requirementName(i) ?? 'Nhóm tốt nghiệp'}. ${completeOption(i.missingOptions, 'vi')}.`
           : `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
             (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
             (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
@@ -625,7 +623,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     groupCredits: (credits, required) => (required === null ? `${credits} cr` : `${credits}/${required} cr`),
     met: 'Met',
     short: (n) => `${n} cr short`,
-    completeOption: completeOptionEn,
+    completeOption: (options) => completeOption(options, 'en'),
     issue: {
       prerequisite_not_met: (i) => `${code(i)} needs ${list(missing(i))} passed or placed in an earlier term.`,
       prerequisites_not_recorded: (i) => `${code(i)}: prerequisites not recorded yet.`,
@@ -642,7 +640,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       credits_not_recorded: (i) => `${code(i)} is no longer in the course catalog; its credits are not counted.`,
       requirement_not_covered: (i, ctx) =>
         i.missingOptions?.length
-          ? `${ctx.requirementName(i) ?? 'Graduation group'}. ${completeOptionEn(i.missingOptions)}.`
+          ? `${ctx.requirementName(i) ?? 'Graduation group'}. ${completeOption(i.missingOptions, 'en')}.`
           : `${ctx.requirementName(i) ?? 'Total credits'} still short` +
             (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
             (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),
