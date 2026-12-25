@@ -159,10 +159,11 @@ describe('engine facts', () => {
 
   const RECORD_ROWS_LISTED = 60;
 
-  it('lists at most sixty transcript rows as facts, and counts every row in the record', () => {
+  it('lists at most sixty transcript rows as facts, the newest ones, and counts every row in the record', () => {
     const courses = Array.from({ length: RECORD_ROWS_LISTED + 1 }, (_, i) => ({ code: `ZZ${i}`, credits: 3, result: 'pass', grade: null, term: { year: 2024, number: 1 } }));
     const [record, ...rows] = auditFacts({ program: 'APCS', cohort: 2024, courses }, null);
     expect(rows).toHaveLength(RECORD_ROWS_LISTED);
+    expect(rows.map((f) => f.id)).toEqual(courses.slice(1).map((c) => `record:${c.code}:2024-1`));
     expect(renderFact(record!.fact, 'en')).toBe(`Your record: program APCS, cohort 2024, ${courses.length} course entries on the transcript.`);
   });
 

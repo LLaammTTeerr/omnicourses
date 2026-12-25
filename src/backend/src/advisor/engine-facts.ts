@@ -103,7 +103,7 @@ export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   if (r.success) {
     out.push({ id: 'record', fact: { kind: 'record', program: r.data.program, cohort: r.data.cohort, courses: r.data.courses.length } });
     const seen = new Set<string>();
-    for (const course of r.data.courses.slice(0, MAX_RECORD_COURSES)) {
+    for (const course of r.data.courses.slice(-MAX_RECORD_COURSES)) {
       const id = `record:${course.code}:${course.term.year}-${course.term.number}`;
       if (seen.has(id)) continue;
       seen.add(id);
