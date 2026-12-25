@@ -827,6 +827,23 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(useToast().message).toBe('');
   });
 
+  it('takes back the toast of "+" when the plan was changed on another device', async () => {
+    let changed = false;
+    const { w } = await render({
+      routes: {
+        [`GET /plans/${PLAN_ID}`]: () => Response.json(changed ? plan([], { updatedAt: '2027-01-01T00:00:00.000Z' }) : plan(SAVED)),
+        [`PUT /plans/${PLAN_ID}/placements`]: () => {
+          changed = true;
+          return new Response(JSON.stringify({ statusCode: 409, code: 'plan_changed', message: 'Synthetic' }), { status: 409, headers: { 'content-type': 'application/json' } });
+        },
+      },
+    });
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(true);
+    expect(useToast().message).toBe('');
+  });
+
   describe('when the plan was deleted somewhere else', () => {
     const NOT_FOUND = 'Không có kế hoạch này trong các kế hoạch của bạn.';
     const gone = status(404, { statusCode: 404, code: 'not_found', message: 'Plan not found' });

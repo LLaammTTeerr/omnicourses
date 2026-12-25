@@ -86,6 +86,7 @@ const session = usePlanSession(() => props.id, {
     lifted.value = null;
   },
   changedElsewhere() {
+    toast.show('');
     changedElsewhereId.value = props.id;
     retryPlan();
   },
