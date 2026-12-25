@@ -234,7 +234,7 @@ function printPlan(): void {
                 <li
                   v-for="(tile, idx) in row.tiles"
                   :key="idx"
-                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-core', { slot: tile.slot }, tile.tone]"
+                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-none', { slot: tile.slot }, tile.tone]"
                   :data-test="`placement-${tile.placement.courseCode ?? 'slot'}`"
                 >
                   <span v-if="tile.bad" class="flag-badge" aria-hidden="true">!</span>
@@ -556,7 +556,7 @@ function printPlan(): void {
   bottom: 8px;
   width: 3px;
   border-radius: 4px;
-  background: var(--c, var(--core));
+  background: var(--c, var(--edge-strong));
 }
 .ptile.slot {
   background: var(--surface-2);
