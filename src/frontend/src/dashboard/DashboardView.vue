@@ -12,7 +12,7 @@ import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
-import { placementViolations, shortCount } from '../plans/board.js';
+import { placedViolations, shortCount } from '../plans/board.js';
 import { reducedMotion } from '../plans/flip.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
 import { readLastPlan } from '../plans/last-plan.js';
@@ -366,7 +366,7 @@ const attention = computed<AttentionItem[]>(() => {
   if (!a) return [];
   const items: AttentionItem[] = [];
   const report = extras.value?.issues;
-  const violations = report ? placementViolations(report).length : 0;
+  const violations = report ? placedViolations(report).length : 0;
   if (violations) items.push({ tone: 'bad', mark: { count: violations }, title: m.value.violations(violations), cta: m.value.fixInPlan, to: plannerTo.value });
   const short = report ? shortCount(report.coverage) : 0;
   if (short) items.push({ tone: 'warn', mark: { icon: 'info' }, title: pm.value.groupsShort(short), cta: m.value.openPlan, to: plannerTo.value });

@@ -195,7 +195,7 @@ export function placementOf(board: Board, what: Moving): Placement | null {
   return found ? found.row.tiles[found.index]!.placement : null;
 }
 
-export const placementViolations = (report: PlanIssues) => report.issues.filter((i) => i.kind === 'violation' && i.term !== null);
+export const placedViolations = (report: PlanIssues) => report.issues.filter((i) => i.kind === 'violation' && i.term !== null);
 
 export const shortCount = (coverage: { groups: readonly { met: boolean }[]; combinedMinimums: readonly { met: boolean }[] }) =>
   [...coverage.groups, ...coverage.combinedMinimums].filter((g) => !g.met).length;

@@ -5,7 +5,7 @@ import { groupClass, groupGlyph } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { PlanGroupCoverage } from './api.js';
-import { placementViolations, type AttachedIssues } from './board.js';
+import { placedViolations, type AttachedIssues } from './board.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import type { SaveState } from './session.js';
 
@@ -20,7 +20,7 @@ const m = useMessages(PLANNER_MESSAGES);
 const locale = useLocale();
 
 const report = computed(() => props.attached?.report ?? null);
-const violationCount = computed(() => (report.value ? placementViolations(report.value).length : 0));
+const placementViolations = computed(() => (report.value ? placedViolations(report.value).length : 0));
 const unknowns = computed(() => report.value?.issues.filter((i) => i.kind === 'unknown').length ?? 0);
 const graduation = computed(() => report.value?.coverage.graduation ?? null);
 const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
@@ -31,10 +31,10 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 
 <template>
   <section class="card status-strip" :aria-label="m.statusLabel" data-test="status-strip">
-    <div v-if="report && graduation" class="est" :class="{ bad: violationCount > 0, pending: violationCount === 0 && graduation !== 'done', stale: !fresh }" data-test="estimate">
-      <span class="est-ic" aria-hidden="true"><Icon :name="violationCount ? 'alert' : graduation === 'done' ? 'cap' : 'info'" /></span>
+    <div v-if="report && graduation" class="est" :class="{ bad: placementViolations > 0, pending: placementViolations === 0 && graduation !== 'done', stale: !fresh }" data-test="estimate">
+      <span class="est-ic" aria-hidden="true"><Icon :name="placementViolations ? 'alert' : graduation === 'done' ? 'cap' : 'info'" /></span>
       <div>
-        <small>{{ violationCount ? m.invalid(violationCount) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
+        <small>{{ placementViolations ? m.invalid(placementViolations) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
         <b>{{ m.graduation[graduation] }}</b>
       </div>
     </div>
