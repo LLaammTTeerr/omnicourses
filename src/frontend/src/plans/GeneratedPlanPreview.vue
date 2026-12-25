@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import { fetchCurriculum } from '../curriculum/api.js';
 import { courseName, localGroupName } from '../curriculum/present.js';
+import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { termKey, termName, type Term } from '../terms.js';
 import type { BlockingRule, GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlanIssue } from './api.js';
@@ -28,10 +30,12 @@ defineEmits<{ planWith: [credits: number] }>();
 const locale = useLocale();
 const m = useMessages(GENERATOR_MESSAGES);
 const planner = useMessages(PLANNER_MESSAGES);
-const { data: curriculum } = useAsyncLoad(
+const { data: curriculum, status: namesStatus, reload: reloadNames } = useAsyncLoad(
   'the curriculum for the generated plan',
   () => fetchCurriculum(props.plan.programCode, props.plan.cohortYear),
 );
+const termsHeading = ref<HTMLElement | null>(null);
+const retryNames = runThenFocus(reloadNames, termsHeading);
 const catalog = computed(() => courseMap(curriculum.value?.requirementGroups ?? []));
 const nameOf = (term: Term) => termName(term, locale.lang);
 const groupNames = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, localGroupName(group, locale.lang)])));
@@ -132,7 +136,8 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
 
     <div class="preview-columns">
       <section class="preview-column" aria-labelledby="generated-terms">
-        <h3 id="generated-terms">{{ m.terms }}</h3>
+        <h3 id="generated-terms" ref="termsHeading" tabindex="-1">{{ m.terms }}</h3>
+        <LoadFailed v-if="namesStatus === 'failed'" :text="m.namesFailed" data-test="generator-names-failed" @retry="retryNames" />
         <p v-if="!rows.length" class="t2">{{ m.noPlacements }}</p>
         <article v-for="row in rows" :key="termKey(row.term)" class="card generated-term" :data-test="`generated-term-${termKey(row.term)}`">
           <header class="term-header">

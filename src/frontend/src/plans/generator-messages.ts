@@ -39,6 +39,7 @@ export interface GeneratorMessages {
   goals: string;
   planWith: (credits: number) => string;
   terms: string;
+  namesFailed: string;
   noPlacements: string;
   emptyTerm: string;
   emptyTerms: (terms: string[]) => string;
@@ -88,6 +89,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goals: 'Mục tiêu chưa đạt',
     planWith: (n) => `Tạo lại với ${n} tín chỉ`,
     terms: 'Các học kỳ',
+    namesFailed: 'Không tải được tên môn học.',
     noPlacements: 'Không có môn học hoặc ô tín chỉ nào được xếp vào lộ trình.',
     emptyTerm: 'Không có môn nào được xếp vào học kỳ này.',
     emptyTerms: (terms) => `Không có môn nào được xếp vào ${terms.join(', ')}.`,
@@ -170,6 +172,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goals: 'Goals not met',
     planWith: (n) => `Plan with ${credits(n)}`,
     terms: 'Terms',
+    namesFailed: 'Could not load the course names.',
     noPlacements: 'There are no courses or reserved credits in this plan.',
     emptyTerm: 'Nothing is planned in this term.',
     emptyTerms: (terms) => `Nothing is planned in ${terms.join(', ')}.`,

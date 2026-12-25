@@ -340,6 +340,18 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(placement.text()).not.toContain('Nhập môn thử');
   });
 
+  it('says that the course names could not be loaded, and shows them after a retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const curriculum = vi.fn().mockImplementationOnce(status(500)).mockImplementation(() => Response.json(CURRICULUM));
+    const { w } = await render({ [CURRICULUM_GET]: curriculum });
+    await generate(w);
+    expect(w.get('[data-test="generator-names-failed"]').text()).toContain(labels.namesFailed);
+    await click(w, labels.retry);
+    expect(w.find('[data-test="generator-names-failed"]').exists()).toBe(false);
+    expect(w.get('[data-test="generated-placement"]').text()).toContain('Nhập môn thử');
+    expect(document.activeElement).toBe(w.get('#generated-terms').element);
+  });
+
   it('cancels an in-flight request without losing what the student entered', async () => {
     const { w, fetch } = await render({ [GENERATE]: hung });
     await w.get('#generator-credits').setValue('22');
