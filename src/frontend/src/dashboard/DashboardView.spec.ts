@@ -382,6 +382,15 @@ describe('DashboardView (F3, UC-03)', () => {
     if (chip) expect(found.attributes('title')).toContain('HK1 24–25');
   });
 
+  it('says credit totals are missing and links to the audit when no group or shared minimum has one', async () => {
+    const audit = dashboardAudit();
+    const { w } = await render({ ...audit, groups: audit.groups.map((g) => ({ ...g, requiredCredits: null, remainingCredits: null })), combinedMinimums: [] });
+    const empty = w.get('[data-test="no-group-totals"]');
+    expect(empty.text()).toBe('Chưa ghi nhận số tín chỉ từng nhóm. Xem các nhóm');
+    expect(empty.get('a').attributes('href')).toBe('/audit');
+    expect(w.find('.db-legend').exists()).toBe(false);
+  });
+
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
     const { w } = await render();
     expect(w.find('[data-test="conduct"]').exists()).toBe(false);

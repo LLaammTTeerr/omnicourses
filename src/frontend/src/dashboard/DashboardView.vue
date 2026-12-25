@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
             <section class="card" aria-labelledby="db-g-title">
               <div class="db-sec-head">
                 <h2 id="db-g-title">{{ m.groupsTitle }}</h2>
-                <div class="db-legend">
+                <div v-if="snap.rows.length" class="db-legend">
                   <span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span>
                 </div>
               </div>
@@ -634,6 +634,7 @@ onBeforeUnmount(() => {
                     </div>
                   </div>
                 </details>
+                <p v-if="snap.rows.length === 0" class="db-none db-no-totals" data-test="no-group-totals">{{ m.noGroupTotals }} <RouterLink :to="auditTo(null)">{{ m.seeGroups }}</RouterLink></p>
               </div>
             </section>
 
@@ -832,6 +833,7 @@ onBeforeUnmount(() => {
 .db-item .r { text-align: right; white-space: nowrap; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .db-item .chip { font-size: 11px; min-height: 0; padding: 0 7px; margin-left: 4px; vertical-align: 1px; }
 .db-none { font-size: 14px; color: var(--ink-3); padding: 10px 0; margin: 0; }
+.db-no-totals { padding-inline: 10px; }
 
 .db-aside { display: grid; gap: 22px; }
 .db-cur, .db-attn { display: grid; padding: 0 22px 18px; }

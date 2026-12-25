@@ -35,6 +35,8 @@ interface DashboardMessages {
   inTermCredits: (n: number) => string;
   comparedWith: (term: string) => string;
   groupsTitle: string;
+  noGroupTotals: string;
+  seeGroups: string;
   barLabel: (d: number, c: number, left: number | null, required: number) => string;
   failed: string;
   termSection: (term: Term, kind: TermKind | null) => string;
@@ -98,6 +100,8 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     inTermCredits: (n) => `${n} TC trong kỳ`,
     comparedWith: (term) => `So với cuối ${term}`,
     groupsTitle: 'Nhóm yêu cầu',
+    noGroupTotals: 'Chưa ghi nhận số tín chỉ từng nhóm.',
+    seeGroups: 'Xem các nhóm',
     barLabel: (d, c, left, required) => `Đã đạt ${d}, đang học ${c}, còn lại ${left ?? '—'} trên ${required} tín chỉ`,
     failed: 'Chưa đạt',
     termSection: (term, kind) => (kind === 'summer' ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
@@ -159,6 +163,8 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     inTermCredits: (n) => `${n} cr in the term`,
     comparedWith: (term) => `Compared with the end of ${term}`,
     groupsTitle: 'Requirement groups',
+    noGroupTotals: 'No credit totals recorded for the groups.',
+    seeGroups: 'See the groups',
     barLabel: (d, c, left, required) => `Passed ${d}, in progress ${c}, remaining ${left ?? '—'} of ${required} credits`,
     failed: 'Failed',
     termSection: (term, kind) => (kind === 'summer' ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
