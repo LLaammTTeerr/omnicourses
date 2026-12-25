@@ -84,14 +84,16 @@ export const EXPLANATION_GUIDE: Record<AdvisorLanguage, ExplanationGuide> = {
       number: ['ten', 'twice', 'half'],
       time: ['now', 'current', 'next', 'already', 'yet', 'so far'],
       person: ['I', 'my', 'you', 'your'],
-      claim: ['can', 'may', 'must', 'should', 'will', 'need', 'not', 'without', 'only', 'met', 'completed', 'eligible'],
+      claim: ['can', 'may', 'must', 'should', 'will', 'need', 'not', 'without', 'only', 'met', 'completed', 'eligible', 'allowed to retake'],
     },
     pointers: ['see your degree audit for your own results', 'see your plan for your own results'],
     plainWords: [
       { write: 'the accumulated average', insteadOf: 'your current GPA' },
       { write: 'the credit range for a term', insteadOf: 'what you can take next term' },
       { write: 'a failed course', insteadOf: 'a course you did not pass' },
+      { write: 'retaking a failed course', insteadOf: 'a course that must be taken again' },
       { write: 'the missing conditions', insteadOf: 'the conditions not met yet' },
+      { write: 'the grades outside the average', insteadOf: 'the grades that do not count' },
       { write: 'the grading scales', insteadOf: 'the ten-point scale' },
     ],
   },
@@ -105,12 +107,15 @@ export const EXPLANATION_GUIDE: Record<AdvisorLanguage, ExplanationGuide> = {
       number: ['mười', 'hai lần', 'một nửa'],
       time: ['hiện tại', 'kỳ này', 'học kỳ tới', 'đã', 'đang', 'rồi'],
       person: ['mình', 'em', 'bạn'],
-      claim: ['được', 'phải', 'cần', 'nên', 'có thể', 'sẽ', 'không', 'chưa', 'đủ điều kiện'],
+      claim: ['được', 'được tính', 'phải', 'cần', 'nên', 'có thể', 'sẽ', 'không', 'không đạt', 'chưa', 'chưa đạt', 'đủ điều kiện'],
     },
     pointers: ['xem bảng xét tốt nghiệp của bạn để biết kết quả của bạn', 'xem lộ trình của bạn để biết kết quả của bạn'],
     plainWords: [
       { write: 'điểm trung bình tích lũy', insteadOf: 'điểm trung bình hiện tại của bạn' },
       { write: 'giới hạn tín chỉ của một học kỳ', insteadOf: 'số tín chỉ học kỳ tới bạn được đăng ký' },
+      { write: 'cách tính điểm trung bình', insteadOf: 'cách điểm trung bình được tính' },
+      { write: 'việc học lại học phần bắt buộc', insteadOf: 'học phần bắt buộc phải học lại' },
+      { write: 'các loại điểm nằm ngoài điểm trung bình', insteadOf: 'các loại điểm không tính vào điểm trung bình' },
       { write: 'học phần còn thiếu', insteadOf: 'học phần bạn chưa đạt' },
       { write: 'điều kiện còn thiếu', insteadOf: 'điều kiện chưa đạt' },
       { write: 'thang điểm', insteadOf: 'thang điểm mười' },
@@ -125,7 +130,7 @@ export function explanationRules(language: AdvisorLanguage): string {
   return `- It names, in general terms, the topics of the passages and facts you picked, and points to where the student should look. One sentence, two at most; null when you have nothing to add. It does not answer the question: the passages and facts above it do.
 - Copy the shape of these examples and write the topics of your own answer:
 ${examples.map(({ question, explanation }) => `  Question: ${question}\n  Explanation: ${explanation}`).join('\n')}
-- A check reads every word, and one refused word hides the whole explanation from the student. Do not repeat the question's own numbers, times and persons:
+- A check reads every word, and one refused word hides the whole explanation from the student, also inside a longer phrase. Do not repeat the question's own numbers, times and persons:
   - Never state a number in any form (no digits, no number words, no course codes, no dates; ${quoted(refused.number)}): the passages and facts carry every number.
   - Never refer to a time (${quoted(refused.time)}).
   - Write in the third person. Never address the student or speak about yourself (${quoted(refused.person)}), except in these two pointers, word for word: ${quoted(pointers)}.
