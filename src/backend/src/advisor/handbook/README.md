@@ -4,8 +4,7 @@ The student handbook (Sổ tay sinh viên) as passages the F8 advisor retrieves 
 
 | File | Written by | What it is |
 | --- | --- | --- |
-| `sources/<id>.source.json` | a person | Title, issuer, the PDF's and the text layer's sha256, the sections with their PDF pages, hand overrides, excluded pages and notes. The server finds the handbooks by these files. |
-| `<id>.json` | a person (first extracted by `handbook:extract`, now retired) | The source file plus `passages` and the redaction counts. The maintained source: the server loads it as it is. |
+| `<id>.json` | a person (first extracted by `handbook:extract`, now retired) | Title, issuer, the PDF's and the text layer's sha256, the sections with their PDF pages, hand overrides, excluded pages and notes, plus `passages` and the redaction counts. The maintained source: the server finds the handbooks by these files and loads each as it is. |
 
 Neither the PDF nor its text layer is committed: the repository is public and the handbook prints staff names, phone numbers and e-mail addresses.
 

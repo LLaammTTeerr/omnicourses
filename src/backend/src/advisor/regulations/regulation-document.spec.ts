@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type RegulationDocument, type RegulationSource, idFromLabel, parseLabel } from './regulation-document.js';
-import { readJson, REGULATIONS_DIR, regulationIds } from './regulation-files.js';
+import { documentIds, readDocument, REGULATIONS_DIR } from '../retrieval/documents.js';
+import { type RegulationDocument, idFromLabel, parseLabel } from './regulation-document.js';
 
-describe.each(regulationIds())('regulation %s', (id) => {
-  const source = readJson<RegulationSource>(join(REGULATIONS_DIR, 'sources', `${id}.source.json`));
-  const document = readJson<RegulationDocument>(join(REGULATIONS_DIR, `${id}.json`));
+describe.each(documentIds(REGULATIONS_DIR))('regulation %s', (id) => {
+  const document = readDocument<RegulationDocument>(REGULATIONS_DIR, id);
 
   it('has unique ids, each the one its label names', () => {
     const ids = document.clauses.map((clause) => clause.id);
@@ -39,13 +36,13 @@ describe.each(regulationIds())('regulation %s', (id) => {
       expect(clause.pages.length, clause.id).toBeGreaterThan(0);
       expect(clause.pages, clause.id).toEqual([...clause.pages].sort((a, b) => a - b));
       for (const page of clause.pages) expect(page).toBeGreaterThanOrEqual(1);
-      for (const page of clause.pages) expect(page).toBeLessThanOrEqual(source.pdf.pages);
+      for (const page of clause.pages) expect(page).toBeLessThanOrEqual(document.pdf.pages);
     }
   });
 });
 
 describe('qd-1175-2021', () => {
-  const document = JSON.parse(readFileSync(join(REGULATIONS_DIR, 'qd-1175-2021.json'), 'utf8')) as RegulationDocument;
+  const document = readDocument<RegulationDocument>(REGULATIONS_DIR, 'qd-1175-2021');
   const clause = (id: string) => document.clauses.find((each) => each.id === `qd-1175-2021/${id}`);
 
   it('cites the credit caps where the glossary says they are', () => {
