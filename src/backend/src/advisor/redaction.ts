@@ -29,7 +29,8 @@ const ADDRESS_CUE =
 const SPACE_OR_COMMA = '[\\s,]';
 const filler = (n: number, gap = SPACE_OR_COMMA) => `(?:${gap}+(?!(?:la|is|was|are|=)(?!${L}))[^\\s,:="'“”‘’.!?;]+){0,${n}}?`;
 const WORDS_BEFORE_SEPARATOR = 10;
-const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are|['’]s)(?!${L})|[:=])\\s*`;
+const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
+const POSSESSIVE = `(?:['’]s)`;
 const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
 const WORD_AND_ITS_COMMAS = '[^\\s,]+,*(?!,)';
 const LONGEST_CAPTURE = 64;
@@ -127,7 +128,7 @@ const WORDS_AFTER_ID_CUE = 4;
 const RULES: Rule[] = [
   { kind: 'code', pattern: g(`${cue(CODE_CUE)}${filler(6)}(?:${SEPARATOR}(?:${QUOTED}|${WHOLE_CODE}|${BARE})|${SPACE_OR_COMMA}+(?:${QUOTED}|${WHOLE_CODE}))`), accept: strongSecret },
   { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${filler(WORDS_BEFORE_SEPARATOR)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: strongSecret },
-  { kind: 'password', pattern: g(`${cue(STRONG_CUE)}\\s+${BARE}`), accept: plainSecret },
+  { kind: 'password', pattern: g(`${cue(STRONG_CUE)}${POSSESSIVE}?\\s+${BARE}`), accept: plainSecret },
   { kind: 'password', pattern: g(`${cue(WEAK_CUE)}${filler(WORDS_AFTER_WEAK_CUE)}(?:${SEPARATOR}(?:${QUOTED}|${BARE})|${SPACE_OR_COMMA}+${QUOTED})`), accept: weakSecret },
   { kind: 'email', pattern: g(`(${LOCAL}\\s*[\\[({<]\\s*at\\s*[\\])}>]\\s*${LABEL}(?:${DOT}${LABEL})+)`) },
   { kind: 'email', pattern: g(`(${LOCAL}\\s+at\\s+${LABEL}(?:${DOT}${LABEL})*${DOT_WORD}${LABEL}(?:${DOT}${LABEL})*)`) },

@@ -208,6 +208,12 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
 
   it.each([
     ['a study question', 'How many credits can I take in a main term?'],
+    ['the page of a password page', "Where is the password reset page's link?"],
+    ['a password\'s own link', "My password's reset link is broken"],
+    ['the policy of a password', "What is my password's policy?"],
+    ['an expiry date after a login password', "Where do I see my login password's expiry date?"],
+    ['a portal that is down, in a password question', "I forgot my password and the portal's down"],
+    ['a hyphenated word after "password\'s"', "My password's case-sensitive, right?"],
     ['course codes, grades and years', 'I got 8.5 in CSC10001 and 4,5 in MTH00003 in 2024; can I take CSC10002?'],
     ['"mk" as teen code for "mình"', 'mk là sinh viên năm 2, mk muốn hỏi về học bổng'],
     ['a question about passwords', 'Mật khẩu cổng thông tin là gì, đổi ở đâu?'],
