@@ -903,15 +903,15 @@ onBeforeUnmount(() => {
 @keyframes dbpop { from { opacity: 0; transform: scale(0.4); } }
 @keyframes pop { from { transform: scale(0.92) translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-@media (max-width: 1180px) {
+@media print, (max-width: 1180px) {
   .db-main { grid-template-columns: 1fr; }
   .db-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .dashboard-page .db-top { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .db-side { width: 100%; }
 }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .db-row { flex-direction: column; }
   .db-stat, .db-stat.wide { flex: none; height: auto; min-height: 68px; padding-block: 10px; }
   .db-stat .k { white-space: normal; }
@@ -928,5 +928,14 @@ onBeforeUnmount(() => {
   .db-item .r { grid-column: 3; grid-row: 1; }
   .db-sec-head, .db-cur, .db-attn { padding-left: 16px; padding-right: 16px; }
   .db-terms-wrap { padding: 0 16px 16px; }
+}
+@media print {
+  .db-scrub button:not(.lb), .db-tpick.open, .dashboard-page .chev { display: none; }
+  .dashboard-page .sq.fail { background: none; box-shadow: inset 0 0 0 1.5px var(--bad); }
+  .dashboard-page .db-term .cells i.cur { background: var(--c-half); }
+  .db-cur .row span:nth-child(2) { white-space: normal; }
+  .db-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .db-term { break-inside: avoid; }
+  .db-term .lb { white-space: normal; }
 }
 </style>

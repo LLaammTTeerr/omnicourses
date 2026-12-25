@@ -75,17 +75,20 @@ useUnreadPolling();
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }
+  .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
+  .frame-app {
+    display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
+    transition: grid-template-columns 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .frame-app .column { min-width: 0; }
+  .frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
 }
-.frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
-.frame-app {
-  display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
-  transition: grid-template-columns 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.frame-app .column { min-width: 0; }
-.frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
-@media (max-width: 960px) {
+@media screen and (max-width: 960px) {
   .frame-app { display: block; }
   .frame-app .side { display: none; }
   .frame-app #main { padding-top: 20px; padding-bottom: max(110px, var(--tabbar-reserve)); }
+}
+@media print {
+  body > :not(#app), .skip, .frame ~ *, .frame > :not(.column), .column > :not(#main) { display: none !important; }
 }
 </style>

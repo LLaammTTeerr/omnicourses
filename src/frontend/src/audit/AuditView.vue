@@ -327,7 +327,7 @@ usePageTitle(() => m.value.auditTitle);
 .au-violation { display: grid; gap: 4px; justify-items: start; }
 .au-violation + .au-violation { margin-top: 8px; }
 .au-violation .chip { white-space: normal; }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .audit-page .au-sum-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 680px) {
@@ -343,5 +343,10 @@ usePageTitle(() => m.value.auditTitle);
   .au-courses td.au-course-name { font-weight: 600; overflow-wrap: anywhere; }
   .au-terms td.au-term-name, .au-terms td.au-term-status { grid-column: 1 / -1; }
   .au-terms td.au-term-status:empty { display: none; }
+}
+@media print {
+  .audit-page .page-head p:not(.t3) { display: none; }
+  .au-conditions { margin-top: 10px; padding-top: 10px; }
+  .au-conditions ul { gap: 0; }
 }
 </style>

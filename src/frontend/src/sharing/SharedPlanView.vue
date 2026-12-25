@@ -695,7 +695,7 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
   margin-top: 4px;
 }
 
-@media (max-width: 1080px) {
+@media print, (max-width: 1080px) {
   .shared-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -713,58 +713,6 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
   .readonly-banner span {
     margin-left: 0;
     width: 100%;
-  }
-}
-
-@media print {
-  :global(body:has(.shared-plan-page)) {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  :global(:has(> .frame .shared-plan-page) > :not(.frame)),
-  :global(.frame:has(.shared-plan-page) > :not(.column)),
-  :global(.column:has(.shared-plan-page) > :not(#main)) {
-    display: none !important;
-  }
-  :global(.frame-app:has(.shared-plan-page)) {
-    display: block !important;
-    min-height: 0 !important;
-  }
-  :global(#main:has(.shared-plan-page)) {
-    padding: 0 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .shared-plan-page {
-    max-width: none;
-    gap: 12px;
-    color: #000;
-  }
-  .shared-layout {
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 14px;
-  }
-  .card,
-  .trow,
-  .ptile,
-  .vitem,
-  .callout,
-  .readonly-banner,
-  .cov-item {
-    box-shadow: none !important;
-    border-color: #999 !important;
-    background: #fff !important;
-    color: #000 !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-  .trow,
-  .vitem,
-  .cov-item,
-  .coverage-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
 </style>

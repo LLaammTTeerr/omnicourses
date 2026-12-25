@@ -85,7 +85,9 @@
   }
 
   .pcourse::before, .ptile::before { background: CanvasText !important; }
+}
 
+@media (forced-colors: active), print {
   .forced-colours-label { display: block; }
   .db-term .term-course-labels { display: grid; gap: 4px; font-size: 12px; }
 }

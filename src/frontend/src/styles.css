@@ -280,8 +280,19 @@ html:has(.frame-public) {
   .card.flush { padding: 0; }
   .card-head { padding: 16px 16px 6px; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media print, (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  body { --bg: #fff; --line: #ccc; --edge: #999; --edge-strong: #999; --shadow-sm: none; --shadow: none; }
+  .btn, .seg { display: none; }
+  nav, dialog, .no-print { display: none !important; }
+  .page { gap: 12px; }
+  .card, .trow, .callout, li, tr, details { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+  .table th { white-space: normal; }
+  .table th, .table td { padding-block: 5px; }
+  i, .chip, .code.c, .glyph, .cr, .sq, .meter, .db-bar, .track, .tick, .tag, .rail-n, .flag-badge, .est-ic, .vitem .ic, .ptile::before, .tile::before, .today b, .today .n { print-color-adjust: exact; }
 }
 
 .flash { animation: flash 1.4s ease-out; }
