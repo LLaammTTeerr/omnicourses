@@ -1,74 +1,56 @@
+import { Clock } from '../../config/clock.js';
 import { AI_REASONS, AiUnavailableError } from '../ai-unavailable.error.js';
-import type { ChatEvent, ChatRequest, StructuredRequest } from '../llm.service.js';
-import { LlmService } from '../llm.service.js';
+import { type CostGuard, GatewayLlmService } from '../gateway-llm.service.js';
+import type { ChatEvent, ChatRequest } from '../llm.service.js';
+import type { CompleteRequest, ModelToolCall } from '../model-client.js';
+import { ScriptedModelClient, type ScriptedTurn } from './scripted-model-client.js';
 
-type FakeChatStep = { text: string } | { tool: string; args: unknown };
+type ToolStep = { tool: string; args: unknown };
+type FakeChatStep = { text: string; failure?: Error } | ToolStep;
 
-export class FakeLlmService extends LlmService {
-  readonly structuredCalls: StructuredRequest<unknown>[] = [];
+export const noGuard: CostGuard = { reserve: async () => 'not-counted', finish: async () => undefined, release: async () => undefined };
+const FAKE_CONFIG = { structuredModel: 'fake-structured', chatModel: 'fake-chat', dailyCallsPerUser: 1 };
+
+export class FakeLlmService extends GatewayLlmService {
   readonly chatCalls: ChatRequest[] = [];
-  private readonly structuredReplies: unknown[] = [];
-  private readonly chatScripts: FakeChatStep[][] = [];
-  private failure?: string;
 
-  replyStructured(...values: unknown[]): this {
-    this.structuredReplies.push(...values);
-    return this;
+  constructor(private readonly model = new ScriptedModelClient()) {
+    super(model, noGuard, FAKE_CONFIG, new Clock());
+  }
+
+  get structuredCalls(): CompleteRequest[] {
+    return this.model.completeCalls;
   }
 
   replyChat(...steps: FakeChatStep[]): this {
-    this.chatScripts.push(steps);
+    this.model.turns.push(...turnsOf(steps));
     return this;
   }
 
   failWith(reason: string = AI_REASONS.unavailable): this {
-    this.failure = reason;
+    this.model.turns.push({ failure: new AiUnavailableError(reason) });
     return this;
   }
 
-  async structured<T>(request: StructuredRequest<T>): Promise<T> {
-    this.structuredCalls.push(request as StructuredRequest<unknown>);
-    if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
-    if (this.failure) throw new AiUnavailableError(this.failure);
-    if (!this.structuredReplies.length) throw new Error('FakeLlmService: no scripted structured reply left');
-    const parsed = request.schema.safeParse(this.structuredReplies.shift());
-    if (!parsed.success) throw new AiUnavailableError(AI_REASONS.unusableReply);
-    return parsed.data;
-  }
-
-  async *chat(request: ChatRequest): AsyncIterable<ChatEvent> {
+  override async *chat(request: ChatRequest): AsyncIterable<ChatEvent> {
     this.chatCalls.push(request);
-    if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
-    if (this.failure) throw new AiUnavailableError(this.failure);
-    const script = this.chatScripts.shift();
-    if (!script) throw new Error('FakeLlmService: no scripted chat reply left');
-    let text = '';
-    for (const step of script) {
-      if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
-      if ('tool' in step) {
-        const tool = request.tools?.find((t) => t.name === step.tool);
-        const parsed = tool?.schema.safeParse(step.args);
-        if (!tool || !parsed?.success) {
-          yield { type: 'tool_call', name: step.tool, args: step.args };
-          yield { type: 'tool_result', name: step.tool, ok: false };
-          continue;
-        }
-        const args = parsed.data;
-        yield { type: 'tool_call', name: step.tool, args };
-        const ok = await tool.handler(args).then(
-          () => true,
-          () => false,
-        );
-        if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
-        yield { type: 'tool_result', name: step.tool, ok };
-      } else {
-        for (const word of step.text.split(/(?<= )/)) {
-          if (request.signal?.aborted) throw new AiUnavailableError(AI_REASONS.streamEndedEarly);
-          yield { type: 'text', delta: word };
-        }
-        text = step.text;
-      }
+    try {
+      yield* super.chat(request);
+    } catch (error) {
+      throw this.model.exhaustion ?? error;
     }
-    yield { type: 'done', text };
   }
+}
+
+function turnsOf(steps: FakeChatStep[]): ScriptedTurn[] {
+  const turns: (ScriptedTurn & { toolCalls: ModelToolCall[] })[] = [];
+  steps.forEach((step, index) => {
+    if ('text' in step) {
+      turns.push({ ...step, toolCalls: [] });
+      return;
+    }
+    if (turns.length === 0) turns.push({ toolCalls: [] });
+    turns.at(-1)!.toolCalls.push({ id: `call-${index}`, name: step.tool, arguments: JSON.stringify(step.args) });
+  });
+  return turns;
 }

@@ -5,32 +5,26 @@ import { z } from 'zod';
 import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
 import { AiUsage } from '../src/ai/ai-usage.entity.js';
 import { LlmService } from '../src/ai/llm.service.js';
-import { ModelClient, type ModelStreamEvent } from '../src/ai/model-client.js';
+import { ModelClient } from '../src/ai/model-client.js';
+import { ScriptedModelClient } from '../src/ai/testing/scripted-model-client.js';
 import { AI_CONFIG } from '../src/config/env.js';
 import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { storedUser } from './support/users.js';
 
-class InstantModel extends ModelClient {
-  async complete() {
-    return { content: '{}', usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-
-  async *stream(): AsyncIterable<ModelStreamEvent> {
-    yield { type: 'text', delta: 'Up to 25.' };
-    yield { type: 'end', content: 'Up to 25.', toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
 describe('AI gateway against PostgreSQL (e2e)', () => {
   let app: INestApplication;
   let llm: LlmService;
   let usage: Repository<AiUsage>;
+  const model = new ScriptedModelClient();
   const config = aiTestConfig({ dailyCallsPerUser: 2 });
-  const structured = (userId: string) => llm.structured({ context: { userId, feature: 'e2e' }, instructions: '', input: '', schema: z.object({}) });
+  const structured = (userId: string) => {
+    model.completions.push('{}');
+    return llm.structured({ context: { userId, feature: 'e2e' }, instructions: '', input: '', schema: z.object({}) });
+  };
 
   beforeAll(async () => {
-    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(new InstantModel()));
+    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(model));
     llm = app.get(LlmService);
     usage = app.get(DataSource).getRepository(AiUsage);
   });
@@ -54,6 +48,7 @@ describe('AI gateway against PostgreSQL (e2e)', () => {
   it('counts a call the student stopped, and refuses once the daily cap is reached', async () => {
     const userId = await storedUser(app);
     await structured(userId);
+    model.turns.push({ text: 'Up to 25.' });
     for await (const _event of llm.chat({ context: { userId, feature: 'e2e' }, instructions: '', messages: [] })) break;
     await expect(structured(userId)).rejects.toThrow(new AiUnavailableError(AI_REASONS.dailyLimit, { reasonCode: AI_REASON_CODES.dailyLimit }));
     const rows = await usage.find({ where: { userId }, order: { createdAt: 'ASC' } });

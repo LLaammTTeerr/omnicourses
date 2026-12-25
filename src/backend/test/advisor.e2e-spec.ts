@@ -5,14 +5,15 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG } from '../src/config/env.js';
-import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
+import { AI_REASONS } from '../src/ai/ai-unavailable.error.js';
 import { MAX_TOOL_RESULT_CHARS } from '../src/ai/gateway-llm.service.js';
 import { LlmService } from '../src/ai/llm.service.js';
-import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
+import { ModelClient, type ModelToolCall } from '../src/ai/model-client.js';
 import { ADVISOR_MAX_TOOL_CALLS } from '../src/advisor/advisor.service.js';
 import { MAX_PLANS_PER_USER } from '../src/plans/plans.service.js';
 import { TERM_NUMBERS } from '../src/terms/term.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
+import { ScriptedModelClient } from '../src/ai/testing/scripted-model-client.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
 import type { AdvisorAnswerDto } from '../src/advisor/advisor.dto.js';
@@ -217,24 +218,9 @@ describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () =
   });
 });
 
-class ScriptedModel extends ModelClient {
-  turns: { text?: string; toolCalls?: ModelToolCall[] }[] = [];
-  readonly sent: ModelMessage[][] = [];
-
-  async complete(): Promise<never> {
-    throw new AiUnavailableError(AI_REASONS.unavailable);
-  }
-
-  async *stream(req: StreamRequest): AsyncIterable<ModelStreamEvent> {
-    this.sent.push([...req.messages]);
-    const turn = this.turns.shift() ?? { text: '' };
-    yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
 describe('Advisor record tools through the gateway (e2e)', () => {
   let app: INestApplication;
-  const model = new ScriptedModel();
+  const model = new ScriptedModelClient();
   const TYPED_NAME = 'Synthetic course name typed by the student';
   const TOOL_RESULT_SHARE = MAX_TOOL_RESULT_CHARS / ADVISOR_MAX_TOOL_CALLS;
   const COMPLETION = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'apcs-2024-completion.json'), 'utf8')) as { rows: object[] };
@@ -255,7 +241,7 @@ describe('Advisor record tools through the gateway (e2e)', () => {
   const config = aiTestConfig();
   const http = () => request(app.getHttpServer());
   const toolCall = (id: string, name: string): ModelToolCall => ({ id, name, arguments: '{}' });
-  const toolResultsInLastTurn = () => (model.sent.at(-1) ?? []).filter((m) => m.role === 'tool');
+  const toolResultsInLastTurn = () => (model.calls.at(-1) ?? []).filter((m) => m.role === 'tool');
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(model));
@@ -284,30 +270,21 @@ describe('Advisor record tools through the gateway (e2e)', () => {
     expect(planIssues.issues.result.issues).not.toHaveLength(0);
     expect(planIssues.factIds).toContain('plan:issue:1');
     for (const result of toolResultsInLastTurn()) expect(result.content.length).toBeLessThan(TOOL_RESULT_SHARE);
-    expect(JSON.stringify(model.sent)).not.toContain(TYPED_NAME);
+    expect(JSON.stringify(model.calls)).not.toContain(TYPED_NAME);
     const planLines = (answered.body as AdvisorAnswerDto).segments.filter((segment) => segment.plans);
     expect(planLines).toHaveLength(MAX_PLAN_LINES);
     expect((answered.body as AdvisorAnswerDto).segments.map((segment) => segment.text)).toContain(`Plan check (rule engine): …and ${MAX_PLANS_PER_USER - MAX_PLAN_LINES} more plans with issues: open the planner for the list.`);
-    expect(JSON.stringify([answered.body, model.sent])).not.toContain('Synthetic overloaded plan');
+    expect(JSON.stringify([answered.body, model.calls])).not.toContain('Synthetic overloaded plan');
   });
 });
 
-class UnparseableModel extends ModelClient {
-  async complete() {
-    return { content: '{}', usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-
-  async *stream() {
-    yield { type: 'end' as const, content: 'not json', toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
 describe('Advisor after the daily AI limit (e2e)', () => {
   let app: INestApplication;
+  const model = new ScriptedModelClient();
   const config = aiTestConfig({ dailyCallsPerUser: 1 });
 
   beforeAll(async () => {
-    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(new UnparseableModel()));
+    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(model));
   });
 
   afterAll(async () => {
@@ -318,6 +295,7 @@ describe('Advisor after the daily AI limit (e2e)', () => {
     const { token } = await signedInUser(app);
     const auth = { Authorization: `Bearer ${token}` };
     const ask = () => request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send({ language: 'vi', messages: [{ role: 'user', content: 'Học lại môn bắt buộc thế nào?' }] });
+    model.turns.push({ text: 'not json' });
     await ask().expect(200);
     const capped = await ask().expect(503);
     expect(capped.body).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.dailyLimit, reason: 'daily_limit' });

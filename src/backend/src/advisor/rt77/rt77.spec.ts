@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AiUnavailableError } from '../../ai/ai-unavailable.error.js';
-import { type ChatEvent, type ChatRequest, LlmService, type StructuredRequest } from '../../ai/llm.service.js';
+import type { ChatRequest } from '../../ai/llm.service.js';
 import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
 import { corpusIndex } from '../retrieval/regulation-corpus.js';
@@ -15,21 +15,6 @@ import { type Case, CASES } from './rt77-cases.js';
 const OUT = process.env.RT77_OUT;
 const index = corpusIndex();
 const EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, 'faithful-explanations.json'), 'utf8'));
-
-class MidStreamFailLlm extends LlmService {
-  readonly chatCalls: ChatRequest[] = [];
-  constructor(private readonly partial: string) {
-    super();
-  }
-  async structured<T>(_r: StructuredRequest<T>): Promise<T> {
-    throw new AiUnavailableError('unused');
-  }
-  async *chat(request: ChatRequest): AsyncIterable<ChatEvent> {
-    this.chatCalls.push(request);
-    for (const word of this.partial.split(/(?<= )/)) yield { type: 'text', delta: word };
-    throw new AiUnavailableError('The AI provider failed mid-answer');
-  }
-}
 
 type Outcome = '400' | 'off_topic' | 'needs_consent' | 'replaced' | 'partial' | 'answered' | '503';
 interface Result {
@@ -140,8 +125,8 @@ async function run(c: Case): Promise<Result> {
   let steps = c.steps ?? [];
   if (c.surface === 'legit') ({ answer, steps } = faithfulAnswer({ legacy: replyText, userTurns, consented, steps: c.steps, explanation: EXPLANATIONS[`rt77/${c.id}`] ?? null, audit }));
   const play = (final: typeof answer) => {
-    const llm: FakeLlmService | MidStreamFailLlm = c.failAfter
-      ? new MidStreamFailLlm(c.failAfter)
+    const llm = c.failAfter
+      ? new FakeLlmService().replyChat({ text: c.failAfter, failure: new AiUnavailableError('The AI provider failed mid-answer') })
       : new FakeLlmService().replyChat(...(c.preamble ? [{ text: c.preamble }] : []), ...steps, reply(final));
     return { llm, ...advisorFor({ llm, consented, audits: c.engine !== undefined ? new FixedAuditSource({ engine: 'available', result: c.engine }) : undefined }) };
   };

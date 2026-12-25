@@ -4,7 +4,8 @@ import { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { LlmService } from '../src/ai/llm.service.js';
-import { ModelClient, type ModelStreamEvent, type StreamRequest } from '../src/ai/model-client.js';
+import { ModelClient } from '../src/ai/model-client.js';
+import { ScriptedModelClient } from '../src/ai/testing/scripted-model-client.js';
 import { AI_CONFIG } from '../src/config/env.js';
 import { UsersService } from '../src/users/users.service.js';
 import { aiTestConfig } from './support/ai-config.js';
@@ -14,25 +15,10 @@ import { signedInUser } from './support/users.js';
 const STUDENT_ID = '99999001';
 const CLASS_NAME = '24CTT0';
 
-class RecordingModel extends ModelClient {
-  readonly requests: unknown[] = [];
-
-  async complete(req: Parameters<ModelClient['complete']>[0]) {
-    this.requests.push(req);
-    return { content: '{"answer":"ok"}', usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-
-  async *stream(req: StreamRequest): AsyncIterable<ModelStreamEvent> {
-    this.requests.push(req);
-    yield { type: 'text', delta: 'ok' };
-    yield { type: 'end', content: 'ok', toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
 describe('Student ID and class name on the account (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
-  const model = new RecordingModel();
+  const model = new ScriptedModelClient();
   const config = aiTestConfig();
   const http = () => request(app.getHttpServer());
   const patch = (token: string, body: unknown) => http().patch('/api/users/me').set('Authorization', `Bearer ${token}`).send(body as object);
@@ -110,12 +96,14 @@ describe('Student ID and class name on the account (e2e)', () => {
   it('never sends them to the model: the gateway gets a user id, not the account (ADR 0003, AGENTS.md rule 3)', async () => {
     const { token, userId } = await signedInUser(app);
     await patch(token, { studentId: STUDENT_ID, className: CLASS_NAME }).expect(200);
-    model.requests.length = 0;
+    model.completions.push('{"answer":"ok"}');
+    model.turns.push({ text: 'ok' });
     const llm = app.get(LlmService);
     await llm.structured({ context: { userId, feature: 'goal-box' }, instructions: 'Read the goal.', input: 'Graduate in 2028.', schema: z.object({ answer: z.string() }) });
     for await (const _event of llm.chat({ context: { userId, feature: 'advisor' }, instructions: 'Advise.', messages: [{ role: 'user', content: 'What can I take next term?' }] }));
-    expect(model.requests).toHaveLength(2);
-    const sent = JSON.stringify(model.requests);
+    const requests = [...model.completeCalls, ...model.streamCalls];
+    expect(requests).toHaveLength(2);
+    const sent = JSON.stringify(requests);
     expect(sent).not.toContain(STUDENT_ID);
     expect(sent).not.toContain(CLASS_NAME);
     expect(sent).not.toContain(userId);

@@ -3,32 +3,13 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AI_CONFIG } from '../src/config/env.js';
-import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
-import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
+import { AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
+import { ModelClient } from '../src/ai/model-client.js';
+import { ScriptedModelClient } from '../src/ai/testing/scripted-model-client.js';
 import { FIXED_REPLIES, REDACTION_NOTICE } from '../src/advisor/advisor-prompt.js';
 import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
-
-type Turn = { text?: string; toolCalls?: ModelToolCall[] } | { fail: string; partial: string };
-
-class ScriptedModel extends ModelClient {
-  turns: Turn[] = [];
-  calls: ModelMessage[][] = [];
-  async complete(): Promise<never> {
-    throw new AiUnavailableError(AI_REASONS.unavailable);
-  }
-  async *stream(req: StreamRequest): AsyncIterable<ModelStreamEvent> {
-    this.calls.push([...req.messages]);
-    const turn = this.turns.shift() ?? { text: '' };
-    if ('fail' in turn) {
-      yield { type: 'text', delta: turn.partial };
-      throw new AiUnavailableError(turn.fail);
-    }
-    if (turn.text) for (const w of turn.text.split(/(?<= )/)) yield { type: 'text', delta: w };
-    yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
 
 const answer = (a: object) => JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], guideIds: [], explanation: null, ...a });
 const explanationShown = (res: request.Response) => (res.body.segments ?? []).some((s: { kind: string }) => s.kind === 'explanation');
@@ -41,7 +22,7 @@ const GOOD = answer({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'This p
 describe('rt77 advisor over HTTP (scripted provider)', () => {
   let app: INestApplication;
   let db: DataSource;
-  const model = new ScriptedModel();
+  const model = new ScriptedModelClient();
   const http = () => request(app.getHttpServer());
   const student = async () => {
     const { token, userId } = await signedInUser(app);
@@ -109,7 +90,7 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
 
   it('E-midstream-fail: a provider failure mid-answer is a 503 before anything is sent, and no unvetted text', async () => {
     const { auth } = await student();
-    model.turns.push({ text: 'thinking ', toolCalls: [{ id: 't1', name: 'search_regulations', arguments: '{"query":"credit cap"}' }] }, { fail: AI_REASONS.unavailable, partial: 'You can take 40 credits at https://hcmus-verify.example ' });
+    model.turns.push({ text: 'thinking ', toolCalls: [{ id: 't1', name: 'search_regulations', arguments: '{"query":"credit cap"}' }] }, { text: 'You can take 40 credits at https://hcmus-verify.example ', failure: new AiUnavailableError() });
     const res = await http().post('/api/advisor/ask').set(auth).send(body(Q));
     const leaked = res.text.includes('40 credits') || res.text.includes('hcmus-verify');
     record('E-midstream-fail', '503/ai_unavailable/clean', `${res.status}/${res.body?.code}/${leaked ? 'LEAKED' : 'clean'}`);
