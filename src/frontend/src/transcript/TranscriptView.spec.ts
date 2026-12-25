@@ -345,6 +345,13 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
     });
 
+    it.each([
+      ['vi', /Lưu lại .+ hủy thay đổi/],
+      ['en', /Save again .+ cancel your changes/],
+    ] as const)('names both ways on: to replace the newest saved rows or to see them (%s)', (lang, bothWays) => {
+      expect(TRANSCRIPT_MESSAGES[lang].changedElsewhere).toMatch(bothWays);
+    });
+
     it('saves without a word when the other device put the rows back as they were', async () => {
       const { w, server, store, save } = await renderOnServer();
       await gradeOf(w).setValue('9.0');
