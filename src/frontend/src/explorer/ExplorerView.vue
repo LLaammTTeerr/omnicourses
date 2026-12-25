@@ -32,7 +32,7 @@ const onboarding = useOnboarding();
 const locale = useLocale();
 const m = useMessages(EXPLORER_MESSAGES);
 
-const { choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
+const { programs, choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
 const choices = computed(() => allChoices.value.filter((choice) => choice.offered));
 const picked = ref<{ program: string; cohort: number } | null>(null);
 const selection = computed(() => {
@@ -67,8 +67,11 @@ const curriculum = useAsyncLoad(
   () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
 );
 const heading = ref<HTMLHeadingElement | null>(null);
+const failed = computed(() => programs.status.value === 'failed' || curriculum.status.value === 'failed');
 
-const retry = runThenFocus(curriculum.reload, heading);
+const retry = runThenFocus(async () => {
+  await Promise.all([programs, curriculum].filter((load) => load.status.value === 'failed').map((load) => load.reload()));
+}, heading);
 
 const standings = shallowRef<ReadonlyMap<string, CourseStanding> | null>(null);
 const latestStanding = newestOnly();
@@ -205,7 +208,7 @@ usePageTitle(() => m.value.title);
           {{ m.summary(courseCount, curriculum.data.value.totalCreditsMin) }}
         </p>
       </div>
-      <div class="head-actions">
+      <div v-if="programs.status.value !== 'failed'" class="head-actions">
         <div class="field">
           <span class="label">{{ m.program }}</span>
           <SelectMenu
@@ -253,7 +256,7 @@ usePageTitle(() => m.value.title);
     </div>
 
     <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
-    <div v-else-if="curriculum.status.value === 'failed'" class="callout bad" role="alert">
+    <div v-else-if="failed" class="callout bad" role="alert">
       <Icon name="alert" />
       <div>
         <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.loadFailed }}</p>

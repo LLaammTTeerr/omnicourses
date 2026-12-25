@@ -702,4 +702,19 @@ describe('ExplorerView (F4)', () => {
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(404) });
     expect(w.get('[role="alert"]').text()).toContain(EXPLORER_MESSAGES.vi.noCurriculum);
   });
+
+  it('shows the failure with Retry, not two blank pickers, when the programs cannot be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failing = true;
+    const { w } = await render({ 'GET /programs': () => (failing ? status(429)() : Response.json({ programs: PROGRAMS })) });
+    expect(w.get('[role="alert"]').text()).toContain(EXPLORER_MESSAGES.vi.loadFailed);
+    expect(w.findAll('.head-actions [role="combobox"]')).toHaveLength(0);
+
+    failing = false;
+    await w.get('[role="alert"] button').trigger('click');
+    await flushPromises();
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    expect(w.findAll('.head-actions [role="combobox"]')).toHaveLength(2);
+    expect(document.activeElement).toBe(w.get('h1').element);
+  });
 });
