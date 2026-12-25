@@ -63,7 +63,7 @@ async function save(): Promise<void> {
       <div class="study-program">
         <div class="field">
           <span class="label">{{ m.program }}</span>
-          <SelectMenu :model-value="program" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
+          <SelectMenu :model-value="program" class="wrap-value" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
         </div>
         <div class="field">
           <span class="label">{{ m.cohort }}</span>

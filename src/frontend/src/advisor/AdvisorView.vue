@@ -432,6 +432,9 @@ textarea { display: block; field-sizing: content; min-height: var(--tap-height);
 @media (max-width: 620px) {
   .callout .btn { width: 100%; }
 }
+@media (max-height: 500px) {
+  .composer { position: static; padding-bottom: 14px; }
+}
 @media (pointer: coarse) {
   .hint .keys { display: none; }
 }
