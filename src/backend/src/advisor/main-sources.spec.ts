@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
+import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { GuidesService } from '../guides/guides.service.js';
 import type { PlansService } from '../plans/plans.service.js';
-import type { RulesService } from '../rules/rules.service.js';
+import type { PlanningOutcome, RulesService } from '../rules/rules.service.js';
 import { degreeAudit } from '../rules/audit.js';
 import { checkPlan } from '../rules/plan-issues.js';
 import { graded, term, zzCurriculum } from '../rules/testing/fixtures.js';
-import type { AuditOutcome, PlanIssueKind } from '../rules/types.js';
+import type { PlanIssueKind } from '../rules/types.js';
 import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
@@ -41,14 +42,15 @@ const counts = (violation: number, flag: number, unknown: number) => ({ violatio
 const checkedPlan = (number: number, planId: string, c = counts(0, 1, 0), requirementsShort = 0) => ({ number, planId, counts: c, requirementsShort });
 
 const NEXT_TERM_LOAD = { term: term(2026, 2), min: 9, max: 22, minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2' };
-const rulesAnswering = (outcome: AuditOutcome) =>
-  ({ auditFor: async () => outcome, nextTermLoadFor: async () => (outcome.status === 'ok' ? NEXT_TERM_LOAD : null) }) as unknown as RulesService;
+const rulesAnswering = (outcome: PlanningOutcome) => ({ planningFor: async () => outcome }) as unknown as RulesService;
 
 describe('DegreeAuditSource', () => {
   const TYPED_NAME = 'Synthetic course name the student typed';
   const typedName = (entry: TranscriptEntry): TranscriptEntry => ({ ...entry, courseName: TYPED_NAME });
-  const audit = degreeAudit(zzCurriculum(), [typedName(graded('ZZA1', 4, 8)), typedName(graded('ZZQ1', 3, 7))]);
-  const available = () => new DegreeAuditSource(rulesAnswering({ status: 'ok', audit })).auditFor(TEST_USER_ID);
+  const transcript = [typedName(graded('ZZA1', 4, 8)), typedName(graded('ZZQ1', 3, 7))];
+  const audit = degreeAudit(zzCurriculum(), transcript);
+  const available = (overrides: Partial<CurriculumRules> = {}) =>
+    new DegreeAuditSource(rulesAnswering({ status: 'ok', rules: zzCurriculum(overrides), transcript, currentTerm: term(2026, 1) })).auditFor(TEST_USER_ID);
 
   it('sends course codes and no course name typed on the transcript, as the consent text promises (ADR 0003)', async () => {
     expect(JSON.stringify(audit)).toContain(TYPED_NAME);
@@ -68,6 +70,11 @@ describe('DegreeAuditSource', () => {
       engine: 'unavailable',
       reason: 'curriculum_not_found',
     });
+  });
+
+  it('gives the credit range of the term after the current one, and none for a curriculum with no training type recorded (ADR 0012, #749)', async () => {
+    expect(await available()).toMatchObject({ engine: 'available', result: { nextTermLoad: NEXT_TERM_LOAD } });
+    expect(await available({ trainingType: null })).toMatchObject({ engine: 'available', result: { nextTermLoad: null } });
   });
 });
 

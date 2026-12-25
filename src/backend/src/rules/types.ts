@@ -201,12 +201,11 @@ export interface CourseRegistrationStatus {
 export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const;
 export type RegistrationCreditStatus = (typeof REGISTRATION_CREDIT_STATUSES)[number];
 
-export type AuditOutcome =
-  | { status: 'ok'; audit: DegreeAudit }
-  | { status: 'onboarding_required' }
-  | { status: 'curriculum_not_found'; programCode: string; cohortYear: number };
+export type RulesUnavailable = { status: 'onboarding_required' } | { status: 'curriculum_not_found'; programCode: string; cohortYear: number };
 
-export const AUDIT_UNAVAILABLE_CODES = ['onboarding_required', 'curriculum_not_found'] as const satisfies readonly AuditOutcome['status'][];
+export type AuditOutcome = { status: 'ok'; audit: DegreeAudit } | RulesUnavailable;
+
+export const AUDIT_UNAVAILABLE_CODES = ['onboarding_required', 'curriculum_not_found'] as const satisfies readonly RulesUnavailable['status'][];
 
 const REGULATION = 'QĐ 1175/QĐ-KHTN';
 
