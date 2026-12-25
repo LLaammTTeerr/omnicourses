@@ -104,6 +104,15 @@ describe('CalendarView (F10 school dates)', () => {
     expect(text(w, 'range')).toBe('Tháng 11, 2026');
   });
 
+  it('takes the new day when the pointer reaches the unusable Today button on a page that stayed in view', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    w.get('[data-test="today"]').element.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    await flushPromises();
+    expect(w.get('[data-test="today"]').attributes('disabled')).toBeUndefined();
+  });
+
   it('takes the new day when the page is seen again after midnight', async () => {
     vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
     const { w } = await render();

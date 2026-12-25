@@ -268,12 +268,14 @@ onMounted(() => {
   document.addEventListener('keydown', onKey);
   document.addEventListener('click', onClick);
   document.addEventListener('click', readToday, true);
+  document.addEventListener('pointerover', readToday);
   document.addEventListener('visibilitychange', readToday);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey);
   document.removeEventListener('click', onClick);
   document.removeEventListener('click', readToday, true);
+  document.removeEventListener('pointerover', readToday);
   document.removeEventListener('visibilitychange', readToday);
 });
 
