@@ -14,6 +14,9 @@ const audit = (status: 'done' | 'not_yet') => ({
   },
 });
 
+const missing = (code: string) => ({ code, inProgress: false });
+const taking = (code: string) => ({ code, inProgress: true });
+
 describe('engine facts', () => {
   it('names the facts of a course, a record and an unavailable engine', () => {
     expect(courseFacts(SYNTHETIC_COURSE).map((f) => f.id)).toEqual(['course:CSC10001']);
@@ -85,9 +88,10 @@ describe('engine facts', () => {
   });
 
   it.each<[string, object, string, string]>([
-    ['courses not passed, apart from those in progress', { missingCourses: [{ code: 'ZZ101', inProgress: false }, { code: 'ZZ102', inProgress: true }, { code: 'ZZ103', inProgress: false }], remainingCredits: 8, inProgressCredits: 4 }, 'chưa đạt ZZ101, ZZ103; đang học ZZ102', 'not passed yet: ZZ101, ZZ103; in progress: ZZ102'],
-    ['only courses in progress', { missingCourses: [{ code: 'ZZ102', inProgress: true }] }, 'đang học ZZ102', 'in progress: ZZ102'],
-    ['the options left', { missingOptions: [['ZZ108'], ['ZZ109', 'ZZ110']], remainingCredits: 10 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 + ZZ110', 'one option to complete: ZZ108 or ZZ109 + ZZ110'],
+    ['courses missing, apart from those in progress', { missingCourses: [missing('ZZ101'), taking('ZZ102'), missing('ZZ103')], remainingCredits: 8, inProgressCredits: 4 }, 'còn thiếu ZZ101, ZZ103; đang học ZZ102', 'still to pass: ZZ101, ZZ103; in progress: ZZ102'],
+    ['only courses in progress', { missingCourses: [taking('ZZ102')] }, 'đang học ZZ102', 'in progress: ZZ102'],
+    ['the options left', { missingOptions: [[missing('ZZ108')], [missing('ZZ109'), missing('ZZ110')]], remainingCredits: 10 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 + ZZ110', 'one option to complete: ZZ108 or ZZ109 + ZZ110'],
+    ['the option in progress', { missingOptions: [[missing('ZZ108')], [taking('ZZ109'), missing('ZZ110')]], inProgressCredits: 0 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 (đang học) + ZZ110', 'one option to complete: ZZ108 or ZZ109 (in progress) + ZZ110'],
     ['credits', { remainingCredits: 1, inProgressCredits: 4 }, 'còn 1 tín chỉ; đang học 4 tín chỉ', '1 credit to go; 4 credits in progress'],
     ['only credits in progress', { remainingCredits: 0, inProgressCredits: 3 }, 'đang học 3 tín chỉ', '3 credits in progress'],
   ])('names what an unmet group and combined minimum still need: %s', (_, needed, vi, en) => {

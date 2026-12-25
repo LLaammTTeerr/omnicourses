@@ -21,9 +21,10 @@ const RecordSchema = z.object({
   courses: z.array(z.object({ code: z.string(), credits: z.number(), result: z.string(), grade: z.number().nullable(), term })),
 });
 
+const NeededCourse = z.object({ code: z.string(), inProgress: z.boolean() });
 const NeededSchema = z.object({
-  missingCourses: z.array(z.object({ code: z.string(), inProgress: z.boolean() })).default([]),
-  missingOptions: z.array(z.array(z.string())).default([]),
+  missingCourses: z.array(NeededCourse).default([]),
+  missingOptions: z.array(z.array(NeededCourse)).default([]),
   remainingCredits: z.number().nullable().default(null),
   inProgressCredits: z.number().default(0),
 });
@@ -305,6 +306,7 @@ export const FIXED_CONDITION_VI: Record<string, string> = {
 interface NeededWords {
   or: string;
   options: (codes: string) => string;
+  optionTaking: (code: string) => string;
   missing: (codes: string) => string;
   taking: (codes: string) => string;
   toGo: (credits: number) => string;
@@ -315,7 +317,8 @@ const NEEDED_TEXT: Record<AdvisorLanguage, NeededWords> = {
   vi: {
     or: ' hoặc ',
     options: (codes) => `cần hoàn thành một phương án: ${codes}`,
-    missing: (codes) => `chưa đạt ${codes}`,
+    optionTaking: (code) => `${code} (đang học)`,
+    missing: (codes) => `còn thiếu ${codes}`,
     taking: (codes) => `đang học ${codes}`,
     toGo: (credits) => `còn ${credits} tín chỉ`,
     inProgress: (credits) => `đang học ${credits} tín chỉ`,
@@ -323,7 +326,8 @@ const NEEDED_TEXT: Record<AdvisorLanguage, NeededWords> = {
   en: {
     or: ' or ',
     options: (codes) => `one option to complete: ${codes}`,
-    missing: (codes) => `not passed yet: ${codes}`,
+    optionTaking: (code) => `${code} (in progress)`,
+    missing: (codes) => `still to pass: ${codes}`,
     taking: (codes) => `in progress: ${codes}`,
     toGo: (credits) => `${counted(credits, 'credit', 'credits')} to go`,
     inProgress: (credits) => `${counted(credits, 'credit', 'credits')} in progress`,
@@ -332,7 +336,8 @@ const NEEDED_TEXT: Record<AdvisorLanguage, NeededWords> = {
 
 function neededText({ missingCourses, missingOptions, remainingCredits, inProgressCredits }: Needed, language: AdvisorLanguage): string {
   const m = NEEDED_TEXT[language];
-  if (missingOptions.length) return m.options(missingOptions.map((codes) => codes.join(' + ')).join(m.or));
+  const optionText = (courses: Needed['missingCourses']) => courses.map((c) => (c.inProgress ? m.optionTaking(c.code) : c.code)).join(' + ');
+  if (missingOptions.length) return m.options(missingOptions.map(optionText).join(m.or));
   const codesOf = (inProgress: boolean) => missingCourses.filter((c) => c.inProgress === inProgress).map((c) => c.code).join(', ');
   const [missing, taking] = [codesOf(false), codesOf(true)];
   const parts = missingCourses.length

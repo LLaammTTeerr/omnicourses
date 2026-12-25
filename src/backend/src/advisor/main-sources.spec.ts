@@ -64,8 +64,8 @@ describe('DegreeAuditSource', () => {
 
   it('says which courses and credits each unmet condition still needs', async () => {
     expect(renderFact(auditFacts(null, await available())[0]!.fact, 'en')).toContain(
-      'Conditions not met: Requirement group "Group a-bb" (not passed yet: ZZA2); Requirement group "Group a-tc" (4 credits to go); Requirement group "Group b" (4 credits to go); ' +
-        'Requirement group "Group non" (not passed yet: ZZN1, ZZPE1); Requirement group "Group tn" (10 credits to go); "B + C": at least 12 credits across its groups (12 credits to go); ' +
+      'Conditions not met: Requirement group "Group a-bb" (still to pass: ZZA2); Requirement group "Group a-tc" (4 credits to go); Requirement group "Group b" (4 credits to go); ' +
+        'Requirement group "Group non" (still to pass: ZZN1, ZZPE1); Requirement group "Group tn" (10 credits to go); "B + C": at least 12 credits across its groups (12 credits to go); ' +
         'At least 38 credits toward the cohort total. ',
     );
   });
