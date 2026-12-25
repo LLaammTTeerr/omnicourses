@@ -379,7 +379,7 @@ function pickCohort(curriculumId: string): void {
 
         <div v-if="errors.length" class="import-errors" data-test="import-errors">
           <p class="callout bad" role="alert"><Icon name="alert" /><span>{{ refusal?.kind === 'file' ? m.problem.file : text.errorsTitle(errors.length) }}</span></p>
-          <p class="small t3">{{ text.errorsNote }}</p>
+          <p class="small t3">{{ text.errorsNote }} <template v-if="errorTexts.includes(null)">{{ text.errorsInEnglish }}</template></p>
           <div class="table-wrap">
             <table class="table admin-cards">
               <thead>

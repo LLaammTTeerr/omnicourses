@@ -34,6 +34,7 @@ export interface ImportMessages {
   summary: (inserts: number, updates: number, noOps: number) => string;
   errorsTitle: (count: number) => string;
   errorsNote: string;
+  errorsInEnglish: string;
   errorColumns: { record: string; field: string; message: string };
   wholeRecord: string;
   rowsTitle: (count: number) => string;
@@ -86,7 +87,8 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     previewTitle: 'Xem trước',
     summary: (inserts, updates, noOps) => `${inserts} thêm mới · ${updates} cập nhật · ${noOps} không đổi`,
     errorsTitle: (count) => `Tệp có ${count} lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.`,
-    errorsNote: 'Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính. Lời báo lỗi do máy chủ viết bằng tiếng Anh.',
+    errorsNote: 'Dòng tiêu đề là bản ghi 1, như số hàng trong bảng tính.',
+    errorsInEnglish: 'Lời báo lỗi do máy chủ viết bằng tiếng Anh.',
     errorColumns: { record: 'Bản ghi', field: 'Cột', message: 'Lỗi' },
     wholeRecord: 'Cả bản ghi',
     rowsTitle: (count) => `${count} bản ghi hợp lệ`,
@@ -137,7 +139,8 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     previewTitle: 'Preview',
     summary: (inserts, updates, noOps) => `${inserts} new · ${updates} changed · ${noOps} unchanged`,
     errorsTitle: (count) => (count === 1 ? 'The file has 1 error. Nothing was saved: correct the file, then choose it again.' : `The file has ${count} errors. Nothing was saved: correct the file, then choose it again.`),
-    errorsNote: 'The header is record 1, like the row numbers of a spreadsheet. The server writes the error messages.',
+    errorsNote: 'The header is record 1, like the row numbers of a spreadsheet.',
+    errorsInEnglish: 'The server writes the error messages.',
     errorColumns: { record: 'Record', field: 'Column', message: 'Error' },
     wholeRecord: 'Whole record',
     rowsTitle: (count) => (count === 1 ? '1 valid record' : `${count} valid records`),
