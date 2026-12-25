@@ -1,47 +1,14 @@
-import { CITATIONS, type CombinedMinimumCoverage, type CreditSummary, type GraduationCondition, type GraduationStatus, type GroupCoverage } from './types.js';
+import { CITATIONS, type CombinedMinimumCoverage, type CreditSummary, FIXED_CONDITION_KINDS, type FixedConditionKind, type GraduationCondition, type GraduationStatus, type GroupCoverage } from './types.js';
 
-export const NOT_CHECKED_CONDITIONS: readonly GraduationCondition[] = [
-  {
-    id: 'no_prosecution_or_suspension',
-    kind: 'no_prosecution_or_suspension',
-    subjectId: null,
-    description: 'Not being prosecuted, and not serving a suspension, at the time of graduation review',
-    citation: CITATIONS.noProsecution,
-    status: 'not_checked',
-  },
-  {
-    id: 'defence_education_certificate',
-    kind: 'defence_education_certificate',
-    subjectId: null,
-    description: 'The Giáo dục quốc phòng - An ninh certificate (passing the courses is checked with their group)',
-    citation: CITATIONS.defenceEducation,
-    status: 'not_checked',
-  },
-  {
-    id: 'foreign_language_standard',
-    kind: 'foreign_language_standard',
-    subjectId: null,
-    description: "The school's foreign-language standard",
-    citation: CITATIONS.foreignLanguage,
-    status: 'not_checked',
-  },
-  {
-    id: 'it_standard',
-    kind: 'it_standard',
-    subjectId: null,
-    description: 'The IT standard set by the curriculum',
-    citation: CITATIONS.itStandard,
-    status: 'not_checked',
-  },
-  {
-    id: 'study_time_limit',
-    kind: 'study_time_limit',
-    subjectId: null,
-    description: 'Finishing within the maximum study time',
-    citation: CITATIONS.studyTimeLimit,
-    status: 'not_checked',
-  },
-];
+const FIXED_CONDITIONS: Record<FixedConditionKind, Pick<GraduationCondition, 'description' | 'citation'>> = {
+  no_prosecution_or_suspension: { description: 'Not being prosecuted, and not serving a suspension, at the time of graduation review', citation: CITATIONS.noProsecution },
+  defence_education_certificate: { description: 'The Giáo dục quốc phòng - An ninh certificate (passing the courses is checked with their group)', citation: CITATIONS.defenceEducation },
+  foreign_language_standard: { description: "The school's foreign-language standard", citation: CITATIONS.foreignLanguage },
+  it_standard: { description: 'The IT standard set by the curriculum', citation: CITATIONS.itStandard },
+  study_time_limit: { description: 'Finishing within the maximum study time', citation: CITATIONS.studyTimeLimit },
+};
+
+export const NOT_CHECKED_CONDITIONS: readonly GraduationCondition[] = FIXED_CONDITION_KINDS.map((kind) => ({ id: kind, kind, subjectId: null, ...FIXED_CONDITIONS[kind], status: 'not_checked' }));
 
 const status = (met: boolean): GraduationCondition['status'] => (met ? 'met' : 'not_met');
 
