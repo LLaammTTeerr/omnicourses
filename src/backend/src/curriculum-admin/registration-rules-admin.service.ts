@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { fieldProblem, fieldProblemFailed } from '../common/api-errors.js';
 import { byText } from '../common/collections.js';
+import { insertSql } from '../common/insert-sql.js';
 import type { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
+import { registrationRuleRow } from '../curriculum/registration-rule-row.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { duplicateInternship } from './admin-errors.js';
 import { cohortIn, courseCodeOr400, coursesOf, groupIn, notCurriculumCourse } from './admin-lookups.js';
@@ -53,7 +55,7 @@ function storedRule(dto: RegistrationRuleDto): RegistrationRuleDto {
   };
 }
 
-const isEmptyRule = (rule: RegistrationRuleDto): boolean => rule.earliest === null && rule.creditMinimum === null && !rule.isInternship && rule.directlyAfter === null;
+const isEmptyRule = (rule: RegistrationRuleDto): boolean => Object.values(rule).every((value) => value === null || value === false);
 
 async function assertRuleCourses(em: EntityManager, curriculumId: string, code: string, directlyAfter: string | null): Promise<void> {
   const courses = await coursesOf(em, curriculumId);
@@ -90,32 +92,12 @@ async function assertNoOtherInternship(em: EntityManager, curriculumId: string, 
   if (other) throw duplicateInternship(other.course_code);
 }
 
+const RULE_KEY = ['curriculum_id', 'course_code'];
+
 async function saveRule(em: EntityManager, curriculumId: string, code: string, rule: RegistrationRuleDto): Promise<void> {
-  await em.query(
-    `INSERT INTO "course_registration_rules"
-       ("curriculum_id", "course_code", "earliest_year_of_study", "earliest_term_number", "accumulated_credits_min", "credits_min_from_year", "credits_min_from_term_number", "is_internship", "directly_after_course_code")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-     ON CONFLICT ("curriculum_id", "course_code") DO UPDATE SET
-       "earliest_year_of_study" = EXCLUDED."earliest_year_of_study",
-       "earliest_term_number" = EXCLUDED."earliest_term_number",
-       "accumulated_credits_min" = EXCLUDED."accumulated_credits_min",
-       "credits_min_from_year" = EXCLUDED."credits_min_from_year",
-       "credits_min_from_term_number" = EXCLUDED."credits_min_from_term_number",
-       "is_internship" = EXCLUDED."is_internship",
-       "directly_after_course_code" = EXCLUDED."directly_after_course_code",
-       "updated_at" = now()`,
-    [
-      curriculumId,
-      code,
-      rule.earliest?.yearOfStudy ?? null,
-      rule.earliest?.number ?? null,
-      rule.creditMinimum?.credits ?? null,
-      rule.creditMinimum?.from.year ?? null,
-      rule.creditMinimum?.from.number ?? null,
-      rule.isInternship,
-      rule.directlyAfter,
-    ],
-  );
+  const row = registrationRuleRow(curriculumId, code, rule);
+  const replaced = Object.keys(row).filter((column) => !RULE_KEY.includes(column)).map((column) => `"${column}" = EXCLUDED."${column}"`);
+  await em.query(...insertSql('course_registration_rules', [row], `ON CONFLICT ("curriculum_id", "course_code") DO UPDATE SET ${replaced.join(', ')}, "updated_at" = now()`));
 }
 
 function optionCode(value: unknown, option: number, position: number): string {
