@@ -11,7 +11,7 @@ import { RulesService } from '../rules/rules.service.js';
 import { lockAccountRow, noDeletionWaitingSql, ROW_LOCK } from '../users/account-state.js';
 import { PlanShare, SHARE_TOKEN } from './plan-share.entity.js';
 import { sharedPlan } from './shared-plan.js';
-import { NOT_SHARED_MESSAGE, PlanShareDto, SharedPlanDto } from './sharing.dto.js';
+import { NOT_SHARED_MESSAGE, PlanShareDto, SharedPlanDto, SharePlanDto } from './sharing.dto.js';
 
 const TOKEN_BYTES = 32;
 
@@ -23,10 +23,7 @@ const notShared = () => notFound(NOT_SHARED_MESSAGE);
 
 const SHARE_COLUMNS = '"share_token" AS "token", "show_name" AS "showName", "show_transcript_checks" AS "showTranscriptChecks", "created_at" AS "createdAt"';
 
-interface ShareChoices {
-  showName?: boolean | undefined;
-  showTranscriptChecks?: boolean | undefined;
-}
+type ShareChoices = Partial<Record<keyof SharePlanDto, boolean | undefined>>;
 
 @Injectable()
 export class SharingService {
