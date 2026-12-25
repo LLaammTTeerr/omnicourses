@@ -65,22 +65,20 @@ export class AdvisorService {
       stillConsented,
     );
 
-    let text = '';
     const isUsable = (reply: string) => parseModelAnswer(reply) !== undefined;
-    const events = this.llm.chat({ context: { userId, feature: 'advisor' }, instructions, messages, tools, maxToolCalls: ADVISOR_MAX_TOOL_CALLS, isUsable })[Symbol.asyncIterator]();
-    const stop = () => void events.return?.()?.catch(() => undefined);
-    signal?.addEventListener('abort', stop, { once: true });
+    let text = '';
     let toolLimit = false;
     try {
-      if (signal?.aborted) stop();
-      for (let r = await events.next(); !r.done && !signal?.aborted; r = await events.next()) if (r.value.type === 'done') text = r.value.text;
+      if (!signal?.aborted) {
+        for await (const event of this.llm.chat({ context: { userId, feature: 'advisor' }, instructions, messages, tools, maxToolCalls: ADVISOR_MAX_TOOL_CALLS, isUsable, ...(signal && { signal }) })) {
+          if (signal?.aborted) break;
+          if (event.type === 'done') text = event.text;
+        }
+      }
     } catch (error) {
-      if (!(error instanceof AiUnavailableError && error.reason === AI_REASONS.toolLimit)) throw error;
-      toolLimit = true;
-    } finally {
-      signal?.removeEventListener('abort', stop);
+      toolLimit = error instanceof AiUnavailableError && error.reason === AI_REASONS.toolLimit;
+      if (!toolLimit && !signal?.aborted) throw error;
     }
-    if (signal?.aborted) text = '';
     const stillConsentedNow = consented && (await stillConsented());
     const result = assembleAnswer({
       text,
