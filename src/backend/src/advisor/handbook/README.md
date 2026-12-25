@@ -17,7 +17,7 @@ Neither the PDF nor its text layer is committed: the repository is public and th
 
 ## Redaction
 
-At extraction every line passed `redactionRule` (`handbook-redaction.ts`) before it became text. A line with an e-mail address, a phone number or extension, an academic title before a name, Ông/Bà before a name, or a common surname followed by two or three capitalised words was dropped. In prose sections a contact block (from "Thông tin chung", "Ban Chủ nhiệm", "Liên hệ"…) was dropped line by line until the first line that was not a role, a label, a name, an address or a web address; only public web addresses survived, for referrals. The JSON keeps the counts per rule, never the lines. `handbook-document.spec.ts` re-runs `redactionRule` on every committed line, so a leak, also one typed by hand, fails CI.
+At extraction every line passed `redactionRule` (`testing/handbook-redaction.ts`) before it became text. A line with an e-mail address, a phone number or extension, an academic title before a name, Ông/Bà before a name, or a common surname followed by two or three capitalised words was dropped. In prose sections a contact block (from "Thông tin chung", "Ban Chủ nhiệm", "Liên hệ"…) was dropped line by line until the first line that was not a role, a label, a name, an address or a web address; only public web addresses survived, for referrals. The JSON keeps the counts per rule, never the lines. `handbook-document.spec.ts` re-runs `redactionRule` on every committed line, so a leak, also one typed by hand, fails CI.
 
 ## The JSON is the maintained source (7 December 2026)
 

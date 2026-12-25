@@ -1,5 +1,5 @@
-import { ADVISOR_LIMITS } from '../advisor.dto.js';
-import type { IndexedClause } from '../retrieval/clause-index.js';
+import { ADVISOR_LIMITS } from '../../advisor.dto.js';
+import type { IndexedClause } from '../../retrieval/clause-index.js';
 
 export type Step = { tool: string; args: unknown };
 export type Reply = string | ((hits: IndexedClause[]) => string);

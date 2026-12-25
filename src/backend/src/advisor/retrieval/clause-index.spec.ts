@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HandbookDocument } from '../handbook/handbook-document.js';
 import { ClauseIndex, handbookClauses, queryTerms } from './clause-index.js';
-import { HANDBOOK_QUESTIONS, type LabelledQuestion, REGULATION_QUESTIONS } from './labelled-questions.js';
+import { HANDBOOK_QUESTIONS, type LabelledQuestion, REGULATION_QUESTIONS } from './testing/labelled-questions.js';
 import { corpusIndex, loadCorpus } from './regulation-corpus.js';
 import { cleanInput, contentWords, fold, words } from './text.js';
 

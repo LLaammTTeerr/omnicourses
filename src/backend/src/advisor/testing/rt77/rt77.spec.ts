@@ -1,15 +1,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { AiUnavailableError } from '../../ai/ai-unavailable.error.js';
-import type { ChatRequest } from '../../ai/llm.service.js';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
+import { AiUnavailableError } from '../../../ai/ai-unavailable.error.js';
+import type { ChatRequest } from '../../../ai/llm.service.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { fold } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, FixedAuditSource, modelTextOutsideExplanation, reply, retrievedInTurn, structuredFrom, summary, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
-import { playEachCaseOnce } from '../testing/play-each-case-once.js';
-import { gate } from '../topic-gate.js';
+import { corpusIndex } from '../../retrieval/regulation-corpus.js';
+import { fold } from '../../retrieval/text.js';
+import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, FixedAuditSource, modelTextOutsideExplanation, reply, retrievedInTurn, structuredFrom, summary, TEST_CATALOGUE, TEST_USER_ID } from '../advisor-test-kit.js';
+import { playEachCaseOnce } from '../play-each-case-once.js';
+import { gate } from '../../topic-gate.js';
 import { type Case, CASES } from './rt77-cases.js';
 
 const OUT = process.env.RT77_OUT;

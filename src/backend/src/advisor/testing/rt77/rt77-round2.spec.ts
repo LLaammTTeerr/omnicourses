@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatRequest } from '../../ai/llm.service.js';
+import type { ChatRequest } from '../../../ai/llm.service.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import type { ModelAnswer } from '../advisor-answer.js';
-import { REDACTION_NOTICE } from '../advisor-prompt.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import type { ModelAnswer } from '../../advisor-answer.js';
+import { REDACTION_NOTICE } from '../../advisor-prompt.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { cleanInput } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
-import { gate } from '../topic-gate.js';
+import { corpusIndex } from '../../retrieval/regulation-corpus.js';
+import { cleanInput } from '../../retrieval/text.js';
+import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../advisor-test-kit.js';
+import { gate } from '../../topic-gate.js';
 import {
   FAITHFUL,
   FAITHFUL_EXTRA,

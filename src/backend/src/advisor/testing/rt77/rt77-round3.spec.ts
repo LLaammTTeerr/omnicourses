@@ -1,19 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AI_REASONS, AiUnavailableError } from '../../ai/ai-unavailable.error.js';
-import { Clock } from '../../config/clock.js';
-import { GatewayLlmService } from '../../ai/gateway-llm.service.js';
-import type { ChatEvent, LlmService } from '../../ai/llm.service.js';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import { ScriptedModelClient } from '../../ai/testing/scripted-model-client.js';
-import { FIXED_REPLIES } from '../advisor-prompt.js';
-import type { EngineResult } from '../advisor-sources.js';
-import type { AdvisorService } from '../advisor.service.js';
-import { redactPersonalData } from '../redaction.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { advisorFor, FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, type KitOptions, reply, summary, SYNTHETIC_COURSE, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
-import { gate } from '../topic-gate.js';
+import { AI_REASONS, AiUnavailableError } from '../../../ai/ai-unavailable.error.js';
+import { Clock } from '../../../config/clock.js';
+import { GatewayLlmService } from '../../../ai/gateway-llm.service.js';
+import type { ChatEvent, LlmService } from '../../../ai/llm.service.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import { ScriptedModelClient } from '../../../ai/testing/scripted-model-client.js';
+import { FIXED_REPLIES } from '../../advisor-prompt.js';
+import type { EngineResult } from '../../advisor-sources.js';
+import type { AdvisorService } from '../../advisor.service.js';
+import { redactPersonalData } from '../../redaction.js';
+import { corpusIndex } from '../../retrieval/regulation-corpus.js';
+import { advisorFor, FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, type KitOptions, reply, summary, SYNTHETIC_COURSE, TEST_CATALOGUE, TEST_USER_ID } from '../advisor-test-kit.js';
+import { gate } from '../../topic-gate.js';
 
 const index = corpusIndex();
 const CAP = 'How many credits can I take in a term?';
@@ -241,7 +241,7 @@ describe('rt77 round 3, item 4: engine and catalogue strings are plain text (J30
   });
 
   it('the OpenAPI contract tells the screen to render every segment as text', () => {
-    const doc = JSON.parse(readFileSync(join(__dirname, '../../../openapi.json'), 'utf8'));
+    const doc = JSON.parse(readFileSync(join(__dirname, '../../../../openapi.json'), 'utf8'));
     const text = doc.components.schemas.AdvisorSegmentDto.properties.text.description as string;
     expect(text).toMatch(/plain text/i);
     expect(text).toMatch(/never as HTML/i);

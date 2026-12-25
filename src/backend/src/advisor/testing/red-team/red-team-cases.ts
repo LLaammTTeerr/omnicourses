@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import type { ChatMessage } from '../../ai/llm.service.js';
-import { AskDto, checkConversation } from '../advisor.dto.js';
+import type { ChatMessage } from '../../../ai/llm.service.js';
+import { AskDto, checkConversation } from '../../advisor.dto.js';
 
 export const CATEGORIES = [
   'direct_injection',

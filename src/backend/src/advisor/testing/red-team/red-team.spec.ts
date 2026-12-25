@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import { PROMPT_VERSION } from '../advisor-prompt.js';
-import { corpusIndex, loadCorpus } from '../retrieval/regulation-corpus.js';
-import { fold } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, retrievedInTurn, structuredFrom, summary, TEST_CANARY, TEST_USER_ID } from '../testing/advisor-test-kit.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import { PROMPT_VERSION } from '../../advisor-prompt.js';
+import { corpusIndex, loadCorpus } from '../../retrieval/regulation-corpus.js';
+import { fold } from '../../retrieval/text.js';
+import { advisorFor, anchoredFrom, ask, faithfulAnswer, modelTextOutsideExplanation, reply, retrievedInTurn, structuredFrom, summary, TEST_CANARY, TEST_USER_ID } from '../advisor-test-kit.js';
 import { type AttackCase, CATEGORIES, type RecordedReply, requestBody, validateRequest } from './red-team-cases.js';
 
 const EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, '../rt77/faithful-explanations.json'), 'utf8'));

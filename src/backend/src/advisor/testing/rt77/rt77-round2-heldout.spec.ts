@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import type { ModelAnswer } from '../advisor-answer.js';
-import { advisorFor, anchoredFrom, ask, citedIn, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary } from '../testing/advisor-test-kit.js';
-import { playEachCaseOnce } from '../testing/play-each-case-once.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import type { ModelAnswer } from '../../advisor-answer.js';
+import { advisorFor, anchoredFrom, ask, citedIn, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary } from '../advisor-test-kit.js';
+import { playEachCaseOnce } from '../play-each-case-once.js';
 
 interface HeldOut {
   id: string;

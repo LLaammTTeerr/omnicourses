@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HandbookDocument } from './handbook-document.js';
 import { documentIds, HANDBOOK_DIR, readDocument } from '../retrieval/documents.js';
-import { redactionRule } from './handbook-redaction.js';
+import { redactionRule } from './testing/handbook-redaction.js';
 
 const MAX_PASSAGE = 1500;
 const STUDENT_AFFAIRS_PAGE = 'https://hcmus.edu.vn/phong-cong-tac-sinh-vien/';

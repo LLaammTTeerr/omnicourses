@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { documentIds, readDocument, REGULATIONS_DIR } from '../retrieval/documents.js';
-import { type RegulationDocument, idFromLabel, parseLabel } from './regulation-document.js';
+import type { RegulationDocument } from './regulation-document.js';
+import { idFromLabel, parseLabel } from './testing/clause-label.js';
 
 describe.each(documentIds(REGULATIONS_DIR))('regulation %s', (id) => {
   const document = readDocument<RegulationDocument>(REGULATIONS_DIR, id);
