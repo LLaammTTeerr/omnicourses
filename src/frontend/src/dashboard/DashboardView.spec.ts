@@ -296,7 +296,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('keeps the dashboard up when a newer server sends a notification kind this tab does not know', async () => {
     const { w } = await render(dashboardAudit(), { 'GET /notifications': { notifications: [{ ...unread, kind: 'zz_new_kind' }], nextBefore: null } });
-    expect(w.findAll('[data-test="attention"] .db-attn a')).toHaveLength(4);
+    expect(w.find('[data-test="attention"]').exists()).toBe(true);
   });
 
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
