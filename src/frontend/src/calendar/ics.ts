@@ -10,12 +10,14 @@ const UID_DOMAIN = 'omnicourse';
 const LINE_BREAK = '\r\n';
 const FOLD_PREFIX = ' ';
 const MAX_LINE_OCTETS = 75;
+const CONTROLS_EXCEPT_TAB = /[\x00-\x08\x0A-\x1F\x7F]/g;
 
 export const eventsToSave = (events: readonly CalendarEvent[], today: string): CalendarEvent[] =>
   events.filter((e) => e.academicYear >= academicYearOf(today) || e.endsOn >= today);
 
 const escapeText = (value: string): string => value.replace(/[\\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n');
 
+const withoutControls = (line: string): string => line.replace(CONTROLS_EXCEPT_TAB, '');
 const dateValue = (isoDay: string): string => isoDay.replaceAll('-', '');
 const utcStamp = (instant: Date): string => instant.toISOString().replace(/[-:]|\.\d{3}/g, '');
 
@@ -64,5 +66,5 @@ export function calendarDownload(events: readonly CalendarEvent[], lang: Lang, t
   if (!saved.length) return null;
   const firstYear = Math.max(academicYearOf(today), Math.min(...saved.map((e) => e.academicYear)));
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:${PRODUCT_ID}`, ...saved.flatMap((e) => eventLines(e, lang, stamp)), 'END:VCALENDAR'];
-  return { name: `omnicourse-${firstYear}-${firstYear + 1}.ics`, text: lines.map((line) => fold(line) + LINE_BREAK).join('') };
+  return { name: `omnicourse-${firstYear}-${firstYear + 1}.ics`, text: lines.map((line) => fold(withoutControls(line)) + LINE_BREAK).join('') };
 }

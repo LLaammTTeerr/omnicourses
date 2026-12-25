@@ -54,6 +54,15 @@ describe('calendarDownload (school dates as an RFC 5545 file)', () => {
     expect(text.replaceAll('\r\n', '')).not.toMatch(/[\r\n]/);
   });
 
+  it('leaves out the control characters a calendar file may not hold, but keeps tabs', () => {
+    const { text } = save([
+      event({ id: 'e-ctl', kind: 'other', term: null, startsOn: '2026-11-20', title: 'a\u0000b\u0001c\td\u007f', notes: 'e\u000bf\u000cg\u001bh\r\ni', sourceUrl: 'https://example.edu.vn/a\u0001b' }),
+    ]);
+    expect(values(text, 'SUMMARY')).toEqual(['abc\td']);
+    expect(values(text, 'DESCRIPTION')).toEqual(['efgh\\ni']);
+    expect(values(text, 'URL')).toEqual(['https://example.edu.vn/ab']);
+  });
+
   it.each([
     { kind: 'Vietnamese', title: 'Đăng ký học phần học kỳ hè và điều chỉnh '.repeat(5).slice(0, 200) },
     { kind: 'four-byte', title: '🎓'.repeat(100) },
