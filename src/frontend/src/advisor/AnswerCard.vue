@@ -6,6 +6,7 @@ import Icon from '../shell/Icon.vue';
 import { knownSegments, shownBadge, type AdvisorAnswer, type AdvisorPlanRef, type AdvisorSegment, type SegmentKind } from './api.js';
 import { GUIDE_MESSAGES } from '../guides/messages.js';
 import { ADVISOR_MESSAGES } from './messages.js';
+import QuotedPassage from './QuotedPassage.vue';
 
 const props = defineProps<{ answer: AdvisorAnswer; sharing: boolean; planNames: ReadonlyMap<string, string> }>();
 defineEmits<{ share: [] }>();
@@ -53,7 +54,7 @@ const leftOutUnsaid = computed(
       </ul>
       <template v-else-if="run.kind === 'passage'">
         <figure v-for="(s, j) in run.segments" :key="j" class="quote">
-          <blockquote lang="vi">{{ s.text }}</blockquote>
+          <QuotedPassage :text="s.text" />
           <figcaption v-if="s.citation"><cite lang="vi" data-test="citation">{{ m.citation(s.citation) }}</cite></figcaption>
         </figure>
       </template>
@@ -73,7 +74,7 @@ const leftOutUnsaid = computed(
 .answer { display: grid; gap: 14px; }
 .run { display: grid; gap: 8px; }
 .source { font-size: 12.5px; font-weight: 650; color: var(--ink-3); letter-spacing: 0; }
-.run p, .facts li, blockquote { overflow-wrap: anywhere; }
+.run p, .facts li { overflow-wrap: anywhere; }
 
 .engine { padding-left: 14px; border-left: 3px solid var(--info); }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 550; }
@@ -85,7 +86,6 @@ const leftOutUnsaid = computed(
   content: '§'; position: absolute; left: 0; top: -6px;
   font-size: 30px; font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--c) 78%, var(--ink));
 }
-blockquote { margin: 0; white-space: pre-line; font-size: 15.5px; line-height: 1.7; }
 figcaption { margin-top: 6px; font-size: 12.5px; font-weight: 650; color: color-mix(in oklab, var(--c) 70%, var(--ink)); }
 cite { font-style: normal; }
 
