@@ -251,6 +251,18 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: the transcript gives 3 credits and the curriculum 4; the smaller number counts.');
   });
 
+  it('prints from one button, named in both languages', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    const { w } = await render();
+    expect(w.get('[data-test="print-pdf"]').text()).toBe('In / Lưu PDF');
+    useLocale().set('en');
+    await flushPromises();
+    expect(w.get('[data-test="print-pdf"]').text()).toBe('Print / Save as PDF');
+    await w.get('[data-test="print-pdf"]').trigger('click');
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
   it('with no transcript, shows every group at zero and points to the upload', async () => {
     const { w } = await render(emptyAudit());
     expect(w.get('[data-test="no-transcript"] a').attributes('href')).toBe('/transcript');

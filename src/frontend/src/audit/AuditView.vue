@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
+import PrintButton from '../components/PrintButton.vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink, useRoute } from 'vue-router';
 import { courseName, localGroupName } from '../curriculum/present.js';
@@ -70,6 +71,7 @@ usePageTitle(() => m.value.auditTitle);
       <div class="head-actions">
         <RouterLink class="btn" :to="{ name: 'grades' }">{{ m.gradesTitle }}</RouterLink>
         <RouterLink class="btn" :to="{ name: 'transcript' }"><Icon name="file" size="sm" />{{ m.openTranscript }}</RouterLink>
+        <PrintButton />
       </div>
     </header>
 

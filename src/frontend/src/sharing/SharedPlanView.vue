@@ -4,6 +4,7 @@ import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
+import PrintButton from '../components/PrintButton.vue';
 import { groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass, groupGlyph, groupShort } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -84,10 +85,6 @@ const violationCount = computed(() => lists.value.violationCount);
 
 const orderedCoverageGroups = computed(() => (shared.value?.coverage ? orderedGroups(shared.value.coverage) : []));
 const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(shared.value.coverage) : 0));
-
-function printPlan(): void {
-  window.print();
-}
 </script>
 
 <template>
@@ -123,9 +120,7 @@ function printPlan(): void {
           <p data-test="curriculum-meta">{{ curriculumMeta }}</p>
         </div>
         <div class="head-actions no-print">
-          <button class="btn primary" type="button" data-test="print-pdf" @click="printPlan">
-            <Icon name="download" size="sm" />{{ m.printPdf }}
-          </button>
+          <PrintButton class="primary" />
         </div>
       </header>
 
