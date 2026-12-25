@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import StatusRegion from '../components/StatusRegion.vue';
-import { matches } from '../curriculum/present.js';
+import { courseName, matches } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -24,6 +24,7 @@ const retry = runThenFocus(reload, heading);
 const selectedTerm = ref('');
 const query = ref('');
 const terms = computed(() => audit.value?.terms ?? []);
+const catalog = computed(() => new Map(audit.value?.groups.flatMap((group) => group.courses.map((course) => [course.code, course] as const)) ?? []));
 
 const courses = computed(() => {
   const histories = new Map<string, RecordedAttempt[]>();
@@ -37,9 +38,12 @@ const courses = computed(() => {
     }
   }
   return [...histories]
-    .filter(([code, attempts]) => matches(query.value, code, ...attempts.map(({ name }) => name)))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([code, attempts]) => ({ code, name: attempts[0]!.name, attempts }));
+    .map(([code, attempts]) => {
+      const course = catalog.value.get(code);
+      return { code, name: course ? courseName(course, locale.lang) : attempts[0]!.name, attempts };
+    })
+    .filter(({ code, name, attempts }) => matches(query.value, code, name, ...attempts.map((attempt) => attempt.name)))
+    .sort((a, b) => a.code.localeCompare(b.code));
 });
 
 function outcome(attempt: TermAttempt): 'in_progress' | 'exempt' | 'passed' | 'failed' {

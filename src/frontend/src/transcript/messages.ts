@@ -20,7 +20,6 @@ interface TranscriptMessages {
   unchanged: string;
   diffSummary: (added: number, changed: number, removed: number) => string;
   blockedNote: string;
-  replaceNote: string;
   openPaste: string;
   cancelChanges: string;
   addRow: string;
@@ -76,7 +75,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pdfTitle: 'Chưa đọc được file PDF.',
     pdfText: 'Không tải file PDF lên: hãy dán bảng điểm từ cổng sinh viên hoặc nhập tay từng môn ngay trên trình duyệt.',
     replaceTitle: 'Lưu là thay toàn bộ.',
-    replaceText: 'Chỉ những dòng trong bảng này được lưu. Lưu lần sau sẽ thay toàn bộ lần trước.',
+    replaceText: 'Chỉ những dòng trong bảng này được lưu.',
     loading: 'Đang tải bảng điểm…',
     loadFailed: 'Chưa tải được bảng điểm. Hãy thử lại sau ít phút.',
     rowsCount: (rows) => `${rows} dòng`,
@@ -85,7 +84,6 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     unchanged: 'chưa có thay đổi',
     diffSummary: (added, changed, removed) => `+${added} thêm / ~${changed} sửa / -${removed} xóa`,
     blockedNote: 'Dòng chưa đủ thông tin không lưu được.',
-    replaceNote: 'Lưu sẽ thay toàn bộ bảng điểm trước đó.',
     openPaste: 'Dán bảng điểm',
     cancelChanges: 'Hủy thay đổi',
     addRow: 'Thêm dòng',
@@ -147,7 +145,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pdfTitle: 'PDF files cannot be read yet.',
     pdfText: 'No file is uploaded: paste your grades table from the student portal or enter each course by hand right in your browser.',
     replaceTitle: 'Saving replaces everything.',
-    replaceText: 'Only the rows in this table are saved. A later save replaces the earlier one.',
+    replaceText: 'Only the rows in this table are saved.',
     loading: 'Loading your transcript…',
     loadFailed: 'Could not load your transcript right now. Please try again in a moment.',
     rowsCount: (rows) => `${rows} row${rows === 1 ? '' : 's'}`,
@@ -156,7 +154,6 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     unchanged: 'no changes',
     diffSummary: (added, changed, removed) => `+${added} added / ~${changed} changed / -${removed} removed`,
     blockedNote: 'An incomplete row cannot be saved.',
-    replaceNote: 'Saving replaces your whole saved transcript.',
     openPaste: 'Paste grades table',
     cancelChanges: 'Cancel changes',
     addRow: 'Add row',

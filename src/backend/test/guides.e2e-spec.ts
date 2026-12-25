@@ -54,10 +54,17 @@ describe('Guides API (e2e)', () => {
       id: 'zz-fresh',
       group: fresh.group,
       texts: {
-        en: { title: fresh.title, keywords: fresh.keywords, portal: fresh.portal, version: fresh.version, lastCheckedOn: TODAY, outOfDate: false },
+        en: { title: fresh.title, keywords: fresh.keywords, portal: fresh.portal, version: fresh.version, lastCheckedOn: TODAY, outOfDate: false, searchText: expect.arrayContaining([fresh.summary, fresh.steps[0]!.text]) },
         vi: expect.objectContaining({ title: fixture('zz-fresh', 'vi').title }),
       },
     });
+  });
+
+  it('makes the tuition portal name searchable in the published accounts guide in both languages', async () => {
+    const { body } = await http().get('/api/guides').expect(200);
+    const accounts = (body.guides as Listed[]).find((guide) => guide.id === 'accounts-and-portals')!;
+    expect(accounts.texts.vi?.searchText).toContain('Thu học phí online');
+    expect(accounts.texts.en?.searchText).toContain('Thu học phí online (online tuition)');
   });
 
   it('marks only the guide checked more than 6 months ago out of date (UC-10 A5)', async () => {

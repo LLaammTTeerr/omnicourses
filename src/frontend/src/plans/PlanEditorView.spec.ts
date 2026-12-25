@@ -259,6 +259,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const shortGroup = { id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
     const { w } = await render({ reports: [report({ coverage: { ...REPORT.coverage, groups: [shortGroup] } })] });
     expect(w.get('[data-test="no-issues"]').text()).toBe('Không có vi phạm trong các học kỳNhưng còn 1 nhóm chưa đủ yêu cầu, xem bên dưới.');
+    expect(w.get('[data-test="estimate"]').classes()).not.toContain('bad');
     wrapper!.unmount();
     const unknown = issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ101' });
     const again = await render({ reports: [report({ issues: [unknown] })] });
@@ -1177,6 +1178,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const opened = report({ issues: [misplaced(t1, 0)] });
       const checkMove = (w: VueWrapper) => w.get('[data-test="check-issue-move"]').trigger('click');
 
+      it('explains when the earliest allowed term is beyond the board and suggests adding terms', async () => {
+        const requiredTerm = { year: 2031, number: 2 } as const;
+        const earliest = issue({ code: 'before_earliest_term', kind: 'violation', term: t1, position: 0, courseCode: 'ZZ101', requiredTerm });
+        const { w, sent } = await render({ reports: [report({ issues: [earliest] })], previews: () => report({ issues: [earliest] }) });
+        await checkMove(w);
+        await flushPromises();
+        const result = w.get('[data-test="issue-move-status"]').text();
+        expect(result).toContain('ZZ101');
+        expect(result).toContain('HK2 2031–2032');
+        expect(result).toContain('Thêm học kỳ');
+        expect(w.find('[data-test="apply-issue-move"]').exists()).toBe(false);
+        expect(sent).toEqual([]);
+      });
+
       it('checks destinations in one batch and saves only when the student takes the verified move', async () => {
         const { w, sent, previewRequests } = await render({
           reports: [opened, report()],
@@ -1813,7 +1828,9 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(row(w, '2026-1').find('[data-test="now-ZZ201"]').attributes('draggable')).toBeUndefined();
       expect(row(w, '2026-2').find('[data-test="now"]').exists()).toBe(false);
       expect(w.findAll('.pcourse:not(.slot) .k').map((k) => k.text())).toEqual(['ZZ414']);
-      expect(w.get('[data-test="pool-ZZ414"] [data-test="passed"]').text()).toBe('Đã đạt');
+      expect(w.get('[data-test="pool-ZZ414"] [data-test="passed"]').text()).toBe('Đã đạt · Học cải thiện');
+      expect(w.get('[data-test="courses-count"]').text()).toBe('0 môn chưa xếp');
+      expect(w.get('[data-test="add-ZZ414"]').attributes('aria-label')).toContain('Học cải thiện ZZ414');
       expect(tile(w, 'ZZ102').get('[data-test="tile-taken"]').text()).toBe('Đã học trước · điểm 3,5');
       vi.spyOn(console, 'error').mockImplementation(() => {});
       await past.get('[data-test="past-ZZ414"]').trigger('click');

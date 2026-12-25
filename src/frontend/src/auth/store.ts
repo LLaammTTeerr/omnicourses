@@ -12,17 +12,20 @@ export const useAuth = defineStore('auth', () => {
   const token = ref<string | null>(null);
   const user = shallowRef<User | null>(null);
   const signedIn = computed(() => user.value !== null);
+  const restoredNotice = ref(false);
   let started: Promise<void> | null = null;
 
   function adopt(result: AuthResult): void {
     token.value = result.token;
     user.value = result.user;
+    restoredNotice.value = result.accountRestored;
     writeStored(SESSION_STORAGE_KEY, result.token, 'sessionStorage');
   }
 
   function clear(): void {
     token.value = null;
     user.value = null;
+    dismissRestoredNotice();
     writeStored(SESSION_STORAGE_KEY, null, 'sessionStorage');
     forgetAccountStorage();
   }
@@ -45,6 +48,10 @@ export const useAuth = defineStore('auth', () => {
       }
     })();
     return started;
+  }
+
+  function dismissRestoredNotice(): void {
+    restoredNotice.value = false;
   }
 
   function mayBeSignedIn(): boolean {
@@ -87,7 +94,7 @@ export const useAuth = defineStore('auth', () => {
     }
   }
 
-  return { token, user, signedIn, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
+  return { token, user, signedIn, restoredNotice, dismissRestoredNotice, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, authed };
 });
 
 type UserRequestOptions = Omit<RequestOptions, 'token'>;

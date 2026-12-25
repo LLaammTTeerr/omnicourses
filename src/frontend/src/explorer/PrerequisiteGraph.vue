@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, useId, useTemplateRef, watch } from 'vue';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
@@ -41,6 +41,21 @@ const nodes = computed(() => columns.value.flatMap((column, x) => column.map((co
 }))));
 const width = computed(() => columns.value.length * (NODE_WIDTH + COLUMN_GAP) + INSET * 2);
 const height = computed(() => Math.max(1, ...columns.value.map((column) => column.length)) * (NODE_HEIGHT + ROW_GAP) - ROW_GAP + INSET * 2);
+const scrollArea = useTemplateRef<HTMLDivElement>('scrollArea');
+const scrollable = ref(false);
+
+watch([scrollArea, width, height], ([element], _previous, cleanup) => {
+  if (!element) return;
+  const measure = () => {
+    scrollable.value = element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
+  };
+  measure();
+  if (typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(measure);
+  observer.observe(element);
+  cleanup(() => observer.disconnect());
+}, { flush: 'post' });
+
 const positions = computed(() => new Map(nodes.value.map((node) => [node.code, node])));
 const lines = computed(() => graph.value.edges.map((edge) => {
   const from = positions.value.get(edge.from)!;
@@ -71,8 +86,8 @@ function openDetails(trigger: HTMLElement): void {
       {{ graph.unknown || !graph.courses.size ? m.graphNoRecords : m.graphNoPrerequisites }}
     </p>
     <template v-else>
-      <p :id="hintId" class="small t2">{{ m.graphHint }}</p>
-      <div class="graph-scroll" role="region" :aria-label="m.graphTab" :aria-describedby="hintId" tabindex="0">
+      <p :id="hintId" class="small t2">{{ m.graphHint }}<template v-if="scrollable"> {{ m.graphScrollHint }}</template></p>
+      <div ref="scrollArea" class="graph-scroll" role="region" :aria-label="m.graphTab" :aria-describedby="hintId" tabindex="0">
         <div class="graph-canvas" :style="{ width: width + 'px', height: height + 'px' }">
           <svg aria-hidden="true" :width="width" :height="height" class="graph-lines">
             <defs>
