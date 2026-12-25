@@ -424,7 +424,7 @@ const failureText = computed(() => {
 .manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
 .entry { display: flex; gap: 10px; align-items: flex-end; }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
-textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
+textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .callout .btn { min-height: var(--tap-height); white-space: normal; }
