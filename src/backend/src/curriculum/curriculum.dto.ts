@@ -6,7 +6,7 @@ import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { StorableInteger } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { TERM_NUMBERS, type TermNumber } from '../terms/term.js';
-import { type CourseRegistrationRule, REQUIREMENT_GROUP_KINDS, type RequirementGroupKind, type StudyTerm, TRAINING_TYPES, type TrainingType } from './curriculum-rules.js';
+import { type CourseRegistrationRule, type RegistrationCreditMinimum, REQUIREMENT_GROUP_KINDS, type RequirementGroupKind, type StudyTerm, TRAINING_TYPES, type TrainingType } from './curriculum-rules.js';
 
 export class ProgramSummaryDto {
   @ApiProperty({ example: 'APCS' })
@@ -81,7 +81,7 @@ export class StudyTermDto implements StudyTerm {
   number!: TermNumber;
 }
 
-export class RegistrationCreditMinimumDto {
+export class RegistrationCreditMinimumDto implements RegistrationCreditMinimum {
   @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_INTEGER, example: 140, description: 'Accumulated credits a student needs to register the course' })
   @IsInt()
   @Min(1)
