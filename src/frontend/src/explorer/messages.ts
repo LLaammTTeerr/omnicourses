@@ -44,6 +44,7 @@ interface ExplorerMessages {
   noMatchHint: string;
   loading: string;
   loadFailed: string;
+  programsFailed: string;
   noCurriculum: string;
   retry: string;
   close: string;
@@ -110,6 +111,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     noMatchHint: 'Thử mã môn hoặc bỏ lọc nhóm.',
     loading: 'Đang tải chương trình…',
     loadFailed: 'Chưa tải được chương trình đào tạo.',
+    programsFailed: 'Chưa tải được danh sách chương trình.',
     noCurriculum: 'Chưa có chương trình đào tạo cho khóa này.',
     retry: 'Thử lại',
     close: 'Đóng',
@@ -174,6 +176,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     noMatchHint: 'Try a course code, or clear the group filter.',
     loading: 'Loading the curriculum…',
     loadFailed: 'The curriculum could not be loaded.',
+    programsFailed: 'The programs could not be loaded.',
     noCurriculum: 'There is no curriculum for this cohort yet.',
     retry: 'Try again',
     close: 'Close',

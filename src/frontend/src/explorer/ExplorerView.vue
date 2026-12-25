@@ -46,7 +46,7 @@ const selection = computed(() => {
   const mine = own.value;
   const { program = mine?.program, cohort = mine?.cohort } = route.query;
   if (program === mine?.program && cohort === mine?.cohort) return mine;
-  if (programs.status.value === 'loading') return null;
+  if (programs.status.value !== 'loaded') return null;
   const asked = choices.value.find((choice) => choice.code === program);
   const year = Number(cohort);
   return asked?.cohorts.includes(year) ? { program: asked.code, cohort: year } : mine;
@@ -83,6 +83,11 @@ const curriculum = useAsyncLoad(
 const heading = ref<HTMLHeadingElement | null>(null);
 const loading = computed(() => curriculum.status.value === 'loading' || (!selection.value && programs.status.value === 'loading'));
 const failed = computed(() => programs.status.value === 'failed' || curriculum.status.value === 'failed');
+
+const failureText = computed(() => {
+  if (curriculum.status.value !== 'failed') return m.value.programsFailed;
+  return statusOf(curriculum.error.value) === 404 ? m.value.noCurriculum : m.value.loadFailed;
+});
 
 const retry = runThenFocus(async () => {
   await Promise.all([programs, curriculum].filter((load) => load.status.value === 'failed').map((load) => load.reload()));
@@ -272,7 +277,7 @@ usePageTitle(() => m.value.title);
     <div v-else-if="failed" class="callout bad" role="alert">
       <Icon name="alert" />
       <div>
-        <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.loadFailed }}</p>
+        <p>{{ failureText }}</p>
         <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
       </div>
     </div>

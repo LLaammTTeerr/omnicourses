@@ -710,8 +710,9 @@ describe('ExplorerView (F4)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let failing = true;
     const { w } = await render({ 'GET /programs': () => (failing ? status(429)() : Response.json({ programs: PROGRAMS })) });
-    expect(w.get('[role="alert"]').text()).toContain(EXPLORER_MESSAGES.vi.loadFailed);
+    expect(w.get('[role="alert"]').text()).toContain('Chưa tải được danh sách chương trình.');
     expect(w.findAll('.head-actions [role="combobox"]')).toHaveLength(0);
+    expect(codes(w)).toContain('ZZ414');
 
     failing = false;
     await w.get('[role="alert"] button').trigger('click');
@@ -725,6 +726,21 @@ describe('ExplorerView (F4)', () => {
   const cohortSelect = (w: VueWrapper) => w.findAll('.head-actions [role="combobox"]')[1]!;
   const curriculaAsked = (fetch: Awaited<ReturnType<typeof render>>['fetch']) =>
     fetch.mock.calls.map(([url]) => String(url)).filter((url) => /curricula\/\d+$/.test(url)).map((url) => url.slice(-4));
+
+  it('shows no other cohort’s courses for a cohort in the address while the programs cannot be loaded, and opens it on Retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failing = true;
+    const { w, fetch } = await render({ ...COHORT_2025, 'GET /programs': () => (failing ? status(429)() : Response.json({ programs: PROGRAMS })) }, '/explorer?cohort=2025');
+    expect(w.get('[role="alert"]').text()).toContain('Chưa tải được danh sách chương trình.');
+    expect(codes(w)).toEqual([]);
+    expect(w.find('[data-test="summary"]').exists()).toBe(false);
+    expect(curriculaAsked(fetch)).toEqual([]);
+
+    failing = false;
+    await w.get('[role="alert"] button').trigger('click');
+    await flushPromises();
+    expect(curriculaAsked(fetch)).toEqual(['2025']);
+  });
 
   it('does not say the graph has no links while the programs that name the cohort in the address are loading', async () => {
     let answer: (response: Response) => void = () => {};
