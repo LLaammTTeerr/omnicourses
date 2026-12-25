@@ -195,6 +195,11 @@ export function placementOf(board: Board, what: Moving): Placement | null {
   return found ? found.row.tiles[found.index]!.placement : null;
 }
 
+export const placementViolations = (report: PlanIssues) => report.issues.filter((i) => i.kind === 'violation' && i.term !== null);
+
+export const shortCount = (coverage: { groups: readonly { met: boolean }[]; combinedMinimums: readonly { met: boolean }[] }) =>
+  [...coverage.groups, ...coverage.combinedMinimums].filter((g) => !g.met).length;
+
 export const issueId = (i: PlanIssue) => [i.code, i.courseCode ?? '', i.term ? termKey(i.term) : '', i.requirementGroupId ?? ''].join('|');
 
 function loadWorsens(issue: PlanIssue, previous: PlanIssue, from: Term | undefined, to: Term): boolean {

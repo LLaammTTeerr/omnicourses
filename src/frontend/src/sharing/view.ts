@@ -7,6 +7,7 @@ import type { PLANNER_MESSAGES } from '../plans/messages.js';
 import { termKey, termName, weekOneOf } from '../terms.js';
 import type { SharedCurriculum, SharedGroupCoverage, SharedPlacement, SharedPlan, SharedPlanCoverage, SharedPlanIssue, SharedPlanTerm } from './api.js';
 import type { SHARING_MESSAGES } from './messages.js';
+import { shortCount } from '../plans/board.js';
 
 export type PlannerText = (typeof PLANNER_MESSAGES)[Lang];
 export type SharingText = (typeof SHARING_MESSAGES)[Lang];
@@ -122,5 +123,4 @@ export function issueLists(issues: readonly SharedPlanIssue[]): IssueLists {
 
 export const orderedGroups = (coverage: SharedPlanCoverage): SharedGroupCoverage[] => orderGroups(coverage.groups);
 
-export const shortCount = (coverage: SharedPlanCoverage): number =>
-  [...coverage.groups, ...coverage.combinedMinimums].filter((g) => !g.met).length;
+export { shortCount };

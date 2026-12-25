@@ -86,8 +86,17 @@ const issues = (violations: number): PlanIssues => ({
     citation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
     message: 'Synthetic issue',
   })) as PlanIssues['issues'],
-  coverage: {} as PlanIssues['coverage'],
+  coverage: { groups: [], combinedMinimums: [] } as unknown as PlanIssues['coverage'],
 });
+
+function newPlanIssues(): PlanIssues {
+  const report = issues(1);
+  return {
+    ...report,
+    issues: [{ ...report.issues[0]!, code: 'requirement_not_covered', term: null, position: null, courseCode: null, requirementGroupId: GROUP_A }],
+    coverage: { groups: [{ met: false }, { met: true }], combinedMinimums: [{ met: false }] } as PlanIssues['coverage'],
+  };
+}
 
 const unread = {
   id: '00000000-0000-4000-8000-0000000000e1',
@@ -313,6 +322,15 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(items[0]!.attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(items[1]!.attributes('href')).toBe('/audit#graduation');
     expect(items[3]!.attributes('href')).toBe('/audit');
+  });
+
+  it('counts no whole-plan requirement as a violation and names what is still short as the planner does', async () => {
+    const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}/issues`]: newPlanIssues() });
+    const card = w.get('[data-test="attention"]');
+    expect(card.find('.bad').exists()).toBe(false);
+    const short = card.findAll('a')[0]!;
+    expect(short.get('b').text()).toBe('2 nhóm còn thiếu');
+    expect(short.attributes('href')).toBe(`/plans/${PLAN_ID}`);
   });
 
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
