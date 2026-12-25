@@ -1,10 +1,15 @@
+import type { GuideBoardPortalDto, GuideCitationDto, GuideItemDto, GuideLinkDto, GuidePortalDto, GuideWhenDto } from './guides.dto.js';
+
 export const GUIDE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const GUIDE_ID_MAX = 64;
+export const GUIDE_TITLE_MAX = 200;
+export const GUIDE_CHECKER_MAX = 100;
 
 export const GUIDE_LANGS = ['vi', 'en'] as const;
 export type GuideLang = (typeof GUIDE_LANGS)[number];
 
-export const GUIDE_STATUSES = ['draft', 'published', 'withdrawn'] as const;
+export const STORED_GUIDE_STATUSES = ['published', 'withdrawn'] as const;
+export const GUIDE_STATUSES = ['draft', ...STORED_GUIDE_STATUSES] as const;
 export type GuideStatus = (typeof GUIDE_STATUSES)[number];
 
 export const GUIDE_GROUPS = [
@@ -19,18 +24,7 @@ export const GUIDE_GROUPS = [
 ] as const;
 export type GuideGroup = (typeof GUIDE_GROUPS)[number];
 
-export interface GuideLink {
-  label: string;
-  url: string;
-}
-
-export interface GuideCitation {
-  document: string;
-  clause: string;
-  url: string;
-}
-
-type GuideNoteSource = ({ kind: 'regulation' } & GuideCitation) | { kind: 'team' };
+type GuideNoteSource = ({ kind: 'regulation' } & GuideCitationDto) | { kind: 'team' };
 
 export interface GuideFile {
   id: string;
@@ -43,16 +37,16 @@ export interface GuideFile {
   title: string;
   keywords: string[];
   summary: string;
-  when: { text: string; announcement?: GuideLink };
+  when: GuideWhenDto;
   appliesTo: string;
-  portal: { name: string; url: string; account: string };
-  prepare?: { text: string; link?: GuideLink }[];
-  steps: { text: string; link?: GuideLink }[];
+  portal: GuidePortalDto;
+  prepare?: GuideItemDto[];
+  steps: GuideItemDto[];
   notes?: { text: string; source: GuideNoteSource }[];
-  citations?: GuideCitation[];
+  citations?: GuideCitationDto[];
   ifPortalDown?: string;
-  related?: GuideLink[];
-  portals?: { name: string; url: string; account: string; purpose: string }[];
+  related?: GuideLinkDto[];
+  portals?: GuideBoardPortalDto[];
 }
 
 export const textKey = (text: { id: string; lang: string }): string => `${text.id}.${text.lang}`;
