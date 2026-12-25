@@ -328,7 +328,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('lists what needs attention: plan violations, the language standard, unchosen electives and unread notifications', async () => {
     const { w } = await render();
-    const items = w.findAll('[data-test="attention"] a');
+    const items = w.findAll('[data-test="attention"] .db-attn a');
     expect(items.map((a) => a.get('b').text())).toEqual([
       '2 vi phạm trong lộ trình',
       'Ngoại ngữ: chưa kiểm tra',
@@ -344,7 +344,7 @@ describe('DashboardView (F3, UC-03)', () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}/issues`]: newPlanIssues() });
     const card = w.get('[data-test="attention"]');
     expect(card.find('.bad').exists()).toBe(false);
-    const short = card.findAll('a')[0]!;
+    const short = card.findAll('.db-attn a')[0]!;
     expect(short.get('b').text()).toBe('2 nhóm còn thiếu');
     expect(short.attributes('href')).toBe(`/plans/${PLAN_ID}`);
   });
@@ -361,7 +361,7 @@ describe('DashboardView (F3, UC-03)', () => {
     });
     const notifications = [notice('over', 'registration_open', '2026-12-14', '2026-12-20'), notice('open', 'registration_soon', '2026-12-18', '2026-12-21')];
     const { w } = await render(dashboardAudit(), { 'GET /notifications': { notifications, nextBefore: null } });
-    const notes = w.findAll('[data-test="attention"] a').filter((a) => a.attributes('href') === '/calendar');
+    const notes = w.findAll('[data-test="attention"] .db-attn a').filter((a) => a.attributes('href') === '/calendar');
     expect(notes.map((a) => [a.get('b').text(), a.get('small').text()])).toEqual([
       [NOTIFICATION_MESSAGES.vi.kinds.registration_soon, eventLine(notifications[1]!.event!, 'vi')],
     ]);
@@ -389,6 +389,14 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(empty.text()).toBe('Chưa ghi nhận số tín chỉ từng nhóm. Xem các nhóm');
     expect(empty.get('a').attributes('href')).toBe('/audit');
     expect(w.find('.db-legend').exists()).toBe(false);
+  });
+
+  it('links the needs-attention card to the inbox, and not the summary of a past term', async () => {
+    const { w } = await render();
+    const link = () => w.find('[data-test="attention"] .db-sec-head a');
+    expect([link().text(), link().attributes('href')]).toEqual([NOTIFICATION_MESSAGES.vi.viewAll, '/notifications']);
+    await w.get('[data-test="previous-term"]').trigger('click');
+    expect(link().exists()).toBe(false);
   });
 
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
