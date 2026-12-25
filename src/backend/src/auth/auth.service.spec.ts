@@ -9,6 +9,8 @@ import { UsersService } from '../users/users.service.js';
 import { ARGON2_OPTIONS, AuthService, hashToken, REFRESH_GRACE_MS } from './auth.service.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 
+vi.mock('@node-rs/argon2', { spy: true });
+
 const THIRTY_DAYS_MS = 30 * DAY_MS;
 const TODAY = new Date('2026-11-27T08:00:00Z');
 
@@ -275,6 +277,46 @@ describe('AuthService', () => {
       await expect(service.verifyPassword(user, 'wrong password!')).resolves.toBe(false);
       users.findByEmailForAuth.mockResolvedValue(makeUser({ passwordHash: null }));
       await expect(service.verifyPassword(makeUser({ passwordHash: null }), 'anything')).resolves.toBe(false);
+    });
+
+    describe('for a password with Vietnamese letters', () => {
+      const composed = 'mật khẩu của tôi'.normalize('NFC');
+      const decomposed = composed.normalize('NFD');
+
+      it.each([
+        ['decomposed letters after a sign-up with composed ones', composed, decomposed],
+        ['composed letters after a sign-up with decomposed ones', decomposed, composed],
+        ['decomposed letters both times', decomposed, decomposed],
+      ])('accepts %s', async (_, signedUpWith, typed) => {
+        await service.signUp({ email: 'student@example.com', password: signedUpWith, displayName: 'Synthetic Student', acceptedTerms: true });
+        const { passwordHash } = users.create.mock.calls[0]![0] as User;
+        const user = makeUser({ passwordHash });
+        users.findByEmailForAuth.mockResolvedValue(user);
+        await expect(service.verifyPassword(user, typed)).resolves.toBe(true);
+      });
+
+      it('still accepts what was typed at a sign-up from before passwords were composed', async () => {
+        const user = makeUser({ passwordHash: await hash(decomposed, ARGON2_OPTIONS) });
+        users.findByEmailForAuth.mockResolvedValue(user);
+        await expect(service.verifyPassword(user, decomposed)).resolves.toBe(true);
+      });
+
+      it('checks an unknown email as often as a wrong password, so the time does not tell which emails have an account', async () => {
+        const checksFor = async (user: User | null) => {
+          users.findByEmailForAuth.mockResolvedValue(user);
+          vi.mocked(verify).mockClear();
+          await expect(service.signIn({ email: 'student@example.com', password: `không phải ${decomposed}` })).rejects.toBeInstanceOf(UnauthorizedException);
+          return vi.mocked(verify).mock.calls.length;
+        };
+        const known = makeUser({ passwordHash: await hash(composed, ARGON2_OPTIONS) });
+        expect(await checksFor(null)).toBe(await checksFor(known));
+      });
+
+      it('refuses the same letters without their marks', async () => {
+        const user = makeUser({ passwordHash: await hash(composed, ARGON2_OPTIONS) });
+        users.findByEmailForAuth.mockResolvedValue(user);
+        await expect(service.verifyPassword(user, 'mat khau cua toi')).resolves.toBe(false);
+      });
     });
 
     it('reads the stored hash, which the signed-in user of a request does not carry', async () => {
