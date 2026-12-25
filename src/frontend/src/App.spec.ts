@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
-import { CHECKED_ANSWER, CONSENTED } from './advisor/testing/fixtures.js';
+import { CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './advisor/testing/fixtures.js';
 import { EVERY_GRANT, NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
 import { degreeAudit } from './audit/testing/fixtures.js';
@@ -20,7 +20,7 @@ import { setup } from './testing/signed-in.js';
 
 let wrapper: VueWrapper | undefined;
 
-async function render(path: string, signedIn: boolean, routes: Record<string, unknown> = {}) {
+async function render(path: string, signedIn: boolean, routes: Record<string, unknown> = {}, options?: Pick<NonNullable<Parameters<typeof setup>[1]>, 'onboarded'>) {
   mockApi({
     'GET /health': HEALTHY,
     'GET /guides': { guides: [] },
@@ -30,7 +30,7 @@ async function render(path: string, signedIn: boolean, routes: Record<string, un
     'GET /notifications/unread-count': { unread: 0 },
     ...routes,
   });
-  const { pinia, router } = await setup(path, { signedIn });
+  const { pinia, router } = await setup(path, { signedIn, ...options });
   wrapper = mount(App, { global: { plugins: [pinia, router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, router };
@@ -152,6 +152,21 @@ describe('App shell', () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe('sign-in');
     expect(router.currentRoute.value.query.redirect).toBe('/settings');
+    expect(useToast().message).toBe('Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.');
+  });
+
+  it('preserves the requested private page when onboarding lookup expires the session', async () => {
+    const { router } = await render('/advisor', true, {
+      'GET /advisor/consent': NOT_CONSENTED,
+      'GET /users/me/onboarding': () => new Response(null, { status: 401 }),
+    }, { onboarded: null });
+    const requested = '/explorer?course=ZZ101';
+
+    await router.push(requested);
+    await flushPromises();
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('sign-in'));
+    expect(router.currentRoute.value.query.redirect).toBe(requested);
     expect(useToast().message).toBe('Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.');
   });
 

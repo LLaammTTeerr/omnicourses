@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
+import { RouterLink, useRouter } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
 import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -19,6 +19,9 @@ const PAGE_SIZE = 50;
 const locale = useLocale();
 const m = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
+const { currentRoute } = useRouter();
+const linkClicks = newestOnly();
+onScopeDispose(linkClicks.drop);
 usePageTitle(() => m.value.title);
 
 const filter = ref<NotificationFilterKey>('all');
@@ -89,8 +92,11 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     return;
   }
   event.preventDefault();
-  await readOne(item);
-  await navigate();
+  const origin = currentRoute.value;
+  const isNewest = linkClicks.start();
+  const read = await readOne(item);
+  if (isNewest() && currentRoute.value === origin) await navigate();
+  else if (read) void unread.refresh();
 }
 
 async function readAll(): Promise<void> {

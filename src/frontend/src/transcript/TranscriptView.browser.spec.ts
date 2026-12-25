@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
 import '../styles.css';
@@ -25,8 +25,8 @@ const rendered = { timeout: FULL_TRANSCRIPT_RENDER_MS };
 describe('TranscriptView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
 
-  async function render(rows: TranscriptRow[]): Promise<VueWrapper> {
-    mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM });
+  async function render(rows: TranscriptRow[], routes: Record<string, unknown> = {}): Promise<VueWrapper> {
+    mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
     const app = await setup('/transcript');
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => wrapper!.find('#add-row').exists(), rendered).toBe(true);
@@ -38,6 +38,42 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await pressEnterOn(w.get('[data-test="cancel-edits"]').element);
     await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(false);
   }
+
+  it('returns focus to Paste grades when closing the transcript dialog (#408)', async () => {
+    const w = await render([]);
+    const trigger = w.get<HTMLButtonElement>('[data-test="open-paste"]').element;
+    expect(document.activeElement).not.toBe(trigger);
+    trigger.click();
+    await expect.poll(focused).toBe('paste-input');
+
+    await userEvent.keyboard('{Escape}');
+
+    await expect.poll(focused).toBe('open-paste');
+  });
+
+  it('keeps focus during Save, sends the transcript once and focuses the saved review (#623)', async () => {
+    const original = savedRow(101);
+    const edited = { ...original, courseCode: 'ZZ102' };
+    let writes = 0;
+    let respond!: (response: Response) => void;
+    const w = await render([original], {
+      'PUT /users/me/transcript': () => {
+        writes++;
+        return new Promise<Response>((resolve) => (respond = resolve));
+      },
+    });
+    await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, edited.courseCode);
+    const trigger = page.getByRole('button', { name: 'Lưu bảng điểm' }).element();
+    await pressEnterOn(trigger);
+    await expect.element(page.getByRole('button', { name: 'Đang lưu…' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Đang lưu…' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(writes).toBe(1);
+
+    respond(Response.json({ rows: [edited] }));
+
+    await expect.poll(focused).toBe('review-title');
+  });
 
   it('moves focus from "Cancel changes" to "Add row"', async () => {
     const w = await render([]);

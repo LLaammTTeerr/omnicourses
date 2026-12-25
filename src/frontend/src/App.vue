@@ -40,8 +40,10 @@ watch(
   () => auth.signedIn,
   (signedIn) => {
     if (signedIn || route.meta.auth !== 'required') return;
+    const next = arrivingRoute();
+    const redirect = next?.meta.auth === 'required' ? next.fullPath : route.fullPath;
     toast.show(m.value.sessionEnded);
-    void router.replace({ name: 'sign-in', query: { redirect: route.fullPath } });
+    void router.replace({ name: 'sign-in', query: { redirect } });
   },
 );
 

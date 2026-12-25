@@ -468,7 +468,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(row(w, '2026-2').classes()).toContain('stale');
-    expect(w.get('[data-test="estimate"]').classes()).toContain('stale');
+    expect(w.get('[data-test="previous-check"]').text()).toBe('Kết quả kiểm tra trước đó');
     expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
@@ -522,7 +522,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const showsFreshResult = (w: VueWrapper) => {
       expect(w.get('[data-test="issues-panel"]').attributes('aria-busy')).toBe('false');
       expect(w.find('[data-test="checking"]').exists()).toBe(false);
-      expect(w.get('[data-test="issue-counts"]').classes()).not.toContain('stale');
+      expect(w.find('[data-test="previous-check"]').exists()).toBe(false);
     };
 
     it('draws a keyboard drop’s result before its save answers, with the save its only request', async () => {
@@ -1050,14 +1050,21 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('.issues-panel').attributes('aria-busy')).toBe('false');
   });
 
-  it('does not say it is checking once a re-check has failed', async () => {
+  it('identifies the previous results when a re-check fails and clears the label after retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { w } = await render({ reports: [REPORT, 503] });
+    const { w } = await render({ reports: [REPORT, 503, 503, REPORT] });
     await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
     await flushPromises();
     expect(w.get('[data-test="issues-failed"]').text()).toContain('Chưa kiểm tra được kế hoạch.');
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
     expect(w.get('.issues-panel').attributes('aria-busy')).toBe('false');
+    expect(w.get('[data-test="estimate"]').text()).toContain('Kết quả kiểm tra trước đó');
+    expect(w.get('[data-test="issues-failed"]').text()).toContain('Kết quả kiểm tra trước đó');
+
+    await retryCheck(w);
+    await flushPromises();
+    expect(w.find('[data-test="previous-check"]').exists()).toBe(false);
+    expect(w.find('[data-test="issues-failed"]').exists()).toBe(false);
   });
 
   it('drops a report asked for before a save went out', async () => {

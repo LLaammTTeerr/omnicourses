@@ -16,7 +16,6 @@ import UnknownIssueList from './UnknownIssueList.vue';
 const props = defineProps<{
   attached: AttachedIssues | null;
   status: 'loading' | 'failed' | 'idle';
-  fresh: boolean;
   ctx: IssueContext;
   collapsed: boolean;
   preview: { label: string; attached: AttachedIssues | null } | null;
@@ -93,15 +92,15 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
       <div v-if="status === 'failed'" class="callout bad small" role="alert" data-test="issues-failed">
         <Icon name="alert" size="sm" />
         <div>
-          <p>{{ m.checkFailed }}</p>
+          <p>{{ m.checkFailed }} <template v-if="attached">{{ m.previousCheckShown }}</template></p>
           <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
         </div>
       </div>
 
       <template v-if="attached">
-        <IssueCounts :class="{ stale: !fresh }" :count="(kind) => ofKind(kind).length" />
+        <IssueCounts :count="(kind) => ofKind(kind).length" />
 
-        <TransitionGroup v-if="cards.length" tag="ul" name="v" class="rail-list" :class="{ stale: !fresh && !preview }">
+        <TransitionGroup v-if="cards.length" tag="ul" name="v" class="rail-list">
           <IssueCard
             v-for="c in cards"
             :key="c.id"
@@ -133,13 +132,13 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
           <span>{{ short ? m.groupsStillShort(short) : ofKind('unknown').length ? m.unknownsLeft(ofKind('unknown').length) : m.noIssues }}</span>
         </div>
 
-        <details v-if="ofKind('unknown').length" class="unknowns" :class="{ stale: !fresh }" data-test="unknowns">
+        <details v-if="ofKind('unknown').length" class="unknowns" data-test="unknowns">
           <summary>{{ m.kindHeadings.unknown }} ({{ ofKind('unknown').length }})</summary>
           <p class="xs t2">{{ m.notRecordedYet }}</p>
           <UnknownIssueList :items="unknownItems" />
         </details>
 
-        <details v-if="coverage" class="coverage" :class="{ stale: !fresh }" data-test="coverage">
+        <details v-if="coverage" class="coverage" data-test="coverage">
           <summary>
             {{ m.coverage }} · <b>{{ m.totalCredits(coverage.totalCredits, coverage.totalRequired) }}</b>
             <span v-if="short" class="chip bad" data-test="groups-short">{{ m.groupsShort(short) }}</span>

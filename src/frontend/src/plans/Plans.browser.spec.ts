@@ -59,6 +59,18 @@ const REPORT: PlanIssues = report({
   },
 });
 
+async function expectFocusBackFromDialog(w: VueWrapper, opener: string, dialog: string): Promise<void> {
+  const trigger = w.get<HTMLButtonElement>(opener).element;
+  expect(document.activeElement).not.toBe(trigger);
+  trigger.click();
+  await expect.poll(() => w.find(`${dialog}[open]`).exists()).toBe(true);
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.poll(() => w.find(`${dialog}[open]`).exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+}
+
 describe('PlanEditorView and StatusStrip in a real browser', () => {
   let host: HTMLDivElement;
   let wrapper: VueWrapper | undefined;
@@ -110,10 +122,11 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     try {
       await expect.poll(() => w.find(estimate).exists() && w.find(later).exists()).toBe(true);
       await w.get(later).trigger('click');
-      await expect.poll(() => w.find(`${estimate}.stale`).exists()).toBe(true);
+      await expect.poll(() => w.find('[data-test="previous-check"]').exists()).toBe(true);
 
       for (const selector of [`${estimate} small`, '[data-test="strip-group"] .num', '[data-test="load"]', '[data-test="coverage"] summary']) {
-        expect(textContrast(w.get(selector).element), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+        expect(w.findAll(selector).length).toBeGreaterThan(0);
+        for (const text of w.findAll(selector)) expect(textContrast(text.element), text.text()).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
       }
     } finally {
       answer(Response.json({ ...plan(SAVED), check: REPORT }));
@@ -139,6 +152,18 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   const box = (el: Element) => el.getBoundingClientRect();
   const boardTop = () => box(host.querySelector('.planner-layout')!).top;
   const stripHeight = () => box(host.querySelector('[data-test="status-strip"]')!).height;
+
+  it.each([
+    { opener: '[data-test="new-plan"]', dialog: 'dialog[aria-labelledby="plan-name-title"]' },
+    { opener: '[data-test="delete-plan"]', dialog: 'dialog[aria-labelledby="delete-plan-title"]' },
+    { opener: '[data-test="share-plan"]', dialog: 'dialog[data-test="share-dialog"]' },
+  ])('restores focus to $opener after closing the editor dialog (#408)', async ({ opener, dialog }) => {
+    const w = await mountEditor(DESKTOP, {
+      [`GET /plans/${PLAN_ID}/share`]: { share: null },
+    });
+    await expect.poll(() => w.find(opener).exists()).toBe(true);
+    await expectFocusBackFromDialog(w, opener, dialog);
+  });
 
   it.each([PHONE, DESKTOP])('offers a checked issue move by keyboard within the viewport at %i px', async (width) => {
     const destination = SAVED[1]!.term;
@@ -297,13 +322,23 @@ describe('PlansView in a real browser: where focus goes after a plan is deleted 
     vi.restoreAllMocks();
   });
 
-  async function renderList(plans: PlanListItem[], options: Parameters<typeof setup>[1] = {}) {
-    mockApi({ 'GET /plans': { plans }, ...Object.fromEntries(plans.map((p) => [`DELETE /plans/${p.id}`, status(204)])) });
-    const app = await setup('/plans/all', options);
+  async function renderList(plans: PlanListItem[], options: Parameters<typeof setup>[1] = {}, path = '/plans/all') {
+    mockApi({ 'GET /plans': { plans }, [`GET /plans/${PLAN_ID}/share`]: { share: null }, ...Object.fromEntries(plans.map((p) => [`DELETE /plans/${p.id}`, status(204)])) });
+    const app = await setup(path, options);
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => wrapper!.findAll('[data-test="plan"]').length).toBe(plans.length);
     return wrapper;
   }
+
+  it.each([
+    { opener: 'new-plan', dialog: 'dialog[aria-labelledby="plan-name-title"]' },
+    { opener: 'rename', dialog: 'dialog[aria-labelledby="plan-name-title"]' },
+    { opener: 'delete', dialog: 'dialog[aria-labelledby="delete-plan-title"]' },
+    { opener: 'share-plan-from-list', dialog: 'dialog[data-test="share-dialog"]' },
+  ])('restores focus to $opener after closing the list dialog (#408)', async ({ opener, dialog }) => {
+    const w = await renderList([FIRST], {}, '/plans/all?share=1');
+    await expectFocusBackFromDialog(w, `[data-test="${opener}"]`, dialog);
+  });
 
   async function deleteWithKeyboard(w: VueWrapper, name: string) {
     const card = w.findAll('[data-test="plan"]').find((c) => c.get('.plan-name').text() === name)!;

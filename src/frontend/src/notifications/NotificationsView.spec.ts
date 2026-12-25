@@ -159,6 +159,42 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(router.currentRoute.value.name).toBe('audit');
   });
 
+  it('keeps a newer destination when an earlier notification finishes marking itself read', async () => {
+    let respond!: (response: Response) => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (respond = resolve)),
+    });
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    await flushPromises();
+    await router.push('/calendar');
+
+    respond(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe('calendar');
+    expect(useUnread().isUnread(TRANSCRIPT)).toBe(false);
+  });
+
+  it('follows only the latest notification when two reads finish in click order', async () => {
+    let first!: (response: Response) => void;
+    let second!: (response: Response) => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (first = resolve)),
+      [`POST /notifications/${SOON.id}/read`]: () => new Promise<Response>((resolve) => (second = resolve)),
+    });
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    await items(w)[0]!.get('[data-test="link-calendar"]').trigger('click');
+
+    first(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('notifications');
+
+    second(Response.json({ ...SOON, readAt: SOON.createdAt }));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('calendar'));
+  });
+
   it('tells the student when marking one read fails, and keeps it unread', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /notifications': list(), [`POST /notifications/${SOON.id}/read`]: status(500) });
