@@ -15,7 +15,7 @@ const EVENTS = Array.from({ length: EVENTS_ON_BUSY_DAY }, (_unused, i) => event(
 const THIRD_DAY_OF_REGISTRATION = '2026-11-12';
 const NEXT_MONDAY = '2026-11-16';
 const PHONE = { width: 390, height: 640 };
-const WIDE = { width: 1440, height: 900 };
+const WIDE = { width: 1600, height: 900 };
 const focusedDay = () => document.activeElement?.closest('[data-day]')?.getAttribute('data-day') ?? focused();
 
 describe('CalendarView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
