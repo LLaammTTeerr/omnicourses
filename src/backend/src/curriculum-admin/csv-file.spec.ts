@@ -55,6 +55,11 @@ describe('readCsv', () => {
     ]);
   });
 
+  it('composes a cell written in decomposed form (NFD), as some macOS tools save Vietnamese', () => {
+    const { rows } = readCsv(`${LINKS}\n${'Tự chọn'.normalize('NFD')},ZZ101\n`, GROUP_LINKS_HEADER);
+    expect(rows[0]!.values.requirement_group_name).toBe('Tự chọn');
+  });
+
   it('ignores blank lines and records whose fields are all empty, and keeps their numbers', () => {
     const { rows, errors } = readCsv(`${LINKS}\n\n,\n   \n"",""\nGroup A,ZZ101\n\n`, GROUP_LINKS_HEADER);
     expect(errors).toEqual([]);

@@ -137,6 +137,13 @@ describe('engine facts', () => {
     expect(renderFact(unlisted, 'en')).toBe('Course catalogue: CSC10001 Introduction to Programming (Nhập môn lập trình), 4 credits. Listed in: none.');
   });
 
+  it('does not repeat the kind after a group name that ends with it', () => {
+    const named = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Kiến thức Bắt buộc', requirementGroupNameEn: 'Computer Science (A): compulsory', kind: 'compulsory' };
+    const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [named] })[0]!.fact;
+    expect(renderFact(listed, 'en')).toContain('APCS cohort 2025: Computer Science (A): compulsory.');
+    expect(renderFact(listed, 'vi')).toContain('APCS khóa 2025: Kiến thức Bắt buộc.');
+  });
+
   it('names a requirement group in English in an English answer when the group has an English name (#747)', () => {
     const math = { programCode: 'APCS', cohortYear: 2025, requirementGroupName: 'Toán học', requirementGroupNameEn: 'Mathematics', kind: 'compulsory' };
     const listed = courseFacts({ ...SYNTHETIC_COURSE, memberships: [math] })[0]!.fact;
@@ -159,10 +166,11 @@ describe('engine facts', () => {
 
   const RECORD_ROWS_LISTED = 60;
 
-  it('lists at most sixty transcript rows as facts, and counts every row in the record', () => {
+  it('lists at most sixty transcript rows as facts, the newest ones, and counts every row in the record', () => {
     const courses = Array.from({ length: RECORD_ROWS_LISTED + 1 }, (_, i) => ({ code: `ZZ${i}`, credits: 3, result: 'pass', grade: null, term: { year: 2024, number: 1 } }));
     const [record, ...rows] = auditFacts({ program: 'APCS', cohort: 2024, courses }, null);
     expect(rows).toHaveLength(RECORD_ROWS_LISTED);
+    expect(rows.map((f) => f.id)).toEqual(courses.slice(1).map((c) => `record:${c.code}:2024-1`));
     expect(renderFact(record!.fact, 'en')).toBe(`Your record: program APCS, cohort 2024, ${courses.length} course entries on the transcript.`);
   });
 
