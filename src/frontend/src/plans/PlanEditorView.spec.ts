@@ -819,6 +819,14 @@ describe('PlanEditorView (F5, UC-05)', () => {
     });
   });
 
+  it.each([404, 500])('takes back the toast of "+" when the save is answered with %i', async (code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(code, { statusCode: code, code: 'synthetic', message: 'Synthetic' }) } });
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe('');
+  });
+
   describe('when the plan was deleted somewhere else', () => {
     const NOT_FOUND = 'Không có kế hoạch này trong các kế hoạch của bạn.';
     const gone = status(404, { statusCode: 404, code: 'not_found', message: 'Plan not found' });

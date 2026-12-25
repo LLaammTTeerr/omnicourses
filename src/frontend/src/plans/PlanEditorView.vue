@@ -80,6 +80,7 @@ const session = usePlanSession(() => props.id, {
     addTarget.value = defaultAddTarget(start);
   },
   revert(toSaved) {
+    toast.show('');
     animate(toSaved);
     forgetUnsaved();
     lifted.value = null;
@@ -89,6 +90,7 @@ const session = usePlanSession(() => props.id, {
     retryPlan();
   },
   deleted() {
+    toast.show('');
     retryPlan();
   },
 });
