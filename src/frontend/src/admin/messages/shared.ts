@@ -222,7 +222,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `Thao tác này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.` : 'Tài khoản của bạn không có quyền làm thao tác này. Chưa lưu gì.'),
       deletionPending: 'Tài khoản của bạn đang chờ xóa nên không quản trị được. Chưa lưu gì.',
       notFound: 'Không tìm thấy mục này. Có thể nó đã bị xóa, hoặc không thuộc chương trình này. Chưa lưu gì.',
-      savedNow: (value) => `Đang lưu: ${value}`,
+      savedNow: (value) => `Bản đã lưu: ${value}`,
       conflict: {
         list_changed: 'Người khác vừa sửa mục này. Bấm Lưu lần nữa để ghi đè.',
         duplicate_name: 'Khóa này đã có một nhóm yêu cầu cùng tên. Chưa lưu gì.',

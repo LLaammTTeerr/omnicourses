@@ -563,7 +563,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await submit(w);
       expect(problem(w).attributes('data-code')).toBe('list_changed');
       expect(problem(w).text()).toContain(ADMIN_MESSAGES.vi.problem.conflict.list_changed);
-      expect(problem(w).findAll('li').map((item) => item.text())).toEqual(['Đang lưu: ZZ101']);
+      expect(problem(w).findAll('li').map((item) => item.text())).toEqual(['Bản đã lưu: ZZ101']);
       expect((get(dialog, 'prerequisite-codes').element as HTMLInputElement).value).toBe('ZZ102');
 
       await submit(w);
@@ -592,7 +592,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await submit(w);
       const [, init] = calls(fetch, route.split(' ')[0]!)[0]!;
       expect(sentBody(init!)).toEqual(sent);
-      expect(problem(w).findAll('li').map((item) => item.text())).toEqual([`Đang lưu: ${now}`]);
+      expect(problem(w).findAll('li').map((item) => item.text())).toEqual([`Bản đã lưu: ${now}`]);
     });
   });
 
