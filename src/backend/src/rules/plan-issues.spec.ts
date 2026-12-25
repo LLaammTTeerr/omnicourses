@@ -4,7 +4,8 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
-import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript, requirementsShort } from './plan-issues.js';
+import { checkPlan, courseCodesOf, placedIssueCounts, requirementsShort } from './plan-issues.js';
+import { projectedTranscript } from './plan-projection.js';
 import { type BoardTerm, type Placement, PLAN_ISSUE_CODES, PLAN_ISSUE_TABLE, type PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
