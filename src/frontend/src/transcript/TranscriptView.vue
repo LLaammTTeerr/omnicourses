@@ -21,6 +21,9 @@ import type { PastedRow } from './paste.js';
 import PasteTranscriptDialog from './PasteTranscriptDialog.vue';
 import { MAX_ROWS, normalizeCode, problems, yearChoices, type DraftRow, type Problem } from './rows.js';
 
+const DOUBLE_CLICK_MS = 500;
+const REFUSAL_REST_MS = 1_000;
+
 const auth = useAuth();
 const onboarding = useOnboarding();
 const toast = useToast();
@@ -67,6 +70,10 @@ const setTerm = (row: DraftRow, value: string) => Object.assign(row, parseTermKe
 const describedBy = (row: DraftRow, rowProblems: Problem[], field: Problem) => (rowProblems.includes(field) ? `problems-${row.key}` : undefined);
 const label = (index: number) => m.value.rowLabel(index + 1, normalizeCode(rows.value[index]!.courseCode));
 
+function ignoreHeldEnter(event: KeyboardEvent): void {
+  if (event.repeat && event.target instanceof HTMLButtonElement) event.preventDefault();
+}
+
 function notInCurriculum(row: DraftRow, rowProblems: readonly Problem[]): boolean {
   if (!curriculumCourses.value || rowProblems.includes('courseCode')) return false;
   return !curriculumCourses.value.has(normalizeCode(row.courseCode));
@@ -79,6 +86,7 @@ function onCodeBlur(row: DraftRow): void {
 
 const pasteOpen = ref(false);
 const saving = ref(false);
+const justRefused = ref(false);
 const saveError = ref<'saveRefused' | 'saveTooLarge' | 'saveFailed' | 'changedElsewhere' | null>(null);
 watch(
   rows,
@@ -112,7 +120,12 @@ function cancelEdits(): void {
   void focusOnceRendered(full.value ? reviewTitle : addRowButton);
 }
 
-async function removeRow(index: number): Promise<void> {
+let removedAt = -Infinity;
+
+async function removeRow(index: number, { detail: clicks, timeStamp }: MouseEvent): Promise<void> {
+  const byPointer = clicks > 0;
+  if (byPointer && timeStamp - removedAt < DOUBLE_CLICK_MS) return;
+  removedAt = timeStamp;
   const name = label(index);
   remove(index);
   toast.show(m.value.removed(name));
@@ -122,13 +135,19 @@ async function removeRow(index: number): Promise<void> {
   document.getElementById(`remove-${neighbour.key}`)?.focus();
 }
 
+function showRefusal(): void {
+  saveError.value = 'changedElsewhere';
+  justRefused.value = true;
+  setTimeout(() => (justRefused.value = false), REFUSAL_REST_MS);
+}
+
 async function save(): Promise<void> {
-  if (toFix.value > 0 || saving.value) return;
+  if (toFix.value > 0 || saving.value || justRefused.value) return;
   saving.value = true;
   saveError.value = null;
   try {
     const saved = await send();
-    if (!saved) saveError.value = 'changedElsewhere';
+    if (!saved) showRefusal();
     else {
       adoptSaved(saved, true);
       toast.show(m.value.saved(saved.rows.length));
@@ -160,7 +179,7 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div class="page transcript-page">
+  <div class="page transcript-page" @keydown.enter="ignoreHeldEnter">
     <header class="page-head">
       <div>
         <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
@@ -200,7 +219,7 @@ usePageTitle(() => m.value.title);
           <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">
             <Icon name="undo" size="sm" />{{ m.cancelChanges }}
           </button>
-          <button class="btn primary" type="button" :disabled="toFix > 0 || !dirty || saving" @click="save">
+          <button class="btn primary" type="button" :disabled="toFix > 0 || !dirty || saving || justRefused" @click="save">
             <Icon name="check" size="sm" />{{ saving ? m.saving : m.save }}
           </button>
         </div>
@@ -301,7 +320,7 @@ usePageTitle(() => m.value.title);
                     <span v-else class="st ok"><Icon name="check" size="sm" />{{ m.ok }}</span>
                   </td>
                   <td class="r">
-                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(i))" :title="m.removeRow(label(i))" @click="removeRow(i)">
+                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(i))" :title="m.removeRow(label(i))" @click="removeRow(i, $event)">
                       <Icon name="trash" size="sm" />
                     </button>
                   </td>

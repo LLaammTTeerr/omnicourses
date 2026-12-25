@@ -220,6 +220,22 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(document.activeElement?.id).toBe('add-row');
   });
 
+  it('takes the second tap of a double tap, which a phone can report as another single click, for the same row', async () => {
+    const { w } = await render();
+    const tapFirstBin = async (timeStamp: number) => {
+      const tap = new MouseEvent('click', { bubbles: true, detail: 1 });
+      Object.defineProperty(tap, 'timeStamp', { value: timeStamp });
+      removeButton(w, 0).dispatchEvent(tap);
+      await flushPromises();
+    };
+    const rowsLeft = () => w.findAll('[data-test^="row-"]').length;
+    await tapFirstBin(10_000);
+    await tapFirstBin(10_300);
+    expect(rowsLeft()).toBe(1);
+    await tapFirstBin(10_600);
+    expect(rowsLeft()).toBe(0);
+  });
+
   it('says nothing was saved when the API refuses a row (400), and keeps the rows', async () => {
     const { w } = await render({ 'PUT /users/me/transcript': status(400, { statusCode: 400, code: 'validation_failed', message: ['rows.0.courseCode must be 2–20 letters or digits'] }) });
     await row(w, 0).findAll('input')[1]!.setValue('Môn thử một (sửa)');
@@ -258,6 +274,11 @@ describe('TranscriptView (F2, UC-02)', () => {
     const gradeShown = (w: VueWrapper) => (gradeOf(w).element as HTMLInputElement).value;
     const alertText = (w: VueWrapper) => w.get('[data-test="save-error"][role="alert"]').text();
     const strip = (w: VueWrapper) => w.get('[data-test="diff-summary"]').text();
+    const SLOW_DOUBLE_CLICK_MS = 900;
+    const doubleClickOver = () => vi.runOnlyPendingTimersAsync();
+
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => vi.useRealTimers());
 
     async function renderOnServer(saved: Transcript = { rows: SAVED, updatedAt: versionAfter(0) }) {
       const server = { ...saved, saves: 0, versionsSent: [] as unknown[], loses: null as 'load' | 'save' | 'answer to a save' | null };
@@ -292,12 +313,24 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(gradeShown(w)).toBe('9.0');
       expect(strip(w)).toBe('+0 thêm / ~1 sửa / -1 xóa');
 
+      await doubleClickOver();
       await save();
       expect(server.versionsSent).toEqual([versionAfter(0), versionAfter(1)]);
       expect(server.rows).toEqual([{ ...SAVED[0], grade: 9 }, SAVED[1]]);
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
       expect(useToast().message).toBe('Đã lưu 2 dòng.');
       expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+    });
+
+    it('does not take the second press of a double click for an answer to the refusal', async () => {
+      const { w, server, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      store([...SAVED, ADDED_ELSEWHERE]);
+      await save();
+      await vi.advanceTimersByTimeAsync(SLOW_DOUBLE_CLICK_MS);
+      await save();
+      expect(server.rows).toEqual([...SAVED, ADDED_ELSEWHERE]);
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
     });
 
     it('keeps saying so while the student edits, and "Cancel changes" then shows the newest saved rows', async () => {
