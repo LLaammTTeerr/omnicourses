@@ -229,6 +229,15 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(w.findAll('tbody tr')).toHaveLength(2);
   });
 
+  it('says what to shorten, not to try again, when the API refuses the size of the transcript (413), and keeps the rows', async () => {
+    const { w } = await render({ 'PUT /users/me/transcript': status(413, { statusCode: 413, code: 'payload_too_large', message: 'request entity too large' }) });
+    await row(w, 0).findAll('input')[1]!.setValue('Môn thử một (sửa)');
+    await saveButton(w).trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.saveTooLarge);
+    expect(w.findAll('tbody tr')).toHaveLength(2);
+  });
+
   it('keeps the rows when saving fails for another reason', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'PUT /users/me/transcript': status(503) });

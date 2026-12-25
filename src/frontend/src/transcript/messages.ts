@@ -27,6 +27,7 @@ interface TranscriptMessages {
   saving: string;
   saved: (rows: number) => string;
   saveRefused: string;
+  saveTooLarge: string;
   saveFailed: string;
   changedElsewhere: string;
   review: string;
@@ -92,6 +93,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saving: 'Đang lưu…',
     saved: (rows) => `Đã lưu ${rows} dòng.`,
     saveRefused: 'Máy chủ từ chối một dòng chưa hợp lệ. Chưa lưu gì; hãy kiểm tra lại bảng.',
+    saveTooLarge: 'Bảng điểm quá lớn nên chưa lưu được. Hãy rút ngắn tên môn rồi lưu lại.',
     saveFailed: 'Chưa lưu được. Các dòng vẫn còn ở đây; hãy thử lại sau ít phút.',
     changedElsewhere: 'Bảng điểm vừa được thay đổi ở nơi khác. Chưa lưu gì; hãy xem các thay đổi ở trên rồi lưu lại để thay bản đó.',
     review: 'Duyệt từng dòng',
@@ -163,6 +165,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saving: 'Saving…',
     saved: (rows) => `Saved ${rows} row${rows === 1 ? '' : 's'}.`,
     saveRefused: 'The server refused a row that is not valid. Nothing was saved; check the table.',
+    saveTooLarge: 'Your transcript is too large to save. Shorten the course names, then save again.',
     saveFailed: 'Could not save. Your rows are still here; try again in a moment.',
     changedElsewhere: 'Your transcript was just changed somewhere else. Nothing was saved; check the changes above, then save again to replace that version.',
     review: 'Review each row',

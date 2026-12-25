@@ -79,7 +79,7 @@ function onCodeBlur(row: DraftRow): void {
 
 const pasteOpen = ref(false);
 const saving = ref(false);
-const saveError = ref<'saveRefused' | 'saveFailed' | 'changedElsewhere' | null>(null);
+const saveError = ref<'saveRefused' | 'saveTooLarge' | 'saveFailed' | 'changedElsewhere' | null>(null);
 watch(
   rows,
   () => {
@@ -137,6 +137,7 @@ async function save(): Promise<void> {
     const code = statusOf(e);
     if (code === 401 || !auth.signedIn) return;
     if (code === 400) saveError.value = 'saveRefused';
+    else if (code === 413) saveError.value = 'saveTooLarge';
     else {
       console.error('Saving the transcript failed:', e);
       saveError.value = 'saveFailed';
