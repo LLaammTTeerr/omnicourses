@@ -7293,7 +7293,7 @@
           },
           "citation": {
             "type": "string",
-            "example": "ADR 0022"
+            "example": "Quy tắc lập kế hoạch của OmniCourses"
           }
         },
         "required": [

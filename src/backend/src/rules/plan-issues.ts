@@ -354,7 +354,7 @@ function earliestTermIssue(rules: CurriculumRules, tile: CourseTile): PlanIssue 
     code: 'before_earliest_term',
     kind: 'violation',
     requiredTerm: check.earliest,
-    citation: CITATIONS.curriculumTerms,
+    citation: CITATIONS.curriculumTermsEarliestTerm,
     message: `${tile.courseCode} is taken no earlier than ${termLabel(check.earliest)} for the ${rules.cohortYear} cohort, not in ${termLabel(tile.term)}.`,
   });
 }
@@ -368,7 +368,7 @@ function directlyAfterIssue(facts: PlacementFacts, tile: CourseTile): PlanIssue 
     kind: 'violation',
     requiredTerm: check.requiredTerm,
     afterCourseCode: check.after,
-    citation: CITATIONS.curriculumTerms,
+    citation: CITATIONS.curriculumTermsRightAfter,
     message: `${tile.courseCode} is registered in the term right after ${check.after}, ${termLabel(check.requiredTerm)}, not in ${termLabel(tile.term)}.`,
   });
 }

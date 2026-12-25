@@ -501,7 +501,7 @@ class CourseRegistrationStatusDto implements CourseRegistrationStatus {
   @ApiProperty({ enum: REGISTRATION_CREDIT_STATUSES, nullable: true, description: 'credits against creditMinimum in this audit, not judged against a registration term; null: no minimum.' })
   creditStatus!: RegistrationCreditStatus | null;
 
-  @ApiProperty({ example: 'ADR 0022' })
+  @ApiProperty({ example: 'Quy tắc lập kế hoạch của OmniCourses' })
   citation!: string;
 }
 
