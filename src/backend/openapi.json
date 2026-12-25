@@ -12056,14 +12056,14 @@
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the credits counted."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the credits counted."
           },
           "limit": {
             "type": [
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the limit compared with."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the limit compared with."
           },
           "requiredTerm": {
             "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
