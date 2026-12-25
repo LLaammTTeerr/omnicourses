@@ -51,6 +51,7 @@ function readToday(): void {
 const mode = ref<'week' | 'month'>('week');
 const week = ref(homeWeek.value);
 const month = ref(homeMonth.value);
+let weekOpenedFromMonth: string | null = null;
 const selectedId = ref<string | null>(null);
 
 const weekDays = computed(() => daysOfWeek(week.value));
@@ -89,9 +90,13 @@ function goHome(): void {
   void nextTick(showToday);
 }
 const weekTouches = (monday: string, first: string) => sameMonth(monday, first) || sameMonth(sundayOf(monday), first);
+function showWeekOfMonth(monday: string): void {
+  week.value = monday;
+  weekOpenedFromMonth = monday;
+}
 function setMode(next: 'week' | 'month'): void {
-  if (next === 'month' && mode.value === 'week' && !weekTouches(week.value, month.value)) month.value = monthStart(thursdayOf(week.value));
-  if (next === 'week' && mode.value === 'month') week.value = weekTouches(homeWeek.value, month.value) ? homeWeek.value : monthWeeks(month.value)[0]!;
+  if (next === 'month' && mode.value === 'week' && week.value !== weekOpenedFromMonth) month.value = monthStart(thursdayOf(week.value));
+  if (next === 'week' && mode.value === 'month') showWeekOfMonth(weekTouches(homeWeek.value, month.value) ? homeWeek.value : monthWeeks(month.value)[0]!);
   mode.value = next;
   void nextTick(showToday);
 }
@@ -113,7 +118,7 @@ function showToday(): void {
 watch(status, (now) => now === 'loaded' && showToday(), { flush: 'post' });
 
 function openWeek(day: string): void {
-  week.value = mondayOf(day);
+  showWeekOfMonth(mondayOf(day));
   mode.value = 'week';
   void focusOnceRendered(pickTrigger);
 }

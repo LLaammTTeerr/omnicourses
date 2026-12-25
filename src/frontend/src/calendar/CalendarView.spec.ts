@@ -85,6 +85,25 @@ describe('CalendarView (F10 school dates)', () => {
     }
   });
 
+  it.each([
+    ['next', 3, '30/11 – 6/12', 'Tháng 12, 2026'],
+    ['prev', 2, '26/10 – 1/11', 'Tháng 10, 2026'],
+  ])('shows the month of the week moved to with %s, though it still touches the month left behind', async (arrow, presses, range, month) => {
+    const { w } = await render();
+    for (let pressed = 0; pressed < presses; pressed += 1) await w.get(`[data-test="${arrow}"]`).trigger('click');
+    expect(text(w, 'range')).toBe(range);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(text(w, 'range')).toBe(month);
+  });
+
+  it('comes back to the month after opening a week of it from a day that runs into the next month', async () => {
+    const { w } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    await cell(w, '2026-11-30').get('.n').trigger('click');
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(text(w, 'range')).toBe('Tháng 11, 2026');
+  });
+
   it('takes the new day when the page is seen again after midnight', async () => {
     vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
     const { w } = await render();
