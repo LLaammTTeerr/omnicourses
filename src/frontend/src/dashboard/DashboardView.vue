@@ -262,6 +262,19 @@ function onPreviewClick(e: MouseEvent): void {
   pick(Number(a.dataset.hi));
 }
 
+const termStrip = ref<HTMLElement | null>(null);
+watch(
+  termStrip,
+  (scroller) => {
+    const current = scroller?.querySelector('.db-term.now');
+    if (!scroller || !current) return;
+    const frame = scroller.getBoundingClientRect();
+    const tile = current.getBoundingClientRect();
+    scroller.scrollLeft += tile.left - frame.left - (frame.width - tile.width) / 2;
+  },
+  { flush: 'post' },
+);
+
 const pickerOpen = ref(false);
 const picker = ref<HTMLElement | null>(null);
 const pickerButton = ref<HTMLButtonElement | null>(null);
@@ -681,7 +694,7 @@ onBeforeUnmount(() => {
               <RouterLink v-if="!a.terms.length" class="meta" :to="{ name: 'transcript' }">{{ m.importTranscript }}</RouterLink>
             </div>
             <div class="db-terms-wrap">
-              <div class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
+              <div ref="termStrip" class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
                 <component
                   :is="t.index === null ? RouterLink : 'button'"
                   v-for="t in strip"

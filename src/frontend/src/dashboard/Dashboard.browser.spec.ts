@@ -19,6 +19,8 @@ const THEMES: readonly Theme[] = ['light', 'dark'];
 const CHANGES = [0.12, -0.12];
 const TEXT_CONTRAST_MIN = 4.5;
 const DESKTOP = 1280;
+const PHONE = 360;
+const PAST_YEARS = [2018, 2019, 2020, 2021, 2022, 2023, 2024];
 const HEIGHT = 800;
 const DRAWN_TIMEOUT_MS = 10_000;
 const PARKING_SPOT_PX = 4;
@@ -47,7 +49,7 @@ function inProgress() {
   return degreeAudit({ terms: [first, { ...first, term: { year: 2026, number: 1 as const }, inProgressCourseCodes: ['ZZ414'], attempts: [attempt] }] });
 }
 
-async function render(change: number, audit = auditWithChange(change)) {
+async function render(change: number, audit: unknown = auditWithChange(change)) {
   let markAuditServed = () => {};
   const auditServed = new Promise<void>((resolve) => (markAuditServed = resolve));
   const routes = {
@@ -248,6 +250,27 @@ describe('DashboardView in a real browser', () => {
       w.unmount();
       wrapper = undefined;
     }
+  });
+});
+
+describe('DashboardView in a real browser: the term strip on a phone', () => {
+  beforeEach(async () => {
+    sessionStorage.setItem(INTRO_KEY, '1');
+    await page.viewport(PHONE, HEIGHT);
+  });
+
+  it('opens at the current term without moving the page or the focus', async () => {
+    const past = degreeAudit().terms[0]!;
+    const terms = PAST_YEARS.map((year) => ({ ...past, term: { year, number: 1 as const } }));
+    const w = await render(CHANGES[0]!, degreeAudit({ terms }));
+    await expect.poll(() => w.find('.db-term.now').exists()).toBe(true);
+    const strip = w.get('[data-test="terms"]').element as HTMLElement;
+    const now = w.get('.db-term.now').element;
+    await expect.poll(() => strip.scrollLeft).toBeGreaterThan(0);
+    expect(now.getBoundingClientRect().left).toBeGreaterThanOrEqual(strip.getBoundingClientRect().left);
+    expect(now.getBoundingClientRect().right).toBeLessThanOrEqual(strip.getBoundingClientRect().right);
+    expect(window.scrollY).toBe(0);
+    expect(document.activeElement).toBe(document.body);
   });
 });
 
