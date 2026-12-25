@@ -7,6 +7,7 @@ const CALENDAR = '/admin/calendar';
 const FIXTURE_YEAR = '2090';
 const FIRST_DAY = `${FIXTURE_YEAR}-10-15`;
 const LAST_DAY = `${FIXTURE_YEAR}-10-16`;
+const ONE_DAY_ONLY = '';
 
 async function openNewDate(page: Page, title: string) {
   await makeAdmin(page, 'program_admin');
@@ -29,7 +30,7 @@ test('a program administrator adds, updates and removes a school date', async ({
   await expect(row).toBeVisible();
 
   await row.getByTestId('event-edit').click();
-  await expect(dialog.getByLabel('Last day')).toHaveValue(FIRST_DAY);
+  await expect(dialog.getByLabel('Last day')).toHaveValue(ONE_DAY_ONLY);
   await dialog.getByLabel('Last day').fill(LAST_DAY);
   await dialog.getByLabel('English title').fill(`${title} edited`);
   await dialog.getByTestId('dialog-save').click();
