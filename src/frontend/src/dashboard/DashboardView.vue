@@ -351,7 +351,7 @@ const attention = computed<AttentionItem[]>(() => {
     if (n.readAt || n.links.length === 0) continue;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: KIND_LOOK[n.kind].icon }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
+    items.push({ tone: 'info', mark: { icon: KIND_LOOK[n.kind]?.icon ?? 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
   }
   return items;
 });
