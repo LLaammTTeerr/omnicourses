@@ -300,6 +300,13 @@ function onPickerKey(e: KeyboardEvent): void {
   }
 }
 
+function onPickerFocusOut(e: FocusEvent): void {
+  const wrap = e.currentTarget as HTMLElement;
+  if (!pickerOpen.value || !(e.relatedTarget instanceof Node) || wrap.contains(e.relatedTarget)) return;
+  void setPicker(false);
+  show(sel.value);
+}
+
 function onDocumentClick(e: MouseEvent): void {
   if (pickerOpen.value && !(e.target as Element).closest('.db-tpick-wrap')) {
     void setPicker(false);
@@ -419,7 +426,7 @@ onBeforeUnmount(() => {
         <div class="db-scrub" role="group" :aria-label="m.viewTerm" @keydown="onScrubberKey">
           <span class="sr-only" role="status">{{ termLabel(snap.term, snap.live) }}</span>
           <button type="button" :aria-label="m.previousTerm" :disabled="sel === 0" data-test="previous-term" @click="pick(sel - 1)"><Icon name="left" /></button>
-          <span class="db-tpick-wrap">
+          <span class="db-tpick-wrap" @focusout="onPickerFocusOut">
             <button
               ref="pickerButton"
               type="button"

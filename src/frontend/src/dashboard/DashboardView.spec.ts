@@ -277,6 +277,20 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.find('[data-test="back-to-now"]').exists()).toBe(true);
   });
 
+  it('closes the term picker when focus leaves it, and not on a focus change inside or to nowhere', async () => {
+    const { w } = await render();
+    await w.get('[data-test="term-label"]').trigger('click');
+    await flushPromises();
+    const [first, second] = w.findAll('[role="option"]');
+    await first!.trigger('focusout', { relatedTarget: second!.element });
+    await first!.trigger('focusout', { relatedTarget: null });
+    expect(w.findAll('[role="option"]')).toHaveLength(2);
+    await w.get('#db-tpick').trigger('keydown', { key: 'ArrowDown' });
+    await second!.trigger('focusout', { relatedTarget: w.get('[data-test="previous-term"]').element });
+    expect(w.find('[role="option"]').exists()).toBe(false);
+    expect(w.get('.dashboard-page').classes()).not.toContain('db-past');
+  });
+
   it('previews a past term while a point of the GPA line is hovered, and keeps it on click', async () => {
     const { w } = await render();
     const dot = w.get('.db-spark [data-hi="0"]');
