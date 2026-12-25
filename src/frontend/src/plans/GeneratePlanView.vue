@@ -2,7 +2,6 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
-import { HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit } from '../audit/api.js';
 import { readyAudit } from '../audit/present.js';
@@ -13,7 +12,7 @@ import { usePageTitle } from '../page-title.js';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { termName, vietnamDate } from '../terms.js';
-import { fitPlanName } from './actions.js';
+import { fitPlanName, isPlanLimit } from './actions.js';
 import { createPlan } from './api.js';
 import GeneratedPlanPreview from './GeneratedPlanPreview.vue';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
@@ -91,7 +90,7 @@ async function save(name: string): Promise<void> {
   try {
     id = (await createPlan(body)).id;
   } catch (error) {
-    if (error instanceof HttpError && error.code === 'plan_limit_reached') saveError.value = m.value.planLimit;
+    if (isPlanLimit(error)) saveError.value = m.value.planLimit;
     else if (reportFailure('Saving the generated plan', error)) saveError.value = m.value.saveFailed;
     return;
   } finally {

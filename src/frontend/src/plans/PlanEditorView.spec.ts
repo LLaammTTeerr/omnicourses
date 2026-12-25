@@ -13,6 +13,7 @@ import { statusRegions } from '../testing/status-region.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
+import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
@@ -1524,6 +1525,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await flushPromises();
       expect(body).toEqual({ name: 'Giả định: Kế hoạch thử' });
       expect(router.currentRoute.value.params.id).toBe(OTHER_ID);
+    });
+
+    it.each(['what-if', 'new-plan'])('says the saved-plan limit is reached from %s', async (action) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const full = status(400, { statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' });
+      const { w } = await render({ routes: { [`POST /plans/${PLAN_ID}/duplicate`]: full, 'POST /plans': full } });
+      await w.get(`[data-test="${action}"]`).trigger('click');
+      await flushPromises();
+      if (action === 'new-plan') {
+        await w.get('dialog[open] input').setValue('Thử');
+        await w.get('dialog[open] form').trigger('submit');
+        await flushPromises();
+        expect(w.get('dialog[open] [role="alert"]').text()).toBe(GENERATOR_MESSAGES.vi.planLimit);
+      } else expect(useToast().message).toBe(GENERATOR_MESSAGES.vi.planLimit);
     });
 
     it('undoes the last change with the button or Ctrl+Z, and saves the board it puts back', async () => {

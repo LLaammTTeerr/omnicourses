@@ -4,6 +4,7 @@ import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useToast } from '../shell/toast.js';
+import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { closeNatively, hung, mockApi, sentBody, status, callsOf as calls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -154,6 +155,27 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     expect(body).toEqual({ name: 'Bản sao của Kế hoạch thử' });
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử', 'Bản sao của Kế hoạch thử']);
+  });
+
+  const full = status(400, { statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' });
+
+  it('says the saved-plan limit is reached when creating a plan', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ 'POST /plans': full });
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] input').setValue('Đổi tên thử');
+    await w.get('dialog[open] form').trigger('submit');
+    await flushPromises();
+    expect(w.get('dialog[open] [role="alert"]').text()).toBe(GENERATOR_MESSAGES.vi.planLimit);
+  });
+
+  it('says the saved-plan limit is reached when copying a plan', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ [`POST /plans/${PLAN_ID}/duplicate`]: full });
+    await card(w, 0).get('[data-test="copy"]').trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe(GENERATOR_MESSAGES.vi.planLimit);
   });
 
   it('asks before deleting, and deletes only on confirmation', async () => {
