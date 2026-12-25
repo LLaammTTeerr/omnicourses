@@ -8,7 +8,7 @@ import { formatDateTime, useLocale } from '../locale.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
-import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
+import { callsOf, closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import SettingsView from './SettingsView.vue';
 import { SETTINGS_MESSAGES } from './messages.js';
@@ -115,6 +115,24 @@ describe('SettingsView', () => {
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
     expect(sentBody(call[1])).toEqual({ studentId: null, className: null });
     expect(useAuth().user).toMatchObject({ studentId: null, className: null });
+  });
+
+  it('sends only the field the student changed, so the other one is not written back', async () => {
+    const fetch = mockApi({ 'GET /auth/sessions': [HERE], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': onboarding(), 'PATCH /users/me': user({ studentId: '99999002', className: '24CTT3' }) });
+    const app = await setup('/settings');
+    useAuth().user = user({ studentId: '99999001', className: '24CTT0' });
+    wrapper = mount(SettingsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+    await flushPromises();
+    const submit = async () => {
+      await wrapper!.get('[data-test="profile-form"]').trigger('submit');
+      await flushPromises();
+    };
+    await wrapper.get('[data-test="student-id"]').setValue('99999002');
+    await submit();
+    expect((wrapper.get('[data-test="class-name"]').element as HTMLInputElement).value).toBe('24CTT3');
+    await wrapper.get('[data-test="class-name"]').setValue('24CTT1');
+    await submit();
+    expect(callsOf(fetch, 'PATCH').map(([, init]) => sentBody(init))).toEqual([{ studentId: '99999002' }, { className: '24CTT1' }]);
   });
 
   it.each(['9999900', '999990011', '9999900a', '９９９９９００１'])('refuses the student ID %s without calling the API', async (value) => {

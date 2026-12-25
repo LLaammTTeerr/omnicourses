@@ -4,7 +4,8 @@ import { runThenFocus } from '../focus.js';
 import { RouterLink, useRouter } from 'vue-router';
 import { codePoints, failureKind, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
-import type { Session } from '../auth/api.js';
+import type { UpdateProfileDto } from '../api-contract.generated.js';
+import type { Session, User } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import { formatDateTime, LANGUAGES, useLocale, useMessages, type Lang } from '../locale.js';
@@ -78,23 +79,34 @@ function openDeletionDialog(button: HTMLButtonElement): void {
   deleting.value = true;
 }
 
-const studentId = ref(auth.user?.studentId ?? '');
-const className = ref(auth.user?.className ?? '');
+const storedProfile = (user: User | null) => ({ studentId: user?.studentId ?? '', className: user?.className ?? '' });
+let shownProfile = storedProfile(auth.user);
+const studentId = ref(shownProfile.studentId);
+const className = ref(shownProfile.className);
 const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
 const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
+function editedProfile(): UpdateProfileDto {
+  const edits: UpdateProfileDto = {};
+  const id = studentId.value.trim();
+  const group = className.value.trim();
+  if (id !== shownProfile.studentId) edits.studentId = id || null;
+  if (group !== shownProfile.className) edits.className = group || null;
+  return edits;
+}
 async function saveProfile(): Promise<void> {
   profileChecked.value = true;
   if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
   profileSaving.value = true;
   profileFailed.value = false;
   try {
-    const saved = await updateProfile({ studentId: studentId.value.trim() || null, className: className.value.trim() || null });
+    const saved = await updateProfile(editedProfile());
     auth.setUser(saved);
-    studentId.value = saved.studentId ?? '';
-    className.value = saved.className ?? '';
+    shownProfile = storedProfile(saved);
+    studentId.value = shownProfile.studentId;
+    className.value = shownProfile.className;
     profileChecked.value = false;
     toast.show(m.value.profileSaved);
   } catch (e) {
