@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { validationFailed } from '../common/api-errors.js';
+import { groupBy } from '../common/collections.js';
 import { Clock } from '../config/clock.js';
 import { vietnamDate } from '../config/time.js';
 import { compareTerms, Term, toTerm } from '../terms/term.js';
@@ -52,9 +53,7 @@ export class OnboardingService {
     const rows: { code: string; cohort_year: number }[] = await this.db.query(
       'SELECT p."code", c."cohort_year" FROM "curriculums" c JOIN "programs" p ON p."id" = c."program_id" WHERE c."offered" ORDER BY p."code", c."cohort_year"',
     );
-    const offered = new Map<string, number[]>();
-    for (const { code, cohort_year } of rows) offered.set(code, [...(offered.get(code) ?? []), cohort_year]);
-    return offered;
+    return new Map([...groupBy(rows, (row) => row.code)].map(([code, cohorts]) => [code, cohorts.map((row) => row.cohort_year)]));
   }
 
   async offers(programCode: string, cohortYear: number): Promise<boolean> {
@@ -72,17 +71,11 @@ export class OnboardingService {
   }
 
   async userIdsByProgram(programCodes: readonly string[], onlyUserId?: string): Promise<Map<string, string[]>> {
-    const byProgram = new Map<string, string[]>();
-    if (!programCodes.length) return byProgram;
+    if (!programCodes.length) return new Map();
     const rows: { user_id: string; program_code: string }[] = onlyUserId
       ? await this.db.query('SELECT "user_id", "program_code" FROM "onboarding_answers" WHERE "user_id" = $2 AND "program_code" = ANY($1::varchar[])', [programCodes, onlyUserId])
       : await this.db.query('SELECT "user_id", "program_code" FROM "onboarding_answers" WHERE "program_code" = ANY($1::varchar[]) ORDER BY "user_id"', [programCodes]);
-    for (const { user_id, program_code } of rows) {
-      const ids = byProgram.get(program_code);
-      if (ids) ids.push(user_id);
-      else byProgram.set(program_code, [user_id]);
-    }
-    return byProgram;
+    return new Map([...groupBy(rows, (row) => row.program_code)].map(([code, students]) => [code, students.map((row) => row.user_id)]));
   }
 
   async save(userId: string, dto: OnboardingDto): Promise<OnboardingDto> {
