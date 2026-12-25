@@ -206,7 +206,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   });
 
   it.each([PHONE, DESKTOP])('keeps a long name off the status line in a course list long enough to scroll at %i px', async (width) => {
-    const longName = 'Xác suất thống kê ứng dụng cho kỹ sư trong nghiên cứu';
+    const longName = 'Xác suất thống kê ứng dụng cho kỹ sư và nhà khoa học trong nghiên cứu liên ngành hiện đại';
     const [core, ...otherGroups] = CURRICULUM.requirementGroups;
     const many = Array.from({ length: LIST_THAT_SCROLLS }, (_, n) => curriculumCourse(`ZZ9${n + 10}`, longName));
     const curriculum = { ...CURRICULUM, requirementGroups: [{ ...core!, courses: [...core!.courses, ...many] }, ...otherGroups] };
@@ -217,6 +217,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
     expect(box(tile.get('.nm').element).bottom).toBeLessThanOrEqual(box(tile.get('.sub').element).top);
     expect(box(tile.get('.sub').element).bottom).toBeLessThanOrEqual(box(tile.element).bottom);
+    expect(box(tile.get('.sub').element).height).toBeGreaterThanOrEqual(parseFloat(getComputedStyle(tile.get('.sub').element).fontSize));
   });
 
   it.each([PHONE, DESKTOP])('renders the plan editor and status strip at %i px with no sideways scroll', async (width) => {

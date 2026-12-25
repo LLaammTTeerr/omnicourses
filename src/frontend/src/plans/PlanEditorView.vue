@@ -935,7 +935,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .tray-tools .search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
 .tray-tools .search .input { padding-left: 36px; }
 .tray-tools .add-to { flex: 0 1 220px; }
-.tray-list { list-style: none; margin: 0; padding: 4px 4px 4px 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; max-height: 330px; overflow-y: auto; }
+.tray-list { list-style: none; margin: 0; padding: 4px 4px 4px 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: max-content; gap: 10px; max-height: 330px; overflow-y: auto; }
 .tray .tray-reason { position: absolute; z-index: 2; top: 10px; right: 12px; max-width: calc(100% - 24px); box-shadow: var(--shadow-sm); }
 .tray.over .tray-reason { display: flex; }
 .slot-offers { display: grid; gap: 6px; }
