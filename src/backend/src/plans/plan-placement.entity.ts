@@ -1,4 +1,5 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { User } from '../users/user.entity.js';
 import { Plan } from './plan.entity.js';
@@ -12,7 +13,7 @@ import { Plan } from './plan.entity.js';
 @Check('ck_plan_placements_term_year', `"term_year" BETWEEN 2000 AND 2100`)
 @Check('ck_plan_placements_term_number', `"term_number" IN (1, 2, 3)`)
 @Check('ck_plan_placements_position', `"position" >= 0`)
-@Check('ck_plan_placements_course_code', `"course_code" ~ '^[A-Z0-9]{2,20}$'`)
+@Check('ck_plan_placements_course_code', `"course_code" ~ '${COURSE_CODE_PATTERN.source}'`)
 @Check('ck_plan_placements_course_or_slot', `("course_code" IS NULL) <> ("requirement_group_id" IS NULL)`)
 @Check('ck_plan_placements_slot_credits', `("slot_credits" IS NULL) = ("requirement_group_id" IS NULL)`)
 @Check('ck_plan_placements_slot_credits_range', `"slot_credits" BETWEEN 1 AND 30`)
