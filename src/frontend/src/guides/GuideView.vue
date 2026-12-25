@@ -68,7 +68,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
       <div class="layout">
         <div class="column">
-          <NextTermCodes v-if="guide.id === REGISTRATION_GUIDE_ID" />
+          <NextTermCodes v-if="guide?.id === REGISTRATION_GUIDE_ID" />
 
           <section class="card">
             <h2>{{ m.steps }}</h2>

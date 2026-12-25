@@ -44,6 +44,7 @@ import PlanTabs from './PlanTabs.vue';
 import { usePlanCourses, usePlanView } from './present.js';
 import { useDropPreview, usePlanSession, type IssueMoveResult } from './session.js';
 import StatusStrip from './StatusStrip.vue';
+import TermCodesButton from './TermCodesButton.vue';
 
 const HISTORY_MAX = 50;
 
@@ -744,6 +745,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                   <span v-if="row.summer" class="chip info">{{ m.summer }}</span>
                   <span v-if="row.now" class="chip info" data-test="now"><Icon name="lock" size="sm" />{{ m.inProgress }}</span>
                   <small class="when" data-test="when">{{ row.when }}</small>
+                  <TermCodesButton :row="row.row" :groups="requirementGroups" />
                 </div>
                 <div v-if="row.load" class="tload" :class="{ up: row.load.delta > 0, down: row.load.delta < 0 }" :title="row.load.caps" data-test="load">
                   <template v-if="row.load.atLeast">{{ `${m.atLeast} ` }}</template><b :key="row.load.credits" class="pop">{{ row.load.credits }}</b>{{ m.ofCap(row.load.max) }}<span class="sr-only">{{ ` · ${row.load.caps}` }}</span>

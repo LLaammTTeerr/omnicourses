@@ -5,6 +5,7 @@ import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
+import type { PlanTerm } from './api.js';
 import { rememberLastPlan } from './last-plan.js';
 import NextTermCodes from './NextTermCodes.vue';
 import { course, CURRICULUM, ELECTIVE_GROUP, listItem, OTHER_ID, plan, PLAN_ID } from './testing/fixtures.js';
@@ -15,7 +16,7 @@ const EARLIER = { year: 2026, number: 1 as const };
 const slot = { kind: 'slot' as const, courseCode: null, requirementGroupId: ELECTIVE_GROUP, credits: 4 };
 const CURRICULUM_ROUTE = 'GET /programs/APCS/curricula/2024';
 
-const routes = (terms = [{ term: NEXT, placements: [course('ZZ101'), course('ZZ201'), slot] }]) => ({
+const routes = (terms: PlanTerm[] = [{ term: NEXT, placements: [course('ZZ101'), course('ZZ201'), slot] }]) => ({
   'GET /plans': { plans: [listItem()] },
   [`GET /plans/${PLAN_ID}`]: plan(terms),
   [CURRICULUM_ROUTE]: CURRICULUM,
@@ -62,7 +63,7 @@ describe('next term course codes (UC-10 A4)', () => {
   it('speaks Vietnamese', async () => {
     mockApi(routes());
     const w = await render({ lang: 'vi' });
-    expect(w.get('h2').text()).toBe('Mã môn · HK2 2026–2027');
+    expect(w.get('h2').text()).toBe('Mã học phần · HK2 2026–2027');
     expect(rows(w)[0]).toBe('ZZ101Nhập môn thử4 tín chỉ');
     expect(rows(w)[2]).toContain('Chưa chọn');
     expect(w.get('[data-test="copy-all"]').text()).toBe('Chép tất cả');
@@ -168,7 +169,7 @@ describe('next term course codes (UC-10 A4)', () => {
 
   it.each([
     ['en', 'Sign in to see your course codes'],
-    ['vi', 'Đăng nhập để xem mã môn của bạn'],
+    ['vi', 'Đăng nhập để xem mã học phần của bạn'],
   ] as const)('offers a signed-out reader one sign-in link back to the guide, in %s', async (lang, line) => {
     const fetch = mockApi({});
     const w = await render({ signedIn: false, lang });

@@ -3,6 +3,8 @@ import type { Lang } from '../locale.js';
 interface TermCodesMessages {
   heading: (term: string) => string;
   signIn: string;
+  copyCodes: string;
+  close: string;
   plan: string;
   loading: string;
   loadFailed: string;
@@ -20,8 +22,10 @@ interface TermCodesMessages {
 
 export const TERM_CODES_MESSAGES: Record<Lang, TermCodesMessages> = {
   vi: {
-    heading: (term) => `Mã môn · ${term}`,
-    signIn: 'Đăng nhập để xem mã môn của bạn',
+    heading: (term) => `Mã học phần · ${term}`,
+    signIn: 'Đăng nhập để xem mã học phần của bạn',
+    copyCodes: 'Chép mã học phần',
+    close: 'Đóng',
     plan: 'Lộ trình',
     loading: 'Đang tải…',
     loadFailed: 'Chưa tải được lộ trình.',
@@ -39,6 +43,8 @@ export const TERM_CODES_MESSAGES: Record<Lang, TermCodesMessages> = {
   en: {
     heading: (term) => `Course codes · ${term}`,
     signIn: 'Sign in to see your course codes',
+    copyCodes: 'Copy codes',
+    close: 'Close',
     plan: 'Plan',
     loading: 'Loading…',
     loadFailed: 'Could not load your plan.',

@@ -86,7 +86,7 @@ Also covers **UC-16 View a shared plan**. The API is in `src/backend/src/sharing
 
 ## UC-10 Follow a school-task guide (F11)
 
-As the specification schedules: B1 has browsing, search and reading (steps 1–7, A1, A2, A5, A8). A4 is built in the frontend: on the course registration guide a signed-in student sees the courses a saved plan places in the next term, with codes to copy, read from the `plans` and curriculum routes. A3 (program values from the rule engine) and reporting a problem (A6) are not built, and no guide route reads the signed-in user. The registration guide is still a draft, which the seed does not load, so no reader reaches A4 until the guide is published.
+As the specification schedules: B1 has browsing, search and reading (steps 1–7, A1, A2, A5, A8). A4 is built in the frontend: on the course registration guide a signed-in student sees the courses a saved plan places in the next term, with codes to copy, read from the `plans` and curriculum routes. A3 (program values from the rule engine) and reporting a problem (A6) are not built, and no guide route reads the signed-in user. The registration guide is still a draft, which the seed does not load, so the plan editor offers the same list from the column of the next term, for the board on screen.
 
 ## UC-11 Maintain curriculum (F12)
 
