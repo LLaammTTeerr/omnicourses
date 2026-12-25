@@ -360,7 +360,7 @@ usePageTitle(() => m.value.title);
     </section>
     <section v-show="graphActive" id="explorer-graph-panel" ref="graphPanel" role="tabpanel" aria-labelledby="graph">
       <PrerequisiteGraph
-        v-if="graphActive && curriculum.status.value === 'loaded'"
+        v-if="graphActive && curriculum.status.value === 'loaded' && curriculum.data.value"
         :groups="orderedGroups"
         @open="(course, group, trigger) => openCourse(course, group, groupColour(group), trigger)"
       />

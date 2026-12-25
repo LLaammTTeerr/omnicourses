@@ -726,6 +726,17 @@ describe('ExplorerView (F4)', () => {
   const curriculaAsked = (fetch: Awaited<ReturnType<typeof render>>['fetch']) =>
     fetch.mock.calls.map(([url]) => String(url)).filter((url) => /curricula\/\d+$/.test(url)).map((url) => url.slice(-4));
 
+  it('does not say the graph has no links while the programs that name the cohort in the address are loading', async () => {
+    let answer: (response: Response) => void = () => {};
+    const { w } = await render({ ...COHORT_2025, 'GET /programs': () => new Promise<Response>((resolve) => (answer = resolve)) }, '/explorer?cohort=2025#graph');
+    expect(w.text()).toContain(EXPLORER_MESSAGES.vi.loading);
+    expect(w.findComponent(PrerequisiteGraph).exists()).toBe(false);
+
+    answer(Response.json({ programs: PROGRAMS }));
+    await flushPromises();
+    expect(w.findComponent(PrerequisiteGraph).exists()).toBe(true);
+  });
+
   it('keeps another cohort in the address, without a history entry or a scroll, and drops it for the student’s own', async () => {
     const { w, router } = await render(COHORT_2025, '/explorer?course=ZZ102');
     router.options.history.replace('/explorer?course=ZZ101');
