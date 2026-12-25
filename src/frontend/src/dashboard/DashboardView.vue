@@ -696,11 +696,11 @@ onBeforeUnmount(() => {
             <div class="db-terms-wrap">
               <div ref="termStrip" class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
                 <component
-                  :is="t.index === null ? RouterLink : 'button'"
+                  :is="t.index === null || t.now ? RouterLink : 'button'"
                   v-for="t in strip"
                   :key="`${t.term.year}-${t.term.number}`"
                   :class="['db-term', { now: t.now, sel: t.index !== null && t.index === view }]"
-                  v-bind="t.index === null ? { to: plannerTo } : { type: 'button', 'aria-pressed': t.index === sel }"
+                  v-bind="t.index === null || t.now ? { to: plannerTo } : { type: 'button', 'aria-pressed': t.index === sel }"
                   :data-hi="t.index ?? undefined"
                   :aria-label="m.termAria(termLabel(t.term, t.now), t.credits)"
                 >

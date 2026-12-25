@@ -305,16 +305,16 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('.dashboard-page').classes()).toContain('db-past');
   });
 
-  it('makes a term it can show a button, pressed when shown, and leaves a term ahead a link to the planner', async () => {
+  it('makes a past term a button, pressed when shown, and leaves the current term and a term ahead links to the planner', async () => {
     const { w } = await render();
     const tiles = () => w.findAll('[data-test="terms"] .db-term:not(.grad)');
     expect(tiles().map((tile) => [tile.element.tagName, tile.attributes('aria-pressed'), tile.attributes('href')])).toEqual([
       ['BUTTON', 'false', undefined],
-      ['BUTTON', 'true', undefined],
+      ['A', undefined, `/plans/${PLAN_ID}`],
       ['A', undefined, `/plans/${PLAN_ID}`],
     ]);
     await tiles()[0]!.trigger('click');
-    expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', 'false', undefined]);
+    expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', undefined, undefined]);
   });
 
   it('labels the credit shortfall as what is left of the total, not as what is left to graduate', async () => {
