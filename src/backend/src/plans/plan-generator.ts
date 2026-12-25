@@ -11,7 +11,8 @@ import { type BoardTerm, CITATIONS, type Placement, type PlanIssue, type PlanIss
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
-import { type BlockingRuleDto, type GeneratedPlanDto, type GeneratedPlanTermDto, type GoalNotMetDto, type LeftOutDto, type LeftOutReasonCode, MAX_BLOCKING_RULES, type PlacementReasonCode } from './plan-generator.dto.js';
+import { type GeneratedPlanDto, type GeneratedPlanTermDto, type GoalNotMetDto, type LeftOutDto, type LeftOutReasonCode, MAX_BLOCKING_RULES, type PlacementReasonCode } from './plan-generator.dto.js';
+import type { BlockingRuleDto } from './plan-issues.dto.js';
 import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 export interface PlanningGoal {

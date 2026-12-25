@@ -4,7 +4,6 @@ import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTransc
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { nextTerm } from '../terms/term.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
-import type { GoalNotMetDto } from './plan-generator.dto.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
 import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
@@ -29,7 +28,7 @@ const thesisShortBy5: Partial<CurriculumRules> = {
   totalCreditsMin: 53,
 };
 const thesisOf = (credits: number): Partial<CurriculumRules> => ({ groups: zzCurriculum().groups.map((g) => (g.id === 'tn' ? group('tn', 'elective', 10, [course('ZZT1', credits)]) : g)), totalCreditsMin: 28 + credits });
-const unmet = (goal: Partial<GoalNotMetDto>) => ({ term: null, limit: null, citation: null, courseCodes: [], suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null, ...goal });
+const unmet = (goal: Partial<ReturnType<typeof generatePlan>['goalNotMet'][number]>) => ({ term: null, limit: null, citation: null, courseCodes: [], suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null, ...goal });
 const internshipOnly = (code: string): Map<string, CourseRegistrationRule> => new Map([[code, { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null }]]);
 
 describe('selectCourses', () => {

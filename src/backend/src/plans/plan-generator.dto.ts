@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, getSchemaPath, OmitType, PickType } from '@nestjs/swagger';
+import { ApiProperty, getSchemaPath, OmitType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
@@ -8,7 +8,7 @@ import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
 import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { TermDto } from '../terms/term.dto.js';
 import { MAX_BOARD_PLACEMENTS } from './plan-board.js';
-import { PlanIssueDto, PlanIssuesDto } from './plan-issues.dto.js';
+import { BlockingRuleDto, PlanIssuesDto } from './plan-issues.dto.js';
 import { PlanPlacementDto } from './plans.dto.js';
 
 export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
@@ -129,8 +129,6 @@ export class LeftOutDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'The requirement group left unfilled; null when the reason concerns no single group.' })
   requirementGroupId!: string | null;
 }
-
-export class BlockingRuleDto extends PickType(PlanIssueDto, ['code', 'courseCode', 'missingCourseCodes', 'offeredTermNumbers', 'limit', 'requiredTerm', 'afterCourseCode', 'citation'] as const) {}
 
 export class GoalNotMetDto {
   @ApiProperty({
