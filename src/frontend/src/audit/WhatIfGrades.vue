@@ -120,4 +120,8 @@ const figures = computed(() => {
   .what-if { grid-template-columns: minmax(0, 1fr); }
   .figures { padding: 12px 0 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; }
 }
+@media (max-width: 380px) {
+  .figures table { font-size: 14px; }
+  .figures :is(th, td) { padding-left: 8px; }
+}
 </style>
