@@ -21,6 +21,8 @@ const PHONE_HEIGHT = 740;
 const RULES = ['button-name', 'link-name', 'label', 'label-content-name-mismatch', 'color-contrast', 'list', 'listitem', 'target-size', 'heading-order', 'aria-allowed-attr'];
 const GUIDE: Guide = { id: 'register-courses', group: 'registration', texts: { vi: guideText({ steps: [{ text: 'Mở cổng thử.' }] }) } };
 const PLACEMENTS = 3;
+const CAPS = { min: 9, max: 22 };
+const TERM_METER = '.trow:has([data-test="list-term-codes"]) .cap';
 const LONG_NAME = 'Lộtrìnhthửvớimộtcáitênrấtrấtdàikhôngcódấucáchnàocả';
 
 let app: VueApp | undefined;
@@ -45,7 +47,7 @@ async function openApp(path: string, lang: 'vi' | 'en'): Promise<void> {
     'GET /guides/register-courses': GUIDE,
     'GET /plans': { plans: [listItem({ name: LONG_NAME }), listItem({ id: OTHER_ID, name: 'Second' })] },
     [`GET /plans/${PLAN_ID}`]: plan([{ term: nextTerm(currentTermNow()), placements }]),
-    [`GET /plans/${PLAN_ID}/issues`]: report(),
+    [`GET /plans/${PLAN_ID}/issues`]: report({ terms: [{ term: nextTerm(currentTermNow()), kind: 'main', credits: 12, caps: CAPS }] }),
     'GET /users/me/transcript': { rows: [] },
     'GET /users/me/audit': status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' }),
     'GET /programs/APCS/curricula/2024': CURRICULUM,
@@ -58,6 +60,8 @@ async function openApp(path: string, lang: 'vi' | 'en'): Promise<void> {
   await router.push(path);
 }
 
+const boxOf = (element: Element) => element.getBoundingClientRect();
+
 async function openGuide(lang: 'vi' | 'en'): Promise<void> {
   await openApp('/guides/register-courses', lang);
   await expect.poll(() => document.querySelectorAll('[data-test="term-course"]').length).toBe(PLACEMENTS);
@@ -68,6 +72,15 @@ describe('next term course codes on a phone', () => {
     await openGuide(lang);
     expect(await axeFindings(RULES)).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  });
+
+  it('writes each name under its code, so that every row has the same shape', async () => {
+    await openGuide('en');
+    for (const row of document.querySelectorAll('[data-test="term-course"] .what')) {
+      const [code, name] = [...row.children].map(boxOf);
+      expect(name!.left).toBe(code!.left);
+      expect(name!.top).toBeGreaterThanOrEqual(code!.bottom);
+    }
   });
 
   it('copies each code and all of them by keyboard alone', async () => {
@@ -97,6 +110,9 @@ describe('course codes from a term column of the plan editor on a phone', () => 
     await openApp(`/plans/${PLAN_ID}`, lang);
     const button = page.getByRole('button', { name: TERM_CODES_MESSAGES[lang].copyCodes });
     await expect.element(button).toBeInTheDocument();
+    await expect.poll(() => document.querySelector(TERM_METER)).not.toBeNull();
+    expect(boxOf(button.element()).top).toBeGreaterThanOrEqual(boxOf(document.querySelector(TERM_METER)!).bottom);
+    expect(boxOf(button.element()).width).toBeLessThan(boxOf(document.querySelector(TERM_METER)!).width);
     (button.element() as HTMLElement).focus();
 
     await userEvent.keyboard('{Enter}');

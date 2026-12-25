@@ -745,7 +745,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                   <span v-if="row.summer" class="chip info">{{ m.summer }}</span>
                   <span v-if="row.now" class="chip info" data-test="now"><Icon name="lock" size="sm" />{{ m.inProgress }}</span>
                   <small class="when" data-test="when">{{ row.when }}</small>
-                  <TermCodesButton :row="row.row" :groups="requirementGroups" />
                 </div>
                 <div v-if="row.load" class="tload" :class="{ up: row.load.delta > 0, down: row.load.delta < 0 }" :title="row.load.caps" data-test="load">
                   <template v-if="row.load.atLeast">{{ `${m.atLeast} ` }}</template><b :key="row.load.credits" class="pop">{{ row.load.credits }}</b>{{ m.ofCap(row.load.max) }}<span class="sr-only">{{ ` · ${row.load.caps}` }}</span>
@@ -754,6 +753,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 <CapMeter v-if="row.meter" :meter="row.meter" :cap="row.cap" variant="editor" :class="{ preview: !!row.load?.delta }">
                   <i :class="['pre', { minus: (row.load?.delta ?? 0) < 0 }]" :style="{ left: `${row.meter.from}%`, width: `${row.meter.to - row.meter.from}%` }" />
                 </CapMeter>
+                <TermCodesButton :row="row.row" :groups="requirementGroups" />
                 <p v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason">
                   <Icon :name="row.drop.tone === 'ok-drop' ? 'check' : row.drop.tone === 'checking' || row.drop.tone === 'failed-drop' ? 'refresh' : row.drop.tone === 'unknown-drop' ? 'info' : 'alert'" size="sm" /><span>{{ row.drop.reason }}</span>
                 </p>

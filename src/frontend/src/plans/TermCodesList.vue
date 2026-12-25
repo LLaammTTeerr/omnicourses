@@ -131,10 +131,9 @@ ul.code-rows {
   border-top: 1px solid var(--line);
 }
 .what {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
 }
 .what code {
   font: 700 14px var(--mono);

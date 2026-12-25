@@ -20,7 +20,7 @@ const offered = computed(() => sameTerm(props.row.term, nextTerm(currentTermNow(
 
 <template>
   <template v-if="offered">
-    <button class="btn sm" type="button" data-test="list-term-codes" @click="open = true"><Icon name="copy" size="sm" />{{ m.copyCodes }}</button>
+    <button class="btn sm list-codes" type="button" data-test="list-term-codes" @click="open = true"><Icon name="copy" size="sm" />{{ m.copyCodes }}</button>
     <ModalDialog class="codes-modal" :open="open" :labelledby="titleId" @close="open = false">
       <div class="codes-head">
         <h2 :id="titleId">{{ m.heading(termName(row.term, locale.lang)) }}</h2>
@@ -34,6 +34,9 @@ const offered = computed(() => sameTerm(props.row.term, nextTerm(currentTermNow(
 </template>
 
 <style scoped>
+.list-codes {
+  justify-self: start;
+}
 .codes-modal {
   width: min(480px, calc(100vw - 24px));
   color: var(--ink);
