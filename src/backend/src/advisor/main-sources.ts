@@ -8,6 +8,7 @@ import { RulesService } from '../rules/rules.service.js';
 import type { DegreeAudit, PlanIssue, PlanIssuesReport } from '../rules/types.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from './advisor-sources.js';
+import { planIssueReading } from './engine-facts.js';
 
 @Injectable()
 export class StudentRecordSource extends RecordSource {
@@ -119,9 +120,10 @@ export class PlanCheckSource extends PlanIssuesSource {
     const distinct = new Map<string, PlanIssue & { requirementName: string | null; plans: number[] }>();
     reports.forEach((report, index) => {
       for (const issue of report.issues) {
-        const key = JSON.stringify([issue.code, issue.message, issue.citation]);
+        const named = { ...issue, requirementName: requirementName(report, issue) };
+        const key = planIssueReading(named);
         const seen = distinct.get(key);
-        if (!seen) distinct.set(key, { ...issue, requirementName: requirementName(report, issue), plans: [index + 1] });
+        if (!seen) distinct.set(key, { ...named, plans: [index + 1] });
         else if (!seen.plans.includes(index + 1)) seen.plans.push(index + 1);
       }
     });
