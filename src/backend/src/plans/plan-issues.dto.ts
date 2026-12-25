@@ -31,7 +31,7 @@ const codesExplained = (kind: PlanIssueKind): string =>
 
 const CODE_DESCRIPTION = PLAN_ISSUE_KINDS.map((kind) => `${codesExplained(kind)}: ${LABEL_OF_KIND[kind]}.`).join(' ');
 
-class PlanIssueDto implements PlanIssue {
+class PlanIssueDto implements PlanIssue, Required<Omit<PlanIssue, 'missingOptions'>> {
   @ApiProperty({ enum: PLAN_ISSUE_CODES, description: CODE_DESCRIPTION })
   code!: PlanIssueCode;
 
@@ -103,7 +103,7 @@ export class PlanTermLoadDto implements PlanTermLoad {
   caps!: CreditCapsDto | null;
 }
 
-export class PlanGroupCoverageDto implements PlanGroupCoverage {
+export class PlanGroupCoverageDto implements PlanGroupCoverage, Required<Omit<PlanGroupCoverage, 'missingOptions'>> {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -132,7 +132,7 @@ export class PlanGroupCoverageDto implements PlanGroupCoverage {
   met!: boolean;
 }
 
-export class PlanCombinedMinimumCoverageDto implements PlanCombinedMinimumCoverage {
+export class PlanCombinedMinimumCoverageDto implements Required<PlanCombinedMinimumCoverage> {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -152,7 +152,7 @@ export class PlanCombinedMinimumCoverageDto implements PlanCombinedMinimumCovera
   met!: boolean;
 }
 
-class PlanCoverageDto implements PlanCoverage {
+class PlanCoverageDto implements Required<PlanCoverage> {
   @ApiProperty({ type: [PlanGroupCoverageDto], description: 'By name.' })
   groups!: PlanGroupCoverageDto[];
 
