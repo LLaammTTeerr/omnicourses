@@ -67,6 +67,7 @@ const passed = (rules: CurriculumRules, codes: (code: string) => boolean) => cou
 const missedTarget = (planner: PlannerInput) => generatePlan(planner).goalNotMet.find(({ code }) => code === 'target_not_reachable');
 const withLoad = (planner: PlannerInput, creditsPerTerm: number | null): PlannerInput => ({ ...planner, goal: { ...planner.goal, creditsPerTerm } });
 const unmetWithLoad = (planner: PlannerInput, creditsPerTerm: number) => generatePlan(withLoad(planner, creditsPerTerm)).goalNotMet.map(({ code }) => code);
+const coursesNamed = (planner: PlannerInput) => [...new Set(missedTarget(planner)?.blockingRules.map((rule) => rule.courseCode))];
 const NO_CAUSE = { citation: null, suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null };
 const blockingRule = (fields: Partial<GoalNotMetDto['blockingRules'][number]>) => ({ missingCourseCodes: [], offeredTermNumbers: [], limit: null, requiredTerm: null, afterCourseCode: null, ...fields });
 
@@ -137,6 +138,29 @@ describe.each([
   it('is the credit cap, not a rule of the thesis, when a plan without the cap finishes the credits the thesis needs in time', () => {
     const askedThreeTermsBefore = previousTerm(previousTerm(previousTerm(thesisFrom)));
     expect(missedTarget(plannerFor(rules, { targetGraduationTerm: thesisFrom }, [], askedThreeTermsBefore))).toMatchObject({ ...NO_CAUSE, citation: CITATIONS.creditCaps });
+  });
+
+  describe('when the internship course cannot be taken by the target', () => {
+    const target = previousTerm(term(cohort + 2, 3));
+    const chosen = { coursesToTake: ['CS404'] };
+
+    it.each([
+      { from: 'the current term', targetGraduationTerm: CURRENT_TERM },
+      { from: 'the last term before it', targetGraduationTerm: target },
+    ])('is not that course, which the planner picked and can swap, for a target in $from', ({ targetGraduationTerm }) => {
+      expect(coursesNamed(plannerFor(rules, { targetGraduationTerm }))).toEqual(['CS468']);
+      expect(coursesNamed(plannerFor(rules, { targetGraduationTerm, coursesToAvoid: ['CS468'] }))).not.toContain('CS404');
+      expect(coursesNamed(plannerFor(rules, { targetGraduationTerm, ...chosen }))).toEqual(['CS468', 'CS404']);
+    });
+
+    it('is the credit cap when that course alone is late without the cap, and nothing when swapping it is enough', () => {
+      const thesisPassed = passed(rules, (code) => code === 'CS468');
+      expect(missedTarget(plannerFor(rules, { targetGraduationTerm: target }, thesisPassed))).toMatchObject({ ...NO_CAUSE, citation: CITATIONS.creditCaps });
+      const fewElectivesLeft = passed(rules, (code) => !/^CS4/.test(code) || code === 'CS468');
+      const planner = plannerFor(rules, { targetGraduationTerm: target }, fewElectivesLeft, previousTerm(previousTerm(target)));
+      expect(missedTarget(planner)).toMatchObject({ ...NO_CAUSE, courseCodes: ['CS404'] });
+      expect(missedTarget({ ...planner, goal: { ...planner.goal, coursesToAvoid: ['CS404'] } })).toBeUndefined();
+    });
   });
 
   it('is the internship term the student chose when it is after the target, and no load is offered', () => {
@@ -212,6 +236,32 @@ describe('what keeps a plan from the target graduation term (UC-07 A5)', () => {
     expect(missedTarget(planner)).toMatchObject({ ...NO_CAUSE, suggestedCreditsPerTerm: 17 });
   });
 
+  it.each([
+    { electives: ['ZZE1', 'ZZE2'], named: ['ZZE2', 'ZZE1'] },
+    { electives: ['ZZE1', 'ZZE2', 'ZZE3'], named: ['ZZE1'] },
+    { electives: ['ZZE1', 'ZZE2', 'ZZE3', 'ZZE4'], named: [] },
+  ])('is the rule of $named when two of $electives are needed and the first two are taught too late', ({ electives, named }) => {
+    const twoNeeded = only([], { groups: [group('two', 'elective', 8, electives.map((code) => course(code, 4)))], offeringTerms: new Map([['ZZE1', [1]], ['ZZE2', [1]]]) });
+    expect(coursesNamed(plannerFor(twoNeeded, { targetGraduationTerm: term(2026, 3) }))).toEqual(named);
+  });
+
+  it('is the rule of a third course in the place of an elective that another course can replace', () => {
+    const { groups } = only([4, 4, 4]);
+    const rules = only([], {
+      groups: [...groups, group('one', 'elective', 4, [course('ZZE1', 4), course('ZZE2', 4)])],
+      offeringTerms: new Map([['ZZF1', [1]], ['ZZF2', [1]], ['ZZF3', [1]], ['ZZE1', [1]]]),
+    });
+    expect(coursesNamed(plannerFor(rules, { targetGraduationTerm: term(2026, 3) }))).toEqual(['ZZF3', 'ZZF2', 'ZZF1']);
+  });
+
+  it('is not the prerequisite of an elective that another course can replace', () => {
+    const groups = (others: string[]) => [group('one', 'elective', 4, [course('ZZE1', 4)]), group('more', 'elective', 0, others.map((code) => course(code, 4)), 'one')];
+    const rules: Partial<CurriculumRules> = { prerequisites: new Map([['ZZE1', ['ZZP1']]]), offeringTerms: new Map([['ZZP1', [1]]]) };
+    const target = { targetGraduationTerm: term(2026, 3) };
+    expect(coursesNamed(plannerFor(only([], { ...rules, groups: groups(['ZZP1']) }), target))).toEqual(['ZZP1']);
+    expect(coursesNamed(plannerFor(only([], { ...rules, groups: groups(['ZZE2', 'ZZP1']) }), target))).toEqual([]);
+  });
+
   it('is the credit cap when one course alone is larger than it', () => {
     expect(missedTarget(plannerFor(only([CAP + 1]), { targetGraduationTerm: term(2027, 3) }))).toMatchObject({ ...NO_CAUSE, citation: CITATIONS.creditCaps });
   });
@@ -272,7 +322,7 @@ describe('the cause a plan names for a missed target, over random transcripts an
     { curriculum: 'APCS 2024', rules: rules2024, causes: APCS_CAUSES },
     { curriculum: 'APCS 2025', rules: rules2025, causes: APCS_CAUSES },
     { curriculum: 'a curriculum with a prerequisite chain and offering terms', rules: withAPrerequisiteChain, causes: ['target met', 'load', 'internship', 'prerequisite_not_met', 'not_offered', 'not_directly_after'] },
-  ])('offers the lowest load that meets the target with no light term, and names only a rule the engine reports there, for $curriculum', ({ rules, causes }) => {
+  ])('offers the lowest load that meets the target with no light term, and names only a rule the engine reports there for a course the plan needs, for $curriculum', ({ rules, causes }) => {
     const random = randomFrom(rules.cohortYear);
     const { min } = creditCaps({ trainingType: 'advanced', cohortYear: rules.cohortYear }, CURRENT_TERM);
     const seen = new Set<string>();
@@ -300,6 +350,8 @@ describe('the cause a plan names for a missed target, over random transcripts an
       for (const { code, courseCode, citation: source, limit, afterCourseCode } of blockingRules) {
         seen.add(code);
         expect(issuesWhenMovedToTheTarget(planner, plan, courseCode)).toContainEqual(expect.objectContaining({ code, kind: 'violation', citation: source, limit, afterCourseCode }));
+        const avoidingIt = { ...planner, goal: { ...planner.goal, coursesToAvoid: [courseCode!] } };
+        expect(missedTarget(avoidingIt)?.blockingRules ?? []).not.toEqual(blockingRules.filter((rule) => rule.courseCode !== courseCode));
       }
     }
     expect([...seen]).toEqual(expect.arrayContaining(causes));

@@ -8640,7 +8640,7 @@
           },
           "blockingRules": {
             "maxItems": 3,
-            "description": "For `target_not_reachable`, the rules the rule engine reports for the courses that miss the target even with no credit limit, were they placed in the target term, the course planned last first. A course that only waits for another of them is left out. [] when the load or the credit cap is the reason, when no rule is, and for every other code.",
+            "description": "For `target_not_reachable`, the rules the rule engine reports for the courses that miss the target even with no credit limit, were they placed in the target term, the course planned last first. A course that only waits for another of them is left out, and so is an elective that another course can replace without a new rule in the way. [] when the load or the credit cap is the reason, when no rule is, and for every other code.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BlockingRuleDto"
