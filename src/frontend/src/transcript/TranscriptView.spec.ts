@@ -446,7 +446,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       'PUT /users/me/transcript': (init: RequestInit) => new Promise<Response>((resolve) => (answer = () => resolve(Response.json(sentBody(init))))),
     });
     const rowControls = () => w.findAll('[data-test="rows"] input, [data-test="rows"] button');
-    await row(w, 0).get('input.code-input').setValue('zz101');
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
     expect(rowControls().length).toBeGreaterThan(0);
     expect(rowControls().some((control) => control.element.matches(':disabled'))).toBe(false);
 

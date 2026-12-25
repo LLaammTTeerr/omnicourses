@@ -79,6 +79,45 @@ describe('useTranscriptDraft', () => {
     expect(draft.diff.value).toEqual({ added: 0, changed: 1, removed: 0 });
   });
 
+  it.each([
+    ['a grade without its decimal', { grade: '8' }],
+    ['a grade with a decimal comma', { grade: '8,0' }],
+    ['a code in lower case', { courseCode: 'zz101' }],
+    ['credits with a leading zero', { credits: '03' }],
+    ['spaces around the name', { courseName: ' Môn ' }],
+  ])('is clean when a saved value is typed again as %s', (_spelling, typed) => {
+    const draft = open();
+    draft.adoptSaved(saved('ZZ101'));
+    Object.assign(draft.rows.value[0]!, typed);
+    expect(draft.dirty.value).toBe(false);
+    expect(draft.diff.value).toBeNull();
+  });
+
+  it('is clean when the saved rows are pasted again in another order, since a save keeps no order', () => {
+    const [first, second] = pasted(2);
+    const draft = open();
+    draft.adoptSaved(saved('ZZ0', 'ZZ1'));
+    draft.replaceWithPasted([second!, first!]);
+    expect(draft.dirty.value).toBe(false);
+  });
+
+  it('is dirty with an empty new row, although it cannot be saved yet', () => {
+    const draft = open();
+    draft.adoptSaved(saved('ZZ0'));
+    draft.addBlankRow();
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.diff.value).toEqual({ added: 1, changed: 0, removed: 0 });
+  });
+
+  it('is dirty with one saved row twice in place of another', () => {
+    const [first] = pasted(1);
+    const draft = open();
+    draft.adoptSaved(saved('ZZ0', 'ZZ1'));
+    draft.replaceWithPasted([first!, first!]);
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.diff.value).toEqual({ added: 1, changed: 0, removed: 1 });
+  });
+
   it('restores the saved rows on cancel', () => {
     const draft = open();
     draft.adoptSaved(saved('ZZ101'));

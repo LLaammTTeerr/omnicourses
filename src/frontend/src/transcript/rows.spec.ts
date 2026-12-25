@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TranscriptRow } from './api.js';
-import { blankRow, diffRows, fromRow, MAX_YEAR, MIN_YEAR, parseCredits, parseGrade, problems, sameRows, toRow, yearChoices, type DraftRow } from './rows.js';
+import { blankRow, diffRows, fromRow, MAX_YEAR, MIN_YEAR, parseCredits, parseGrade, problems, toRow, yearChoices, type DraftRow } from './rows.js';
 
 const draft = (overrides: Partial<DraftRow> = {}): DraftRow => ({
   key: 0,
@@ -247,25 +247,5 @@ describe('diffRows, how rows pair up', () => {
 
   it('pairs a course moved to another term by its code', () => {
     expect(diffRows([row(1, 'ZZ101')], [row(9, 'ZZ101', { number: 2 })])).toEqual({ added: 0, changed: 1, removed: 0 });
-  });
-});
-
-describe('sameRows', () => {
-  const first = toRow(draft());
-  const second = toRow(draft({ courseCode: 'ZZ102' }));
-
-  it('is true for the same rows in another order, and for no rows on both sides', () => {
-    expect(sameRows([first, second], [second, first])).toBe(true);
-    expect(sameRows([], [])).toBe(true);
-  });
-
-  it.each([
-    ['a missing row', [first]],
-    ['one more row', [first, second, second]],
-    ['another row twice', [first, first]],
-    ['one other grade', [first, { ...second, grade: 9 }]],
-  ])('is false with %s', (_difference, rows) => {
-    expect(sameRows([first, second], rows)).toBe(false);
-    expect(sameRows(rows, [first, second])).toBe(false);
   });
 });

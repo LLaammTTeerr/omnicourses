@@ -2,9 +2,9 @@ import { computed, ref, shallowRef, type Ref } from 'vue';
 import type { CurriculumCourse } from '../curriculum/api.js';
 import { courseName as nameIn } from '../curriculum/present.js';
 import { useLocale } from '../locale.js';
-import { fetchTranscript, isTranscriptChanged, saveTranscript, type Transcript, type TranscriptRow } from './api.js';
+import { fetchTranscript, isTranscriptChanged, saveTranscript, type Transcript } from './api.js';
 import type { PastedRow } from './paste.js';
-import { blankRow, canonicalRowSignature, diffRows, fromRow, MAX_ROWS, normalizeCode, sameRows, toRow, type DraftRow } from './rows.js';
+import { blankRow, canonicalRowSignature, diffRows, fromRow, MAX_ROWS, normalizeCode, toRow, type DraftRow } from './rows.js';
 
 export interface AutoFilled {
   name?: string | undefined;
@@ -41,7 +41,7 @@ export function autoFill(row: Typed, course: AutoFillSource | null, previous: Au
   return { courseName: name.text, credits: credits.text, filled: remembered ? { name: name.filled, credits: credits.filled } : null };
 }
 
-const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(({ key: _key, ...fields }) => fields));
+const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(canonicalRowSignature).sort());
 
 const copyRows = (list: readonly DraftRow[]): DraftRow[] => list.map((row) => ({ ...row }));
 
@@ -66,7 +66,7 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   const autoFilled = new WeakMap<DraftRow, AutoFilled>();
   let nextKey = 0;
   let version: Transcript['updatedAt'] = null;
-  let unconfirmed: TranscriptRow[][] = [];
+  const unconfirmed = new Set<string>();
 
   const dirty = computed(() => snapshot(rows.value) !== savedState.value);
   const diff = computed(() => (dirty.value && baseline.value.length > 0 ? diffRows(baseline.value, rows.value) : null));
@@ -74,7 +74,7 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   function rebase(saved: Transcript, reviewed: readonly DraftRow[] = []): void {
     baseline.value = reviewOrder(saved.rows.map((row) => fromRow(row, nextKey++)), reviewed);
     version = saved.updatedAt;
-    unconfirmed = [];
+    unconfirmed.clear();
   }
 
   function adoptSaved(saved: Transcript, keepReviewOrder = false): void {
@@ -83,19 +83,18 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   }
 
   async function send(): Promise<Transcript | null> {
-    const sending = rows.value.map(toRow);
     try {
-      return await saveTranscript(sending, version);
+      return await saveTranscript(rows.value.map(toRow), version);
     } catch (e) {
       if (!isTranscriptChanged(e)) {
-        unconfirmed.push(sending);
+        unconfirmed.add(snapshot(rows.value));
         throw e;
       }
     }
     const newest = await fetchTranscript();
-    if (sameRows(newest.rows, sending)) return newest;
-    const isOwnSave = unconfirmed.some((sent) => sameRows(newest.rows, sent));
+    const isOwnSave = unconfirmed.has(snapshot(newest.rows.map(fromRow)));
     rebase(newest);
+    if (!dirty.value) return newest;
     return isOwnSave ? send() : null;
   }
 
