@@ -225,5 +225,6 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 @media print {
   .rail-toggle { display: none; }
   .rail-body { display: grid !important; }
+  .coverage::details-content { content-visibility: visible; }
 }
 </style>

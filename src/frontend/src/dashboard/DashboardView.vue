@@ -937,5 +937,7 @@ onBeforeUnmount(() => {
   .db-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
   .db-term { break-inside: avoid; }
   .db-term .lb { white-space: normal; }
+  .db-terms-wrap { display: flex; flex-direction: column-reverse; }
+  .dashboard-page .db-scrub { border: 0; background: none; }
 }
 </style>

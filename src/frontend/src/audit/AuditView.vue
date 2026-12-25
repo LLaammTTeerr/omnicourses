@@ -327,6 +327,7 @@ usePageTitle(() => m.value.auditTitle);
 .au-violation { display: grid; gap: 4px; justify-items: start; }
 .au-violation + .au-violation { margin-top: 8px; }
 .au-violation .chip { white-space: normal; }
+.audit-page .page-head > div:first-child { flex: 1 1 360px; }
 @media screen and (max-width: 760px) {
   .audit-page .au-sum-row { grid-template-columns: minmax(0, 1fr); }
 }
@@ -348,5 +349,6 @@ usePageTitle(() => m.value.auditTitle);
   .audit-page .page-head p:not(.t3) { display: none; }
   .au-conditions { margin-top: 10px; padding-top: 10px; }
   .au-conditions ul { gap: 0; }
+  .au-term-name b { white-space: nowrap; }
 }
 </style>

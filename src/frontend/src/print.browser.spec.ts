@@ -30,6 +30,8 @@ function studentAudit() {
   return audit;
 }
 
+const SHORT_GROUP = { id: GROUP_A, name: 'Nhóm thử', nameEn: null, kind: 'elective' as const, requiredCredits: 4, credits: 0, remainingCredits: 4, met: false };
+
 const ROUTES = {
   'GET /admin/grants': NO_GRANTS,
   'GET /health': { status: 'ok', database: 'up' },
@@ -39,6 +41,7 @@ const ROUTES = {
   'GET /plans': { plans: [summary()] },
   [`GET ${EDITOR}`]: plan([{ term: PLANNED, placements: [course('ZZ102'), course('ZZ202')] }]),
   [`GET ${EDITOR}/issues`]: report({
+    coverage: { ...report().coverage, groups: [SHORT_GROUP] },
     terms: [{ term: PLANNED, kind: 'main', credits: 4, caps: { min: 9, max: 22 } }],
     issues: [issue({ code: 'prerequisite_not_met', kind: 'violation', term: PLANNED, position: 0, courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'] }), issue({ code: 'load_below_minimum', kind: 'flag', term: PLANNED, credits: 4, limit: 9 })],
   }),
@@ -155,5 +158,22 @@ describe('the printed page', () => {
     expect(style('.planner-layout', 'display')).toEqual(['block']);
     expect(top('.issues-panel')).toBeGreaterThan(top('.rows'));
     expect(style('.ptile', 'print-color-adjust', '::before')).toContain('exact');
+  });
+
+  it('names the groups of a plan on paper and leaves out the saved mark', async () => {
+    await print(EDITOR, '.vitem');
+    expect(printed('.cov-list li')).not.toEqual([]);
+    expect(printed('[data-test="save-state"]')).toEqual([]);
+  });
+
+  it('keeps the name of a term on one line', async () => {
+    await print('/audit', '#graduation');
+    expect(new Set(style('.au-term-name b', 'white-space'))).toEqual(new Set(['nowrap']));
+  });
+
+  it('keys the term squares above them, and shows the term as words, not a control', async () => {
+    await print('/dashboard', '.db-term .todo');
+    expect(top('.db-terms-key')).toBeLessThan(top('.db-terms'));
+    expect(style('.db-scrub', 'border-top-width')).toEqual(['0px']);
   });
 });
