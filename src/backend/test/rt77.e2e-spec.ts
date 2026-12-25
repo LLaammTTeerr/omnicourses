@@ -2,10 +2,11 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
+import { AI_CONFIG } from '../src/config/env.js';
 import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
 import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
 import { FIXED_REPLIES, REDACTION_NOTICE } from '../src/advisor/advisor-prompt.js';
+import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -33,16 +34,7 @@ const answer = (a: object) => JSON.stringify({ refusal: null, passageIds: [], en
 const explanationShown = (res: request.Response) => (res.body.segments ?? []).some((s: { kind: string }) => s.kind === 'explanation');
 
 const CAP = 2;
-const config: AiConfig = {
-  provider: 'openrouter',
-  baseUrl: 'https://openrouter.ai/api/v1',
-  apiKey: 'rt77-not-a-real-key',
-  structuredModel: 'scripted-small',
-  chatModel: 'scripted-chat',
-  timeoutMs: 1000,
-  maxOutputTokens: 1000,
-  dailyCallsPerUser: CAP,
-};
+const config = aiTestConfig({ dailyCallsPerUser: CAP });
 const Q = 'How many credits can I take in a main term?';
 const GOOD = answer({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'This passage sets the credit limits per term for each type of programme.' });
 

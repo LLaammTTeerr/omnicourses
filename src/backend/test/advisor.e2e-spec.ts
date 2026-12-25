@@ -4,7 +4,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
+import { AI_CONFIG } from '../src/config/env.js';
 import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
 import { MAX_TOOL_RESULT_CHARS } from '../src/ai/gateway-llm.service.js';
 import { LlmService } from '../src/ai/llm.service.js';
@@ -24,6 +24,7 @@ import { GUIDE_FILES } from '../src/guides/content/index.js';
 import { seedGuides } from '../src/guides/seed-guides.js';
 import { guideFixtures } from '../src/guides/testing/guide-fixtures.js';
 import { ADVISOR_ASK_LIMIT } from '../src/auth/rate-limits.js';
+import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -156,16 +157,7 @@ describe('Advisor against PostgreSQL (e2e)', () => {
 
 describe('Advisor without a configured provider (e2e)', () => {
   let app: INestApplication;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: null,
-    structuredModel: null,
-    chatModel: null,
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 20,
-  };
+  const config = aiTestConfig({ apiKey: null, structuredModel: null, chatModel: null });
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config));
@@ -199,16 +191,7 @@ describe('Advisor without a configured provider (e2e)', () => {
 
 describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () => {
   let app: INestApplication;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'zz-e2e-key-never-sent',
-    structuredModel: 'zz-e2e/structured',
-    chatModel: 'zz-e2e/chat',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 0,
-  };
+  const config = aiTestConfig({ dailyCallsPerUser: 0 });
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config));
@@ -269,16 +252,7 @@ describe('Advisor record tools through the gateway (e2e)', () => {
       placements: passedCodes.slice(term * OVERLOADED_TERM_COURSES, (term + 1) * OVERLOADED_TERM_COURSES).map((courseCode) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null })),
     })),
   });
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'zz-e2e-key-never-sent',
-    structuredModel: 'zz-e2e/structured',
-    chatModel: 'zz-e2e/chat',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 50,
-  };
+  const config = aiTestConfig();
   const http = () => request(app.getHttpServer());
   const toolCall = (id: string, name: string): ModelToolCall => ({ id, name, arguments: '{}' });
   const toolResultsInLastTurn = () => (model.sent.at(-1) ?? []).filter((m) => m.role === 'tool');
@@ -330,16 +304,7 @@ class UnparseableModel extends ModelClient {
 
 describe('Advisor after the daily AI limit (e2e)', () => {
   let app: INestApplication;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'zz-e2e-key-never-sent',
-    structuredModel: 'zz-e2e/structured',
-    chatModel: 'zz-e2e/chat',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 1,
-  };
+  const config = aiTestConfig({ dailyCallsPerUser: 1 });
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(new UnparseableModel()));

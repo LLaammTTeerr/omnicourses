@@ -6,7 +6,8 @@ import { AI_REASON_CODES, AI_REASONS, AiUnavailableError } from '../src/ai/ai-un
 import { AiUsage } from '../src/ai/ai-usage.entity.js';
 import { LlmService } from '../src/ai/llm.service.js';
 import { ModelClient, type ModelStreamEvent } from '../src/ai/model-client.js';
-import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
+import { AI_CONFIG } from '../src/config/env.js';
+import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { storedUser } from './support/users.js';
 
@@ -25,16 +26,7 @@ describe('AI gateway against PostgreSQL (e2e)', () => {
   let app: INestApplication;
   let llm: LlmService;
   let usage: Repository<AiUsage>;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'test-key',
-    structuredModel: 'any-model',
-    chatModel: 'any-model',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 2,
-  };
+  const config = aiTestConfig({ dailyCallsPerUser: 2 });
   const structured = (userId: string) => llm.structured({ context: { userId, feature: 'e2e' }, instructions: '', input: '', schema: z.object({}) });
 
   beforeAll(async () => {

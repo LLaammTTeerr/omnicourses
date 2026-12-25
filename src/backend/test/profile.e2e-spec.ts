@@ -5,8 +5,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { z } from 'zod';
 import { LlmService } from '../src/ai/llm.service.js';
 import { ModelClient, type ModelStreamEvent, type StreamRequest } from '../src/ai/model-client.js';
-import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
+import { AI_CONFIG } from '../src/config/env.js';
 import { UsersService } from '../src/users/users.service.js';
+import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -32,16 +33,7 @@ describe('Student ID and class name on the account (e2e)', () => {
   let app: INestApplication;
   let db: DataSource;
   const model = new RecordingModel();
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'test-key',
-    structuredModel: 'any-model',
-    chatModel: 'any-model',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 50,
-  };
+  const config = aiTestConfig();
   const http = () => request(app.getHttpServer());
   const patch = (token: string, body: unknown) => http().patch('/api/users/me').set('Authorization', `Bearer ${token}`).send(body as object);
   const stored = async (userId: string) => (await db.query('SELECT student_id, class_name FROM users WHERE id = $1', [userId]))[0];
