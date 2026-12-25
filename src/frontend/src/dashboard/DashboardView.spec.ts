@@ -9,8 +9,10 @@ import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import type { DegreeAudit, TermAttempt } from '../audit/api.js';
 import DashboardView from './DashboardView.vue';
+import type { Notification } from '../notifications/api.js';
 import { COMBINED, course, coverageToDate, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
+import { eventLine, NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 
 const PLAN_ID = '00000000-0000-4000-8000-0000000000c1';
 const INTRO_KEY = 'oc-dashboard-intro';
@@ -331,6 +333,25 @@ describe('DashboardView (F3, UC-03)', () => {
     const short = card.findAll('a')[0]!;
     expect(short.get('b').text()).toBe('2 nhóm còn thiếu');
     expect(short.attributes('href')).toBe(`/plans/${PLAN_ID}`);
+  });
+
+  it('drops a notice whose date is over in Vietnam and dates the others as the inbox does', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T18:00:00Z'));
+    const notice = (id: string, kind: Notification['kind'], startsOn: string, endsOn: string): Notification => ({
+      ...(unread as Notification),
+      id,
+      kind,
+      links: ['calendar' as const],
+      event: { id, programCode: 'APCS', academicYear: 2026, term: 2 as const, startsOn, endsOn, title: `Đợt ${id}`, titleEn: null },
+    });
+    const notifications = [notice('over', 'registration_open', '2026-12-14', '2026-12-20'), notice('open', 'registration_soon', '2026-12-18', '2026-12-21')];
+    const { w } = await render(dashboardAudit(), { 'GET /notifications': { notifications, nextBefore: null } });
+    const notes = w.findAll('[data-test="attention"] a').filter((a) => a.attributes('href') === '/calendar');
+    expect(notes.map((a) => [a.get('b').text(), a.get('small').text()])).toEqual([
+      [NOTIFICATION_MESSAGES.vi.kinds.registration_soon, eventLine(notifications[1]!.event!, 'vi')],
+    ]);
+    vi.useRealTimers();
   });
 
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {

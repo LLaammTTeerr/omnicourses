@@ -7,7 +7,7 @@ import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { completeOption, localGroupName } from '../curriculum/present.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
-import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
+import { eventLine, NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
@@ -17,7 +17,7 @@ import { PLANNER_MESSAGES } from '../plans/messages.js';
 import { readLastPlan } from '../plans/last-plan.js';
 import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
-import { currentTermNow, type Term } from '../terms.js';
+import { currentTermNow, vietnamDate, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
 import type { TermKind } from '../audit/api.js';
@@ -358,11 +358,12 @@ const attention = computed<AttentionItem[]>(() => {
   }
   const slots = dash.value?.slotCredits() ?? 0;
   if (slots) items.push({ tone: 'warn', mark: { icon: 'plus' }, title: m.value.unchosenElectives(slots), cta: m.value.chooseCourse, to: plannerTo.value });
+  const today = vietnamDate(new Date());
   for (const n of extras.value?.notifications ?? []) {
-    if (n.readAt || n.links.length === 0) continue;
+    if (n.readAt || n.links.length === 0 || (n.event && n.event.endsOn < today)) continue;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
+    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: n.event ? eventLine(n.event, locale.lang) : nm.value.links[link], to });
   }
   return items;
 });
