@@ -3,7 +3,9 @@ import { importRejected, type ImportRowErrorDto, payloadTooLarge, rowError } fro
 import type { ImportRowRule } from './import-row-rules.js';
 import type { CourseField } from './catalog-admin.dto.js';
 
-export const MIB = 1024 * 1024;
+const KIB = 1024;
+export const MIB = KIB * KIB;
+export const inKiB = (bytes: number): string => `${bytes / KIB} KiB`;
 export const inMiB = (bytes: number): string => `${bytes / MIB} MiB`;
 
 export const CSV_MAX_BYTES = MIB;
