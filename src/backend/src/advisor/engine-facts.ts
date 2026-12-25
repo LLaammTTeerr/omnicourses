@@ -150,6 +150,11 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   return notShown > 0 ? [...facts, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: notShown } }] : facts;
 }
 
+export function planIssueReading(issue: unknown): string {
+  const fact: EngineFact = { kind: 'plan_issue', issue: PlanIssueSchema.parse(issue), plans: [] };
+  return JSON.stringify([renderFact(fact, 'vi'), renderFact(fact, 'en')]);
+}
+
 export function planCountFacts(result: unknown): IdentifiedFact[] {
   const answer = EngineAnswer.safeParse(result);
   if (!answer.success || answer.data.engine === 'unavailable') return [];
