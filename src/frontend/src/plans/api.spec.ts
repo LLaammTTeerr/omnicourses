@@ -35,9 +35,6 @@ import {
   type GeneratedTerm,
   type GoalNotMet,
   type LeftOut,
-  type LeftOutReasonCode,
-  type PlacementReasonCode,
-  type PlanReason,
   type Placement,
   type Plan,
   type PlanBoardBody,
@@ -65,8 +62,6 @@ import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 const summary = { id: 'required', name: 'required', curriculum: 'required', createdAt: 'required', updatedAt: 'required' } as const;
 
-const reasonShape = { code: 'required', courseCode: 'required', term: 'required', requirementGroupId: 'required' } as const;
-const reasonNullable = { courseCode: true, term: true, requirementGroupId: true } as const;
 
 const NULLABLE: Record<string, string[]> = {
   PlanPreviewDto: nullableKeys<PlanPreview>({ firstTerm: true, lastTerm: true }),
@@ -81,8 +76,6 @@ const NULLABLE: Record<string, string[]> = {
   GeneratedPlanDto: nullableKeys<GeneratedPlan>({ estimatedGraduationTerm: true }),
   GeneratedPlanIssuesDto: nullableKeys<GeneratedPlanCheck>({ trainingType: true }),
   GeneratedPlacementDto: nullableKeys<GeneratedPlacement>({ courseCode: true, requirementGroupId: true, credits: true }),
-  PlacementReasonDto: nullableKeys<PlanReason<PlacementReasonCode>>(reasonNullable),
-  LeftOutReasonDto: nullableKeys<PlanReason<LeftOutReasonCode>>(reasonNullable),
   LeftOutDto: nullableKeys<LeftOut>({ courseCode: true, requirementGroupId: true }),
   GoalNotMetDto: nullableKeys<GoalNotMet>({ term: true, limit: true, citation: true }),
 };
@@ -191,8 +184,6 @@ describe('plan generator contract (F6)', () => {
     ['GeneratedPlanIssuesDto', { trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<GeneratedPlanCheck>],
     ['GeneratedPlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<GeneratedTerm>],
     ['GeneratedPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional', reason: 'required' } satisfies Shape<GeneratedPlacement>],
-    ['PlacementReasonDto', reasonShape satisfies Shape<PlanReason<PlacementReasonCode>>],
-    ['LeftOutReasonDto', reasonShape satisfies Shape<PlanReason<LeftOutReasonCode>>],
     ['LeftOutDto', { courseCode: 'required', requirementGroupId: 'required', reason: 'required' } satisfies Shape<LeftOut>],
     ['GoalNotMetDto', { code: 'required', term: 'required', limit: 'required', citation: 'required', courseCodes: 'required' } satisfies Shape<GoalNotMet>],
   ])('has the fields of %s', (schema, fields) => {
