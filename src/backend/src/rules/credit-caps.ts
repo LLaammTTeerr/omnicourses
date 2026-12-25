@@ -1,6 +1,8 @@
+import { groupBy } from '../common/collections.js';
 import type { TrainingType } from '../curriculum/curriculum-rules.js';
-import { compareTerms, copyTerm, type Term } from '../terms/term.js';
+import { compareTerms, copyTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
+import type { CountedLink } from './coverage.js';
 import { CITATIONS } from './types.js';
 
 export const TERM_KINDS = ['main', 'summer'] as const;
@@ -69,9 +71,21 @@ export interface LoadCourse {
   excludedFromMinimum?: boolean;
 }
 
+export const loadCourseOf = (placed: ReadonlyMap<string, CountedLink>, courseCode: string, credits: number): LoadCourse => ({
+  credits,
+  excludedFromMinimum: placed.get(courseCode)?.course.countsTowardTotal === false,
+});
+
 export const countsInTermLoad = (entry: TranscriptEntry): boolean => entry.result !== 'exempt';
 
 export const everyRowExempt = (courseRows: readonly TranscriptEntry[]): boolean => courseRows.every((e) => !countsInTermLoad(e));
+
+export const sitting = (courseCode: string, term: Term): string => `${courseCode}@${termKey(term)}`;
+
+export function exemptSittings(rows: readonly TranscriptEntry[]): Set<string> {
+  const rowsBySitting = groupBy(rows, (e) => sitting(e.courseCode, e.term));
+  return new Set([...rowsBySitting].filter(([, sittingRows]) => everyRowExempt(sittingRows)).map(([key]) => key));
+}
 
 export const CAP_RULES = ['below_minimum', 'above_maximum'] as const;
 export type CapRule = (typeof CAP_RULES)[number];

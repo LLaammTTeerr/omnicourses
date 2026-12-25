@@ -4,7 +4,7 @@ import { compareTerms, copyTerm, type Term, termKey, termLabel } from '../terms/
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord, oneRowPerCourse, recordBefore } from './attempts.js';
 import { requirementCoverage } from './audit.js';
-import { type CapViolation, checkTermLoad, everyRowExempt, type LoadCourse, minimumCitation, type TermLoadCheck } from './credit-caps.js';
+import { type CapViolation, checkTermLoad, exemptSittings, type LoadCourse, loadCourseOf, minimumCitation, sitting, type TermLoadCheck } from './credit-caps.js';
 import { type CountedLink, placements } from './coverage.js';
 import { checkOfferingTerm, checkPrerequisites, passedOrAssumedBefore } from './prerequisites.js';
 import {
@@ -189,7 +189,7 @@ function checkTerm(plan: PlanContext, { term, placements: tiles }: BoardTerm, fi
     const credits = placedCredits(plan, tile.courseCode);
     const counted = countsInPlanLoad(plan, tile);
     if (counted && credits === undefined) unknownCredits.push(tile.courseCode);
-    if (counted && credits !== undefined) load.push({ credits, excludedFromMinimum: plan.placed.get(tile.courseCode)?.course.countsTowardTotal === false });
+    if (counted && credits !== undefined) load.push(loadCourseOf(plan.placed, tile.courseCode, credits));
     const first = firstPlacedIn.get(tile.courseCode);
     if (!first) firstPlacedIn.set(tile.courseCode, at);
     placementIssues.push(...courseIssues(plan, tile, { credits, first, passed }));
@@ -210,14 +210,9 @@ function inProgressIn(transcript: readonly TranscriptEntry[], term: Term): Trans
 const inProgressLoad = (plan: Pick<PlanContext, 'inProgressNow' | 'placed'>, placedInTerm: ReadonlySet<string>): LoadCourse[] =>
   plan.inProgressNow
     .filter((e) => !placedInTerm.has(e.courseCode))
-    .map((e) => ({ credits: e.credits, excludedFromMinimum: plan.placed.get(e.courseCode)?.course.countsTowardTotal === false }));
+    .map((e) => loadCourseOf(plan.placed, e.courseCode, e.credits));
 
 const countsInPlanLoad = (plan: Pick<PlanContext, 'exemptSittings'>, tile: CourseTile): boolean => !plan.exemptSittings.has(sitting(tile.courseCode, tile.term));
-
-function exemptSittings(transcript: readonly TranscriptEntry[]): Set<string> {
-  const rowsBySitting = groupBy(transcript, (e) => sitting(e.courseCode, e.term));
-  return new Set([...rowsBySitting].filter(([, rows]) => everyRowExempt(rows)).map(([key]) => key));
-}
 
 const slotLoad = (rules: CurriculumRules, slot: Placement): LoadCourse => ({
   credits: slot.credits ?? 0,
@@ -404,8 +399,6 @@ function capViolationIssue(term: Term, violation: CapViolation): PlanIssue {
     message: `${termLabel(term)} holds ${violation.credits} credits, ${below ? 'below the minimum' : 'above the maximum'} of ${violation.limit}. ${violation.petition}`,
   });
 }
-
-const sitting = (courseCode: string, term: Term): string => `${courseCode}@${termKey(term)}`;
 
 interface ProjectedTranscript {
   entries: TranscriptEntry[];

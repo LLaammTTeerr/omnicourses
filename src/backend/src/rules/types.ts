@@ -4,7 +4,10 @@ import type { TranscriptResult } from '../transcript/transcript-entry.js';
 import type { CapViolation, CreditCaps, TermKind } from './credit-caps.js';
 import type { Classification } from './grades.js';
 
-export const COURSE_STATUSES = ['passed', 'in_progress', 'failed', 'not_taken', 'counted_in_other_group'] as const;
+export const TRANSCRIPT_COURSE_STATUSES = ['passed', 'in_progress', 'failed'] as const;
+export type TranscriptCourseStatus = (typeof TRANSCRIPT_COURSE_STATUSES)[number];
+
+export const COURSE_STATUSES = [...TRANSCRIPT_COURSE_STATUSES, 'not_taken', 'counted_in_other_group'] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
 
 export interface CourseCoverage {
@@ -338,9 +341,6 @@ export interface PlanUnderCheck {
   curriculum: { id: string };
   terms: readonly BoardTerm[];
 }
-
-export const TRANSCRIPT_COURSE_STATUSES = ['passed', 'in_progress', 'failed'] as const;
-export type TranscriptCourseStatus = (typeof TRANSCRIPT_COURSE_STATUSES)[number];
 
 export const COURSE_READINESS_STATES = ['available', 'locked'] as const;
 export type CourseReadiness = (typeof COURSE_READINESS_STATES)[number];

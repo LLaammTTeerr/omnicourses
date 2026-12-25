@@ -1,6 +1,6 @@
 import { byText } from '../common/collections.js';
 import type { CurriculumRuleCourse, CurriculumRuleGroup, CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { courseStatus, type CourseRecord } from './attempts.js';
+import { courseStatus, type CourseRecord, takenOrTaking } from './attempts.js';
 import type { CombinedMinimumCoverage, CourseCoverage, GroupCoverage, GroupOptionCoverage, TranscriptCourseStatus } from './types.js';
 
 export interface CountedLink {
@@ -27,7 +27,6 @@ export function recordCredits(record: CourseRecord): number {
   return (record.official ?? record.attempts.at(-1)!).credits;
 }
 
-const takenOrTaking = (record: CourseRecord | undefined): boolean => record !== undefined && (record.passed || record.inProgress);
 const passedRecord = (record: CourseRecord | undefined): boolean => record?.passed === true;
 
 export type OptionCredit = 'earned' | 'pending' | 'withheld';
