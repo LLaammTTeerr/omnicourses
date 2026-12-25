@@ -41,7 +41,7 @@ export class RegistrationRulesAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await groupIn(em, programId, curriculumId, groupId);
       await assertGroupLinks(em, groupId, options);
-      await assertNotChanged(dto.expected, () => storedOptions(em, groupId));
+      await assertNotChanged(dto.expected?.map((codes) => [...codes].sort(byText)), () => storedOptions(em, groupId));
       await saveOptions(em, groupId, options);
       return { requirementGroupId: groupId, options };
     });

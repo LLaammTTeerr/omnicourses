@@ -402,6 +402,7 @@ describe('Curriculum administration API (e2e)', () => {
     await stale(a.put(options(), { options: [[D]], expected: [] }));
     await stale(a.put(options(), { options: [[D]], expected: [[C], [A, B]] }));
     expect(await recorded()).toEqual([[A, B], [C]]);
+    await a.put(options(), { options: [[B, A], [C]], expected: [[B, A], [C]] }).expect(200);
     await a.put(options(), { options: [], expected: await recorded() }).expect(200);
     await a.delete(`${groupPath()}/courses/${code}`).expect(204);
   });
