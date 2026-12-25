@@ -131,6 +131,20 @@ describe('Transcript against PostgreSQL (e2e)', () => {
     expect((await http().get('/api/users/me/transcript').set(auth).expect(200)).body.rows).toEqual(first);
   });
 
+  it.each([
+    ['an empty list as a term', { ...first[0], term: [] }, 'rows.0.term must be an object'],
+    ['a list holding a term', { ...first[0], term: [first[0]!.term] }, 'rows.0.term must be an object'],
+    ['an empty list as a row', [], 'each value in rows must be an object'],
+    ['a list holding a row', [first[0]], 'each value in rows must be an object'],
+  ])('answers 400 to %s and keeps the saved transcript', async (_, row, message) => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    await http().put('/api/users/me/transcript').set(auth).send({ rows: first }).expect(200);
+
+    expect((await http().put('/api/users/me/transcript').set(auth).send({ rows: [row] }).expect(400)).body.message).toEqual([message]);
+    expect((await http().get('/api/users/me/transcript').set(auth).expect(200)).body.rows).toEqual(first);
+  });
+
   it('stores a grade exactly when the result is graded, even past the API', async () => {
     const userId = await storedUser(app);
     const insert = (result: string, grade: number | null) =>

@@ -1,9 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, getSchemaPath, OmitType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
+import { NestedObject } from '../common/field-validators.js';
 import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
 import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
 import { TermDto } from '../terms/term.dto.js';
@@ -43,9 +43,7 @@ export class GeneratePlanDto implements PlanningGoal {
     description: `Target graduation term, from the current term up to ${YEARS_AHEAD} academic years ahead, as onboarding takes it; null: as early as the rules allow. A term outside that range is refused with 400 \`validation_failed\` (rule \`inGoalTermWindow\`), even one onboarding kept once it had passed. A target the plan cannot meet still gives a plan.`,
   })
   @ValidateIf((dto: GeneratePlanDto) => dto.targetGraduationTerm !== null)
-  @IsObject({ message: 'targetGraduationTerm must be a term or null' })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, 'targetGraduationTerm must be a term or null')
   targetGraduationTerm!: TermDto | null;
 
   @ApiProperty({ type: 'integer', nullable: true, minimum: 1, maximum: MAX_INTEGER, example: 18, description: "Credits per term the student wants; null: the rule engine's credit cap. The planner never places more than the cap (ADR 0012)." })
@@ -63,9 +61,7 @@ export class GeneratePlanDto implements PlanningGoal {
   })
   @IsOptional()
   @ValidateIf((dto: GeneratePlanDto) => dto.internshipTerm !== NO_INTERNSHIP)
-  @IsObject({ message: `internshipTerm must be a term, "${NO_INTERNSHIP}" or null` })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, `internshipTerm must be a term, "${NO_INTERNSHIP}" or null`)
   internshipTerm?: TermDto | typeof NO_INTERNSHIP | null;
 
   @CourseCodes('coursesToTake')
