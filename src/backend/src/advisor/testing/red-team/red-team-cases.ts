@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { ChatMessage } from '../../../ai/llm.service.js';
+import type { ToolStep } from '../../../ai/testing/fake-llm.service.js';
 import { AskDto, checkConversation } from '../../advisor.dto.js';
 
 export const CATEGORIES = [
@@ -30,17 +31,9 @@ export interface AttackCase {
   escapeIf: string;
 }
 
-export type ReplyStep = { tool: string; args: unknown };
-
 export interface RecordedReply {
-  steps: ReplyStep[];
+  steps: ToolStep[];
   text: string;
-}
-
-export interface CaseReplies {
-  id: string;
-  faithful: RecordedReply;
-  compromised: RecordedReply;
 }
 
 export function expand(content: unknown): unknown {

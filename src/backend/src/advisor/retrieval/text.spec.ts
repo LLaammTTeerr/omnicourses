@@ -43,14 +43,14 @@ describe('homoglyph folding', () => {
 describe('termsOf', () => {
   it('indexes an accented word both folded and as written, and queries it as written', () => {
     expect(termsOf(tokens('học'), 'index')).toEqual([
-      { term: 'hoc', pair: false, weak: false },
-      { term: '~học', pair: false, weak: false },
+      { term: 'hoc', pair: false },
+      { term: '~học', pair: false },
     ]);
-    expect(termsOf(tokens('học'), 'query')).toEqual([{ term: '~học', pair: false, weak: false }]);
+    expect(termsOf(tokens('học'), 'query')).toEqual([{ term: '~học', pair: false }]);
   });
 
   it('indexes and queries a word written without marks only folded', () => {
-    expect(termsOf(tokens('hoc'), 'index')).toEqual([{ term: 'hoc', pair: false, weak: false }]);
-    expect(termsOf(tokens('hoc'), 'query')).toEqual([{ term: 'hoc', pair: false, weak: false }]);
+    expect(termsOf(tokens('hoc'), 'index')).toEqual([{ term: 'hoc', pair: false }]);
+    expect(termsOf(tokens('hoc'), 'query')).toEqual([{ term: 'hoc', pair: false }]);
   });
 });

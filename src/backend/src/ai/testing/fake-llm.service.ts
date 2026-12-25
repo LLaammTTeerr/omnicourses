@@ -5,7 +5,7 @@ import type { ChatEvent, ChatRequest } from '../llm.service.js';
 import type { CompleteRequest, ModelToolCall } from '../model-client.js';
 import { ScriptedModelClient, type ScriptedTurn } from './scripted-model-client.js';
 
-type ToolStep = { tool: string; args: unknown };
+export type ToolStep = { tool: string; args: unknown };
 type FakeChatStep = { text: string; failure?: Error } | ToolStep;
 
 export const noGuard: CostGuard = { reserve: async () => 'not-counted', finish: async () => undefined, release: async () => undefined };
