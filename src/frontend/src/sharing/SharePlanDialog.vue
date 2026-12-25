@@ -9,11 +9,14 @@ import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
-import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePlanShare, type PlanShare } from './api.js';
+import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePlanShare, type PlanShare, type SharePlanBody } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
 
 const COPY_FEEDBACK_MS = 2_000;
 const PLAN_GONE_STATUS = 404;
+
+type Choice = keyof SharePlanBody;
+type SavedShare = Omit<PlanShare, Choice> & Record<Choice, boolean | null>;
 
 const props = defineProps<{ open: boolean; planId: string; planName: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -24,7 +27,7 @@ const toast = useToast();
 const m = useMessages(SHARING_MESSAGES);
 
 const status = ref<'idle' | 'loading' | 'loaded' | 'failed' | 'gone'>('idle');
-const share = shallowRef<PlanShare | null>(null);
+const share = shallowRef<SavedShare | null>(null);
 const showName = ref(false);
 const showTranscriptChecks = ref(false);
 const pending = ref<'creating' | 'updating' | 'stopping' | null>(null);
@@ -68,6 +71,12 @@ function applyShare(next: PlanShare | null): void {
   share.value = next;
   showName.value = next?.showName ?? false;
   showTranscriptChecks.value = next?.showTranscriptChecks ?? false;
+}
+
+function forgetSavedChoices(sent: SharePlanBody): void {
+  if (!share.value) return;
+  const unknown = Object.fromEntries(Object.keys(sent).map((choice) => [choice, null]));
+  share.value = { ...share.value, ...unknown };
 }
 
 async function loadState(): Promise<void> {
@@ -148,8 +157,14 @@ async function createLink(): Promise<void> {
 async function saveChoices(): Promise<void> {
   if (!share.value || busy.value || !hasUnsavedChoices.value) return;
   pending.value = 'updating';
+  const sent = changedChoices.value;
   await attempt('Updating the share link', async () => {
-    applyShare(await updatePlanShare(props.planId, changedChoices.value));
+    try {
+      applyShare(await updatePlanShare(props.planId, sent));
+    } catch (e) {
+      forgetSavedChoices(sent);
+      throw e;
+    }
     toast.show(m.value.savedToast);
   });
 }

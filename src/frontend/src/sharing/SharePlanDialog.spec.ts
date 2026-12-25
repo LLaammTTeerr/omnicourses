@@ -210,6 +210,33 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(w.emitted('close')).toHaveLength(2);
   });
 
+  it('holds the link back after a save with no answer, even once the tick is put back, until a save succeeds', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const puts: unknown[] = [];
+    mockApi({
+      [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() },
+      [`PUT /plans/${PLAN_ID}/share`]: (init: RequestInit | undefined) => {
+        puts.push(sentBody(init));
+        if (puts.length === 1) throw new TypeError('The answer was lost');
+        return Response.json(makeShare());
+      },
+    });
+    const { w } = mountDialog(true);
+    await flushPromises();
+    const copy = () => w.get('[data-test="copy-share-link"]').element as HTMLButtonElement;
+
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    await w.get('[data-test="save-share-options"]').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(false);
+
+    expect(copy().disabled).toBe(true);
+    await w.get('[data-test="save-share-options"]').trigger('click');
+    await flushPromises();
+    expect(puts).toEqual([{ showName: true }, { showName: false }]);
+    expect(copy().disabled).toBe(false);
+  });
+
   it.each([
     ['opening the dialog', { [`GET /plans/${PLAN_ID}/share`]: status(404) }, null],
     ['creating a link', { [`GET /plans/${PLAN_ID}/share`]: { share: null }, [`PUT /plans/${PLAN_ID}/share`]: status(404) }, 'create-share-link'],
