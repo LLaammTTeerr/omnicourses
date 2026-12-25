@@ -97,6 +97,7 @@ const retryLoad = runThenFocus(loadState, title);
 watch(
   [() => props.open, () => props.planId],
   ([open]) => {
+    applyShare(null);
     if (!open) {
       loads.drop();
       busy.value = false;

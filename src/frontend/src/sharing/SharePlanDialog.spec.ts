@@ -183,6 +183,33 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(w.emitted('close')).toHaveLength(1);
   });
 
+  const hung = () => new Promise<Response>(() => {});
+  const OTHER_PLAN_ID = 'another-plan';
+
+  it.each([
+    ['is still loading', hung, PLAN_ID],
+    ['failed to load', status(500), PLAN_ID],
+    ['is for another plan', hung, OTHER_PLAN_ID],
+  ])('forgets discarded choices, so closing does not ask again while a reopened dialog %s', async (_, reload, planId) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare({ showName: true }) } });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { w } = mountDialog(true);
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(false);
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.setProps({ open: false });
+
+    mockApi({ [`GET /plans/${planId}/share`]: reload });
+    await w.setProps({ open: true, planId });
+    await flushPromises();
+    confirm.mockClear();
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(w.emitted('close')).toHaveLength(2);
+  });
+
   it.each([
     ['opening the dialog', { [`GET /plans/${PLAN_ID}/share`]: status(404) }, null],
     ['creating a link', { [`GET /plans/${PLAN_ID}/share`]: { share: null }, [`PUT /plans/${PLAN_ID}/share`]: status(404) }, 'create-share-link'],
