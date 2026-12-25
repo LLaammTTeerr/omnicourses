@@ -13,6 +13,8 @@ const FAKE_CONFIG = { structuredModel: 'fake-structured', chatModel: 'fake-chat'
 
 export class FakeLlmService extends GatewayLlmService {
   readonly chatCalls: ChatRequest[] = [];
+  private readonly chatScripts: ScriptedTurn[][] = [];
+  private failure?: Error;
 
   constructor(private readonly model = new ScriptedModelClient()) {
     super(model, noGuard, FAKE_CONFIG, new Clock());
@@ -23,17 +25,18 @@ export class FakeLlmService extends GatewayLlmService {
   }
 
   replyChat(...steps: FakeChatStep[]): this {
-    this.model.turns.push(...turnsOf(steps));
+    this.chatScripts.push(turnsOf(steps));
     return this;
   }
 
   failWith(reason: string = AI_REASONS.unavailable): this {
-    this.model.turns.push({ failure: new AiUnavailableError(reason) });
+    this.failure = new AiUnavailableError(reason);
     return this;
   }
 
   override async *chat(request: ChatRequest): AsyncIterable<ChatEvent> {
     this.chatCalls.push(request);
+    this.model.turns = this.failure ? [{ failure: this.failure }] : (this.chatScripts.shift() ?? []);
     try {
       yield* super.chat(request);
     } catch (error) {
