@@ -1,10 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, IsUrl, Matches, Max, Min } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUrl, Matches } from 'class-validator';
 import { ifFilled, ifPresent, ifSet, IsCalendarDate, MaxCodePoints, NoNullCharacter, NullableTextField, RequiredTextField, trimString } from '../common/field-validators.js';
 import { CODE_MAX_LENGTH } from '../common/column-limits.js';
 import { PatchType } from '../common/patch-type.js';
-import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS, type TermNumber } from '../terms/term.js';
+import { AcademicYear } from '../terms/term.dto.js';
+import { TERM_NUMBERS, type TermNumber } from '../terms/term.js';
 import {
   CALENDAR_EVENT_KIND_DOC,
   CALENDAR_EVENT_KINDS,
@@ -29,9 +30,7 @@ export class AcademicCalendarQueryDto {
   @ApiProperty({ required: false, example: 2026, description: 'Only this academic year (ADR 0009: 2026 is 2026–2027)' })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(MIN_ACADEMIC_YEAR)
-  @Max(MAX_ACADEMIC_YEAR)
+  @AcademicYear()
   academicYear?: number;
 
   @ApiProperty({ required: false, example: '2026-09-01', description: 'Only dates that end on or after this day (YYYY-MM-DD)' })
@@ -104,9 +103,7 @@ export class AcademicCalendarDto {
 
 export class CreateCalendarEventDto {
   @ApiProperty({ example: 2026, description: 'ADR 0009: 2026 is 2026–2027. startsOn must fall in 2026 or 2027' })
-  @IsInt()
-  @Min(MIN_ACADEMIC_YEAR)
-  @Max(MAX_ACADEMIC_YEAR)
+  @AcademicYear()
   academicYear!: number;
 
   @ApiProperty({ type: Number, enum: TERM_NUMBERS, nullable: true, required: false, description: 'Absent or null: the whole academic year' })
