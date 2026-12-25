@@ -3,7 +3,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "es2023",
-    "lib": ["es2023"],
+    "lib": ["es2023", "es2024.string"],
     "types": ["node"],
     "declaration": false,
     "removeComments": true,

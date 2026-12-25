@@ -2,7 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { json, type NextFunction, type Request, type Response } from 'express';
 import { STANDARD_RETRY_AFTER } from './auth/rate-limits.js';
-import { compressedBodyRefused } from './common/api-errors.js';
+import { compressedBodyRefused, validationFailed } from './common/api-errors.js';
 import { JSON_BODY_LIMIT_BYTES } from './common/body-limits.js';
 import { CodedErrorFilter } from './common/coded-error.filter.js';
 import { apiDocs, corsOrigin, trustProxy } from './config/env.js';
@@ -11,6 +11,7 @@ import { FEATURE_SETUPS } from './features.js';
 const API_PREFIX = 'api';
 const OPENAPI_VERSION = '3.2.0';
 const UNENCODED = 'identity';
+const MAX_BODY_DEPTH = 32;
 
 export function configureApp(app: INestApplication): OpenAPIObject {
   app.setGlobalPrefix(API_PREFIX);
@@ -21,6 +22,7 @@ export function configureApp(app: INestApplication): OpenAPIObject {
   for (const setup of FEATURE_SETUPS) setup(app, API_PREFIX);
   app.use(refuseEncodedBody);
   app.use(json({ limit: JSON_BODY_LIMIT_BYTES }));
+  app.use(refuseDeepBody);
   return buildDocument(app);
 }
 
@@ -40,6 +42,18 @@ function configureExpress(app: INestApplication): void {
 function refuseEncodedBody(request: Request, _response: Response, next: NextFunction): void {
   const encoding = request.headers['content-encoding']?.trim().toLowerCase();
   next(encoding && encoding !== UNENCODED ? compressedBodyRefused('The server does not accept a compressed request body') : undefined);
+}
+
+function refuseDeepBody(request: Request, _response: Response, next: NextFunction): void {
+  next(isNestedDeeperThan(request.body, MAX_BODY_DEPTH) ? validationFailed(`The request body is nested more than ${MAX_BODY_DEPTH} levels deep`) : undefined);
+}
+
+const isContainer = (value: unknown): value is object => typeof value === 'object' && value !== null;
+
+function isNestedDeeperThan(value: unknown, levels: number): boolean {
+  let containers = [value].filter(isContainer);
+  for (let level = 0; level < levels && containers.length > 0; level++) containers = containers.flatMap((container) => Object.values(container).filter(isContainer));
+  return containers.length > 0;
 }
 
 function buildDocument(app: INestApplication): OpenAPIObject {

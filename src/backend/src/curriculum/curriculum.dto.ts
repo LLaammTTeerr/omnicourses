@@ -1,9 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsObject, IsString, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsString, Max, Min, ValidateIf } from 'class-validator';
 import { MAX_INTEGER, MAX_SMALLINT } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
-import { StorableInteger } from '../common/field-validators.js';
+import { NestedObject, StorableInteger } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { TERM_NUMBERS, type TermNumber } from '../terms/term.js';
 import { type CourseRegistrationRule, REQUIREMENT_GROUP_KINDS, type RequirementGroupKind, type StudyTerm, TRAINING_TYPES, type TrainingType } from './curriculum-rules.js';
@@ -89,25 +88,19 @@ export class RegistrationCreditMinimumDto {
   credits!: number;
 
   @ApiProperty({ type: TermDto, description: 'The first term the minimum applies to; a registration before it is outside the rule' })
-  @IsObject({ message: 'from must be a term' })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, 'from must be a term')
   from!: TermDto;
 }
 
 export class RegistrationRuleDto implements CourseRegistrationRule {
   @ApiProperty({ type: StudyTermDto, nullable: true, description: 'The earliest term of study the course may be placed in (ADR 0022); null: none recorded' })
   @ValidateIf((rule: RegistrationRuleDto) => rule.earliest !== null)
-  @IsObject({ message: 'earliest must be a term of study or null' })
-  @ValidateNested()
-  @Type(() => StudyTermDto)
+  @NestedObject(() => StudyTermDto, 'earliest must be a term of study or null')
   earliest!: StudyTermDto | null;
 
   @ApiProperty({ type: RegistrationCreditMinimumDto, nullable: true, description: 'The accumulated credits needed to register the course, from a given term on (ADR 0022); null: none recorded' })
   @ValidateIf((rule: RegistrationRuleDto) => rule.creditMinimum !== null)
-  @IsObject({ message: 'creditMinimum must be a credit minimum or null' })
-  @ValidateNested()
-  @Type(() => RegistrationCreditMinimumDto)
+  @NestedObject(() => RegistrationCreditMinimumDto, 'creditMinimum must be a credit minimum or null')
   creditMinimum!: RegistrationCreditMinimumDto | null;
 
   @ApiProperty({ description: 'The course is the internship of the curriculum; a curriculum has one at most' })
