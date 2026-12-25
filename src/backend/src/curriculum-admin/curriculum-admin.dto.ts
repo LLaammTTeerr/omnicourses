@@ -1,8 +1,8 @@
 import { ApiProperty, IntersectionType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsObject, IsString, ValidateNested } from 'class-validator';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
+import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField, trimString } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
 import { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { PatchType } from '../common/patch-type.js';
@@ -53,6 +53,7 @@ export class CreateRequirementGroupDto {
 
   @ApiProperty({ type: String, nullable: true, required: false, maxLength: OFFICIAL_NOTES_MAX_LENGTH, description: 'The printed rule text' })
   @ifSet
+  @Transform(trimString)
   @IsString()
   @NoNullCharacter
   @MaxCodePoints(OFFICIAL_NOTES_MAX_LENGTH)

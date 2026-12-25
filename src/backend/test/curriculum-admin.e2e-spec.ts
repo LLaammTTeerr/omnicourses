@@ -406,6 +406,19 @@ describe('Curriculum administration API (e2e)', () => {
     await a.delete(`${groupPath()}/courses/${code}`).expect(204);
   });
 
+  it('treats a group name typed in decomposed form (NFD) as the same name', async () => {
+    const name = `Tự chọn ${suffix}`;
+    const a = as(admin.token);
+    const groups = `${cohort(apcs, apcs2024)}/requirement-groups`;
+    const { body } = await a.post(groups, { name: name.normalize('NFD'), kind: 'elective' }).expect(201);
+    expect(body.name).toBe(name);
+    await db.query('UPDATE requirement_groups SET name = $2, name_en = $3 WHERE id = $1', [body.id, name.normalize('NFD'), 'Electives']);
+    expect((await a.post(groups, { name, kind: 'elective' }).expect(409)).body.code).toBe('duplicate_name');
+    await a.patch(`${groups}/${body.id}`, { name }).expect(200);
+    expect(await db.query('SELECT name_en FROM requirement_groups WHERE id = $1', [body.id])).toEqual([{ name_en: 'Electives' }]);
+    await a.delete(`${groups}/${body.id}`).expect(204);
+  });
+
   it('keeps an untouched curriculum at not recorded, and another cohort of the same program as the seed left it', async () => {
     for (const [program, year, prerequisites] of [[clcCode, 2025, null], ['APCS', 2025, []]] as const) {
       const { body } = await as(stranger.token).get(`/api/programs/${program}/curricula/${year}`).expect(200);

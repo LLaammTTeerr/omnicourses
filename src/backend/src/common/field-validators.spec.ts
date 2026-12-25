@@ -1,6 +1,6 @@
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { isCalendarDate, IsNumberRoundedTo, yearOf } from './field-validators.js';
+import { isCalendarDate, IsNumberRoundedTo, trimString, yearOf } from './field-validators.js';
 
 describe('isCalendarDate', () => {
   it('accepts a YYYY-MM-DD date that exists, leap days included', () => {
@@ -25,6 +25,13 @@ describe('isCalendarDate', () => {
 
   it('reads the calendar year', () => {
     expect(yearOf('2027-01-15')).toBe(2027);
+  });
+});
+
+describe('trimString', () => {
+  it('composes Vietnamese typed in decomposed form (NFD), so it is the same text as typed composed', () => {
+    const composed = 'Tự chọn';
+    expect(trimString({ value: ` ${composed.normalize('NFD')} ` } as never)).toBe(composed);
   });
 });
 

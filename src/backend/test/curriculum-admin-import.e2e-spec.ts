@@ -109,6 +109,15 @@ describe('CSV import of catalog courses (e2e)', () => {
     vi.restoreAllMocks();
   });
 
+  it('finds a group whose name was stored or written in decomposed form (NFD)', async () => {
+    const stored = `Tự chọn ${suffix}`;
+    await f.group(f.apcs2025, stored.normalize('NFD'));
+    for (const written of [stored, stored.normalize('NFD')]) {
+      const { body } = await f.as(admin).post(`${cohortImports(f.apcs, f.apcs2025)}/preview`, { csv: `${LINKS_HEADER}\n${written},${P}S` }).expect(200);
+      expect(body.errors).toEqual([]);
+    }
+  });
+
   it('refuses the four import routes without a token', async () => {
     const http = request(f.app.getHttpServer());
     for (const base of [CATALOG, cohortImports(f.apcs, f.apcs2024)]) {

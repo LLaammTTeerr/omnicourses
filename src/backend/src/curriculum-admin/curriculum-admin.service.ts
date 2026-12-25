@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { conflict, type FieldErrorDto, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
-import { sentFields, trimmedOrNull } from '../common/field-validators.js';
+import { composed, sentFields, trimmedOrNull } from '../common/field-validators.js';
 import { type GroupTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
@@ -51,10 +51,12 @@ function assertTotalsFitKind(group: GroupTotals): void {
   if (mismatch) throw fieldProblemFailed(mismatch);
 }
 
+const rewritten = (sent: string | null | undefined, stored: string | null): boolean => sent !== undefined && sent !== (stored && composed(stored));
+
 function clearedStaleEnglish(group: RequirementGroup, patch: Partial<RequirementGroup>): Partial<RequirementGroup> {
   return {
-    ...(patch.name !== undefined && patch.name !== group.name ? { nameEn: null } : {}),
-    ...(patch.officialNotes !== undefined && patch.officialNotes !== group.officialNotes ? { officialNotesEn: null } : {}),
+    ...(rewritten(patch.name, group.name) ? { nameEn: null } : {}),
+    ...(rewritten(patch.officialNotes, group.officialNotes) ? { officialNotesEn: null } : {}),
   };
 }
 
@@ -103,7 +105,7 @@ export class CurriculumAdminService {
   updateGroup(callerId: string, programId: string, curriculumId: string, groupId: string, dto: UpdateRequirementGroupDto): Promise<RequirementGroupAdminDto> {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       const group = await groupIn(em, programId, curriculumId, groupId);
-      if (dto.name !== undefined && dto.name !== group.name) await assertGroupNameFree(em, curriculumId, dto.name);
+      if (dto.name !== undefined && dto.name !== group.name) await assertGroupNameFree(em, curriculumId, dto.name, groupId);
       const sent = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<RequirementGroup>;
       const patch = { ...sent, ...clearedStaleEnglish(group, sent) };
       assertTotalsFitKind({ ...group, ...patch });
@@ -254,8 +256,8 @@ const assertPrerequisitesSeen = (em: EntityManager, curriculumId: string, code: 
 const assertTermsSeen = (em: EntityManager, curriculumId: string, code: string, { expected }: ExpectedTermsDto): Promise<void> =>
   assertNotChanged(expected && [...expected].sort((a, b) => a - b), () => storedTerms(em, curriculumId, code));
 
-async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string): Promise<void> {
-  const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND "name" = $2', [curriculumId, name]);
+async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string, ownId: string | null = null): Promise<void> {
+  const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND normalize("name") = $2 AND "id" IS DISTINCT FROM $3', [curriculumId, name, ownId]);
   if (taken) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateName, 'This cohort already has a requirement group with this name');
 }
 

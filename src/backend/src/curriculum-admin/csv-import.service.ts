@@ -9,6 +9,7 @@ import { AffectedCurriculumDto, columnError, importRejected, ImportRowErrorDto, 
 import type { ImportRowRule } from './import-row-rules.js';
 import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
+import { composed } from '../common/field-validators.js';
 import { CatalogAdminService, type CourseChange, courseChange, type CourseValues, courseValuesInOrder, newCourseValues, reviewHash } from './catalog-admin.service.js';
 import { CATALOG_COLUMNS, CATALOG_COURSES_HEADER, type CatalogColumn, type CsvFile, type CsvRow, GROUP_LINKS_HEADER, type GroupLinkColumn, readCsv } from './csv-file.js';
 import {
@@ -162,7 +163,7 @@ async function cohortLinks(em: EntityManager, curriculumId: string): Promise<Coh
      JOIN "requirement_groups" g ON g."id" = l."requirement_group_id" WHERE g."curriculum_id" = $1`,
     [curriculumId],
   );
-  return { groupIdOf: new Map(groups.map((g) => [g.name, g.id])), linked: new Set(links.map((l) => `${l.requirement_group_id} ${l.course_code}`)) };
+  return { groupIdOf: new Map(groups.map((g) => [composed(g.name), g.id])), linked: new Set(links.map((l) => `${l.requirement_group_id} ${l.course_code}`)) };
 }
 
 function checkedLinkRows(file: CsvFile<GroupLinkColumn>, errors: ImportRowErrorDto[]): CheckedLink[] {
