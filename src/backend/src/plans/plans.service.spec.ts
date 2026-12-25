@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import type { DataSource, Repository } from 'typeorm';
+import { type DataSource, getMetadataArgsStorage, type Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import type { CurriculumService } from '../curriculum/curriculum.service.js';
 import type { OnboardingService } from '../onboarding/onboarding.service.js';
 import type { BoardTerm, Placement } from '../rules/types.js';
 import { toTerm } from '../terms/term.js';
-import type { PlanPlacement } from './plan-placement.entity.js';
+import { PlanPlacement } from './plan-placement.entity.js';
 import { Plan } from './plan.entity.js';
 import { PlansService } from './plans.service.js';
 
@@ -28,6 +28,7 @@ function service(found: { curriculumId?: string | null; plan?: Plan | null; plan
   const tx = {
     count: vi.fn().mockResolvedValue(found.planCount ?? 0),
     insert: vi.fn().mockResolvedValue({ identifiers: [{ id: 'p1' }] }),
+    findBy: vi.fn().mockResolvedValue([]),
     delete: vi.fn(),
     query: vi.fn().mockResolvedValue([{ curriculum_id: 'c1', name: 'Main plan', program_code: 'ZZ', cohort_year: 2030, updated_at: storedPlan.updatedAt }]),
     getRepository: (entity: unknown) => (entity === Plan ? plans : placements),
@@ -196,6 +197,18 @@ describe('PlansService', () => {
     expect(tx.insert).toHaveBeenCalledWith(expect.anything(), { userId: 'u1', curriculumId: 'c1', name: 'Main plan' });
     await svc.duplicate('u1', 'p1', 'What if');
     expect(tx.insert).toHaveBeenLastCalledWith(expect.anything(), { userId: 'u1', curriculumId: 'c1', name: 'What if' });
+  });
+
+  it('copies every column of a placement except its id and its plan', async () => {
+    const { svc, tx } = service();
+    const columns = getMetadataArgsStorage().filterColumns(PlanPlacement).map(({ propertyName }) => propertyName);
+    const saved = Object.fromEntries(columns.map((column) => [column, `saved ${column}`]));
+    tx.findBy.mockResolvedValue([saved]);
+    tx.insert.mockResolvedValue({ identifiers: [{ id: 'copy' }] });
+    await svc.duplicate('u1', 'p1');
+    const { id: _id, ...copied } = saved;
+    expect(tx.findBy).toHaveBeenCalledWith(PlanPlacement, { planId: 'p1' });
+    expect(tx.insert).toHaveBeenLastCalledWith(PlanPlacement, [{ ...copied, planId: 'copy' }]);
   });
 
   it('validates catalog courses and requirement groups inside the write transaction on create and replacePlacements', async () => {

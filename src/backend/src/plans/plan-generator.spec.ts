@@ -3,9 +3,8 @@ import type { CourseRegistrationRule, CurriculumRules } from '../curriculum/curr
 import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from '../rules/testing/fixtures.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { nextTerm } from '../terms/term.js';
-import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { MAX_BOARD_TERMS, MAX_SLOT_CREDITS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
-import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 const CURRENT_TERM = term(2026, 1);
 const NO_GOAL: PlanningGoal = { targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, coursesToTake: [], coursesToAvoid: [] };

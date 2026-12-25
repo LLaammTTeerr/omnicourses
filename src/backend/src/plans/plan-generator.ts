@@ -10,9 +10,8 @@ import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, internshipCourse
 import { type BoardTerm, CITATIONS, type Placement, type PlanIssue, type PlanIssuesReport, type RequirementCoverage } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { MAX_BOARD_TERMS, MAX_SLOT_CREDITS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import type { GeneratedPlanDto, GeneratedPlanTermDto, GoalNotMetDto, LeftOutDto, LeftOutReasonCode, PlacementReasonCode } from './plan-generator.dto.js';
-import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 export interface PlanningGoal {
   targetGraduationTerm: Term | null;

@@ -27,10 +27,8 @@ import { TermDto } from '../terms/term.dto.js';
 import { type BoardTerm, type Placement, PLACEMENT_KINDS, type PlacementKind } from '../rules/types.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
 import { PLAN_NAME_MAX_LENGTH } from './plan.entity.js';
-import { MAX_BOARD_PLACEMENTS, MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { MAX_BOARD_PLACEMENTS, MAX_BOARD_TERMS, MAX_SLOT_CREDITS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import { PlanIssuesDto } from './plan-issues.dto.js';
-
-export const MAX_SLOT_CREDITS = 30;
 
 const PlanName = () =>
   applyDecorators(

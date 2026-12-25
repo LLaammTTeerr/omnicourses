@@ -2,6 +2,7 @@ import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedCo
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { User } from '../users/user.entity.js';
+import { MAX_SLOT_CREDITS } from './plan-board.js';
 import { Plan } from './plan.entity.js';
 
 @Entity({ name: 'plan_placements' })
@@ -16,7 +17,7 @@ import { Plan } from './plan.entity.js';
 @Check('ck_plan_placements_course_code', `"course_code" ~ '${COURSE_CODE_PATTERN.source}'`)
 @Check('ck_plan_placements_course_or_slot', `("course_code" IS NULL) <> ("requirement_group_id" IS NULL)`)
 @Check('ck_plan_placements_slot_credits', `("slot_credits" IS NULL) = ("requirement_group_id" IS NULL)`)
-@Check('ck_plan_placements_slot_credits_range', `"slot_credits" BETWEEN 1 AND 30`)
+@Check('ck_plan_placements_slot_credits_range', `"slot_credits" BETWEEN 1 AND ${MAX_SLOT_CREDITS}`)
 export class PlanPlacement {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'plan_placements_pkey' })
   id!: string;
