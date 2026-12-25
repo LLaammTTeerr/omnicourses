@@ -419,6 +419,9 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
   display: grid;
   gap: 8px;
 }
+.choices .check span {
+  overflow-wrap: anywhere;
+}
 .choice-title {
   display: block;
 }

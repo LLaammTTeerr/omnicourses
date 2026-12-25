@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '../styles.css';
+import { useAuth } from '../auth/store.js';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
@@ -16,9 +17,13 @@ const SHARE: PlanShare = {
 };
 
 const ESCAPES = 3;
+const PHONE_WIDTH = 375;
+const PHONE_HEIGHT = 800;
 
 describe('SharePlanDialog in a real browser: where focus goes when the pressed button goes away (APG dialog pattern)', () => {
-  function openWith(share: PlanShare | null) {
+  function openWith(share: PlanShare | null, displayName?: string) {
+    const pinia = signedInPinia();
+    if (displayName) useAuth().user!.displayName = displayName;
     mockApi({
       [`GET /plans/${PLAN_ID}/share`]: { share },
       [`PUT /plans/${PLAN_ID}/share`]: SHARE,
@@ -26,7 +31,7 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     });
     mount(SharePlanDialog, {
       props: { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' },
-      global: { plugins: [signedInPinia()] },
+      global: { plugins: [pinia] },
       attachTo: document.body,
     });
   }
@@ -50,6 +55,17 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
 
     await expect.element(page.getByRole('dialog')).toBeVisible();
     expect(document.querySelector('dialog')!.matches(':modal')).toBe(true);
+  });
+
+  it('keeps a long name without spaces inside a phone-wide dialog', async () => {
+    await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);
+    openWith(SHARE, 'synthetic.student.with.a.very.long.address@students.example.com');
+    const dialog = () => document.querySelector('dialog')!;
+
+    await expect.element(page.getByRole('checkbox', { name: /Hiện tên hiển thị/ })).toBeVisible();
+
+    const label = dialog().querySelector('label.check span')!;
+    expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(dialog().getBoundingClientRect().right);
   });
 
   it('moves focus to "Copy link" once a link is created', async () => {
