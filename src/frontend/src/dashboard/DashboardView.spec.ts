@@ -318,20 +318,21 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', undefined, undefined]);
   });
 
-  it('labels the credit shortfall as what is left of the total, not as what is left to graduate', async () => {
+  it('labels the credit shortfall with the total it leads to, not as what is left to graduate', async () => {
     const { w } = await render();
     const stat = () => w.get('[data-test="row2"] .k').text();
-    expect(stat()).toBe('Còn thiếu để đủ tổng');
+    const total = dashboardAudit().credits.totalRequired;
+    expect(stat()).toBe(`Còn thiếu để đủ ${total} tín chỉ`);
     useLocale().set('en');
     await flushPromises();
-    expect(stat()).toBe('Left to reach the total');
+    expect(stat()).toBe(`Left to reach ${total} credits`);
   });
 
   it('lists what needs attention: plan violations, the language standard, unchosen electives and unread notifications', async () => {
     const { w } = await render();
     const items = w.findAll('[data-test="attention"] .db-attn a');
     expect(items.map((a) => a.get('b').text())).toEqual([
-      '2 vi phạm trong lộ trình',
+      '2 vi phạm trong “Lộ trình thử”',
       'Ngoại ngữ: chưa kiểm tra',
       '4 TC tự chọn chưa chọn môn',
       expect.any(String),
@@ -341,17 +342,18 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(items[3]!.attributes('href')).toBe('/audit');
   });
 
-  it('counts no whole-plan requirement as a violation and names what is still short as the planner does', async () => {
+  it('counts no whole-plan requirement as a violation, and says in the planner\'s words what is still short and in which plan', async () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}/issues`]: newPlanIssues() });
     const card = w.get('[data-test="attention"]');
     expect(card.find('.bad').exists()).toBe(false);
     const short = card.findAll('.db-attn a')[0]!;
-    expect(short.get('b').text()).toBe('2 nhóm còn thiếu');
+    expect(short.get('b').text()).toBe('2 nhóm còn thiếu trong “Lộ trình thử”');
     expect(short.attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(short.get('small').text()).toBe('Mở lộ trình');
     useLocale().set('en');
     await flushPromises();
     expect(short.get('small').text()).toBe('Open the plan');
+    expect(short.get('b').text()).toBe('2 groups still short in “Lộ trình thử”');
   });
 
   it('drops a notice whose date is over in Vietnam and dates the others as the inbox does', async () => {

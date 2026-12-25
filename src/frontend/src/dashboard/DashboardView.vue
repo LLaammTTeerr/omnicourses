@@ -56,7 +56,7 @@ const CHECKED_ELSEWHERE = /^(group|combined):|^total_credits$/;
 
 interface Extras {
   plan: Plan | null;
-  issues: PlanIssues | null;
+  check: { planName: string; issues: PlanIssues } | null;
   notifications: Notification[];
   calendar: CalendarEvent[];
   targetGraduationTerm: Onboarding['targetGraduationTerm'];
@@ -72,14 +72,14 @@ const settled = async <T,>(p: Promise<T>): Promise<T | null> => {
   }
 };
 
-async function loadPlan(): Promise<{ plan: Plan | null; issues: PlanIssues | null }> {
+async function loadPlan(): Promise<Pick<Extras, 'plan' | 'check'>> {
   const list = await settled(fetchPlans());
   const plans = list?.plans ?? [];
   const last = readLastPlan();
   const chosen = plans.find((p) => p.id === last) ?? [...plans].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (!chosen) return { plan: null, issues: null };
+  if (!chosen) return { plan: null, check: null };
   const [plan, issues] = await Promise.all([settled(fetchPlan(chosen.id)), settled(fetchPlanIssues(chosen.id))]);
-  return { plan, issues };
+  return { plan, check: issues && { planName: chosen.name, issues } };
 }
 
 async function loadExtras(): Promise<void> {
@@ -365,11 +365,13 @@ const attention = computed<AttentionItem[]>(() => {
   const a = audit.value;
   if (!a) return [];
   const items: AttentionItem[] = [];
-  const report = extras.value?.issues;
-  const violations = report ? placedViolations(report).length : 0;
-  if (violations) items.push({ tone: 'bad', mark: { count: violations }, title: m.value.violations(violations), cta: m.value.fixInPlan, to: plannerTo.value });
-  const short = report ? shortCount(report.coverage) : 0;
-  if (short) items.push({ tone: 'warn', mark: { icon: 'info' }, title: pm.value.groupsShort(short), cta: m.value.openPlan, to: plannerTo.value });
+  const check = extras.value?.check;
+  if (check) {
+    const violations = placedViolations(check.issues).length;
+    if (violations) items.push({ tone: 'bad', mark: { count: violations }, title: m.value.inPlan(m.value.violations(violations), check.planName), cta: m.value.fixInPlan, to: plannerTo.value });
+    const short = shortCount(check.issues.coverage);
+    if (short) items.push({ tone: 'warn', mark: { icon: 'info' }, title: m.value.inPlan(pm.value.groupsShort(short), check.planName), cta: m.value.openPlan, to: plannerTo.value });
+  }
   const language = [...a.graduation.unmet, ...a.graduation.notChecked].find((c) => c.id === LANGUAGE_CONDITION);
   if (language) {
     const unmet = language.status === 'not_met';
@@ -561,7 +563,7 @@ onBeforeUnmount(() => {
                 <div class="db-stat">
                   <div>
                     <div class="v"><span data-test="credits-remaining">{{ remaining === null ? '—' : count(remaining) }}</span><small v-if="remaining !== null">{{ m.creditUnit }}</small></div>
-                    <div class="k">{{ m.leftOfTotal }}</div>
+                    <div class="k">{{ m.leftOfTotal(a.credits.totalRequired) }}</div>
                   </div>
                   <div class="end">
                     <span class="small t3" data-test="credits-in-progress">{{ snap.live ? m.inProgressCredits(a.credits.inProgressTowardTotal) : m.inTermCredits(snap.summary?.credits ?? 0) }}</span>
