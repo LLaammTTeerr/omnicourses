@@ -253,6 +253,8 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(w.get('[data-test="share-plan-gone"]').text()).toBe('This plan no longer exists.');
     expect(w.get('[data-test="share-plan-gone"]').attributes('role')).toBe('alert');
     expect(w.findAll('button').map((button) => button.attributes('data-test'))).toEqual(['close-share-dialog']);
+    expect(w.find('#share-plan-lead').exists()).toBe(false);
+    expect(w.get('dialog').attributes('aria-describedby')).toBeUndefined();
   });
 
   it('shows the privacy warning before link creation when ticking showTranscriptChecks in draft state', async () => {

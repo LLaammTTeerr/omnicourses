@@ -246,7 +246,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
     class="share-modal"
     :open="open"
     labelledby="share-plan-title"
-    describedby="share-plan-lead"
+    :describedby="status === 'gone' ? undefined : 'share-plan-lead'"
     :busy="busy"
     data-test="share-dialog"
     @close="close"
@@ -254,7 +254,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
     <div class="modal-head">
       <div>
         <h2 id="share-plan-title" ref="title" tabindex="-1">{{ m.dialogTitle }}</h2>
-        <p id="share-plan-lead" class="t2 small">{{ m.dialogLead(planName) }}</p>
+        <p v-if="status !== 'gone'" id="share-plan-lead" class="t2 small">{{ m.dialogLead(planName) }}</p>
       </div>
       <button
         class="btn sm ghost icon-only"
