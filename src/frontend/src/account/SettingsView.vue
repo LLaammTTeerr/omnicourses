@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { runThenFocus } from '../focus.js';
+import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { RouterLink, useRouter } from 'vue-router';
 import { codePoints, failureKind, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
@@ -37,6 +37,12 @@ const revokeBusy = ref(false);
 const securityTitle = ref<HTMLElement | null>(null);
 
 const retrySessions = runThenFocus(sessions.reload, securityTitle);
+
+function openRevocation(session: Session, event: MouseEvent): void {
+  focusDialogOpener(event);
+  revoking.value = session;
+}
+
 async function revokeUnlessEnded(id: string): Promise<void> {
   try {
     await revokeSession(id);
@@ -248,7 +254,7 @@ usePageTitle(() => m.value.title);
                   <td :data-label="m.signedInAt">{{ when(session.createdAt) }}</td>
                   <td :data-label="m.expiresAt">{{ when(session.expiresAt) }}</td>
                   <td class="r">
-                    <button v-if="!session.current" class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="revoking = session">
+                    <button v-if="!session.current" class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="openRevocation(session, $event)">
                       <Icon name="lock" size="sm" />{{ m.revoke }}
                     </button>
                   </td>

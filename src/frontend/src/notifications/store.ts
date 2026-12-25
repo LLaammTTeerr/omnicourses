@@ -73,8 +73,8 @@ export const useUnread = defineStore('notifications-unread', () => {
     try {
       const { unread } = await markAllRead();
       if (session !== startedIn) return false;
-      set(unread);
       allRead.value++;
+      set(unread);
       toast.show(m.value.allRead);
       return true;
     } catch (e) {

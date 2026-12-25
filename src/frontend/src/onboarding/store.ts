@@ -13,8 +13,10 @@ export const useOnboarding = defineStore('onboarding', () => {
 
   async function save(next: Onboarding): Promise<Onboarding> {
     const userId = auth.user?.id;
+    const token = auth.token;
     const saved = await saveOnboarding(next);
-    return userId ? cache.keep(userId, saved) : saved;
+    if (userId && token === auth.token) cache.replace(userId, saved);
+    return saved;
   }
 
   return { seed: cache.seed, answers, finished, load, save };

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { runThenFocus } from '../focus.js';
-import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
+import { focusDialogOpener, runThenFocus } from '../focus.js';
+import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import { readStored, writeStored } from '../browser-storage.js';
@@ -244,6 +244,11 @@ function onWindowKey(event: KeyboardEvent): void {
   if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target)) return;
   event.preventDefault();
   undo();
+}
+
+function openSharing(event: MouseEvent): void {
+  focusDialogOpener(event);
+  sharing.value = true;
 }
 
 function toggleLock(): void {
@@ -516,11 +521,14 @@ function whatIf(): void {
   if (plan.value && !busy.value) void tabs.value?.copy(m.value.whatIfName(plan.value.name));
 }
 
-onBeforeRouteLeave(() => {
+function canLeavePlan(): boolean {
   if (!session.busy.value || !auth.signedIn) return true;
   toast.show(m.value.savingWait);
   return false;
-});
+}
+
+onBeforeRouteLeave(canLeavePlan);
+onBeforeRouteUpdate((to, from) => to.params.id === from.params.id || canLeavePlan());
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (session.busy.value) event.preventDefault();
@@ -563,7 +571,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
         </button>
         <button class="btn" type="button" :disabled="history.length === 0 || locked" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" />{{ m.undo }}</button>
         <button class="btn" type="button" :disabled="busy" :title="m.whatIfHint" data-test="what-if" @click="whatIf"><Icon name="fork" size="sm" />{{ m.whatIf }}</button>
-        <button class="btn primary" type="button" :title="m.shareHint" data-test="share-plan" @click="sharing = true"><Icon name="globe" size="sm" />{{ m.share }}</button>
+        <button class="btn primary" type="button" :title="m.shareHint" data-test="share-plan" @click="openSharing"><Icon name="globe" size="sm" />{{ m.share }}</button>
       </div>
     </header>
 
@@ -583,7 +591,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState.status" />
+      <StatusStrip :attached="issues" :fresh="fresh" :check-status="issuesStatus" :group-count="requirementGroups.length" :save-state="saveState.status" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
       <p v-if="saveState.status === 'failed'" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />
@@ -855,7 +863,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
         <IssuesPanel
           :attached="issues"
           :status="issuesStatus"
-          :fresh="fresh"
           :ctx="ctx"
           :collapsed="collapsed"
           :preview="panelPreview"
@@ -1073,7 +1080,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .trow.bad-drop .drop-reason { background: color-mix(in oklab, var(--bad) 12%, var(--surface)); color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
 .trow.home { opacity: 0.85; }
 .trow.failed-drop .drop-reason { background: var(--surface-2); color: var(--ink-3); }
-.trow.stale .tload, .trow.stale .cap, .trow.stale .row-issues { opacity: 0.55; }
+.trow.stale :deep(.cap .track) { opacity: 0.55; }
 @keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 

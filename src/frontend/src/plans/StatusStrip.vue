@@ -12,7 +12,7 @@ import type { SaveState } from './session.js';
 const props = defineProps<{
   attached: AttachedIssues | null;
   fresh: boolean;
-  checking: boolean;
+  checkStatus: 'loading' | 'failed' | 'idle';
   groupCount: number;
   saveState: SaveState['status'];
 }>();
@@ -31,18 +31,19 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 
 <template>
   <section class="card status-strip" :aria-label="m.statusLabel" data-test="status-strip">
-    <div v-if="report && graduation" class="est" :class="{ bad: placementViolations > 0, pending: placementViolations === 0 && graduation !== 'done', stale: !fresh }" data-test="estimate">
+    <div v-if="report && graduation" class="est" :class="{ bad: placementViolations > 0, pending: placementViolations === 0 && graduation !== 'done' }" data-test="estimate">
       <span class="est-ic" aria-hidden="true"><Icon :name="placementViolations ? 'alert' : graduation === 'done' ? 'cap' : 'info'" /></span>
       <div>
+        <small v-if="!fresh || checkStatus === 'failed'" class="previous-check" data-test="previous-check">{{ m.previousCheck }}</small>
         <small>{{ placementViolations ? m.invalid(placementViolations) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
         <b>{{ m.graduation[graduation] }}</b>
       </div>
     </div>
-    <div v-else-if="checking" class="est placeholder" aria-hidden="true" data-test="strip-placeholder">
+    <div v-else-if="checkStatus === 'loading'" class="est placeholder" aria-hidden="true" data-test="strip-placeholder">
       <span class="est-ic" />
       <div><small><span class="bar" /></small><b><span class="bar" /></b></div>
     </div>
-    <ul v-if="report" class="cov" :class="{ stale: !fresh }" data-test="strip-coverage">
+    <ul v-if="report" class="cov" data-test="strip-coverage">
       <li
         v-for="g in report.coverage.groups"
         :key="g.id"
@@ -55,7 +56,7 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
         <span aria-hidden="true"><b class="num">{{ g.credits }}</b><template v-if="g.requiredCredits !== null">/{{ g.requiredCredits }}</template></span>
       </li>
     </ul>
-    <ul v-else-if="checking" class="cov placeholder" aria-hidden="true" data-test="strip-placeholder">
+    <ul v-else-if="checkStatus === 'loading'" class="cov placeholder" aria-hidden="true" data-test="strip-placeholder">
       <li v-for="n in groupCount" :key="n"><span class="glyph sm" /><span class="bar" /></li>
     </ul>
     <span
@@ -78,6 +79,7 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 .status-strip .est.pending .est-ic { background: var(--surface-2); color: var(--ink-2); }
 .status-strip .est b { font: 700 20px var(--display); display: block; letter-spacing: -0.02em; }
 .status-strip .est small { font-size: 12.5px; color: var(--ink-3); }
+.status-strip .est .previous-check { display: block; color: var(--ink-2); font-weight: 650; }
 .status-strip .cov { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .status-strip .cov li {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: var(--surface-2);
@@ -85,7 +87,6 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 }
 .status-strip .cov li.miss { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .status-strip .num { font-weight: 750; }
-.status-strip .stale { opacity: 0.55; }
 .status-strip .placeholder .est-ic, .status-strip .placeholder .glyph, .status-strip .placeholder .bar { background: var(--surface-3); }
 .status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: 999px; }
 .status-strip .est.placeholder small .bar { width: 10em; }

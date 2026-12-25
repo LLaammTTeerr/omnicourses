@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { focusOnceRendered, runThenFocus } from '../focus.js';
+import { focusDialogOpener, focusOnceRendered, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
@@ -56,6 +56,7 @@ const { status, reload } = useAsyncLoad('the transcript', async () => {
 const heading = ref<HTMLHeadingElement | null>(null);
 const addRowButton = ref<HTMLButtonElement | null>(null);
 const reviewTitle = ref<HTMLHeadingElement | null>(null);
+const saveButton = ref<HTMLButtonElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
 
@@ -84,6 +85,11 @@ const pasteOpen = ref(false);
 const saving = ref(false);
 const saveError = ref<'saveRefused' | 'saveFailed' | null>(null);
 watch(rows, () => (saveError.value = null), { deep: true });
+
+function openPaste(event: MouseEvent): void {
+  focusDialogOpener(event);
+  pasteOpen.value = true;
+}
 
 async function addRow(): Promise<void> {
   const key = addBlankRow();
@@ -117,12 +123,14 @@ async function removeRow(index: number): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  if (toFix.value > 0 || saving.value) return;
+  if (toFix.value > 0 || !dirty.value || saving.value) return;
   saving.value = true;
   try {
     const { rows: saved } = await saveTranscript(rows.value.map(toRow));
+    const focusReview = document.activeElement === saveButton.value;
     adoptSaved(saved, true);
     toast.show(m.value.saved(saved.length));
+    if (focusReview) await focusOnceRendered(reviewTitle);
   } catch (e) {
     const code = statusOf(e);
     if (code === 401 || !auth.signedIn) return;
@@ -180,7 +188,7 @@ usePageTitle(() => m.value.title);
           <li v-for="{ result, n } in counts" :key="result"><b class="chip">{{ n }}</b>{{ m.results[result] }}</li>
         </ul>
         <div class="head-actions">
-          <button class="btn" type="button" data-test="open-paste" :disabled="saving" @click="pasteOpen = true">
+          <button class="btn" type="button" data-test="open-paste" :disabled="saving" @click="openPaste">
             <Icon name="copy" size="sm" />{{ m.openPaste }}
           </button>
           <button id="add-row" ref="addRowButton" class="btn" type="button" :disabled="full || saving" @click="addRow">
@@ -189,7 +197,7 @@ usePageTitle(() => m.value.title);
           <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">
             <Icon name="undo" size="sm" />{{ m.cancelChanges }}
           </button>
-          <button class="btn primary" type="button" :disabled="toFix > 0 || !dirty || saving" @click="save">
+          <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0 || !dirty" :aria-disabled="saving || undefined" @click="save">
             <Icon name="check" size="sm" />{{ saving ? m.saving : m.save }}
           </button>
         </div>

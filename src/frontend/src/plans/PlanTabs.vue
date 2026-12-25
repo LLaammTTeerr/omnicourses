@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { reportFailure } from '../async-load.js';
+import { focusDialogOpener } from '../focus.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
@@ -45,8 +46,9 @@ async function copy(name: string): Promise<void> {
 }
 defineExpose({ copy });
 
-function openNaming(): void {
+function openNaming(event: MouseEvent): void {
   if (busy.value) return;
+  focusDialogOpener(event);
   clearDialogError();
   naming.value = true;
 }
@@ -61,8 +63,9 @@ async function create(name: string): Promise<void> {
   });
 }
 
-function askDelete(): void {
+function askDelete(event: MouseEvent): void {
   if (busy.value) return;
+  focusDialogOpener(event);
   clearDialogError();
   deleting.value = true;
 }

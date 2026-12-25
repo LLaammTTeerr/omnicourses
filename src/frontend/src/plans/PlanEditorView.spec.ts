@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RouterView } from 'vue-router';
+import { loadRouteLocation, RouterView } from 'vue-router';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
@@ -468,7 +468,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(row(w, '2026-2').classes()).toContain('stale');
-    expect(w.get('[data-test="estimate"]').classes()).toContain('stale');
+    expect(w.get('[data-test="previous-check"]').text()).toBe('Kết quả kiểm tra trước đó');
     expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
@@ -522,7 +522,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const showsFreshResult = (w: VueWrapper) => {
       expect(w.get('[data-test="issues-panel"]').attributes('aria-busy')).toBe('false');
       expect(w.find('[data-test="checking"]').exists()).toBe(false);
-      expect(w.get('[data-test="issue-counts"]').classes()).not.toContain('stale');
+      expect(w.find('[data-test="previous-check"]').exists()).toBe(false);
     };
 
     it('draws a keyboard drop’s result before its save answers, with the save its only request', async () => {
@@ -918,7 +918,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     });
   });
 
-  it('never writes this plan’s board into another plan opened in the same editor', async () => {
+  it('never writes this plan’s board into another plan if the editor is reused while saving', async () => {
     const puts = held();
     const other: PlanTerm[][] = [];
     const otherLoad = held();
@@ -941,7 +941,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     await tile(w, 'ZZ102').get('[data-test="later"]').trigger('click');
     await flushPromises();
-    await router.push(`/plans/${OTHER_ID}`);
+    router.currentRoute.value = await loadRouteLocation(router.resolve(`/plans/${OTHER_ID}`));
     await flushPromises();
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();
@@ -1050,14 +1050,21 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('.issues-panel').attributes('aria-busy')).toBe('false');
   });
 
-  it('does not say it is checking once a re-check has failed', async () => {
+  it('identifies the previous results when a re-check fails and clears the label after retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { w } = await render({ reports: [REPORT, 503] });
+    const { w } = await render({ reports: [REPORT, 503, 503, REPORT] });
     await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
     await flushPromises();
     expect(w.get('[data-test="issues-failed"]').text()).toContain('Chưa kiểm tra được kế hoạch.');
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
     expect(w.get('.issues-panel').attributes('aria-busy')).toBe('false');
+    expect(w.get('[data-test="estimate"]').text()).toContain('Kết quả kiểm tra trước đó');
+    expect(w.get('[data-test="issues-failed"]').text()).toContain('Kết quả kiểm tra trước đó');
+
+    await retryCheck(w);
+    await flushPromises();
+    expect(w.find('[data-test="previous-check"]').exists()).toBe(false);
+    expect(w.find('[data-test="issues-failed"]').exists()).toBe(false);
   });
 
   it('drops a report asked for before a save went out', async () => {
@@ -1145,6 +1152,24 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const list = w.get('[role="list"]');
     expect([...list.element.children].every((child) => child.getAttribute('role') === 'listitem')).toBe(true);
     expect(w.find('[data-test="add-row"]').exists()).toBe(true);
+  });
+
+  it('clears the old plan heading and actions when the next plan cannot be opened', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const nextPlan = held();
+    const { w, router } = await render({ routes: { [`GET /plans/${OTHER_ID}`]: nextPlan.respond } });
+    expect(w.get('h1').text()).toBe(plan().name);
+    expect(w.find('[data-test="share-plan"]').exists()).toBe(true);
+
+    await router.push(`/plans/${OTHER_ID}`);
+    await flushPromises();
+    const whileLoading = { title: w.get('h1').text(), canShare: w.find('[data-test="share-plan"]').exists() };
+    nextPlan.answer(status(404)());
+    await flushPromises();
+
+    const expected = { title: PLANNER_MESSAGES.vi.title, canShare: false };
+    expect.soft(whileLoading).toEqual(expected);
+    expect({ title: w.get('h1').text(), canShare: w.find('[data-test="share-plan"]').exists() }).toEqual(expected);
   });
 
   it('says when the plan is not the student’s (404)', async () => {
@@ -2076,6 +2101,8 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const { w, router, sent } = await render({
         routes: {
           'GET /plans': { plans: [listItem(), listItem({ id: OTHER_ID, name: 'Kế hoạch khác' })] },
+          [`GET /plans/${OTHER_ID}`]: plan([], { id: OTHER_ID }),
+          [`GET /plans/${OTHER_ID}/issues`]: report(),
           [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => {
             sent.push((sentBody(init) as { terms: PlanTerm[] }).terms);
             return puts.respond();
@@ -2088,6 +2115,9 @@ describe('PlanEditorView (F5, UC-05)', () => {
 
       await router.push('/plans/all');
       await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe(`/plans/${PLAN_ID}`);
+
+      await router.push(`/plans/${OTHER_ID}`);
       expect(router.currentRoute.value.fullPath).toBe(`/plans/${PLAN_ID}`);
 
       const otherTab = w.findAll('[data-test="plan-tab"]')[1]!;
@@ -2110,6 +2140,10 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const idleUnload = new Event('beforeunload', { cancelable: true });
       window.dispatchEvent(idleUnload);
       expect(idleUnload.defaultPrevented).toBe(false);
+
+      await router.push(`/plans/${OTHER_ID}`);
+      await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
 
       await router.push('/plans/all');
       await flushPromises();

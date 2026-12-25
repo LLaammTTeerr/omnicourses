@@ -204,6 +204,20 @@ describe('DashboardView in a real browser', () => {
     });
   });
 
+  it.each(THEMES)('keeps the other requirement groups readable while a group is highlighted (%s, #617)', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    const w = await render(CHANGES[0]!);
+    await expect.poll(() => w.findAll('[data-test="group"] > summary').length).toBeGreaterThan(1);
+    const groups = w.findAll('[data-test="group"] > summary');
+    await userEvent.hover(groups[0]!.element);
+    await expect.poll(() => groups[0]!.element.parentElement?.classList.contains('on')).toBe(true);
+    const other = groups[1]!;
+    await Promise.all(other.element.parentElement!.getAnimations().map((animation) => animation.finished));
+
+    expect(textContrast(other.get('.nm').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    expect(textContrast(other.get('.cnt').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+  });
+
   it.each(THEMES)('keeps the GPA change chip at 4.5:1, up or down (%s, #119)', async (theme) => {
     document.documentElement.dataset.theme = theme;
     for (const change of CHANGES) {

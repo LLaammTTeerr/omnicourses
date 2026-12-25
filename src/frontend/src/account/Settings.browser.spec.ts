@@ -90,3 +90,18 @@ it('restores focus to Delete account without scrolling or deleting when dismisse
 
   expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
 });
+
+
+it('returns focus to the session Revoke button when dismissing its confirmation (#408)', async () => {
+  const { w, fetch } = await mountSettings([CURRENT_SESSION, session()]);
+  const trigger = w.get<HTMLButtonElement>('[data-test="sessions"] button[aria-label^="Thu hồi phiên"]').element;
+  expect(document.activeElement).not.toBe(trigger);
+  trigger.click();
+  await expect.poll(() => w.find('dialog[aria-labelledby="revoke-title"][open]').exists()).toBe(true);
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.poll(() => w.find('dialog[aria-labelledby="revoke-title"][open]').exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+  expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
+});
