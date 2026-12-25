@@ -2,4 +2,4 @@
 "@omnicourse/backend": patch
 ---
 
-A request body that broke the server is now refused as invalid (400): a list where one object belongs, in a transcript or a plan, or a body nested too deep.
+Answer 400, not 500, to four kinds of broken request: a list where one object belongs, a body nested thousands of levels deep, half of an emoji in the email address, and a date that is not a text.

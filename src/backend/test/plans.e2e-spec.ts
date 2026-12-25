@@ -327,7 +327,7 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     expect(again.updatedAt).not.toBe(laptop.updatedAt);
     await http().patch(`/api/plans/${id}`).set(auth).send({ name: 'Renamed' }).expect(200);
     await put(code(1), again.updatedAt).expect(409);
-    await put(code(1), 'yesterday').expect(400);
+    for (const unreadable of ['yesterday', { valueOf: 1 }, { toString: 1 }]) await put(code(1), unreadable).expect(400);
     await put(code(1)).expect(200);
   });
 

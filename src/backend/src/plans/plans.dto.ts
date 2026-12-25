@@ -1,11 +1,10 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsDate,
   IsDefined,
   IsIn,
   IsInt,
@@ -21,7 +20,7 @@ import {
 } from 'class-validator';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { CODE_MAX_LENGTH } from '../common/column-limits.js';
-import { MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
+import { DateTimeField, MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { type BoardTerm, type Placement, PLACEMENT_KINDS, type PlacementKind } from '../rules/types.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
@@ -113,8 +112,7 @@ export class SavePlanBoardDto extends PlanBoardDto {
     description: 'The `updatedAt` of the copy of the plan this board was edited from. A plan changed since then (a rename too) is refused with 409 `plan_changed`. Left out: the board replaces whatever the plan holds.',
   })
   @ValidateIf((dto: SavePlanBoardDto) => dto.expectedUpdatedAt !== undefined)
-  @Type(() => Date)
-  @IsDate()
+  @DateTimeField()
   expectedUpdatedAt?: Date;
 }
 

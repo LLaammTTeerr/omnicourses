@@ -2,7 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, TransformFnParams, Type } from 'class-transformer';
 import { MAX_INTEGER } from './column-limits.js';
-import { buildMessage, IS_NUMBER, IsInt, IsNotEmpty, IsObject, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidateNested, ValidationOptions } from 'class-validator';
+import { buildMessage, IS_NUMBER, IsDate, IsInt, IsNotEmpty, IsObject, IsString, Min, registerDecorator, ValidateBy, ValidateIf, ValidateNested, ValidationOptions } from 'class-validator';
 
 export const MaxCodePoints = (max: number) =>
   ValidateBy({
@@ -50,6 +50,10 @@ export const NestedObject = (nested: NestedClass, message?: string) =>
   applyDecorators(IsObject(message === undefined ? onlyAList : { message }), ValidateNested(), Type(nested));
 
 export const NestedList = (nested: NestedClass) => applyDecorators(IsObject(onlyAListHoldingAList), ValidateNested({ each: true }), Type(nested));
+
+const dateOfText = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? new Date(value) : value);
+
+export const DateTimeField = () => applyDecorators(Transform(dateOfText), IsDate());
 
 export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? value.trim() : value);
 
