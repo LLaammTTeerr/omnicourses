@@ -360,8 +360,8 @@ const failureText = computed(() => {
             data-test="question"
             @keydown.enter="onEnter"
           />
-          <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="stop"><Icon name="stop" /></button>
-          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
+          <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
+          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || tooLong || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
         </div>
         <p id="advisor-caution" class="hint">
           {{ m.caution }} <span class="keys">{{ m.keys }}</span>

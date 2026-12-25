@@ -284,6 +284,20 @@ describe('AdvisorView (UC-08)', () => {
     });
   });
 
+  describe('a second click where Send was', () => {
+    it('does not stop the answer it just asked for, while one click or the keyboard still does', async () => {
+      const { w } = await render({ 'POST /advisor/ask': hung });
+      await askQuestion(w, 'q');
+      const stop = w.get('[data-test="stop"]').element;
+      stop.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+      await flushPromises();
+      expect(w.find('[data-test="checking"]').exists()).toBe(true);
+      await w.get('[data-test="stop"]').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="stopped"]').exists()).toBe(true);
+    });
+  });
+
   describe('when the AI cannot answer (A2, A3, A4)', () => {
     it('keeps the question in the box and shows the manual path on a 503', async () => {
       const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
