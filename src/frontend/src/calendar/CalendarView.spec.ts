@@ -309,8 +309,8 @@ describe('CalendarView (F10 school dates)', () => {
   });
 
   it.each([
-    { lang: 'vi' as const, label: 'Thêm vào lịch của tôi', title: REGISTRATION.title, said: 'Đã tải về omnicourse-2026-2027.ics.' },
-    { lang: 'en' as const, label: 'Add to my calendar', title: REGISTRATION.titleEn!, said: 'Downloaded omnicourse-2026-2027.ics.' },
+    { lang: 'vi' as const, label: 'Thêm vào lịch của tôi', title: REGISTRATION.title, said: 'Đã tải về omnicourse-2026-2027.ics. Mở tệp để thêm các mốc vào lịch.' },
+    { lang: 'en' as const, label: 'Add to my calendar', title: REGISTRATION.titleEn!, said: 'Downloaded omnicourse-2026-2027.ics. Open it to add the dates.' },
   ])('saves the school dates as a calendar file in the page language ($lang), and says so', async ({ lang, label, title, said }) => {
     const { create, downloads } = catchDownloads();
     const { w, pinia, fetch } = await render();

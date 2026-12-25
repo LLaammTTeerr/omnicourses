@@ -133,7 +133,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     loading: 'Đang tải lịch…',
     loadFailed: 'Không tải được lịch.',
     addToMyCalendar: 'Thêm vào lịch của tôi',
-    saved: (file) => `Đã tải về ${file}.`,
+    saved: (file) => `Đã tải về ${file}. Mở tệp để thêm các mốc vào lịch.`,
   },
   en: {
     title: 'Calendar',
@@ -181,6 +181,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     loading: 'Loading the calendar…',
     loadFailed: 'The calendar could not be loaded.',
     addToMyCalendar: 'Add to my calendar',
-    saved: (file) => `Downloaded ${file}.`,
+    saved: (file) => `Downloaded ${file}. Open it to add the dates.`,
   },
 };
