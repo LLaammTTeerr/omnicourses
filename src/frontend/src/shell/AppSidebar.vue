@@ -35,7 +35,7 @@ const initials = computed(() =>
     .split(/\s+/)
     .filter(Boolean)
     .slice(-AVATAR_INITIALS)
-    .map((word) => word[0]!.toUpperCase())
+    .map((word) => [...word][0]!.toUpperCase())
     .join(''),
 );
 const tip = (text: string) => (sidebar.mini ? text : undefined);

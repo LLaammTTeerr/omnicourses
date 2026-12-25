@@ -23,7 +23,7 @@ const access = useAdminAccess();
 const locale = useLocale();
 const route = useRoute();
 const m = useMessages(SHELL_MESSAGES);
-const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
+const initial = computed(() => [...(auth.user?.displayName.trim() ?? '')][0]?.toUpperCase() ?? '');
 useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
 const moreOpen = ref(false);

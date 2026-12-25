@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
 .g-none { --c: var(--ink-3); --on: #fff; }
 .dashboard-page .db-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap; }
 .dashboard-page .db-head h1 { font-size: 28px; }
-.db-who { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; display: flex; flex-wrap: wrap; gap: 0 8px; }
+.db-who { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; display: flex; flex-wrap: wrap; gap: 0 8px; overflow-wrap: anywhere; }
 .db-who .sep { color: var(--ink-3); }
 
 .dashboard-page .db-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: center; padding: 18px clamp(16px, 2vw, 24px); }
