@@ -75,7 +75,6 @@ async function show(next: Step): Promise<void> {
 }
 
 const onboarding = useOnboarding();
-const setupStillUnfinished = async () => !(await onboarding.load({ fresh: true })).finished;
 
 async function leave(): Promise<void> {
   await router.replace(afterSignIn(route.query.redirect));
@@ -88,7 +87,7 @@ async function onNext(): Promise<void> {
   if (step.value === 'program') return show('cohort');
   if (step.value === 'load' && creditsProblem(goal.credits)) return;
   const last = position.value === STEPS.length - 1;
-  if (!(await save(last, last ? undefined : setupStillUnfinished))) return onboarding.finished ? leave() : showRejected();
+  if (!(await save(last))) return onboarding.finished ? leave() : showRejected();
   if (!last) return show(STEPS[position.value + 1]!);
   toast.show(m.value.finished);
   await leave();

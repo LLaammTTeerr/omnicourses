@@ -5,6 +5,7 @@ import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { session, user } from '../auth/testing/fixtures.js';
 import { formatDateTime, useLocale } from '../locale.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
 import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
@@ -26,7 +27,7 @@ let wrapper: VueWrapper | undefined;
 let router: Router;
 
 async function render(routes: Record<string, unknown> = {}, { routed = false } = {}) {
-  const fetch = mockApi({ 'GET /auth/sessions': [OLD, PHONE, HERE], 'GET /programs': { programs: [] }, ...routes });
+  const fetch = mockApi({ 'GET /auth/sessions': [OLD, PHONE, HERE], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': onboarding(), ...routes });
   const app = await setup('/settings');
   router = app.router;
   wrapper = mount(routed ? RouterView : SettingsView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
@@ -100,7 +101,7 @@ describe('SettingsView', () => {
   });
 
   it('shows the saved values and clears both with blank fields', async () => {
-    const fetch = mockApi({ 'GET /auth/sessions': [HERE], 'GET /programs': { programs: [] }, 'PATCH /users/me': user() });
+    const fetch = mockApi({ 'GET /auth/sessions': [HERE], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': onboarding(), 'PATCH /users/me': user() });
     const app = await setup('/settings');
     useAuth().user = user({ studentId: '99999001', className: '24CTT0' });
     wrapper = mount(SettingsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });

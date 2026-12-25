@@ -24,10 +24,11 @@ let wrapper: VueWrapper | undefined;
 let router: Router;
 
 async function render(saved: Onboarding = NOT_STARTED, routes: Record<string, unknown> = {}) {
+  let stored = saved;
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
-    'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
-    'GET /users/me/onboarding': saved,
+    'PUT /users/me/onboarding': (init: RequestInit) => Response.json((stored = sentBody(init) as Onboarding)),
+    'GET /users/me/onboarding': () => Response.json(stored),
     'GET /users/me/transcript': { rows: [] },
     ...routes,
   });
