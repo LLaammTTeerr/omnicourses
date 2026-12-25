@@ -16,6 +16,13 @@ interface AuditMessages {
   gradesNoResults: string;
   gradesAttempts: (n: number) => string;
   gradesHasFailure: string;
+  whatIf: string;
+  whatIfNow: string;
+  whatIfProjected: string;
+  whatIfAverageOf: (term: string) => string;
+  whatIfAccumulated: string;
+  whatIfBadGrade: string;
+  whatIfFailed: string;
   auditLead: string;
   curriculum: (code: string, year: 1 | 2 | 3 | 4) => string;
   loading: string;
@@ -124,6 +131,13 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesNoResults: 'Không có học phần phù hợp với bộ lọc.',
     gradesAttempts: (n) => `${n} lượt học`,
     gradesHasFailure: 'Có lượt chưa đạt',
+    whatIf: 'Thử điểm',
+    whatIfNow: 'Hiện tại',
+    whatIfProjected: 'Dự kiến',
+    whatIfAverageOf: (term) => `ĐTB ${term}`,
+    whatIfAccumulated: 'ĐTB tích lũy',
+    whatIfBadGrade: 'Điểm từ 0 đến 10, một chữ số thập phân.',
+    whatIfFailed: 'Chưa tính được điểm dự kiến.',
     auditLead: 'Từng nhóm yêu cầu, các học phần đã được tính, số tín chỉ và phần còn thiếu, theo bảng điểm bạn đã lưu.',
     curriculum: (code, year) => `${code} · sinh viên năm ${year}`,
     loading: 'Đang xét bảng điểm…',
@@ -244,6 +258,13 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesNoResults: 'No courses match your filters.',
     gradesAttempts: (n) => `${n} attempts`,
     gradesHasFailure: 'Includes a failed attempt',
+    whatIf: 'What if',
+    whatIfNow: 'Now',
+    whatIfProjected: 'Projected',
+    whatIfAverageOf: (term) => `${term} average`,
+    whatIfAccumulated: 'Accumulated average',
+    whatIfBadGrade: 'A grade from 0 to 10, one decimal.',
+    whatIfFailed: 'The projected averages could not be worked out.',
     auditLead: 'Every requirement group, the courses counted in it, its credits and what is still missing, from the transcript you saved.',
     curriculum: (code, year) => `${code} · year ${year}`,
     loading: 'Checking your transcript…',

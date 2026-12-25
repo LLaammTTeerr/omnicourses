@@ -1,4 +1,5 @@
-import type { CourseCoverage, DegreeAudit, GraduationCondition, GroupCoverage, TermSummary } from '../api.js';
+import type { TranscriptRow } from '../../transcript/api.js';
+import type { CourseCoverage, DegreeAudit, GpaSummary, GraduationCondition, GroupCoverage, TermSummary } from '../api.js';
 
 export const GROUP_A = '00000000-0000-4000-8000-000000000a01';
 export const GROUP_C = '00000000-0000-4000-8000-000000000a02';
@@ -186,6 +187,23 @@ export function degreeAudit(overrides: Partial<DegreeAudit> = {}): DegreeAudit {
     ],
     ...overrides,
   };
+}
+
+export const inProgressRow = (overrides: Partial<TranscriptRow> = {}): TranscriptRow => ({
+  courseCode: 'ZZ414',
+  courseName: 'Đường truyền dữ liệu và giao thức mạng nâng cao',
+  credits: 4,
+  result: 'in_progress',
+  grade: null,
+  term: { year: 2025, number: 2 },
+  ...overrides,
+});
+
+export function auditWithCourseInProgress(average: number | null = null, gpa: Partial<GpaSummary> = {}): DegreeAudit {
+  const { terms, gpa: savedGpa } = degreeAudit();
+  const { courseCode: code, courseName: name, credits, result, grade, term } = inProgressRow();
+  const attempt = { code, name, credits, result, grade: grade ?? null, passed: false, inProgress: true, requirementGroupId: null };
+  return degreeAudit({ gpa: { ...savedGpa, ...gpa }, terms: [...terms, { ...terms[0]!, term, average, inProgressCourseCodes: [code], attempts: [attempt] }] });
 }
 
 export function emptyAudit(): DegreeAudit {

@@ -2,12 +2,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
-import { LANG_STORAGE_KEY, useLocale } from '../locale.js';
+import { LANG_STORAGE_KEY, type Lang, useLocale } from '../locale.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
-import { course, degreeAudit, emptyAudit, GROUP_A } from './testing/fixtures.js';
+import { auditWithCourseInProgress, course, degreeAudit, emptyAudit, GROUP_A, inProgressRow } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
 
@@ -28,10 +28,11 @@ function auditWithHistory() {
   });
 }
 
-async function render(answer: unknown = auditWithHistory(), path = '/grades') {
+async function render(answer: unknown = auditWithHistory(), path = '/grades', lang: Lang = 'en', routes: Record<string, unknown> = {}) {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-  localStorage.setItem(LANG_STORAGE_KEY, 'en');
+  localStorage.setItem(LANG_STORAGE_KEY, lang);
   mockApi({
+    ...routes,
     'GET /admin/grants': NO_GRANTS,
     'GET /users/me/audit': answer,
     'GET /notifications/unread-count': { unread: 0 },
@@ -146,6 +147,58 @@ it('renders non-graded failed attempts with a missing score and matches alternat
   expect(attempts[1]!.text()).toContain('Renamed course ZZ201');
   expect(attempts[1]!.get('[data-test="grade-failed"]').text()).toBe('Not passed');
   expect(attempts[1]!.get('[data-test="grade-score"]').text()).toBe('—');
+});
+
+it('offers no grade to try while no course is in progress', async () => {
+  const { w } = await render(degreeAudit());
+  expect(w.find('[data-test="what-if"]').exists()).toBe(false);
+});
+
+it.each([
+  {
+    lang: 'en',
+    typed: '9.5',
+    figures: [
+      ['Term average', '—', '→ 9.5'],
+      ['Accumulated average', '8', '→ 8.38'],
+      ['Classification', 'Very good', '→ Excellent'],
+    ],
+    said: 'Projected: Term average 9.5; Accumulated average 8.38; Classification Excellent',
+  },
+  {
+    lang: 'vi',
+    typed: '9,5',
+    figures: [
+      ['ĐTB học kỳ', '—', '→ 9,5'],
+      ['ĐTB tích lũy', '8', '→ 8,38'],
+      ['Xếp loại', 'Giỏi', '→ Xuất sắc'],
+    ],
+    said: 'Dự kiến: ĐTB học kỳ 9,5; ĐTB tích lũy 8,38; Xếp loại Xuất sắc',
+  },
+] as const)('shows and says what the API answers for the grade a student expects, beside the averages now, in $lang', async ({ lang, typed, figures, said }) => {
+  const { w } = await render(auditWithCourseInProgress(), '/grades', lang, {
+    'GET /users/me/transcript': { rows: [inProgressRow()] },
+    'POST /users/me/audit/preview': auditWithCourseInProgress(9.5, { accumulatedAverage: 8.38, classification: 'excellent' }),
+  });
+  const shown = () => w.findAll('[data-test="what-if-figure"]').map((figure) => figure.findAll('th, td').map((cell) => cell.text()));
+  expect(shown()).toEqual(figures.map(([label, now]) => [label, now, '']));
+  await w.get('[data-test="what-if-grade"]').setValue(typed);
+  await expect.poll(shown).toEqual(figures);
+  expect(w.get('[data-test="what-if-said"]').text()).toBe(said);
+});
+
+it('gives each course in progress one field under its curriculum name, and tells the terms apart when several are in progress', async () => {
+  const { terms, ...audit } = auditWithCourseInProgress();
+  const [past, current] = terms;
+  const retaken = { ...current!.attempts[0]!, code: 'ZZ202' };
+  const { w } = await render({ ...audit, terms: [past, current, { ...current!, term: { year: 2026, number: 1 }, attempts: [retaken, retaken] }] });
+  const textsOf = (selector: string) => w.get('[data-test="what-if"]').findAll(selector).map((element) => element.text());
+  expect(textsOf('h3')).toEqual(['Term 2 2025–2026', 'Term 1 2026–2027']);
+  expect(textsOf('label')).toEqual(['Grade ZZ414 Test elective ZZ414', 'Grade ZZ202 Học phần thử ZZ202']);
+  expect(textsOf('tbody th')).toEqual(['Term 2 2025–2026 average', 'Term 1 2026–2027 average', 'Accumulated average', 'Classification']);
+  useLocale().set('vi');
+  await flushPromises();
+  expect(textsOf('label')).toEqual(['Điểm ZZ414 Học phần thử ZZ414', 'Điểm ZZ202 Học phần thử ZZ202']);
 });
 
 it('reuses the transcript, onboarding, curriculum, and retry guidance when grades are unavailable', async () => {
