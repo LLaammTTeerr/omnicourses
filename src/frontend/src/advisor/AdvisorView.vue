@@ -58,6 +58,7 @@ const savingConsent = ref(false);
 const consentUnsaved = ref(false);
 const consentError = computed(() => (consentUnsaved.value ? m.value.consentSaveFailed : null));
 const declined = ref(false);
+let consentSaves = 0;
 const consented = computed(() => consent.data.value?.consented === true);
 const choosing = computed(() => consent.data.value?.consented === false && !declined.value);
 
@@ -81,6 +82,7 @@ const conversationLocked = computed(() => pending.value || savingConsent.value);
 async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boolean> {
   if (!auth.user || savingConsent.value) return false;
   const session = accountSession.value;
+  consentSaves++;
   savingConsent.value = true;
   consentUnsaved.value = false;
   try {
@@ -139,6 +141,19 @@ async function loadPlanNames(): Promise<void> {
   }
 }
 
+async function refreshConsent(): Promise<void> {
+  const session = accountSession.value;
+  const savesBefore = consentSaves;
+  try {
+    const latest = await fetchConsent();
+    if (session !== accountSession.value || savesBefore !== consentSaves) return;
+    if (!latest.consented) declined.value = true;
+    consent.data.value = latest;
+  } catch (error) {
+    reportFailure('Reading the advisor consent again', error);
+  }
+}
+
 async function send(): Promise<void> {
   const current = chat.value;
   const question = current.draft.trim();
@@ -159,6 +174,7 @@ async function send(): Promise<void> {
     turn.state = 'answered';
     announcement.value = [spokenText(answer, m.value.planFallback), shownBadge(answer)].filter(Boolean).join(' ');
     if (refersToPlans(answer)) void loadPlanNames();
+    void refreshConsent();
     void reveal(turn);
   } catch (error) {
     if (running.value !== controller) return;

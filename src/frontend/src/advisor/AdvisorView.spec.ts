@@ -316,6 +316,25 @@ describe('AdvisorView (UC-08)', () => {
     });
   });
 
+  describe('consent changed in another tab', () => {
+    it.each([
+      ['withdrawn', CONSENTED, NOT_CONSENTED, 'general-mode', 'mode'],
+      ['granted', NOT_CONSENTED, CONSENTED, 'mode', 'general-mode'],
+    ])('says what the last answer could see when it was %s', async (_change, before, after, shown, gone) => {
+      let consent = before;
+      const { w } = await render({
+        'GET /advisor/consent': () => Response.json(consent),
+        'POST /advisor/ask': answering(CHECKED_ANSWER),
+      });
+      if (before === NOT_CONSENTED) await w.get('[data-test="not-now"]').trigger('click');
+      consent = after;
+      await askQuestion(w, 'q');
+      expect(w.find(`[data-test="${shown}"]`).exists()).toBe(true);
+      expect(w.find(`[data-test="${gone}"]`).exists()).toBe(false);
+      expect(w.find('[data-test="answer"]').exists()).toBe(true);
+    });
+  });
+
   describe('when the AI cannot answer (A2, A3, A4)', () => {
     it('keeps the question in the box and shows the manual path on a 503', async () => {
       const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
@@ -388,7 +407,7 @@ describe('AdvisorView (UC-08)', () => {
     const auth = useAuth();
     auth.clear();
     await flushPromises();
-    expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(1);
+    expect(calls(fetch, 'GET /advisor/consent')).toHaveLength(2);
     expect(errors).not.toHaveBeenCalled();
     auth.token = 'zz-token';
     auth.user = user();
