@@ -43,6 +43,7 @@ const MAX_SEARCH_TO_MATCH_GAP = 160;
 const NARROWEST_SUPPORTED_WIDTH = 360;
 const DESKTOP_WIDTH = 1280;
 const WIDTH_STEP = 10;
+const OPEN_PORTAL_MIN_INSET = 6;
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -78,6 +79,20 @@ describe('guide pages in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => Response.json(String(input).endsWith('/guides/zz-long') ? GUIDE : { guides: LIST }));
     await expectNoSidewaysScroll('/guides');
     await expectNoSidewaysScroll('/guides/zz-long');
+  });
+
+  it('keeps room above and below a portal name that wraps inside the open button', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(GUIDE));
+    await mountAt('/guides/zz-long');
+    await expect.poll(() => host!.querySelector('[data-test="open-portal"]')).not.toBeNull();
+    const button = host!.querySelector('[data-test="open-portal"]')!;
+    const words = document.createRange();
+    words.selectNodeContents(button);
+    const outer = button.getBoundingClientRect();
+    const inner = words.getBoundingClientRect();
+    expect(inner.top - outer.top).toBeGreaterThanOrEqual(OPEN_PORTAL_MIN_INSET);
+    expect(outer.bottom - inner.bottom).toBeGreaterThanOrEqual(OPEN_PORTAL_MIN_INSET);
   });
 
   it('keeps the search field at the same height when the portal directory loads', async () => {

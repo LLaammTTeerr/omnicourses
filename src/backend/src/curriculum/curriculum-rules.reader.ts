@@ -86,13 +86,13 @@ export class CurriculumRulesReader {
   }
 }
 
-function optionsOf(courses: readonly RequirementGroupOptionCourse[]): string[][] {
+export function optionsOf(courses: readonly RequirementGroupOptionCourse[]): string[][] {
   return [...groupBy(courses, (c) => c.optionNumber)]
     .sort(([a], [b]) => a - b)
     .map(([, option]) => option.map((c) => c.courseCode).sort(byText));
 }
 
-function toRegistrationRule(row: CourseRegistrationRule): RegistrationRule {
+export function toRegistrationRule(row: CourseRegistrationRule): RegistrationRule {
   return {
     earliest: row.earliestYearOfStudy === null || row.earliestTermNumber === null ? null : { yearOfStudy: row.earliestYearOfStudy, number: asTermNumber(row.earliestTermNumber) },
     creditMinimum:
