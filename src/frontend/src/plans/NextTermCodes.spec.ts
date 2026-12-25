@@ -98,7 +98,7 @@ describe('next term course codes (UC-10 A4)', () => {
     expect(field.value).toBe('ZZ101, ZZ201');
     expect(document.activeElement).toBe(field);
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
-    expect(w.text()).toContain('Press Ctrl+C');
+    expect(w.text()).toContain('Copy the selected text');
   });
 
   it('keeps the focus on the button when the old copy command works', async () => {
@@ -116,6 +116,13 @@ describe('next term course codes (UC-10 A4)', () => {
     expect(w.find('[data-test="manual-copy"]').exists()).toBe(false);
     expect(document.activeElement).toBe(button.element);
     expect(w.get('[data-test="copied"]').text()).toBe('Copied ZZ101');
+  });
+
+  it('offers no "Copy all" for a single code', async () => {
+    mockApi(routes([{ term: NEXT, placements: [course('ZZ101'), slot] }]));
+    const w = await render();
+    expect(w.findAll('[data-test="copy-code"]')).toHaveLength(1);
+    expect(w.find('[data-test="copy-all"]').exists()).toBe(false);
   });
 
   it('offers no "Copy all" when the next term holds only slots', async () => {

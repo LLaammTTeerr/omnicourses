@@ -29,7 +29,8 @@ const rows = computed(() => {
     return { code: null, name: group ? localGroupName(group, locale.lang) : null, credits: placement.credits ?? null };
   });
 });
-const allCodes = computed(() => rows.value.flatMap((row) => (row.code ? [row.code] : [])).join(CODE_SEPARATOR));
+const codes = computed(() => rows.value.flatMap((row) => (row.code ? [row.code] : [])));
+const allCodes = computed(() => codes.value.join(CODE_SEPARATOR));
 
 const copied = ref<string | null>(null);
 const manual = ref<string | null>(null);
@@ -42,8 +43,11 @@ async function copy(text: string, event: Event): Promise<void> {
   const done = await copyText(text, async () => {
     manual.value = text;
     await nextTick();
-    manualField.value?.focus();
-    manualField.value?.select();
+    const field = manualField.value;
+    if (!field) return;
+    field.focus();
+    field.select();
+    field.scrollLeft = 0;
   });
   if (!done) return;
   if (manual.value !== null) button.focus();
@@ -76,7 +80,7 @@ async function copy(text: string, event: Event): Promise<void> {
         </button>
       </li>
     </ul>
-    <button v-if="allCodes" class="btn copy-all" type="button" data-test="copy-all" @click="copy(allCodes, $event)">
+    <button v-if="codes.length > 1" class="btn copy-all" type="button" data-test="copy-all" @click="copy(allCodes, $event)">
       <Icon :name="copied === allCodes ? 'check' : 'copy'" size="sm" />{{ m.copyAll }}
     </button>
     <input
@@ -86,12 +90,12 @@ async function copy(text: string, event: Event): Promise<void> {
       type="text"
       readonly
       :value="manual"
-      :aria-label="m.pressCopyKeys"
+      :aria-label="m.copySelected"
       data-test="manual-copy"
     />
     <StatusRegion>
       <span v-if="copied" class="sr-only" data-test="copied">{{ m.copied(copied) }}</span>
-      <p v-else-if="manual !== null" class="hint">{{ m.pressCopyKeys }}</p>
+      <p v-else-if="manual !== null" class="hint">{{ m.copySelected }}</p>
     </StatusRegion>
   </div>
 </template>

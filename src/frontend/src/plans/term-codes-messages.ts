@@ -17,7 +17,7 @@ interface TermCodesMessages {
   copy: (code: string) => string;
   copyAll: string;
   copied: (text: string) => string;
-  pressCopyKeys: string;
+  copySelected: string;
 }
 
 export const TERM_CODES_MESSAGES: Record<Lang, TermCodesMessages> = {
@@ -38,7 +38,7 @@ export const TERM_CODES_MESSAGES: Record<Lang, TermCodesMessages> = {
     copy: (code) => `Chép ${code}`,
     copyAll: 'Chép tất cả',
     copied: (text) => `Đã chép ${text}`,
-    pressCopyKeys: 'Nhấn Ctrl+C',
+    copySelected: 'Chép đoạn đã chọn',
   },
   en: {
     heading: (term) => `Course codes · ${term}`,
@@ -57,6 +57,6 @@ export const TERM_CODES_MESSAGES: Record<Lang, TermCodesMessages> = {
     copy: (code) => `Copy ${code}`,
     copyAll: 'Copy all',
     copied: (text) => `Copied ${text}`,
-    pressCopyKeys: 'Press Ctrl+C',
+    copySelected: 'Copy the selected text',
   },
 };
