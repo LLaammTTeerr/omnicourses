@@ -9,7 +9,7 @@ import { termKey, termName, goalTerms } from '../terms.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
-import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan, type GoalNotMet } from './api.js';
+import { GENERATOR_UNAVAILABLE_CODES, type BlockingRule, type GeneratedPlan, type GoalNotMet } from './api.js';
 import { nextTerm } from './board.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -36,6 +36,7 @@ const { planId: _planId, ...check } = report({
   },
 });
 const unmet = (goal: Pick<GoalNotMet, 'code'> & Partial<GoalNotMet>): GoalNotMet => ({ term: TARGET, limit: 18, citation: null, courseCodes: ['ZZ101'], suggestedCreditsPerTerm: null, blockingRules: [], internshipTerm: null, ...goal });
+const missedTarget = (cause: Partial<GoalNotMet>): GeneratedPlan => ({ ...GENERATED, goalNotMet: [unmet({ code: 'target_not_reachable', ...cause })] });
 const GENERATED: GeneratedPlan = {
   programCode: 'APCS', cohortYear: 2024,
   terms: [{
@@ -237,8 +238,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(term.text()).toContain('Nhập môn thử');
     expect(term.text()).toContain('Sinh viên khoá của bạn phải đạt môn này');
     expect(w.get('[data-test="generator-left-out"]').text()).toContain('ZZ102');
-    expect(w.get('[data-test="unmet-goal"]').text()).toContain(CITATION);
-    expect(w.get('[data-test="unmet-goal"]').text()).toContain('ZZ101');
+    expect(w.get('[data-test="unmet-goal"]').text()).toBe(`Ngay cả với mức tín chỉ tối đa mỗi học kỳ, lộ trình này vẫn không kịp mục tiêu của bạn. ${CITATION}`);
     expect(w.findAll('[data-test="issue-text"]')).toHaveLength(2);
     expect(w.findAll('[data-test="issue-unknown"]')).toHaveLength(1);
     expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
@@ -250,6 +250,56 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     await generate(w);
     const text = w.get('[data-test="unmet-goal"]').text();
     for (const part of [termName(load!.term, 'vi'), `chỉ có ${load!.credits} tín chỉ`, '9 tín chỉ', CITATION]) expect(text).toContain(part);
+  });
+
+  it('names the chosen internship term and the rules that keep the target out of reach, each with its own citation (UC-07 A5)', async () => {
+    const rule: BlockingRule = { code: 'before_earliest_term', courseCode: 'ZZ101', missingCourseCodes: [], offeredTermNumbers: [], limit: null, requiredTerm: ESTIMATE, afterCourseCode: null, citation: CITATION };
+    const waiting: BlockingRule = { ...rule, code: 'prerequisite_not_met', courseCode: 'ZZ102', missingCourseCodes: ['ZZ101'], requiredTerm: null };
+    const notTaught: BlockingRule = { ...rule, code: 'not_offered', courseCode: 'ZZ103', offeredTermNumbers: [1], requiredTerm: null };
+    const { w } = await render({ [GENERATE]: missedTarget({ internshipTerm: ESTIMATE, blockingRules: [rule, waiting, notTaught] }) });
+    await generate(w);
+    expect(w.findAll('[data-test="unmet-goal"]').map((goal) => goal.text())).toEqual([
+      labels.internshipAfterTarget(termName(ESTIMATE, 'vi')),
+      `Bạn có thể học ZZ101 sớm nhất vào ${termName(ESTIMATE, 'vi')}. ${CITATION}`,
+      `ZZ102 cần học xong ZZ101 trước ${termName(TARGET, 'vi')}. ${CITATION}`,
+      `ZZ103 không mở ở HK${TARGET.number}; chỉ mở HK1. ${CITATION}`,
+    ]);
+  });
+
+  it('plans again with the load that reaches the target, and focuses the new preview', async () => {
+    const respond = vi.fn().mockImplementationOnce(() => Response.json(missedTarget({ suggestedCreditsPerTerm: 21 }))).mockImplementation(() => Response.json({ ...GENERATED, goalNotMet: [] }));
+    const { w, fetch } = await render({ [GENERATE]: respond });
+    await generate(w);
+    expect(w.get('[data-test="unmet-goal"]').text()).toContain('Với 21 tín chỉ, lộ trình đạt mục tiêu của bạn.');
+    await click(w, labels.planWith(21));
+    const [first, second] = generationCalls(fetch).map((call) => sentBody(call[1]) as object);
+    expect(second).toEqual({ ...first, creditsPerTerm: 21 });
+    expect(w.find('[data-test="unmet-goal"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(w.get('.preview-head h2').element);
+  });
+
+  it('shows the progress of planning with the offered load, and keeps that load in the form when it is cancelled', async () => {
+    const respond = vi.fn().mockImplementationOnce(() => Response.json(missedTarget({ suggestedCreditsPerTerm: 21 }))).mockImplementation(hung);
+    const { w } = await render({ [GENERATE]: respond });
+    await generate(w);
+    await click(w, labels.planWith(21));
+    expect(w.find('[data-test="generator-planning"]').exists()).toBe(true);
+    expect(document.activeElement).toBe(w.get('[data-test="generator-cancel"]').element);
+    await click(w, labels.cancel);
+    expect((w.get('#generator-credits').element as HTMLInputElement).value).toBe('21');
+  });
+
+  it('can save the plan of the offered load after the first plan was saved', async () => {
+    const respond = vi.fn().mockImplementationOnce(() => Response.json(missedTarget({ suggestedCreditsPerTerm: 21 }))).mockImplementation(() => Response.json(GENERATED));
+    const { w, router } = await render({ [GENERATE]: respond, 'POST /plans': () => Response.json(plan(SAVED_TERMS), { status: 201 }) });
+    router.beforeResolve((to) => to.name !== 'plan');
+    await generate(w);
+    await click(w, labels.save);
+    await w.get('dialog[open] form').trigger('submit');
+    await flushPromises();
+    expect(w.get('.preview-head').text()).toContain(labels.openSaved);
+    await click(w, labels.planWith(21));
+    expect(w.get('.preview-head').text()).toContain(labels.save);
   });
 
   it.each(['vi', 'en'] as const)('shows in %s a main term the plan leaves empty, in its place among the terms, with the engine’s 0-credit load and flag (#739)', async (lang) => {

@@ -5,7 +5,7 @@ import { fetchCurriculum } from '../curriculum/api.js';
 import { courseName, localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import { termKey, termName, type Term } from '../terms.js';
-import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlanIssue } from './api.js';
+import type { BlockingRule, GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlanIssue } from './api.js';
 import CapMeter from './CapMeter.vue';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { compareTerms } from './board.js';
@@ -17,7 +17,14 @@ import { PLANNER_MESSAGES, type IssueContext } from './messages.js';
 import { courseMap } from './present.js';
 import UnknownIssueList from './UnknownIssueList.vue';
 
+interface UnmetGoal {
+  text: string;
+  citation: string | null;
+  suggested?: number | null;
+}
+
 const props = defineProps<{ plan: GeneratedPlan; goal: GeneratePlanBody }>();
+defineEmits<{ planWith: [credits: number] }>();
 const locale = useLocale();
 const m = useMessages(GENERATOR_MESSAGES);
 const planner = useMessages(PLANNER_MESSAGES);
@@ -65,13 +72,33 @@ function reasonText(placement: GeneratedPlacement): string {
   });
 }
 
-function goalText({ code, term, limit, courseCodes }: GoalNotMet): string {
+const unmetGoals = computed(() => props.plan.goalNotMet.flatMap((goal): UnmetGoal[] => {
+  const causes = causesOf(goal);
+  return causes.length ? causes : [{ text: goalText(goal), citation: goal.citation, suggested: goal.suggestedCreditsPerTerm }];
+}));
+
+function causesOf({ term, internshipTerm, blockingRules }: GoalNotMet): UnmetGoal[] {
+  return [
+    ...(internshipTerm ? [{ text: m.value.internshipAfterTarget(nameOf(internshipTerm)), citation: null }] : []),
+    ...blockingRules.map((rule) => ({ text: ruleText(rule, term!), citation: rule.citation })),
+  ];
+}
+
+function ruleText(rule: BlockingRule, target: Term): string {
+  const wording = m.value.blockingRule[rule.code];
+  return wording ? wording(rule, nameOf(target)) : planner.value.issue[rule.code]({ ...rule, term: target, credits: null }, issueContext);
+}
+
+function goalText({ code, term, limit, citation, suggestedCreditsPerTerm }: GoalNotMet): string {
+  const { estimatedGraduationTerm } = props.plan;
   return m.value.goalNotMet[code]({
     requested: props.goal.creditsPerTerm,
     term: term ? nameOf(term) : null,
     limit,
     load: term ? loads.value.get(termKey(term))?.credits ?? null : null,
-    courses: courseCodes,
+    graduation: estimatedGraduationTerm ? nameOf(estimatedGraduationTerm) : null,
+    suggested: suggestedCreditsPerTerm,
+    capped: citation !== null,
   });
 }
 
@@ -94,9 +121,10 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
       <div v-if="plan.goalNotMet.length" class="goals">
         <h4>{{ m.goals }}</h4>
         <ul>
-          <li v-for="(entry, index) in plan.goalNotMet" :key="index" data-test="unmet-goal">
-            {{ goalText(entry) }}
-            <span v-if="entry.citation" class="t3 small">{{ entry.citation }}</span>
+          <li v-for="({ text, citation, suggested }, index) in unmetGoals" :key="index" data-test="unmet-goal">
+            {{ text }}
+            <span v-if="citation" class="t3 small">{{ citation }}</span>
+            <button v-if="suggested" type="button" class="btn sm" @click="$emit('planWith', suggested)">{{ m.planWith(suggested) }}</button>
           </li>
         </ul>
       </div>
@@ -171,6 +199,7 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
 .preview-summary ul:not(.issue-list) { margin-block: 6px 0; padding-inline-start: 20px; }
 .goals li + li { margin-top: 6px; }
 .goals li > span { display: block; }
+.goals li > .btn { display: flex; margin-top: 6px; }
 .term-header, .placement-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .term-header { justify-content: space-between; }
 .placements, .issue-list { list-style: none; padding: 0; margin: 0; }
