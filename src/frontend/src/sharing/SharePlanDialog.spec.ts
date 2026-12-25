@@ -102,19 +102,16 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
 
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();
-    expect(puts).toEqual([{ showName: false, showTranscriptChecks: true }]);
+    expect(puts).toEqual([{ showTranscriptChecks: true }]);
     expect((w.get('[data-test="save-share-options"]').element as HTMLButtonElement).disabled).toBe(true);
 
     await w.get('[data-test="share-show-transcript-checks"]').setValue(false);
     await flushPromises();
-    expect(puts).toEqual([{ showName: false, showTranscriptChecks: true }]);
+    expect(puts).toEqual([{ showTranscriptChecks: true }]);
     expect(w.find('[data-test="transcript-checks-warning"]').exists()).toBe(false);
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();
-    expect(puts).toEqual([
-      { showName: false, showTranscriptChecks: true },
-      { showName: false, showTranscriptChecks: false },
-    ]);
+    expect(puts).toEqual([{ showTranscriptChecks: true }, { showTranscriptChecks: false }]);
   });
 
   it('holds the link back while a choice on a live link is unsaved', async () => {

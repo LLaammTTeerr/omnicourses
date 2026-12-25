@@ -44,6 +44,10 @@ const hasUnsavedChoices = computed(
     share.value !== null &&
     (showName.value !== share.value.showName || showTranscriptChecks.value !== share.value.showTranscriptChecks),
 );
+const changedChoices = computed(() => ({
+  ...(showName.value !== share.value?.showName && { showName: showName.value }),
+  ...(showTranscriptChecks.value !== share.value?.showTranscriptChecks && { showTranscriptChecks: showTranscriptChecks.value }),
+}));
 const displayNameLabel = computed(() => {
   const name = auth.user?.displayName?.trim();
   return name ? m.value.showNameWith(name) : m.value.showName;
@@ -124,7 +128,7 @@ async function saveChoices(): Promise<void> {
   if (!share.value || busy.value || !hasUnsavedChoices.value) return;
   pending.value = 'updating';
   await run('Updating the share link', async () => {
-    applyShare(await updatePlanShare(props.planId, { showName: showName.value, showTranscriptChecks: showTranscriptChecks.value }));
+    applyShare(await updatePlanShare(props.planId, changedChoices.value));
     toast.show(m.value.savedToast);
   });
 }
