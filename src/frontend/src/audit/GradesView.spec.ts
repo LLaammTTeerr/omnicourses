@@ -181,7 +181,7 @@ it.each([
     'POST /users/me/audit/preview': auditWithCourseInProgress(9.5, { accumulatedAverage: 8.38, classification: 'excellent' }),
   });
   const shown = () => w.findAll('[data-test="what-if-figure"]').map((figure) => figure.findAll('th, td').map((cell) => cell.text()));
-  expect(shown()).toEqual(figures.map(([label, now]) => [label, now, '']));
+  expect(shown()).toEqual(figures.map(([label, now]) => [label, now, '—']));
   await w.get('[data-test="what-if-grade"]').setValue(typed);
   await expect.poll(shown).toEqual(figures);
   expect(w.get('[data-test="what-if-said"]').text()).toBe(said);

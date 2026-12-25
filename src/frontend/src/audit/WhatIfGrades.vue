@@ -88,6 +88,7 @@ const figures = computed(() => {
             <td>
               <template v-if="then"><span aria-hidden="true">→</span> <b>{{ then }}</b></template>
               <span v-else-if="status === 'loading'" class="t3" aria-hidden="true">→ …</span>
+              <template v-else>{{ NO_VALUE }}</template>
             </td>
           </tr>
         </tbody>
