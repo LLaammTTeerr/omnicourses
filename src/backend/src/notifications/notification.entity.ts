@@ -1,4 +1,5 @@
 import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import { TITLE_MAX_LENGTH } from '../academic-calendar/academic-calendar-event.entity.js';
 import type { TermNumber } from '../terms/term.js';
 import { User } from '../users/user.entity.js';
 import type { NotificationKind } from './notification-kinds.js';
@@ -48,10 +49,10 @@ export class Notification {
   @Column({ name: 'ends_on', type: 'date', nullable: true })
   endsOn!: string | null;
 
-  @Column({ type: 'varchar', length: 255, nullable: true })
+  @Column({ type: 'varchar', length: TITLE_MAX_LENGTH, nullable: true })
   title!: string | null;
 
-  @Column({ name: 'title_en', type: 'varchar', length: 255, nullable: true })
+  @Column({ name: 'title_en', type: 'varchar', length: TITLE_MAX_LENGTH, nullable: true })
   titleEn!: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
