@@ -70,7 +70,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     network: 'OmniCourse chạy sau Cloudflare, một dịch vụ bảo vệ trang web. Mọi yêu cầu giữa trình duyệt của bạn và OmniCourse đi qua Cloudflare, nên Cloudflare xử lý địa chỉ IP của bạn và nội dung được gửi.',
     aiTitle: 'AI',
     ai: [
-      'Trợ lý học vụ xin bạn đồng ý trước khi dùng hồ sơ của bạn. Khi bạn đồng ý, trợ lý gửi: những gì bạn gõ; chương trình và khóa; mã môn, tín chỉ, kết quả, điểm và học kỳ; kết quả xét tốt nghiệp và các vấn đề trong lộ trình. Khi bạn chưa đồng ý, trợ lý chỉ gửi những gì bạn gõ và chỉ trả lời về quy chế. Bạn ngừng chia sẻ ngay trên trang trợ lý bất cứ lúc nào.',
+      'Trợ lý học vụ xin bạn đồng ý trước khi dùng hồ sơ của bạn. Khi bạn đồng ý, trợ lý gửi: những gì bạn gõ; chương trình và khóa; mã môn, tín chỉ, kết quả, điểm và học kỳ; kết quả xét tốt nghiệp, lộ trình và các vấn đề trong lộ trình. Khi bạn chưa đồng ý, trợ lý chỉ gửi những gì bạn gõ và chỉ trả lời về quy chế. Bạn ngừng chia sẻ ngay trên trang trợ lý bất cứ lúc nào.',
       'Không bao giờ gửi tên, email hay mã số sinh viên từ tài khoản của bạn. Trong những gì bạn gõ, OmniCourse xóa email, mã số, số điện thoại và mật khẩu khi nhận ra, nhưng không xóa tên. Vì vậy, đừng gõ thông tin cá nhân.',
       'Cuộc trò chuyện với trợ lý chỉ nằm trong trang đang mở: máy chủ không lưu. Chuyển sang trang khác của OmniCourse rồi quay lại vẫn giữ các cuộc trò chuyện, nhiều nhất 5; tải lại trang, đăng xuất hoặc ngừng chia sẻ hồ sơ sẽ xóa chúng. Máy chủ chỉ lưu thời điểm bạn đồng ý, cho tới khi bạn ngừng chia sẻ.',
       'AI được gọi qua Anthropic. OmniCourse đã xác nhận với Anthropic rằng câu hỏi không được dùng để huấn luyện mô hình.',
@@ -110,7 +110,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     network: 'OmniCourse runs behind Cloudflare, a service that protects websites. Every request between your browser and OmniCourse goes through Cloudflare, so it handles your IP address and what is sent.',
     aiTitle: 'AI',
     ai: [
-      'The advisor chat asks for your consent before it uses your record. With your consent it sends: what you type; your program and cohort; your course codes, credits, results, grades and terms; your degree audit and the problems in your plans. Without your consent it sends only what you type, and it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
+      'The advisor chat asks for your consent before it uses your record. With your consent it sends: what you type; your program and cohort; your course codes, credits, results, grades and terms; your degree audit, your plans and the problems in them. Without your consent it sends only what you type, and it answers about the regulations only. You can stop sharing on the advisor chat page at any time.',
       'It never sends your name, email or student ID from your account. From what you type, OmniCourse removes emails, ID numbers, phone numbers and passwords when it recognizes them, but not names. So do not type personal details.',
       'An advisor chat conversation lives only in the open page: the server does not store it. Moving to another page of OmniCourse and back keeps your conversations, at most 5; reloading the page, signing out or stopping sharing clears them. The server keeps only when you consented, until you stop sharing.',
       'AI is reached through Anthropic. OmniCourse has confirmed with Anthropic that prompts are not used to train its models.',

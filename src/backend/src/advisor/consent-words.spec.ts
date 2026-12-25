@@ -18,7 +18,7 @@ const WORDS_BY_FIELD: Record<FieldSent, string> = {
 };
 const WORDS_BY_RECORD_TOOL: Record<string, string> = {
   get_my_audit: 'degree audit',
-  get_my_plan_issues: 'problems in your plans',
+  get_my_plan_issues: 'your plans and the problems in them',
 };
 
 const advisorMessages = readFileSync(join(__dirname, '../../../frontend/src/advisor/messages.ts'), 'utf8');
