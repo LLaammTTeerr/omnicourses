@@ -20,7 +20,7 @@ const m = useMessages(PLANNER_MESSAGES);
   >
     <span class="ic" aria-hidden="true"><Icon name="trash" /></span>
     <h2 id="delete-plan-title">{{ m.deletePlanTitle }}</h2>
-    <p class="plan-quote" :title="name" data-test="delete-name">{{ name }}</p>
+    <p class="plan-quote" :title="name"><span class="held-lines" data-test="delete-name">{{ name }}</span></p>
     <p id="delete-plan-body" class="t2">{{ m.deleteBody }}</p>
     <p v-if="error" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
     <div class="acts">
@@ -35,6 +35,8 @@ const m = useMessages(PLANNER_MESSAGES);
 <style scoped>
 .plan-quote {
   padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 650; overflow-wrap: anywhere;
+}
+.held-lines {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 </style>

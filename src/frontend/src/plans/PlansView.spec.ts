@@ -5,6 +5,7 @@ import { useAuth } from '../auth/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useToast } from '../shell/toast.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
+import { PLANNER_MESSAGES } from './messages.js';
 import { closeNatively, hung, mockApi, sentBody, status, callsOf as calls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -155,6 +156,17 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     expect(body).toEqual({ name: 'Bản sao của Kế hoạch thử' });
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử', 'Bản sao của Kế hoạch thử']);
+  });
+
+  it('asks for a name when the one typed has no visible character', async () => {
+    const { w, fetch } = await render();
+    await card(w, 0).get('[data-test="rename"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] input').setValue('\u200B \u200B\u3164');
+    await w.get('dialog[open] form').trigger('submit');
+    await flushPromises();
+    expect(w.get('dialog[open] .field-error').text()).toBe(PLANNER_MESSAGES.vi.nameRequired);
+    expect(calls(fetch, 'PATCH')).toHaveLength(0);
   });
 
   const full = status(400, { statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' });

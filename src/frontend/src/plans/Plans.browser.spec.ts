@@ -1,14 +1,19 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { createPinia } from 'pinia';
 import { RouterView } from 'vue-router';
 import { onboarding } from '../onboarding/testing/fixtures.js';
+import ToastHost from '../shell/ToastHost.vue';
+import { useToast } from '../shell/toast.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
+import { PLAN_NAME_MAX_CODE_POINTS } from './actions.js';
 import type { PlanIssues, PlanListItem, PlanTerm } from './api.js';
+import DeletePlanDialog from './DeletePlanDialog.vue';
 import { CORE_GROUP, course, CURRICULUM, curriculumCourse, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const PHONE = 360;
@@ -57,6 +62,36 @@ const REPORT: PlanIssues = report({
     totalRemaining: 9,
     graduation: 'not_yet',
   },
+});
+
+describe('long plan names on a phone', () => {
+  const HELD_LINES = 3;
+  let wrapper: VueWrapper | undefined;
+
+  afterEach(async () => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    await page.viewport(DESKTOP, HEIGHT);
+  });
+
+  it('wraps a name with no space inside the toast', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    const pinia = createPinia();
+    wrapper = mount(ToastHost, { attachTo: document.body, global: { plugins: [pinia] } });
+    useToast(pinia).show('a'.repeat(PLAN_NAME_MAX_CODE_POINTS));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.element.scrollWidth).toBeLessThanOrEqual(wrapper.element.clientWidth);
+  });
+
+  it('shows no sliver of a fourth line in the delete dialog', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    const name = 'Kế hoạch học vượt '.repeat(6).slice(0, PLAN_NAME_MAX_CODE_POINTS);
+    wrapper = mount(DeletePlanDialog, { attachTo: document.body, props: { open: true, name, busy: false, error: null }, global: { plugins: [createPinia()] } });
+    await wrapper.vm.$nextTick();
+    const quote = wrapper.get('[data-test="delete-name"]').element;
+    expect(quote.scrollHeight).toBeGreaterThan(quote.clientHeight);
+    expect(quote.clientHeight).toBeLessThanOrEqual(HELD_LINES * parseFloat(getComputedStyle(quote).lineHeight) + PIXEL_TOLERANCE);
+  });
 });
 
 describe('PlanEditorView and StatusStrip in a real browser', () => {
