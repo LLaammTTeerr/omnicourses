@@ -85,10 +85,10 @@ function goHome(): void {
   month.value = homeMonth;
   void nextTick(showToday);
 }
-const homeWeekIn = (first: string) => sameMonth(homeWeek, first) || sameMonth(sundayOf(homeWeek), first);
+const weekTouches = (monday: string, first: string) => sameMonth(monday, first) || sameMonth(sundayOf(monday), first);
 function setMode(next: 'week' | 'month'): void {
-  if (next === 'month' && mode.value === 'week') month.value = monthStart(thursdayOf(week.value));
-  if (next === 'week' && mode.value === 'month') week.value = homeWeekIn(month.value) ? homeWeek : monthWeeks(month.value)[0]!;
+  if (next === 'month' && mode.value === 'week' && !weekTouches(week.value, month.value)) month.value = monthStart(thursdayOf(week.value));
+  if (next === 'week' && mode.value === 'month') week.value = weekTouches(homeWeek, month.value) ? homeWeek : monthWeeks(month.value)[0]!;
   mode.value = next;
   void nextTick(showToday);
 }
