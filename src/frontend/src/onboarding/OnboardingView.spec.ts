@@ -221,6 +221,43 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(w.get('[data-test="save-failed"]').text()).toBe(ONBOARDING_MESSAGES.vi.saveFailed);
   });
 
+  it.each([
+    [400, 'credits-error'],
+    [503, 'save-failed'],
+  ])('stays and says so when Finish is answered %i after setup was finished elsewhere', async (code, shownAs) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let elsewhere = onboarding({ finished: false });
+    const refused = () => Response.json({ message: ['creditsPerTerm is too large to store'] }, { status: code });
+    const { w } = await render(elsewhere, {
+      'GET /users/me/onboarding': () => Response.json(elsewhere),
+      'PUT /users/me/onboarding': (init: RequestInit) => ((sentBody(init) as Onboarding).finished ? refused() : Response.json(sentBody(init))),
+    });
+    await next(w);
+    elsewhere = onboarding();
+    await next(w);
+    expect(router.currentRoute.value.path).toBe('/onboarding');
+    expect(eyebrow(w)).toBe('Câu 4 / 4 · Tải học');
+    expect(w.find(`[data-test="${shownAs}"]`).exists()).toBe(true);
+  });
+
+  it('stays on a later Next that cannot reach the server after a Finish that failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let elsewhere = onboarding({ finished: false });
+    let offline = false;
+    const { w } = await render(elsewhere, {
+      'GET /users/me/onboarding': () => (offline ? status(503) : Response.json(elsewhere)),
+      'PUT /users/me/onboarding': (init: RequestInit) => ((sentBody(init) as Onboarding).finished ? status(503) : Response.json(sentBody(init))),
+    });
+    await next(w);
+    elsewhere = onboarding();
+    await next(w);
+    offline = true;
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await next(w);
+    expect(router.currentRoute.value.path).toBe('/onboarding');
+    expect(w.find('[data-test="save-failed"]').exists()).toBe(true);
+  });
+
   it('holds Next while the check is slow, then saves what was on screen when it was pressed', async () => {
     let answer!: (response: Response) => void;
     const saved = onboarding({ finished: false });

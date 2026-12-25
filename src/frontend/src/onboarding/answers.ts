@@ -140,15 +140,18 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
   const saving = ref(false);
   const saveFailed = ref(false);
   const errors = useAnswerErrors();
+  const finishedElsewhere = ref(false);
 
   async function save(finished: boolean): Promise<boolean> {
     const pressed = onScreen();
     saving.value = true;
     saveFailed.value = false;
     errors.apiErrors.value = {};
+    finishedElsewhere.value = false;
     try {
       const now = await onboarding.load({ fresh: true });
-      if (now.finished && !finished) return false;
+      finishedElsewhere.value = now.finished && !finished;
+      if (finishedElsewhere.value) return false;
       const { program: ownProgram, cohort: ownCohort, ...ownGoal } = withOwnEdits(now, shown, pressed);
       showKeepingEdits(await onboarding.save({ program: ownProgram, cohort: ownCohort, ...goalAnswers(ownGoal), finished }));
       return true;
@@ -165,5 +168,5 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
     }
   }
 
-  return { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, ...errors, save };
+  return { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, finishedElsewhere, ...errors, save };
 }

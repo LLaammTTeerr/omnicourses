@@ -17,7 +17,6 @@ import { useToast } from '../shell/toast.js';
 import { creditsProblem, resumeStep, STEPS, useAnswerForm, type AnswerField, type Step } from './answers.js';
 import GoalFields from './GoalFields.vue';
 import { ONBOARDING_MESSAGES } from './messages.js';
-import { useOnboarding } from './store.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -26,7 +25,7 @@ const m = useMessages(ONBOARDING_MESSAGES);
 
 const step = ref<Step>('program');
 const position = computed(() => STEPS.indexOf(step.value));
-const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
+const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, finishedElsewhere, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
   step.value = resumeStep(answers);
 });
 const offered = computed(() => choices.value.filter((choice) => choice.offered));
@@ -74,8 +73,6 @@ async function show(next: Step): Promise<void> {
   heading.value?.focus();
 }
 
-const onboarding = useOnboarding();
-
 async function leave(): Promise<void> {
   await router.replace(afterSignIn(route.query.redirect));
 }
@@ -87,7 +84,7 @@ async function onNext(): Promise<void> {
   if (step.value === 'program') return show('cohort');
   if (step.value === 'load' && creditsProblem(goal.credits)) return;
   const last = position.value === STEPS.length - 1;
-  if (!(await save(last))) return onboarding.finished ? leave() : showRejected();
+  if (!(await save(last))) return finishedElsewhere.value ? leave() : showRejected();
   if (!last) return show(STEPS[position.value + 1]!);
   toast.show(m.value.finished);
   await leave();
