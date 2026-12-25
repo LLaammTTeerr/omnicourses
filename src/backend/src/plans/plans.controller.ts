@@ -10,6 +10,7 @@ import { User } from '../users/user.entity.js';
 import { PlanGeneratorResponses } from './plan-errors.js';
 import { GeneratedPlanDto, GeneratePlanDto } from './plan-generator.dto.js';
 import { PlanGeneratorService } from './plan-generator.service.js';
+import { PLAN_NAME_MAX_LENGTH } from './plan.entity.js';
 import { PlanId } from './plan-id.js';
 import { PlanDropReportsDto, PlanIssuesDto } from './plan-issues.dto.js';
 import { CreatePlanDto, DuplicatePlanDto, PlanBoardDto, PlanDropPreviewDto, PlanDto, PlanListDto, RenamePlanDto, SavedPlanDto, SavePlanBoardDto } from './plans.dto.js';
@@ -107,7 +108,7 @@ export class PlansController {
 
   @Patch(':id')
   @ApiOkResponse({ type: PlanDto, description: 'The renamed plan.' })
-  @ApiBadRequestResponse({ type: ApiErrorDto, description: '`validation_failed`: the name is empty or longer than 100 characters.' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: `\`validation_failed\`: the name is empty or longer than ${PLAN_NAME_MAX_LENGTH} characters.` })
   rename(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: RenamePlanDto): Promise<PlanDto> {
     return this.plans.rename(user.id, id, dto.name);
   }
@@ -117,7 +118,7 @@ export class PlansController {
   @ApiBadRequestResponse({
     type: ApiErrorDto,
     description:
-      "`program_not_offered`: onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable. `plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
+      '`plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.',
   })
   duplicate(@CurrentUser() user: User, @PlanId() id: string, @Body() dto: DuplicatePlanDto): Promise<PlanDto> {
     return this.plans.duplicate(user.id, id, dto.name);

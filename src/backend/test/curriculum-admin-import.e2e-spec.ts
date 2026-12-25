@@ -818,8 +818,13 @@ describe('CSV import limits (e2e)', () => {
       ['/api/admin/programs/{programId}/cohorts/{curriculumId}/imports/preview', ['post']],
       ['/api/admin/programs/{programId}/cohorts/{curriculumId}/imports/confirm', ['post']],
     ]);
+    expect(imports.map(([, item]) => Object.keys(item.post!.responses))).toEqual([
+      ['200', '400', '401', '403', '413', '415'],
+      ['200', '400', '401', '403', '409', '413', '415'],
+      ['200', '400', '401', '403', '404', '413', '415'],
+      ['200', '400', '401', '403', '404', '409', '413', '415'],
+    ]);
     for (const [, item] of imports) {
-      expect(Object.keys(item.post!.responses)).toEqual(expect.arrayContaining(['200', '400', '401', '403', '404', '413', '415']));
       expect(item.post!.security).toEqual([{ bearer: [] }]);
       expect(item.post!.responses['400']).toMatchObject({ content: { 'application/json': { schema: { $ref: '#/components/schemas/ImportRejectedDto' } } } });
     }

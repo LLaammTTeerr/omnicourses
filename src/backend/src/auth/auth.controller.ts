@@ -37,7 +37,7 @@ export class AuthController {
   @Post('sign-up')
   @ApiHeader(OPTIONAL_USER_AGENT)
   @ApiCreatedResponse({ type: AuthResultDto })
-  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed email, a password of the wrong length, terms not accepted, or any other field in the body' })
+  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed email, a password of the wrong length or terms not accepted' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`email_taken`: email already registered' })
   signUp(@Body() dto: SignUpDto, @Headers('user-agent') userAgent?: string): Promise<AuthResultDto> {
     return this.auth.signUp(dto, userAgent);
@@ -48,7 +48,7 @@ export class AuthController {
   @Post('sign-in')
   @HttpCode(200)
   @ApiHeader(OPTIONAL_USER_AGENT)
-  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed email, an empty or too long password, or any other field in the body' })
+  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: a malformed email, or an empty or too long password' })
   @ApiOkResponse({ type: AuthResultDto, description: 'Signing in during the deletion grace period cancels the deletion (`accountRestored: true`).' })
   @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`invalid_credentials`: invalid email or password' })
   @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: PASSWORD_REFUSALS })

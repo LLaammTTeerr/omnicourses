@@ -19,7 +19,7 @@ export class ProgramAdminController {
 
   @Post('admin/programs')
   @AdminErrors({ notFound: false })
-  @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.' })
+  @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with the training type the body sent, or none. The creator gets no grant on it: an access manager grants the program to its administrator.' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: a program has this code already; nothing is saved' })
   createProgram(@CurrentUser() user: User, @StrictBody() dto: CreateProgramDto): Promise<ProgramDetailsDto> {
     return this.programs.createProgram(user.id, dto);
@@ -60,7 +60,7 @@ export class ProgramAdminController {
 
   @Patch(COHORT)
   @AdminErrors()
-  @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.' })
+  @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year or the code is refused with 400, not ignored.' })
   updateCohort(
     @CurrentUser() user: User,
     @UuidParam('programId') programId: string,
