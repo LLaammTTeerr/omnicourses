@@ -441,6 +441,7 @@ usePageTitle(() => m.value.title);
 .cal-page { max-width: 1440px; }
 .cal-page .page-head { align-items: center; }
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+@media print { .cal-wrap { grid-template-columns: 1fr; } }
 .cal-main { min-width: 0; display: grid; gap: 14px; }
 .cal-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cal-pick-wrap { position: relative; }
@@ -539,7 +540,7 @@ usePageTitle(() => m.value.title);
   :is(.cal-chip, .cal-ev.cont) .forced-colours-label { grid-column: 1 / -1; }
 }
 
-@media print, (max-width: 1180px) {
+@media (max-width: 1180px) {
   .cal-wrap { grid-template-columns: 1fr; }
 }
 </style>
