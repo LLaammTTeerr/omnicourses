@@ -23,7 +23,7 @@ interface ContractSchema {
 interface ContractOperation {
   operationId?: string;
   parameters?: { in: string; name: string; required?: boolean; schema?: ContractSchema }[];
-  requestBody?: object;
+  requestBody?: { required?: boolean; content?: Record<string, { schema?: ContractSchema }> };
   responses?: Record<string, { content?: Record<string, { schema?: ContractSchema }> }>;
 }
 interface Contract {
@@ -54,10 +54,11 @@ const controllersOf = (module: Type<unknown>) => (Reflect.getMetadata(MODULE_MET
 const argumentsOf = (controller: Type<unknown>, method: string) =>
   Object.entries((Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) ?? {}) as Record<string, RouteArgument>);
 const readsBody = ([key, argument]: [string, RouteArgument]) => key.startsWith(`${RouteParamtypes.BODY}:`) || (argument.pipes?.includes(strictPipe) ?? false);
-const handlersThatReadABody = (controller: Type<unknown>) =>
-  Object.getOwnPropertyNames(controller.prototype)
-    .filter((method) => argumentsOf(controller, method).some(readsBody))
-    .map((method) => `${controller.name}_${method}`);
+const methodsThatReadABody = (controller: Type<unknown>) => Object.getOwnPropertyNames(controller.prototype).filter((method) => argumentsOf(controller, method).some(readsBody));
+const handlersThatReadABody = (controller: Type<unknown>) => methodsThatReadABody(controller).map((method) => `${controller.name}_${method}`);
+const SWAGGER_PARAMETERS_KEY = 'swagger/apiParameters';
+const bodiesDocumentedOn = (controller: Type<unknown>, method: string) =>
+  ((Reflect.getMetadata(SWAGGER_PARAMETERS_KEY, (controller.prototype as Record<string, object>)[method]!) ?? []) as { in?: string }[]).filter((parameter) => parameter.in === 'body').length;
 const parsesUuid = (argument: RouteArgument) => argument.pipes?.some((pipe) => pipe instanceof ParseUUIDPipe || pipe instanceof UuidOr404Pipe) ?? false;
 const uuidPathParameters = (controller: Type<unknown>) =>
   Object.getOwnPropertyNames(controller.prototype).flatMap((method) =>
@@ -159,6 +160,28 @@ describe('openapi.json', () => {
     const read = FEATURE_MODULES.flatMap((module) => controllersOf(module)).flatMap(handlersThatReadABody);
     expect(read.length).toBeGreaterThan(0);
     expect(read.filter((handler) => !documented.includes(handler))).toEqual([]);
+  });
+
+  it('documents each body once, because the contract silently drops a second `@ApiBody`', () => {
+    const documented = FEATURE_MODULES.flatMap((module) => controllersOf(module)).flatMap((controller) =>
+      methodsThatReadABody(controller).map((method) => ({ route: `${controller.name}_${method}`, bodies: bodiesDocumentedOn(controller, method) })),
+    );
+    expect(documented.some(({ bodies }) => bodies === 1)).toBe(true);
+    expect(documented.filter(({ bodies }) => bodies > 1)).toEqual([]);
+  });
+
+  it('documents a body that only carries `expected` as one the caller may leave out', () => {
+    const contract = committedContract();
+    const onlyExpected = operations(contract).flatMap(([operation, { requestBody }]) => {
+      const schema = requestBody?.content?.['application/json']?.schema;
+      const fields = schema ? Object.keys(resolveIn(contract)(schema).properties ?? {}) : [];
+      return fields.join() === 'expected' ? [[operation.split('/').pop(), requestBody?.required]] : [];
+    });
+    expect(onlyExpected.sort()).toEqual([
+      ['offering-terms', false],
+      ['prerequisites', false],
+      ['registration-rule', false],
+    ]);
   });
 
   it('describes each 400 body of PUT …/prerequisites by exactly one branch of its oneOf', () => {

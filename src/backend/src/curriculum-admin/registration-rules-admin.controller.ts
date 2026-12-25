@@ -1,5 +1,5 @@
 import { Controller, Delete, Param, Put } from '@nestjs/common';
-import { ApiBody, ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -31,7 +31,6 @@ export class RegistrationRulesAdminController {
   }
 
   @Delete(`${COHORT_PATH}/courses/:courseCode/registration-rule`)
-  @ApiBody({ type: ExpectedRegistrationRuleDto, required: false })
   @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: CourseRegistrationRuleDto, description: 'Back to no rule: the read API answers null.' })
   clearRegistrationRule(
@@ -39,7 +38,7 @@ export class RegistrationRulesAdminController {
     @UuidParam('programId') programId: string,
     @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
-    @StrictBody() dto: ExpectedRegistrationRuleDto,
+    @StrictBody({ required: false }) dto: ExpectedRegistrationRuleDto,
   ): Promise<CourseRegistrationRuleDto> {
     return this.rules.clearRegistrationRule(user.id, programId, curriculumId, courseCode, dto);
   }

@@ -89,8 +89,8 @@ export async function validateStrict<T extends object>(dto: Type<T>, plain: unkn
 
 const RawBody = createParamDecorator((_: unknown, ctx: ExecutionContext): unknown => ctx.switchToHttp().getRequest<{ body: unknown }>().body);
 
-export const StrictBody = (): ParameterDecorator => (target, method, index) => {
+export const StrictBody = ({ required = true }: { required?: boolean } = {}): ParameterDecorator => (target, method, index) => {
   RawBody(strictPipe)(target, method, index);
   const parameterTypes = Reflect.getMetadata('design:paramtypes', target, method!) as Type[];
-  documentHandler(target, method, ApiBody({ type: parameterTypes[index]! }));
+  documentHandler(target, method, ApiBody({ type: parameterTypes[index]!, required }));
 };

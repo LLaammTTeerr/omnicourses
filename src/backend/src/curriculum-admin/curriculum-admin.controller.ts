@@ -1,5 +1,5 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiNoContentResponse, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiNoContentResponse, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, clientErrorCode, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -143,7 +143,6 @@ export class CurriculumAdminController {
   }
 
   @Delete(`${COHORT_PATH}/courses/:courseCode/prerequisites`)
-  @ApiBody({ type: ExpectedPrerequisitesDto, required: false })
   @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: PrerequisitesDto, description: 'Back to not recorded: the read API answers null.' })
   @AdminErrors()
@@ -152,7 +151,7 @@ export class CurriculumAdminController {
     @UuidParam('programId') programId: string,
     @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
-    @StrictBody() dto: ExpectedPrerequisitesDto,
+    @StrictBody({ required: false }) dto: ExpectedPrerequisitesDto,
   ): Promise<PrerequisitesDto> {
     return this.admin.clearPrerequisites(user.id, programId, curriculumId, courseCode, dto);
   }
@@ -172,7 +171,6 @@ export class CurriculumAdminController {
   }
 
   @Delete(`${COHORT_PATH}/courses/:courseCode/offering-terms`)
-  @ApiBody({ type: ExpectedTermsDto, required: false })
   @ApiConflictResponse({ type: ApiErrorDto, description: LIST_CHANGED })
   @ApiOkResponse({ type: OfferingTermsDto, description: 'Back to not recorded: the read API answers null.' })
   @AdminErrors()
@@ -181,7 +179,7 @@ export class CurriculumAdminController {
     @UuidParam('programId') programId: string,
     @UuidParam('curriculumId') curriculumId: string,
     @Param('courseCode') courseCode: string,
-    @StrictBody() dto: ExpectedTermsDto,
+    @StrictBody({ required: false }) dto: ExpectedTermsDto,
   ): Promise<OfferingTermsDto> {
     return this.admin.clearOfferingTerms(user.id, programId, curriculumId, courseCode, dto);
   }
