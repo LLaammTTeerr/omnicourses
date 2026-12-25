@@ -345,7 +345,10 @@ describe('the cause a plan names for a missed target, over random transcripts an
         expect(unmetWithLoad(planner, load)).toEqual([]);
         if (load > lowestOffered) expect(unmetWithLoad(planner, load - 1)).not.toEqual([]);
       }
-      if (citation !== null) seen.add('cap');
+      if (citation !== null) {
+        seen.add('cap');
+        expect(plan.check.terms.find((t) => compareTerms(t.term, target) === 0)?.caps?.max).toBe(CAP);
+      }
       if (internshipTerm !== null) seen.add('internship');
       for (const { code, courseCode, citation: source, limit, afterCourseCode } of blockingRules) {
         seen.add(code);

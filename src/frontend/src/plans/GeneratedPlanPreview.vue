@@ -94,15 +94,14 @@ function ruleText(rule: BlockingRule, target: Term): string {
 }
 
 function goalText({ code, term, limit, citation, suggestedCreditsPerTerm }: GoalNotMet): string {
-  const { estimatedGraduationTerm } = props.plan;
+  const load = term ? loads.value.get(termKey(term)) : undefined;
   return m.value.goalNotMet[code]({
     requested: props.goal.creditsPerTerm,
     term: term ? nameOf(term) : null,
     limit,
-    load: term ? loads.value.get(termKey(term))?.credits ?? null : null,
-    graduation: estimatedGraduationTerm ? nameOf(estimatedGraduationTerm) : null,
+    load: load?.credits ?? null,
     suggested: suggestedCreditsPerTerm,
-    capped: citation !== null,
+    cap: citation ? load?.caps?.max ?? null : null,
   });
 }
 

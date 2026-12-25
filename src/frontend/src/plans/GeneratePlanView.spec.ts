@@ -21,7 +21,10 @@ const ESTIMATE = nextTerm(nextTerm(TARGET));
 const CITATION = 'QĐ thử Điều 1';
 const SLOT = { kind: 'slot', courseCode: null, requirementGroupId: ELECTIVE_GROUP, credits: 3 } as const;
 const { planId: _planId, ...check } = report({
-  terms: [{ term: ESTIMATE, kind: 'main', credits: 7, caps: { min: 14, max: 24 } }],
+  terms: [
+    { term: TARGET, kind: 'main', credits: 4, caps: { min: 14, max: 22 } },
+    { term: ESTIMATE, kind: 'main', credits: 7, caps: { min: 14, max: 24 } },
+  ],
   issues: [
     issue({ code: 'load_below_minimum', kind: 'flag', term: ESTIMATE, credits: 7, limit: 14 }),
     issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: ELECTIVE_GROUP, credits: 3, limit: 6 }),
@@ -238,7 +241,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(term.text()).toContain('Nhập môn thử');
     expect(term.text()).toContain('Sinh viên khoá của bạn phải đạt môn này');
     expect(w.get('[data-test="generator-left-out"]').text()).toContain('ZZ102');
-    expect(w.get('[data-test="unmet-goal"]').text()).toBe(`Ngay cả với mức tín chỉ tối đa mỗi học kỳ, lộ trình này vẫn không kịp mục tiêu của bạn. ${CITATION}`);
+    expect(w.get('[data-test="unmet-goal"]').text()).toBe(`Ngay cả với mức tối đa 22 tín chỉ mỗi học kỳ, lộ trình vẫn không kịp mục tiêu của bạn. ${CITATION}`);
     expect(w.findAll('[data-test="issue-text"]')).toHaveLength(2);
     expect(w.findAll('[data-test="issue-unknown"]')).toHaveLength(1);
     expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
@@ -270,7 +273,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const respond = vi.fn().mockImplementationOnce(() => Response.json(missedTarget({ suggestedCreditsPerTerm: 21 }))).mockImplementation(() => Response.json({ ...GENERATED, goalNotMet: [] }));
     const { w, fetch } = await render({ [GENERATE]: respond });
     await generate(w);
-    expect(w.get('[data-test="unmet-goal"]').text()).toContain('Với 21 tín chỉ, lộ trình đạt mục tiêu của bạn.');
+    expect(w.get('[data-test="unmet-goal"]').text()).toContain('Với 21 tín chỉ mỗi học kỳ, lộ trình đạt mục tiêu của bạn.');
     await click(w, labels.planWith(21));
     const [first, second] = generationCalls(fetch).map((call) => sentBody(call[1]) as object);
     expect(second).toEqual({ ...first, creditsPerTerm: 21 });

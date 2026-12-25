@@ -8,7 +8,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
   const course = 'ZZ101';
   const term = '2027–2028';
   const reason = { group, course, term, credits: 6 };
-  const goal = { requested: 29, limit: 25, load: 21, term, graduation: '2028–2029', suggested: null, capped: false };
+  const goal = { requested: 29, limit: 25, load: 21, term, suggested: null, cap: null };
 
   it('words every placement reason with its relevant parameters', () => {
     expect(Object.keys(placementReason).sort()).toEqual([...PLACEMENT_REASON_CODES].sort());
@@ -57,21 +57,17 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
       : `Your goal of 5 credits is below the 9-credit minimum for ${term}.`);
   });
 
-  it('says what the plan does with its credits per term and which load reaches the target', () => {
-    const { target_not_reachable: missed } = goalNotMet;
-    expect(missed({ ...goal, limit: 14, suggested: 18 })).toBe(lang === 'vi'
-      ? 'Với 14 tín chỉ mỗi học kỳ, lộ trình này kết thúc vào 2028–2029. Với 18 tín chỉ, lộ trình đạt mục tiêu của bạn.'
-      : 'At 14 credits per term this plan ends in 2028–2029. With 18 it reaches your target.');
-    expect(missed({ ...goal, limit: 1, suggested: 18, graduation: null })).toBe(lang === 'vi'
-      ? 'Với 1 tín chỉ mỗi học kỳ, lộ trình này chưa đủ điều kiện tốt nghiệp. Với 18 tín chỉ, lộ trình đạt mục tiêu của bạn.'
-      : 'At 1 credit per term this plan does not reach graduation. With 18 it reaches your target.');
+  it('says which load reaches the target, and leaves the term this plan ends in to the heading', () => {
+    expect(goalNotMet.target_not_reachable({ ...goal, limit: 14, suggested: 18 })).toBe(lang === 'vi'
+      ? 'Với 18 tín chỉ mỗi học kỳ, lộ trình đạt mục tiêu của bạn.'
+      : 'With 18 credits per term, the plan reaches your target.');
   });
 
-  it('blames the credit cap only when it is the reason, and otherwise says only that this plan is late', () => {
+  it('blames the credit cap, with its number, only when it is the reason, and otherwise says only that this plan is late', () => {
     const { target_not_reachable: missed } = goalNotMet;
-    expect(missed({ ...goal, capped: true })).toBe(lang === 'vi'
-      ? 'Ngay cả với mức tín chỉ tối đa mỗi học kỳ, lộ trình này vẫn không kịp mục tiêu của bạn.'
-      : 'Even at the credit cap, this plan misses your target.');
+    expect(missed({ ...goal, limit: 14, cap: 22 })).toBe(lang === 'vi'
+      ? 'Ngay cả với mức tối đa 22 tín chỉ mỗi học kỳ, lộ trình vẫn không kịp mục tiêu của bạn.'
+      : 'Even at the cap of 22 credits per term, the plan would miss your target.');
     expect(missed(goal)).toBe(lang === 'vi' ? `Theo lộ trình này, bạn không kịp tốt nghiệp vào ${term}.` : `This plan does not reach graduation by ${term}.`);
   });
 
@@ -95,7 +91,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
 
 it('counts one credit in the singular in English', () => {
   const { goalNotMet, placementReason, planWith } = GENERATOR_MESSAGES.en;
-  const goal = { requested: 1, limit: 9, load: 1, term: 'Term 2', graduation: null, suggested: null, capped: false };
+  const goal = { requested: 1, limit: 9, load: 1, term: 'Term 2', suggested: null, cap: null };
   expect(goalNotMet.credits_per_term_below_minimum(goal)).toBe('Your goal of 1 credit is below the 9-credit minimum for Term 2.');
   expect(goalNotMet.credits_per_term_underloads_term(goal)).toBe('With your goal of 1 credit, Term 2 holds only 1 credit, below the 9-credit minimum.');
   expect(placementReason.group_slot({ group: 'ZZ Group', course: null, term: null, credits: 1 })).toContain('1 credit reserved for');

@@ -14,9 +14,8 @@ interface GoalWords {
   term: string | null;
   limit: number | null;
   load: number | null;
-  graduation: string | null;
   suggested: number | null;
-  capped: boolean;
+  cap: number | null;
 }
 
 const credits = (n: number | null) => `${n} ${n === 1 ? 'credit' : 'credits'}`;
@@ -141,9 +140,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ vượt mức tối đa ${limit} tín chỉ của ${term}. Lộ trình áp dụng mức tối đa này.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ thấp hơn mức tối thiểu ${limit} tín chỉ của ${term}.`,
       credits_per_term_underloads_term: ({ requested, limit, load, term }) => `Với mục tiêu ${requested} tín chỉ, ${term} chỉ có ${load} tín chỉ, dưới mức tối thiểu ${limit} tín chỉ.`,
-      target_not_reachable: ({ term, limit, graduation, suggested, capped }) => {
-        if (suggested) return `Với ${limit} tín chỉ mỗi học kỳ, lộ trình này ${graduation ? `kết thúc vào ${graduation}` : 'chưa đủ điều kiện tốt nghiệp'}. Với ${suggested} tín chỉ, lộ trình đạt mục tiêu của bạn.`;
-        return capped ? 'Ngay cả với mức tín chỉ tối đa mỗi học kỳ, lộ trình này vẫn không kịp mục tiêu của bạn.' : `Theo lộ trình này, bạn không kịp tốt nghiệp vào ${term}.`;
+      target_not_reachable: ({ term, suggested, cap }) => {
+        if (suggested) return `Với ${suggested} tín chỉ mỗi học kỳ, lộ trình đạt mục tiêu của bạn.`;
+        return cap ? `Ngay cả với mức tối đa ${cap} tín chỉ mỗi học kỳ, lộ trình vẫn không kịp mục tiêu của bạn.` : `Theo lộ trình này, bạn không kịp tốt nghiệp vào ${term}.`;
       },
       graduation_not_reached: ({ limit }) => `Lộ trình chưa đáp ứng đủ yêu cầu ngay cả với ${limit} học kỳ.`,
     },
@@ -224,9 +223,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Your goal of ${credits(requested)} exceeds the ${limit}-credit cap for ${term}. The plan uses that cap.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Your goal of ${credits(requested)} is below the ${limit}-credit minimum for ${term}.`,
       credits_per_term_underloads_term: ({ requested, limit, load, term }) => `With your goal of ${credits(requested)}, ${term} holds only ${credits(load)}, below the ${limit}-credit minimum.`,
-      target_not_reachable: ({ term, limit, graduation, suggested, capped }) => {
-        if (suggested) return `At ${credits(limit)} per term this plan ${graduation ? `ends in ${graduation}` : 'does not reach graduation'}. With ${suggested} it reaches your target.`;
-        return capped ? 'Even at the credit cap, this plan misses your target.' : `This plan does not reach graduation by ${term}.`;
+      target_not_reachable: ({ term, suggested, cap }) => {
+        if (suggested) return `With ${credits(suggested)} per term, the plan reaches your target.`;
+        return cap ? `Even at the cap of ${credits(cap)} per term, the plan would miss your target.` : `This plan does not reach graduation by ${term}.`;
       },
       graduation_not_reached: ({ limit }) => `The plan falls short of the graduation requirements even with ${limit} terms.`,
     },
