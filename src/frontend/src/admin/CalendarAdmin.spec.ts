@@ -295,4 +295,28 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.en.problem.confirmed);
     expect(w.find(`[data-test="event-row"][data-event-id="${TERM_START.id}"]`).exists()).toBe(false);
   });
+
+  it.each([
+    ['PATCH', 'event-edit', 'dialog-save', 'dialog-cancel'],
+    ['DELETE', 'event-delete', 'confirm-yes', 'confirm-no'],
+  ])('offers a reload once a %s finds that the date is already gone', async (method, opener, confirmed, closer) => {
+    const { w } = await render({
+      [`${method} ${EVENTS_PATH}/${HOLIDAY.id}`]: () => {
+        savedByProgram.ZZPROG = calendar(savedByProgram.ZZPROG!.events.filter((e) => e.id !== HOLIDAY.id));
+        return Response.json({ statusCode: 404, code: 'not_found', message: 'No such date' }, { status: 404 });
+      },
+    });
+    await get(eventRow(w, HOLIDAY.id), opener).trigger('click');
+    await flushPromises();
+    if (method === 'PATCH') await get(w.get('dialog[open]'), 'event-notes-input').setValue('Ghi chú thử');
+    await get(w.get('dialog[open]'), confirmed).trigger(method === 'PATCH' ? 'submit' : 'click');
+    await flushPromises();
+    await get(w.get('dialog[open]'), closer).trigger('click');
+    await flushPromises();
+    expect(document.activeElement?.id).toBe('calendar-reload');
+    await get(w, 'calendar-reload').trigger('click');
+    await flushPromises();
+    expect(w.find(`[data-test="event-row"][data-event-id="${HOLIDAY.id}"]`).exists()).toBe(false);
+    expect(has(w, 'calendar-stale')).toBe(false);
+  });
 });
