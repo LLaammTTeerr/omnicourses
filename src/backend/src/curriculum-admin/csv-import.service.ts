@@ -83,7 +83,7 @@ export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ cod
     ...(code.error !== null ? [rowError(row.record, 'code', 'isCourseCode', code.error, { value: row.values.code })] : []),
     ...fieldErrorsOf(checked.errors ?? []).map((failed) => columnError(row.record, columnOf(failed.field), failed, withoutField(failed.message, failed.field))),
   ];
-  return { code: code.code, values: errors.length || !checked.value ? null : withBlankPeriodsKept(checked.value), errors };
+  return { code: code.code, values: errors.length || !checked.value ? null : newCourseValues(checked.value, null), errors };
 }
 
 function catalogBody(cell: Record<CatalogColumn, string>): Record<'code' | CourseField, unknown> {
@@ -99,14 +99,6 @@ function catalogBody(cell: Record<CatalogColumn, string>): Record<'code' | Cours
     exercisePeriods: period(cell.exercise_periods),
     projectPeriods: period(cell.project_periods),
   };
-}
-
-const PERIOD_FIELDS = ['theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
-
-function withBlankPeriodsKept(dto: CreateCourseDto): CourseValues {
-  const values = newCourseValues(dto);
-  for (const field of PERIOD_FIELDS) if (dto[field] === null) values[field] = null;
-  return values;
 }
 
 const columnOf = (property: string): string => CATALOG_COLUMNS[property as 'code' | CourseField] ?? property;
