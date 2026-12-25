@@ -202,12 +202,13 @@ function pick(key: string): void {
 }
 
 function addToMyCalendar(): void {
-  const file = calendarDownload(events.value, locale.lang, today, new Date());
+  const now = new Date();
+  const file = calendarDownload(events.value, locale.lang, vietnamDate(now), now);
   if (!file) return;
   saveFile(new Blob([file.text], { type: CALENDAR_FILE_TYPE }), file.name);
   toast.show(m.value.saved(file.name));
 }
-const savable = computed(() => eventsToSave(events.value, today).length > 0);
+const savable = computed(() => eventsToSave(events.value, vietnamDate(new Date())).length > 0);
 
 const titleOf = (e: CalendarEvent) => eventTitle(e, locale.lang);
 const otherTitle = (e: CalendarEvent) => otherEventTitle(e, locale.lang);
