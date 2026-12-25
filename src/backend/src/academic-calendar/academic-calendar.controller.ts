@@ -4,11 +4,12 @@ import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
+import { PROGRAM_PATH } from '../admin-access/admin-paths.js';
 import { User } from '../users/user.entity.js';
 import { AcademicCalendarDto, AcademicCalendarEventDto, AcademicCalendarQueryDto, CreateCalendarEventDto, UpdateCalendarEventDto } from './academic-calendar.dto.js';
 import { AcademicCalendarService } from './academic-calendar.service.js';
 
-const EVENTS = 'admin/programs/:programId/calendar-events';
+const EVENTS = `${PROGRAM_PATH}/calendar-events`;
 
 @ApiTags('academic-calendar')
 @Authenticated()

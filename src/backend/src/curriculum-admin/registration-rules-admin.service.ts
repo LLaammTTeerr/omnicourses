@@ -5,7 +5,7 @@ import { byText } from '../common/collections.js';
 import type { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { duplicateInternship } from './admin-errors.js';
-import { cohortIn, courseCodeOr400, coursesOf, groupIn, notCurriculumCourse } from './admin-lookups.js';
+import { cohortIn, courseCodeOr400, coursesWith, groupIn } from './admin-lookups.js';
 import { MAX_OPTION_COURSES, type CourseRegistrationRuleDto, type GroupOptionsDto, type SetGroupOptionsDto } from './curriculum-admin.dto.js';
 
 @Injectable()
@@ -56,8 +56,7 @@ function storedRule(dto: RegistrationRuleDto): RegistrationRuleDto {
 const isEmptyRule = (rule: RegistrationRuleDto): boolean => rule.earliest === null && rule.creditMinimum === null && !rule.isInternship && rule.directlyAfter === null;
 
 async function assertRuleCourses(em: EntityManager, curriculumId: string, code: string, directlyAfter: string | null): Promise<void> {
-  const courses = await coursesOf(em, curriculumId);
-  if (!courses.has(code)) throw notCurriculumCourse(code);
+  const courses = await coursesWith(em, curriculumId, code);
   if (directlyAfter === code) throw fieldProblemFailed(fieldProblem('directlyAfter', 'directlyAfterItself', `directlyAfter: ${code} cannot be registered right after itself`));
   if (directlyAfter !== null && !courses.has(directlyAfter)) {
     throw fieldProblemFailed(fieldProblem('directlyAfter', 'directlyAfterOutsideCurriculum', `directlyAfter: ${directlyAfter} not a course of this curriculum; link it to a group first`, { codes: [directlyAfter] }));

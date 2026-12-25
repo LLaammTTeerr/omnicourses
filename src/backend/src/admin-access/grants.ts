@@ -1,5 +1,5 @@
 import type { EntityManager } from 'typeorm';
-import type { GlobalPermission } from './admin-grant.entities.js';
+import { GLOBAL_PERMISSIONS, type GlobalPermission } from './admin-grant.entities.js';
 
 interface Grants {
   programIds: ReadonlySet<string>;
@@ -8,7 +8,8 @@ interface Grants {
 
 export type Need = { program: string } | { permission: GlobalPermission };
 
-export type PermissionKind = 'program_admin' | GlobalPermission;
+export const PERMISSION_KINDS = ['program_admin', ...GLOBAL_PERMISSIONS] as const;
+export type PermissionKind = (typeof PERMISSION_KINDS)[number];
 
 export function missingPermission(grants: Grants, need: Need): PermissionKind | null {
   if ('program' in need) return grants.programIds.has(need.program) ? null : 'program_admin';

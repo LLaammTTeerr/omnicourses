@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { conflict, type FieldErrorDto, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
+import { byText } from '../common/collections.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { fieldsOf, sentFields, trimmedOrNull } from '../common/field-validators.js';
 import { type GroupTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
@@ -8,7 +9,7 @@ import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entit
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { prerequisiteCycle, referencedItem } from './admin-errors.js';
-import { assertCurriculumCourse, catalogHas, cohortIn, courseCodeOr400, coursesOf, groupIn, noCatalogCourse, notCurriculumCourse } from './admin-lookups.js';
+import { catalogHas, cohortIn, courseCodeOr400, coursesWith, groupIn, noCatalogCourse } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import {
   AdminProgramDto,
@@ -24,8 +25,6 @@ import { UserGrantsDto } from './access-admin.dto.js';
 import { userGrants } from './user-grants.js';
 import { findPrerequisiteCycle } from './prerequisite-cycle.js';
 import { REFERENCES } from './references.js';
-
-const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const GROUP_FIELDS = fieldsOf<UpdateRequirementGroupDto>({ name: true, kind: true, officialNotes: true, creditsTotal: true, creditsTotalMin: true });
 
@@ -226,7 +225,7 @@ export class CurriculumAdminService {
     const terms = [...dto.terms].sort((a, b) => a - b);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
-      await assertCurriculumCourse(em, curriculumId, code);
+      await coursesWith(em, curriculumId, code);
       await em.query('DELETE FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       await em.query(
         `INSERT INTO "course_offering_terms" ("curriculum_id", "course_code", "term_number") SELECT $1, $2, unnest($3::smallint[])`,
@@ -283,8 +282,7 @@ function prerequisiteCodes(sent: string[]): string[] {
 }
 
 async function assertCurriculumCourses(em: EntityManager, curriculumId: string, code: string, prerequisites: string[]): Promise<void> {
-  const courses = await coursesOf(em, curriculumId);
-  if (!courses.has(code)) throw notCurriculumCourse(code);
+  const courses = await coursesWith(em, curriculumId, code);
   const outside = prerequisites.filter((p) => !courses.has(p));
   if (outside.length) throw fieldProblemFailed(fieldProblem('prerequisites', 'prerequisiteOutsideCurriculum', `prerequisites: ${outside.join(', ')} not a course of this curriculum; link it to a group first`, { codes: outside }));
 }
