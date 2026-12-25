@@ -237,6 +237,33 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(copy().disabled).toBe(false);
   });
 
+  it('warns before the page is left only while the open dialog has unsaved choices', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { w } = mountDialog(true);
+    await flushPromises();
+    const warns = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(warns()).toBe(false);
+
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    expect(warns()).toBe(true);
+
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.setProps({ open: false });
+    expect(warns()).toBe(false);
+
+    await w.setProps({ open: true });
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    w.unmount();
+    wrapper = undefined;
+    expect(warns()).toBe(false);
+  });
+
   it.each([
     ['opening the dialog', { [`GET /plans/${PLAN_ID}/share`]: status(404) }, null],
     ['creating a link', { [`GET /plans/${PLAN_ID}/share`]: { share: null }, [`PUT /plans/${PLAN_ID}/share`]: status(404) }, 'create-share-link'],

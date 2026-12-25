@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -123,7 +123,13 @@ watch(hasUnsavedChoices, (unsaved) => {
   if (unsaved) clearCopyFeedback();
 });
 
+function warnBeforeUnload(event: BeforeUnloadEvent): void {
+  if (hasUnsavedChoices.value && auth.signedIn) event.preventDefault();
+}
+
+onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload));
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', warnBeforeUnload);
   loads.drop();
   clearCopyFeedback();
 });
