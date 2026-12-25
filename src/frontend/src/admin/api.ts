@@ -32,6 +32,7 @@ import type {
   SetGroupOptionsDto,
   SetOfferingTermsDto,
   SetPrerequisitesDto,
+  SetRegistrationRuleDto,
   UpdateCalendarEventDto,
   UpdateCohortDto,
   UpdateCourseDto,
@@ -70,14 +71,9 @@ export type UpdateCalendarEventBody = UpdateCalendarEventDto;
 export type CalendarTerm = NonNullable<CalendarEvent['term']>;
 
 export type Entered<T> = { [K in keyof T]: T[K] | string | null };
-type EnteredNumber = number | string | null;
+type WithEnteredNumbers<T> = T extends number ? number | string | null : T extends object ? { [K in keyof T]: WithEnteredNumbers<T[K]> } : T;
 
-export interface RegistrationRuleBody {
-  earliest: { yearOfStudy: EnteredNumber; number: EnteredNumber } | null;
-  creditMinimum: { credits: EnteredNumber; from: { year: EnteredNumber; number: EnteredNumber } } | null;
-  isInternship: boolean;
-  directlyAfter: string | null;
-}
+export type RegistrationRuleBody = WithEnteredNumbers<Omit<SetRegistrationRuleDto, 'expected'>>;
 
 export type FieldError = FieldErrorDto;
 export type FieldErrorValues = FieldErrorValuesDto;
