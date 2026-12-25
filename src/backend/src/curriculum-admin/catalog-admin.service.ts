@@ -28,7 +28,7 @@ export const reviewHash = (...parts: unknown[]): string => createHash('sha256').
 
 export const courseValuesInOrder = (values: CourseValues): unknown[] => COURSE_FIELDS.map((field) => values[field]);
 
-const COURSE_REFERENCE_COUNTS: { table: string; column: string; what: CountedReference }[] = [
+export const COURSE_REFERENCE_COUNTS: { table: string; column: string; what: CountedReference }[] = [
   { table: 'course_prerequisite_lists', column: 'course_code', what: 'prerequisiteLists' },
   { table: 'course_prerequisites', column: 'prerequisite_code', what: 'requiredBy' },
   { table: 'course_offering_terms', column: 'course_code', what: 'offeringTerms' },
