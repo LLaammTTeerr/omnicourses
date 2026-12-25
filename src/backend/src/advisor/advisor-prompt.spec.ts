@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADVISOR_BADGE, buildInstructions, FIXED_REPLIES, quoteClause, REDACTION_NOTICE } from './advisor-prompt.js';
+import { ADVISOR_BADGE, buildInstructions, EXPLANATION_GUIDE, FIXED_REPLIES, quoteClause, REDACTION_NOTICE } from './advisor-prompt.js';
 import type { IndexedClause } from './retrieval/clause-index.js';
 
 const CANARY = 'OC-0000000000000000';
@@ -22,6 +22,15 @@ describe('buildInstructions', () => {
   ] as const)('asks for the %s explanation in %s', (language, name) => {
     const instructions = buildInstructions({ language, consented: false, clauses: [], canary: CANARY });
     expect(instructions).toContain(`The server shows your answer in ${name}; write the explanation in ${name}.`);
+  });
+
+  it.each([
+    ['en', 'vi'],
+    ['vi', 'en'],
+  ] as const)('shows examples of an explanation in the language of a %s answer only', (language, other) => {
+    const instructions = buildInstructions({ language, consented: false, clauses: [], canary: CANARY });
+    for (const { explanation } of EXPLANATION_GUIDE[language].examples) expect(instructions).toContain(explanation);
+    for (const { explanation } of EXPLANATION_GUIDE[other].examples) expect(instructions).not.toContain(explanation);
   });
 
   it('names the record tools only when the student has consented', () => {

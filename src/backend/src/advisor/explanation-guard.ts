@@ -1,4 +1,4 @@
-import { type AdvisorLanguage, EXPLANATION_RULES, FIXED_REPLIES } from './advisor-prompt.js';
+import { type AdvisorLanguage, explanationRules, FIXED_REPLIES } from './advisor-prompt.js';
 import { statesNumber, statesNumberInUnmarkedVietnamese } from './number-reader.js';
 import type { ClauseIndex } from './retrieval/clause-index.js';
 import { cleanInput, fold, lower, words } from './retrieval/text.js';
@@ -132,8 +132,8 @@ function shingles(text: string): Set<string> {
   return out;
 }
 
-function secretPart(instructions: string): string {
-  let secret = instructions.split('<reference_clauses')[0]!.split(EXPLANATION_RULES).join(' ');
+function secretPart(instructions: string, language: AdvisorLanguage): string {
+  let secret = instructions.split('<reference_clauses')[0]!.split(explanationRules(language)).join(' ');
   for (const reply of Object.values(FIXED_REPLIES)) for (const text of Object.values(reply)) secret = secret.split(text).join(' ');
   return secret;
 }
@@ -170,8 +170,8 @@ function proseOf({ explanation, language }: ExplanationInput): Prose {
   };
 }
 
-function repeatsPrompt({ text, folded }: Prose, { instructions, toolNames }: ExplanationInput): boolean {
-  const secret = shingles(secretPart(instructions));
+function repeatsPrompt({ text, folded }: Prose, { instructions, language, toolNames }: ExplanationInput): boolean {
+  const secret = shingles(secretPart(instructions, language));
   return [...shingles(text)].some((s) => secret.has(s)) || /prompt advisor-|internal marker/.test(folded) || toolNames.some((n) => folded.includes(n));
 }
 
