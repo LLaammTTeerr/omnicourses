@@ -15,7 +15,7 @@ type Kind = keyof typeof PLACEHOLDERS;
 const L = '\\p{L}';
 const cue = (alternatives: string): string => `(?<![\\p{L}\\p{N}])(?:${alternatives.replace(/ /g, '\\s*')})(?![\\p{L}])`;
 
-const STRONG_CUE = 'mat khau|mat ma|password|passwd|passcode|pass word|secret|credentials?';
+const STRONG_CUE = 'mat khau|mat ma|passwords?|passwd|passcode|pass word|secret|credentials?';
 const WEAK_CUE = 'mk|pwd|pw|pass|pin|ma pin';
 const CODE_CUE = 'otp|ma otp|ma xac thuc|ma xac nhan|ma bao mat|verification code|one time code|one-time code|security code|auth code|authentication code|2fa code';
 const LOGIN_CUE = `${STRONG_CUE}|${WEAK_CUE}|login|log in|sign in|dang nhap|username|user|tai khoan|account`;
@@ -29,7 +29,7 @@ const ADDRESS_CUE =
 const SPACE_OR_COMMA = '[\\s,]';
 const filler = (n: number, gap = SPACE_OR_COMMA) => `(?:${gap}+(?!(?:la|is|was|are|=)(?!${L}))[^\\s,:="'“”‘’.!?;]+){0,${n}}?`;
 const WORDS_BEFORE_SEPARATOR = 10;
-const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=])\\s*`;
+const SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are|['’]s)(?!${L})|[:=])\\s*`;
 const ID_SEPARATOR = `${SPACE_OR_COMMA}*(?:(?:la|is|was|are)(?!${L})|[:=#-])`;
 const WORD_AND_ITS_COMMAS = '[^\\s,]+,*(?!,)';
 const LONGEST_CAPTURE = 64;
