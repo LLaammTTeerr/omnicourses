@@ -96,10 +96,18 @@ watch(
   { immediate: true },
 );
 
+watch(hasUnsavedChoices, (unsaved) => {
+  if (unsaved) clearCopyFeedback();
+});
+
 onBeforeUnmount(() => {
   loads.drop();
   clearCopyFeedback();
 });
+
+function close(): void {
+  if (!hasUnsavedChoices.value || window.confirm(m.value.discardChoices)) emit('close');
+}
 
 async function createLink(): Promise<void> {
   if (busy.value) return;
@@ -201,7 +209,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
     describedby="share-plan-lead"
     :busy="busy"
     data-test="share-dialog"
-    @close="emit('close')"
+    @close="close"
   >
     <div class="modal-head">
       <div>
@@ -215,7 +223,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
         :aria-label="m.close"
         :title="m.close"
         data-test="close-share-dialog"
-        @click="emit('close')"
+        @click="close"
       >
         <Icon name="x" size="sm" />
       </button>
@@ -293,16 +301,18 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
             class="input mono"
             type="text"
             readonly
+            :disabled="hasUnsavedChoices"
             :value="shareUrl"
             data-test="share-url"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button ref="copyButton" class="btn" type="button" data-test="copy-share-link" @click="copyLink">
+          <button ref="copyButton" class="btn" type="button" :disabled="hasUnsavedChoices" data-test="copy-share-link" @click="copyLink">
             <Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}
           </button>
         </div>
         <StatusRegion>
-          <p v-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+          <p v-if="hasUnsavedChoices" class="hint" data-test="unsaved-choices-notice">{{ m.saveToUseLink }}</p>
+          <p v-else-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
         </StatusRegion>
         <p class="hint">{{ m.linkAnyoneNote }}</p>
       </div>
@@ -330,14 +340,15 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
           </button>
           <a
             class="btn"
-            :href="shareHref"
+            :href="hasUnsavedChoices ? undefined : shareHref"
+            :aria-disabled="hasUnsavedChoices || undefined"
             target="_blank"
             rel="noopener noreferrer"
             data-test="open-shared-plan"
           >
             <Icon name="external" size="sm" />{{ m.openShared }}
           </a>
-          <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
+          <button class="btn" type="button" :disabled="busy" @click="close">{{ m.close }}</button>
           <button
             class="btn primary"
             type="button"

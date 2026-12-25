@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '../styles.css';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
@@ -14,6 +14,8 @@ const SHARE: PlanShare = {
   showTranscriptChecks: false,
   createdAt: '2026-11-25T10:30:00.000Z',
 };
+
+const ESCAPES = 3;
 
 describe('SharePlanDialog in a real browser: where focus goes when the pressed button goes away (APG dialog pattern)', () => {
   function openWith(share: PlanShare | null) {
@@ -35,6 +37,20 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     (button.element() as HTMLButtonElement).focus();
     await userEvent.keyboard('{Enter}');
   }
+
+  it('stays open, however often Escape is pressed, while unsaved choices are not discarded', async () => {
+    openWith(SHARE);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await page.getByRole('checkbox', { name: /Hiện tên hiển thị/ }).click();
+
+    for (let asked = 1; asked <= ESCAPES; asked++) {
+      await userEvent.keyboard('{Escape}');
+      await expect.poll(() => confirm.mock.calls.length).toBe(asked);
+    }
+
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    expect(document.querySelector('dialog')!.matches(':modal')).toBe(true);
+  });
 
   it('moves focus to "Copy link" once a link is created', async () => {
     openWith(null);
