@@ -152,6 +152,7 @@ describe('the printed page', () => {
     expect(printed('.rows .trow')).toHaveLength(2);
     expect(printed('.vitem')).toHaveLength(2);
     expect(printed('.cap-state')).toHaveLength(1);
+    expect(style('.planner-layout', 'display')).toEqual(['block']);
     expect(top('.issues-panel')).toBeGreaterThan(top('.rows'));
     expect(style('.ptile', 'print-color-adjust', '::before')).toContain('exact');
   });

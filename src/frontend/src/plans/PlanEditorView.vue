@@ -1115,7 +1115,8 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 }
 @media print {
   .back-link, .page-head p, .tray, .ptile-acts, .add-row, .trow:has(.drop-hint) { display: none; }
-  .planner-layout .issues-panel { order: 0; }
+  .planner-layout { display: block; }
+  .planner-layout .issues-panel { order: 0; margin-top: 12px; }
   .ptile .nm { display: block; }
 }
 </style>
