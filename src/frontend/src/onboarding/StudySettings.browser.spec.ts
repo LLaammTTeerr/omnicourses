@@ -6,6 +6,7 @@ import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import StudySettings from './StudySettings.vue';
+import { onboarding } from './testing/fixtures.js';
 
 const ROOM_FOR_TWO_FIELDS = 760;
 const HEIGHT = 800;
@@ -21,7 +22,7 @@ const LONG_NAMED: Program = {
 
 it('starts the cohort at the same height as a program whose name takes two lines', async () => {
   await page.viewport(ROOM_FOR_TWO_FIELDS, HEIGHT);
-  mockApi({ 'GET /programs': { programs: [LONG_NAMED] } });
+  mockApi({ 'GET /programs': { programs: [LONG_NAMED] }, 'GET /users/me/onboarding': onboarding() });
   const { pinia, router } = await setup('/settings');
   const w = mount(StudySettings, { attachTo: document.body, global: { plugins: [pinia, router] } });
   const boxes = () => w.findAll('.study-program [role="combobox"]').map(({ element }) => element.getBoundingClientRect());
