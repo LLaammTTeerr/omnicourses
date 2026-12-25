@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
+import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -7,11 +8,12 @@ import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
-import { runThenFocus } from '../focus.js';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePlanShare, type PlanShare } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
 
 const COPY_FEEDBACK_MS = 2_000;
+const PLAN_GONE_STATUS = 404;
 
 const props = defineProps<{ open: boolean; planId: string; planName: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -21,7 +23,7 @@ const locale = useLocale();
 const toast = useToast();
 const m = useMessages(SHARING_MESSAGES);
 
-const status = ref<'idle' | 'loading' | 'loaded' | 'failed'>('idle');
+const status = ref<'idle' | 'loading' | 'loaded' | 'failed' | 'gone'>('idle');
 const share = shallowRef<PlanShare | null>(null);
 const showName = ref(false);
 const showTranscriptChecks = ref(false);
@@ -79,10 +81,17 @@ async function loadState(): Promise<void> {
     applyShare(res.share);
     status.value = 'loaded';
   } catch (e) {
-    if (isNewest() && reportFailure('Loading the plan share', e)) status.value = 'failed';
+    if (!isNewest() || !reportFailure('Loading the plan share', e)) return;
+    if (statusOf(e) === PLAN_GONE_STATUS) showPlanGone();
+    else status.value = 'failed';
   }
 }
 const title = ref<HTMLHeadingElement | null>(null);
+function showPlanGone(): void {
+  applyShare(null);
+  status.value = 'gone';
+  void focusOnceRendered(title);
+}
 const retryLoad = runThenFocus(loadState, title);
 
 watch(
@@ -113,11 +122,22 @@ function close(): void {
   if (!hasUnsavedChoices.value || window.confirm(m.value.discardChoices)) emit('close');
 }
 
+function attempt(what: string, action: () => Promise<void>): Promise<boolean> {
+  return run(what, async () => {
+    try {
+      await action();
+    } catch (e) {
+      if (statusOf(e) !== PLAN_GONE_STATUS) throw e;
+      showPlanGone();
+    }
+  });
+}
+
 async function createLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'creating';
   clearCopyFeedback();
-  const created = await run('Creating the share link', async () => {
+  const created = await attempt('Creating the share link', async () => {
     applyShare(await updatePlanShare(props.planId, { showName: showName.value, showTranscriptChecks: showTranscriptChecks.value }));
     toast.show(m.value.createdToast);
   });
@@ -127,7 +147,7 @@ async function createLink(): Promise<void> {
 async function saveChoices(): Promise<void> {
   if (!share.value || busy.value || !hasUnsavedChoices.value) return;
   pending.value = 'updating';
-  await run('Updating the share link', async () => {
+  await attempt('Updating the share link', async () => {
     applyShare(await updatePlanShare(props.planId, changedChoices.value));
     toast.show(m.value.savedToast);
   });
@@ -191,7 +211,7 @@ async function revokeLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'stopping';
   clearCopyFeedback();
-  const stopped = await run('Stopping the share link', async () => {
+  const stopped = await attempt('Stopping the share link', async () => {
     await stopPlanShare(props.planId);
     applyShare(null);
     toast.show(m.value.stoppedToast);
@@ -242,6 +262,11 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
         <button class="btn sm" type="button" data-test="share-retry" @click="retryLoad">{{ m.retry }}</button>
       </div>
     </div>
+
+    <p v-else-if="status === 'gone'" class="callout bad small" role="alert" data-test="share-plan-gone">
+      <Icon name="alert" size="sm" />
+      <span>{{ m.planGone }}</span>
+    </p>
 
     <template v-else-if="status === 'loaded'">
       <div class="box summary-box">

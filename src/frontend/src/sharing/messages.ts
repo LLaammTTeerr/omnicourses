@@ -28,6 +28,7 @@ export interface SharingMessages {
   savedToast: string;
   saveToUseLink: string;
   discardChoices: string;
+  planGone: string;
   copyLink: string;
   copiedLink: string;
   copiedToast: string;
@@ -95,6 +96,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     savedToast: 'Đã lưu tùy chọn chia sẻ.',
     saveToUseLink: 'Lưu thay đổi để dùng liên kết.',
     discardChoices: 'Tùy chọn chia sẻ chưa được lưu. Đóng và bỏ thay đổi?',
+    planGone: 'Kế hoạch này không còn tồn tại.',
     copyLink: 'Sao chép liên kết',
     copiedLink: 'Đã sao chép',
     copiedToast: 'Đã sao chép liên kết chia sẻ.',
@@ -162,6 +164,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     savedToast: 'Saved sharing options.',
     saveToUseLink: 'Save changes to use the link.',
     discardChoices: 'Your sharing choices are not saved. Close and discard them?',
+    planGone: 'This plan no longer exists.',
     copyLink: 'Copy link',
     copiedLink: 'Copied',
     copiedToast: 'Copied shared plan link.',

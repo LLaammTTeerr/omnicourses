@@ -183,6 +183,24 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(w.emitted('close')).toHaveLength(1);
   });
 
+  it.each([
+    ['opening the dialog', { [`GET /plans/${PLAN_ID}/share`]: status(404) }, null],
+    ['creating a link', { [`GET /plans/${PLAN_ID}/share`]: { share: null }, [`PUT /plans/${PLAN_ID}/share`]: status(404) }, 'create-share-link'],
+    ['stopping a link', { [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() }, [`DELETE /plans/${PLAN_ID}/share`]: status(404) }, 'stop-sharing'],
+  ])('says the plan no longer exists, and offers no retry, when %s answers 404', async (_, routes, press) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockApi(routes);
+    const { w } = mountDialog(true);
+    useLocale().set('en');
+    await flushPromises();
+    if (press) await w.get(`[data-test="${press}"]`).trigger('click');
+    await flushPromises();
+
+    expect(w.get('[data-test="share-plan-gone"]').text()).toBe('This plan no longer exists.');
+    expect(w.get('[data-test="share-plan-gone"]').attributes('role')).toBe('alert');
+    expect(w.findAll('button').map((button) => button.attributes('data-test'))).toEqual(['close-share-dialog']);
+  });
+
   it('shows the privacy warning before link creation when ticking showTranscriptChecks in draft state', async () => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: null } });
     const { w } = mountDialog(true);
