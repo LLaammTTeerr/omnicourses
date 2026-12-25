@@ -488,14 +488,14 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'prerequisite-state-list').setValue(true);
       await get(dialog, 'prerequisite-codes').setValue('zz102, ZZ101');
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ prerequisites: ['zz102', 'ZZ101'] });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ prerequisites: ['zz102', 'ZZ101'], expected: null });
       expect([cell().attributes('data-state'), cell().text()]).toEqual(['recorded', 'ZZ101ZZ102']);
       expect(useToast().message).toBe('Đã lưu tiên quyết của ZZ103.');
 
       dialog = await openFor(w, 'ZZ103');
       await get(dialog, 'prerequisite-state-none').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toEqual({ prerequisites: [] });
+      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toEqual({ prerequisites: [], expected: ['ZZ101', 'ZZ102'] });
       expect([cell().attributes('data-state'), cell().text()]).toEqual(['none', 'Không có tiên quyết']);
 
       dialog = await openFor(w, 'ZZ103');
@@ -538,6 +538,81 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
   });
 
+  describe('a list another administrator changed meanwhile (409 list_changed)', () => {
+    const changed = status(409, { statusCode: 409, code: 'list_changed', message: 'x' });
+    const zz103 = (overrides: Parameters<typeof course>[1], options: string[][] = []) =>
+      curriculum([{ ...BASE_GROUP, options, courses: [BASE_GROUP.courses[0]!, BASE_GROUP.courses[1]!, course('ZZ103', overrides)] }, ELECTIVE_GROUP]);
+    const theirs = zz103({ prerequisites: ['ZZ101'], offeringTerms: [2], registrationRule: { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null } }, [['ZZ102']]);
+    const rulePath = (rule: string) => `${COHORT}/courses/ZZ103/${rule}`;
+
+    it('says so, shows what is saved now, keeps what was typed, and saves over it on the second try', async () => {
+      let first = true;
+      const { w, fetch } = await render({
+        [`PUT ${rulePath('prerequisites')}`]: () => {
+          if (!first) return Response.json({ courseCode: 'ZZ103', prerequisites: ['ZZ102'] });
+          first = false;
+          saved = theirs;
+          return changed();
+        },
+      });
+      await get(courseRow(w, 'ZZ103'), 'edit-prerequisites').trigger('click');
+      await flushPromises();
+      const dialog = w.get('dialog[open]');
+      await get(dialog, 'prerequisite-state-list').setValue(true);
+      await get(dialog, 'prerequisite-codes').setValue('ZZ102');
+      await submit(w);
+      expect(problem(w).attributes('data-code')).toBe('list_changed');
+      expect(problem(w).text()).toContain(ADMIN_MESSAGES.vi.problem.conflict.list_changed);
+      expect(problem(w).findAll('li').map((item) => item.text())).toEqual(['Bản đã lưu: ZZ101']);
+      expect((get(dialog, 'prerequisite-codes').element as HTMLInputElement).value).toBe('ZZ102');
+
+      await submit(w);
+      expect(calls(fetch, 'PUT').map(([, init]) => sentBody(init!))).toEqual([
+        { prerequisites: ['ZZ102'], expected: null },
+        { prerequisites: ['ZZ102'], expected: ['ZZ101'] },
+      ]);
+      expect(w.find('dialog[open]').exists()).toBe(false);
+    });
+
+    it('asks for a reload, not a second save, when what is saved cannot be read again', async () => {
+      let offline = false;
+      const { w } = await render({
+        [READ]: () => (offline ? lost() : Response.json(saved)),
+        [`PUT ${rulePath('offering-terms')}`]: () => {
+          offline = true;
+          return changed();
+        },
+      });
+      await get(courseRow(w, 'ZZ103'), 'edit-terms').trigger('click');
+      await flushPromises();
+      await get(w.get('dialog[open]'), 'term-1').setValue(true);
+      await submit(w);
+      expect(problem(w).attributes('data-code')).toBe('list_changed');
+      expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.stale);
+    });
+
+    it.each([
+      { open: 'edit-prerequisites', tick: 'prerequisite-state-not_recorded', route: `DELETE ${rulePath('prerequisites')}`, sent: { expected: null }, now: 'ZZ101' },
+      { open: 'edit-terms', tick: 'term-1', route: `PUT ${rulePath('offering-terms')}`, sent: { terms: [1], expected: null }, now: 'HK2' },
+      { open: 'edit-registration', tick: 'is-internship', route: `PUT ${rulePath('registration-rule')}`, sent: { earliest: null, creditMinimum: null, isInternship: true, directlyAfter: null, expected: null }, now: 'Thực tập' },
+      { open: 'edit-options', tick: null, route: `PUT ${GROUPS}/${GROUP_BASE_ID}/options`, sent: { options: [], expected: [] }, now: '1: ZZ102' },
+    ])('sends what it saw and shows what is saved now: $route', async ({ open, tick, route, sent, now }) => {
+      const { w, fetch } = await render({
+        [route]: () => {
+          saved = theirs;
+          return changed();
+        },
+      });
+      await get(open === 'edit-options' ? w : courseRow(w, 'ZZ103'), open).trigger('click');
+      await flushPromises();
+      if (tick) await get(w.get('dialog[open]'), tick).setValue(true);
+      await submit(w);
+      const [, init] = calls(fetch, route.split(' ')[0]!)[0]!;
+      expect(sentBody(init!)).toEqual(sent);
+      expect(problem(w).findAll('li').map((item) => item.text())).toEqual([`Bản đã lưu: ${now}`]);
+    });
+  });
+
   describe('offering terms of a course', () => {
     const RULE = (code: string) => `${COHORT}/courses/${code}/offering-terms`;
     const openFor = async (w: VueWrapper, code: string) => {
@@ -573,7 +648,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'term-3').setValue(true);
       await get(dialog, 'term-2').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ terms: [2, 3] });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ terms: [2, 3], expected: null });
       expect([cell().attributes('data-state'), cell().text()]).toEqual(['recorded', 'HK2, HK3']);
       expect(useToast().message).toBe('Đã lưu kỳ mở của ZZ103.');
 
@@ -625,7 +700,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'has-credit-minimum').setValue(false);
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true, directlyAfter: null, expected: THESIS });
       expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Thực tập']);
       expect(useToast().message).toBe('Đã lưu điều kiện đăng ký của ZZ103.');
 
@@ -648,7 +723,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect((get(dialog, 'directly-after').element as HTMLInputElement).value).toBe('ZZ102');
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: null, creditMinimum: null, isInternship: true, directlyAfter: 'ZZ102' });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: null, creditMinimum: null, isInternship: true, directlyAfter: 'ZZ102', expected: { ...THESIS, earliest: null, creditMinimum: null, directlyAfter: 'ZZ102' } });
 
       dialog = await openFor(w, 'ZZ103');
       await get(dialog, 'directly-after').setValue(' zz101 ');
@@ -666,7 +741,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'year-of-study').setValue('bốn');
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true, directlyAfter: null });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 'bốn', number: 1 }, creditMinimum: null, isInternship: true, directlyAfter: null, expected: null });
       expect(problem(w).attributes('data-code')).toBe('duplicate_internship');
       expect(problem(w).text()).toContain('Khóa này đã ghi nhận một học phần thực tập khác.');
       expect(problem(w).text()).toContain('ZZ404 đang là học phần thực tập của khóa');
@@ -715,7 +790,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect((get(dialog, 'options-codes').element as HTMLTextAreaElement).value).toBe('ZZ101');
       await get(dialog, 'options-codes').setValue('ZZ101\n\nzz103 + ZZ102, \n');
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ options: [['ZZ101'], ['zz103', 'ZZ102']] });
+      expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ options: [['ZZ101'], ['zz103', 'ZZ102']], expected: [['ZZ101']] });
       expect(w.findAll('[data-test="group-option"]').map((chip) => chip.text())).toEqual(['1: ZZ101', '2: ZZ102 + ZZ103']);
       expect(useToast().message).toBe(`Đã lưu các phương án của nhóm ${BASE_GROUP.name}.`);
     });
@@ -744,7 +819,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       refuse = false;
       await get(w.get('dialog[open]'), 'options-codes').setValue('');
       await submit(w);
-      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toEqual({ options: [] });
+      expect(sentBody(calls(fetch, 'PUT')[1]![1])).toEqual({ options: [], expected: [['ZZ101']] });
       expect([get(w, 'group-options').attributes('data-state'), get(w, 'group-options').text()]).toEqual(['none', 'Phương ánKhông có phương án']);
       expect(useToast().message).toBe(`Nhóm ${BASE_GROUP.name} không còn phương án nào.`);
     });

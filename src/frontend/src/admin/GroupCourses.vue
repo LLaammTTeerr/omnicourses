@@ -6,7 +6,7 @@ import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import FieldErrors from './FieldErrors.vue';
-import type { LINK_FIELDS } from './forms.js';
+import { ruleChips, type LINK_FIELDS } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
@@ -28,16 +28,6 @@ const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 
 const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites === null ? 'not-recorded' : course.prerequisites.length === 0 ? 'none' : 'recorded');
-
-function ruleChips({ registrationRule: rule }: CurriculumCourse): string[] {
-  if (!rule) return [];
-  return [
-    ...(rule.earliest ? [text.value.earliestChip(rule.earliest.yearOfStudy, rule.earliest.number)] : []),
-    ...(rule.creditMinimum ? [text.value.creditMinimumChip(rule.creditMinimum.credits, rule.creditMinimum.from.year, rule.creditMinimum.from.number)] : []),
-    ...(rule.isInternship ? [text.value.internshipChip] : []),
-    ...(rule.directlyAfter ? [text.value.directlyAfterChip(rule.directlyAfter)] : []),
-  ];
-}
 </script>
 
 <template>
@@ -139,7 +129,7 @@ function ruleChips({ registrationRule: rule }: CurriculumCourse): string[] {
             <td data-test="registration-rule" :data-state="course.registrationRule === null ? 'none' : 'recorded'" :data-label="text.courseColumns.registration">
               <div class="rule">
                 <span v-if="course.registrationRule === null" class="t2">{{ text.noRegistrationRule }}</span>
-                <span v-else class="codes"><span v-for="chip in ruleChips(course)" :key="chip" class="chip">{{ chip }}</span></span>
+                <span v-else class="codes"><span v-for="chip in ruleChips(course.registrationRule, text)" :key="chip" class="chip">{{ chip }}</span></span>
                 <button
                   class="btn sm ghost icon-only"
                   type="button"

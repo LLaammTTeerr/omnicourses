@@ -17,9 +17,9 @@ const ROUTES = [
   ['linkCourse', 'linkCourse', [P, C, G, CODE]],
   ['unlinkCourse', 'unlinkCourse', [P, C, G, CODE]],
   ['setPrerequisites', 'setPrerequisites', [P, C, CODE, body]],
-  ['clearPrerequisites', 'clearPrerequisites', [P, C, CODE]],
+  ['clearPrerequisites', 'clearPrerequisites', [P, C, CODE, body]],
   ['setOfferingTerms', 'setOfferingTerms', [P, C, CODE, body]],
-  ['clearOfferingTerms', 'clearOfferingTerms', [P, C, CODE]],
+  ['clearOfferingTerms', 'clearOfferingTerms', [P, C, CODE, body]],
 ] as const;
 
 function setup() {

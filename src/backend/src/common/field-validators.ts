@@ -55,7 +55,9 @@ const dateOfText = ({ value }: TransformFnParams): unknown => (typeof value === 
 
 export const DateTimeField = () => applyDecorators(Transform(dateOfText), IsDate());
 
-export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? value.trim() : value);
+export const composed = (text: string): string => text.normalize('NFC');
+
+export const trimString = ({ value }: TransformFnParams): unknown => (typeof value === 'string' ? composed(value).trim() : value);
 
 export const trimmedOrNull = (value: string | null | undefined): string | null => (value?.trim() ? value.trim() : null);
 

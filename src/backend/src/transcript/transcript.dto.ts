@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsString, Matches, Max, Min, MinLength, ValidateBy, ValidateIf } from 'class-validator';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
-import { IsNumberRoundedTo, MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
+import { DateTimeField, ifSet, IsNumberRoundedTo, MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
 import { TRANSCRIPT_RESULTS, TranscriptEntry, TranscriptResult } from './transcript-entry.js';
@@ -64,10 +64,28 @@ class TranscriptRowDto implements TranscriptEntry {
   term!: TermDto;
 }
 
-export class TranscriptDto {
+class TranscriptRowsDto {
   @ApiProperty({ type: [TranscriptRowDto], maxItems: MAX_TRANSCRIPT_ROWS, description: `The whole transcript, at most ${MAX_TRANSCRIPT_ROWS} rows. A retaken course has one row per attempt.` })
   @IsArray()
   @ArrayMaxSize(MAX_TRANSCRIPT_ROWS)
   @NestedList(() => TranscriptRowDto)
   rows!: TranscriptRowDto[];
+}
+
+export class TranscriptDto extends TranscriptRowsDto {
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'When these rows were saved; null when none is. Send it back as `expectedUpdatedAt` with the next save.' })
+  updatedAt!: Date | null;
+}
+
+export class SaveTranscriptDto extends TranscriptRowsDto {
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    required: false,
+    description: 'The `updatedAt` of the copy of the transcript these rows were edited from, null for an empty copy. A transcript saved since then is refused with 409 `transcript_changed`. Left out: the rows replace whatever is saved.',
+  })
+  @ifSet
+  @DateTimeField()
+  expectedUpdatedAt?: Date | null;
 }

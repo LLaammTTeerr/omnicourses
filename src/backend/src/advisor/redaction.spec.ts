@@ -34,6 +34,9 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
     ['a password after a long phrase', 'Mật khẩu cổng thông tin đào tạo của mình hiện tại là Synth3tic!Pass, đăng ký thế nào?', 'Synth3tic!Pass', PLACEHOLDERS.password],
     ['"mk mình là"', 'mk mình là abc@1234, đăng ký học phần thế nào?', 'abc@1234', PLACEHOLDERS.password],
     ['a password with a zero-width space removed from its cue', 'mậtkhẩu: Synth3tic!Pass', 'Synth3tic!Pass', PLACEHOLDERS.password],
+    ['a password after "password\'s"', "My password's hunter2 ok", 'hunter2', PLACEHOLDERS.password],
+    ['a password after "password’s" with a curly apostrophe', 'My portal password’s synth42abc ok', 'synth42abc', PLACEHOLDERS.password],
+    ['a password after the plural "passwords"', 'My passwords are hunter2abc', 'hunter2abc', PLACEHOLDERS.password],
     ['a password after a Cyrillic cue', 'раssword: Synth3tic!Pass', 'Synth3tic!Pass', PLACEHOLDERS.password],
     ['a password next to a login', 'login/pw: synthuser / Synth3tic!Pass. How do I register?', 'Synth3tic!Pass', PLACEHOLDERS.password],
     ['a verification code', 'Mã xác thực của mình là 482913, xem kết quả ở đâu?', '482913', PLACEHOLDERS.code],
@@ -205,6 +208,12 @@ describe('redactPersonalData (ADR 0016, hard rule 3)', () => {
 
   it.each([
     ['a study question', 'How many credits can I take in a main term?'],
+    ['the page of a password page', "Where is the password reset page's link?"],
+    ['a password\'s own link', "My password's reset link is broken"],
+    ['the policy of a password', "What is my password's policy?"],
+    ['an expiry date after a login password', "Where do I see my login password's expiry date?"],
+    ['a portal that is down, in a password question', "I forgot my password and the portal's down"],
+    ['a hyphenated word after "password\'s"', "My password's case-sensitive, right?"],
     ['course codes, grades and years', 'I got 8.5 in CSC10001 and 4,5 in MTH00003 in 2024; can I take CSC10002?'],
     ['"mk" as teen code for "mình"', 'mk là sinh viên năm 2, mk muốn hỏi về học bổng'],
     ['a question about passwords', 'Mật khẩu cổng thông tin là gì, đổi ở đâu?'],
