@@ -134,12 +134,6 @@ export type GraduationVerdict = (typeof GRADUATION_STATUSES)[number];
 export const CONDITION_STATUSES = ['met', 'not_met', 'not_checked'] as const;
 export type ConditionStatus = (typeof CONDITION_STATUSES)[number];
 
-export const FIXED_CONDITION_KINDS = ['no_prosecution_or_suspension', 'defence_education_certificate', 'foreign_language_standard', 'it_standard', 'study_time_limit'] as const;
-export type FixedConditionKind = (typeof FIXED_CONDITION_KINDS)[number];
-
-export const GRADUATION_CONDITION_KINDS = ['requirement_group', 'combined_minimum', 'total_credits', ...FIXED_CONDITION_KINDS] as const;
-export type GraduationConditionKind = (typeof GRADUATION_CONDITION_KINDS)[number];
-
 export interface GraduationCondition {
   id: string;
   kind: GraduationConditionKind;
@@ -229,6 +223,20 @@ export const CITATIONS = {
   curriculumTerms: 'ADR 0022',
   graduationProjectCredits: 'Thông báo CTĐA 19/11/2026',
 } as const;
+
+export const FIXED_CONDITIONS = {
+  no_prosecution_or_suspension: { description: 'Not being prosecuted, and not serving a suspension, at the time of graduation review', citation: CITATIONS.noProsecution },
+  defence_education_certificate: { description: 'The Giáo dục quốc phòng - An ninh certificate (passing the courses is checked with their group)', citation: CITATIONS.defenceEducation },
+  foreign_language_standard: { description: "The school's foreign-language standard", citation: CITATIONS.foreignLanguage },
+  it_standard: { description: 'The IT standard set by the curriculum', citation: CITATIONS.itStandard },
+  study_time_limit: { description: 'Finishing within the maximum study time', citation: CITATIONS.studyTimeLimit },
+} as const satisfies Record<string, Pick<GraduationCondition, 'description' | 'citation'>>;
+
+export type FixedConditionKind = keyof typeof FIXED_CONDITIONS;
+export const FIXED_CONDITION_KINDS = Object.keys(FIXED_CONDITIONS) as readonly FixedConditionKind[];
+
+export const GRADUATION_CONDITION_KINDS = ['requirement_group', 'combined_minimum', 'total_credits', ...FIXED_CONDITION_KINDS] as const;
+export type GraduationConditionKind = (typeof GRADUATION_CONDITION_KINDS)[number];
 
 export const PLACEMENT_KINDS = ['course', 'slot'] as const;
 export type PlacementKind = (typeof PLACEMENT_KINDS)[number];

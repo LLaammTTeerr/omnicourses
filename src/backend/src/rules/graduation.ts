@@ -1,12 +1,4 @@
-import { CITATIONS, type CombinedMinimumCoverage, type CreditSummary, FIXED_CONDITION_KINDS, type FixedConditionKind, type GraduationCondition, type GraduationStatus, type GroupCoverage } from './types.js';
-
-const FIXED_CONDITIONS: Record<FixedConditionKind, Pick<GraduationCondition, 'description' | 'citation'>> = {
-  no_prosecution_or_suspension: { description: 'Not being prosecuted, and not serving a suspension, at the time of graduation review', citation: CITATIONS.noProsecution },
-  defence_education_certificate: { description: 'The Giáo dục quốc phòng - An ninh certificate (passing the courses is checked with their group)', citation: CITATIONS.defenceEducation },
-  foreign_language_standard: { description: "The school's foreign-language standard", citation: CITATIONS.foreignLanguage },
-  it_standard: { description: 'The IT standard set by the curriculum', citation: CITATIONS.itStandard },
-  study_time_limit: { description: 'Finishing within the maximum study time', citation: CITATIONS.studyTimeLimit },
-};
+import { CITATIONS, type CombinedMinimumCoverage, type CreditSummary, FIXED_CONDITION_KINDS, FIXED_CONDITIONS, type GraduationCondition, type GraduationStatus, type GroupCoverage } from './types.js';
 
 export const NOT_CHECKED_CONDITIONS: readonly GraduationCondition[] = FIXED_CONDITION_KINDS.map((kind) => ({ id: kind, kind, subjectId: null, ...FIXED_CONDITIONS[kind], status: 'not_checked' }));
 
