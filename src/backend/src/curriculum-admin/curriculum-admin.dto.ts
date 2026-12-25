@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsString } from 'class-validator';
+import { ApiProperty, IntersectionType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsObject, IsString, ValidateNested } from 'class-validator';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { CreditTotalField, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
+import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
 import { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { PatchType } from '../common/patch-type.js';
@@ -95,7 +96,18 @@ export class RequirementGroupAdminDto {
   updatedAt!: Date;
 }
 
-export class SetPrerequisitesDto {
+const EXPECTED = 'What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.';
+
+export class ExpectedPrerequisitesDto {
+  @ApiProperty({ type: [String], nullable: true, required: false, description: EXPECTED })
+  @ifSet
+  @IsArray()
+  @ArrayMaxSize(MAX_PREREQUISITES)
+  @IsString({ each: true })
+  expected?: string[] | null;
+}
+
+export class SetPrerequisitesDto extends ExpectedPrerequisitesDto {
   @ApiProperty({
     type: [String],
     example: ['CSC10001'],
@@ -115,7 +127,15 @@ export class PrerequisitesDto {
   prerequisites!: string[] | null;
 }
 
-export class SetOfferingTermsDto {
+export class ExpectedTermsDto {
+  @ApiProperty({ type: [Number], nullable: true, required: false, description: EXPECTED })
+  @ifSet
+  @IsArray()
+  @IsInt({ each: true })
+  expected?: number[] | null;
+}
+
+export class SetOfferingTermsDto extends ExpectedTermsDto {
   @ApiProperty({ type: [Number], example: [1, 3], description: 'Term numbers 1, 2 or 3 (ADR 0009, ADR 0012); at least one, no repeats' })
   @IsArray()
   @ArrayNotEmpty()
@@ -132,6 +152,17 @@ export class OfferingTermsDto {
   @ApiProperty({ type: [Number], nullable: true, description: 'Ascending; null once cleared (not recorded)' })
   terms!: number[] | null;
 }
+
+export class ExpectedRegistrationRuleDto {
+  @ApiProperty({ type: RegistrationRuleDto, nullable: true, required: false, description: EXPECTED })
+  @ifSet
+  @IsObject()
+  @ValidateNested()
+  @Type(() => RegistrationRuleDto)
+  expected?: RegistrationRuleDto | null;
+}
+
+export class SetRegistrationRuleDto extends IntersectionType(RegistrationRuleDto, ExpectedRegistrationRuleDto) {}
 
 export class CourseRegistrationRuleDto {
   @ApiProperty({ example: 'CS468' })
@@ -154,6 +185,12 @@ export class SetGroupOptionsDto {
   @ArrayMaxSize(MAX_GROUP_OPTIONS)
   @ArrayNotEmpty({ each: true })
   options!: unknown[][];
+
+  @ApiProperty({ type: 'array', items: { type: 'array', items: { type: 'string' } }, required: false, description: EXPECTED })
+  @ifPresent
+  @IsArray()
+  @IsArray({ each: true })
+  expected?: string[][];
 }
 
 export class GroupOptionsDto {

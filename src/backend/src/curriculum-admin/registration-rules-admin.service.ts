@@ -6,18 +6,20 @@ import type { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { duplicateInternship } from './admin-errors.js';
 import { cohortIn, courseCodeOr400, coursesOf, groupIn, notCurriculumCourse } from './admin-lookups.js';
-import { MAX_OPTION_COURSES, type CourseRegistrationRuleDto, type GroupOptionsDto, type SetGroupOptionsDto } from './curriculum-admin.dto.js';
+import { MAX_OPTION_COURSES, type CourseRegistrationRuleDto, type ExpectedRegistrationRuleDto, type GroupOptionsDto, type SetGroupOptionsDto, type SetRegistrationRuleDto } from './curriculum-admin.dto.js';
+import { assertNotChanged, storedOptions, storedRegistrationRule } from './stored-lists.js';
 
 @Injectable()
 export class RegistrationRulesAdminService {
   constructor(private readonly writes: AdminWriteService) {}
 
-  setRegistrationRule(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: RegistrationRuleDto): Promise<CourseRegistrationRuleDto> {
+  setRegistrationRule(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: SetRegistrationRuleDto): Promise<CourseRegistrationRuleDto> {
     const code = courseCodeOr400(rawCode);
     const rule = storedRule(dto);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
       await assertRuleCourses(em, curriculumId, code, rule.directlyAfter);
+      await assertRuleSeen(em, curriculumId, code, dto);
       if (isEmptyRule(rule)) return deleteRule(em, curriculumId, code);
       if (rule.isInternship) await assertNoOtherInternship(em, curriculumId, code);
       await saveRule(em, curriculumId, code, rule);
@@ -25,10 +27,11 @@ export class RegistrationRulesAdminService {
     });
   }
 
-  clearRegistrationRule(callerId: string, programId: string, curriculumId: string, rawCode: string): Promise<CourseRegistrationRuleDto> {
+  clearRegistrationRule(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: ExpectedRegistrationRuleDto = {}): Promise<CourseRegistrationRuleDto> {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
+      await assertRuleSeen(em, curriculumId, code, dto);
       return deleteRule(em, curriculumId, code);
     });
   }
@@ -38,11 +41,15 @@ export class RegistrationRulesAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await groupIn(em, programId, curriculumId, groupId);
       await assertGroupLinks(em, groupId, options);
+      await assertNotChanged(dto.expected, () => storedOptions(em, groupId));
       await saveOptions(em, groupId, options);
       return { requirementGroupId: groupId, options };
     });
   }
 }
+
+const assertRuleSeen = (em: EntityManager, curriculumId: string, code: string, { expected }: ExpectedRegistrationRuleDto): Promise<void> =>
+  assertNotChanged(expected && storedRule(expected), () => storedRegistrationRule(em, curriculumId, code));
 
 function storedRule(dto: RegistrationRuleDto): RegistrationRuleDto {
   return {

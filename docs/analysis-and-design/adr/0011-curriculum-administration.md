@@ -115,6 +115,8 @@ All F12 mutations, grant changes and bootstrap operations take one transaction a
 
 Previews use a consistent read-only snapshot; hold no transaction while the user reviews it. Confirmation takes the write lock, repeats permission/reference/shape/academic checks, compares the review version, and commits the whole change or rolls it back. Locking includes membership edits and parent deletion, so impact cannot change between comparison and commit.
 
+A list or rule that a request replaces whole (prerequisites, offering terms, registration rule, group options) may carry `expected`, the value its sender read. Under the write lock it is compared with the recorded one, and a difference is 409 `list_changed`. The values are compared themselves, so no table gains a version column. A request without `expected` replaces whatever is recorded.
+
 Catalog previews return old/proposed values, all affected `(programId, curriculumId, cohortYear)` tuples and `reviewVersion`, derived from the normalized proposal, current course values and sorted complete group-course references with curriculum/program identities. It grants no permission. Confirmation recomputes it; a mismatch returns `409 impact_changed` without writing and requires another preview.
 
 Shared corrections affect every linked curriculum without rewriting transcripts or saved plan placements. Refuse cohort-specific course values. Adding a cohort preserves the original curriculum identity, membership, saved plans and audit/validation results; only confirmed shared corrections may change computed results across cohorts.

@@ -368,6 +368,44 @@ describe('Curriculum administration API (e2e)', () => {
     expect(rules.CS470).toMatchObject({ directlyAfter: 'CS469' });
   });
 
+  it('refuses to replace a list that someone else changed since the sender saw it, and saves nothing', async () => {
+    const a = as(admin.token);
+    const stale = async (answer: request.Test) => expect((await answer.expect(409)).body).toMatchObject({ code: 'list_changed' });
+    const code = testCode('S');
+    await as(maintainer.token).post('/api/admin/catalog/courses', { code, nameVi: `Học phần ${code}`, credits: 4 }).expect(201);
+    await a.put(`${groupPath()}/courses/${code}`).expect(204);
+    const seen = async () => (await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === code)!;
+
+    await a.put(prereqs(code), { prerequisites: [A], expected: null }).expect(200);
+    await stale(a.put(prereqs(code), { prerequisites: [B], expected: null }));
+    await stale(a.put(prereqs(code), { prerequisites: [B], expected: [] }));
+    await stale(a.delete(prereqs(code)).send({ expected: [B] }));
+    expect((await seen()).prerequisites).toEqual([A]);
+    await a.put(prereqs(code), { prerequisites: [B, A], expected: [A] }).expect(200);
+    await a.delete(prereqs(code)).send({ expected: [B, A] }).expect(200);
+
+    await a.put(offerings(code), { terms: [3, 1], expected: null }).expect(200);
+    await stale(a.put(offerings(code), { terms: [2], expected: null }));
+    await stale(a.delete(offerings(code)).send({ expected: [1] }));
+    expect((await seen()).offeringTerms).toEqual([1, 3]);
+    await a.delete(offerings(code)).send({ expected: [1, 3] }).expect(200);
+
+    await a.put(registration(code), { ...THESIS_RULE, expected: null }).expect(200);
+    await stale(a.put(registration(code), { ...THESIS_RULE, isInternship: true, expected: null }));
+    await stale(a.delete(registration(code)).send({ expected: { ...THESIS_RULE, earliest: null } }));
+    expect((await seen()).registrationRule).toEqual(THESIS_RULE);
+    const rule = (await seen()).registrationRule;
+    await a.delete(registration(code)).send({ expected: rule }).expect(200);
+
+    const recorded = async () => (await readGroup('APCS', 2024, groupName)).options;
+    await a.put(options(), { options: [[B, A], [C]], expected: [] }).expect(200);
+    await stale(a.put(options(), { options: [[D]], expected: [] }));
+    await stale(a.put(options(), { options: [[D]], expected: [[C], [A, B]] }));
+    expect(await recorded()).toEqual([[A, B], [C]]);
+    await a.put(options(), { options: [], expected: await recorded() }).expect(200);
+    await a.delete(`${groupPath()}/courses/${code}`).expect(204);
+  });
+
   it('keeps an untouched curriculum at not recorded, and another cohort of the same program as the seed left it', async () => {
     for (const [program, year, prerequisites] of [[clcCode, 2025, null], ['APCS', 2025, []]] as const) {
       const { body } = await as(stranger.token).get(`/api/programs/${program}/curricula/${year}`).expect(200);

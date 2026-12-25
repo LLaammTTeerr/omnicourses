@@ -13,6 +13,8 @@ import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import {
   AdminProgramDto,
   CreateRequirementGroupDto,
+  ExpectedPrerequisitesDto,
+  ExpectedTermsDto,
   OfferingTermsDto,
   PrerequisitesDto,
   RequirementGroupAdminDto,
@@ -24,6 +26,7 @@ import { UserGrantsDto } from './access-admin.dto.js';
 import { userGrants } from './user-grants.js';
 import { findPrerequisiteCycle } from './prerequisite-cycle.js';
 import { REFERENCES } from './references.js';
+import { assertNotChanged, storedPrerequisites, storedTerms } from './stored-lists.js';
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -200,6 +203,7 @@ export class CurriculumAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
       await assertCurriculumCourses(em, curriculumId, code, prerequisites);
+      await assertPrerequisitesSeen(em, curriculumId, code, dto);
       const cycle = findPrerequisiteCycle(await prerequisiteGraph(em, curriculumId), code, prerequisites);
       if (cycle) throw prerequisiteCycle(cycle);
       await savePrerequisites(em, curriculumId, code, prerequisites);
@@ -207,10 +211,11 @@ export class CurriculumAdminService {
     });
   }
 
-  clearPrerequisites(callerId: string, programId: string, curriculumId: string, rawCode: string): Promise<PrerequisitesDto> {
+  clearPrerequisites(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: ExpectedPrerequisitesDto = {}): Promise<PrerequisitesDto> {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
+      await assertPrerequisitesSeen(em, curriculumId, code, dto);
       await em.query('DELETE FROM "course_prerequisite_lists" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       return { courseCode: code, prerequisites: null };
     });
@@ -222,6 +227,7 @@ export class CurriculumAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
       await assertCurriculumCourse(em, curriculumId, code);
+      await assertTermsSeen(em, curriculumId, code, dto);
       await em.query('DELETE FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       await em.query(
         `INSERT INTO "course_offering_terms" ("curriculum_id", "course_code", "term_number") SELECT $1, $2, unnest($3::smallint[])`,
@@ -231,15 +237,22 @@ export class CurriculumAdminService {
     });
   }
 
-  clearOfferingTerms(callerId: string, programId: string, curriculumId: string, rawCode: string): Promise<OfferingTermsDto> {
+  clearOfferingTerms(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: ExpectedTermsDto = {}): Promise<OfferingTermsDto> {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
+      await assertTermsSeen(em, curriculumId, code, dto);
       await em.query('DELETE FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       return { courseCode: code, terms: null };
     });
   }
 }
+
+const assertPrerequisitesSeen = (em: EntityManager, curriculumId: string, code: string, { expected }: ExpectedPrerequisitesDto): Promise<void> =>
+  assertNotChanged(expected && [...expected].sort(byText), () => storedPrerequisites(em, curriculumId, code));
+
+const assertTermsSeen = (em: EntityManager, curriculumId: string, code: string, { expected }: ExpectedTermsDto): Promise<void> =>
+  assertNotChanged(expected && [...expected].sort((a, b) => a - b), () => storedTerms(em, curriculumId, code));
 
 async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string): Promise<void> {
   const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND "name" = $2', [curriculumId, name]);

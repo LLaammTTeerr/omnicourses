@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
+import { computed, ref, shallowRef, watch } from 'vue';
+import { fetchCurriculum, type Curriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -25,6 +25,7 @@ import CohortDialog from './CohortDialog.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import { useCourseLinks, type Scope } from './course-links.js';
 import CurriculumBanner from './CurriculumBanner.vue';
+import { CURRICULUM_ADMIN_ERROR_CODES as ADMIN } from './error-codes.js';
 import {
   courseIn,
   GROUP_FIELDS,
@@ -38,6 +39,7 @@ import {
   sameList,
   sameOptions,
   sameRule,
+  ruleChips,
   storedPrerequisites,
   TERM_FIELDS,
   type GroupValues,
@@ -49,7 +51,7 @@ import GroupOptionsDialog from './GroupOptionsDialog.vue';
 import { ADMIN_MESSAGES } from './messages.js';
 import OfferingTermsDialog from './OfferingTermsDialog.vue';
 import PrerequisitesDialog from './PrerequisitesDialog.vue';
-import { describeProblem } from './problem.js';
+import { describeProblem, type ProblemView } from './problem.js';
 import { useProgramDialogs } from './program-dialogs.js';
 import ProgramDialog from './ProgramDialog.vue';
 import RegistrationRuleDialog from './RegistrationRuleDialog.vue';
@@ -121,8 +123,45 @@ function open(next: Ask, from: Event): void {
   asking.open({ ...next, at }, from);
 }
 
-const finish = (result: WriteOutcome<unknown>, saved: string, fallback?: string): Promise<boolean> =>
-  asking.finish(result, saved, { before: () => (result.outcome === 'saved' ? showSaved() : undefined), fallback });
+const savedByOthers = shallowRef<string | null>(null);
+
+function savedValue(of: Ask): string {
+  const words = text.value;
+  if (of.type === 'prerequisites') {
+    const codes = of.course.prerequisites;
+    return codes === null ? words.stateNotRecorded : codes.join(', ') || words.stateNone;
+  }
+  if (of.type === 'terms') return of.course.offeringTerms?.map(words.term).join(', ') ?? words.stateNotRecorded;
+  if (of.type === 'registration') return ruleChips(of.course.registrationRule, words).join(' · ') || words.noRegistrationRule;
+  if (of.type === 'options') return of.group.options.map((codes, i) => words.option(i + 1, codes)).join(' · ') || words.noOptions;
+  return '';
+}
+
+function freshAsk<A extends Ask>(asked: A, fresh: Curriculum): A | null {
+  if (asked.type === 'options') {
+    const group = fresh.requirementGroups.find((saved) => saved.id === asked.group.id);
+    return group ? { ...asked, group } : null;
+  }
+  const course = 'course' in asked ? courseIn(fresh, asked.course.code) : null;
+  return course ? { ...asked, course } : null;
+}
+
+async function showOthersChange(result: WriteOutcome<unknown>): Promise<void> {
+  savedByOthers.value = null;
+  const asked = dialog.value;
+  if (!asked || result.outcome !== 'refused' || result.failure.kind !== 'conflict' || result.failure.code !== ADMIN.listChanged) return;
+  await showSaved();
+  if (dialog.value !== asked || stale.value || !curriculum.value) return;
+  const next = freshAsk(asked, curriculum.value);
+  if (!next) return;
+  dialog.value = next;
+  savedByOthers.value = savedValue(next);
+}
+
+async function finish(result: WriteOutcome<unknown>, saved: string, fallback?: string): Promise<boolean> {
+  await showOthersChange(result);
+  return asking.finish(result, saved, { before: () => (result.outcome === 'saved' ? showSaved() : undefined), fallback });
+}
 
 async function saveGroup(entered: GroupValues): Promise<void> {
   const current = dialog.value;
@@ -190,9 +229,10 @@ async function savePrerequisites(choice: PrerequisiteChoice): Promise<void> {
   if (current?.type !== 'prerequisites') return;
   const { at } = current;
   const { code } = current.course;
+  const seen = current.course.prerequisites;
   const want = storedPrerequisites(choice);
   const result = await dialogWrites.send(
-    () => (choice.state === 'not_recorded' ? clearPrerequisites(at.ref, code) : setPrerequisites(at.ref, code, choice.state === 'none' ? [] : choice.codes)),
+    () => (choice.state === 'not_recorded' ? clearPrerequisites(at.ref, code, seen) : setPrerequisites(at.ref, code, choice.state === 'none' ? [] : choice.codes, seen)),
     async () => {
       const saved = courseIn(await readSaved(at), code);
       return saved !== null && sameList(saved.prerequisites, want);
@@ -206,9 +246,10 @@ async function saveTerms(terms: number[]): Promise<void> {
   if (current?.type !== 'terms') return;
   const { at } = current;
   const { code } = current.course;
+  const seen = current.course.offeringTerms;
   const want = terms.length ? [...terms].sort((a, b) => a - b) : null;
   const result = await dialogWrites.send(
-    () => (terms.length ? setOfferingTerms(at.ref, code, terms) : clearOfferingTerms(at.ref, code)),
+    () => (terms.length ? setOfferingTerms(at.ref, code, terms, seen) : clearOfferingTerms(at.ref, code, seen)),
     async () => {
       const saved = courseIn(await readSaved(at), code);
       return saved !== null && sameList(saved.offeringTerms, want);
@@ -221,9 +262,9 @@ async function saveRegistration(rule: RegistrationRuleBody | null): Promise<void
   const current = dialog.value;
   if (current?.type !== 'registration') return;
   const { at } = current;
-  const { code } = current.course;
+  const { code, registrationRule: seen } = current.course;
   const result = await dialogWrites.send(
-    () => (rule ? setRegistrationRule(at.ref, code, rule) : clearRegistrationRule(at.ref, code)),
+    () => (rule ? setRegistrationRule(at.ref, code, rule, seen) : clearRegistrationRule(at.ref, code, seen)),
     async () => {
       const saved = courseIn(await readSaved(at), code);
       return saved !== null && sameRule(saved.registrationRule, rule);
@@ -238,7 +279,7 @@ async function saveOptions(options: string[][]): Promise<void> {
   if (current?.type !== 'options') return;
   const { at, group } = current;
   const result = await dialogWrites.send(
-    () => setGroupOptions(at.ref, group.id, options),
+    () => setGroupOptions(at.ref, group.id, options, group.options),
     async () => sameOptions((await readSaved(at)).requirementGroups.find((saved) => saved.id === group.id)?.options, options),
   );
   await finish(result, options.length ? text.value.optionsSaved(group.name) : text.value.optionsCleared(group.name));
@@ -261,12 +302,17 @@ const {
 } = useProgramDialogs({ picker, scope, notice, showSaved });
 
 const groupProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS, { name: text.value.groupName, kind: text.value.groupKind, officialNotes: text.value.groupNotes }));
-const prerequisitesProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: text.value.prerequisiteCodes }));
-const termsProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: text.value.termsLegend }));
+function withSavedByOthers<F extends string>(view: ProblemView<F> | null): ProblemView<F> | null {
+  if (view?.code !== ADMIN.listChanged || savedByOthers.value === null) return view;
+  return { ...view, items: [m.value.problem.savedNow(savedByOthers.value)] };
+}
+
+const prerequisitesProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: text.value.prerequisiteCodes })));
+const termsProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: text.value.termsLegend })));
 const registrationProblem = computed(() =>
-  describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel }),
+  withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel })),
 );
-const optionsProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsField }));
+const optionsProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsField })));
 const confirmProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 const confirmText = computed(() => {
   const current = dialog.value;

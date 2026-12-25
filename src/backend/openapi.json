@@ -2003,6 +2003,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2044,6 +2054,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedTermsDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Back to not recorded: the read API answers null.",
@@ -2087,6 +2107,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2235,6 +2265,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2276,6 +2316,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedPrerequisitesDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Back to not recorded: the read API answers null.",
@@ -2319,6 +2369,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2374,7 +2434,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegistrationRuleDto"
+                "$ref": "#/components/schemas/SetRegistrationRuleDto"
               }
             }
           }
@@ -2431,7 +2491,7 @@
             }
           },
           "409": {
-            "description": "`duplicate_internship`: another course of the curriculum is its internship; `references` names it",
+            "description": "`duplicate_internship`: another course of the curriculum is its internship; `references` names it. `list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2480,6 +2540,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedRegistrationRuleDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Back to no rule: the read API answers null.",
@@ -2523,6 +2593,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -3383,6 +3463,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -8088,6 +8178,52 @@
           }
         }
       },
+      "ExpectedPrerequisitesDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ExpectedRegistrationRuleDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationRuleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ExpectedTermsDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
       "FieldErrorDto": {
         "type": "object",
         "properties": {
@@ -11606,6 +11742,16 @@
               ]
             ],
             "description": "Every option of the group, in order, each the courses that together meet it (ADR 0022); replaces the recorded options. [] records none. Codes are trimmed and upper-cased, each once in an option, and must be courses the group links."
+          },
+          "expected": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is."
           }
         },
         "required": [
@@ -11615,6 +11761,16 @@
       "SetOfferingTermsDto": {
         "type": "object",
         "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            }
+          },
           "terms": {
             "example": [
               1,
@@ -11634,6 +11790,16 @@
       "SetPrerequisitesDto": {
         "type": "object",
         "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "prerequisites": {
             "example": [
               "CSC10001"
@@ -11647,6 +11813,62 @@
         },
         "required": [
           "prerequisites"
+        ]
+      },
+      "SetRegistrationRuleDto": {
+        "type": "object",
+        "properties": {
+          "earliest": {
+            "description": "The earliest term of study the course may be placed in (ADR 0022); null: none recorded",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyTermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creditMinimum": {
+            "description": "The accumulated credits needed to register the course, from a given term on (ADR 0022); null: none recorded",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationCreditMinimumDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isInternship": {
+            "type": "boolean",
+            "description": "The course is the internship of the curriculum; a curriculum has one at most"
+          },
+          "directlyAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "The course of the curriculum this one is registered in the term right after (ADR 0022); null: none recorded"
+          },
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationRuleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "earliest",
+          "creditMinimum",
+          "isInternship",
+          "directlyAfter"
         ]
       },
       "SharePlanDto": {

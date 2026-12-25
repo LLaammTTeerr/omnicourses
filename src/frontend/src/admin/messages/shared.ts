@@ -54,6 +54,7 @@ export interface SharedMessages {
     deletionPending: string;
     notFound: string;
     conflict: Record<ConflictCode, string>;
+    savedNow: (value: string) => string;
     impact: string;
     file: string;
     reviewChanged: string;
@@ -221,7 +222,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `Thao tác này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.` : 'Tài khoản của bạn không có quyền làm thao tác này. Chưa lưu gì.'),
       deletionPending: 'Tài khoản của bạn đang chờ xóa nên không quản trị được. Chưa lưu gì.',
       notFound: 'Không tìm thấy mục này. Có thể nó đã bị xóa, hoặc không thuộc chương trình này. Chưa lưu gì.',
+      savedNow: (value) => `Đang lưu: ${value}`,
       conflict: {
+        list_changed: 'Người khác vừa sửa mục này. Bấm Lưu lần nữa để ghi đè.',
         duplicate_name: 'Khóa này đã có một nhóm yêu cầu cùng tên. Chưa lưu gì.',
         duplicate_code: 'Danh mục đã có học phần mang mã này. Chưa lưu gì.',
         duplicate_cohort: 'Chương trình này đã có khóa của năm này. Chưa lưu gì.',
@@ -328,7 +331,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `This needs the “${permission}” permission. Your account does not hold it. Nothing was saved.` : 'Your account may not do this. Nothing was saved.'),
       deletionPending: 'Your account is waiting for deletion, so it cannot administer. Nothing was saved.',
       notFound: 'This item was not found. It may have been deleted, or it is not part of this program. Nothing was saved.',
+      savedNow: (value) => `Saved now: ${value}`,
       conflict: {
+        list_changed: 'Someone else changed this. Save again to replace it.',
         duplicate_name: 'This cohort already has a requirement group with this name. Nothing was saved.',
         duplicate_code: 'The catalog already has a course with this code. Nothing was saved.',
         duplicate_cohort: 'This program has a cohort of this year already. Nothing was saved.',
