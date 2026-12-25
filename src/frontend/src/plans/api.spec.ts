@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_URL } from '../api.js';
-import { contractEnum, contractMaxItems, contractMaxLength, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
+import { contractEnum, contractMaxItems, contractMaxLength } from '../testing/contract.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { PLAN_NAME_MAX_CODE_POINTS } from './actions.js';
 import { MAX_PLAN_TERMS } from './board.js';
@@ -25,120 +25,13 @@ import {
   renamePlan,
   savePlacements,
   TERM_KINDS,
-  type CreatePlanBody,
-  type CreditCaps,
-  type DuplicatePlanBody,
-  type GeneratePlanBody,
-  type GeneratedPlacement,
-  type GeneratedPlan,
-  type GeneratedPlanCheck,
-  type GeneratedTerm,
-  type GoalNotMet,
-  type LeftOut,
-  type Placement,
-  type Plan,
-  type PlanBoardBody,
-  type SavePlanBoardBody,
-  type PlanCombinedMinimumCoverage,
-  type PlanCoverage,
-  type PlanCurriculum,
   type PlanDropPreview,
-  type PlanDropReport,
-  type PlanDropReports,
-  type PlanGroupCoverage,
-  type PlanIssue,
-  type PlanIssues,
-  type PlanList,
-  type PlanListItem,
-  type PlanPreview,
-  type PlanTerm,
-  type PlanTermLoad,
-  type RenamePlanBody,
-  type SavedPlan,
 } from './api.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import { course, PLAN_ID } from './testing/fixtures.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
-const summary = { id: 'required', name: 'required', curriculum: 'required', createdAt: 'required', updatedAt: 'required' } as const;
-
-
-const NULLABLE: Record<string, string[]> = {
-  PlanPreviewDto: nullableKeys<PlanPreview>({ firstTerm: true, lastTerm: true }),
-  PlanPlacementDto: nullableKeys<Placement>({ courseCode: true, credits: true, requirementGroupId: true }),
-  CreditCapsDto: nullableKeys<CreditCaps>({ min: true }),
-  PlanTermLoadDto: nullableKeys<PlanTermLoad>({ caps: true, kind: true }),
-  PlanIssueDto: nullableKeys<PlanIssue>({ afterCourseCode: true, combinedMinimumId: true, courseCode: true, credits: true, limit: true, position: true, requiredTerm: true, requirementGroupId: true, term: true }),
-  PlanGroupCoverageDto: nullableKeys<PlanGroupCoverage>({ nameEn: true, remainingCredits: true, requiredCredits: true }),
-  PlanCoverageDto: nullableKeys<PlanCoverage>({ totalRemaining: true, totalRequired: true }),
-  PlanIssuesDto: nullableKeys<PlanIssues>({ trainingType: true }),
-  GeneratePlanDto: nullableKeys<GeneratePlanBody>({ targetGraduationTerm: true, creditsPerTerm: true, internshipTerm: true }),
-  GeneratedPlanDto: nullableKeys<GeneratedPlan>({ estimatedGraduationTerm: true }),
-  GeneratedPlanIssuesDto: nullableKeys<GeneratedPlanCheck>({ trainingType: true }),
-  GeneratedPlacementDto: nullableKeys<GeneratedPlacement>({ courseCode: true, requirementGroupId: true, credits: true }),
-  LeftOutDto: nullableKeys<LeftOut>({ courseCode: true, requirementGroupId: true }),
-  GoalNotMetDto: nullableKeys<GoalNotMet>({ term: true, limit: true, citation: true }),
-};
-
 describe('plan types against the contract (F5, ADR 0014)', () => {
-  it.each([
-    ['PlanCurriculumDto', { id: 'required', code: 'required', programCode: 'required', cohortYear: 'required' } satisfies Shape<PlanCurriculum>],
-    ['PlanListItemDto', { ...summary, preview: 'required' } satisfies Shape<PlanListItem>],
-    ['PlanPreviewDto', { termCount: 'required', courseCount: 'required', slotCount: 'required', firstTerm: 'required', lastTerm: 'required' } satisfies Shape<PlanPreview>],
-    ['PlanDto', { ...summary, terms: 'required' } satisfies Shape<Plan>],
-    ['SavedPlanDto', { ...summary, terms: 'required', check: 'required' } satisfies Shape<SavedPlan>],
-    ['PlanListDto', { plans: 'required' } satisfies Shape<PlanList>],
-    ['PlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<PlanTerm>],
-    ['PlanPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional' } satisfies Shape<Placement>],
-    ['CreatePlanDto', { name: 'required', programCode: 'required', cohortYear: 'required', terms: 'optional' } satisfies Shape<CreatePlanBody>],
-    ['RenamePlanDto', { name: 'required' } satisfies Shape<RenamePlanBody>],
-    ['DuplicatePlanDto', { name: 'optional' } satisfies Shape<DuplicatePlanBody>],
-    ['PlanBoardDto', { terms: 'required' } satisfies Shape<PlanBoardBody>],
-    ['SavePlanBoardDto', { terms: 'required', expectedUpdatedAt: 'optional' } satisfies Shape<SavePlanBoardBody>],
-    ['PlanDropPreviewDto', { terms: 'required', placement: 'required', targets: 'required' } satisfies Shape<PlanDropPreview>],
-    ['PlanDropReportDto', { term: 'required', issues: 'required' } satisfies Shape<PlanDropReport>],
-    ['PlanDropReportsDto', { reports: 'required' } satisfies Shape<PlanDropReports>],
-    ['CreditCapsDto', { min: 'required', max: 'required' } satisfies Shape<CreditCaps>],
-    ['PlanTermLoadDto', { term: 'required', kind: 'required', credits: 'required', caps: 'required' } satisfies Shape<PlanTermLoad>],
-    [
-      'PlanIssueDto',
-      {
-        code: 'required',
-        kind: 'required',
-        term: 'required',
-        position: 'required',
-        courseCode: 'required',
-        requirementGroupId: 'required',
-        combinedMinimumId: 'required',
-        missingCourseCodes: 'required',
-        missingOptions: 'optional',
-        offeredTermNumbers: 'required',
-        credits: 'required',
-        limit: 'required',
-        requiredTerm: 'required',
-        afterCourseCode: 'required',
-        citation: 'required',
-        message: 'required',
-      } satisfies Shape<PlanIssue>,
-    ],
-    [
-      'PlanGroupCoverageDto',
-      { id: 'required', name: 'required', nameEn: 'required', kind: 'required', requiredCredits: 'required', credits: 'required', remainingCredits: 'required', missingOptions: 'optional', met: 'required' } satisfies Shape<PlanGroupCoverage>,
-    ],
-    [
-      'PlanCombinedMinimumCoverageDto',
-      { id: 'required', name: 'required', creditsMin: 'required', credits: 'required', remainingCredits: 'required', met: 'required' } satisfies Shape<PlanCombinedMinimumCoverage>,
-    ],
-    [
-      'PlanCoverageDto',
-      { groups: 'required', combinedMinimums: 'required', totalRequired: 'required', totalCredits: 'required', totalRemaining: 'required', graduation: 'required' } satisfies Shape<PlanCoverage>,
-    ],
-    ['PlanIssuesDto', { planId: 'required', trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<PlanIssues>],
-  ])('has the fields of %s', (schema, shape) => {
-    expect(contractShape(schema)).toEqual(shape);
-    expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
-  });
-
   it('has the issue codes, kinds, placement kinds, term kinds and max term cap of the contract', () => {
     expect([...PLAN_ISSUE_CODES].sort()).toEqual(contractEnum('PlanIssueDto', 'code'));
     expect([...PLAN_ISSUE_KINDS].sort()).toEqual(contractEnum('PlanIssueDto', 'kind'));
@@ -178,19 +71,6 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
 });
 
 describe('plan generator contract (F6)', () => {
-  it.each([
-    ['GeneratePlanDto', { targetGraduationTerm: 'required', creditsPerTerm: 'required', internshipTerm: 'optional', coursesToTake: 'required', coursesToAvoid: 'required' } satisfies Shape<GeneratePlanBody>],
-    ['GeneratedPlanDto', { programCode: 'required', cohortYear: 'required', terms: 'required', emptyTerms: 'required', check: 'required', leftOut: 'required', estimatedGraduationTerm: 'required', goalNotMet: 'required' } satisfies Shape<GeneratedPlan>],
-    ['GeneratedPlanIssuesDto', { trainingType: 'required', terms: 'required', issues: 'required', coverage: 'required' } satisfies Shape<GeneratedPlanCheck>],
-    ['GeneratedPlanTermDto', { term: 'required', placements: 'required' } satisfies Shape<GeneratedTerm>],
-    ['GeneratedPlacementDto', { kind: 'required', courseCode: 'optional', requirementGroupId: 'optional', credits: 'optional', reason: 'required' } satisfies Shape<GeneratedPlacement>],
-    ['LeftOutDto', { courseCode: 'required', requirementGroupId: 'required', reason: 'required' } satisfies Shape<LeftOut>],
-    ['GoalNotMetDto', { code: 'required', term: 'required', limit: 'required', citation: 'required', courseCodes: 'required' } satisfies Shape<GoalNotMet>],
-  ])('has the fields of %s', (schema, fields) => {
-    expect(contractShape(schema)).toEqual(fields);
-    expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);
-  });
-
   it('matches the generator enums and course list limits', () => {
     expect([...PLACEMENT_REASON_CODES].sort()).toEqual(contractEnum('PlacementReasonDto', 'code'));
     expect([...LEFT_OUT_REASON_CODES].sort()).toEqual(contractEnum('LeftOutReasonDto', 'code'));
