@@ -2,7 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink, useRouter } from 'vue-router';
-import { codePoints, failureKind, statusOf } from '../api.js';
+import { byField, codePoints, failureKind, statusOf, type HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import type { UpdateProfileDto } from '../api-contract.generated.js';
 import type { Session, User } from '../auth/api.js';
@@ -86,8 +86,22 @@ const className = ref(shownProfile.className);
 const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
-const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
+const PROFILE_FIELD_IDS = { studentId: 'student-id', className: 'class-name' } as const;
+type ProfileField = keyof typeof PROFILE_FIELD_IDS;
+const PROFILE_FIELDS = Object.keys(PROFILE_FIELD_IDS) as ProfileField[];
+const refused = ref<ProfileField[]>([]);
+const studentIdMalformed = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
+const studentIdInvalid = computed(() => studentIdMalformed.value || refused.value.includes('studentId'));
+const classNameError = computed(() => {
+  if (classNameTooLong.value) return m.value.classNameTooLong;
+  return refused.value.includes('className') ? m.value.classNameRefused : null;
+});
+async function showRefused(fields: ProfileField[]): Promise<void> {
+  refused.value = fields;
+  await nextTick();
+  document.getElementById(PROFILE_FIELD_IDS[fields[0]!])?.focus();
+}
 function editedProfile(): UpdateProfileDto {
   const edits: UpdateProfileDto = {};
   const id = studentId.value.trim();
@@ -98,9 +112,11 @@ function editedProfile(): UpdateProfileDto {
 }
 async function saveProfile(): Promise<void> {
   profileChecked.value = true;
-  if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
-  profileSaving.value = true;
+  if (profileSaving.value) return;
+  refused.value = [];
   profileFailed.value = false;
+  if (studentIdMalformed.value || classNameTooLong.value) return;
+  profileSaving.value = true;
   try {
     const saved = await updateProfile(editedProfile());
     auth.setUser(saved);
@@ -110,7 +126,11 @@ async function saveProfile(): Promise<void> {
     profileChecked.value = false;
     toast.show(m.value.profileSaved);
   } catch (e) {
-    if (failureKind(e) === 'unauthorized') return;
+    const kind = failureKind(e);
+    if (kind === 'unauthorized') return;
+    const named = kind === 'invalid' ? byField((e as HttpError).details, PROFILE_FIELDS).fields : {};
+    const fields = PROFILE_FIELDS.filter((field) => named[field]);
+    if (fields.length) return await showRefused(fields);
     console.error('Saving the student ID and class failed with status', statusOf(e));
     profileFailed.value = true;
   } finally {
@@ -212,10 +232,10 @@ usePageTitle(() => m.value.title);
                 autocomplete="off"
                 placeholder="24CTT0"
                 data-test="class-name"
-                :aria-invalid="classNameTooLong"
-                :aria-describedby="classNameTooLong ? 'class-name-error' : 'class-name-note'"
+                :aria-invalid="classNameError !== null"
+                :aria-describedby="classNameError ? 'class-name-error' : 'class-name-note'"
               />
-              <p v-if="classNameTooLong" id="class-name-error" class="field-error" role="alert">{{ m.classNameTooLong }}</p>
+              <p v-if="classNameError" id="class-name-error" class="field-error" role="alert">{{ classNameError }}</p>
             </div>
             <div class="profile-save">
               <p v-if="profileFailed" class="field-error" role="alert" data-test="profile-save-failed">{{ m.profileSaveFailed }}</p>

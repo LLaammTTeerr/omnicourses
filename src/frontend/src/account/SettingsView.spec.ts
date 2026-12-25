@@ -155,6 +155,38 @@ describe('SettingsView', () => {
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
   });
 
+  it.each([
+    ['student-id', '99999001', 'studentId must be exactly 8 digits 0-9', 'studentIdInvalid'],
+    ['class-name', '24CTT\t0', 'className must not contain control characters', 'classNameRefused'],
+  ] as const)('marks the %s the API refuses, with no outage message (400)', async (field, typed, detail, key) => {
+    const { w } = await render({ 'PATCH /users/me': status(400, { statusCode: 400, code: 'validation_failed', message: [detail] }) });
+    const input = w.get(`[data-test="${field}"]`);
+    await input.setValue(typed);
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await flushPromises();
+    expect(w.get(`#${field}-error`).text()).toBe(SETTINGS_MESSAGES.vi[key]);
+    expect(input.attributes('aria-invalid')).toBe('true');
+    expect(input.attributes('aria-describedby')).toBe(`${field}-error`);
+    expect(document.activeElement).toBe(input.element);
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(false);
+  });
+
+  it('drops an old "could not save" when the next try is refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ 'PATCH /users/me': status(500) });
+    const submit = async () => {
+      await w.get('[data-test="profile-form"]').trigger('submit');
+      await flushPromises();
+    };
+    await w.get('[data-test="student-id"]').setValue('99999001');
+    await submit();
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(true);
+    await w.get('[data-test="student-id"]').setValue('123');
+    await submit();
+    expect(w.find('#student-id-error').exists()).toBe(true);
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(false);
+  });
+
   it('says when saving failed, keeps what was typed, and logs no value', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'PATCH /users/me': status(500) });
