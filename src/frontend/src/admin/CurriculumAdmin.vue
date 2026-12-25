@@ -303,7 +303,9 @@ const {
 
 const groupProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value, GROUP_FIELDS, { name: text.value.groupName, kind: text.value.groupKind, officialNotes: text.value.groupNotes }));
 function withSavedByOthers<F extends string>(view: ProblemView<F> | null): ProblemView<F> | null {
-  if (view?.code !== ADMIN.listChanged || savedByOthers.value === null) return view;
+  if (view?.code !== ADMIN.listChanged) return view;
+  if (stale.value) return { ...view, text: m.value.stale };
+  if (savedByOthers.value === null) return view;
   return { ...view, items: [m.value.problem.savedNow(savedByOthers.value)] };
 }
 

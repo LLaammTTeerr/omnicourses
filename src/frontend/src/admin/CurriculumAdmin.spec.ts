@@ -574,6 +574,23 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(w.find('dialog[open]').exists()).toBe(false);
     });
 
+    it('asks for a reload, not a second save, when what is saved cannot be read again', async () => {
+      let offline = false;
+      const { w } = await render({
+        [READ]: () => (offline ? lost() : Response.json(saved)),
+        [`PUT ${rulePath('offering-terms')}`]: () => {
+          offline = true;
+          return changed();
+        },
+      });
+      await get(courseRow(w, 'ZZ103'), 'edit-terms').trigger('click');
+      await flushPromises();
+      await get(w.get('dialog[open]'), 'term-1').setValue(true);
+      await submit(w);
+      expect(problem(w).attributes('data-code')).toBe('list_changed');
+      expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.stale);
+    });
+
     it.each([
       { open: 'edit-prerequisites', tick: 'prerequisite-state-not_recorded', route: `DELETE ${rulePath('prerequisites')}`, sent: { expected: null }, now: 'ZZ101' },
       { open: 'edit-terms', tick: 'term-1', route: `PUT ${rulePath('offering-terms')}`, sent: { terms: [1], expected: null }, now: 'HK2' },
