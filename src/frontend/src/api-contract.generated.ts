@@ -1255,6 +1255,10 @@ export interface TranscriptRowDto {
   term: TermDto;
 }
 
+export interface TranscriptRowsDto {
+  rows: TranscriptRowDto[];
+}
+
 export interface UnmatchedCourseDto {
   code: string;
   name: string;

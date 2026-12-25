@@ -56,7 +56,7 @@ class TranscriptRowDto implements TranscriptEntry {
       defaultMessage: () => 'grade must be null unless result is graded',
     },
   })
-  grade!: number | null;
+  grade: number | null = null;
 
   @ApiProperty({ type: TermDto })
   @IsDefined()
@@ -65,7 +65,7 @@ class TranscriptRowDto implements TranscriptEntry {
   term!: TermDto;
 }
 
-export class TranscriptDto {
+export class TranscriptRowsDto {
   @ApiProperty({ type: [TranscriptRowDto], maxItems: MAX_TRANSCRIPT_ROWS, description: `The whole transcript, at most ${MAX_TRANSCRIPT_ROWS} rows. A retaken course has one row per attempt.` })
   @IsArray()
   @ArrayMaxSize(MAX_TRANSCRIPT_ROWS)
@@ -73,3 +73,5 @@ export class TranscriptDto {
   @Type(() => TranscriptRowDto)
   rows!: TranscriptRowDto[];
 }
+
+export class TranscriptDto extends TranscriptRowsDto {}

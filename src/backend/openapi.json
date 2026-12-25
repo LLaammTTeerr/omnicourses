@@ -5656,6 +5656,72 @@
         ]
       }
     },
+    "/api/users/me/audit/preview": {
+      "post": {
+        "operationId": "AuditController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptRowsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What `GET /users/me/audit` answers once these rows are the saved transcript. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DegreeAuditDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A row is invalid or incomplete, as when it is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "onboarding_required: onboarding is not finished, so there is no program and cohort; send the student to onboarding. curriculum_not_found: no curriculum for the chosen program and cohort.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditUnavailableDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/users/me/export": {
       "get": {
         "operationId": "AccountController_export",
@@ -12721,6 +12787,22 @@
           "credits",
           "result",
           "term"
+        ]
+      },
+      "TranscriptRowsDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "maxItems": 300,
+            "description": "The whole transcript, at most 300 rows. A retaken course has one row per attempt.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
         ]
       },
       "UnmatchedCourseDto": {
