@@ -21,12 +21,20 @@ const savedRow = (i: number): TranscriptRow => ({
 const FULL_TRANSCRIPT = Array.from({ length: MAX_ROWS }, (_unused, i) => savedRow(i));
 const FULL_TRANSCRIPT_RENDER_MS = 10_000;
 const rendered = { timeout: FULL_TRANSCRIPT_RENDER_MS };
+const LONG_TRANSCRIPT_ROWS = 100;
+const REMOVED_ROW = 79;
+const SHORT_TRANSCRIPT_ROWS = 5;
+
+async function holdEnterOn(el: Element): Promise<void> {
+  (el as HTMLElement).focus();
+  await userEvent.keyboard('{Enter>60/}');
+}
 
 describe('TranscriptView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
 
-  async function render(rows: TranscriptRow[]): Promise<VueWrapper> {
-    mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM });
+  async function render(rows: TranscriptRow[], routes: Record<string, unknown> = {}): Promise<VueWrapper> {
+    mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
     const app = await setup('/transcript');
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => wrapper!.find('#add-row').exists(), rendered).toBe(true);
@@ -38,6 +46,40 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await pressEnterOn(w.get('[data-test="cancel-edits"]').element);
     await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(false);
   }
+
+  it('keeps the page where it is when a row far down is removed, and focuses the row that takes its place', async () => {
+    const w = await render(FULL_TRANSCRIPT.slice(0, LONG_TRANSCRIPT_ROWS));
+    const removeButton = () => w.get(`[data-test="row-${REMOVED_ROW}"] button.icon-only`).element as HTMLElement;
+    await expect.poll(() => w.find(`[data-test="row-${LONG_TRANSCRIPT_ROWS - 1}"]`).exists(), rendered).toBe(true);
+    removeButton().scrollIntoView({ block: 'center' });
+    const scrolledTo = window.scrollY;
+    expect(scrolledTo).toBeGreaterThan(window.innerHeight);
+    await pressEnterOn(removeButton());
+    await expect.poll(() => w.findAll('[data-test^="row-"]').length, rendered).toBe(LONG_TRANSCRIPT_ROWS - 1);
+    await expect.poll(() => document.activeElement === removeButton(), rendered).toBe(true);
+    expect(Math.abs(window.scrollY - scrolledTo)).toBeLessThan(removeButton().offsetHeight);
+  });
+
+  it('removes one row while Enter is held down, although focus is then on the next remove button', async () => {
+    const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
+    await holdEnterOn(w.get('[data-test="row-0"] button.icon-only').element);
+    await expect.poll(() => w.findAll('[data-test^="row-"]').length).toBe(SHORT_TRANSCRIPT_ROWS - 1);
+  });
+
+  it('sends the rows once while Enter is held down on Save, and leaves the refusal unanswered', async () => {
+    let saves = 0;
+    const w = await render([savedRow(0)], {
+      'GET /users/me/transcript': () => Response.json({ rows: FULL_TRANSCRIPT.slice(0, 1 + saves), updatedAt: `2026-12-01T00:00:0${saves}.000Z` }),
+      'PUT /users/me/transcript': () => {
+        saves++;
+        return Response.json({ statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }, { status: 409 });
+      },
+    });
+    await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
+    await holdEnterOn(w.get('.head-actions .btn.primary').element);
+    await expect.poll(() => w.find('[data-test="save-error"]').exists()).toBe(true);
+    expect(saves).toBe(1);
+  });
 
   it('moves focus from "Cancel changes" to "Add row"', async () => {
     const w = await render([]);

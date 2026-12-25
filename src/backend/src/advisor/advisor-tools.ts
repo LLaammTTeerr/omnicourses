@@ -1,5 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { z } from 'zod';
 import type { ChatTool } from '../ai/llm.service.js';
+import { logFailure } from '../common/failure-kind.js';
 import type { AuditSource, CourseSource, EngineResult, GuideSource, PlanIssuesSource, PublishedGuide, PublishedGuideText, RecordSource } from './advisor-sources.js';
 import { auditFacts, citablePlanCheck, courseFacts, type EngineFact, type IdentifiedFact, MAX_PLAN_ISSUES, planCountFacts, planFacts } from './engine-facts.js';
 import { type ClauseIndex, type IndexedClause, placeOf } from './retrieval/clause-index.js';
@@ -52,12 +54,17 @@ export function matchGuides(query: string, guides: readonly PublishedGuide[]): P
 }
 const CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'check_failed' };
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
+const logger = new Logger('AdvisorTools');
 const LONGEST_QUERY = 200;
 const QUERY_ARGUMENTS = z.strictObject({ query: z.string().trim().min(1).max(LONGEST_QUERY) });
 
 export function advisorTools(deps: ToolDeps, userId: string, consented: boolean, evidence: TurnEvidence, stillConsented: () => Promise<boolean>): ChatTool<any>[] {
-  const auditCheck = () => deps.audits.auditFor(userId).catch(() => CHECK_FAILED);
-  const planCheck = () => deps.planIssues.issuesFor(userId).catch(() => CHECK_FAILED);
+  const checkFailed = (check: 'audit' | 'plan') => (error: unknown) => {
+    logFailure(logger, `Advisor ${check} check failed`, error);
+    return CHECK_FAILED;
+  };
+  const auditCheck = () => deps.audits.auditFor(userId).catch(checkFailed('audit'));
+  const planCheck = () => deps.planIssues.issuesFor(userId).catch(checkFailed('plan'));
   const tool = <A>(name: string, description: string, schema: z.ZodType<A>, handler: (args: A) => Promise<unknown>): ChatTool<A> => ({ name, description, schema, handler });
 
   const tools: ChatTool<any>[] = [

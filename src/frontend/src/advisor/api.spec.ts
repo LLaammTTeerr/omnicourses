@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { cleanInput } from '../../../backend/src/advisor/retrieval/text.js';
 import { HttpError } from '../api.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { contractEnum, contractMaxItems, contractMaxLength } from '../testing/contract.js';
@@ -16,6 +17,7 @@ import {
   secondsToWait,
   SEGMENT_KINDS,
   withdrawConsent,
+  type AdvisorMessage,
   type AdvisorSegment,
   type AiUnavailable,
   type AskBody,
@@ -63,6 +65,23 @@ describe('conversation', () => {
   it('cuts an earlier answer to the longest one the server takes', () => {
     const [, assistant] = conversation([turn('q', 'x'.repeat(ADVISOR_LIMITS.answerLength + 10))], 'next');
     expect(assistant!.content).toHaveLength(ADVISOR_LIMITS.answerLength);
+  });
+
+  const serverLength = (messages: AdvisorMessage[]) => messages.reduce((sum, m) => sum + cleanInput(m.content).length, 0);
+
+  it('sends an earlier answer the server takes when its ellipses grow under NFKC', () => {
+    const [, assistant] = conversation([turn('q', '…'.repeat(ADVISOR_LIMITS.answerLength))], 'next');
+    expect(serverLength([assistant!])).toBeLessThanOrEqual(ADVISOR_LIMITS.answerLength);
+  });
+
+  it('cuts an earlier answer between characters, never inside one', () => {
+    const [, assistant] = conversation([turn('q', `x${'😀'.repeat(ADVISOR_LIMITS.answerLength)}`)], 'next');
+    expect(assistant!.content).toBe(`x${'😀'.repeat(ADVISOR_LIMITS.answerLength / 2 - 1)}`);
+  });
+
+  it('measures the whole conversation as the server does, questions included', () => {
+    const turns = Array.from({ length: 8 }, () => turn('…'.repeat(600), 'y'.repeat(ADVISOR_LIMITS.answerLength)));
+    expect(serverLength(conversation(turns, 'now'))).toBeLessThanOrEqual(ADVISOR_LIMITS.totalLength);
   });
 
   it('drops the oldest turns past the message limit, keeping the question last', () => {

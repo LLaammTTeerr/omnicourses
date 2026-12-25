@@ -330,6 +330,40 @@ describe('parseTranscriptPaste, result and grade in separate cells', () => {
   });
 });
 
+describe('parseTranscriptPaste, empty cells at the end of a row', () => {
+  const oneTermCell = ['2024-1', 'ZZ101', SAMPLE_NAME, '3'];
+  const yearAndTermCells = ['2024', '1', 'ZZ101', SAMPLE_NAME, '3'];
+
+  it.each([
+    ['one term cell, grade and an empty grade cell', tsv(...oneTermCell, '8', ''), 'graded', '8.0'],
+    ['one term cell, grade and two empty cells', tsv(...oneTermCell, '8', '', ''), 'graded', '8.0'],
+    ['one term cell, grade and three empty cells', tsv(...oneTermCell, '8', '', '', ''), 'graded', '8.0'],
+    ['one term cell, result, grade and an empty cell', tsv(...oneTermCell, '', '8', ''), 'graded', '8.0'],
+    ['one term cell, pass and two empty cells', tsv(...oneTermCell, 'Đạt', '', ''), 'pass', ''],
+    ['year and term cells, grade and an empty grade cell', tsv(...yearAndTermCells, '8', ''), 'graded', '8.0'],
+    ['year and term cells, grade and two empty cells', tsv(...yearAndTermCells, '8', '', ''), 'graded', '8.0'],
+    ['year and term cells, result, grade and an empty cell', tsv(...yearAndTermCells, 'PASS', '', ''), 'pass', ''],
+    ['a pipe row with an empty last cell', '| 2024-1 | ZZ101 | Sample Course | 3 | 8 | |', 'graded', '8.0'],
+    ['a semicolon row with two empty last cells', '2024-1;ZZ101;Sample Course;3;8;;', 'graded', '8.0'],
+  ])('reads %s', (_label, line, result, grade) => {
+    expect(parseTranscriptPaste(line)).toEqual({ rows: [{ ...sampleRow, result, grade }], errors: [] });
+  });
+
+  it.each([
+    ['year and term cells without a result', tsv(...yearAndTermCells, ''), 'result'],
+    ['year and term cells without a result, with an empty grade cell', tsv(...yearAndTermCells, '', ''), 'result'],
+    ['year and term cells without a result, with two empty cells more', tsv(...yearAndTermCells, '', '', ''), 'result'],
+    ['one term cell without a result', tsv(...oneTermCell, ''), 'result'],
+    ['one term cell without a result, with two empty cells more', tsv(...oneTermCell, '', '', ''), 'result'],
+    ['a grade over ten before an empty cell', tsv(...oneTermCell, '10.5', ''), 'grade'],
+    ['an unknown result before an empty cell', tsv(...oneTermCell, 'xyz', ''), 'result'],
+    ['a filled cell after a complete row', tsv(...yearAndTermCells, '', '8', 'x'), 'columns'],
+    ['a filled cell after a complete row with one term cell', tsv(...oneTermCell, '', '8', 'x'), 'columns'],
+  ])('reports %s as a %s error', (_label, line, reason) => {
+    expect(parseTranscriptPaste(line)).toEqual({ rows: [], errors: [{ line: 1, text: line, reason }] });
+  });
+});
+
 describe('parseTranscriptPaste, a single result cell', () => {
   it.each([
     ['xyz', 'result'],
@@ -413,6 +447,7 @@ describe('parseTranscriptPaste, the header line', () => {
 
   it.each([
     ['Code', tsv('HK4 2024', 'ZZ-1', 'Code', 'x', 'y')],
+    ['Mã môn học', tsv('HK4 2024', 'ZZ-1', 'Mã môn học', 'x', 'y')],
     ['Mã', tsv('HK4 2024', 'ZZ-1', 'Mã', 'x', 'y')],
     ['Credits', '| HK4 2024 | ZZ-1 | Credits | x | y |'],
     ['Course', 'HK4 2024;ZZ-1;Course;x;y'],
@@ -421,6 +456,10 @@ describe('parseTranscriptPaste, the header line', () => {
     ['Course in a seven-cell row', tsv('Năm 2024', 'Kỳ tư', 'ZZ-1', 'Course', 'x', 'y', 'z')],
   ])('reports a first row whose course name is the header word %s', (_label, line) => {
     expect(parseTranscriptPaste(line).errors).toEqual([{ line: 1, text: line, reason: 'term' }]);
+  });
+
+  it('skips a header that names the course code column "Mã môn học"', () => {
+    expect(parseTranscriptPaste([tsv('Học kỳ', 'Mã môn học', 'Tên môn học', 'Số TC', 'Điểm'), dataLine].join('\n'))).toEqual(parsedData);
   });
 
   it('skips a six-cell header that labels the credits column', () => {

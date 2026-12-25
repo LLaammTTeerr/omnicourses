@@ -78,12 +78,15 @@ export interface AnsweredTurn {
   answer: AdvisorAnswer;
 }
 
-const size = (messages: readonly AdvisorMessage[]) => messages.reduce((sum, m) => sum + m.content.length, 0);
+const asTheServerCounts = (text: string) => text.normalize('NFKC');
+const cutBetweenCharacters = (text: string, length: number) => text.slice(0, length).replace(/[\uD800-\uDBFF]$/u, '');
+export const countedLength = (text: string): number => asTheServerCounts(text).length;
+const size = (messages: readonly AdvisorMessage[]) => messages.reduce((sum, m) => sum + countedLength(m.content), 0);
 
 export function conversation(earlier: readonly AnsweredTurn[], question: string): AdvisorMessage[] {
   const pairs = earlier.map((turn): AdvisorMessage[] => [
     { role: 'user', content: turn.question },
-    { role: 'assistant', content: answerText(turn.answer).slice(0, ADVISOR_LIMITS.answerLength) },
+    { role: 'assistant', content: cutBetweenCharacters(asTheServerCounts(answerText(turn.answer)), ADVISOR_LIMITS.answerLength) },
   ]);
   const last: AdvisorMessage = { role: 'user', content: question };
   while (pairs.length && (pairs.length * 2 + 1 > ADVISOR_LIMITS.messages || size([...pairs.flat(), last]) > ADVISOR_LIMITS.totalLength)) pairs.shift();
