@@ -24,7 +24,11 @@ interface TextRule {
   maxLength?: number;
 }
 
-type TextRules<T> = T extends string ? TextRule : T extends readonly (infer Item)[] ? TextRules<Item> : { [Field in keyof T]-?: TextRules<NonNullable<T[Field]>> };
+type EveryMember<Union> = (Union extends unknown ? (member: Union) => void : never) extends (every: infer Intersection) => void ? Intersection : never;
+
+export type TextRules<T> = EveryMember<
+  T extends string ? TextRule : T extends readonly (infer Item)[] ? TextRules<Item> : { [Field in keyof T]-?: TextRules<NonNullable<T[Field]>> }
+>;
 
 const PROSE: TextRule = { required: true, prose: true };
 const OPTIONAL_PROSE: TextRule = { prose: true };
@@ -52,9 +56,10 @@ const GUIDE_TEXTS: TextRules<Omit<GuideFile, 'id' | 'lang' | 'status' | 'version
   related: LINK,
 };
 
-const CREDIT_NUMBER = /\d[\s\p{Pd}]*(?:tín chỉ|tc\b|credits?\b)/iu;
+const CREDIT_NUMBER = /\d(?:\s*|\p{Pd})(?:tín chỉ|tc\b|credits?\b)/iu;
 const TYPED_DATE = /\b\d{1,2}\/\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/u;
 const DRAFTING_MARK = /\[CHECK\b/iu;
+const DRAFTING_MARK_PROBLEM = 'still holds a [CHECK] mark; confirm it on the portal, then remove the mark';
 
 const HTTPS_URL = /^https:\/\/\S+$/;
 const APP_PATH = /^\/(?![/\\])[^\s\\]*$/;
@@ -84,7 +89,7 @@ const ADDRESS_CHECKS: TextCheck[] = [
 const PUBLISHED_CHECKS: TextCheck[] = [
   { fails: ({ text, rule }) => rule.required && !text.trim(), problem: 'is required' },
   { fails: ({ text, rule }) => rule.maxLength !== undefined && isLongerThan(text, rule.maxLength), problem: ({ maxLength }) => `must be at most ${maxLength} characters` },
-  { fails: ({ text }) => DRAFTING_MARK.test(text), problem: 'still holds a [CHECK] mark; confirm it on the portal, then remove the mark' },
+  { fails: ({ text }) => DRAFTING_MARK.test(text), problem: DRAFTING_MARK_PROBLEM },
   { fails: ({ text, rule }) => rule.prose && CREDIT_NUMBER.test(text.normalize()), problem: 'types a credit number; cite the clause instead (AGENTS.md hard rule 1)' },
   { fails: ({ text, rule }) => rule.prose && TYPED_DATE.test(text), problem: "types a date; link the school's announcement instead (guides plan §3 rule 4)" },
 ];
@@ -136,6 +141,7 @@ function lastCheckedProblems(lastChecked: GuideFile['lastChecked'], today: strin
   return [
     ...lastCheckedDateProblems(lastChecked.on, today),
     ...(lastChecked.by.trim() ? [] : ['lastChecked.by is required']),
+    ...(DRAFTING_MARK.test(lastChecked.by) ? [`lastChecked.by ${DRAFTING_MARK_PROBLEM}`] : []),
     ...(isLongerThan(lastChecked.by, GUIDE_CHECKER_MAX) ? [`lastChecked.by must be at most ${GUIDE_CHECKER_MAX} characters`] : []),
   ];
 }

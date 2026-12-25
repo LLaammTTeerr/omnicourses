@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { GUIDE_CHECKER_MAX, type GuideFile, GUIDE_ID_MAX, GUIDE_TITLE_MAX } from './guide-file.js';
-import { parseGuideSet, portalsMissingFromBoard, validateGuideFile, validateGuideSet } from './validate-guide.js';
+import { parseGuideSet, portalsMissingFromBoard, type TextRules, validateGuideFile, validateGuideSet } from './validate-guide.js';
 
 const TODAY = '2026-12-07';
 
@@ -242,6 +242,12 @@ describe('validateGuideFile, every field it promises to check', () => {
     }
   });
 
+  it('reads a spaced dash after a number as punctuation, not as a credit number', () => {
+    for (const summary of ['Step 2 - credit card payment.', 'Bước 2 – tín chỉ được tính theo học phần.']) {
+      expect(problemsOf(published({ summary }))).toEqual([]);
+    }
+  });
+
   it('refuses a credit number in every prose field a student reads', () => {
     const typed = '20 credits';
     const link = { label: typed, url: '/transcript' };
@@ -301,6 +307,16 @@ describe('validateGuideFile, every field it promises to check', () => {
     const marked = { steps: [{ text: 'Press “Lưu”. [CHECK: the label of the button]' }], portal: { name: '[Check: name]', url: 'https://portal.example.com', account: 'Student account' } };
     expect(problemsOf(published(marked))).toEqual(sampleProblems(...['portal.name', 'steps[0].text'].map((field) => `${field} ${DRAFTING_MARK}`)));
     expect(problemsOf(skeleton(marked))).toEqual([]);
+  });
+
+  it('refuses a drafting mark in the name of the checker, which readers see', () => {
+    const lastChecked = { on: '2026-11-01', by: '[CHECK: name]' };
+    expect(problemsOf(published({ lastChecked }))).toEqual(sampleProblems(`lastChecked.by ${DRAFTING_MARK}`));
+    expect(problemsOf(skeleton({ lastChecked }))).toEqual([]);
+  });
+
+  it('asks for a rule for every field of every kind of a union, so none is left unchecked', () => {
+    expectTypeOf<TextRules<{ kind: 'regulation'; quote?: string } | { kind: 'team' }>>().toHaveProperty('quote');
   });
 
   it('refuses a title or a name the database has no room for, counted in letters as the database does', () => {
