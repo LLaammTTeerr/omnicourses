@@ -90,5 +90,6 @@ useUnreadPolling();
 }
 @media print {
   body > :not(#app), .skip, .frame ~ *, .frame > :not(.column), .column > :not(#main) { display: none !important; }
+  #main { padding-right: 1px; }
 }
 </style>

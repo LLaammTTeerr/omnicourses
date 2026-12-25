@@ -166,6 +166,11 @@ describe('the printed page', () => {
     expect(printed('[data-test="save-state"]')).toEqual([]);
   });
 
+  it('ends each card inside the page, because paper cuts off a rounded-up last pixel', async () => {
+    await print('/audit', '#graduation');
+    expect(Math.max(...all('#main .card').map((card) => card.getBoundingClientRect().right))).toBeLessThan(DESKTOP);
+  });
+
   it('keeps the name of a term on one line', async () => {
     await print('/audit', '#graduation');
     expect(new Set(style('.au-term-name b', 'white-space'))).toEqual(new Set(['nowrap']));
