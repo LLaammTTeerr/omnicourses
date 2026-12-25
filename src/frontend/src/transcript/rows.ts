@@ -144,3 +144,8 @@ export function diffRows(baseline: readonly DraftRow[], current: readonly DraftR
   const changed = pairOff((s, d) => sameCourse(s, d) && sameTerm(s, d)) + pairOff(sameKey) + pairOff(sameCourse);
   return { added: drafts.length, changed, removed: saved.length };
 }
+
+export function sameRows(left: readonly TranscriptRow[], right: readonly TranscriptRow[]): boolean {
+  const { added, changed, removed } = diffRows(left.map(fromRow), right.map(fromRow));
+  return added + changed + removed === 0;
+}

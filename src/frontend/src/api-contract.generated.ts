@@ -1036,6 +1036,11 @@ export interface SavePlanBoardDto {
   expectedUpdatedAt?: string;
 }
 
+export interface SaveTranscriptDto {
+  rows: TranscriptRowDto[];
+  expectedUpdatedAt?: string | null;
+}
+
 export interface SavedPlanDto {
   id: string;
   name: string;
@@ -1244,6 +1249,7 @@ export interface TermSummaryDto {
 
 export interface TranscriptDto {
   rows: TranscriptRowDto[];
+  updatedAt: string | null;
 }
 
 export interface TranscriptRowDto {

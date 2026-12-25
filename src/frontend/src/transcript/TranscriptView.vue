@@ -14,12 +14,12 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import { parseTermKey, termKey } from '../terms.js';
-import { fetchTranscript, saveTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
+import { fetchTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { useTranscriptDraft } from './draft.js';
 import type { PastedRow } from './paste.js';
 import PasteTranscriptDialog from './PasteTranscriptDialog.vue';
-import { MAX_ROWS, normalizeCode, problems, toRow, yearChoices, type DraftRow, type Problem } from './rows.js';
+import { MAX_ROWS, normalizeCode, problems, yearChoices, type DraftRow, type Problem } from './rows.js';
 
 const auth = useAuth();
 const onboarding = useOnboarding();
@@ -27,7 +27,7 @@ const toast = useToast();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
 const curriculumCourses = shallowRef<ReadonlyMap<string, CurriculumCourse> | null>(null);
-const { rows, dirty, diff, adoptSaved, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
+const { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
 
 async function loadCurriculumInBackground(): Promise<void> {
   try {
@@ -49,10 +49,7 @@ async function loadCurriculumInBackground(): Promise<void> {
 
 void loadCurriculumInBackground();
 
-const { status, reload } = useAsyncLoad('the transcript', async () => {
-  const { rows: saved } = await fetchTranscript();
-  adoptSaved(saved);
-});
+const { status, reload } = useAsyncLoad('the transcript', async () => adoptSaved(await fetchTranscript()));
 const heading = ref<HTMLHeadingElement | null>(null);
 const addRowButton = ref<HTMLButtonElement | null>(null);
 const reviewTitle = ref<HTMLHeadingElement | null>(null);
@@ -82,8 +79,14 @@ function onCodeBlur(row: DraftRow): void {
 
 const pasteOpen = ref(false);
 const saving = ref(false);
-const saveError = ref<'saveRefused' | 'saveFailed' | null>(null);
-watch(rows, () => (saveError.value = null), { deep: true });
+const saveError = ref<'saveRefused' | 'saveFailed' | 'changedElsewhere' | null>(null);
+watch(
+  rows,
+  () => {
+    if (saveError.value !== 'changedElsewhere' || !dirty.value) saveError.value = null;
+  },
+  { deep: true },
+);
 
 async function addRow(): Promise<void> {
   const key = addBlankRow();
@@ -119,10 +122,14 @@ async function removeRow(index: number): Promise<void> {
 async function save(): Promise<void> {
   if (toFix.value > 0 || saving.value) return;
   saving.value = true;
+  saveError.value = null;
   try {
-    const { rows: saved } = await saveTranscript(rows.value.map(toRow));
-    adoptSaved(saved, true);
-    toast.show(m.value.saved(saved.length));
+    const saved = await send();
+    if (!saved) saveError.value = 'changedElsewhere';
+    else {
+      adoptSaved(saved, true);
+      toast.show(m.value.saved(saved.rows.length));
+    }
   } catch (e) {
     const code = statusOf(e);
     if (code === 401 || !auth.signedIn) return;

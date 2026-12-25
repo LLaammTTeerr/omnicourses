@@ -28,6 +28,7 @@ interface TranscriptMessages {
   saved: (rows: number) => string;
   saveRefused: string;
   saveFailed: string;
+  changedElsewhere: string;
   review: string;
   resultKinds: string;
   empty: string;
@@ -92,6 +93,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saved: (rows) => `Đã lưu ${rows} dòng.`,
     saveRefused: 'Máy chủ từ chối một dòng chưa hợp lệ. Chưa lưu gì; hãy kiểm tra lại bảng.',
     saveFailed: 'Chưa lưu được. Các dòng vẫn còn ở đây; hãy thử lại sau ít phút.',
+    changedElsewhere: 'Bảng điểm vừa được thay đổi ở nơi khác. Chưa lưu gì; hãy xem các thay đổi ở trên rồi lưu lại để thay bản đó.',
     review: 'Duyệt từng dòng',
     resultKinds: 'Kết quả: có điểm, đang học, miễn, đạt, không đạt',
     empty: 'Chưa có môn nào. Thêm dòng đầu tiên để bắt đầu.',
@@ -162,6 +164,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saved: (rows) => `Saved ${rows} row${rows === 1 ? '' : 's'}.`,
     saveRefused: 'The server refused a row that is not valid. Nothing was saved; check the table.',
     saveFailed: 'Could not save. Your rows are still here; try again in a moment.',
+    changedElsewhere: 'Your transcript was just changed somewhere else. Nothing was saved; check the changes above, then save again to replace that version.',
     review: 'Review each row',
     resultKinds: 'Results: graded, in progress, exempt, pass, fail',
     empty: 'No courses yet. Add the first row to start.',

@@ -5,10 +5,10 @@ import { useAuth } from '../auth/store.js';
 import type { Curriculum, CurriculumCourse } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { lost, mockApi, sentBody, status } from '../testing/fetch.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
-import type { TranscriptRow } from './api.js';
+import type { Transcript, TranscriptRow } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 
 const SAVED: TranscriptRow[] = [
@@ -225,6 +225,170 @@ describe('TranscriptView (F2, UC-02)', () => {
     useLocale().set('en');
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.en.saveFailed);
+  });
+
+  describe('when the transcript is saved somewhere else since it was opened', () => {
+    const ADDED_ELSEWHERE: TranscriptRow = { courseCode: 'ZZ103', courseName: 'Môn thử ba', credits: 2, result: 'pass', grade: null, term: { year: 2025, number: 1 } };
+    const versionAfter = (saves: number) => `2026-12-01T00:00:0${saves}.000Z`;
+    const gradeOf = (w: VueWrapper) => row(w, 0).get('input[inputmode="decimal"]');
+    const gradeShown = (w: VueWrapper) => (gradeOf(w).element as HTMLInputElement).value;
+    const alertText = (w: VueWrapper) => w.get('[data-test="save-error"][role="alert"]').text();
+    const strip = (w: VueWrapper) => w.get('[data-test="diff-summary"]').text();
+
+    async function renderOnServer(saved: Transcript = { rows: SAVED, updatedAt: versionAfter(0) }) {
+      const server = { ...saved, saves: 0, versionsSent: [] as unknown[], loses: null as 'load' | 'save' | 'answer to a save' | null };
+      const store = (rows: TranscriptRow[]) => Object.assign(server, { rows, updatedAt: versionAfter(++server.saves) });
+      const answer = () => Response.json({ rows: server.rows, updatedAt: server.updatedAt });
+      const { w } = await render({
+        'GET /users/me/transcript': () => (server.loses === 'load' ? lost() : answer()),
+        'PUT /users/me/transcript': (init: RequestInit) => {
+          if (server.loses === 'save') return lost();
+          const { rows, expectedUpdatedAt } = sentBody(init) as { rows: TranscriptRow[]; expectedUpdatedAt?: unknown };
+          server.versionsSent.push(expectedUpdatedAt);
+          if (expectedUpdatedAt !== server.updatedAt) return Response.json({ statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }, { status: 409 });
+          store(rows);
+          return server.loses === 'answer to a save' ? lost() : answer();
+        },
+      });
+      const save = async () => {
+        await saveButton(w).trigger('click');
+        await flushPromises();
+      };
+      return { w, server, store, save };
+    }
+
+    it('keeps the edits, counts them against the newest saved rows, says nothing was saved, and saves over them only when asked again', async () => {
+      const { w, server, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      expect(strip(w)).toBe('+0 thêm / ~1 sửa / -0 xóa');
+      store([...SAVED, ADDED_ELSEWHERE]);
+      await save();
+      expect(server.rows).toEqual([...SAVED, ADDED_ELSEWHERE]);
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+      expect(gradeShown(w)).toBe('9.0');
+      expect(strip(w)).toBe('+0 thêm / ~1 sửa / -1 xóa');
+
+      await save();
+      expect(server.versionsSent).toEqual([versionAfter(0), versionAfter(1)]);
+      expect(server.rows).toEqual([{ ...SAVED[0], grade: 9 }, SAVED[1]]);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      expect(useToast().message).toBe('Đã lưu 2 dòng.');
+      expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+    });
+
+    it('keeps saying so while the student edits, and "Cancel changes" then shows the newest saved rows', async () => {
+      const { w, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      store([...SAVED, ADDED_ELSEWHERE]);
+      await save();
+      await gradeOf(w).setValue('9.5');
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+
+      await w.get('[data-test="cancel-edits"]').trigger('click');
+      await flushPromises();
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      expect(w.findAll('tbody tr')).toHaveLength(3);
+      expect(summary(w)).toBe('3 dòng · chưa có thay đổi');
+    });
+
+    it('stops saying so once the rows on screen are the newest saved ones and nothing is left to save', async () => {
+      const { w, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      store([{ ...SAVED[0]!, grade: 7 }, SAVED[1]!]);
+      await save();
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+      await gradeOf(w).setValue('7.0');
+      expect(saveButton(w).attributes('disabled')).toBeDefined();
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+    });
+
+    it('sends null as the version of an empty copy', async () => {
+      const { w, server, store, save } = await renderOnServer({ rows: [], updatedAt: null });
+      await w.get('[data-test="open-paste"]').trigger('click');
+      await w.get('[data-test="paste-input"]').setValue('2025-1\tZZ102\tMôn thử hai\t3\t8,0');
+      await w.get('[data-test="paste-append"]').trigger('click');
+      store(SAVED);
+      await save();
+      expect(server.versionsSent).toEqual([null]);
+      expect(server.rows).toEqual(SAVED);
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+    });
+
+    it('takes the rows on screen as saved when the other device saved the same ones', async () => {
+      const { w, server, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      store([SAVED[1]!, { ...SAVED[0]!, grade: 9 }]);
+      await save();
+      expect(server.saves).toBe(1);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      expect(useToast().message).toBe('Đã lưu 2 dòng.');
+      expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+    });
+
+    it('keeps the edits and the old version when the newest saved rows cannot be loaded', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w, server, store, save } = await renderOnServer();
+      await gradeOf(w).setValue('9.0');
+      store([...SAVED, ADDED_ELSEWHERE]);
+      server.loses = 'load';
+      await save();
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.saveFailed);
+      expect(gradeShown(w)).toBe('9.0');
+      expect(strip(w)).toBe('+0 thêm / ~1 sửa / -0 xóa');
+
+      server.loses = null;
+      await save();
+      expect(server.versionsSent).toEqual([versionAfter(0), versionAfter(0)]);
+      expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+      expect(strip(w)).toBe('+0 thêm / ~1 sửa / -1 xóa');
+    });
+
+    describe('after a save that reached the server but whose answer was lost', () => {
+      async function renderAfterLostAnswer() {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const app = await renderOnServer();
+        await gradeOf(app.w).setValue('9.0');
+        app.server.loses = 'answer to a save';
+        await app.save();
+        expect(alertText(app.w)).toBe(TRANSCRIPT_MESSAGES.vi.saveFailed);
+        expect(app.server.saves).toBe(1);
+        app.server.loses = null;
+        return app;
+      }
+
+      it('takes that save for the student’s own and saves the later edit without a word', async () => {
+        const { w, server, save } = await renderAfterLostAnswer();
+        await gradeOf(w).setValue('9.5');
+        await save();
+        expect(server.versionsSent).toEqual([versionAfter(0), versionAfter(0), versionAfter(1)]);
+        expect(server.rows).toEqual([{ ...SAVED[0], grade: 9.5 }, SAVED[1]]);
+        expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+        expect(useToast().message).toBe('Đã lưu 2 dòng.');
+      });
+
+      it('takes it for the student’s own even after a later save that never reached the server', async () => {
+        const { w, server, save } = await renderAfterLostAnswer();
+        server.loses = 'save';
+        await gradeOf(w).setValue('9.3');
+        await save();
+        expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.saveFailed);
+        server.loses = null;
+        await gradeOf(w).setValue('9.5');
+        await save();
+        expect(server.rows).toEqual([{ ...SAVED[0], grade: 9.5 }, SAVED[1]]);
+        expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      });
+
+      it('still warns when another device saved after it', async () => {
+        const { w, server, store, save } = await renderAfterLostAnswer();
+        store([...SAVED, ADDED_ELSEWHERE]);
+        await gradeOf(w).setValue('9.5');
+        await save();
+        expect(server.rows).toEqual([...SAVED, ADDED_ELSEWHERE]);
+        expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
+        expect(gradeShown(w)).toBe('9.5');
+      });
+    });
   });
 
   it('starts empty with a way to add the first row', async () => {
