@@ -14,6 +14,7 @@ import {
   ask,
   askFailure,
   conversation,
+  countedLength,
   fetchConsent,
   grantConsent,
   refersToPlans,
@@ -71,6 +72,8 @@ const box = ref<HTMLTextAreaElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
 const stopSharingButton = ref<HTMLButtonElement | null>(null);
+const questionLength = computed(() => countedLength(chat.value.draft.trim()));
+const tooLong = computed(() => questionLength.value > ADVISOR_LIMITS.questionLength);
 const running = shallowRef<AbortController | null>(null);
 const pending = computed(() => running.value !== null);
 const conversationLocked = computed(() => pending.value || savingConsent.value);
@@ -139,7 +142,7 @@ async function loadPlanNames(): Promise<void> {
 async function send(): Promise<void> {
   const current = chat.value;
   const question = current.draft.trim();
-  if (!question || conversationLocked.value || !auth.user || !consent.data.value || choosing.value) return;
+  if (!question || tooLong.value || conversationLocked.value || !auth.user || !consent.data.value || choosing.value) return;
   const earlier = current.turns.flatMap((t) => (t.state === 'answered' && t.answer ? [{ question: t.question, answer: t.answer }] : []));
   current.turns.push({ id: nextTurnId++, question, state: 'pending', answer: null });
   const turn = current.turns.at(-1)!;
@@ -356,16 +359,18 @@ const failureText = computed(() => {
             :maxlength="ADVISOR_LIMITS.questionLength"
             :placeholder="m.placeholder"
             :readonly="conversationLocked"
-            aria-describedby="advisor-caution"
+            :aria-invalid="tooLong || undefined"
+            :aria-describedby="tooLong ? 'advisor-too-long advisor-caution' : 'advisor-caution'"
             data-test="question"
             @keydown.enter="onEnter"
           />
           <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
           <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || tooLong || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
         </div>
+        <p v-if="tooLong" id="advisor-too-long" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</p>
         <p id="advisor-caution" class="hint">
           {{ m.caution }} <span class="keys">{{ m.keys }}</span>
-          <span v-if="chat.draft.length >= COUNT_SHOWN_FROM" data-test="count"> {{ m.count(chat.draft.length, ADVISOR_LIMITS.questionLength) }}</span>
+          <span v-if="questionLength >= COUNT_SHOWN_FROM" data-test="count"> {{ m.count(questionLength, ADVISOR_LIMITS.questionLength) }}</span>
         </p>
       </form>
     </template>

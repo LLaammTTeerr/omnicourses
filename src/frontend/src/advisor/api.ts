@@ -116,7 +116,8 @@ export interface AnsweredTurn {
 
 const asTheServerCounts = (text: string) => text.normalize('NFKC');
 const cutBetweenCharacters = (text: string, length: number) => text.slice(0, length).replace(/[\uD800-\uDBFF]$/u, '');
-const size = (messages: readonly AdvisorMessage[]) => messages.reduce((sum, m) => sum + asTheServerCounts(m.content).length, 0);
+export const countedLength = (text: string): number => asTheServerCounts(text).length;
+const size = (messages: readonly AdvisorMessage[]) => messages.reduce((sum, m) => sum + countedLength(m.content), 0);
 
 export function conversation(earlier: readonly AnsweredTurn[], question: string): AdvisorMessage[] {
   const pairs = earlier.map((turn): AdvisorMessage[] => [

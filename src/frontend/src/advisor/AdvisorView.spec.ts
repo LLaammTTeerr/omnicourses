@@ -298,6 +298,24 @@ describe('AdvisorView (UC-08)', () => {
     });
   });
 
+  describe('a question longer than the server takes once it has normalised it', () => {
+    const tooLong = `q${'…'.repeat(700)}`;
+
+    it('says so before sending, and sends nothing', async () => {
+      const { w, fetch } = await render();
+      const box = w.get('[data-test="question"]');
+      await box.setValue(tooLong);
+      await box.trigger('keydown', { key: 'Enter' });
+      await w.get('form').trigger('submit');
+      await flushPromises();
+      expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(0);
+      expect(w.get('[data-test="too-long"]').text()).toBe(vi_.tooLong);
+      expect(w.get('[data-test="count"]').text()).toBe(vi_.count(2101, 2000));
+      expect(box.attributes('aria-invalid')).toBe('true');
+      expect(w.get('[data-test="send"]').attributes('disabled')).toBeDefined();
+    });
+  });
+
   describe('when the AI cannot answer (A2, A3, A4)', () => {
     it('keeps the question in the box and shows the manual path on a 503', async () => {
       const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
