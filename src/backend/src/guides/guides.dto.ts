@@ -1,8 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { GUIDE_GROUPS, type GuideGroup, type GuideCitation, type GuideLink } from './guide-file.js';
+import { GUIDE_GROUPS, type GuideGroup } from './guide-file.js';
 import { OUT_OF_DATE_MONTHS } from './out-of-date.js';
 
-class GuideLinkDto implements GuideLink {
+class GuideLinkDto {
   @ApiProperty({ example: 'Thông báo của Phòng Đào tạo' })
   label!: string;
 
@@ -59,7 +59,7 @@ class GuideNoteDto {
   source!: GuideNoteSourceDto;
 }
 
-class GuideCitationDto implements GuideCitation {
+class GuideCitationDto {
   @ApiProperty()
   document!: string;
 
