@@ -316,6 +316,20 @@ describe('AdvisorView (UC-08)', () => {
     });
   });
 
+  describe('the character count', () => {
+    it('shows that the box is full of Vietnamese typed with separate accent marks', async () => {
+      const { w } = await render();
+      await w.get('[data-test="question"]').setValue('ế'.normalize('NFD').repeat(666) + 'ab');
+      expect(w.get('[data-test="count"]').text()).toBe(vi_.count(2000, 2000));
+    });
+
+    it('stands apart from the hint before it', async () => {
+      const { w } = await render();
+      await w.get('[data-test="question"]').setValue('a'.repeat(1900));
+      expect(w.get('#advisor-caution').text()).toContain(` ${vi_.count(1900, 2000)}`);
+    });
+  });
+
   describe('consent changed in another tab', () => {
     it.each([
       ['withdrawn', CONSENTED, NOT_CONSENTED, 'general-mode', 'mode'],

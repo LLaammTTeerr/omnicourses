@@ -74,6 +74,7 @@ const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
 const stopSharingButton = ref<HTMLButtonElement | null>(null);
 const questionLength = computed(() => countedLength(chat.value.draft.trim()));
+const shownLength = computed(() => Math.max(chat.value.draft.length, questionLength.value));
 const tooLong = computed(() => questionLength.value > ADVISOR_LIMITS.questionLength);
 const running = shallowRef<AbortController | null>(null);
 const pending = computed(() => running.value !== null);
@@ -386,7 +387,7 @@ const failureText = computed(() => {
         <p v-if="tooLong" id="advisor-too-long" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</p>
         <p id="advisor-caution" class="hint">
           {{ m.caution }} <span class="keys">{{ m.keys }}</span>
-          <span v-if="questionLength >= COUNT_SHOWN_FROM" data-test="count"> {{ m.count(questionLength, ADVISOR_LIMITS.questionLength) }}</span>
+          <span v-if="shownLength >= COUNT_SHOWN_FROM" data-test="count">{{ ' ' + m.count(shownLength, ADVISOR_LIMITS.questionLength) }}</span>
         </p>
       </form>
     </template>
