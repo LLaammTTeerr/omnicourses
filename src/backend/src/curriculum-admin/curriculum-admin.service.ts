@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { conflict, type FieldErrorDto, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
-import { sentFields, trimmedOrNull } from '../common/field-validators.js';
+import { fieldsOf, sentFields, trimmedOrNull } from '../common/field-validators.js';
 import { type GroupTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
@@ -27,7 +27,7 @@ import { REFERENCES } from './references.js';
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-const GROUP_FIELDS = ['name', 'kind', 'officialNotes', 'creditsTotal', 'creditsTotalMin'] as const;
+const GROUP_FIELDS = fieldsOf<UpdateRequirementGroupDto>({ name: true, kind: true, officialNotes: true, creditsTotal: true, creditsTotalMin: true });
 
 type GroupTotals = Pick<RequirementGroup, 'kind' | 'creditsTotal' | 'creditsTotalMin'>;
 
@@ -92,7 +92,12 @@ export class CurriculumAdminService {
       await assertGroupNameFree(em, curriculumId, dto.name);
       const totals = { kind: dto.kind, creditsTotal: dto.creditsTotal ?? null, creditsTotalMin: dto.creditsTotalMin ?? null };
       assertTotalsFitKind(totals);
-      const saved = await em.getRepository(RequirementGroup).save({ curriculumId, name: dto.name, officialNotes: trimmedOrNull(dto.officialNotes), ...totals });
+      const saved = await em.getRepository(RequirementGroup).save({
+        curriculumId,
+        name: dto.name,
+        officialNotes: trimmedOrNull(dto.officialNotes),
+        ...totals,
+      } satisfies Record<keyof CreateRequirementGroupDto | 'curriculumId', unknown>);
       return groupDto(await em.getRepository(RequirementGroup).findOneByOrFail({ id: saved.id }));
     });
   }
@@ -101,7 +106,7 @@ export class CurriculumAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       const group = await groupIn(em, programId, curriculumId, groupId);
       if (dto.name !== undefined && dto.name !== group.name) await assertGroupNameFree(em, curriculumId, dto.name);
-      const sent = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<RequirementGroup>;
+      const sent = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<Pick<RequirementGroup, keyof UpdateRequirementGroupDto>>;
       const patch = { ...sent, ...clearedStaleEnglish(group, sent) };
       assertTotalsFitKind({ ...group, ...patch });
       if (Object.keys(patch).length) await em.getRepository(RequirementGroup).update({ id: groupId }, patch);

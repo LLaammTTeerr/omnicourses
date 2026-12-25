@@ -22,7 +22,13 @@ export class ProgramAdminService {
     return this.writes.run(callerId, { permission: 'access_manager' }, async (em) => {
       const programs = em.getRepository(Program);
       if (await programs.existsBy({ code: dto.code })) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateCode, `A program already has the code ${dto.code}`);
-      const { identifiers } = await programs.insert({ code: dto.code, nameVi: dto.nameVi, nameEn: trimmedOrNull(dto.nameEn), faculty: trimmedOrNull(dto.faculty), trainingType: dto.trainingType ?? null });
+      const { identifiers } = await programs.insert({
+        code: dto.code,
+        nameVi: dto.nameVi,
+        nameEn: trimmedOrNull(dto.nameEn),
+        faculty: trimmedOrNull(dto.faculty),
+        trainingType: dto.trainingType ?? null,
+      } satisfies Record<keyof CreateProgramDto, unknown>);
       return programDto(await programs.findOneByOrFail({ id: identifiers[0]!.id as string }));
     });
   }
@@ -65,7 +71,7 @@ export class ProgramAdminService {
         language: trimmedOrNull(dto.language),
         totalCreditsMin: dto.totalCreditsMin ?? null,
         offered: dto.offered ?? false,
-      });
+      } satisfies Record<keyof CreateCohortDto | 'programId', unknown>);
       return cohortDto(await curriculums.findOneByOrFail({ id: identifiers[0]!.id as string }));
     });
   }
