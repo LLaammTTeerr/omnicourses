@@ -293,6 +293,7 @@ h3 {
   white-space: normal;
   text-align: center;
   min-height: 42px;
+  padding-block: 8px;
   margin-top: 4px;
 }
 .meta {
