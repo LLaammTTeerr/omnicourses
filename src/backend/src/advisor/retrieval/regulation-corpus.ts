@@ -1,16 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { loadHandbooks } from '../handbook/handbook-files.js';
+import type { HandbookDocument } from '../handbook/handbook-document.js';
 import type { RegulationDocument } from '../regulations/regulation-document.js';
-import { REGULATIONS_DIR, regulationIds } from '../regulations/regulation-files.js';
 import { ClauseIndex, handbookClauses, type IndexedClause, regulationClauses } from './clause-index.js';
-
-export function loadRegulations(dir = REGULATIONS_DIR): RegulationDocument[] {
-  return regulationIds(join(dir, 'sources')).map((id) => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8')) as RegulationDocument);
-}
+import { HANDBOOK_DIR, loadDocuments, REGULATIONS_DIR } from './documents.js';
 
 export function loadCorpus(): IndexedClause[] {
-  return [...loadRegulations().flatMap(regulationClauses), ...loadHandbooks().flatMap(handbookClauses)];
+  return [...loadDocuments<RegulationDocument>(REGULATIONS_DIR).flatMap(regulationClauses), ...loadDocuments<HandbookDocument>(HANDBOOK_DIR).flatMap(handbookClauses)];
 }
 
 let shared: ClauseIndex | undefined;

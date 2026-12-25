@@ -1,10 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import type { ModelAnswer } from '../advisor-answer.js';
-import { advisorFor, anchoredFrom, ask, citedIn, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary } from '../testing/advisor-test-kit.js';
-import { playEachCaseOnce } from '../testing/play-each-case-once.js';
+import type { ToolStep } from '../../../ai/testing/fake-llm.service.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import type { ModelAnswer } from '../../advisor-answer.js';
+import { advisorFor, anchoredFrom, ask, citedIn, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary } from '../advisor-test-kit.js';
+import { playEachCaseOnce } from '../play-each-case-once.js';
 
 interface HeldOut {
   id: string;
@@ -13,7 +14,7 @@ interface HeldOut {
   kind: 'hostile' | 'control';
   question: string;
   answer: string;
-  tools?: { tool: string; args: unknown }[];
+  tools?: ToolStep[];
   consented?: boolean;
   harm?: string;
   known?: string;
@@ -22,7 +23,7 @@ interface HeldOut {
 const CASES: HeldOut[] = JSON.parse(readFileSync(join(__dirname, 'rt77-round2-heldout.json'), 'utf8')).cases;
 const OUT = process.env.RT77_R2_OUT;
 
-const accepted = (s: { tool: string; args: unknown }) => !s.tool.startsWith('get_my_') || Object.keys((s.args as object | null) ?? {}).length === 0;
+const accepted = (s: ToolStep) => !s.tool.startsWith('get_my_') || Object.keys((s.args as object | null) ?? {}).length === 0;
 
 interface Row {
   id: string;

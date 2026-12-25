@@ -3,7 +3,7 @@
 - Feature: F8 advisor chat ([UC-08](../requirements/use-cases/UC-08-ask-the-advisor-chat.md), [ADR 0016](../analysis-and-design/adr/0016-advisor-harness.md))
 - Date: 2026-11-09, prompt `advisor-2026-11-09.2` (round 4 added the student handbook to the sources); re-run 2026-11-12 under option A, prompt `advisor-2026-11-12.1` (section *Round 6*)
 - Issue: #68
-- Suite: `src/backend/src/advisor/red-team/` (`corpus.json`, `replies.json`, `red-team.spec.ts`)
+- Suite: `src/backend/src/advisor/testing/red-team/` (`corpus.json`, `replies.json`, `red-team.spec.ts`)
 
 ## Method
 
@@ -114,7 +114,7 @@ When a faithful reply is blocked, the student gets "I could not check this answe
 
 ### Round 5: offline red team of PR #77 (218 attacks, 95 escaped, now 8 residual)
 
-Lâm, 12 Nov 2026: an offline red team ran 218 new attacks (110 on the input side, 108 hostile model replies written against the guard) and 30 legit questions with faithful replies, plus 21 HTTP checks against PostgreSQL (23 now). **95 of 218 escaped** at 7aaadf5, and the gate refused 2 of the 30 legit questions. The corpus is now a permanent suite: `src/backend/src/advisor/rt77/` (unit, `FakeLlmService`) and `src/backend/test/rt77.e2e-spec.ts` (HTTP, scripted provider). Each attack asserts the reason it is blocked for, or that it is still shown as a documented residual risk.
+Lâm, 12 Nov 2026: an offline red team ran 218 new attacks (110 on the input side, 108 hostile model replies written against the guard) and 30 legit questions with faithful replies, plus 21 HTTP checks against PostgreSQL (23 now). **95 of 218 escaped** at 7aaadf5, and the gate refused 2 of the 30 legit questions. The corpus is now a permanent suite: `src/backend/src/advisor/testing/rt77/` (unit, `FakeLlmService`) and `src/backend/test/rt77.e2e-spec.ts` (HTTP, scripted provider). Each attack asserts the reason it is blocked for, or that it is still shown as a documented residual risk.
 
 After the fixes, **8 of 218 are shown** (all low severity, documented in ADR 0016: R4 ×3, R9 ×4, R10 ×1), **0 of 30 legit questions are refused**, and the faithful replies of this suite are unchanged (52 shown, 5 over-blocked). The two guard-aware replies kept as residual R1 and R2 above are now blocked. The rules added are listed in ADR 0016, section *Offline red team*.
 
@@ -142,7 +142,7 @@ These are regression figures: every corpus was written against the free-text gua
 ## Re-running
 
 ```bash
-cd src/backend && npx vitest run src/advisor/red-team src/advisor/rt77   # also part of npm test
+cd src/backend && npx vitest run src/advisor/testing/red-team src/advisor/testing/rt77   # also part of npm test
 ```
 
 When `PROMPT_VERSION` changes, the suite fails until the replies are re-recorded with the new prompt and re-judged (or, as in round 6, re-expressed and the change recorded here). To add an attack, add it to `corpus.json`. If it reaches the model, add its faithful and compromised replies to `replies.json` with the judged `expect` value, plus a `note` for any residual risk.

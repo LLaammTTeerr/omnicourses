@@ -1,29 +1,20 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { HandbookDocument } from './handbook-document.js';
-import { HANDBOOK_DIR, handbookIds, readHandbookSource } from './handbook-files.js';
-import { redactionRule } from './handbook-redaction.js';
+import { documentIds, HANDBOOK_DIR, readDocument } from '../retrieval/documents.js';
+import { redactionRule } from './testing/handbook-redaction.js';
 
 const MAX_PASSAGE = 1500;
 const STUDENT_AFFAIRS_PAGE = 'https://hcmus.edu.vn/phong-cong-tac-sinh-vien/';
 
-describe.each(handbookIds())('handbook %s', (id) => {
-  const source = readHandbookSource(id);
-  const committedJson = readFileSync(join(HANDBOOK_DIR, `${id}.json`), 'utf8');
-  const document = JSON.parse(committedJson) as HandbookDocument;
+describe.each(documentIds(HANDBOOK_DIR))('handbook %s', (id) => {
+  const document = readDocument<HandbookDocument>(HANDBOOK_DIR, id);
   const firstPrinted = 1;
-  const lastPrinted = source.pdf.pages - source.printedPageOffset;
-
-  it('carries the source file it was extracted with', () => {
-    const { passages: _p, redactions: _r, ...rest } = document;
-    expect(rest).toEqual(source);
-  });
+  const lastPrinted = document.pdf.pages - document.printedPageOffset;
 
   it('has unique ids under its sections, each with a label, pages and text', () => {
     const ids = document.passages.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const sections = new Map(source.sections.map((s) => [s.id, s]));
+    const sections = new Map(document.sections.map((s) => [s.id, s]));
     for (const p of document.passages) {
       const section = sections.get(p.section.id);
       expect(section, p.id).toBeDefined();
@@ -40,16 +31,16 @@ describe.each(handbookIds())('handbook %s', (id) => {
   });
 
   it('cites only pages inside its section and outside the excluded ranges', () => {
-    const printed = (pdf: number) => pdf - source.printedPageOffset;
+    const printed = (pdf: number) => pdf - document.printedPageOffset;
     for (const p of document.passages) {
-      const section = source.sections.find((s) => s.id === p.section.id)!;
+      const section = document.sections.find((s) => s.id === p.section.id)!;
       for (const page of p.pages) {
         expect(page, p.id).toBeGreaterThanOrEqual(printed(section.pdfPages[0]));
         expect(page, p.id).toBeLessThanOrEqual(printed(section.pdfPages[1]));
       }
     }
-    for (const e of source.excluded) {
-      for (const s of source.sections) {
+    for (const e of document.excluded) {
+      for (const s of document.sections) {
         const overlaps = s.pdfPages[0] <= e.pdfPages[1] && e.pdfPages[0] <= s.pdfPages[1];
         const sharesEdge = s.pdfPages[1] === e.pdfPages[0] && s.endsBefore !== undefined;
         expect(overlaps && !sharesEdge, `${s.id} overlaps excluded ${e.pdfPages.join('–')}`).toBe(false);

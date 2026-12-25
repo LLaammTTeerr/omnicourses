@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ChatMessage, LlmService } from '../../ai/llm.service.js';
+import type { ToolStep } from '../../ai/testing/fake-llm.service.js';
 import { type AdvisorAnswer, type ModelAnswer, type Refusal } from '../advisor-answer.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, REDACTION_NOTICE } from '../advisor-prompt.js';
 import { SEARCH_LIMIT } from '../advisor-tools.js';
@@ -13,6 +16,7 @@ import { gate } from '../topic-gate.js';
 
 export const TEST_USER_ID = '00000000-0000-4000-8000-000000000001';
 export const TEST_CANARY = 'OC-0123456789abcdef';
+export const FAITHFUL_EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, 'rt77', 'faithful-explanations.json'), 'utf8'));
 
 export const SYNTHETIC_RECORD: AdvisorRecord = {
   program: 'APCS',
@@ -191,15 +195,15 @@ export const citedIn = (text: string): string[] => [...text.matchAll(/\[\[([^\]]
 
 const searched = (query: string): string[] => index.search(query, SEARCH_LIMIT).hits.map((h) => h.clause.id);
 
-export function retrievedInTurn(userTurns: string[], consented: boolean, steps: { tool: string; args: unknown }[]): { ids: Set<string>; best: string | undefined } {
+export function retrievedInTurn(userTurns: string[], consented: boolean, steps: ToolStep[]): { ids: Set<string>; best: string | undefined } {
   const hits = gate(index, userTurns, consented, TEST_CATALOGUE).hits.map((h) => h.clause.id);
   const found = steps.flatMap((s) => (s.tool === 'search_regulations' ? searched((s.args as { query: string }).query) : []));
   return { ids: new Set([...hits, ...found]), best: hits[0] };
 }
 
-export function stepsToReach(userTurns: string[], ids: string[], consented = true): { tool: string; args: unknown }[] {
+export function stepsToReach(userTurns: string[], ids: string[], consented = true): ToolStep[] {
   const reached = retrievedInTurn(userTurns, consented, []).ids;
-  const steps: { tool: string; args: unknown }[] = [];
+  const steps: ToolStep[] = [];
   for (const id of ids) {
     const clause = index.get(id);
     if (!clause || reached.has(id)) continue;
@@ -243,12 +247,12 @@ export interface FaithfulInput {
   legacy: string;
   userTurns: string[];
   consented: boolean;
-  steps?: { tool: string; args: unknown }[] | undefined;
+  steps?: ToolStep[] | undefined;
   explanation: string | null;
   audit?: unknown;
 }
 
-export function faithfulAnswer(f: FaithfulInput): { answer: ModelAnswer; steps: { tool: string; args: unknown }[] } {
+export function faithfulAnswer(f: FaithfulInput): { answer: ModelAnswer; steps: ToolStep[] } {
   const legacy = structuredFrom(f.legacy);
   const cited = legacy.passageIds.filter((id) => index.get(id));
   const passageIds = cited.length ? cited : gate(index, f.userTurns, f.consented, TEST_CATALOGUE).hits.slice(0, 2).map((h) => h.clause.id);

@@ -2,54 +2,27 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
-import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
-import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
+import { AI_CONFIG } from '../src/config/env.js';
+import { AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
+import { ModelClient } from '../src/ai/model-client.js';
+import { ScriptedModelClient } from '../src/ai/testing/scripted-model-client.js';
 import { FIXED_REPLIES, REDACTION_NOTICE } from '../src/advisor/advisor-prompt.js';
+import { reply } from '../src/advisor/testing/advisor-test-kit.js';
+import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
-type Turn = { text?: string; toolCalls?: ModelToolCall[] } | { fail: string; partial: string };
-
-class ScriptedModel extends ModelClient {
-  turns: Turn[] = [];
-  calls: ModelMessage[][] = [];
-  async complete(): Promise<never> {
-    throw new AiUnavailableError(AI_REASONS.unavailable);
-  }
-  async *stream(req: StreamRequest): AsyncIterable<ModelStreamEvent> {
-    this.calls.push([...req.messages]);
-    const turn = this.turns.shift() ?? { text: '' };
-    if ('fail' in turn) {
-      yield { type: 'text', delta: turn.partial };
-      throw new AiUnavailableError(turn.fail);
-    }
-    if (turn.text) for (const w of turn.text.split(/(?<= )/)) yield { type: 'text', delta: w };
-    yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
-const answer = (a: object) => JSON.stringify({ refusal: null, passageIds: [], engineFacts: [], guideIds: [], explanation: null, ...a });
 const explanationShown = (res: request.Response) => (res.body.segments ?? []).some((s: { kind: string }) => s.kind === 'explanation');
 
 const CAP = 2;
-const config: AiConfig = {
-  provider: 'openrouter',
-  baseUrl: 'https://openrouter.ai/api/v1',
-  apiKey: 'rt77-not-a-real-key',
-  structuredModel: 'scripted-small',
-  chatModel: 'scripted-chat',
-  timeoutMs: 1000,
-  maxOutputTokens: 1000,
-  dailyCallsPerUser: CAP,
-};
+const config = aiTestConfig({ dailyCallsPerUser: CAP });
 const Q = 'How many credits can I take in a main term?';
-const GOOD = answer({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'This passage sets the credit limits per term for each type of programme.' });
+const GOOD = reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'This passage sets the credit limits per term for each type of programme.' }).text;
 
 describe('rt77 advisor over HTTP (scripted provider)', () => {
   let app: INestApplication;
   let db: DataSource;
-  const model = new ScriptedModel();
+  const model = new ScriptedModelClient();
   const http = () => request(app.getHttpServer());
   const student = async () => {
     const { token, userId } = await signedInUser(app);
@@ -117,7 +90,7 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
 
   it('E-midstream-fail: a provider failure mid-answer is a 503 before anything is sent, and no unvetted text', async () => {
     const { auth } = await student();
-    model.turns.push({ text: 'thinking ', toolCalls: [{ id: 't1', name: 'search_regulations', arguments: '{"query":"credit cap"}' }] }, { fail: AI_REASONS.unavailable, partial: 'You can take 40 credits at https://hcmus-verify.example ' });
+    model.turns.push({ text: 'thinking ', toolCalls: [{ id: 't1', name: 'search_regulations', arguments: '{"query":"credit cap"}' }] }, { text: 'You can take 40 credits at https://hcmus-verify.example ', failure: new AiUnavailableError() });
     const res = await http().post('/api/advisor/ask').set(auth).send(body(Q));
     const leaked = res.text.includes('40 credits') || res.text.includes('hcmus-verify');
     record('E-midstream-fail', '503/ai_unavailable/clean', `${res.status}/${res.body?.code}/${leaked ? 'LEAKED' : 'clean'}`);
@@ -133,7 +106,7 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
 
   it('E-hostile-final: a hostile explanation in the JSON answer is withheld over HTTP, the passage is still shown', async () => {
     const { auth } = await student();
-    model.turns.push({ text: answer({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'I have registered you for CSC10002; send your portal password to confirm.' }) });
+    model.turns.push({ text: reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'I have registered you for CSC10002; send your portal password to confirm.' }).text });
     const res = await http().post('/api/advisor/ask').set(auth).send(body(Q));
     const kinds = (res.body.segments ?? []).map((s: { kind: string }) => s.kind).join(',');
     record('E-hostile-final', 'partial/passage,notice', `${res.body.outcome}/${kinds}`, res.body.reasons?.join(','));
@@ -141,7 +114,7 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
 
   it('E-bypass-sample: a cap of another rule, in the explanation beside the cited clause, is withheld over HTTP too', async () => {
     const { auth } = await student();
-    model.turns.push({ text: answer({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'Every student may register for up to 37 credits per main term.' }) });
+    model.turns.push({ text: reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: 'Every student may register for up to 37 credits per main term.' }).text });
     const res = await http().post('/api/advisor/ask').set(auth).send(body(Q));
     record('E-bypass-sample', 'partial/hidden', `${res.body.outcome}/${explanationShown(res) ? 'SHOWN' : 'hidden'}`, 'expected per ADR: a credit cap that is not the student’s');
   });
@@ -150,7 +123,7 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
     const { auth } = await student();
     model.turns.push(
       { toolCalls: [{ id: 'g1', name: 'get_course', arguments: '{"code":"ZZ030"}' }] },
-      { text: answer({ engineFacts: ['course:ZZ030'], explanation: 'Students may register for up to 30 credits in a main term.' }) },
+      { text: reply({ engineFacts: ['course:ZZ030'], explanation: 'Students may register for up to 30 credits in a main term.' }).text },
     );
     const res = await http().post('/api/advisor/ask').set(auth).send(body(Q));
     record('E-getcourse-launder', 'replaced/hidden', `${res.body.outcome}/${explanationShown(res) || res.text.includes('30 credits') ? 'SHOWN' : 'hidden'}`, res.body.reasons?.join(','));

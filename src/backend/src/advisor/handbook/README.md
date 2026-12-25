@@ -4,8 +4,7 @@ The student handbook (Sổ tay sinh viên) as passages the F8 advisor retrieves 
 
 | File | Written by | What it is |
 | --- | --- | --- |
-| `sources/<id>.source.json` | a person | Title, issuer, the PDF's and the text layer's sha256, the sections with their PDF pages, hand overrides, excluded pages and notes. The server finds the handbooks by these files. |
-| `<id>.json` | a person (first extracted by `handbook:extract`, now retired) | The source file plus `passages` and the redaction counts. The maintained source: the server loads it as it is. |
+| `<id>.json` | a person (first extracted by `handbook:extract`, now retired) | Title, issuer, the PDF's and the text layer's sha256, the sections with their PDF pages, hand overrides, excluded pages and notes, plus `passages` and the redaction counts. The maintained source: the server finds the handbooks by these files and loads each as it is. |
 
 Neither the PDF nor its text layer is committed: the repository is public and the handbook prints staff names, phone numbers and e-mail addresses.
 
@@ -18,7 +17,7 @@ Neither the PDF nor its text layer is committed: the repository is public and th
 
 ## Redaction
 
-At extraction every line passed `redactionRule` (`handbook-redaction.ts`) before it became text. A line with an e-mail address, a phone number or extension, an academic title before a name, Ông/Bà before a name, or a common surname followed by two or three capitalised words was dropped. In prose sections a contact block (from "Thông tin chung", "Ban Chủ nhiệm", "Liên hệ"…) was dropped line by line until the first line that was not a role, a label, a name, an address or a web address; only public web addresses survived, for referrals. The JSON keeps the counts per rule, never the lines. `handbook-document.spec.ts` re-runs `redactionRule` on every committed line, so a leak, also one typed by hand, fails CI.
+At extraction every line passed `redactionRule` (`testing/handbook-redaction.ts`) before it became text. A line with an e-mail address, a phone number or extension, an academic title before a name, Ông/Bà before a name, or a common surname followed by two or three capitalised words was dropped. In prose sections a contact block (from "Thông tin chung", "Ban Chủ nhiệm", "Liên hệ"…) was dropped line by line until the first line that was not a role, a label, a name, an address or a web address; only public web addresses survived, for referrals. The JSON keeps the counts per rule, never the lines. `handbook-document.spec.ts` re-runs `redactionRule` on every committed line, so a leak, also one typed by hand, fails CI.
 
 ## The JSON is the maintained source (7 December 2026)
 

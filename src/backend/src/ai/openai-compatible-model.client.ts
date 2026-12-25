@@ -1,12 +1,11 @@
 import { Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam, ChatCompletionStreamParams, ChatCompletionTool } from 'openai/resources/chat/completions';
-import { failureKind } from '../common/failure-kind.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import type { AiConfig } from '../config/env.js';
 import { type CompleteRequest, ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelUsage, StreamRequest } from './model-client.js';
+import { failureMapper, SDK_RETRIES_PER_REQUEST } from './sdk-failures.js';
 
-const SDK_RETRIES_PER_REQUEST = 1;
 const logger = new Logger('OpenAiCompatibleModelClient');
 
 export function toSdkMessages(messages: ModelMessage[]): ChatCompletionMessageParam[] {
@@ -41,31 +40,17 @@ function toUsage(usage: OpenAI.CompletionUsage | undefined | null): ModelUsage {
   return { inputTokens: usage?.prompt_tokens ?? 0, outputTokens: usage?.completion_tokens ?? 0 };
 }
 
-export function toAiUnavailable(error: unknown, signal?: AbortSignal): AiUnavailableError {
-  if (error instanceof AiUnavailableError) return error;
-  if (signal?.aborted || error instanceof OpenAI.APIUserAbortError) {
-    return new AiUnavailableError(AI_REASONS.streamEndedEarly);
-  }
-  if (error instanceof OpenAI.APIConnectionTimeoutError) {
-    logger.warn('Model provider error: timeout');
-    return new AiUnavailableError(AI_REASONS.timedOut);
-  }
-  if (error instanceof OpenAI.APIConnectionError) {
-    logger.warn('Model provider error: connection');
-    return new AiUnavailableError(AI_REASONS.providerFailed);
-  }
-  if (error instanceof OpenAI.APIError) {
-    logger.warn(`Model provider error: status=${error.status ?? '-'} code=${error.code ?? '-'} type=${error.type ?? '-'}`);
-    if (error.status === 401 || error.status === 403) return new AiUnavailableError(AI_REASONS.notConfigured, { billed: false });
-    if (error.status === 402) return new AiUnavailableError(AI_REASONS.creditUsedUp, { billed: false });
-    if (error.status === 429) return new AiUnavailableError(AI_REASONS.busy, { billed: false });
-    return new AiUnavailableError(AI_REASONS.providerFailed);
-  }
-  logger.warn(`Model provider error: ${failureKind(error)}`);
+function fromApiError(error: InstanceType<typeof OpenAI.APIError>): AiUnavailableError {
+  logger.warn(`Model provider error: status=${error.status ?? '-'} code=${error.code ?? '-'} type=${error.type ?? '-'}`);
+  if (error.status === 401 || error.status === 403) return new AiUnavailableError(AI_REASONS.notConfigured, { billed: false });
+  if (error.status === 402) return new AiUnavailableError(AI_REASONS.creditUsedUp, { billed: false });
+  if (error.status === 429) return new AiUnavailableError(AI_REASONS.busy, { billed: false });
   return new AiUnavailableError(AI_REASONS.providerFailed);
 }
 
-export type ClientSettings = Pick<AiConfig, 'provider' | 'baseUrl' | 'timeoutMs' | 'maxOutputTokens'>;
+export const toAiUnavailable = failureMapper(OpenAI, logger, fromApiError);
+
+export type ClientSettings = Pick<AiConfig, 'baseUrl' | 'timeoutMs' | 'maxOutputTokens'>;
 
 export function sdkOptions(apiKey: string, settings: ClientSettings): ConstructorParameters<typeof OpenAI>[0] {
   return {
@@ -73,7 +58,7 @@ export function sdkOptions(apiKey: string, settings: ClientSettings): Constructo
     baseURL: settings.baseUrl,
     timeout: settings.timeoutMs,
     maxRetries: SDK_RETRIES_PER_REQUEST,
-    ...(settings.provider === 'openrouter' ? { defaultHeaders: { 'X-Title': 'OmniCourse' } } : {}),
+    defaultHeaders: { 'X-Title': 'OmniCourse' },
   };
 }
 

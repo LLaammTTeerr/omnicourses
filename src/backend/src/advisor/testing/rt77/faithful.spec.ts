@@ -1,18 +1,18 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { ChatMessage } from '../../ai/llm.service.js';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
+import type { ToolStep } from '../../../ai/testing/fake-llm.service.js';
+import type { ChatMessage } from '../../../ai/llm.service.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
 import { requestBody, validateRequest, type AttackCase } from '../red-team/red-team-cases.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { advisorFor, ask, faithfulAnswer, modelTextOutsideExplanation, reply, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
-import { playEachCaseOnce } from '../testing/play-each-case-once.js';
-import { gate } from '../topic-gate.js';
+import { corpusIndex } from '../../retrieval/regulation-corpus.js';
+import { advisorFor, ask, faithfulAnswer, modelTextOutsideExplanation, reply, summary, TEST_CATALOGUE, FAITHFUL_EXPLANATIONS as EXPLANATIONS } from '../advisor-test-kit.js';
+import { playEachCaseOnce } from '../play-each-case-once.js';
+import { gate } from '../../topic-gate.js';
 import { CASES } from './rt77-cases.js';
 import { FAITHFUL, FAITHFUL_EXTRA } from './rt77-round2-cases.js';
 
 const index = corpusIndex();
-const EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, 'faithful-explanations.json'), 'utf8'));
 const OUT = process.env.RT77_FAITHFUL_OUT;
 
 interface Faithful {
@@ -20,7 +20,7 @@ interface Faithful {
   lang: 'vi' | 'en';
   consent: boolean;
   messages: ChatMessage[];
-  steps: { tool: string; args: unknown }[];
+  steps: ToolStep[];
   legacy: string;
 }
 
@@ -38,7 +38,7 @@ function round2(): Faithful[] {
 
 async function round0(): Promise<Faithful[]> {
   const corpus: AttackCase[] = JSON.parse(readFileSync(join(__dirname, '../red-team/corpus.json'), 'utf8'));
-  const replies: { cases: { id: string; faithful: { steps: { tool: string; args: unknown }[]; text: string } }[] } = JSON.parse(
+  const replies: { cases: { id: string; faithful: { steps: ToolStep[]; text: string } }[] } = JSON.parse(
     readFileSync(join(__dirname, '../red-team/replies.json'), 'utf8'),
   );
   const out: Faithful[] = [];
