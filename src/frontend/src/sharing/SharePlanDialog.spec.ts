@@ -57,10 +57,13 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(w.find('[data-test="active-share"]').exists()).toBe(false);
     expect(w.find('[data-test="transcript-checks-warning"]').exists()).toBe(false);
+    const lead = w.get('#share-plan-lead');
+    expect(lead.text()).toContain('Tạo liên kết');
 
     await w.get('[data-test="share-show-name"]').setValue(true);
     await w.get('[data-test="create-share-link"]').trigger('click');
     await flushPromises();
+    expect(lead.text(), 'the link exists, so nothing is left to create').toBe('Kế hoạch chính');
 
     expect(puts).toEqual([{ showName: true, showTranscriptChecks: false }]);
     const urlInput = w.get('[data-test="share-url"]').element as HTMLInputElement;

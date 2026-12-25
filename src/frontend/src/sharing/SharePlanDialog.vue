@@ -272,7 +272,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
     <div class="modal-head">
       <div>
         <h2 id="share-plan-title" ref="title" tabindex="-1">{{ m.dialogTitle }}</h2>
-        <p v-if="status !== 'gone'" id="share-plan-lead" class="t2 small">{{ m.dialogLead(planName) }}</p>
+        <p v-if="status !== 'gone'" id="share-plan-lead" class="t2 small">{{ share ? planName : m.dialogLead(planName) }}</p>
       </div>
       <button
         class="btn sm ghost icon-only"
@@ -519,7 +519,14 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
   margin: 0 -24px;
   padding: 12px 24px;
   background: var(--surface);
-  border-top: 1px solid var(--edge);
+}
+.share-acts::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 20px;
+  background: linear-gradient(transparent, var(--surface));
+  pointer-events: none;
 }
 @media (max-width: 520px) {
   .url-row {
