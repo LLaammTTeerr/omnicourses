@@ -323,7 +323,7 @@ const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
 const UNASKED = null;
 const DROP_PREVIEW_LIMIT_WINDOW_MS = 60_000;
 
-export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId'>) {
+export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId' | 'retryCheck'>) {
   const auth = useAuth();
   const { board, issues } = session;
   const moving = shallowRef<Moving | null>(null);
@@ -360,6 +360,10 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       }));
     } catch (e) {
       if (signal.aborted) return null;
+      if (statusOf(e) === NOT_FOUND) {
+        session.retryCheck();
+        return null;
+      }
       if (!(e instanceof HttpError) || e.status !== TOO_MANY_REQUESTS) throw e;
       refusedUntil = Date.now() + (e.retryAfterMs ?? DROP_PREVIEW_LIMIT_WINDOW_MS);
       return null;

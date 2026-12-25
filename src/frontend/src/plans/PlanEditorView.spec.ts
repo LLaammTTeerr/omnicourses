@@ -848,30 +848,40 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const NOT_FOUND = 'Không có kế hoạch này trong các kế hoạch của bạn.';
     const gone = status(404, { statusCode: 404, code: 'not_found', message: 'Plan not found' });
 
+    async function moveLater(w: VueWrapper): Promise<void> {
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      if (w.find('[data-test="issues-failed"]').exists()) await retryCheck(w);
+    }
+    const findATerm = (w: VueWrapper) => w.get('[data-test="check-issue-move"]').trigger('click');
+    const lift = (w: VueWrapper) => tile(w, 'ZZ101').trigger('keydown', { key: ' ' });
+    const copyAsWhatIf = (w: VueWrapper) => w.get('[data-test="what-if"]').trigger('click');
+
     it.each([
-      ['a save', { [`PUT /plans/${PLAN_ID}/placements`]: gone }],
-      ['the check after a save', { [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => Response.json({ ...plan((sentBody(init) as { terms: PlanTerm[] }).terms), check: null }), [`GET /plans/${PLAN_ID}/issues`]: failingFirst(async () => gone()) }],
-    ])('says so and offers the plan list when %s finds it gone', async (_name, routes) => {
+      ['a save', { [`PUT /plans/${PLAN_ID}/placements`]: gone }, moveLater],
+      ['the check after a save', { [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => Response.json({ ...plan((sentBody(init) as { terms: PlanTerm[] }).terms), check: null }), [`GET /plans/${PLAN_ID}/issues`]: failingFirst(async () => gone()) }, moveLater],
+      ['"Find a term"', { [`POST /plans/${PLAN_ID}/issues/drops`]: gone }, findATerm],
+      ['the preview of a lifted course', { [`POST /plans/${PLAN_ID}/issues/drops`]: gone }, lift],
+      ['a what-if copy', { [`POST /plans/${PLAN_ID}/duplicate`]: gone }, copyAsWhatIf],
+    ])('says so and offers the plan list when %s finds it gone', async (_name, routes, act) => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       let deleted = false;
       const { w } = await render({
         routes: {
           [`GET /plans/${PLAN_ID}`]: () => (deleted ? gone() : Response.json(plan(SAVED))),
+          [`GET /plans/${PLAN_ID}/issues`]: () => (deleted ? gone() : Response.json(REPORT)),
           ...routes,
         },
       });
       deleted = true;
-      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await act(w);
       await flushPromises();
-      if (w.find('[data-test="issues-failed"]').exists()) {
-        await retryCheck(w);
-        await flushPromises();
-      }
       expect(w.get('[role="alert"]').text()).toContain(NOT_FOUND);
       expect(w.get('[role="alert"] a').attributes('href')).toBe('/plans/all');
       expect(w.get('h1').text()).toBe(PLANNER_MESSAGES.vi.title);
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
       expect(w.find('[data-test="share-plan"]').exists()).toBe(false);
+      expect(useToast().message).toBe('');
     });
   });
 
