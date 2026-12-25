@@ -13,6 +13,7 @@ import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, NAV, useCurrentNav } from './nav.js';
+import { firstCharacter } from './initial.js';
 import { isSidebarKey, useSidebar } from './sidebar.js';
 import { useTheme } from './theme.js';
 import ThemeButton from './ThemeButton.vue';
@@ -35,7 +36,7 @@ const initials = computed(() =>
     .split(/\s+/)
     .filter(Boolean)
     .slice(-AVATAR_INITIALS)
-    .map((word) => [...word][0]!.toUpperCase())
+    .map((word) => firstCharacter(word).toUpperCase())
     .join(''),
 );
 const tip = (text: string) => (sidebar.mini ? text : undefined);

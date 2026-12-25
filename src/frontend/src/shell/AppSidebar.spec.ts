@@ -42,11 +42,16 @@ describe('AppSidebar accessibility', () => {
 });
 
 describe('AppSidebar avatar', () => {
-  it('keeps an emoji whole in the initials', async () => {
+  it.each([
+    ['Minh Anh 🐱', 'A🐱'],
+    ['Minh 🇻🇳', 'M🇻🇳'],
+    ['👩‍💻 ❤️', '👩‍💻❤️'],
+    ['a\u0301nh', 'A\u0301'],
+  ])('keeps the first character of each word of %s whole in the initials', async (displayName, shown) => {
     const { pinia, router } = await setup('/dashboard');
-    useAuth().user = user({ displayName: 'Minh Anh 🐱' });
+    useAuth().user = user({ displayName });
     wrapper = mount(AppSidebar, { global: { plugins: [pinia, router] } });
-    expect(wrapper.get('.avatar').text()).toBe('A🐱');
+    expect(wrapper.get('.avatar').text()).toBe(shown);
   });
 });
 

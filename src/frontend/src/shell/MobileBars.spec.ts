@@ -29,11 +29,11 @@ const sheet = (w: VueWrapper) => w.get('dialog#more-sheet');
 beforeAll(() => warmRoutes('guides'));
 
 describe('the phone top bar', () => {
-  it('draws a whole emoji for a name that starts with one', async () => {
+  it.each(['🐱', '🇻🇳'])('draws %s whole for a name that starts with it', async (emoji) => {
     const app = await setup('/dashboard');
-    useAuth().user = user({ displayName: '🐱 Minh' });
+    useAuth().user = user({ displayName: `${emoji} Minh` });
     wrapper = mount(MobileBars, { props: { part: 'top' }, global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
-    expect(wrapper.get('.avatar').text()).toBe('🐱');
+    expect(wrapper.get('.avatar').text()).toBe(emoji);
   });
 });
 
