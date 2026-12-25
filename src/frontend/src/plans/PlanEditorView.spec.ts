@@ -394,6 +394,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
   });
 
+  it('removes a course with Backspace, the key a Mac labels "delete"', async () => {
+    const { w, sent } = await render();
+    await tile(w, 'ZZ102').trigger('keydown', { key: 'Backspace' });
+    await flushPromises();
+    expect(sent[0]).toEqual([{ term: { year: 2026, number: 1 }, placements: [course('ZZ101')] }, { term: { year: 2026, number: 2 }, placements: [course('ZZ201')] }]);
+  });
+
   it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
     const { w } = await render();
     await tile(w, 'ZZ101').trigger('keydown', { key: ' ' });

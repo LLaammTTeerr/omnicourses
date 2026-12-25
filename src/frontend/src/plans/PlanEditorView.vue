@@ -422,9 +422,11 @@ function lift(tile: Tile, rowIndex: number): void {
   announce(m.value.lifted(tileTitle(tile), nameOf(board.value[rowIndex]!.term)));
 }
 
+const REMOVE_KEYS = ['Delete', 'Backspace'];
+
 function restingKey(event: KeyboardEvent, tile: Tile, rowIndex: number): boolean {
   if (event.key === ' ') lift(tile, rowIndex);
-  else if (event.key === 'Delete') remove(tile);
+  else if (REMOVE_KEYS.includes(event.key)) remove(tile);
   else return false;
   return true;
 }
