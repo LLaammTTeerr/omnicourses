@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLocale } from '../locale.js';
+import { useToast } from '../shell/toast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
@@ -297,11 +298,36 @@ describe('CalendarView (F10 school dates)', () => {
     expect(document.activeElement).toBe(trigger.element);
   });
 
+  it.each([
+    { lang: 'vi' as const, label: 'Thêm vào lịch của tôi', title: REGISTRATION.title, said: 'Đã tải về omnicourse-2026-2027.ics.' },
+    { lang: 'en' as const, label: 'Add to my calendar', title: REGISTRATION.titleEn!, said: 'Downloaded omnicourse-2026-2027.ics.' },
+  ])('saves the school dates as a calendar file in the page language ($lang), and says so', async ({ lang, label, title, said }) => {
+    const create = vi.fn((_: Blob) => 'blob:zz');
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
+    const { w, pinia, fetch } = await render();
+    useLocale(pinia).set(lang);
+    await flushPromises();
+    const button = w.get('[data-test="save-calendar"]');
+    expect(button.text()).toBe(label);
+    await button.trigger('click');
+    expect(downloads).toEqual(['omnicourse-2026-2027.ics']);
+    const saved = create.mock.calls[0]![0];
+    expect(saved.type).toBe('text/calendar;charset=utf-8');
+    expect(await saved.text()).toContain(`SUMMARY:${title}`);
+    expect(useToast(pinia).message).toBe(said);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('says there are no school dates yet, with no made-up ones', async () => {
     const { w } = await render(calendar([]));
     expect(text(w, 'no-dates')).toContain('Chưa có lịch của trường');
     expect(w.findAll('[data-test="event"]')).toHaveLength(0);
     expect(w.text()).toContain(`quản trị chương trình ${PROGRAM.code}`);
+    expect(w.find('[data-test="save-calendar"]').exists()).toBe(false);
   });
 
   it('says loading failed on a 404, not that there are no school dates (the route exists since #108)', async () => {

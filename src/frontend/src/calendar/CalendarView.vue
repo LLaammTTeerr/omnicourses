@@ -7,7 +7,9 @@ import ExternalLink from '../components/ExternalLink.vue';
 import LoadFailed from '../components/LoadFailed.vue';
 import { useLocale, useMessages, LANGUAGES } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import { saveFile } from '../save-file.js';
 import Icon from '../shell/Icon.vue';
+import { useToast } from '../shell/toast.js';
 import { academicYearOf, termName, vietnamDate } from '../terms.js';
 import { fetchAcademicCalendar, type CalendarEvent } from './api.js';
 import {
@@ -29,6 +31,7 @@ import {
   thursdayOf,
   weekDays as daysOfWeek,
 } from './dates.js';
+import { calendarDownload, CALENDAR_FILE_TYPE, eventsToSave } from './ics.js';
 import { CALENDAR_MESSAGES } from './messages.js';
 import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from './present.js';
 
@@ -37,6 +40,7 @@ const EVENTS_SHOWN_PER_MONTH_DAY = 3;
 
 const locale = useLocale();
 const m = useMessages(CALENDAR_MESSAGES);
+const toast = useToast();
 
 const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcademicCalendar);
 const events = computed(() => data.value?.events ?? []);
@@ -197,6 +201,14 @@ function pick(key: string): void {
   closePicker(true);
 }
 
+function addToMyCalendar(): void {
+  const file = calendarDownload(events.value, locale.lang, today, new Date());
+  if (!file) return;
+  saveFile(new Blob([file.text], { type: CALENDAR_FILE_TYPE }), file.name);
+  toast.show(m.value.saved(file.name));
+}
+const savable = computed(() => eventsToSave(events.value, today).length > 0);
+
 const titleOf = (e: CalendarEvent) => eventTitle(e, locale.lang);
 const otherTitle = (e: CalendarEvent) => otherEventTitle(e, locale.lang);
 const spanOf = (e: CalendarEvent) => spanIn(e, m.value.day);
@@ -263,6 +275,7 @@ usePageTitle(() => m.value.title);
         <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
         <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
       </div>
+      <button v-if="savable" class="btn sm" type="button" data-test="save-calendar" @click="addToMyCalendar"><Icon name="download" size="sm" />{{ m.addToMyCalendar }}</button>
     </header>
 
     <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
