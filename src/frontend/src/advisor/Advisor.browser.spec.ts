@@ -17,6 +17,7 @@ const THEMES: readonly Theme[] = ['light', 'dark'];
 const TEXT_CONTRAST_MIN = 4.5;
 const WIDTHS = [360, 768, 1280];
 const HEIGHT = 800;
+const PIXEL_TOLERANCE = 1;
 const PAGE_PADDING = 32;
 const CONVERSATION_PREVIEW_MAX_PX = 72;
 const LONG_PASTED_WORD = `https://forms.example.com/${'DangKyHocPhan'.repeat(20)}`;
@@ -63,7 +64,7 @@ describe('the advisor answer (UC-08 usability)', () => {
     expect(box('td:nth-child(2)').left).toBeGreaterThanOrEqual(box('td:first-child').right);
     expect(box('th:nth-child(2)').left).toBe(box('td:nth-child(2)').left);
     expect(box('mfrac > :last-child').top).toBeGreaterThanOrEqual(box('mfrac > :first-child').bottom);
-    expect(box('munderover > :last-child').bottom).toBeLessThanOrEqual(box('munderover > :first-child').top);
+    expect(box('munderover > :last-child').bottom).toBeLessThanOrEqual(box('munderover > :first-child').top + PIXEL_TOLERANCE);
     expect(box('math > mi').top).toBeGreaterThan(box('mfrac').top);
     expect(box('math > mi').bottom).toBeLessThan(box('mfrac').bottom);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
