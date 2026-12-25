@@ -312,6 +312,16 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(regions.map((region) => region.textContent)).toContain('Không có môn nào khớp.');
   });
 
+  it('says in a toast which term the "+" of the course list and of an elective slot added to', async () => {
+    const { w } = await render();
+    await chooseOption(w.get('[data-test="add-to"]'), 'HK2 2026–2027');
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    expect(useToast().message).toBe('Đã thêm ZZ201 vào HK2 2026–2027.');
+    useToast().show('');
+    await w.get('[data-test="add-slot"]').trigger('click');
+    expect(useToast().message).toBe(PLANNER_MESSAGES.vi.added(PLANNER_MESSAGES.vi.slot(CURRICULUM.requirementGroups[1]!.name), 'HK2 2026–2027'));
+  });
+
   it('says every course is placed inside a status region the tray held before the last course left it', async () => {
     const { w } = await render();
     const regions = statusRegions(w.get('[data-test="tray"]'));

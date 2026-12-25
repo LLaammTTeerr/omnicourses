@@ -295,8 +295,12 @@ function addFromTray(code: string): void {
   const listed = shown.value;
   const at = listed.findIndex(({ course }) => course.code === code);
   const next = listed[at + 1] ?? listed[at - 1];
-  add(code);
+  showAdded(add(code));
   void nextTick(() => document.getElementById(next ? `add-${next.course.code}` : 'course-search')?.focus());
+}
+
+function showAdded(key: number | null): void {
+  if (key !== null) toast.show(announcement.value);
 }
 
 const query = ref('');
@@ -716,7 +720,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                     :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                     data-test="add-slot"
-                    @click="addSlotTo(s.group.id, s.credits)"
+                    @click="showAdded(addSlotTo(s.group.id, s.credits))"
                   >
                     <Icon name="plus" size="sm" />
                   </button>

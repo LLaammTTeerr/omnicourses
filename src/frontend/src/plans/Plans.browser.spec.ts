@@ -23,6 +23,7 @@ const MOUSE_POINTER = '(hover: hover) and (pointer: fine)';
 const PAGE_DRAG_SELECTOR = 'body.dragging';
 const TEXT_CONTRAST_MIN = 4.5;
 const PIXEL_TOLERANCE = 1;
+const LIST_THAT_SCROLLS = 30;
 const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
 const TAKEN_BEFORE = {
   credits: { accumulated: 0, towardTotal: 0, inProgressTowardTotal: 0, totalRequired: 20, remaining: 20, yearLevel: 1 },
@@ -202,6 +203,20 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     } finally {
       spacing.remove();
     }
+  });
+
+  it.each([PHONE, DESKTOP])('keeps a long name off the status line in a course list long enough to scroll at %i px', async (width) => {
+    const longName = 'Xác suất thống kê ứng dụng cho kỹ sư trong nghiên cứu';
+    const [core, ...otherGroups] = CURRICULUM.requirementGroups;
+    const many = Array.from({ length: LIST_THAT_SCROLLS }, (_, n) => curriculumCourse(`ZZ9${n + 10}`, longName));
+    const curriculum = { ...CURRICULUM, requirementGroups: [{ ...core!, courses: [...core!.courses, ...many] }, ...otherGroups] };
+    const w = await mountEditor(width, { 'GET /programs/APCS/curricula/2024': curriculum });
+    await expect.poll(() => w.find('[data-test="pool-ZZ910"]').exists()).toBe(true);
+    const tile = w.get('[data-test="pool-ZZ910"]');
+    const list = tile.element.parentElement!;
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    expect(box(tile.get('.nm').element).bottom).toBeLessThanOrEqual(box(tile.get('.sub').element).top);
+    expect(box(tile.get('.sub').element).bottom).toBeLessThanOrEqual(box(tile.element).bottom);
   });
 
   it.each([PHONE, DESKTOP])('renders the plan editor and status strip at %i px with no sideways scroll', async (width) => {
