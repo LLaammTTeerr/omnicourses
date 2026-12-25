@@ -9,6 +9,7 @@ import { calendar, event, EXAMS, HOLIDAY, PROGRAM, REGISTRATION, TERM_END, TERM_
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
+const MONDAY_16_NOV_10AM_IN_VIETNAM = new Date('2026-11-16T03:00:00Z');
 const MONDAY_30_NOV_10AM_IN_VIETNAM = new Date('2026-11-30T03:00:00Z');
 const MONTHS_IN_A_YEAR = 12;
 
@@ -82,6 +83,28 @@ describe('CalendarView (F10 school dates)', () => {
       expect(text(w, 'range')).toBe(month);
       await w.get('[data-test="next"]').trigger('click');
     }
+  });
+
+  it('takes the new day when the page is seen again after midnight', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(cell(w, '2026-11-15').classes()).not.toContain('today');
+    await w.get('[data-test="today"]').trigger('click');
+    expect(text(w, 'range')).toBe('16/11 – 22/11');
+    expect(cell(w, '2026-11-16').classes()).toContain('today');
+  });
+
+  it('takes the new day at the next press on a page that stayed in view over midnight', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    await w.get('[data-test="next"]').trigger('click');
+    await w.get('[data-test="today"]').trigger('click');
+    expect(text(w, 'range')).toBe('16/11 – 22/11');
+    expect(cell(w, '2026-11-16').classes()).toContain('today');
   });
 
   it('moves between weeks and months without asking the API again', async () => {

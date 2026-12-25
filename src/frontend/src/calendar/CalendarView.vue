@@ -42,12 +42,15 @@ const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcad
 const events = computed(() => data.value?.events ?? []);
 const program = computed(() => data.value?.program ?? null);
 
-const today = vietnamDate(new Date());
-const homeWeek = mondayOf(today);
-const homeMonth = monthStart(today);
+const today = ref(vietnamDate(new Date()));
+const homeWeek = computed(() => mondayOf(today.value));
+const homeMonth = computed(() => monthStart(today.value));
+function readToday(): void {
+  today.value = vietnamDate(new Date());
+}
 const mode = ref<'week' | 'month'>('week');
-const week = ref(homeWeek);
-const month = ref(homeMonth);
+const week = ref(homeWeek.value);
+const month = ref(homeMonth.value);
 const selectedId = ref<string | null>(null);
 
 const weekDays = computed(() => daysOfWeek(week.value));
@@ -73,7 +76,7 @@ const subtitle = computed(() => {
   if (found) return `${termName(found.term, locale.lang)} · ${m.value.weekNumber(found.week)}`;
   return m.value.academicYear(academicYearOf(mode.value === 'week' ? thursdayOf(week.value) : month.value));
 });
-const atHome = computed(() => (mode.value === 'week' ? week.value === homeWeek : month.value === homeMonth));
+const atHome = computed(() => (mode.value === 'week' ? week.value === homeWeek.value : month.value === homeMonth.value));
 
 function go(n: number): void {
   if (mode.value === 'week') week.value = addDays(week.value, DAYS_IN_WEEK * n);
@@ -81,14 +84,14 @@ function go(n: number): void {
   void nextTick(showToday);
 }
 function goHome(): void {
-  week.value = homeWeek;
-  month.value = homeMonth;
+  week.value = homeWeek.value;
+  month.value = homeMonth.value;
   void nextTick(showToday);
 }
 const weekTouches = (monday: string, first: string) => sameMonth(monday, first) || sameMonth(sundayOf(monday), first);
 function setMode(next: 'week' | 'month'): void {
   if (next === 'month' && mode.value === 'week' && !weekTouches(week.value, month.value)) month.value = monthStart(thursdayOf(week.value));
-  if (next === 'week' && mode.value === 'month') week.value = weekTouches(homeWeek, month.value) ? homeWeek : monthWeeks(month.value)[0]!;
+  if (next === 'week' && mode.value === 'month') week.value = weekTouches(homeWeek.value, month.value) ? homeWeek.value : monthWeeks(month.value)[0]!;
   mode.value = next;
   void nextTick(showToday);
 }
@@ -103,7 +106,7 @@ function centre(box: HTMLElement, cell: HTMLElement): void {
 function showToday(): void {
   const box = scroller.value;
   if (!box || box.scrollWidth <= box.clientWidth) return;
-  const cell = box.querySelector<HTMLElement>(`[data-day="${today}"]`);
+  const cell = box.querySelector<HTMLElement>(`[data-day="${today.value}"]`);
   if (cell) centre(box, cell);
   else box.scrollLeft = 0;
 }
@@ -131,10 +134,10 @@ function weekItem(monday: string, weekNumber?: number) {
     label: number ? m.value.weekNumber(number) : m.value.day(monday),
     range: weekRange(monday),
     selected: monday === week.value,
-    now: monday === homeWeek,
+    now: monday === homeWeek.value,
   };
 }
-const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth });
+const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth.value });
 const pickerItems = computed(() => {
   if (mode.value !== 'week') return academicYearMonths(academicYearOf(month.value)).map(monthItem);
   const termWeeks = datedTermWeeks(shownTermWeek.value);
@@ -203,10 +206,10 @@ const otherTitle = (e: CalendarEvent) => otherEventTitle(e, locale.lang);
 const spanOf = (e: CalendarEvent) => spanIn(e, m.value.day);
 const termOf = (e: CalendarEvent) => (e.term === null ? m.value.wholeYear(e.academicYear) : m.value.term(e.term, e.academicYear));
 const continues = (e: CalendarEvent, day: string) => day !== e.startsOn && day !== week.value;
-const ongoing = (e: CalendarEvent) => e.startsOn <= today && e.endsOn >= today;
-const firstDayShown = (e: CalendarEvent) => (e.startsOn < today ? today : e.startsOn);
+const ongoing = (e: CalendarEvent) => e.startsOn <= today.value && e.endsOn >= today.value;
+const firstDayShown = (e: CalendarEvent) => (e.startsOn < today.value ? today.value : e.startsOn);
 
-const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today).slice(0, UPCOMING_SHOWN));
+const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today.value).slice(0, UPCOMING_SHOWN));
 const selected = computed(() => events.value.find((e) => e.id === selectedId.value) ?? null);
 
 const inShownWeek = (e: CalendarEvent) => e.endsOn >= week.value && e.startsOn <= sundayOf(week.value);
@@ -259,10 +262,14 @@ function onPickerFocusOut(e: FocusEvent): void {
 onMounted(() => {
   document.addEventListener('keydown', onKey);
   document.addEventListener('click', onClick);
+  document.addEventListener('click', readToday, true);
+  document.addEventListener('visibilitychange', readToday);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey);
   document.removeEventListener('click', onClick);
+  document.removeEventListener('click', readToday, true);
+  document.removeEventListener('visibilitychange', readToday);
 });
 
 usePageTitle(() => m.value.title);
