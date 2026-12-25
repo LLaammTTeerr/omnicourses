@@ -3,6 +3,7 @@ import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { GuidesService } from '../guides/guides.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
+import { stillNeeded } from '../rules/coverage.js';
 import { placedIssueCounts, requirementsShort } from '../rules/plan-issues.js';
 import { RulesService } from '../rules/rules.service.js';
 import type { DegreeAudit, PlanIssue, PlanIssuesReport } from '../rules/types.js';
@@ -66,16 +67,21 @@ export function auditSummary(audit: DegreeAudit) {
     credits: audit.credits,
     gpa: audit.gpa,
     graduation: audit.graduation,
-    groups: audit.groups.map((g) => ({
-      id: g.id,
-      name: g.name,
-      kind: g.kind,
-      requiredCredits: g.requiredCredits,
-      passedCredits: g.passedCredits,
-      inProgressCredits: g.inProgressCredits,
-      remainingCredits: g.remainingCredits,
-      met: g.met,
-    })),
+    groups: audit.groups.map((g) => {
+      const needed = stillNeeded(g);
+      return {
+        id: g.id,
+        name: g.name,
+        kind: g.kind,
+        requiredCredits: g.requiredCredits,
+        passedCredits: g.passedCredits,
+        inProgressCredits: g.inProgressCredits,
+        remainingCredits: g.remainingCredits,
+        met: g.met,
+        missingCourses: needed.courses.map((c) => ({ code: c.code, inProgress: c.status === 'in_progress' })),
+        missingOptions: needed.options,
+      };
+    }),
     combinedMinimums: audit.combinedMinimums.map((m) => ({
       id: m.id,
       name: m.name,

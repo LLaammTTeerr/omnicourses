@@ -58,7 +58,16 @@ describe('DegreeAuditSource', () => {
   });
 
   it('keeps every fact the advisor shows from the audit', async () => {
-    expect(auditFacts(null, await available())).toEqual([...auditFacts(null, { engine: 'available', result: audit }), expect.objectContaining({ id: 'audit:next_term_load' })]);
+    const { groups } = auditSummary(audit);
+    expect(auditFacts(null, await available())).toEqual([...auditFacts(null, { engine: 'available', result: { ...audit, groups } }), expect.objectContaining({ id: 'audit:next_term_load' })]);
+  });
+
+  it('says which courses and credits each unmet condition still needs', async () => {
+    expect(renderFact(auditFacts(null, await available())[0]!.fact, 'en')).toContain(
+      'Conditions not met: Requirement group "Group a-bb" (not passed yet: ZZA2); Requirement group "Group a-tc" (4 credits to go); Requirement group "Group b" (4 credits to go); ' +
+        'Requirement group "Group non" (not passed yet: ZZN1, ZZPE1); Requirement group "Group tn" (10 credits to go); "B + C": at least 12 credits across its groups (12 credits to go); ' +
+        'At least 38 credits toward the cohort total. ',
+    );
   });
 
   it('passes the summary of the audit on, and names why there is none', async () => {

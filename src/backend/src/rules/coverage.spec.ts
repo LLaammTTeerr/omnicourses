@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
+import { stillNeeded } from './coverage.js';
 import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
 import type { Term } from '../terms/term.js';
 import type { DegreeAudit, GroupCoverage } from './types.js';
@@ -140,6 +141,29 @@ describe('a group with graduation options (#449, ADR 0022)', () => {
       return [graduation(audit).passedCredits, audit.credits.towardTotal, audit.gpa];
     };
     expect(counted(withOptions())).toEqual(counted(zzCurriculum()));
+  });
+});
+
+describe('what a group still needs', () => {
+  const ALGEBRA = [course('ZZM1', 4), course('ZZM2', 4), course('ZZM3', 4)];
+  const needs = (kind: GroupCoverage['kind'], ...transcript: TranscriptEntry[]) => {
+    const rules = zzCurriculum({ groups: [group('math', kind, 12, ALGEBRA)] });
+    const { courses, options } = stillNeeded(degreeAudit(rules, transcript).groups[0]!);
+    return { courses: courses.map(({ code, status }) => `${code} ${status}`), options };
+  };
+
+  it('is every course of a compulsory group that is not passed, with its state', () => {
+    expect(needs('compulsory', graded('ZZM1', 4, 8), graded('ZZM2', 4, FAILING_GRADE), ungraded('ZZM3', 4, 'in_progress', NEXT_TERM))).toEqual({ courses: ['ZZM2 failed', 'ZZM3 in_progress'], options: [] });
+  });
+
+  it('is nothing once a group is met, and no single course while an elective group is short of credits', () => {
+    expect(needs('compulsory', ...ALGEBRA.map(({ code }) => graded(code, 4, 8)))).toEqual({ courses: [], options: [] });
+    expect(needs('elective', graded('ZZM1', 4, 8))).toEqual({ courses: [], options: [] });
+  });
+
+  it('is the rest of each graduation option until one is passed', () => {
+    expect(stillNeeded(graduation(auditWith(withOptions(), ...passed(CAPSTONE_1)))).options).toEqual([[THESIS], [CAPSTONE_2]]);
+    expect(stillNeeded(graduation(auditWith(withOptions(), ...passed(THESIS)))).options).toEqual([]);
   });
 });
 

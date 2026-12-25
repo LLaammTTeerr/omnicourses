@@ -84,6 +84,24 @@ describe('engine facts', () => {
     );
   });
 
+  it.each<[string, object, string, string]>([
+    ['courses not passed, apart from those in progress', { missingCourses: [{ code: 'ZZ101', inProgress: false }, { code: 'ZZ102', inProgress: true }, { code: 'ZZ103', inProgress: false }], remainingCredits: 8, inProgressCredits: 4 }, 'chưa đạt ZZ101, ZZ103; đang học ZZ102', 'not passed yet: ZZ101, ZZ103; in progress: ZZ102'],
+    ['only courses in progress', { missingCourses: [{ code: 'ZZ102', inProgress: true }] }, 'đang học ZZ102', 'in progress: ZZ102'],
+    ['the options left', { missingOptions: [['ZZ108'], ['ZZ109', 'ZZ110']], remainingCredits: 10 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 + ZZ110', 'one option to complete: ZZ108 or ZZ109 + ZZ110'],
+    ['credits', { remainingCredits: 1, inProgressCredits: 4 }, 'còn 1 tín chỉ; đang học 4 tín chỉ', '1 credit to go; 4 credits in progress'],
+    ['only credits in progress', { remainingCredits: 0, inProgressCredits: 3 }, 'đang học 3 tín chỉ', '3 credits in progress'],
+  ])('names what an unmet group and combined minimum still need: %s', (_, needed, vi, en) => {
+    const unmet = (kind: string, subjectId: string, description: string) => ({ id: kind, kind, subjectId, description, citation: 'x', status: 'not_met' });
+    const result = {
+      groups: [{ id: 'g1', name: 'Vật lý', ...needed }],
+      combinedMinimums: [{ id: 'm1', name: 'Tự chọn', creditsMin: 43, remainingCredits: 23, inProgressCredits: 0 }],
+      graduation: { status: 'not_yet', unmet: [unmet('requirement_group', 'g1', 'Requirement group "Physics"'), unmet('combined_minimum', 'm1', '"Tự chọn": at least 43 credits across its groups')], notChecked: [] },
+    };
+    const { fact } = auditFacts(null, { engine: 'available', result })[0]!;
+    expect(renderFact(fact, 'vi')).toContain(`Điều kiện chưa đạt: Nhóm học phần "Vật lý" (${vi}); "Tự chọn": tối thiểu 43 tín chỉ (còn 23 tín chỉ). `);
+    expect(renderFact(fact, 'en')).toContain(`Conditions not met: Requirement group "Physics" (${en}); "Tự chọn": at least 43 credits across its groups (23 credits to go). `);
+  });
+
   it('words a missing cohort total, and a condition it does not know, without inventing a name', () => {
     const result = {
       graduation: {
