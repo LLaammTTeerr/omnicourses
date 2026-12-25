@@ -4,10 +4,11 @@ import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
+import { spanIn } from '../calendar/present.js';
 import { completeOption, localGroupName } from '../curriculum/present.js';
-import { LANGUAGES, useLocale, useMessages } from '../locale.js';
+import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
-import { eventLine, NOTIFICATION_MESSAGES } from '../notifications/messages.js';
+import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
@@ -356,6 +357,7 @@ interface AttentionItem {
   mark: { count: number } | { icon: IconName };
   title: string;
   cta: string;
+  dated?: boolean;
   to: object;
 }
 
@@ -381,9 +383,11 @@ const attention = computed<AttentionItem[]>(() => {
   const today = vietnamDate(new Date());
   for (const n of extras.value?.notifications ?? []) {
     if (n.readAt || n.links.length === 0 || (n.event && n.event.endsOn < today)) continue;
+    if (n.kind === 'registration_soon' && n.event && n.event.startsOn <= today) continue;
+    const opened = n.kind === 'registration_open' && n.event && n.event.startsOn < today;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: n.event ? eventLine(n.event, locale.lang) : nm.value.links[link], to });
+    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: opened ? m.value.registrationIsOpen : nm.value.kinds[n.kind], cta: n.event ? spanIn(n.event, (iso) => formatDate(iso, locale.lang)) : nm.value.links[link], dated: Boolean(n.event), to });
   }
   return items;
 });
@@ -670,7 +674,7 @@ onBeforeUnmount(() => {
                   <template v-if="snap.live">
                     <RouterLink v-for="(item, i) in attention" :key="i" :class="item.tone" :to="item.to">
                       <span class="tl"><span v-if="'count' in item.mark">{{ item.mark.count }}</span><Icon v-else :name="item.mark.icon" size="sm" /></span>
-                      <span class="copy"><b>{{ item.title }}</b><small>{{ item.cta }}</small></span>
+                      <span class="copy"><b>{{ item.title }}</b><small :class="{ when: item.dated }">{{ item.cta }}</small></span>
                       <Icon name="chev" size="sm" class="chev" />
                     </RouterLink>
                   </template>
@@ -867,6 +871,7 @@ onBeforeUnmount(() => {
 .db-attn .info .tl { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: var(--info); }
 .db-attn b { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
 .db-attn small { display: block; font-size: 13.5px; font-weight: 600; color: var(--info); }
+.db-attn small.when { color: var(--ink-2); }
 .db-attn .chev { color: var(--ink-3); }
 .db-attn .copy { min-width: 0; }
 .db-attn > .btn { justify-self: start; }

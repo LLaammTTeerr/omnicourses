@@ -2,7 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
-import { useLocale } from '../locale.js';
+import { spanIn } from '../calendar/present.js';
+import { formatDate, useLocale } from '../locale.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import type { Plan, PlanIssues } from '../plans/api.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -12,7 +13,7 @@ import DashboardView from './DashboardView.vue';
 import type { Notification } from '../notifications/api.js';
 import { COMBINED, course, coverageToDate, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
-import { eventLine, NOTIFICATION_MESSAGES } from '../notifications/messages.js';
+import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 
 const PLAN_ID = '00000000-0000-4000-8000-0000000000c1';
 const INTRO_KEY = 'oc-dashboard-intro';
@@ -347,11 +348,11 @@ describe('DashboardView (F3, UC-03)', () => {
     const short = card.findAll('.db-attn a')[0]!;
     expect(short.get('b').text()).toBe('2 nhóm còn thiếu');
     expect(short.attributes('href')).toBe(`/plans/${PLAN_ID}`);
-  });
     expect(short.get('small').text()).toBe('Mở lộ trình');
     useLocale().set('en');
     await flushPromises();
     expect(short.get('small').text()).toBe('Open the plan');
+  });
 
   it('drops a notice whose date is over in Vietnam and dates the others as the inbox does', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -363,12 +364,37 @@ describe('DashboardView (F3, UC-03)', () => {
       links: ['calendar' as const],
       event: { id, programCode: 'APCS', academicYear: 2026, term: 2 as const, startsOn, endsOn, title: `Đợt ${id}`, titleEn: null },
     });
-    const notifications = [notice('over', 'registration_open', '2026-12-14', '2026-12-20'), notice('open', 'registration_soon', '2026-12-18', '2026-12-21')];
+    const notifications = [notice('over', 'registration_open', '2026-12-14', '2026-12-20'), notice('open', 'registration_soon', '2026-12-28', '2027-01-05')];
     const { w } = await render(dashboardAudit(), { 'GET /notifications': { notifications, nextBefore: null } });
     const notes = w.findAll('[data-test="attention"] .db-attn a').filter((a) => a.attributes('href') === '/calendar');
     expect(notes.map((a) => [a.get('b').text(), a.get('small').text()])).toEqual([
-      [NOTIFICATION_MESSAGES.vi.kinds.registration_soon, eventLine(notifications[1]!.event!, 'vi')],
+      [NOTIFICATION_MESSAGES.vi.kinds.registration_soon, spanIn(notifications[1]!.event!, (iso) => formatDate(iso, 'vi'))],
     ]);
+    vi.useRealTimers();
+  });
+
+  it('says a window that has opened is open, and no longer that it opens soon or today', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T18:00:00Z'));
+    const notice = (id: string, kind: Notification['kind'], startsOn: string): Notification => ({
+      ...(unread as Notification),
+      id,
+      kind,
+      links: ['calendar' as const],
+      event: { id, programCode: 'APCS', academicYear: 2026, term: 2 as const, startsOn, endsOn: '2027-01-05', title: `Đợt ${id}`, titleEn: null },
+    });
+    const notifications = [
+      notice('soon-today', 'registration_soon', '2026-12-21'),
+      notice('soon-begun', 'registration_soon', '2026-12-18'),
+      notice('today', 'registration_open', '2026-12-21'),
+      notice('begun', 'registration_open', '2026-12-20'),
+    ];
+    const { w } = await render(dashboardAudit(), { 'GET /notifications': { notifications, nextBefore: null } });
+    const titles = () => w.findAll('[data-test="attention"] .db-attn a').filter((a) => a.attributes('href') === '/calendar').map((a) => a.get('b').text());
+    expect(titles()).toEqual([NOTIFICATION_MESSAGES.vi.kinds.registration_open, 'Đang mở đăng ký học phần']);
+    useLocale().set('en');
+    await flushPromises();
+    expect(titles()).toEqual([NOTIFICATION_MESSAGES.en.kinds.registration_open, 'Course registration is open']);
     vi.useRealTimers();
   });
 

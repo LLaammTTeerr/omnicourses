@@ -51,6 +51,7 @@ interface DashboardMessages {
   violations: (n: number) => string;
   fixInPlan: string;
   openPlan: string;
+  registrationIsOpen: string;
   noLanguageCertificate: string;
   languageNotChecked: string;
   certificateUnknown: string;
@@ -117,6 +118,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     violations: (n) => `${n} vi phạm trong lộ trình`,
     fixInPlan: 'Sửa trong lộ trình',
     openPlan: 'Mở lộ trình',
+    registrationIsOpen: 'Đang mở đăng ký học phần',
     noLanguageCertificate: 'Chưa có chứng chỉ ngoại ngữ',
     languageNotChecked: 'Ngoại ngữ: chưa kiểm tra',
     certificateUnknown: 'App chưa biết chứng chỉ của bạn',
@@ -181,6 +183,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     violations: (n) => `${plural(n, 'issue')} in the plan`,
     fixInPlan: 'Fix in the plan',
     openPlan: 'Open the plan',
+    registrationIsOpen: 'Course registration is open',
     noLanguageCertificate: 'No language certificate yet',
     languageNotChecked: 'Language: not checked',
     certificateUnknown: "App doesn't know your certificate",
