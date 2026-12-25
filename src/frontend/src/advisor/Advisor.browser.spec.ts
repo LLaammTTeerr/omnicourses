@@ -17,6 +17,7 @@ const THEMES: readonly Theme[] = ['light', 'dark'];
 const TEXT_CONTRAST_MIN = 4.5;
 const WIDTHS = [360, 768, 1280];
 const HEIGHT = 800;
+const PAGE_PADDING = 32;
 const CONVERSATION_PREVIEW_MAX_PX = 72;
 const LONG_PASTED_WORD = `https://forms.example.com/${'DangKyHocPhan'.repeat(20)}`;
 
@@ -45,6 +46,16 @@ describe('the advisor answer (UC-08 usability)', () => {
     }
   });
 
+  it.each(WIDTHS)('shows all columns of a quoted table without breaking a class hour inside the time at %i px', async (width) => {
+    await page.viewport(width - PAGE_PADDING, HEIGHT);
+    showAnswer(QUOTED_TABLE_AND_FORMULA);
+    const table = wrapper!.get('.table-wrap').element;
+    expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth);
+    const lastWord = wrapper!.get('td:nth-child(3) span:last-child');
+    expect(lastWord.text()).toBe(':18g00-18g50');
+    expect(lastWord.element.getClientRects()).toHaveLength(1);
+  });
+
   it.each(WIDTHS)('shows a quoted table in columns and the formula as a fraction, and keeps the page width at %i px', async (width) => {
     await page.viewport(width, HEIGHT);
     showAnswer(QUOTED_TABLE_AND_FORMULA);
@@ -52,6 +63,9 @@ describe('the advisor answer (UC-08 usability)', () => {
     expect(box('td:nth-child(2)').left).toBeGreaterThanOrEqual(box('td:first-child').right);
     expect(box('th:nth-child(2)').left).toBe(box('td:nth-child(2)').left);
     expect(box('mfrac > :last-child').top).toBeGreaterThanOrEqual(box('mfrac > :first-child').bottom);
+    expect(box('munderover > :last-child').bottom).toBeLessThanOrEqual(box('munderover > :first-child').top);
+    expect(box('math > mi').top).toBeGreaterThan(box('mfrac').top);
+    expect(box('math > mi').bottom).toBeLessThan(box('mfrac').bottom);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 });

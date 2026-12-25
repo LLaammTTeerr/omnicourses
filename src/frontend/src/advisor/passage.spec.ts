@@ -45,12 +45,12 @@ describe('a quoted passage', () => {
   });
 
   it.each([
-    ['\\sum_{i=1}^{N} a_i.n_i', '<munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><msub><mi>a</mi><mi>i</mi></msub><mo>.</mo><msub><mi>n</mi><mi>i</mi></msub>'],
-    ['\\frac{a}{2}', '<mfrac><mrow><mi>a</mi></mrow><mrow><mn>2</mn></mrow></mfrac>'],
+    ['\\sum_{i=1}^{N} a_i.n_i', '<munderover><mo movablelimits="false">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><msub><mi>a</mi><mi>i</mi></msub><mo>.</mo><msub><mi>n</mi><mi>i</mi></msub>'],
+    ['\\frac{a}{2}', '<mfrac linethickness="0.08em"><mrow><mi>a</mi></mrow><mrow><mn>2</mn></mrow></mfrac>'],
     ['x^2', '<msup><mi>x</mi><mn>2</mn></msup>'],
     ['x_i^2', '<msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup>'],
-    ['\\sum_i n', '<munder><mo>∑</mo><mi>i</mi></munder><mi>n</mi>'],
-    ['\\sum^N n', '<mover><mo>∑</mo><mi>N</mi></mover><mi>n</mi>'],
+    ['\\sum_i n', '<munder><mo movablelimits="false">∑</mo><mi>i</mi></munder><mi>n</mi>'],
+    ['\\sum^N n', '<mover><mo movablelimits="false">∑</mo><mi>N</mi></mover><mi>n</mi>'],
     ['\\alpha + {12', '<mo>\\alpha</mo><mo>+</mo><mrow><mn>12</mn></mrow>'],
   ])('writes %s in MathML and loses no sign it does not know', (tex, markup) => {
     expect(mount(() => formulaMarkup(tex)).element.innerHTML).toBe(markup);
@@ -62,8 +62,8 @@ describe('a quoted passage', () => {
     expect(regulation.clauses.filter((c) => PRINTED_SOURCE.test(spokenPassage(c.text))).map((c) => c.id)).toEqual([]);
   });
 
-  it('is spoken row by row, without the signs of the source', () => {
+  it('is spoken row by row, without the signs of the source, and says where the formula is', () => {
     expect(spokenPassage(GRADE_SCALE)).toContain('Thang điểm 10, Điểm 4, Điểm chữ\n9,0 đến 10,0, 4,0, A+');
-    expect(spokenPassage(AVERAGE_FORMULA)).toContain('công thức sau:\nTrong đó:');
+    expect(spokenPassage(AVERAGE_FORMULA)).toContain('theo công thức sau:\n(công thức)\nTrong đó:');
   });
 });

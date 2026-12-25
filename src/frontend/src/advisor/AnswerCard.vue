@@ -82,6 +82,7 @@ const leftOutUnsaid = computed(
 .guides .chip { margin-left: 8px; vertical-align: middle; }
 
 .quote { --c: var(--pol); margin: 0; position: relative; padding: 2px 0 2px 34px; }
+.quote + .quote { margin-top: 12px; }
 .quote::before {
   content: '§'; position: absolute; left: 0; top: -6px;
   font-size: 30px; font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--c) 78%, var(--ink));
