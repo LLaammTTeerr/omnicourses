@@ -50,9 +50,10 @@ describe('CURRICULUM_SEEDS', () => {
     const files = readdirSync(__dirname).filter((name) => COHORT_FILE_PATTERN.test(name));
     expect(files).not.toEqual([]);
     for (const name of files) {
-      const exported = Object.values(await import(`./${name}`)).flat() as CurriculumSeed[];
-      expect(exported, name).not.toEqual([]);
-      expect(exported.filter((seed) => !CURRICULUM_SEEDS.includes(seed)).map(seedLabel), name).toEqual([]);
+      const exports = Object.entries(await import(`./${name}`));
+      expect(exports, name).not.toEqual([]);
+      const unregistered = exports.filter(([, exported]) => ![exported].flat().every((seed) => CURRICULUM_SEEDS.includes(seed as CurriculumSeed)));
+      expect(unregistered.map(([exportName]) => exportName), `${name}: a cohort file exports only curricula, and index.ts lists each one`).toEqual([]);
     }
   });
 });
