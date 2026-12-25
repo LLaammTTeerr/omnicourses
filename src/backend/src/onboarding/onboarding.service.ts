@@ -5,15 +5,9 @@ import { validationFailed } from '../common/api-errors.js';
 import { Clock } from '../config/clock.js';
 import { vietnamDate } from '../config/time.js';
 import { compareTerms, Term, toTerm } from '../terms/term.js';
-import { goalTermProblem, isInGoalTermWindow, type OfferedCohorts, offeredCohortProblem } from './onboarding-options.js';
+import { GOAL_TERM_FIELDS, goalTermOf, goalTermProblem, isInGoalTermWindow, NO_INTERNSHIP, type OfferedCohorts, offeredCohortProblem } from './onboarding-options.js';
 import { OnboardingAnswers } from './onboarding-answers.entity.js';
-import { NO_INTERNSHIP, OnboardingDto } from './onboarding.dto.js';
-
-const GOAL_TERM_FIELDS = ['targetGraduationTerm', 'internshipTerm'] as const;
-
-type GoalTermAnswer = OnboardingDto[(typeof GOAL_TERM_FIELDS)[number]];
-
-const termOf = (answer: GoalTermAnswer): Term | null => (answer === null || answer === NO_INTERNSHIP ? null : answer);
+import { OnboardingDto } from './onboarding.dto.js';
 
 type AnswerColumns = Omit<OnboardingAnswers, 'userId' | 'user' | 'finishedAt' | 'createdAt' | 'updatedAt'>;
 
@@ -109,8 +103,8 @@ export class OnboardingService {
   private newGoalTermProblems(dto: OnboardingDto, saved: OnboardingDto): string[] {
     const today = vietnamDate(this.clock.now());
     return GOAL_TERM_FIELDS.filter((field) => {
-      const term = termOf(dto[field]);
-      const savedTerm = termOf(saved[field]);
+      const term = goalTermOf(dto[field]);
+      const savedTerm = goalTermOf(saved[field]);
       const unchanged = term !== null && savedTerm !== null && compareTerms(term, savedTerm) === 0;
       return term !== null && !unchanged && !isInGoalTermWindow(term, today);
     }).map((field) => goalTermProblem(field, today));
@@ -134,7 +128,7 @@ export function toOnboarding(row: OnboardingAnswers | null): OnboardingDto {
 }
 
 export function toColumns(dto: OnboardingDto): AnswerColumns {
-  const internship = dto.internshipTerm === NO_INTERNSHIP ? null : dto.internshipTerm;
+  const internship = goalTermOf(dto.internshipTerm);
   return {
     programCode: dto.program,
     cohortYear: dto.cohort,

@@ -4,9 +4,7 @@ import { IsBoolean, IsObject, IsString, ValidateBy, ValidateIf, ValidateNested }
 import { CODE_MAX_LENGTH, MAX_INTEGER } from '../common/column-limits.js';
 import { MaxCodePoints } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
-import { YEARS_AHEAD } from './onboarding-options.js';
-
-export const NO_INTERNSHIP = 'none';
+import { NO_INTERNSHIP, YEARS_AHEAD } from './onboarding-options.js';
 
 const CREDITS_MESSAGE = 'creditsPerTerm must be a whole number of 1 or more';
 

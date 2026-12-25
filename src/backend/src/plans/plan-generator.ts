@@ -1,6 +1,6 @@
 import { groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
+import { type GoalTermAnswer, goalTermOf } from '../onboarding/onboarding-options.js';
 import { courseRecords, type CourseRecord } from '../rules/attempts.js';
 import { creditCaps, mainTermMaximum, minimumCitation, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
@@ -17,7 +17,7 @@ import { MAX_SLOT_CREDITS } from './plans.dto.js';
 export interface PlanningGoal {
   targetGraduationTerm: Term | null;
   creditsPerTerm: number | null;
-  internshipTerm?: Term | typeof NO_INTERNSHIP | null;
+  internshipTerm?: GoalTermAnswer;
   coursesToTake: readonly string[];
   coursesToAvoid: readonly string[];
 }
@@ -115,7 +115,7 @@ export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string>
   return { items: withPrerequisites(ctx, [...chosen.values(), ...slots]), leftOut };
 }
 
-const internshipTermOf = ({ goal }: PlannerInput): Term | null => (goal.internshipTerm && goal.internshipTerm !== NO_INTERNSHIP ? goal.internshipTerm : null);
+const internshipTermOf = ({ goal }: PlannerInput): Term | null => goalTermOf(goal.internshipTerm);
 
 function internshipDecidedApart(input: PlannerInput): string[] {
   const code = internshipCourseOf(input.rules);
