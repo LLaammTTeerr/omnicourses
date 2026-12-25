@@ -1,6 +1,7 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { RequirementGroup } from '../curriculum/requirement-group.entity.js';
+import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS } from '../terms/term.js';
 import { User } from '../users/user.entity.js';
 import { MAX_SLOT_CREDITS } from './plan-board.js';
 import { Plan } from './plan.entity.js';
@@ -11,8 +12,8 @@ import { Plan } from './plan.entity.js';
 @Index('idx_plan_placements_course_code', ['courseCode'], { where: `"course_code" IS NOT NULL` })
 @Index('ix_plan_placements_user_id', ['userId'])
 @Index('ix_plan_placements_requirement_group_id', ['requirementGroupId'])
-@Check('ck_plan_placements_term_year', `"term_year" BETWEEN 2000 AND 2100`)
-@Check('ck_plan_placements_term_number', `"term_number" IN (1, 2, 3)`)
+@Check('ck_plan_placements_term_year', `"term_year" BETWEEN ${MIN_ACADEMIC_YEAR} AND ${MAX_ACADEMIC_YEAR}`)
+@Check('ck_plan_placements_term_number', `"term_number" IN (${TERM_NUMBERS.join(', ')})`)
 @Check('ck_plan_placements_position', `"position" >= 0`)
 @Check('ck_plan_placements_course_code', `"course_code" ~ '${COURSE_CODE_PATTERN.source}'`)
 @Check('ck_plan_placements_course_or_slot', `("course_code" IS NULL) <> ("requirement_group_id" IS NULL)`)
