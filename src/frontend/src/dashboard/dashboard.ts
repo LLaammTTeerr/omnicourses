@@ -341,12 +341,23 @@ export function sector(from: number, to: number): string {
   return `M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z`;
 }
 
+function arcCredits(state: RowState, rows: readonly RowState[]): Record<SegmentKind, number> {
+  const done = Math.min(state.d, state.row.required);
+  const shown = rows.filter((other) => other.row.key !== state.row.key && state.row.groupIds.includes(other.row.key));
+  if (shown.length === 0) return { d: done, c: state.c, left: state.left ?? 0 };
+  const taken = (credits: (other: RowState) => number) => shown.reduce((total, other) => total + credits(other), 0);
+  const whole = Math.max(0, state.row.required - taken((other) => other.row.required));
+  const d = Math.min(whole, Math.max(0, done - taken((other) => Math.min(other.d, other.row.required))));
+  const c = Math.min(whole - d, Math.max(0, state.c - taken((other) => other.c)));
+  return { d, c, left: whole - d - c };
+}
+
 export function segments(rows: readonly RowState[]): Segment[] {
   const parts: { state: RowState; kind: SegmentKind; n: number }[] = [];
+  const drawn = rows.map((state) => ({ state, credits: arcCredits(state, rows) }));
   for (const kind of ['d', 'c', 'left'] as const) {
-    for (const state of rows) {
-      const n = kind === 'd' ? Math.min(state.d, state.row.required) : state[kind];
-      if (n !== null && n > 0) parts.push({ state, kind, n });
+    for (const { state, credits } of drawn) {
+      if (credits[kind] > 0) parts.push({ state, kind, n: credits[kind] });
     }
   }
   const ring = parts.reduce((t, p) => t + p.n, 0);
