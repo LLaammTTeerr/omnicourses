@@ -15,6 +15,32 @@ type GoalTermAnswer = OnboardingDto[(typeof GOAL_TERM_FIELDS)[number]];
 
 const termOf = (answer: GoalTermAnswer): Term | null => (answer === null || answer === NO_INTERNSHIP ? null : answer);
 
+type AnswerColumns = Omit<OnboardingAnswers, 'userId' | 'user' | 'finishedAt' | 'createdAt' | 'updatedAt'>;
+
+const COLUMN_NAMES: Record<keyof AnswerColumns, string> = {
+  programCode: 'program_code',
+  cohortYear: 'cohort_year',
+  targetGraduationTermYear: 'target_graduation_term_year',
+  targetGraduationTermNumber: 'target_graduation_term_number',
+  creditsPerTerm: 'credits_per_term',
+  internshipTermYear: 'internship_term_year',
+  internshipTermNumber: 'internship_term_number',
+  noInternshipPlanned: 'no_internship_planned',
+};
+
+const ANSWERS = Object.keys(COLUMN_NAMES) as (keyof AnswerColumns)[];
+const ANSWER_COLUMNS = ANSWERS.map((answer) => `"${COLUMN_NAMES[answer]}"`);
+const SENT_COLUMNS = ['"user_id"', ...ANSWER_COLUMNS];
+const FINISHED = `$${SENT_COLUMNS.length + 1}::boolean`;
+
+const UPSERT_ANSWERS = `
+  INSERT INTO "onboarding_answers" AS a (${SENT_COLUMNS.join(', ')}, "finished_at")
+  VALUES (${SENT_COLUMNS.map((_, i) => `$${i + 1}`).join(', ')}, CASE WHEN ${FINISHED} THEN now() END)
+  ON CONFLICT ("user_id") DO UPDATE SET
+    ${ANSWER_COLUMNS.map((column) => `${column} = EXCLUDED.${column}`).join(', ')},
+    "finished_at" = CASE WHEN ${FINISHED} THEN COALESCE(a."finished_at", now()) END,
+    "updated_at" = now()`;
+
 export interface StudentCohort {
   programCode: string;
   cohortYear: number;
@@ -70,35 +96,7 @@ export class OnboardingService {
     const problems = [...(await this.newCohortProblems(dto, saved)), ...this.newGoalTermProblems(dto, saved)];
     if (problems.length) throw validationFailed(problems);
     const columns = toColumns(dto);
-    await this.db.query(
-      `INSERT INTO "onboarding_answers" AS a (
-         "user_id", "program_code", "cohort_year", "target_graduation_term_year", "target_graduation_term_number",
-         "credits_per_term", "internship_term_year", "internship_term_number", "no_internship_planned", "finished_at")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $10::boolean THEN now() END)
-       ON CONFLICT ("user_id") DO UPDATE SET
-         "program_code" = EXCLUDED."program_code",
-         "cohort_year" = EXCLUDED."cohort_year",
-         "target_graduation_term_year" = EXCLUDED."target_graduation_term_year",
-         "target_graduation_term_number" = EXCLUDED."target_graduation_term_number",
-         "credits_per_term" = EXCLUDED."credits_per_term",
-         "internship_term_year" = EXCLUDED."internship_term_year",
-         "internship_term_number" = EXCLUDED."internship_term_number",
-         "no_internship_planned" = EXCLUDED."no_internship_planned",
-         "finished_at" = CASE WHEN $10::boolean THEN COALESCE(a."finished_at", now()) END,
-         "updated_at" = now()`,
-      [
-        userId,
-        columns.programCode,
-        columns.cohortYear,
-        columns.targetGraduationTermYear,
-        columns.targetGraduationTermNumber,
-        columns.creditsPerTerm,
-        columns.internshipTermYear,
-        columns.internshipTermNumber,
-        columns.noInternshipPlanned,
-        dto.finished,
-      ],
-    );
+    await this.db.query(UPSERT_ANSWERS, [userId, ...ANSWERS.map((answer) => columns[answer]), dto.finished]);
     return this.answersFor(userId);
   }
 
@@ -118,8 +116,6 @@ export class OnboardingService {
     }).map((field) => goalTermProblem(field, today));
   }
 }
-
-type AnswerColumns = Omit<OnboardingAnswers, 'userId' | 'user' | 'finishedAt' | 'createdAt' | 'updatedAt'>;
 
 const term = (year: number | null, number: number | null): Term | null => (year === null || number === null ? null : toTerm(year, number));
 

@@ -1,4 +1,4 @@
-import type { DataSource, Repository } from 'typeorm';
+import { type DataSource, getMetadataArgsStorage, type Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { OnboardingAnswers } from './onboarding-answers.entity.js';
 import { OnboardingDto } from './onboarding.dto.js';
@@ -136,6 +136,15 @@ describe('OnboardingService.save', () => {
     expect(query).toHaveBeenCalledTimes(1);
     expect(query.mock.calls[0]?.[1]).toEqual(['u1', 'APCS', 2024, 2027, 2, 18, null, null, true, true]);
     expect(findOneBy).toHaveBeenCalledWith({ userId: 'u1' });
+  });
+
+  it('names every column of the table in the insert and in the update, except the ones a save must not set', async () => {
+    const { query, service } = saving(dto);
+    await service.save('u1', dto);
+    const [insert, update] = String(query.mock.calls[0]![0]).split('DO UPDATE SET');
+    const columns = getMetadataArgsStorage().filterColumns(OnboardingAnswers).map(({ options }) => `"${options.name}"`);
+    expect(columns.filter((column) => !insert!.includes(column))).toEqual(['"created_at"', '"updated_at"']);
+    expect(columns.filter((column) => !update!.includes(`${column} = `))).toEqual(['"user_id"', '"created_at"']);
   });
 
   it('does not read anything back when the write fails', async () => {
