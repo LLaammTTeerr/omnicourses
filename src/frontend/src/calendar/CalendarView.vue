@@ -119,6 +119,7 @@ const pickerOpen = ref(false);
 const pickWrap = ref<HTMLElement | null>(null);
 const pickTrigger = ref<HTMLButtonElement | null>(null);
 const pickerList = ref<HTMLElement | null>(null);
+const detailCard = ref<HTMLElement | null>(null);
 const detailTitle = ref<HTMLHeadingElement | null>(null);
 const upcomingList = ref<HTMLElement | null>(null);
 let opener: HTMLElement | null = null;
@@ -214,6 +215,18 @@ function select(e: CalendarEvent, press: Event): void {
   opener = press.currentTarget instanceof HTMLElement ? press.currentTarget : null;
   openedFromUpcoming = false;
   if (selectedId.value && mode.value === 'week' && !inShownWeek(e)) week.value = mondayOf(e.startsOn);
+}
+
+async function revealDetail(): Promise<void> {
+  await nextTick();
+  const scrolledFrom = window.scrollY;
+  detailCard.value?.scrollIntoView?.({ block: 'nearest' });
+  if (window.scrollY !== scrolledFrom) detailTitle.value?.focus({ preventScroll: true });
+}
+
+function selectInGrid(e: CalendarEvent, press: Event): void {
+  select(e, press);
+  void revealDetail();
 }
 
 function selectUpcoming(e: CalendarEvent, press: Event): void {
@@ -323,7 +336,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                @click="select(e, $event)"
+                @click="selectInGrid(e, $event)"
               >
                 <template v-if="continues(e, day)">
                   <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
@@ -351,7 +364,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                @click="select(e, $event)"
+                @click="selectInGrid(e, $event)"
               >
                 <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
                 <i></i><span class="event-title">{{ titleOf(e) }}</span>
@@ -365,7 +378,7 @@ usePageTitle(() => m.value.title);
       </section>
 
       <aside class="card cal-up" :aria-label="m.upcoming">
-        <div v-if="selected" class="cal-detail" :class="EVENT_KIND_GROUP[selected.kind]" data-test="detail">
+        <div v-if="selected" ref="detailCard" class="cal-detail" :class="EVENT_KIND_GROUP[selected.kind]" data-test="detail">
           <div class="hd">
             <div>
               <p class="eyebrow">{{ m.kinds[selected.kind] }}</p>
