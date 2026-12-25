@@ -31,42 +31,57 @@ import { inStandingOrder, unlockedBy } from './readiness.js';
 const onboarding = useOnboarding();
 const locale = useLocale();
 const m = useMessages(EXPLORER_MESSAGES);
+const route = useRoute();
+const router = useRouter();
 
 const { programs, choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
 const choices = computed(() => allChoices.value.filter((choice) => choice.offered));
-const picked = ref<{ program: string; cohort: number } | null>(null);
-const selection = computed(() => {
-  if (picked.value) return picked.value;
+const own = computed(() => {
   const answers = onboarding.answers;
   if (answers?.program && answers.cohort) return { program: answers.program, cohort: answers.cohort };
   const first = choices.value[0];
   return first?.cohorts[0] ? { program: first.code, cohort: first.cohorts[0] } : null;
 });
+const selection = computed(() => {
+  const mine = own.value;
+  const { program = mine?.program, cohort = mine?.cohort } = route.query;
+  if (program === mine?.program && cohort === mine?.cohort) return mine;
+  if (programs.status.value === 'loading') return null;
+  const asked = choices.value.find((choice) => choice.code === program);
+  const year = Number(cohort);
+  return asked?.cohorts.includes(year) ? { program: asked.code, cohort: year } : mine;
+});
+const selectionKey = computed(() => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null));
 
-let shownCourse: string | null = null;
-
+function pick(program: string, cohort: number): void {
+  const query = {
+    ...route.query,
+    program: program === own.value?.program ? undefined : program,
+    cohort: cohort === own.value?.cohort ? undefined : String(cohort),
+  };
+  void router.replace({ name: 'explorer', query, hash: route.hash });
+}
 function pickProgram(code: string): void {
   const cohort = choices.value.find((choice) => choice.code === code)?.cohorts[0];
-  if (cohort !== undefined) {
-    shownCourse = null;
-    open.value = null;
-    picked.value = { program: code, cohort };
-  }
+  if (cohort !== undefined) pick(code, cohort);
 }
 function pickCohort(cohort: number): void {
-  if (selection.value) {
-    shownCourse = null;
-    open.value = null;
-    picked.value = { program: selection.value.program, cohort };
-  }
+  if (selection.value) pick(selection.value.program, cohort);
 }
+
+let shownCourse: string | null = null;
+watch(selectionKey, () => {
+  shownCourse = null;
+  open.value = null;
+});
 
 const curriculum = useAsyncLoad(
   'the curriculum',
   async () => (selection.value ? fetchCurriculum(selection.value!.program, selection.value!.cohort) : null),
-  () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
+  selectionKey,
 );
 const heading = ref<HTMLHeadingElement | null>(null);
+const loading = computed(() => curriculum.status.value === 'loading' || (!selection.value && programs.status.value === 'loading'));
 const failed = computed(() => programs.status.value === 'failed' || curriculum.status.value === 'failed');
 
 const retry = runThenFocus(async () => {
@@ -76,7 +91,7 @@ const retry = runThenFocus(async () => {
 const standings = shallowRef<ReadonlyMap<string, CourseStanding> | null>(null);
 const latestStanding = newestOnly();
 watch(
-  () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
+  selectionKey,
   async () => {
     const chosen = selection.value;
     standings.value = null;
@@ -128,8 +143,6 @@ async function closeCourse(): Promise<void> {
 }
 const openUnlocks = computed(() => (open.value ? unlockedBy(orderedGroups.value, open.value.course.code) : []));
 
-const route = useRoute();
-const router = useRouter();
 const graphActive = computed(() => route.hash === '#graph');
 const listTab = ref<HTMLButtonElement>();
 const graphTab = ref<HTMLButtonElement>();
@@ -255,7 +268,7 @@ usePageTitle(() => m.value.title);
       >{{ m.graphTab }}</button>
     </div>
 
-    <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
+    <p v-if="loading" class="t3">{{ m.loading }}</p>
     <div v-else-if="failed" class="callout bad" role="alert">
       <Icon name="alert" />
       <div>

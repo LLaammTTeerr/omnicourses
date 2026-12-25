@@ -717,4 +717,60 @@ describe('ExplorerView (F4)', () => {
     expect(w.findAll('.head-actions [role="combobox"]')).toHaveLength(2);
     expect(document.activeElement).toBe(w.get('h1').element);
   });
+
+  const COHORT_2025 = { 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025, nameVi: 'CTĐT thử khóa 2025' } };
+  const cohortSelect = (w: VueWrapper) => w.findAll('.head-actions [role="combobox"]')[1]!;
+  const curriculaAsked = (fetch: Awaited<ReturnType<typeof render>>['fetch']) =>
+    fetch.mock.calls.map(([url]) => String(url)).filter((url) => /curricula\/\d+$/.test(url)).map((url) => url.slice(-4));
+
+  it('keeps another cohort in the address, without a history entry or a scroll, and drops it for the student’s own', async () => {
+    const { w, router } = await render(COHORT_2025, '/explorer?course=ZZ102');
+    router.options.history.replace('/explorer?course=ZZ101');
+    router.options.history.push('/explorer?course=ZZ102');
+    const before = router.currentRoute.value;
+
+    await chooseOption(cohortSelect(w), 'Khóa 2025');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102&cohort=2025');
+    expect(router.options.scrollBehavior!(router.currentRoute.value, before, null)).toBe(false);
+
+    await chooseOption(cohortSelect(w), 'Khóa 2024');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ102');
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?course=ZZ101');
+  });
+
+  it('keeps the graph tab open when another cohort is chosen there', async () => {
+    const { w, router } = await render(COHORT_2025, '/explorer#graph');
+    await chooseOption(cohortSelect(w), 'Khóa 2025');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/explorer?cohort=2025#graph');
+  });
+
+  it('opens the cohort named in the address, as after a reload, and follows Back and Forward', async () => {
+    const { w, router, fetch } = await render(COHORT_2025, '/explorer?cohort=2025');
+    expect(curriculaAsked(fetch)).toEqual(['2025']);
+    expect(w.get('[data-test="summary"]').text()).toContain('CTĐT thử khóa 2025');
+
+    await router.push('/explorer');
+    await flushPromises();
+    expect(w.get('[data-test="summary"]').text()).toContain('CTĐT thử khóa 2024');
+    router.back();
+    await flushPromises();
+    expect(w.get('[data-test="summary"]').text()).toContain('CTĐT thử khóa 2025');
+    router.forward();
+    await flushPromises();
+    expect(w.get('[data-test="summary"]').text()).toContain('CTĐT thử khóa 2024');
+  });
+
+  it.each(['cohort=1999', 'cohort=abc', 'program=ZZ&cohort=2025', 'program=ZZ', 'cohort=2025&cohort=2025'])(
+    'opens the student’s own cohort, without an error, for an unknown %s',
+    async (query) => {
+      const { w, fetch } = await render(COHORT_2025, `/explorer?${query}`);
+      expect(curriculaAsked(fetch)).toEqual(['2024']);
+      expect(w.find('[role="alert"]').exists()).toBe(false);
+    },
+  );
 });
