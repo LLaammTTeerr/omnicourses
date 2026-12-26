@@ -13,6 +13,7 @@ const below = (term: Term, credits: number | null) => issue({ code: 'load_below_
 const above = (term: Term, credits: number | null) => issue({ code: 'load_above_maximum', kind: 'flag', term, credits });
 const notOffered = issue({ code: 'not_offered', kind: 'violation', term: TO, courseCode: 'ZZ101' });
 const notCovered = issue({ code: 'requirement_not_covered', kind: 'violation' });
+const unrecorded = (term: Term, courseCode: string | null = 'ZZ101') => issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term, courseCode });
 
 describe('worsensPlan', () => {
   it.each([
@@ -28,6 +29,9 @@ describe('worsensPlan', () => {
     ['another term, whose load the move does not change', [below(ELSEWHERE, 10)], [below(ELSEWHERE, 6)], false],
     ['a load that was not known before', [below(FROM, null)], [below(FROM, 6)], false],
     ['a load that is not known after', [below(FROM, 10)], [below(FROM, null)], false],
+    ['an unknown the course carries from the term it leaves', [unrecorded(FROM)], [unrecorded(TO)], false],
+    ['an unknown of a course that had none where it stood', [unrecorded(FROM, 'ZZ102')], [unrecorded(TO)], true],
+    ['an unknown of the term itself, which no course carries', [unrecorded(FROM, null)], [unrecorded(TO, null)], true],
   ])('judges %s', (_name, before, after, worse) => {
     expect(worsensPlan(reported(...before), reported(...after), FROM, TO)).toBe(worse);
   });

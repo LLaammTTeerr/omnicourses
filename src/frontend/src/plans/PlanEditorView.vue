@@ -64,6 +64,8 @@ const boardEl = ref<HTMLElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const trayTitle = ref<HTMLHeadingElement | null>(null);
 
+const defaultAddTarget = (rows: Board) => termKey(rows.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? rows[0]!.term);
+
 const session = usePlanSession(() => props.id, {
   reset() {
     lifted.value = null;
@@ -75,15 +77,21 @@ const session = usePlanSession(() => props.id, {
     endDrag();
     lifted.value = null;
     locked.value = isLocked(found.id);
-    addTarget.value = termKey(start.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? start[0]!.term);
+    addTarget.value = defaultAddTarget(start);
   },
   revert(toSaved) {
+    toast.show('');
     animate(toSaved);
     forgetUnsaved();
     lifted.value = null;
   },
   changedElsewhere() {
+    toast.show('');
     changedElsewhereId.value = props.id;
+    retryPlan();
+  },
+  deleted() {
+    toast.show('');
     retryPlan();
   },
 });
@@ -241,7 +249,7 @@ const isUndoKey = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && 
 const inOwnUndoField = (target: EventTarget | null) => !!(target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
 function onWindowKey(event: KeyboardEvent): void {
-  if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target)) return;
+  if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target) || document.querySelector('dialog[open]')) return;
   event.preventDefault();
   undo();
 }
@@ -290,13 +298,20 @@ function addFromTray(code: string): void {
   const listed = shown.value;
   const at = listed.findIndex(({ course }) => course.code === code);
   const next = listed[at + 1] ?? listed[at - 1];
-  add(code);
+  showAdded(add(code));
   void nextTick(() => document.getElementById(next ? `add-${next.course.code}` : 'course-search')?.focus());
+}
+
+function showAdded(key: number | null): void {
+  if (key !== null) toast.show(announcement.value);
 }
 
 const query = ref('');
 const poolGroup = ref<GroupId | ''>('');
-const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? board.value[0]?.term ?? null);
+const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? null);
+watch(board, (rows) => {
+  if (rows.length && !addTargetTerm.value) addTarget.value = defaultAddTarget(rows);
+});
 const unplaced = computed(() => {
   const placed = placedCodes(board.value);
   const now = new Set(inProgressNow.value.map((c) => c.code));
@@ -414,9 +429,11 @@ function lift(tile: Tile, rowIndex: number): void {
   announce(m.value.lifted(tileTitle(tile), nameOf(board.value[rowIndex]!.term)));
 }
 
+const REMOVE_KEYS = ['Delete', 'Backspace'];
+
 function restingKey(event: KeyboardEvent, tile: Tile, rowIndex: number): boolean {
   if (event.key === ' ') lift(tile, rowIndex);
-  else if (event.key === 'Delete') remove(tile);
+  else if (REMOVE_KEYS.includes(event.key)) remove(tile);
   else return false;
   return true;
 }
@@ -581,7 +598,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     </div>
 
     <template v-else-if="plan">
-      <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
+      <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @plan-missing="retryCheck" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
       <StatusStrip :attached="issues" :fresh="fresh" :checking="issuesStatus === 'loading'" :group-count="requirementGroups.length" :save-state="saveState.status" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
@@ -706,7 +723,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                     :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                     data-test="add-slot"
-                    @click="addSlotTo(s.group.id, s.credits)"
+                    @click="showAdded(addSlotTo(s.group.id, s.credits))"
                   >
                     <Icon name="plus" size="sm" />
                   </button>
@@ -921,7 +938,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .tray-tools .search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
 .tray-tools .search .input { padding-left: 36px; }
 .tray-tools .add-to { flex: 0 1 220px; }
-.tray-list { list-style: none; margin: 0; padding: 4px 4px 4px 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; max-height: 330px; overflow-y: auto; }
+.tray-list { list-style: none; margin: 0; padding: 4px 4px 4px 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: max-content; gap: 10px; max-height: 330px; overflow-y: auto; }
 .tray .tray-reason { position: absolute; z-index: 2; top: 10px; right: 12px; max-width: calc(100% - 24px); box-shadow: var(--shadow-sm); }
 .tray.over .tray-reason { display: flex; }
 .slot-offers { display: grid; gap: 6px; }

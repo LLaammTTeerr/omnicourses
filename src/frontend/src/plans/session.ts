@@ -35,6 +35,7 @@ import { PLANNER_MESSAGES } from './messages.js';
 export const SAVE_RETRY_MS = [2000, 5000, 10000];
 export const FIRST_CHECK_WAIT_MS = 1_000;
 const BAD_REQUEST = 400;
+const NOT_FOUND = 404;
 const TOO_MANY_REQUESTS = 429;
 
 export interface SessionHooks {
@@ -42,6 +43,7 @@ export interface SessionHooks {
   opened(plan: Plan, board: Board): void;
   revert(toSaved: () => void): void;
   changedElsewhere(): void;
+  deleted(): void;
 }
 
 export type SaveState = { status: 'saved' | 'saving' | 'signed_out' } | { status: 'failed'; serverText: string | null };
@@ -104,6 +106,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     issuesStatus.value = 'idle';
   }
 
+  function leaveDeleted(): void {
+    plan.value = null;
+    hooks.deleted();
+  }
+
   async function check(snapshot: Board): Promise<void> {
     const call = ++checkCall;
     issuesStatus.value = 'loading';
@@ -116,6 +123,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       if (call !== checkCall) return;
       if (isSignedOut(e)) {
         issuesStatus.value = 'idle';
+        return;
+      }
+      if (statusOf(e) === NOT_FOUND) {
+        leaveDeleted();
         return;
       }
       console.error('Checking the plan failed:', e);
@@ -233,6 +244,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     } catch (e) {
       if (mine !== opened) return;
       if (e instanceof PlanChangedElsewhere) hooks.changedElsewhere();
+      else if (statusOf(e) === NOT_FOUND) leaveDeleted();
       else failSave(e);
     }
   }
@@ -307,7 +319,7 @@ const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
 const UNASKED = null;
 const DROP_PREVIEW_LIMIT_WINDOW_MS = 60_000;
 
-export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId'>) {
+export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId' | 'retryCheck'>) {
   const auth = useAuth();
   const { board, issues } = session;
   const moving = shallowRef<Moving | null>(null);
@@ -344,6 +356,10 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       }));
     } catch (e) {
       if (signal.aborted) return null;
+      if (statusOf(e) === NOT_FOUND) {
+        session.retryCheck();
+        return null;
+      }
       if (!(e instanceof HttpError) || e.status !== TOO_MANY_REQUESTS) throw e;
       refusedUntil = Date.now() + (e.retryAfterMs ?? DROP_PREVIEW_LIMIT_WINDOW_MS);
       return null;

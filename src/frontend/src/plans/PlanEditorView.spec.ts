@@ -13,6 +13,7 @@ import { statusRegions } from '../testing/status-region.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { FLIP_MS } from './flip.js';
+import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import { FIRST_CHECK_WAIT_MS } from './session.js';
 import { course, CURRICULUM, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
@@ -311,6 +312,16 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(regions.map((region) => region.textContent)).toContain('Không có môn nào khớp.');
   });
 
+  it('says in a toast which term the "+" of the course list and of an elective slot added to', async () => {
+    const { w } = await render();
+    await chooseOption(w.get('[data-test="add-to"]'), 'HK2 2026–2027');
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    expect(useToast().message).toBe('Đã thêm ZZ201 vào HK2 2026–2027.');
+    useToast().show('');
+    await w.get('[data-test="add-slot"]').trigger('click');
+    expect(useToast().message).toBe(PLANNER_MESSAGES.vi.added(PLANNER_MESSAGES.vi.slot(CURRICULUM.requirementGroups[1]!.name), 'HK2 2026–2027'));
+  });
+
   it('says every course is placed inside a status region the tray held before the last course left it', async () => {
     const { w } = await render();
     const regions = statusRegions(w.get('[data-test="tray"]'));
@@ -391,6 +402,13 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await tile(w, 'ZZ102').trigger('keydown', { key: 'Delete' });
     await flushPromises();
     expect(sent[1]).toEqual([{ term: { year: 2026, number: 3 }, placements: [course('ZZ101')] }]);
+  });
+
+  it('removes a course with Backspace, the key a Mac labels "delete"', async () => {
+    const { w, sent } = await render();
+    await tile(w, 'ZZ102').trigger('keydown', { key: 'Backspace' });
+    await flushPromises();
+    expect(sent[0]).toEqual([{ term: { year: 2026, number: 1 }, placements: [course('ZZ101')] }]);
   });
 
   it('leaves the board without the page-wide drag class while a tile is lifted, so lifting does not restyle the whole board', async () => {
@@ -798,6 +816,72 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(versions).toHaveLength(1);
       expect(rowCodes(w).slice(0, 2)).toEqual(['HK1 2026–2027: ZZ102', 'HK2 2026–2027: ZZ101']);
       expect(w.get('[data-test="save-state"]').text()).not.toBe('Chưa lưu');
+    });
+  });
+
+  it.each([404, 500])('takes back the toast of "+" when the save is answered with %i', async (code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ routes: { [`PUT /plans/${PLAN_ID}/placements`]: status(code, { statusCode: code, code: 'synthetic', message: 'Synthetic' }) } });
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe('');
+  });
+
+  it('takes back the toast of "+" when the plan was changed on another device', async () => {
+    let changed = false;
+    const { w } = await render({
+      routes: {
+        [`GET /plans/${PLAN_ID}`]: () => Response.json(changed ? plan([], { updatedAt: '2027-01-01T00:00:00.000Z' }) : plan(SAVED)),
+        [`PUT /plans/${PLAN_ID}/placements`]: () => {
+          changed = true;
+          return new Response(JSON.stringify({ statusCode: 409, code: 'plan_changed', message: 'Synthetic' }), { status: 409, headers: { 'content-type': 'application/json' } });
+        },
+      },
+    });
+    await w.get('[data-test="add-ZZ201"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="changed-elsewhere"]').exists()).toBe(true);
+    expect(useToast().message).toBe('');
+  });
+
+  describe('when the plan was deleted somewhere else', () => {
+    const NOT_FOUND = 'Không có kế hoạch này trong các kế hoạch của bạn.';
+    const gone = status(404, { statusCode: 404, code: 'not_found', message: 'Plan not found' });
+
+    async function moveLater(w: VueWrapper): Promise<void> {
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      if (w.find('[data-test="issues-failed"]').exists()) await retryCheck(w);
+    }
+    const findATerm = (w: VueWrapper) => w.get('[data-test="check-issue-move"]').trigger('click');
+    const lift = (w: VueWrapper) => tile(w, 'ZZ101').trigger('keydown', { key: ' ' });
+    const copyAsWhatIf = (w: VueWrapper) => w.get('[data-test="what-if"]').trigger('click');
+
+    it.each([
+      ['a save', { [`PUT /plans/${PLAN_ID}/placements`]: gone }, moveLater],
+      ['the check after a save', { [`PUT /plans/${PLAN_ID}/placements`]: (init: RequestInit) => Response.json({ ...plan((sentBody(init) as { terms: PlanTerm[] }).terms), check: null }), [`GET /plans/${PLAN_ID}/issues`]: failingFirst(async () => gone()) }, moveLater],
+      ['"Find a term"', { [`POST /plans/${PLAN_ID}/issues/drops`]: gone }, findATerm],
+      ['the preview of a lifted course', { [`POST /plans/${PLAN_ID}/issues/drops`]: gone }, lift],
+      ['a what-if copy', { [`POST /plans/${PLAN_ID}/duplicate`]: gone }, copyAsWhatIf],
+    ])('says so and offers the plan list when %s finds it gone', async (_name, routes, act) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      let deleted = false;
+      const { w } = await render({
+        routes: {
+          [`GET /plans/${PLAN_ID}`]: () => (deleted ? gone() : Response.json(plan(SAVED))),
+          [`GET /plans/${PLAN_ID}/issues`]: () => (deleted ? gone() : Response.json(REPORT)),
+          ...routes,
+        },
+      });
+      deleted = true;
+      await act(w);
+      await flushPromises();
+      expect(w.get('[role="alert"]').text()).toContain(NOT_FOUND);
+      expect(w.get('[role="alert"] a').attributes('href')).toBe('/plans/all');
+      expect(w.get('h1').text()).toBe(PLANNER_MESSAGES.vi.title);
+      expect(w.find('[data-test="save-error"]').exists()).toBe(false);
+      expect(w.find('[data-test="share-plan"]').exists()).toBe(false);
+      expect(useToast().message).toBe('');
     });
   });
 
@@ -1460,6 +1544,17 @@ describe('PlanEditorView (F5, UC-05)', () => {
         await flushPromises();
         expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK3 2026–2027');
       });
+
+      it('offers a term when the course only takes along an unknown it already has', async () => {
+        const unrecorded = (term: PlanTerm['term']) => issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term, position: 0, courseCode: 'ZZ101' });
+        const { w } = await render({
+          reports: [report({ issues: [misplaced(t1, 0), unrecorded(t1)] })],
+          previews: (terms) => report({ issues: [unrecorded(termOf(terms, 'ZZ101')!)] }),
+        });
+        await checkMove(w);
+        await flushPromises();
+        expect(w.get('[data-test="apply-issue-move"]').text()).toContain('HK2 2026–2027');
+      });
     });
 
     it('shows the plans as tabs, and copies the plan open into a new one, opened at once', async () => {
@@ -1482,6 +1577,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await flushPromises();
       expect(body).toEqual({ name: 'Giả định: Kế hoạch thử' });
       expect(router.currentRoute.value.params.id).toBe(OTHER_ID);
+    });
+
+    it.each(['what-if', 'new-plan'])('says the saved-plan limit is reached from %s', async (action) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const full = status(400, { statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' });
+      const { w } = await render({ routes: { [`POST /plans/${PLAN_ID}/duplicate`]: full, 'POST /plans': full } });
+      await w.get(`[data-test="${action}"]`).trigger('click');
+      await flushPromises();
+      if (action === 'new-plan') {
+        await w.get('dialog[open] input').setValue('Thử');
+        await w.get('dialog[open] form').trigger('submit');
+        await flushPromises();
+        expect(w.get('dialog[open] [role="alert"]').text()).toBe(GENERATOR_MESSAGES.vi.planLimit);
+      } else expect(useToast().message).toBe(GENERATOR_MESSAGES.vi.planLimit);
     });
 
     it('undoes the last change with the button or Ctrl+Z, and saves the board it puts back', async () => {
@@ -1508,6 +1617,20 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await w.get('[data-test="undo"]').trigger('click');
       await flushPromises();
       expect(rowCodes(w)[1]).toBe('HK2 2026–2027:');
+    });
+
+    it('goes back to the term it opened with in "Add to" when Undo takes the chosen term away', async () => {
+      const { w, sent } = await render();
+      await w.get('[data-test="add-ZZ201"]').trigger('click');
+      await w.get('[data-test="add-row"]').trigger('click');
+      await flushPromises();
+      await chooseOption(w.get('[data-test="add-to"]'), 'HK3 2027–2028');
+      await w.get('[data-test="undo"]').trigger('click');
+      await flushPromises();
+      expect(w.get('[data-test="add-to"]').text()).toContain('HK1 2026–2027');
+      await w.get('[data-test="add-ZZ201"]').trigger('click');
+      await flushPromises();
+      expect(sent.at(-1)!.find((t) => t.placements.some((p) => p.courseCode === 'ZZ201'))!.term).toEqual({ year: 2026, number: 1 });
     });
 
     it('shows the engine’s graduation status as it reports it, guesses no graduation term, and never calls an unknown a pass', async () => {
@@ -1569,6 +1692,18 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(event.defaultPrevented).toBe(false);
       expect(rowCodes(w)[1]).toBe('HK2 2026–2027: ZZ101');
       editable.remove();
+    });
+
+    it('leaves Ctrl+Z alone while a dialog is open', async () => {
+      const { w, sent } = await render();
+      await tile(w, 'ZZ101').get('[data-test="later"]').trigger('click');
+      await flushPromises();
+      await w.get('[data-test="new-plan"]').trigger('click');
+      await flushPromises();
+      w.get('dialog[open] button').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+      await flushPromises();
+      expect(rowCodes(w)[1]).toBe('HK2 2026–2027: ZZ101');
+      expect(sent).toHaveLength(1);
     });
 
     it('forgets a change that could not be saved, so Undo goes back to a change that was kept', async () => {
