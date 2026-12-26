@@ -2,7 +2,7 @@ import type { ChatMessage, LlmService } from '../../ai/llm.service.js';
 import { type AdvisorAnswer, type ModelAnswer, type Refusal } from '../advisor-answer.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, REDACTION_NOTICE } from '../advisor-prompt.js';
 import { SEARCH_LIMIT } from '../advisor-tools.js';
-import { auditFacts, courseFacts, planFacts, renderFact } from '../engine-facts.js';
+import { auditFacts, courseFacts, factLines, planFacts } from '../engine-facts.js';
 import type { AdvisorConsentService } from '../advisor-consent.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from '../advisor-sources.js';
 import { AdvisorService } from '../advisor.service.js';
@@ -217,8 +217,8 @@ const FIXED_NOTICES = new Set([...Object.values(FIXED_REPLIES).flatMap((t) => [t
 export function modelTextOutsideExplanation(a: AdvisorAnswer, language: 'vi' | 'en', audit?: unknown): string[] {
   const problems: string[] = [];
   const facts = new Set(
-    [...courseFacts(SYNTHETIC_COURSE), ...auditFacts(SYNTHETIC_RECORD, NO_ONBOARDING), ...(audit === undefined ? [] : auditFacts(SYNTHETIC_RECORD, audit)), ...planFacts(NO_ONBOARDING)].map((f) =>
-      renderFact(f.fact, language),
+    [...courseFacts(SYNTHETIC_COURSE), ...auditFacts(SYNTHETIC_RECORD, NO_ONBOARDING), ...(audit === undefined ? [] : auditFacts(SYNTHETIC_RECORD, audit)), ...planFacts(NO_ONBOARDING)].flatMap((f) =>
+      factLines(f.fact, language),
     ),
   );
   if (a.badge !== ADVISOR_BADGE[language]) problems.push('badge');
