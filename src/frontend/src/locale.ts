@@ -47,13 +47,17 @@ export function useMessages<T>(messages: Record<Lang, T>): ComputedRef<T> {
   return computed(() => messages[locale.lang]);
 }
 
+export function writeDate(date: Date, lang: Lang, options: Intl.DateTimeFormatOptions = {}): string {
+  return new Intl.DateTimeFormat(LANGUAGES[lang].tag, { ...LANGUAGES[lang].date, ...options }).format(date).replace(/\bSept\b/, 'Sep');
+}
+
 export function formatDateTime(iso: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(LANGUAGES[lang].tag, { ...LANGUAGES[lang].date, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+  return writeDate(new Date(iso), lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 export const formatSpan = (startsOn: string, endsOn: string, format: (iso: string) => string): string =>
   startsOn === endsOn ? format(startsOn) : `${format(startsOn)} – ${format(endsOn)}`;
 
 export function formatDate(isoDate: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(LANGUAGES[lang].tag, { ...LANGUAGES[lang].date, timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+  return writeDate(new Date(`${isoDate}T00:00:00Z`), lang, { timeZone: 'UTC' });
 }

@@ -57,6 +57,23 @@ describe('the calendar fields an edit sends (F10)', () => {
   });
 });
 
+describe('the days of a one-day calendar date (F10)', () => {
+  const oneDay = { ...REGISTRATION, endsOn: REGISTRATION.startsOn };
+
+  it('leaves the last day empty in the edit form, and keeps both days of a longer date', () => {
+    expect(calendarEventValues(oneDay).endsOn).toBe('');
+    expect(calendarEventValues(REGISTRATION).endsOn).toBe(REGISTRATION.endsOn);
+  });
+
+  it.each(['2026-11-08', '2026-11-12'])('moves it whole when only the first day changes to %s', (moved) => {
+    expect(calendarEventChanges(oneDay, { ...calendarEventValues(oneDay), startsOn: moved })).toEqual({ startsOn: moved, endsOn: moved });
+  });
+
+  it('sends nothing for a form that was opened and saved untouched', () => {
+    expect(calendarEventChanges(oneDay, calendarEventValues(oneDay))).toEqual({});
+  });
+});
+
 describe('the course form', () => {
   it('opens a course with no periods on record with every period box empty', () => {
     const none = catalogCourse('ZZ200', { theoryPeriods: null, labPeriods: null, exercisePeriods: null, projectPeriods: null });

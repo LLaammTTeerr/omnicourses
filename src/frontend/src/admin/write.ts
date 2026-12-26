@@ -16,6 +16,8 @@ export type WriteOutcome<T> =
 
 export type Problem = Exclude<WriteOutcome<never>, { outcome: 'saved' | 'confirmed' }>;
 
+const showsOutdatedList = (problem: Problem): boolean => problem.outcome === 'unknown' || (problem.outcome === 'refused' && problem.failure.kind === 'not_found');
+
 const isBlank = (value: unknown): boolean => value === null || (typeof value === 'string' && value.trim() === '');
 const isNested = (value: unknown): value is object => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -159,7 +161,7 @@ export function useAdminDialog<D>(options: AdminDialogOptions) {
   }
 
   async function close(fallback = options.fallback): Promise<void> {
-    if (writes.problem.value?.outcome === 'unknown') options.stale?.mark();
+    if (writes.problem.value && showsOutdatedList(writes.problem.value)) options.stale?.mark();
     dialog.value = null;
     options.onClose?.();
     writes.clear();

@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import LoadFailed from '../components/LoadFailed.vue';
-import { useLocale, useMessages, LANGUAGES } from '../locale.js';
+import { useLocale, useMessages, writeDate } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { academicYearOf, termName, vietnamDate } from '../terms.js';
@@ -42,12 +42,16 @@ const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcad
 const events = computed(() => data.value?.events ?? []);
 const program = computed(() => data.value?.program ?? null);
 
-const today = vietnamDate(new Date());
-const homeWeek = mondayOf(today);
-const homeMonth = monthStart(today);
+const today = ref(vietnamDate(new Date()));
+const homeWeek = computed(() => mondayOf(today.value));
+const homeMonth = computed(() => monthStart(today.value));
+function readToday(): void {
+  today.value = vietnamDate(new Date());
+}
 const mode = ref<'week' | 'month'>('week');
-const week = ref(homeWeek);
-const month = ref(homeMonth);
+const week = ref(homeWeek.value);
+const month = ref(homeMonth.value);
+let weekOpenedFromMonth: string | null = null;
 const selectedId = ref<string | null>(null);
 
 const weekDays = computed(() => daysOfWeek(week.value));
@@ -73,7 +77,7 @@ const subtitle = computed(() => {
   if (found) return `${termName(found.term, locale.lang)} · ${m.value.weekNumber(found.week)}`;
   return m.value.academicYear(academicYearOf(mode.value === 'week' ? thursdayOf(week.value) : month.value));
 });
-const atHome = computed(() => (mode.value === 'week' ? week.value === homeWeek : month.value === homeMonth));
+const atHome = computed(() => (mode.value === 'week' ? week.value === homeWeek.value : month.value === homeMonth.value));
 
 function go(n: number): void {
   if (mode.value === 'week') week.value = addDays(week.value, DAYS_IN_WEEK * n);
@@ -81,14 +85,18 @@ function go(n: number): void {
   void nextTick(showToday);
 }
 function goHome(): void {
-  week.value = homeWeek;
-  month.value = homeMonth;
+  week.value = homeWeek.value;
+  month.value = homeMonth.value;
   void nextTick(showToday);
 }
-const homeWeekIn = (first: string) => sameMonth(homeWeek, first) || sameMonth(sundayOf(homeWeek), first);
+const weekTouches = (monday: string, first: string) => sameMonth(monday, first) || sameMonth(sundayOf(monday), first);
+function showWeekOfMonth(monday: string): void {
+  week.value = monday;
+  weekOpenedFromMonth = monday;
+}
 function setMode(next: 'week' | 'month'): void {
-  if (next === 'month' && mode.value === 'week') month.value = monthStart(thursdayOf(week.value));
-  if (next === 'week' && mode.value === 'month') week.value = homeWeekIn(month.value) ? homeWeek : monthWeeks(month.value)[0]!;
+  if (next === 'month' && mode.value === 'week' && week.value !== weekOpenedFromMonth) month.value = monthStart(thursdayOf(week.value));
+  if (next === 'week' && mode.value === 'month') showWeekOfMonth(weekTouches(homeWeek.value, month.value) ? homeWeek.value : monthWeeks(month.value)[0]!);
   mode.value = next;
   void nextTick(showToday);
 }
@@ -103,14 +111,14 @@ function centre(box: HTMLElement, cell: HTMLElement): void {
 function showToday(): void {
   const box = scroller.value;
   if (!box || box.scrollWidth <= box.clientWidth) return;
-  const cell = box.querySelector<HTMLElement>(`[data-day="${today}"]`);
+  const cell = box.querySelector<HTMLElement>(`[data-day="${today.value}"]`);
   if (cell) centre(box, cell);
   else box.scrollLeft = 0;
 }
 watch(status, (now) => now === 'loaded' && showToday(), { flush: 'post' });
 
 function openWeek(day: string): void {
-  week.value = mondayOf(day);
+  showWeekOfMonth(mondayOf(day));
   mode.value = 'week';
   void focusOnceRendered(pickTrigger);
 }
@@ -119,6 +127,7 @@ const pickerOpen = ref(false);
 const pickWrap = ref<HTMLElement | null>(null);
 const pickTrigger = ref<HTMLButtonElement | null>(null);
 const pickerList = ref<HTMLElement | null>(null);
+const detailCard = ref<HTMLElement | null>(null);
 const detailTitle = ref<HTMLHeadingElement | null>(null);
 const upcomingList = ref<HTMLElement | null>(null);
 let opener: HTMLElement | null = null;
@@ -130,10 +139,10 @@ function weekItem(monday: string, weekNumber?: number) {
     label: number ? m.value.weekNumber(number) : m.value.day(monday),
     range: weekRange(monday),
     selected: monday === week.value,
-    now: monday === homeWeek,
+    now: monday === homeWeek.value,
   };
 }
-const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth });
+const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth.value });
 const pickerItems = computed(() => {
   if (mode.value !== 'week') return academicYearMonths(academicYearOf(month.value)).map(monthItem);
   const termWeeks = datedTermWeeks(shownTermWeek.value);
@@ -202,10 +211,10 @@ const otherTitle = (e: CalendarEvent) => otherEventTitle(e, locale.lang);
 const spanOf = (e: CalendarEvent) => spanIn(e, m.value.day);
 const termOf = (e: CalendarEvent) => (e.term === null ? m.value.wholeYear(e.academicYear) : m.value.term(e.term, e.academicYear));
 const continues = (e: CalendarEvent, day: string) => day !== e.startsOn && day !== week.value;
-const ongoing = (e: CalendarEvent) => e.startsOn <= today && e.endsOn >= today;
-const firstDayShown = (e: CalendarEvent) => (e.startsOn < today ? today : e.startsOn);
+const ongoing = (e: CalendarEvent) => e.startsOn <= today.value && e.endsOn >= today.value;
+const firstDayShown = (e: CalendarEvent) => (e.startsOn < today.value ? today.value : e.startsOn);
 
-const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today).slice(0, UPCOMING_SHOWN));
+const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today.value).slice(0, UPCOMING_SHOWN));
 const selected = computed(() => events.value.find((e) => e.id === selectedId.value) ?? null);
 
 const inShownWeek = (e: CalendarEvent) => e.endsOn >= week.value && e.startsOn <= sundayOf(week.value);
@@ -214,6 +223,18 @@ function select(e: CalendarEvent, press: Event): void {
   opener = press.currentTarget instanceof HTMLElement ? press.currentTarget : null;
   openedFromUpcoming = false;
   if (selectedId.value && mode.value === 'week' && !inShownWeek(e)) week.value = mondayOf(e.startsOn);
+}
+
+async function revealDetail(): Promise<void> {
+  await nextTick();
+  const scrolledFrom = window.scrollY;
+  detailCard.value?.scrollIntoView?.({ block: 'nearest' });
+  if (window.scrollY !== scrolledFrom) detailTitle.value?.focus({ preventScroll: true });
+}
+
+function selectInGrid(e: CalendarEvent, press: Event): void {
+  select(e, press);
+  void revealDetail();
 }
 
 function selectUpcoming(e: CalendarEvent, press: Event): void {
@@ -230,7 +251,7 @@ async function closeDetail(): Promise<void> {
   (returnTo?.isConnected ? returnTo : pickTrigger.value)?.focus();
 }
 
-const updatedOn = (e: CalendarEvent) => new Intl.DateTimeFormat(LANGUAGES[locale.lang].tag, LANGUAGES[locale.lang].date).format(new Date(e.updatedAt));
+const updatedOn = (e: CalendarEvent) => writeDate(new Date(e.updatedAt), locale.lang);
 
 function onKey(e: KeyboardEvent): void {
   if (e.key !== 'Escape') return;
@@ -246,10 +267,16 @@ function onPickerFocusOut(e: FocusEvent): void {
 onMounted(() => {
   document.addEventListener('keydown', onKey);
   document.addEventListener('click', onClick);
+  document.addEventListener('click', readToday, true);
+  document.addEventListener('pointerover', readToday);
+  document.addEventListener('visibilitychange', readToday);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey);
   document.removeEventListener('click', onClick);
+  document.removeEventListener('click', readToday, true);
+  document.removeEventListener('pointerover', readToday);
+  document.removeEventListener('visibilitychange', readToday);
 });
 
 usePageTitle(() => m.value.title);
@@ -323,7 +350,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                @click="select(e, $event)"
+                @click="selectInGrid(e, $event)"
               >
                 <template v-if="continues(e, day)">
                   <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
@@ -351,7 +378,7 @@ usePageTitle(() => m.value.title);
                 :aria-pressed="e.id === selectedId"
                 :title="titleOf(e)"
                 data-test="event"
-                @click="select(e, $event)"
+                @click="selectInGrid(e, $event)"
               >
                 <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
                 <i></i><span class="event-title">{{ titleOf(e) }}</span>
@@ -365,7 +392,7 @@ usePageTitle(() => m.value.title);
       </section>
 
       <aside class="card cal-up" :aria-label="m.upcoming">
-        <div v-if="selected" class="cal-detail" :class="EVENT_KIND_GROUP[selected.kind]" data-test="detail">
+        <div v-if="selected" ref="detailCard" class="cal-detail" :class="EVENT_KIND_GROUP[selected.kind]" data-test="detail">
           <div class="hd">
             <div>
               <p class="eyebrow">{{ m.kinds[selected.kind] }}</p>
@@ -483,10 +510,10 @@ usePageTitle(() => m.value.title);
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .cal-ev .code span { white-space: normal; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
-.cal-ev b { font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.cal-ev b { font-size: 13.5px; font-weight: 650; line-height: 1.3; }
 .cal-ev .room { font: 600 12px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cal-ev.cont { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-style: dashed; font-size: 12px; font-weight: 600; color: var(--c-ink); }
-.cal-ev.cont span { min-width: 0; overflow-wrap: anywhere; }
+.cal-ev.cont span { min-width: 0; }
 .cal-ev.exam { border-style: dashed; }
 
 .cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 480px; }
@@ -539,7 +566,7 @@ usePageTitle(() => m.value.title);
   :is(.cal-chip, .cal-ev.cont) .forced-colours-label { grid-column: 1 / -1; }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1560px) {
   .cal-wrap { grid-template-columns: 1fr; }
 }
 </style>

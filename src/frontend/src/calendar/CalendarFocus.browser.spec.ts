@@ -1,6 +1,6 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
@@ -14,6 +14,8 @@ const EVENTS_ON_BUSY_DAY = 5;
 const EVENTS = Array.from({ length: EVENTS_ON_BUSY_DAY }, (_unused, i) => event({ id: `zz-${i}`, kind: 'other', startsOn: BUSY_DAY, title: `Sự kiện thử ${i + 1}` }));
 const THIRD_DAY_OF_REGISTRATION = '2026-11-12';
 const NEXT_MONDAY = '2026-11-16';
+const PHONE = { width: 390, height: 640 };
+const WIDE = { width: 1600, height: 900 };
 const focusedDay = () => document.activeElement?.closest('[data-day]')?.getAttribute('data-day') ?? focused();
 
 describe('CalendarView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
@@ -24,6 +26,7 @@ describe('CalendarView in a real browser: where focus goes when the pressed cont
     vi.setSystemTime(THURSDAY_12_NOV_10AM_IN_VIETNAM);
   });
   afterEach(() => {
+    wrapper?.unmount();
     vi.useRealTimers();
   });
 
@@ -49,6 +52,32 @@ describe('CalendarView in a real browser: where focus goes when the pressed cont
     await pressEnterOn(w.get(selector).element);
     await expect.poll(() => w.find('[data-test="week"]').exists()).toBe(true);
     await expect.poll(focused).toBe('range');
+  });
+
+  const detailsBox = (w: VueWrapper) => w.get('[data-test="detail"]').element.getBoundingClientRect();
+
+  it.each(['week', 'month'])('brings the details of a date pressed in the %s into view on a phone, and focus with them', async (mode) => {
+    await page.viewport(PHONE.width, PHONE.height);
+    const w = await render([REGISTRATION]);
+    if (mode === 'month') await inMonth(w);
+    const chip = w.get(`[data-day="${THIRD_DAY_OF_REGISTRATION}"] [data-test="event"]`);
+    await pressEnterOn(chip.element);
+    await expect.poll(focused).toBe('detail-title');
+    expect(detailsBox(w).top).toBeGreaterThanOrEqual(0);
+    expect(detailsBox(w).top).toBeLessThan(PHONE.height / 2);
+    await pressEnterOn(w.get('[data-test="close"]').element);
+    await expect.poll(() => document.activeElement).toBe(chip.element);
+  });
+
+  it('leaves focus and the page where they are when the details open beside the grid', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const w = await render([REGISTRATION]);
+    const chip = w.get(`[data-day="${THIRD_DAY_OF_REGISTRATION}"] [data-test="event"]`);
+    await pressEnterOn(chip.element);
+    await expect.poll(() => w.find('[data-test="detail"]').exists()).toBe(true);
+    await flushPromises();
+    expect(document.activeElement).toBe(chip.element);
+    expect(window.scrollY).toBe(0);
   });
 
   it('moves focus from an upcoming date to its details, and back to it once they close', async () => {
