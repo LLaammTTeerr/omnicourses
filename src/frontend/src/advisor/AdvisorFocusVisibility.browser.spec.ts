@@ -10,6 +10,11 @@ import { CONSENTED } from './testing/fixtures.js';
 const PHONE_WIDTH = 360;
 const PHONE_HEIGHT = 740;
 const ABOVE_TAB_BAR = 115;
+const PHONES_ON_THEIR_SIDE = [
+  [568, 320],
+  [667, 375],
+  [915, 412],
+] as const;
 
 it('keeps an example visible when keyboard focus moves above the composer after a failed ask', async () => {
   await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);
@@ -38,5 +43,19 @@ it('keeps an example visible when keyboard focus moves above the composer after 
   } finally {
     w.unmount();
     host.remove();
+  }
+});
+
+it.each(PHONES_ON_THEIR_SIDE)('keeps the question box off the conversation on a phone held sideways (%i x %i)', async (width, height) => {
+  await page.viewport(width, height);
+  mockApi({ 'GET /advisor/consent': CONSENTED });
+  const { pinia, router } = await setup('/advisor');
+  const w = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  try {
+    await expect.poll(() => w.find('[data-test="send"]').exists()).toBe(true);
+    window.scrollTo(0, 0);
+    expect(w.get('.composer').element.getBoundingClientRect().top).toBeGreaterThanOrEqual(height);
+  } finally {
+    w.unmount();
   }
 });

@@ -63,7 +63,7 @@ async function save(): Promise<void> {
       <div class="study-program">
         <div class="field">
           <span class="label">{{ m.program }}</span>
-          <SelectMenu :model-value="program" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
+          <SelectMenu :model-value="program" class="wrap-value" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
         </div>
         <div class="field">
           <span class="label">{{ m.cohort }}</span>
@@ -85,7 +85,7 @@ async function save(): Promise<void> {
 .srow .txt b { display: block; font-size: 14.5px; }
 .srow .txt p { font-size: 13.5px; color: var(--ink-2); }
 .study-form { display: grid; gap: 18px; padding: 4px 22px 22px; }
-.study-program { display: flex; flex-wrap: wrap; gap: 14px; }
+.study-program { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
 .study-program .field { flex: 1 1 200px; max-width: 320px; }
 @media (max-width: 620px) {
   .srow { padding: 14px 16px; }
