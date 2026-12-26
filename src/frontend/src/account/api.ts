@@ -20,14 +20,3 @@ export async function exportAccount(): Promise<Blob> {
 export const updateProfile = (body: UpdateProfileDto) => requestAsUser<User>('PATCH', '/users/me', { body });
 
 export const deleteAccount = (body: DeleteAccountDto) => requestAsUser<DeletionScheduledDto>('DELETE', '/users/me', { body });
-
-export function saveFile(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}

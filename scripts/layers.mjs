@@ -130,6 +130,7 @@ export const frontendKernel = [
   'locale.ts',
   'page-title.ts',
   'route-meta.ts',
+  'save-file.ts',
   'shell/BrandLink.vue',
   'shell/Icon.vue',
   'shell/LangButton.vue',
