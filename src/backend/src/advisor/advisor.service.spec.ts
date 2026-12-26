@@ -116,6 +116,15 @@ describe('AdvisorService', () => {
     expect(run.notices).toEqual([FIXED_REPLIES.explanationWithheld.en]);
   });
 
+  it('tells the gateway which final message it can use, so that the model is asked again for any other', async () => {
+    const llm = new FakeLlmService().replyChat(reply({}));
+    const { advisor } = advisorFor({ llm });
+    await ask(advisor, 'en', q(CAP));
+    const { isUsable } = llm.chatCalls[0]!;
+    expect(isUsable!(reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: EXPLAIN }).text)).toBe(true);
+    expect(isUsable!('An Advanced Program student may register at most 22 credits.')).toBe(false);
+  });
+
   it('shows the could-not-check reply and the retrieved passages when the final message is not the JSON answer', async () => {
     const llm = new FakeLlmService().replyChat({ text: 'An Advanced Program student may register at most 22 credits [[qd-1175-2021/d7/k2/b]].' });
     const { advisor } = advisorFor({ llm });
