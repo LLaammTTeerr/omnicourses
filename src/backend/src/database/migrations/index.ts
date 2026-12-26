@@ -21,6 +21,7 @@ import { AddCourseRegistrationRulesAndGroupOptions1796100000000 } from './179610
 import { AddCourseRegistrationRuleDirectlyAfter1796200000000 } from './1796200000000-add-course-registration-rule-directly-after.js';
 import { AddCurriculumsOffered1796300000000 } from './1796300000000-add-curriculums-offered.js';
 import { AddRequirementGroupEnglishTexts1796400000000 } from './1796400000000-add-requirement-group-english-texts.js';
+import { ClearAdvisorConsents1796600000000 } from './1796600000000-clear-advisor-consents.js';
 
 export const MIGRATIONS = [
   CreateUsersAndSessions1761696000000,
@@ -46,4 +47,5 @@ export const MIGRATIONS = [
   AddCourseRegistrationRuleDirectlyAfter1796200000000,
   AddCurriculumsOffered1796300000000,
   AddRequirementGroupEnglishTexts1796400000000,
+  ClearAdvisorConsents1796600000000,
 ];
