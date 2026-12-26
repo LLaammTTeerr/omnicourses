@@ -69,6 +69,20 @@ describe('SharedPlanView print media in a real browser', () => {
     vi.restoreAllMocks();
   });
 
+  it('does not push a phone sideways for a long owner name without spaces', async () => {
+    await page.viewport(412, 800);
+    mockApi({
+      [`GET /shared-plans/${TOKEN}`]: { ...SHARED_PLAN, ownerName: 'synthetic.student.with.a.very.long.address@students.example.com' },
+    });
+    const app = await setup(`/shared/${TOKEN}`, { signedIn: false });
+    wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
+    await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
+
+    const eyebrow = wrapper.get('.eyebrow').element;
+    expect(eyebrow.scrollWidth).toBeLessThanOrEqual(eyebrow.clientWidth);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+  });
+
   it('keeps #main and the shared plan visible while hiding public chrome under @media print', async () => {
     await page.viewport(1280, 800);
     mockApi({ [`GET /shared-plans/${TOKEN}`]: SHARED_PLAN });

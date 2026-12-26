@@ -1,5 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
@@ -55,10 +57,13 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(w.find('[data-test="active-share"]').exists()).toBe(false);
     expect(w.find('[data-test="transcript-checks-warning"]').exists()).toBe(false);
+    const lead = w.get('#share-plan-lead');
+    expect(lead.text()).toContain('Tạo liên kết');
 
     await w.get('[data-test="share-show-name"]').setValue(true);
     await w.get('[data-test="create-share-link"]').trigger('click');
     await flushPromises();
+    expect(lead.text(), 'the link exists, so nothing is left to create').toBe('Kế hoạch chính');
 
     expect(puts).toEqual([{ showName: true, showTranscriptChecks: false }]);
     const urlInput = w.get('[data-test="share-url"]').element as HTMLInputElement;
@@ -102,19 +107,186 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
 
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();
-    expect(puts).toEqual([{ showName: false, showTranscriptChecks: true }]);
+    expect(puts).toEqual([{ showTranscriptChecks: true }]);
     expect((w.get('[data-test="save-share-options"]').element as HTMLButtonElement).disabled).toBe(true);
 
     await w.get('[data-test="share-show-transcript-checks"]').setValue(false);
     await flushPromises();
-    expect(puts).toEqual([{ showName: false, showTranscriptChecks: true }]);
+    expect(puts).toEqual([{ showTranscriptChecks: true }]);
     expect(w.find('[data-test="transcript-checks-warning"]').exists()).toBe(false);
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();
-    expect(puts).toEqual([
-      { showName: false, showTranscriptChecks: true },
-      { showName: false, showTranscriptChecks: false },
-    ]);
+    expect(puts).toEqual([{ showTranscriptChecks: true }, { showTranscriptChecks: false }]);
+  });
+
+  it('holds the link back while a choice on a live link is unsaved', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare({ showName: true }) } });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { w } = mountDialog(true);
+    useLocale().set('en');
+    await flushPromises();
+    const copy = () => w.get('[data-test="copy-share-link"]');
+    const url = () => w.get('[data-test="share-url"]').element as HTMLInputElement;
+    const openLink = () => w.get('[data-test="open-shared-plan"]');
+    await copy().trigger('click');
+    await flushPromises();
+    const regions = statusRegions(w);
+
+    await w.get('[data-test="share-show-name"]').setValue(false);
+
+    expect((copy().element as HTMLButtonElement).disabled).toBe(true);
+    expect(copy().text()).toBe('Copy link');
+    expect(url().disabled).toBe(true);
+    expect(openLink().attributes('href')).toBeUndefined();
+    expect(openLink().attributes('aria-disabled')).toBe('true');
+    const notice = w.get('[data-test="unsaved-choices-notice"]');
+    expect(notice.text()).toBe('Save changes to use the link.');
+    expect(regions).toContain(statusRegionOf(notice));
+
+    await w.get('[data-test="share-show-name"]').setValue(true);
+
+    expect((copy().element as HTMLButtonElement).disabled).toBe(false);
+    expect(url().disabled).toBe(false);
+    expect(openLink().attributes('href')).toBe(`/shared/${SHARE_TOKEN}`);
+    expect(openLink().attributes('aria-disabled')).toBeUndefined();
+    expect(w.find('[data-test="unsaved-choices-notice"]').exists()).toBe(false);
+  });
+
+  it('asks before closing with unsaved choices, from both close buttons and the dialog itself', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare({ showName: true }) } });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { w } = mountDialog(true);
+    useLocale().set('en');
+    await flushPromises();
+    const closers = [
+      () => w.get('[data-test="close-share-dialog"]').trigger('click'),
+      () => w.findAll('.share-acts button').find((button) => button.text() === 'Close')!.trigger('click'),
+      () => w.get('dialog').trigger('cancel'),
+    ];
+
+    await w.get('[data-test="share-show-name"]').setValue(false);
+    for (const close of closers) await close();
+
+    expect(confirm.mock.calls).toEqual(closers.map(() => ['Your sharing choices are not saved. Close and discard them?']));
+    expect(w.emitted('close')).toBeUndefined();
+
+    confirm.mockReturnValue(true);
+    await closers[0]!();
+    expect(w.emitted('close')).toHaveLength(1);
+  });
+
+  it('closes without asking when every choice is saved', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { w } = mountDialog(true);
+    await flushPromises();
+
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(w.emitted('close')).toHaveLength(1);
+  });
+
+  const hung = () => new Promise<Response>(() => {});
+  const OTHER_PLAN_ID = 'another-plan';
+
+  it.each([
+    ['is still loading', hung, PLAN_ID],
+    ['failed to load', status(500), PLAN_ID],
+    ['is for another plan', hung, OTHER_PLAN_ID],
+  ])('forgets discarded choices, so closing does not ask again while a reopened dialog %s', async (_, reload, planId) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare({ showName: true }) } });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { w } = mountDialog(true);
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(false);
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.setProps({ open: false });
+
+    mockApi({ [`GET /plans/${planId}/share`]: reload });
+    await w.setProps({ open: true, planId });
+    await flushPromises();
+    confirm.mockClear();
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(w.emitted('close')).toHaveLength(2);
+  });
+
+  it('holds the link back after a save with no answer, even once the tick is put back, until a save succeeds', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const puts: unknown[] = [];
+    mockApi({
+      [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() },
+      [`PUT /plans/${PLAN_ID}/share`]: (init: RequestInit | undefined) => {
+        puts.push(sentBody(init));
+        if (puts.length === 1) throw new TypeError('The answer was lost');
+        return Response.json(makeShare());
+      },
+    });
+    const { w } = mountDialog(true);
+    await flushPromises();
+    const copy = () => w.get('[data-test="copy-share-link"]').element as HTMLButtonElement;
+
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    await w.get('[data-test="save-share-options"]').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(false);
+
+    expect(copy().disabled).toBe(true);
+    await w.get('[data-test="save-share-options"]').trigger('click');
+    await flushPromises();
+    expect(puts).toEqual([{ showName: true }, { showName: false }]);
+    expect(copy().disabled).toBe(false);
+  });
+
+  it('warns before the page is left only while the open dialog has unsaved choices', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { w } = mountDialog(true);
+    await flushPromises();
+    const warns = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(warns()).toBe(false);
+
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    expect(warns()).toBe(true);
+
+    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.setProps({ open: false });
+    expect(warns()).toBe(false);
+
+    await w.setProps({ open: true });
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    w.unmount();
+    wrapper = undefined;
+    expect(warns()).toBe(false);
+  });
+
+  it.each([
+    ['opening the dialog', { [`GET /plans/${PLAN_ID}/share`]: status(404) }, null],
+    ['creating a link', { [`GET /plans/${PLAN_ID}/share`]: { share: null }, [`PUT /plans/${PLAN_ID}/share`]: status(404) }, 'create-share-link'],
+    ['stopping a link', { [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() }, [`DELETE /plans/${PLAN_ID}/share`]: status(404) }, 'stop-sharing'],
+  ])('says the plan no longer exists, and offers no retry, when %s answers 404', async (_, routes, press) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockApi(routes);
+    const { w } = mountDialog(true);
+    useLocale().set('en');
+    await flushPromises();
+    if (press) await w.get(`[data-test="${press}"]`).trigger('click');
+    await flushPromises();
+
+    expect(w.get('[data-test="share-plan-gone"]').text()).toBe('This plan no longer exists.');
+    expect(w.get('[data-test="share-plan-gone"]').attributes('role')).toBe('alert');
+    expect(w.findAll('button').map((button) => button.attributes('data-test'))).toEqual(['close-share-dialog']);
+    expect(w.find('#share-plan-lead').exists()).toBe(false);
+    expect(w.get('dialog').attributes('aria-describedby')).toBeUndefined();
   });
 
   it('shows the privacy warning before link creation when ticking showTranscriptChecks in draft state', async () => {
@@ -208,5 +380,30 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
     expect(useAuth().signedIn).toBe(false);
     expect(ended.w.find('[data-test="share-load-failed"]').exists()).toBe(false);
+  });
+
+  it.each(['/elsewhere', '/plan?view=2'])('asks before Back or a link to %s drops unsaved choices', async (to) => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/plan', component: { render: () => h(SharePlanDialog, { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' }) } },
+        { path: '/elsewhere', component: { render: () => null } },
+      ],
+    });
+    await router.push('/plan');
+    wrapper = mount(RouterView, { global: { plugins: [signedInPinia(), router] }, attachTo: document.body });
+    await flushPromises();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await wrapper.get('[data-test="share-show-name"]').setValue(true);
+    await router.push(to);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.fullPath).toBe('/plan');
+
+    await wrapper.get('[data-test="share-show-name"]').setValue(false);
+    await router.push(to);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.fullPath).toBe(to);
   });
 });
