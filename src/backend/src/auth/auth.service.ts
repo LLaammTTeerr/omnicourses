@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Algorithm, hash, verify } from '@node-rs/argon2';
 import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Not, Repository } from 'typeorm';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
+import { composed } from '../common/field-validators.js';
 import { Clock } from '../config/clock.js';
 import { databasePassword, sessionTtlDays } from '../config/env.js';
 import { DAY_MS, SECOND_MS } from '../config/time.js';
@@ -27,7 +28,10 @@ export const ARGON2_OPTIONS = {
   parallelism: 1,
 } as const;
 
-const hashPassword = (password: string): Promise<string> => hash(password, ARGON2_OPTIONS);
+const hashPassword = (password: string): Promise<string> => hash(composed(password), ARGON2_OPTIONS);
+
+const matchesPassword = async (passwordHash: string, typed: string): Promise<boolean> =>
+  (await verify(passwordHash, composed(typed))) || (typed !== composed(typed) && (await verify(passwordHash, typed)));
 
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -88,7 +92,7 @@ export class AuthService {
     const attemptKey = accountAttemptKey(email, this.attemptSecret);
     await this.accountLockout.reserve(attemptKey, now);
     const user = await this.users.findByEmailForAuth(email);
-    const matches = await verify(user?.passwordHash ?? (await this.dummyHash), password);
+    const matches = await matchesPassword(user?.passwordHash ?? (await this.dummyHash), password);
     if (!user?.passwordHash || !matches) return null;
     await this.accountLockout.clear(attemptKey);
     return user;

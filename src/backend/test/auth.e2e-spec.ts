@@ -69,6 +69,15 @@ describe('Auth against PostgreSQL (e2e)', () => {
     await http().get('/api/users/me').set('Authorization', `Bearer ${second}`).expect(401);
   });
 
+  it('signs in with the same Vietnamese letters in another Unicode form, and deletes the account with them', async () => {
+    const vietnamese = `sinh-vien-${randomUUID()}@example.com`;
+    const composed = 'mật khẩu của tôi'.normalize('NFC');
+    const decomposed = composed.normalize('NFD');
+    await http().post('/api/auth/sign-up').send({ email: vietnamese, password: composed, displayName: 'Test Student', acceptedTerms: true }).expect(201);
+    const signIn = await http().post('/api/auth/sign-in').send({ email: vietnamese, password: decomposed }).expect(200);
+    await http().delete('/api/users/me').set('Authorization', `Bearer ${signIn.body.token}`).send({ password: decomposed }).expect(202);
+  });
+
   it('answers 201 and 409 to two concurrent sign-ups with one email', async () => {
     const body = { email: `student-${randomUUID()}@example.com`, password, displayName: 'Test Student', acceptedTerms: true };
     const statuses = (await Promise.all([1, 2].map(() => http().post('/api/auth/sign-up').send(body)))).map((r) => r.status);
