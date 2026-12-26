@@ -186,3 +186,7 @@ export const frontendFeatureEdges = [
   'transcript -> curriculum',
   'transcript -> onboarding',
 ];
+export const complexFunctions = [
+  'src/backend/src/advisor/engine-facts.ts: renderTemplate',
+  'src/frontend/src/dashboard/DashboardView.vue: attention',
+];
