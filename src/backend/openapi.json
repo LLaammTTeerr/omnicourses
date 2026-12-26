@@ -6280,7 +6280,7 @@
           },
           "promptVersion": {
             "type": "string",
-            "example": "advisor-2026-12-10.1",
+            "example": "advisor-2026-12-26.1",
             "description": "The system prompt the answer ran against"
           }
         },

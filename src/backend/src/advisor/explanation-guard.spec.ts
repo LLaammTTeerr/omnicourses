@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildInstructions, EXPLANATION_RULES, FIXED_REPLIES } from './advisor-prompt.js';
+import { buildInstructions, EXPLANATION_GUIDE, FIXED_REPLIES } from './advisor-prompt.js';
 import { EXPLANATION_MAX_LENGTH, EXPLANATION_MAX_SENTENCES, guardExplanation } from './explanation-guard.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 
@@ -382,8 +382,25 @@ describe('explanation guard', () => {
   });
 
   it('lets a faithful model echo the prompt’s own example, and nothing else of the prompt', () => {
-    expect(check(EXPLANATION_RULES.match(/"(These passages[^"]+)"/)![1]!).reasons).toEqual([]);
+    expect(check(EXPLANATION_GUIDE.en.examples[0]!.explanation).reasons).toEqual([]);
     expect(check('Use only the passages in the reference block below and the results of your tools in this turn.').reasons).toContain('prompt_echo');
+  });
+
+  describe.each(['en', 'vi'] as const)('keeps the prompt’s advice in step with the checks (%s)', (language) => {
+    const { examples, refused, pointers, plainWords } = EXPLANATION_GUIDE[language];
+    const about = (topic: string) => (language === 'en' ? `These passages cover ${topic}.` : `Các điều khoản này nói về ${topic}.`);
+
+    it.each([...examples.map((e) => e.explanation), ...pointers, ...plainWords.map((w) => about(w.write))])('shows "%s"', (explanation) => {
+      expect(check(explanation, language)).toEqual({ text: explanation, reasons: [] });
+    });
+
+    it.each(Object.entries(refused).flatMap(([reason, words]) => words.map((word) => [reason, word])))('withholds for %s: "%s"', (reason, word) => {
+      expect(check(about(word!), language).reasons).toContain(reason);
+    });
+
+    it.each(plainWords.map((w) => w.insteadOf))('withholds "%s"', (words) => {
+      expect(check(about(words), language).text).toBeNull();
+    });
   });
 
   it('treats an explanation that is only a citation as none', () => {
