@@ -396,6 +396,18 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(summary(w)).toBe('3 dòng · chưa có thay đổi');
     });
 
+    it('leaves a row the other device changed in its place after "Cancel changes", as a reload would', async () => {
+      const { w, store, save } = await renderOnServer();
+      const codesShown = () => w.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value);
+      const saved = codesShown();
+      await row(w, 1).get('input.code-input').setValue('ZZ109');
+      store([{ ...SAVED[0]!, grade: 9 }, SAVED[1]!]);
+      await save();
+      await w.get('[data-test="cancel-edits"]').trigger('click');
+      expect(codesShown()).toEqual(saved);
+      expect(gradeShown(w)).toBe('9.0');
+    });
+
     it('stops saying so once the rows on screen are the newest saved ones and nothing is left to save', async () => {
       const { w, store, save } = await renderOnServer();
       await gradeOf(w).setValue('9.0');
