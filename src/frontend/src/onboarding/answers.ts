@@ -4,7 +4,7 @@ import { useAsyncLoad } from '../async-load.js';
 import { fetchPrograms, type Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { goalTerms, parseTermKey, sameTerm, termKey, type Term } from '../terms.js';
-import { NO_INTERNSHIP, type Onboarding } from './api.js';
+import { NOT_STARTED, NO_INTERNSHIP, type Onboarding } from './api.js';
 import { useOnboarding } from './store.js';
 
 interface GoalDraft {
@@ -92,16 +92,37 @@ export function useProgramChoices(program: () => string | null) {
   return { programs, choices, cohorts, programName };
 }
 
-export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}) {
+type AnswerDraft = GoalDraft & Pick<Onboarding, 'program' | 'cohort'>;
+
+const GOAL_DRAFT_FIELDS = ['graduation', 'credits', 'internship'] as const;
+
+const answerDraft = (answers: Onboarding): AnswerDraft => ({ program: answers.program, cohort: answers.cohort, ...goalDraft(answers) });
+
+function withOwnEdits(newest: Onboarding, shown: Onboarding, form: AnswerDraft): AnswerDraft {
+  const before = answerDraft(shown);
+  const merged = answerDraft(newest);
+  if (form.program !== before.program || form.cohort !== before.cohort) Object.assign(merged, { program: form.program, cohort: form.cohort });
+  for (const field of GOAL_DRAFT_FIELDS) if (form[field] !== before[field]) merged[field] = form[field];
+  return merged;
+}
+
+export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}, { fresh = false }: { fresh?: boolean } = {}) {
   const onboarding = useOnboarding();
   const program = ref<string | null>(null);
   const cohort = ref<number | null>(null);
   const goal = reactive<GoalDraft>({ graduation: '', credits: '', internship: '' });
+  let shown = NOT_STARTED;
+  const onScreen = (): AnswerDraft => ({ program: program.value, cohort: cohort.value, ...goal });
+  function showKeepingEdits(answers: Onboarding): void {
+    const { program: nextProgram, cohort: nextCohort, ...nextGoal } = withOwnEdits(answers, shown, onScreen());
+    program.value = nextProgram;
+    cohort.value = nextCohort;
+    Object.assign(goal, nextGoal);
+    shown = answers;
+  }
   const answersLoad = useAsyncLoad('the onboarding answers', async () => {
-    const answers = await onboarding.load();
-    program.value = answers.program;
-    cohort.value = answers.cohort;
-    Object.assign(goal, goalDraft(answers));
+    const answers = await onboarding.load({ fresh });
+    showKeepingEdits(answers);
     onLoaded(answers);
   });
   const { programs, choices, cohorts, programName } = useProgramChoices(() => program.value);
@@ -119,13 +140,20 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
   const saving = ref(false);
   const saveFailed = ref(false);
   const errors = useAnswerErrors();
+  const finishedElsewhere = ref(false);
 
   async function save(finished: boolean): Promise<boolean> {
+    const pressed = onScreen();
     saving.value = true;
     saveFailed.value = false;
     errors.apiErrors.value = {};
+    finishedElsewhere.value = false;
     try {
-      await onboarding.save({ program: program.value, cohort: cohort.value, ...goalAnswers(goal), finished });
+      const now = await onboarding.load({ fresh: true });
+      finishedElsewhere.value = now.finished && !finished;
+      if (finishedElsewhere.value) return false;
+      const { program: ownProgram, cohort: ownCohort, ...ownGoal } = withOwnEdits(now, shown, pressed);
+      showKeepingEdits(await onboarding.save({ program: ownProgram, cohort: ownCohort, ...goalAnswers(ownGoal), finished }));
       return true;
     } catch (e) {
       const kind = failureKind(e);
@@ -140,5 +168,5 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
     }
   }
 
-  return { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, ...errors, save };
+  return { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, finishedElsewhere, ...errors, save };
 }

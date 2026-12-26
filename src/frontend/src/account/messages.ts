@@ -24,6 +24,7 @@ interface SettingsMessages {
   className: string;
   classNameNote: string;
   classNameTooLong: string;
+  classNameRefused: string;
   saveProfile: string;
   savingProfile: string;
   profileSaved: string;
@@ -100,6 +101,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     className: 'Lớp',
     classNameNote: 'Không bắt buộc, ví dụ 24CTT0. Chỉ bạn thấy, và không bao giờ gửi cho AI.',
     classNameTooLong: `Tên lớp dài tối đa ${CLASS_NAME_MAX_LENGTH} ký tự.`,
+    classNameRefused: 'Tên lớp có ký tự không dùng được.',
     saveProfile: 'Lưu',
     savingProfile: 'Đang lưu…',
     profileSaved: 'Đã lưu MSSV và lớp.',
@@ -176,6 +178,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     className: 'Class',
     classNameNote: 'Optional, for example 24CTT0. Only you see it, and it is never sent to an AI.',
     classNameTooLong: `A class name is at most ${CLASS_NAME_MAX_LENGTH} characters.`,
+    classNameRefused: 'The class name has a character that cannot be used.',
     saveProfile: 'Save',
     savingProfile: 'Saving…',
     profileSaved: 'Student ID and class saved.',

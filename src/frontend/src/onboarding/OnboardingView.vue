@@ -25,7 +25,7 @@ const m = useMessages(ONBOARDING_MESSAGES);
 
 const step = ref<Step>('program');
 const position = computed(() => STEPS.indexOf(step.value));
-const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
+const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, finishedElsewhere, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
   step.value = resumeStep(answers);
 });
 const offered = computed(() => choices.value.filter((choice) => choice.offered));
@@ -40,8 +40,15 @@ function pickProgram(code: string): void {
   missing.value = null;
 }
 
+function pickCohort(year: number): void {
+  cohort.value = year;
+  notListed.value = false;
+  missing.value = null;
+}
+
 function pickNotListed(): void {
-  program.value = null;
+  if (step.value === 'program') program.value = null;
+  else cohort.value = null;
   notListed.value = true;
   missing.value = null;
 }
@@ -60,9 +67,14 @@ const content = ref<HTMLElement | null>(null);
 const retry = runThenFocus(reload, content);
 async function show(next: Step): Promise<void> {
   step.value = next;
+  notListed.value = false;
   missing.value = null;
   await nextTick();
   heading.value?.focus();
+}
+
+async function leave(): Promise<void> {
+  await router.replace(afterSignIn(route.query.redirect));
 }
 
 async function onNext(): Promise<void> {
@@ -72,10 +84,10 @@ async function onNext(): Promise<void> {
   if (step.value === 'program') return show('cohort');
   if (step.value === 'load' && creditsProblem(goal.credits)) return;
   const last = position.value === STEPS.length - 1;
-  if (!(await save(last))) return showRejected();
+  if (!(await save(last))) return finishedElsewhere.value ? leave() : showRejected();
   if (!last) return show(STEPS[position.value + 1]!);
   toast.show(m.value.finished);
-  await router.replace(afterSignIn(route.query.redirect));
+  await leave();
 }
 
 const STEP_OF: Record<AnswerField, Step> = { program: 'program', cohort: 'cohort', finished: 'program', targetGraduationTerm: 'graduation', creditsPerTerm: 'load', internshipTerm: 'load' };
@@ -122,61 +134,62 @@ usePageTitle(() => m.value.title);
           <h1 id="question" ref="heading" class="q" tabindex="-1">{{ m.questions[step] }}</h1>
         </div>
 
-        <template v-if="step === 'program'">
-          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'program' ? 'missing' : undefined">
-            <button
-              v-for="choice in offered"
-              :key="choice.code"
-              type="button"
-              :class="['opt', groupClass('core')]"
-              :aria-pressed="program === choice.code"
-              :data-test="`program-${choice.code}`"
-              @click="pickProgram(choice.code)"
-            >
-              <span class="glyph" aria-hidden="true">&lt;/&gt;</span>
-              <b>{{ programName(choice) }}</b>
-              <small>{{ choice.code }}</small>
-            </button>
+        <template v-if="step === 'program' || step === 'cohort'">
+          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === step ? 'missing' : undefined">
+            <template v-if="step === 'program'">
+              <button
+                v-for="choice in offered"
+                :key="choice.code"
+                type="button"
+                :class="['opt', groupClass('core')]"
+                :aria-pressed="program === choice.code"
+                :data-test="`program-${choice.code}`"
+                @click="pickProgram(choice.code)"
+              >
+                <span class="glyph" aria-hidden="true">&lt;/&gt;</span>
+                <b>{{ programName(choice) }}</b>
+                <small>{{ choice.code }}</small>
+              </button>
+            </template>
+            <template v-else>
+              <button
+                v-for="year in cohorts"
+                :key="year"
+                type="button"
+                class="opt"
+                :aria-pressed="cohort === year"
+                :data-test="`cohort-${year}`"
+                @click="pickCohort(year)"
+              >
+                <b>{{ m.cohortOption(year) }}</b>
+                <small>{{ m.cohortSub(program ?? '', year) }}</small>
+              </button>
+            </template>
             <button type="button" class="opt" :aria-pressed="notListed" data-test="not-listed-choice" @click="pickNotListed">
-              <b>{{ m.programNotListed }}</b>
+              <b>{{ step === 'program' ? m.programNotListed : m.cohortNotListed }}</b>
             </button>
           </div>
           <StatusRegion>
             <div v-if="notListed" class="callout info" data-test="not-listed">
               <Icon name="info" />
               <div class="way-out">
-                <p>{{ m.notListedNote }}</p>
+                <p>{{ step === 'program' ? m.notListedNote : m.cohortNotListedNote }}</p>
                 <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
                 <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
                 <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
               </div>
             </div>
           </StatusRegion>
-          <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
-            <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
-            <ul>
-              <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
-            </ul>
-          </details>
-          <p class="small t3" data-test="program-note">{{ offered.length ? m.programNote(offered.map((choice) => choice.code).join(', ')) : m.noProgramOffered }}</p>
-        </template>
-
-        <template v-else-if="step === 'cohort'">
-          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'cohort' ? 'missing' : undefined">
-            <button
-              v-for="year in cohorts"
-              :key="year"
-              type="button"
-              class="opt"
-              :aria-pressed="cohort === year"
-              :data-test="`cohort-${year}`"
-              @click="(cohort = year), (missing = null)"
-            >
-              <b>{{ m.cohortOption(year) }}</b>
-              <small>{{ m.cohortSub(program ?? '', year) }}</small>
-            </button>
-          </div>
-          <p class="small t3">{{ m.cohortNote }}</p>
+          <template v-if="step === 'program'">
+            <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
+              <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
+              <ul>
+                <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
+              </ul>
+            </details>
+            <p class="small t3" data-test="program-note">{{ offered.length ? m.programNote(offered.map((choice) => choice.code).join(', ')) : m.noProgramOffered }}</p>
+          </template>
+          <p v-else-if="!notListed" class="small t3">{{ m.cohortNote }}</p>
         </template>
 
         <template v-else>

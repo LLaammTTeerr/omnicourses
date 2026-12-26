@@ -5,9 +5,10 @@ import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { session, user } from '../auth/testing/fixtures.js';
 import { formatDateTime, useLocale } from '../locale.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
-import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
+import { callsOf, closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import SettingsView from './SettingsView.vue';
 import { SETTINGS_MESSAGES } from './messages.js';
@@ -26,7 +27,7 @@ let wrapper: VueWrapper | undefined;
 let router: Router;
 
 async function render(routes: Record<string, unknown> = {}, { routed = false } = {}) {
-  const fetch = mockApi({ 'GET /auth/sessions': [OLD, PHONE, HERE], 'GET /programs': { programs: [] }, ...routes });
+  const fetch = mockApi({ 'GET /auth/sessions': [OLD, PHONE, HERE], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': onboarding(), ...routes });
   const app = await setup('/settings');
   router = app.router;
   wrapper = mount(routed ? RouterView : SettingsView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
@@ -100,7 +101,7 @@ describe('SettingsView', () => {
   });
 
   it('shows the saved values and clears both with blank fields', async () => {
-    const fetch = mockApi({ 'GET /auth/sessions': [HERE], 'GET /programs': { programs: [] }, 'PATCH /users/me': user() });
+    const fetch = mockApi({ 'GET /auth/sessions': [HERE], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': onboarding(), 'PATCH /users/me': user() });
     const app = await setup('/settings');
     useAuth().user = user({ studentId: '99999001', className: '24CTT0' });
     wrapper = mount(SettingsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
@@ -114,6 +115,24 @@ describe('SettingsView', () => {
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
     expect(sentBody(call[1])).toEqual({ studentId: null, className: null });
     expect(useAuth().user).toMatchObject({ studentId: null, className: null });
+  });
+
+  it('sends only the field the student changed, so the other one is not written back', async () => {
+    const fetch = mockApi({ 'GET /auth/sessions': [HERE], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': onboarding(), 'PATCH /users/me': user({ studentId: '99999002', className: '24CTT3' }) });
+    const app = await setup('/settings');
+    useAuth().user = user({ studentId: '99999001', className: '24CTT0' });
+    wrapper = mount(SettingsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+    await flushPromises();
+    const submit = async () => {
+      await wrapper!.get('[data-test="profile-form"]').trigger('submit');
+      await flushPromises();
+    };
+    await wrapper.get('[data-test="student-id"]').setValue('99999002');
+    await submit();
+    expect((wrapper.get('[data-test="class-name"]').element as HTMLInputElement).value).toBe('24CTT3');
+    await wrapper.get('[data-test="class-name"]').setValue('24CTT1');
+    await submit();
+    expect(callsOf(fetch, 'PATCH').map(([, init]) => sentBody(init))).toEqual([{ studentId: '99999002' }, { className: '24CTT1' }]);
   });
 
   it.each(['9999900', '999990011', '9999900a', '９９９９９００１'])('refuses the student ID %s without calling the API', async (value) => {
@@ -134,6 +153,38 @@ describe('SettingsView', () => {
     await flushPromises();
     expect(w.get('#class-name-error').text()).toBe(SETTINGS_MESSAGES.vi.classNameTooLong);
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
+  });
+
+  it.each([
+    ['student-id', '99999001', 'studentId must be exactly 8 digits 0-9', 'studentIdInvalid'],
+    ['class-name', '24CTT\t0', 'className must not contain control characters', 'classNameRefused'],
+  ] as const)('marks the %s the API refuses, with no outage message (400)', async (field, typed, detail, key) => {
+    const { w } = await render({ 'PATCH /users/me': status(400, { statusCode: 400, code: 'validation_failed', message: [detail] }) });
+    const input = w.get(`[data-test="${field}"]`);
+    await input.setValue(typed);
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await flushPromises();
+    expect(w.get(`#${field}-error`).text()).toBe(SETTINGS_MESSAGES.vi[key]);
+    expect(input.attributes('aria-invalid')).toBe('true');
+    expect(input.attributes('aria-describedby')).toBe(`${field}-error`);
+    expect(document.activeElement).toBe(input.element);
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(false);
+  });
+
+  it('drops an old "could not save" when the next try is refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ 'PATCH /users/me': status(500) });
+    const submit = async () => {
+      await w.get('[data-test="profile-form"]').trigger('submit');
+      await flushPromises();
+    };
+    await w.get('[data-test="student-id"]').setValue('99999001');
+    await submit();
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(true);
+    await w.get('[data-test="student-id"]').setValue('123');
+    await submit();
+    expect(w.find('#student-id-error').exists()).toBe(true);
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(false);
   });
 
   it('says when saving failed, keeps what was typed, and logs no value', async () => {

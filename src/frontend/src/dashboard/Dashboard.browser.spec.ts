@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { API_URL } from '../api.js';
+import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { NOT_STARTED } from '../onboarding/api.js';
@@ -92,6 +93,15 @@ describe('DashboardView in a real browser', () => {
       expect(rect.left).toBeGreaterThanOrEqual(hero.left);
       expect(rect.right).toBeLessThanOrEqual(hero.right);
     }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
+  });
+
+  it('breaks a long name without spaces instead of widening the page', async () => {
+    const phoneWidth = 360;
+    await page.viewport(phoneWidth, HEIGHT);
+    await render(CHANGES[0]!);
+    useAuth().user = { ...useAuth().user!, displayName: 'z'.repeat(90) };
+    await flushPromises();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
   });
 

@@ -1,6 +1,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
+import { user } from '../auth/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
 import { setup } from '../testing/signed-in.js';
 import AppSidebar from './AppSidebar.vue';
 import PublicHeader from './PublicHeader.vue';
@@ -36,6 +38,20 @@ describe('AppSidebar accessibility', () => {
     expect(collapse().attributes('title')).toBe('Mở rộng');
     expect(themeBtn().attributes('title')).toBe(SHELL_MESSAGES.vi.toDark);
     expect(langBtn().attributes('title')).toBe('English');
+  });
+});
+
+describe('AppSidebar avatar', () => {
+  it.each([
+    ['Minh Anh 🐱', 'A🐱'],
+    ['Minh 🇻🇳', 'M🇻🇳'],
+    ['👩‍💻 ❤️', '👩‍💻❤️'],
+    ['a\u0301nh', 'A\u0301'],
+  ])('keeps the first character of each word of %s whole in the initials', async (displayName, shown) => {
+    const { pinia, router } = await setup('/dashboard');
+    useAuth().user = user({ displayName });
+    wrapper = mount(AppSidebar, { global: { plugins: [pinia, router] } });
+    expect(wrapper.get('.avatar').text()).toBe(shown);
   });
 });
 

@@ -9,6 +9,7 @@ import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
+import { useOnboarding } from './store.js';
 import { onboarding } from './testing/fixtures.js';
 import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, ONBOARDING_MESSAGES } from './messages.js';
@@ -23,9 +24,11 @@ let wrapper: VueWrapper | undefined;
 let router: Router;
 
 async function render(saved: Onboarding = NOT_STARTED, routes: Record<string, unknown> = {}) {
+  let stored = saved;
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
-    'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
+    'PUT /users/me/onboarding': (init: RequestInit) => Response.json((stored = sentBody(init) as Onboarding)),
+    'GET /users/me/onboarding': () => Response.json(stored),
     'GET /users/me/transcript': { rows: [] },
     ...routes,
   });
@@ -121,6 +124,42 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2024 }]);
   });
 
+  it('gives the cohort question the same way out when the cohort is not listed, in both languages', async () => {
+    const { w, fetch } = await render(onboarding({ cohort: null, finished: false }));
+    await w.get('[data-test="cohort-2024"]').trigger('click');
+    const choice = w.get('[role="group"] button[data-test="not-listed-choice"]');
+    expect(choice.text()).toBe('Khóa của tôi không có trong danh sách');
+    await choice.trigger('click');
+    expect(choice.attributes('aria-pressed')).toBe('true');
+    expect(w.get('[data-test="cohort-2024"]').attributes('aria-pressed')).toBe('false');
+    const wayOut = w.get('[data-test="not-listed"]');
+    expect(statusRegions(w)).toContain(statusRegionOf(wayOut));
+    expect(wayOut.get('p').text()).toBe('Bản này chỉ hỗ trợ các khóa có trong danh sách.');
+    expect(wayOut.findAll('a').map((a) => a.attributes('href'))).toEqual(['/guides', '/settings']);
+    expect(wayOut.find('button[data-test="sign-out"]').exists()).toBe(true);
+    expect(w.find('button[type="submit"]').exists()).toBe(false);
+    useLocale().set('en');
+    await nextTick();
+    expect(choice.text()).toBe('My cohort isn’t listed');
+    expect(wayOut.get('p').text()).toBe('Only the listed cohorts are supported in this release.');
+    expect(puts(fetch)).toEqual([]);
+    expect(w.text()).not.toContain(ONBOARDING_MESSAGES.en.cohortNote);
+
+    await w.get('[data-test="cohort-2025"]').trigger('click');
+    expect(w.find('[data-test="not-listed"]').exists()).toBe(false);
+    expect(w.find('button[type="submit"]').exists()).toBe(true);
+  });
+
+  it('forgets "not listed" when the student goes back to the program', async () => {
+    const { w } = await render(onboarding({ cohort: null, finished: false }));
+    await w.get('[data-test="not-listed-choice"]').trigger('click');
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('false');
+    expect(w.get('[data-test="program-APCS"]').attributes('aria-pressed')).toBe('true');
+    expect(w.find('button[type="submit"]').exists()).toBe(true);
+  });
+
   it('drops the error of a step when the student goes back', async () => {
     const { w } = await render(onboarding({ cohort: null, finished: false }));
     const errors = () => w.findAll('#missing').map((error) => error.text());
@@ -164,6 +203,74 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     });
     expect(router.currentRoute.value.fullPath).toBe('/transcript');
     expect(useToast().message).toBe(ONBOARDING_MESSAGES.vi.finished);
+  });
+
+  it('leaves for the page asked for and saves nothing when setup was finished elsewhere', async () => {
+    const { w, fetch } = await render(onboarding({ finished: false }), { 'GET /users/me/onboarding': onboarding() });
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(router.currentRoute.value.fullPath).toBe('/transcript');
+    expect(useOnboarding().answers).toEqual(onboarding());
+  });
+
+  it('saves nothing and keeps the step when it cannot check that setup is still unfinished', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w, fetch } = await render(onboarding({ finished: false }), { 'GET /users/me/onboarding': status(503) });
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+    expect(w.get('[data-test="save-failed"]').text()).toBe(ONBOARDING_MESSAGES.vi.saveFailed);
+  });
+
+  it.each([
+    [400, 'credits-error'],
+    [503, 'save-failed'],
+  ])('stays and says so when Finish is answered %i after setup was finished elsewhere', async (code, shownAs) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let elsewhere = onboarding({ finished: false });
+    const refused = () => Response.json({ message: ['creditsPerTerm is too large to store'] }, { status: code });
+    const { w } = await render(elsewhere, {
+      'GET /users/me/onboarding': () => Response.json(elsewhere),
+      'PUT /users/me/onboarding': (init: RequestInit) => ((sentBody(init) as Onboarding).finished ? refused() : Response.json(sentBody(init))),
+    });
+    await next(w);
+    elsewhere = onboarding();
+    await next(w);
+    expect(router.currentRoute.value.path).toBe('/onboarding');
+    expect(eyebrow(w)).toBe('Câu 4 / 4 · Tải học');
+    expect(w.find(`[data-test="${shownAs}"]`).exists()).toBe(true);
+  });
+
+  it('stays on a later Next that cannot reach the server after a Finish that failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let elsewhere = onboarding({ finished: false });
+    let offline = false;
+    const { w } = await render(elsewhere, {
+      'GET /users/me/onboarding': () => (offline ? status(503) : Response.json(elsewhere)),
+      'PUT /users/me/onboarding': (init: RequestInit) => ((sentBody(init) as Onboarding).finished ? status(503) : Response.json(sentBody(init))),
+    });
+    await next(w);
+    elsewhere = onboarding();
+    await next(w);
+    offline = true;
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await next(w);
+    expect(router.currentRoute.value.path).toBe('/onboarding');
+    expect(w.find('[data-test="save-failed"]').exists()).toBe(true);
+  });
+
+  it('holds Next while the check is slow, then saves what was on screen when it was pressed', async () => {
+    let answer!: (response: Response) => void;
+    const saved = onboarding({ finished: false });
+    const { w, fetch } = await render(saved, { 'GET /users/me/onboarding': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await next(w);
+    expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    expect(puts(fetch)).toEqual([]);
+    await chooseOption(w.get('#onboarding-graduation'), 'HK1 2028–2029');
+    answer(Response.json(saved));
+    await flushPromises();
+    expect(puts(fetch)).toEqual([saved]);
+    expect(eyebrow(w)).toBe('Câu 4 / 4 · Tải học');
   });
 
   it('resumes at the first unanswered step (A8)', async () => {
@@ -231,6 +338,16 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     await next(w);
     expect(w.get('[data-test="save-failed"]').text()).toContain('Câu trả lời vẫn còn ở đây');
     expect(w.get('#onboarding-graduation').text()).toBe('HK1 2028–2029');
+  });
+
+  it('says the plan puts the internship course in the internship term, in both languages', async () => {
+    const { w } = await render(onboarding({ finished: false }));
+    await next(w);
+    const hint = () => w.get('#onboarding-internship-hint').text();
+    expect(hint()).toBe('Lộ trình xếp môn thực tập vào học kỳ này, có thể kèm môn khác.');
+    useLocale().set('en');
+    await nextTick();
+    expect(hint()).toBe('Your plan puts the internship course in this term, possibly with other courses.');
   });
 
   it('lets the student leave and come back later (A7, A8)', async () => {

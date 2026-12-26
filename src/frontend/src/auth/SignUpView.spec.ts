@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { useLocale } from '../locale.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -62,6 +62,27 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(document.activeElement?.id).toBe('sign-up-displayName');
   });
 
+  it('rewords what is already shown when the language changes', async () => {
+    mockApi({ 'POST /auth/sign-up': status(503) });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render();
+    await fill(w, { name: '', email: 'zz@', password: 'short', consent: false });
+    await submit(w);
+    useLocale().set('en');
+    await nextTick();
+    expect(w.get('#sign-up-displayName-error').text()).toBe(AUTH_MESSAGES.en.displayNameRequired);
+    expect(w.get('#sign-up-email-error').text()).toBe(AUTH_MESSAGES.en.emailInvalid);
+    expect(w.get('#sign-up-password-error').text()).toBe('5 more characters needed.');
+    expect(w.get('#sign-up-consent-error').text()).toBe(AUTH_MESSAGES.en.consentRequired);
+    useLocale().set('vi');
+    await fill(w);
+    await submit(w);
+    expect(w.get('[data-test="failure"]').text()).toBe(AUTH_MESSAGES.vi.unreachable);
+    useLocale().set('en');
+    await nextTick();
+    expect(w.get('[data-test="failure"]').text()).toBe(AUTH_MESSAGES.en.unreachable);
+  });
+
   it('counts the display name in characters as the API does, so 100 emoji pass and 101 do not (#179)', async () => {
     const fetch = mockApi({ 'POST /auth/sign-up': () => Response.json(authResult(), { status: 201 }) });
     const { w } = await render();
@@ -115,6 +136,17 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(alert.text()).toContain(AUTH_MESSAGES.vi.emailTaken);
     expect(alert.get('a').attributes('href')).toBe('/sign-in?redirect=/settings');
     expect(useAuth().signedIn).toBe(false);
+  });
+
+  it('marks the email the API refuses, with no general callout (400)', async () => {
+    mockApi({ 'POST /auth/sign-up': status(400, { statusCode: 400, code: 'validation_failed', message: ['email must be an email'] }) });
+    const { w } = await render();
+    await fill(w, { email: 'zz-student@example.com.' });
+    await submit(w);
+    expect(w.get('#sign-up-email').attributes('aria-invalid')).toBe('true');
+    expect(w.get('#sign-up-email-error').text()).toBe(AUTH_MESSAGES.vi.emailInvalid);
+    expect(document.activeElement?.id).toBe('sign-up-email');
+    expect(w.find('[data-test="failure"]').exists()).toBe(false);
   });
 
   it.each([

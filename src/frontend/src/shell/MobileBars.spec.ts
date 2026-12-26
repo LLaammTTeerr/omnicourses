@@ -2,6 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Router } from 'vue-router';
 import { useAdminAccess } from '../admin/access.js';
+import { user } from '../auth/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
 import { useLocale } from '../locale.js';
 import { setup } from '../testing/signed-in.js';
@@ -25,6 +27,15 @@ const more = (w: VueWrapper) => w.get('[data-test="more"]');
 const sheet = (w: VueWrapper) => w.get('dialog#more-sheet');
 
 beforeAll(() => warmRoutes('guides'));
+
+describe('the phone top bar', () => {
+  it.each(['🐱', '🇻🇳'])('draws %s whole for a name that starts with it', async (emoji) => {
+    const app = await setup('/dashboard');
+    useAuth().user = user({ displayName: `${emoji} Minh` });
+    wrapper = mount(MobileBars, { props: { part: 'top' }, global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+    expect(wrapper.get('.avatar').text()).toBe(emoji);
+  });
+});
 
 describe('the phone tab bar', () => {
   it('shows four pages, then More, in both languages', async () => {

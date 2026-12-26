@@ -14,7 +14,7 @@ const onboarding = useOnboarding();
 const toast = useToast();
 const m = useMessages(STUDY_MESSAGES);
 
-const { status, reload, program, cohort, goal, choices: allChoices, cohorts, programName, saving, saveFailed, goalErrors, otherErrors, save: saveAnswers } = useAnswerForm();
+const { status, reload, program, cohort, goal, choices: allChoices, cohorts, programName, saving, saveFailed, goalErrors, otherErrors, save: saveAnswers } = useAnswerForm(undefined, { fresh: true });
 const heading = ref<HTMLHeadingElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
