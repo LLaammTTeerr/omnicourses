@@ -20,7 +20,6 @@ interface TranscriptMessages {
   unchanged: string;
   diffSummary: (added: number, changed: number, removed: number) => string;
   blockedNote: string;
-  replaceNote: string;
   openPaste: string;
   cancelChanges: string;
   addRow: string;
@@ -28,7 +27,9 @@ interface TranscriptMessages {
   saving: string;
   saved: (rows: number) => string;
   saveRefused: string;
+  saveTooLarge: string;
   saveFailed: string;
+  changedElsewhere: string;
   review: string;
   resultKinds: string;
   empty: string;
@@ -76,7 +77,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pdfTitle: 'Chưa đọc được file PDF.',
     pdfText: 'Không tải file PDF lên: hãy dán bảng điểm từ cổng sinh viên hoặc nhập tay từng môn ngay trên trình duyệt.',
     replaceTitle: 'Lưu là thay toàn bộ.',
-    replaceText: 'Chỉ những dòng trong bảng này được lưu. Lưu lần sau sẽ thay toàn bộ lần trước.',
+    replaceText: 'Chỉ những dòng trong bảng này được lưu.',
     loading: 'Đang tải bảng điểm…',
     loadFailed: 'Chưa tải được bảng điểm. Hãy thử lại sau ít phút.',
     rowsCount: (rows) => `${rows} dòng`,
@@ -85,7 +86,6 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     unchanged: 'chưa có thay đổi',
     diffSummary: (added, changed, removed) => `+${added} thêm / ~${changed} sửa / -${removed} xóa`,
     blockedNote: 'Dòng chưa đủ thông tin không lưu được.',
-    replaceNote: 'Lưu sẽ thay toàn bộ bảng điểm trước đó.',
     openPaste: 'Dán bảng điểm',
     cancelChanges: 'Hủy thay đổi',
     addRow: 'Thêm dòng',
@@ -93,7 +93,9 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saving: 'Đang lưu…',
     saved: (rows) => `Đã lưu ${rows} dòng.`,
     saveRefused: 'Máy chủ từ chối một dòng chưa hợp lệ. Chưa lưu gì; hãy kiểm tra lại bảng.',
+    saveTooLarge: 'Bảng điểm quá lớn nên chưa lưu được. Hãy rút ngắn tên môn rồi lưu lại.',
     saveFailed: 'Chưa lưu được. Các dòng vẫn còn ở đây; hãy thử lại sau ít phút.',
+    changedElsewhere: 'Chưa lưu gì: bảng điểm đã được thay đổi ở nơi khác. Lưu lại để thay bản đó, hoặc hủy thay đổi để xem bản đó.',
     review: 'Duyệt từng dòng',
     resultKinds: 'Kết quả: có điểm, đang học, miễn, đạt, không đạt',
     empty: 'Chưa có môn nào. Thêm dòng đầu tiên để bắt đầu.',
@@ -147,7 +149,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pdfTitle: 'PDF files cannot be read yet.',
     pdfText: 'No file is uploaded: paste your grades table from the student portal or enter each course by hand right in your browser.',
     replaceTitle: 'Saving replaces everything.',
-    replaceText: 'Only the rows in this table are saved. A later save replaces the earlier one.',
+    replaceText: 'Only the rows in this table are saved.',
     loading: 'Loading your transcript…',
     loadFailed: 'Could not load your transcript right now. Please try again in a moment.',
     rowsCount: (rows) => `${rows} row${rows === 1 ? '' : 's'}`,
@@ -156,7 +158,6 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     unchanged: 'no changes',
     diffSummary: (added, changed, removed) => `+${added} added / ~${changed} changed / -${removed} removed`,
     blockedNote: 'An incomplete row cannot be saved.',
-    replaceNote: 'Saving replaces your whole saved transcript.',
     openPaste: 'Paste grades table',
     cancelChanges: 'Cancel changes',
     addRow: 'Add row',
@@ -164,7 +165,9 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saving: 'Saving…',
     saved: (rows) => `Saved ${rows} row${rows === 1 ? '' : 's'}.`,
     saveRefused: 'The server refused a row that is not valid. Nothing was saved; check the table.',
+    saveTooLarge: 'Your transcript is too large to save. Shorten the course names, then save again.',
     saveFailed: 'Could not save. Your rows are still here; try again in a moment.',
+    changedElsewhere: 'Nothing was saved: your transcript was changed somewhere else. Save again to replace that version, or cancel your changes to see it.',
     review: 'Review each row',
     resultKinds: 'Results: graded, in progress, exempt, pass, fail',
     empty: 'No courses yet. Add the first row to start.',

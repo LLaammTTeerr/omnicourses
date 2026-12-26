@@ -75,6 +75,8 @@ interface PlannerMessages {
   noMatch: string;
   inTranscript: string;
   passedMark: string;
+  gradeImprovement: string;
+  addGradeImprovement: (course: string, term: string) => string;
   dropToRemove: string;
   binLabel: string;
   binHint: string;
@@ -118,6 +120,7 @@ interface PlannerMessages {
   issueMoveChecking: string;
   issueMoveReady: (term: string) => string;
   issueMoveNone: string;
+  issueMoveMissingTerm: (course: string, term: string) => string;
   issueMoveFailed: string;
   issueMoveLimited: (seconds: number) => string;
   whatIfName: (name: string) => string;
@@ -262,6 +265,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     noMatch: 'Không có môn nào khớp.',
     inTranscript: 'Trong bảng điểm',
     passedMark: 'Đã đạt',
+    gradeImprovement: 'Học cải thiện',
+    addGradeImprovement: (course, term) => `Học cải thiện ${course} vào ${term}`,
     dropToRemove: 'Thả một môn vào đây để bỏ khỏi kế hoạch.',
     binLabel: 'Bỏ khỏi lộ trình',
     binHint: 'Thả vào đây, môn quay về danh sách học phần',
@@ -304,7 +309,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     moveToTerm: (term) => `Chuyển đến ${term}`,
     issueMoveChecking: 'Đang kiểm tra các học kỳ…',
     issueMoveReady: (term) => `Học kỳ đề xuất: ${term}.`,
-    issueMoveNone: 'Chưa tìm được học kỳ phù hợp trong kế hoạch này.',
+    issueMoveNone: 'Các học kỳ hiện có không đáp ứng điều kiện chuyển môn. Thêm học kỳ hoặc điều chỉnh các môn liên quan rồi kiểm tra lại.',
+    issueMoveMissingTerm: (course, term) => `${course} có thể học sớm nhất vào ${term}. Kế hoạch chưa có học kỳ phù hợp. Thêm học kỳ rồi kiểm tra lại.`,
     issueMoveFailed: 'Chưa kiểm tra được đề xuất. Hãy thử lại.',
     issueMoveLimited: (seconds) => `Quá nhiều lần kiểm tra trong thời gian ngắn. Đợi ${seconds} giây rồi thử lại.`,
     whatIfName: (name) => `Giả định: ${name}`,
@@ -482,6 +488,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     noMatch: 'No course matches.',
     inTranscript: 'In your transcript',
     passedMark: 'Passed',
+    gradeImprovement: 'Grade improvement',
+    addGradeImprovement: (course, term) => `Retake ${course} for grade improvement in ${term}`,
     dropToRemove: 'Drop a course here to remove it from the plan.',
     binLabel: 'Remove from the plan',
     binHint: 'Drop here and the course goes back to the course list',
@@ -527,7 +535,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     moveToTerm: (term) => `Move to ${term}`,
     issueMoveChecking: 'Checking terms…',
     issueMoveReady: (term) => `Suggested term: ${term}.`,
-    issueMoveNone: 'No suitable term found on this plan.',
+    issueMoveNone: 'No term on this plan satisfies the move checks. Add a term or adjust the related courses, then check again.',
+    issueMoveMissingTerm: (course, term) => `The earliest you can take ${course} is ${term}. Add that term or a later one, then check again.`,
     issueMoveFailed: 'Could not check the move. Try again.',
     issueMoveLimited: (seconds) => `Too many checks in a short time. Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, then try again.`,
     whatIfName: (name) => `What-if: ${name}`,

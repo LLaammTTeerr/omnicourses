@@ -90,7 +90,11 @@ usePageTitle(() => m.value.auditTitle);
               <b data-test="credits-toward-total">{{ m.creditsOf(a.credits.towardTotal, a.credits.totalRequired) }}</b>
               <span class="small t2">
                 <template v-if="a.credits.remaining !== null"><span data-test="credits-remaining">{{ m.remaining(a.credits.remaining) }}</span> · </template>
-                <span data-test="credits-in-progress">{{ m.inProgress(a.credits.inProgressTowardTotal) }}</span> · <span data-test="credits-accumulated">{{ m.accumulated(a.credits.accumulated) }}</span>
+                <span data-test="credits-in-progress">{{ m.inProgress(a.credits.inProgressTowardTotal) }}</span>
+              </span>
+              <span class="small t2" data-test="credits-accumulated">{{ m.accumulated(a.credits.accumulated) }}</span>
+              <span v-if="a.credits.accumulated > a.credits.towardTotal" class="small t2" data-test="credits-excluded">
+                {{ m.creditsExcluded(a.credits.accumulated - a.credits.towardTotal) }}
               </span>
             </div>
             <div class="au-fig" data-test="gpa">

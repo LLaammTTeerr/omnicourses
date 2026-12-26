@@ -30,12 +30,12 @@ describe('the requirement rows of the dashboard', () => {
     ]);
   });
 
-  it('puts a combined minimum beside the colour of its groups, and gives one with no group shown the elective colour', () => {
+  it('gives a combined minimum its own colour when it would share a group’s swatch', () => {
     const lost = '00000000-0000-4000-8000-00000000dead';
     const twoCombined = audit((base) => ({ combinedMinimums: [{ ...base.combinedMinimums[0]!, groupIds: [lost] }, { ...base.combinedMinimums[0]!, id: GROUP_A + '-and', groupIds: [GROUP_A] }] }));
     expect(dashboard(twoCombined).rows.map((row) => [row.key, row.colour])).toEqual([
       [GROUP_A, 'core'],
-      [GROUP_A + '-and', 'core'],
+      [GROUP_A + '-and', 'extra-0'],
       [GROUP_MATH, 'math'],
       [COMBINED, 'elec'],
     ]);

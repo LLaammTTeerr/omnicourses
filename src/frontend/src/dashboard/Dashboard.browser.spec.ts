@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { API_URL } from '../api.js';
+import { useLocale } from '../locale.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import type { Theme } from '../shell/theme.js';
@@ -39,13 +40,13 @@ function auditWithChange(change: number) {
   return degreeAudit({ terms: [first, graded] });
 }
 
-async function render(change: number) {
+async function render(change: number, audit = auditWithChange(change)) {
   let markAuditServed = () => {};
   const auditServed = new Promise<void>((resolve) => (markAuditServed = resolve));
   const routes = {
     'GET /users/me/audit': () => {
       markAuditServed();
-      return Response.json(auditWithChange(change));
+      return Response.json(audit);
     },
     'GET /plans': { plans: [] },
     'GET /notifications': { notifications: [], nextBefore: null },
@@ -56,6 +57,7 @@ async function render(change: number) {
   const app = await setup('/dashboard');
   wrapper = mount(DashboardView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await auditServed;
+  await vi.waitFor(() => expect(wrapper?.find('.db-top').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
   await flushPromises();
   await expectEveryRouteCalledAndNoneUnexpected(fetchSpy, routes);
   return wrapper;
@@ -76,6 +78,50 @@ describe('DashboardView in a real browser', () => {
   });
   afterEach(() => {
     delete document.documentElement.dataset.theme;
+  });
+
+  it.each(['en', 'vi'] as const)('keeps the dashboard cards and legend inside the page at 360 px in %s', async (lang) => {
+    const phoneWidth = 360;
+    await page.viewport(phoneWidth, HEIGHT);
+    const w = await render(CHANGES[0]!);
+    useLocale().set(lang);
+    await flushPromises();
+    const hero = w.get('.db-top').element.getBoundingClientRect();
+    for (const card of w.findAll('.db-stat, .db-key')) {
+      const rect = card.element.getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(hero.left);
+      expect(rect.right).toBeLessThanOrEqual(hero.right);
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
+  });
+
+  it.each(['en', 'vi'] as const)('uses unique swatches and the same curriculum names in both legends in %s', async (lang) => {
+    const base = auditWithChange(CHANGES[0]!);
+    const math = base.groups.find((group) => group.nameEn?.includes('Math')) ?? base.groups[1]!;
+    const coreMath = { ...math, name: 'Toán học - Bắt buộc', nameEn: 'Compulsory Mathematics' };
+    const electives = { ...math, id: 'zz-math-b', name: 'Toán học (B) - Tự chọn', nameEn: 'Elective Mathematics (B)', courses: [] };
+    const combinedMinimums = [{ ...base.combinedMinimums[0]!, name: 'Kiến thức tự chọn', groupIds: [electives.id] }];
+    const w = await render(CHANGES[0]!, degreeAudit({ ...base, groups: [coreMath, electives], combinedMinimums }));
+    useLocale().set(lang);
+    await flushPromises();
+    const labels = lang === 'en'
+      ? ['Compulsory Mathematics', 'Elective Mathematics (B)', 'Kiến thức tự chọn']
+      : ['Toán học - Bắt buộc', 'Toán học (B) - Tự chọn', 'Kiến thức tự chọn'];
+    const ring = w.findAll('.db-key a');
+    const byTerm = w.findAll('.db-terms-key > [class^="g-"]');
+    expect(ring.map((item) => item.text())).toEqual(labels);
+    expect(byTerm.map((item) => item.text())).toEqual(labels);
+    const swatches = ring.map((item) => getComputedStyle(item.get('i').element).backgroundColor);
+    expect(new Set(swatches).size).toBe(labels.length);
+    expect(byTerm.map((item) => getComputedStyle(item.get('i').element).backgroundColor)).toEqual(swatches);
+  });
+
+  it('shows Import transcript in By term only before the first transcript', async () => {
+    const withTranscript = await render(CHANGES[0]!);
+    expect(withTranscript.find('.db-terms-card a[href="/transcript"]').exists()).toBe(false);
+    withTranscript.unmount();
+    const withoutTranscript = await render(CHANGES[0]!, degreeAudit({ terms: [] }));
+    expect(withoutTranscript.find('.db-terms-card a[href="/transcript"]').exists()).toBe(true);
   });
 
   describe('keyboard focus on the terms', () => {

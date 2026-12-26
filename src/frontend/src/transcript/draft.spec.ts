@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { shallowRef } from 'vue';
 import type { CurriculumCourse } from '../curriculum/api.js';
-import type { TranscriptRow } from './api.js';
+import type { Transcript, TranscriptRow } from './api.js';
 import { autoFill, useTranscriptDraft } from './draft.js';
 import { MAX_ROWS } from './rows.js';
 import type { PastedRow } from './paste.js';
@@ -60,6 +60,7 @@ describe('autoFill', () => {
 });
 
 const savedRow = (code: string): TranscriptRow => ({ courseCode: code, courseName: 'Môn', credits: 3, result: 'graded', grade: 8, term: { year: 2025, number: 1 } });
+const saved = (...codes: string[]): Transcript => ({ rows: codes.map(savedRow), updatedAt: '2026-12-01T00:00:00.000Z' });
 const pasted = (count: number): PastedRow[] =>
   Array.from({ length: count }, (_, i) => ({ year: 2025, number: 1, courseCode: `ZZ${i}`, courseName: 'Môn', credits: '3', result: 'graded', grade: '8' }) as PastedRow);
 
@@ -70,7 +71,7 @@ describe('useTranscriptDraft', () => {
 
   it('is clean after the saved rows are adopted and dirty after an edit', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101')]);
+    draft.adoptSaved(saved('ZZ101'));
     expect(draft.dirty.value).toBe(false);
     expect(draft.diff.value).toBeNull();
     draft.rows.value[0]!.courseName = 'Tên khác';
@@ -78,9 +79,48 @@ describe('useTranscriptDraft', () => {
     expect(draft.diff.value).toEqual({ added: 0, changed: 1, removed: 0 });
   });
 
+  it.each([
+    ['a grade without its decimal', { grade: '8' }],
+    ['a grade with a decimal comma', { grade: '8,0' }],
+    ['a code in lower case', { courseCode: 'zz101' }],
+    ['credits with a leading zero', { credits: '03' }],
+    ['spaces around the name', { courseName: ' Môn ' }],
+  ])('is clean when a saved value is typed again as %s', (_spelling, typed) => {
+    const draft = open();
+    draft.adoptSaved(saved('ZZ101'));
+    Object.assign(draft.rows.value[0]!, typed);
+    expect(draft.dirty.value).toBe(false);
+    expect(draft.diff.value).toBeNull();
+  });
+
+  it('is clean when the saved rows are pasted again in another order, since a save keeps no order', () => {
+    const [first, second] = pasted(2);
+    const draft = open();
+    draft.adoptSaved(saved('ZZ0', 'ZZ1'));
+    draft.replaceWithPasted([second!, first!]);
+    expect(draft.dirty.value).toBe(false);
+  });
+
+  it('is dirty with an empty new row, although it cannot be saved yet', () => {
+    const draft = open();
+    draft.adoptSaved(saved('ZZ0'));
+    draft.addBlankRow();
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.diff.value).toEqual({ added: 1, changed: 0, removed: 0 });
+  });
+
+  it('is dirty with one saved row twice in place of another', () => {
+    const [first] = pasted(1);
+    const draft = open();
+    draft.adoptSaved(saved('ZZ0', 'ZZ1'));
+    draft.replaceWithPasted([first!, first!]);
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.diff.value).toEqual({ added: 1, changed: 0, removed: 1 });
+  });
+
   it('restores the saved rows on cancel', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101')]);
+    draft.adoptSaved(saved('ZZ101'));
     draft.remove(0);
     expect(draft.dirty.value).toBe(true);
     draft.cancel();
@@ -96,28 +136,28 @@ describe('useTranscriptDraft', () => {
 
   it('appends pasted rows within the limit', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101')]);
+    draft.adoptSaved(saved('ZZ101'));
     expect(draft.appendPasted(pasted(2))).toBe(true);
     expect(draft.rows.value).toHaveLength(3);
   });
 
   it('refuses to append past the row limit and leaves the rows alone', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101')]);
+    draft.adoptSaved(saved('ZZ101'));
     expect(draft.appendPasted(pasted(MAX_ROWS))).toBe(false);
     expect(draft.rows.value).toHaveLength(1);
   });
 
   it('accepts an append that fills the rows to the limit exactly', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101')]);
+    draft.adoptSaved(saved('ZZ101'));
     expect(draft.appendPasted(pasted(MAX_ROWS - 1))).toBe(true);
     expect(draft.rows.value).toHaveLength(MAX_ROWS);
   });
 
   it('replaces the rows within the limit and refuses past it', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101')]);
+    draft.adoptSaved(saved('ZZ101'));
     expect(draft.replaceWithPasted(pasted(MAX_ROWS + 1))).toBe(false);
     expect(draft.rows.value).toHaveLength(1);
     expect(draft.replaceWithPasted(pasted(MAX_ROWS))).toBe(true);
@@ -156,7 +196,7 @@ describe('useTranscriptDraft', () => {
 
   it('gives every row a different key across saved, blank and pasted rows', () => {
     const draft = open();
-    draft.adoptSaved([savedRow('ZZ101'), savedRow('ZZ102')]);
+    draft.adoptSaved(saved('ZZ101', 'ZZ102'));
     draft.addBlankRow();
     draft.addBlankRow();
     draft.appendPasted(pasted(2));
@@ -164,6 +204,14 @@ describe('useTranscriptDraft', () => {
     draft.addBlankRow();
     const keys = draft.rows.value.map((row) => row.key);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('keeps the place and the key of each row when a save returns them in another order, the same row twice included', () => {
+    const draft = open();
+    draft.adoptSaved(saved('ZZ102', 'ZZ101', 'ZZ101'));
+    const reviewed = draft.rows.value.map(({ key, courseCode }) => ({ key, courseCode }));
+    draft.adoptSaved(saved('ZZ101', 'ZZ101', 'ZZ102'), true);
+    expect(draft.rows.value.map(({ key, courseCode }) => ({ key, courseCode }))).toEqual(reviewed);
   });
 
   it('keeps what the student types after the code stopped matching, even when it equals the earlier fill', () => {

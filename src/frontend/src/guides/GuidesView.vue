@@ -44,10 +44,9 @@ const portalDirectory = computed(() => {
 
 const sections = computed(() => {
   const entries = (guides.value ?? [])
-    .filter((guide) => matches(guide, query.value))
     .flatMap((guide) => {
       const picked = pickText(guide.texts, locale.lang);
-      return picked ? [{ guide, ...picked }] : [];
+      return picked && matches(guide, query.value, picked.text) ? [{ guide, ...picked }] : [];
     });
   const collator = new Intl.Collator(LANGUAGES[locale.lang].tag);
   return GUIDE_GROUPS.map((group) => ({

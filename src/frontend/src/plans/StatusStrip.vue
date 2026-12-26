@@ -31,8 +31,8 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 
 <template>
   <section class="card status-strip" :aria-label="m.statusLabel" data-test="status-strip">
-    <div v-if="report && graduation" class="est" :class="{ bad: graduation !== 'done', stale: !fresh }" data-test="estimate">
-      <span class="est-ic" aria-hidden="true"><Icon :name="graduation === 'done' ? 'cap' : 'alert'" /></span>
+    <div v-if="report && graduation" class="est" :class="{ bad: placementViolations > 0, pending: placementViolations === 0 && graduation !== 'done', stale: !fresh }" data-test="estimate">
+      <span class="est-ic" aria-hidden="true"><Icon :name="placementViolations ? 'alert' : graduation === 'done' ? 'cap' : 'info'" /></span>
       <div>
         <small>{{ placementViolations ? m.invalid(placementViolations) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
         <b>{{ m.graduation[graduation] }}</b>
@@ -75,6 +75,7 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 .status-strip .est { display: flex; gap: 12px; align-items: center; }
 .status-strip .est-ic { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--ok); color: #fff; border: 1px solid var(--edge); transition: background 0.25s; }
 .status-strip .est.bad .est-ic { background: var(--bad); }
+.status-strip .est.pending .est-ic { background: var(--surface-2); color: var(--ink-2); }
 .status-strip .est b { font: 700 20px var(--display); display: block; letter-spacing: -0.02em; }
 .status-strip .est small { font-size: 12.5px; color: var(--ink-3); }
 .status-strip .cov { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }

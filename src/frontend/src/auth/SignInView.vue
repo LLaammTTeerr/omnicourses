@@ -5,7 +5,6 @@ import { failureKind } from '../api.js';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import { useToast } from '../shell/toast.js';
 import { isAccountLocked } from './api.js';
 import AuthFrame from './AuthFrame.vue';
 import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
@@ -15,7 +14,6 @@ import { useAuth } from './store.js';
 const auth = useAuth();
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
 const m = useMessages(AUTH_MESSAGES);
 
 const email = ref('');
@@ -35,8 +33,7 @@ async function submit(): Promise<void> {
   }
   busy.value = true;
   try {
-    const { accountRestored } = await auth.signIn({ email: email.value.trim(), password: password.value });
-    if (accountRestored) toast.show(m.value.restored);
+    await auth.signIn({ email: email.value.trim(), password: password.value });
     await router.replace(afterSignIn(route.query.redirect));
   } catch (e) {
     const kind = failureKind(e);

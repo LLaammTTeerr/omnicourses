@@ -105,7 +105,7 @@ export interface TranscriptDiff {
   removed: number;
 }
 
-function canonicalRowSignature(row: DraftRow): string {
+export function canonicalRowSignature(row: DraftRow): string {
   const credits = parseCredits(row.credits);
   const grade = row.result === 'graded' ? parseGrade(row.grade) : null;
   return JSON.stringify([

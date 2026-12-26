@@ -44,6 +44,7 @@ interface AuditMessages {
   inProgress: (n: number) => string;
   remaining: (n: number) => string;
   accumulated: (n: number) => string;
+  creditsExcluded: (n: number) => string;
   creditsShort: (n: number) => string;
   gpaTitle: string;
   average: string;
@@ -151,6 +152,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     inProgress: (n) => `${n} TC đang học`,
     remaining: (n) => `còn ${n} TC`,
     accumulated: (n) => `${n} TC tích lũy`,
+    creditsExcluded: (n) => `Trong đó ${n} TC không tính vào tổng tín chỉ tốt nghiệp.`,
     creditsShort: (n) => `${n} TC`,
     gpaTitle: 'Điểm trung bình',
     average: 'ĐTB (Điều 15.1.a)',
@@ -269,7 +271,8 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     creditsOf: (passed, total) => (total === null ? credits(passed) : `${passed} / ${credits(total)}`),
     inProgress: (n) => `${n} in progress`,
     remaining: (n) => `${n} to go`,
-    accumulated: (n) => `${n} accumulated`,
+    accumulated: (n) => `${credits(n)} accumulated`,
+    creditsExcluded: (n) => `Includes ${credits(n)} outside the graduation total.`,
     creditsShort: (n) => `${n} cr`,
     gpaTitle: 'Averages',
     average: 'Average (Điều 15.1.a)',

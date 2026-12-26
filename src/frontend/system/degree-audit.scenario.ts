@@ -53,7 +53,7 @@ test('a student follows a requirement group from the dashboard to its audit deta
   await signUpAndOnboard(page);
   await importTranscript(page);
   await page.goto('/dashboard');
-  await page.getByRole('link', { name: 'Core', exact: true }).click();
+  await page.getByRole('link', { name: 'Computer Science (A): compulsory', exact: true }).click();
   await expect(page).toHaveURL(/\/audit#group-/);
   await expect(page.getByTestId('missing').first()).toBeVisible();
 });

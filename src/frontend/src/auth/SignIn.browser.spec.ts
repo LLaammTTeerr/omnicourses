@@ -4,6 +4,10 @@ import type { App as VueApp } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from '../app.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
+import { LANG_STORAGE_KEY } from '../locale.js';
+import { SHARING_MESSAGES } from '../sharing/messages.js';
+import { PLANNER_MESSAGES } from '../plans/messages.js';
+import { listItem } from '../plans/testing/fixtures.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { createAppRouter } from '../router.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -28,7 +32,7 @@ afterEach(() => {
 });
 
 async function open(path: string, routes: Record<string, unknown>): Promise<Router> {
-  mockApi({ 'GET /health': HEALTHY, 'GET /users/me/onboarding': onboarding(), ...routes });
+  mockApi({ 'GET /health': HEALTHY, 'GET /users/me/onboarding': onboarding(), 'GET /admin/grants': { programs: [], permissions: [] }, 'GET /notifications/unread-count': { unread: 0 }, ...routes });
   const router = createAppRouter(createMemoryHistory());
   host = document.createElement('div');
   document.body.append(host);
@@ -89,6 +93,40 @@ describe('signing in (UC-01)', () => {
     expect(sent).toEqual({ email: EMAIL, password: PASSWORD });
     expect(router.currentRoute.value.fullPath).toBe(HOME_SIGNED_IN);
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('zz-token');
+    expect(document.querySelector('[data-test="restored-account"] a')).toBeNull();
+  });
+
+  it.each([
+    { lang: 'vi', dashboard: 'Tổng quan', cancelled: 'Việc xóa tài khoản đã được hủy.', turnedOff: 'Các liên kết chia sẻ kế hoạch trước đây đã bị tắt.', action: 'Chọn kế hoạch để chia sẻ lại' },
+    { lang: 'en', dashboard: 'Dashboard', cancelled: 'Your account deletion was cancelled.', turnedOff: 'Your previous plan share links were turned off.', action: 'Choose a plan to share again' },
+  ] as const)('explains the restored account and opens sharing for a chosen plan in $lang', async ({ lang, dashboard, cancelled, turnedOff, action }) => {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+    const plan = listItem({ name: 'Synthetic plan' });
+    const router = await open('/sign-in', {
+      'POST /auth/sign-in': authResult({ accountRestored: true }),
+      'GET /users/me/audit': degreeAudit(),
+      'GET /plans': { plans: [plan] },
+      'GET /notifications': { notifications: [], nextBefore: null },
+      'GET /academic-calendar': { events: [] },
+      [`GET /plans/${plan.id}/share`]: { share: null },
+    });
+    await page.getByLabelText(AUTH_MESSAGES[lang].email).fill(EMAIL);
+    await page.getByLabelText(AUTH_MESSAGES[lang].password).fill(PASSWORD);
+    await page.getByRole('button', { name: AUTH_MESSAGES[lang].signIn }).click();
+    await expect.element(heading(dashboard)).toBeVisible();
+    await expect.element(page.getByText(cancelled, { exact: true })).toBeVisible();
+    const announcement = document.querySelector('[data-test="restored-account"] [role="status"]');
+    expect(announcement?.textContent).toContain(turnedOff);
+    await page.getByRole('link', { name: action }).click();
+    await expect.poll(() => router.currentRoute.value.name, { timeout: 10_000 }).toBe('plan-list');
+    await page.getByRole('button', { name: PLANNER_MESSAGES[lang].share, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect.element(dialog.getByText(SHARING_MESSAGES[lang].dialogLead(plan.name), { exact: true })).toBeVisible();
+    await expect.element(dialog.getByRole('button', { name: SHARING_MESSAGES[lang].createLink })).toBeVisible();
+    await dialog.getByRole('button', { name: SHARING_MESSAGES[lang].close, exact: true }).first().click();
+    await router.push('/dashboard');
+    await expect.element(heading(dashboard)).toBeVisible();
+    expect(document.querySelector('[data-test="restored-account"] a')).toBeNull();
   });
 
   it('says a wrong password is wrong on a 401, without saying which field, and stays signed out', async () => {

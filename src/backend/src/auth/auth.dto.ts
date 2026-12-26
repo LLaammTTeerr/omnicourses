@@ -8,7 +8,7 @@ import { DISPLAY_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH } from '../users/user.entity.
 export const PASSWORD_MAX_LENGTH = 128;
 const PASSWORD_MIN_LENGTH = 10;
 
-const normalizeEmail = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
+const normalizeEmail = ({ value }: { value: unknown }) => (typeof value === 'string' && value.isWellFormed() ? value.trim().toLowerCase() : null);
 
 export class SignUpDto {
   @ApiProperty({ example: 'student@example.com' })

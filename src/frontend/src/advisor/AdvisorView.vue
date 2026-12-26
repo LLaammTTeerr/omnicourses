@@ -14,6 +14,7 @@ import {
   ask,
   askFailure,
   conversation,
+  countedLength,
   fetchConsent,
   grantConsent,
   refersToPlans,
@@ -57,6 +58,7 @@ const savingConsent = ref(false);
 const consentUnsaved = ref(false);
 const consentError = computed(() => (consentUnsaved.value ? m.value.consentSaveFailed : null));
 const declined = ref(false);
+let consentSaves = 0;
 const consented = computed(() => consent.data.value?.consented === true);
 const choosing = computed(() => consent.data.value?.consented === false && !declined.value);
 
@@ -71,6 +73,9 @@ const box = ref<HTMLTextAreaElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
 const stopSharingButton = ref<HTMLButtonElement | null>(null);
+const questionLength = computed(() => countedLength(chat.value.draft.trim()));
+const shownLength = computed(() => Math.max(chat.value.draft.length, questionLength.value));
+const tooLong = computed(() => questionLength.value > ADVISOR_LIMITS.questionLength);
 const running = shallowRef<AbortController | null>(null);
 const pending = computed(() => running.value !== null);
 const conversationLocked = computed(() => pending.value || savingConsent.value);
@@ -78,6 +83,7 @@ const conversationLocked = computed(() => pending.value || savingConsent.value);
 async function saveConsent(action: () => Promise<AdvisorConsent>): Promise<boolean> {
   if (!auth.user || savingConsent.value) return false;
   const session = accountSession.value;
+  consentSaves++;
   savingConsent.value = true;
   consentUnsaved.value = false;
   try {
@@ -136,10 +142,23 @@ async function loadPlanNames(): Promise<void> {
   }
 }
 
+async function refreshConsent(): Promise<void> {
+  const session = accountSession.value;
+  const savesBefore = consentSaves;
+  try {
+    const latest = await fetchConsent();
+    if (session !== accountSession.value || savesBefore !== consentSaves) return;
+    if (!latest.consented) declined.value = true;
+    consent.data.value = latest;
+  } catch (error) {
+    reportFailure('Reading the advisor consent again', error);
+  }
+}
+
 async function send(): Promise<void> {
   const current = chat.value;
   const question = current.draft.trim();
-  if (!question || conversationLocked.value || !auth.user || !consent.data.value || choosing.value) return;
+  if (!question || tooLong.value || conversationLocked.value || !auth.user || !consent.data.value || choosing.value) return;
   const earlier = current.turns.flatMap((t) => (t.state === 'answered' && t.answer ? [{ question: t.question, answer: t.answer }] : []));
   current.turns.push({ id: nextTurnId++, question, state: 'pending', answer: null });
   const turn = current.turns.at(-1)!;
@@ -156,6 +175,7 @@ async function send(): Promise<void> {
     turn.state = 'answered';
     announcement.value = [spokenText(answer, m.value.planFallback), shownBadge(answer)].filter(Boolean).join(' ');
     if (refersToPlans(answer)) void loadPlanNames();
+    void refreshConsent();
     void reveal(turn);
   } catch (error) {
     if (running.value !== controller) return;
@@ -356,16 +376,18 @@ const failureText = computed(() => {
             :maxlength="ADVISOR_LIMITS.questionLength"
             :placeholder="m.placeholder"
             :readonly="conversationLocked"
-            aria-describedby="advisor-caution"
+            :aria-invalid="tooLong || undefined"
+            :aria-describedby="tooLong ? 'advisor-too-long advisor-caution' : 'advisor-caution'"
             data-test="question"
             @keydown.enter="onEnter"
           />
-          <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="stop"><Icon name="stop" /></button>
-          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
+          <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
+          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || tooLong || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
         </div>
+        <p v-if="tooLong" id="advisor-too-long" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</p>
         <p id="advisor-caution" class="hint">
           {{ m.caution }} <span class="keys">{{ m.keys }}</span>
-          <span v-if="chat.draft.length >= COUNT_SHOWN_FROM" data-test="count"> {{ m.count(chat.draft.length, ADVISOR_LIMITS.questionLength) }}</span>
+          <span v-if="shownLength >= COUNT_SHOWN_FROM" data-test="count">{{ ' ' + m.count(shownLength, ADVISOR_LIMITS.questionLength) }}</span>
         </p>
       </form>
     </template>
@@ -424,7 +446,7 @@ const failureText = computed(() => {
 .manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
 .entry { display: flex; gap: 10px; align-items: flex-end; }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
-textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; }
+textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .callout .btn { min-height: var(--tap-height); white-space: normal; }

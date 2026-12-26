@@ -11,6 +11,7 @@ interface ExplorerMessages {
   listTab: string;
   graphTab: string;
   graphHint: string;
+  graphScrollHint: string;
   graphCoverage: (unknown: number, total: number) => string;
   graphNoRecords: string;
   graphNoPrerequisites: string;
@@ -66,7 +67,8 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     view: 'Cách xem chương trình đào tạo',
     listTab: 'Danh sách',
     graphTab: 'Sơ đồ tiên quyết',
-    graphHint: 'Mũi tên đi từ môn tiên quyết đến môn yêu cầu. Chọn một môn để xem chuỗi tiên quyết hoặc cuộn để xem thêm.',
+    graphHint: 'Mũi tên đi từ môn tiên quyết đến môn yêu cầu. Chọn một môn để xem chuỗi tiên quyết.',
+    graphScrollHint: 'Cuộn để xem thêm.',
     graphCoverage: (unknown, total) => `Chưa ghi nhận dữ liệu tiên quyết cho ${unknown}/${total} học phần.`,
     graphNoRecords: 'Chưa ghi nhận liên kết tiên quyết trong chương trình này.',
     graphNoPrerequisites: 'Chương trình này không có môn tiên quyết.',
@@ -125,7 +127,8 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     view: 'Curriculum view',
     listTab: 'List',
     graphTab: 'Prerequisite graph',
-    graphHint: 'Arrows point from a prerequisite to the course that requires it. Select a course to see its chain or scroll to see more.',
+    graphHint: 'Arrows point from a prerequisite to the course that requires it. Select a course to see its chain.',
+    graphScrollHint: 'Scroll to see more.',
     graphCoverage: (unknown, total) => `Prerequisite data is missing for ${unknown} of ${total} courses.`,
     graphNoRecords: 'No prerequisite links have been recorded for this curriculum.',
     graphNoPrerequisites: 'This curriculum has no prerequisites.',

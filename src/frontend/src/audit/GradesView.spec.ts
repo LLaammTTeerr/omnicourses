@@ -2,12 +2,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
-import { LANG_STORAGE_KEY } from '../locale.js';
+import { LANG_STORAGE_KEY, useLocale } from '../locale.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
-import { degreeAudit, emptyAudit } from './testing/fixtures.js';
+import { course, degreeAudit, emptyAudit, GROUP_A } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
 
@@ -110,6 +110,20 @@ it('matches names and codes, and exposes every returned attempt including multip
   expect(empty.text()).toBe('No courses match your filters.');
   expect(regions).toContain(statusRegionOf(empty));
   expect(w.find('[data-test="grade-course"]').exists()).toBe(false);
+});
+
+it('uses curriculum names in both languages and keeps recorded names searchable', async () => {
+  const base = auditWithHistory();
+  const groups = base.groups.map((group) => group.id !== GROUP_A ? group : {
+    ...group,
+    courses: group.courses.map((entry) => entry.code !== 'ZZ201' ? entry : course('ZZ201', { nameVi: 'Tên chương trình', nameEn: 'Curriculum course name' })),
+  });
+  const { w } = await render(degreeAudit({ ...base, groups }));
+  await w.get('[data-test="grade-search"]').setValue('curriculum course');
+  expect(w.get('[data-test="grade-course"] h3').text()).toContain('Curriculum course name');
+  useLocale().set('vi');
+  await w.get('[data-test="grade-search"]').setValue('hoc phan zz201');
+  expect(w.get('[data-test="grade-course"] h3').text()).toContain('Tên chương trình');
 });
 
 it('renders non-graded failed attempts with a missing score and matches alternate attempt names', async () => {

@@ -6,14 +6,15 @@ import { sameTerm, termKey, type Term } from '../terms.js';
 import type { DegreeAudit, TermAttempt, TermCombinedMinimumCoverage, TermCourseCoverage, TermGroupCoverage, TermKind, TermSummary } from '../audit/api.js';
 import { shownGroups } from '../audit/present.js';
 
-export type Colour = GroupId | 'none';
+type RequirementColour = GroupId | `extra-${number}`;
+export type Colour = RequirementColour | 'none';
 
 export interface Row {
   key: string;
   hash: string;
   name: string;
   nameEn: string | null;
-  colour: GroupId;
+  colour: RequirementColour;
   required: number;
   groupIds: string[];
   codes: string[];
@@ -286,7 +287,14 @@ function rowsOf(audit: DegreeAudit): Row[] {
     groupIds: [...c.groupIds],
     codes: codesOf(c.groupIds),
   }));
-  return [...groups, ...combined].sort((a, b) => GROUP_IDS.indexOf(a.colour) - GROUP_IDS.indexOf(b.colour));
+  const rows = [...groups, ...combined].sort((a, b) => GROUP_IDS.indexOf(a.colour) - GROUP_IDS.indexOf(b.colour));
+  const used = new Set<GroupId>();
+  let duplicate = 0;
+  return rows.map((row) => {
+    if (used.has(row.colour)) return { ...row, colour: `extra-${duplicate++}` };
+    used.add(row.colour);
+    return row;
+  });
 }
 
 function liveTermOf(terms: readonly TermSummary[], today: Term): Term {

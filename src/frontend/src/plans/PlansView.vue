@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { termName } from '../terms.js';
@@ -9,6 +9,7 @@ import { usePageTitle } from '../page-title.js';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
+import SharePlanDialog from '../sharing/SharePlanDialog.vue';
 import { deletePlanIfThere, fitPlanName, usePlanActions } from './actions.js';
 import { createPlan, duplicatePlan, fetchPlans, renamePlan, type PlanListItem, type PlanSummary } from './api.js';
 import DeletePlanDialog from './DeletePlanDialog.vue';
@@ -19,6 +20,7 @@ const onboarding = useOnboarding();
 const locale = useLocale();
 const toast = useToast();
 const router = useRouter();
+const route = useRoute();
 const m = useMessages(PLANNER_MESSAGES);
 
 const plans = ref<PlanListItem[]>([]);
@@ -38,6 +40,7 @@ const newPlanButton = useTemplateRef<HTMLButtonElement>('newPlanButton');
 
 const naming = shallowRef<{ plan: PlanSummary | null } | null>(null);
 const deleting = shallowRef<PlanSummary | null>(null);
+const sharing = shallowRef<PlanSummary | null>(null);
 const { busy, dialogError, clearDialogError, attempt, attemptOrToast } = usePlanActions(() => naming.value !== null || deleting.value !== null);
 
 function openNaming(plan: PlanSummary | null): void {
@@ -169,6 +172,9 @@ usePageTitle(() => m.value.title);
             <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
           </div>
           <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
+            <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="sharing = plan">
+              <Icon name="globe" size="sm" />{{ m.share }}
+            </button>
             <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
             <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
             <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
@@ -189,6 +195,7 @@ usePageTitle(() => m.value.title);
       @save="saveName"
     />
 
+    <SharePlanDialog v-if="route.query.share === '1'" :open="sharing !== null" :plan-id="sharing?.id ?? ''" :plan-name="sharing?.name ?? ''" @close="sharing = null" />
     <DeletePlanDialog :open="deleting !== null" :name="deleting?.name ?? ''" :busy="busy" :error="dialogError" @close="deleting = null" @confirm="confirmDelete" />
   </div>
 </template>

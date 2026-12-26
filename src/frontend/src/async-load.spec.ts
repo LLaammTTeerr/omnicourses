@@ -47,6 +47,16 @@ describe('useAsyncLoad with a key', () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
+  it('ignores a load that fails after leaving the page', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const pending = deferred<string>();
+    const page = mount(defineComponent({ setup: () => (useAsyncLoad('the degree audit', () => pending.promise), () => null) }));
+    page.unmount();
+    pending.reject(new TypeError('Cancelled while leaving the page'));
+    await flushPromises();
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   async function afterFailure(failure: unknown) {
     let state!: ReturnType<typeof useAsyncLoad<string>>;
     mount(defineComponent({ setup: () => ((state = useAsyncLoad<string>('the item', () => Promise.reject(failure), ref('a'))), () => null) }));
@@ -88,6 +98,12 @@ describe('reportFailure', () => {
   it('stays silent when the student is signed out', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(reportFailure('Loading the thing', new HttpError('/thing', 401))).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('does not log a cancelled fetch', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(reportFailure('Loading the unread notification count', new DOMException('Cancelled', 'AbortError'))).toBe(false);
     expect(consoleError).not.toHaveBeenCalled();
   });
 
