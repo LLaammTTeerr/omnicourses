@@ -44,6 +44,7 @@ import PlanTabs from './PlanTabs.vue';
 import { usePlanCourses, usePlanView } from './present.js';
 import { useDropPreview, usePlanSession, type IssueMoveResult } from './session.js';
 import StatusStrip from './StatusStrip.vue';
+import TermCodesButton from './TermCodesButton.vue';
 
 const HISTORY_MAX = 50;
 
@@ -752,6 +753,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 <CapMeter v-if="row.meter" :meter="row.meter" :cap="row.cap" variant="editor" :class="{ preview: !!row.load?.delta }">
                   <i :class="['pre', { minus: (row.load?.delta ?? 0) < 0 }]" :style="{ left: `${row.meter.from}%`, width: `${row.meter.to - row.meter.from}%` }" />
                 </CapMeter>
+                <TermCodesButton :row="row.row" :groups="requirementGroups" />
                 <p v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason">
                   <Icon :name="row.drop.tone === 'ok-drop' ? 'check' : row.drop.tone === 'checking' || row.drop.tone === 'failed-drop' ? 'refresh' : row.drop.tone === 'unknown-drop' ? 'info' : 'alert'" size="sm" /><span>{{ row.drop.reason }}</span>
                 </p>

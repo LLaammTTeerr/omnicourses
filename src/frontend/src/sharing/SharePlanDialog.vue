@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import { copyText } from '../clipboard.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -129,43 +130,18 @@ function scheduleCopiedReset(): void {
   }, COPY_FEEDBACK_MS);
 }
 
-async function tryWriteClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
-}
-
 async function copyLink(): Promise<void> {
   const url = shareUrl.value;
   if (!url) return;
   clearCopyFeedback();
 
-  if (await tryWriteClipboard(url)) {
-    copied.value = true;
-    toast.show(m.value.copiedToast);
-    scheduleCopiedReset();
-    return;
-  }
-
-  const el = urlInput.value;
-  if (el) {
-    el.focus();
-    el.select();
-    el.setSelectionRange?.(0, url.length);
-  }
-  let ok = false;
-  try {
-    ok = typeof document.execCommand === 'function' && document.execCommand('copy');
-  } catch {
-    ok = false;
-  }
-  if (ok) {
+  const done = await copyText(url, () => {
+    const el = urlInput.value;
+    el?.focus();
+    el?.select();
+    el?.setSelectionRange?.(0, url.length);
+  });
+  if (done) {
     copied.value = true;
     toast.show(m.value.copiedToast);
     scheduleCopiedReset();

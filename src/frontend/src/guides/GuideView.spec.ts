@@ -107,6 +107,14 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     expect(w.text()).toContain(GUIDE_MESSAGES.en.fallbackNote);
   });
 
+  it.each([
+    ['register-courses', true],
+    ['zz-fresh', false],
+  ])('offers the course codes of the next term on the registration guide only: %s', async (id, offered) => {
+    const w = await render({ ...GUIDE, id });
+    expect(w.find('[data-test="term-codes"]').exists()).toBe(offered);
+  });
+
   it('switches language without changing the address', async () => {
     const w = await render();
     useLocale().set('vi');
