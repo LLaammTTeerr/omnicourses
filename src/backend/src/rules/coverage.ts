@@ -152,6 +152,15 @@ export function groupCoverage(
   });
 }
 
+export function stillNeeded({ kind, met, courses, options }: GroupCoverage): { courses: CourseCoverage[]; options: CourseCoverage[][] } {
+  const unfinished = met ? [] : courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group');
+  const byCode = new Map(unfinished.map((c) => [c.code, c]));
+  return {
+    courses: kind === 'compulsory' ? unfinished : [],
+    options: met || options.some((o) => o.passed) ? [] : options.map((o) => o.courseCodes.flatMap((code) => byCode.get(code) ?? [])),
+  };
+}
+
 export function combinedMinimumCoverage(rules: CurriculumRules, groups: readonly GroupCoverage[]): CombinedMinimumCoverage[] {
   const byId = new Map(groups.map((g) => [g.id, g]));
   return rules.combinedMinimums.map((minimum) => {
