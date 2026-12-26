@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind, TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
 import { type CreditCaps, TERM_KINDS, type TermKind } from '../rules/credit-caps.js';
 import { TermDto } from '../terms/term.dto.js';
@@ -70,6 +70,8 @@ class PlanIssueDto implements PlanIssue {
   @ApiProperty({ description: 'An English sentence, for a screen that does not word the code itself.' })
   message!: string;
 }
+
+export class BlockingRuleDto extends PickType(PlanIssueDto, ['code', 'courseCode', 'missingCourseCodes', 'offeredTermNumbers', 'limit', 'requiredTerm', 'afterCourseCode', 'citation'] as const) {}
 
 export class CreditCapsDto implements CreditCaps {
   @ApiProperty({ type: Number, nullable: true })

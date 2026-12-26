@@ -16,6 +16,7 @@ let now = TODAY;
 const goal = { targetGraduationTerm: { year: 2028, number: 3 }, creditsPerTerm: 18, internshipTerm: null, coursesToTake: ['CS414'], coursesToAvoid: ['CS404'] };
 const GROUP_C = 'Khoa học máy tính (C) - Kiến thức tự chọn';
 const OTHER_ELECTIVES_COUNTED_IN_B_AND_C = ['Khoa học máy tính (A) - Kiến thức tự chọn', 'Toán học (B) - Kiến thức tự chọn'];
+const GRADUATION_COURSES = ['CS468', 'CS469', 'CS470'];
 const codesOf = (seed: CurriculumSeed, groupName: string) => seed.groups.find((g) => g.name === groupName)!.rows.map((r) => r.code);
 const onboarded = (cohort: number) => ({ program: 'APCS', cohort, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: true });
 
@@ -146,6 +147,36 @@ describe('POST /api/plans/generate (e2e)', () => {
     expect(plan.check.issues.filter((issue: { kind: string }) => issue.kind === 'violation')).toEqual([]);
     const early = (await ask({ year: 2026, number: 2 })).body;
     expect(early.leftOut).toContainEqual(expect.objectContaining({ courseCode: 'CS404', reason: expect.objectContaining({ code: 'internship_before_earliest_term', term: { year: 2026, number: 3 } }) }));
+  });
+
+  it.each([
+    [2024, apcs2024, { year: 2027, number: 1 }, { year: 2027, number: 2 }],
+    [2025, apcs2025, { year: 2028, number: 1 }, { year: 2028, number: 2 }],
+  ])('names the earliest term of the thesis, not the credit cap, to an APCS %s student with only the thesis left (UC-07 A5)', async (cohort, seed, target, thesisFrom) => {
+    const rows = seed.groups.flatMap((g) => g.rows).filter(({ code }) => !GRADUATION_COURSES.includes(code)).map(({ code, credits }) => ({ ...row(code, 'graded', 8, 2025, 3), credits }));
+    const auth = await student(onboarded(cohort), rows);
+    const { body } = await http().post('/api/plans/generate').set(auth).send({ ...goal, targetGraduationTerm: target, coursesToTake: [] }).expect(200);
+    expect(body.goalNotMet).toEqual([
+      expect.objectContaining({
+        code: 'target_not_reachable',
+        term: target,
+        citation: null,
+        suggestedCreditsPerTerm: null,
+        blockingRules: [expect.objectContaining({ code: 'before_earliest_term', courseCode: 'CS468', requiredTerm: thesisFrom, citation: 'ADR 0022' })],
+        internshipTerm: null,
+      }),
+    ]);
+  });
+
+  it('offers a new APCS 2024 student a load that reaches the target, and meets the whole goal when planned with that load (UC-07 A5)', async () => {
+    const auth = await student(onboarded(2024));
+    const unmetWith = async (creditsPerTerm: number) => {
+      const body = { ...goal, targetGraduationTerm: { year: 2030, number: 1 }, creditsPerTerm };
+      return (await http().post('/api/plans/generate').set(auth).send(body).expect(200)).body.goalNotMet;
+    };
+    const { suggestedCreditsPerTerm } = (await unmetWith(14)).find((g: { code: string }) => g.code === 'target_not_reachable');
+    expect(suggestedCreditsPerTerm).toBeGreaterThan(14);
+    expect(await unmetWith(suggestedCreditsPerTerm)).toEqual([]);
   });
 
   it('reports a saved APCS 2024 plan whose thesis is registered below 140 credits, counting what the audit counts plus the courses in progress (#449)', async () => {

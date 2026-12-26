@@ -11,7 +11,8 @@ import { type BoardTerm, CITATIONS, type Placement, type PlanIssue, type PlanIss
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
-import type { GeneratedPlanDto, GeneratedPlanTermDto, GoalNotMetDto, LeftOutDto, LeftOutReasonCode, PlacementReasonCode } from './plan-generator.dto.js';
+import { type GeneratedPlanDto, type GeneratedPlanTermDto, type GoalNotMetDto, type LeftOutDto, type LeftOutReasonCode, MAX_BLOCKING_RULES, type PlacementReasonCode } from './plan-generator.dto.js';
+import type { BlockingRuleDto } from './plan-issues.dto.js';
 import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 export interface PlanningGoal {
@@ -284,14 +285,20 @@ function inProgressInEarlierTerms(input: PlannerInput): LeftOutDto[] {
 
 interface LoadLimit {
   goal: number;
+  minimum: number;
   cap: number;
+  placements: number;
 }
+
+const NO_LIMIT = Infinity;
+const UNLIMITED: LoadLimit = { goal: NO_LIMIT, minimum: 0, cap: NO_LIMIT, placements: NO_LIMIT };
 
 function loadLimit({ rules, goal }: PlannerInput, term: Term): LoadLimit | null {
   const kind = termKind(rules.trainingType, term.number);
   if (rules.trainingType === null || kind !== 'main') return null;
-  const { max } = creditCaps({ ...rules, trainingType: rules.trainingType }, term);
-  return { goal: Math.min(goal.creditsPerTerm ?? max, max), cap: max };
+  if (goal.creditsPerTerm === NO_LIMIT) return UNLIMITED;
+  const { min, max } = creditCaps({ ...rules, trainingType: rules.trainingType }, term);
+  return { goal: Math.min(goal.creditsPerTerm ?? max, max), minimum: min ?? 0, cap: max, placements: MAX_TERM_PLACEMENTS };
 }
 
 const offeredIn = (ctx: Context, code: string, term: Term): boolean => checkOfferingTerm(ctx.input.rules.offeringTerms.get(code) ?? null, term).status !== 'not_offered';
@@ -349,7 +356,7 @@ function fillTerm(ctx: Context, term: Term, remaining: readonly PlannedItem[], l
   const here: PlannedItem[] = [];
   let load = 0;
   for (const item of [...bound, ...remaining.filter((i) => !bound.includes(i))]) {
-    if (here.length === MAX_TERM_PLACEMENTS) break;
+    if (here.length === limit.placements) break;
     const fits = load + item.credits <= limit.goal || (here.length === 0 && item.credits <= limit.cap);
     if (fits && allowedIn(ctx, item, state)) {
       here.push(item);
@@ -389,10 +396,22 @@ function notOfferedInWindow(input: PlannerInput, placed: PlacedCourses): string[
   });
 }
 
-function selectAndPlace(input: PlannerInput) {
+type Selection = ReturnType<typeof selectCourses>;
+type Select = (excluded: ReadonlySet<string>) => Selection;
+
+function memoized<A, V>(compute: (argument: A) => V, keyOf: (argument: A) => unknown = (argument) => argument): (argument: A) => V {
+  const known = new Map<unknown, V>();
+  return (argument) => {
+    const key = keyOf(argument);
+    if (!known.has(key)) known.set(key, compute(argument));
+    return known.get(key)!;
+  };
+}
+
+function selectAndPlace(input: PlannerInput, select: Select) {
   const excluded = new Set<string>();
   for (;;) {
-    const selection = selectCourses(input, excluded);
+    const selection = select(excluded);
     const placed = placeCourses(input, selection.items);
     const swapped = notOfferedInWindow(input, placed);
     if (!swapped.length) return { selection, placed, excluded: [...excluded] };
@@ -420,46 +439,125 @@ function estimatedGraduationTerm(input: PlannerInput, terms: readonly GeneratedP
 
 const underloadedTerms = (issues: readonly PlanIssue[]) => issues.flatMap(({ code, term, limit, citation }) => (code === 'load_below_minimum' && term !== null ? [{ term, limit, citation }] : []));
 
-function termUnderloadedByGoal(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
+function termUnderloadedByGoal({ placed: { planned }, report: { issues } }: Planned, planAt: PlanAt): GoalNotMetDto[] {
   const beforeTheLast = new Set(planned.slice(0, -1).map((t) => termKey(t.term)));
   const underloaded = underloadedTerms(issues).filter(({ term }) => beforeTheLast.has(termKey(term)));
   if (!underloaded.length) return [];
-  const withoutGoal = generatePlan({ ...input, goal: { ...input.goal, creditsPerTerm: null } });
-  const lightAnyway = new Set(underloadedTerms(withoutGoal.check.issues).map(({ term }) => termKey(term)));
+  const lightAnyway = new Set(underloadedTerms(planAt(null).report.issues).map(({ term }) => termKey(term)));
   const light = underloaded.find(({ term }) => !lightAnyway.has(termKey(term)));
   return light ? [goalNotMet('credits_per_term_underloads_term', { term: light.term, limit: light.limit, citation: light.citation })] : [];
 }
 
-const goalNotMet = (code: GoalNotMetDto['code'], fields: Partial<GoalNotMetDto>): GoalNotMetDto => ({ code, term: null, limit: null, citation: null, courseCodes: [], ...fields });
+const goalNotMet = (code: GoalNotMetDto['code'], fields: Partial<GoalNotMetDto>): GoalNotMetDto => ({
+  code,
+  term: null,
+  limit: null,
+  citation: null,
+  courseCodes: [],
+  suggestedCreditsPerTerm: null,
+  blockingRules: [],
+  internshipTerm: null,
+  ...fields,
+});
 
-function creditGoalNotMet(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], issues: readonly PlanIssue[]): GoalNotMetDto[] {
-  const { rules, goal } = input;
+function creditGoalNotMet({ input: { rules, goal }, planAt }: Planner, plan: Planned): GoalNotMetDto[] {
   const wanted = goal.creditsPerTerm;
   const trainingType = rules.trainingType;
   if (wanted === null || trainingType === null) return [];
-  for (const { term } of planned) {
+  for (const { term } of plan.placed.planned) {
     const { min, max } = creditCaps({ ...rules, trainingType }, term);
     if (wanted > max) return [goalNotMet('credits_per_term_above_cap', { term: copyTerm(term), limit: max, citation: CITATIONS.creditCaps })];
     if (min !== null && wanted < min) return [goalNotMet('credits_per_term_below_minimum', { term: copyTerm(term), limit: min, citation: minimumCitation(rules, term) })];
   }
-  return termUnderloadedByGoal(input, planned, issues);
+  return termUnderloadedByGoal(plan, planAt);
 }
 
-function targetNotReachable(input: PlannerInput, planned: readonly GeneratedPlanTermDto[], estimated: Term | null): GoalNotMetDto[] {
-  const target = input.goal.targetGraduationTerm;
-  if (target === null || (estimated !== null && compareTerms(estimated, target) <= 0)) return [];
+const meets = (target: Term, { estimated }: Planned): boolean => estimated !== null && compareTerms(estimated, target) <= 0;
+
+function targetNotReachable(planner: Planner, plan: Planned): GoalNotMetDto[] {
+  const target = planner.input.goal.targetGraduationTerm;
+  if (target === null || meets(target, plan)) return [];
+  const { planned } = plan.placed;
   const first = planned[0]?.term;
-  const limit = first ? loadLimit(input, first) : null;
-  const keptToCap = limit !== null && limit.goal === limit.cap;
+  const limit = first ? loadLimit(planner.input, first) : null;
   return [
     goalNotMet('target_not_reachable', {
       term: copyTerm(target),
       limit: limit?.goal ?? null,
-      citation: keptToCap ? CITATIONS.creditCaps : null,
       courseCodes: courseCodesIn(planned.filter((t) => compareTerms(t.term, target) > 0)),
+      ...causeOfMissing(target, limit, planner),
     }),
   ];
 }
+
+const loadsToTry = ({ goal, minimum, cap }: LoadLimit): number[] => Array.from({ length: cap }, (_, i) => i + 1).filter((load) => load > goal && load >= minimum);
+
+function loadToOffer(target: Term, limit: LoadLimit, planAt: PlanAt): number | undefined {
+  const loads = loadsToTry(limit);
+  const reaches = (load: number) => meets(target, planAt(load));
+  return loads.find((load) => reaches(load) && !termUnderloadedByGoal(planAt(load), planAt).length) ?? loads.find(reaches);
+}
+
+function causeOfMissing(target: Term, limit: LoadLimit | null, planner: Planner): Partial<GoalNotMetDto> {
+  const suggestedCreditsPerTerm = limit && loadToOffer(target, limit, planner.planAt);
+  if (suggestedCreditsPerTerm) return { suggestedCreditsPerTerm };
+  const needed = withoutReplaceableCourses(target, planner);
+  const unlimited = needed.planAt(NO_LIMIT);
+  if (meets(target, unlimited)) return meets(target, needed.planAt(null)) ? {} : { citation: CITATIONS.creditCaps };
+  return { blockingRules: rulesToName(target, needed), internshipTerm: internshipAfter(target, unlimited.selection.items) };
+}
+
+const avoiding = (input: PlannerInput, code: string): PlannerInput => ({ ...input, goal: { ...input.goal, coursesToAvoid: [...input.goal.coursesToAvoid, code] } });
+
+function withoutReplaceableCourses(target: Term, planner: Planner, tried: readonly string[] = []): Planner {
+  const code = rulesToName(target, planner).flatMap(({ courseCode }) => courseCode ?? []).find((named) => !tried.includes(named));
+  if (code === undefined) return planner;
+  const without = plannerFor(avoiding(planner.input, code));
+  const inTheWay = coursesInTheWay(target, planner);
+  const nothingNewInTheWay = coursesInTheWay(target, without).every((other) => inTheWay.includes(other));
+  return withoutReplaceableCourses(target, nothingNewInTheWay ? without : planner, [...tried, code]);
+}
+
+function coursesInTheWay(target: Term, planner: Planner): string[] {
+  const avoided = planner.planAt(NO_LIMIT).selection.items.filter(({ reason }) => reason.code === 'avoided_but_needed').map(({ placement }) => placement);
+  return [...rulesBlocking(target, planner), ...avoided].flatMap(({ courseCode }) => courseCode ?? []);
+}
+
+function internshipAfter(target: Term, items: readonly PlannedItem[]): Term | null {
+  const [chosen] = items.flatMap((item) => pinnedTermOf(item) ?? []);
+  return chosen && compareTerms(chosen, target) > 0 ? copyTerm(chosen) : null;
+}
+
+const rulesToName = (target: Term, planner: Planner): BlockingRuleDto[] => rulesBlocking(target, planner).slice(0, MAX_BLOCKING_RULES);
+
+function rulesBlocking(target: Term, { input, planAt }: Planner): BlockingRuleDto[] {
+  const { held, planned, unplaced } = planAt(NO_LIMIT).placed;
+  const board = asBoard([...held, ...planned]);
+  const onTime = board.filter(({ term }) => compareTerms(term, target) <= 0);
+  const late = [...unplaced.map((item) => item.placement), ...board.filter((t) => !onTime.includes(t)).flatMap((t) => t.placements).reverse()];
+  const lateCodes = new Set(late.flatMap((p) => p.courseCode ?? []));
+  const inTarget = onTime.find(({ term }) => compareTerms(term, target) === 0) ?? emptyBoardTerm(target);
+  const { issues } = checkPlan(checkInputOf(input, [...onTime.filter((t) => t !== inTarget), { ...inTarget, placements: [...inTarget.placements, ...late] }]));
+  return issues
+    .filter((issue) => issue.kind === 'violation' && issue.courseCode !== null && lateCodes.has(issue.courseCode) && !onlyWaitsFor(lateCodes, issue))
+    .map(toBlockingRule);
+}
+
+function onlyWaitsFor(late: ReadonlySet<string>, { missingCourseCodes, afterCourseCode }: PlanIssue): boolean {
+  const awaited = afterCourseCode === null ? missingCourseCodes : [afterCourseCode];
+  return awaited.length > 0 && awaited.every((code) => late.has(code));
+}
+
+const toBlockingRule = ({ code, courseCode, missingCourseCodes, offeredTermNumbers, limit, requiredTerm, afterCourseCode, citation }: PlanIssue): BlockingRuleDto => ({
+  code,
+  courseCode,
+  missingCourseCodes,
+  offeredTermNumbers,
+  limit,
+  requiredTerm,
+  afterCourseCode,
+  citation,
+});
 
 const graduationNotReached = (estimated: Term | null, notPlaced: readonly string[]): GoalNotMetDto[] =>
   estimated === null ? [goalNotMet('graduation_not_reached', { limit: MAX_BOARD_TERMS, citation: CITATIONS.planModel, courseCodes: [...notPlaced] })] : [];
@@ -475,12 +573,36 @@ function emptyTermsOf({ planned, window }: PlacedCourses): Term[] {
 
 const emptyBoardTerm = (term: Term): BoardTerm => ({ term: copyTerm(term), placements: [] });
 
+interface Planned extends ReturnType<typeof selectAndPlace> {
+  terms: GeneratedPlanTermDto[];
+  emptyTerms: Term[];
+  report: PlanIssuesReport;
+  estimated: Term | null;
+}
+
+type PlanAt = (creditsPerTerm: number | null) => Planned;
+
+interface Planner {
+  input: PlannerInput;
+  planAt: PlanAt;
+}
+
+function plannerFor(input: PlannerInput): Planner {
+  const select: Select = memoized((excluded) => selectCourses(input, excluded), (excluded) => [...excluded].join());
+  const planAt: PlanAt = memoized((creditsPerTerm) => {
+    const chosen = selectAndPlace({ ...input, goal: { ...input.goal, creditsPerTerm } }, select);
+    const terms = [...chosen.placed.held, ...chosen.placed.planned];
+    const emptyTerms = emptyTermsOf(chosen.placed);
+    const report = checkPlan(checkInputOf(input, [...asBoard(terms), ...emptyTerms.map(emptyBoardTerm)]));
+    return { ...chosen, terms, emptyTerms, report, estimated: estimatedGraduationTerm(input, terms, report) };
+  });
+  return { input, planAt };
+}
+
 export function generatePlan(input: PlannerInput): GeneratedPlanDto {
-  const { selection, placed, excluded } = selectAndPlace(input);
-  const terms = [...placed.held, ...placed.planned];
-  const emptyTerms = emptyTermsOf(placed);
-  const report = checkPlan(checkInputOf(input, [...asBoard(terms), ...emptyTerms.map(emptyBoardTerm)]));
-  const estimated = estimatedGraduationTerm(input, terms, report);
+  const planner = plannerFor(input);
+  const plan = planner.planAt(input.goal.creditsPerTerm);
+  const { selection, placed, excluded, terms, emptyTerms, report, estimated } = plan;
   const noTermFound = [
     ...excluded.map((courseCode) => leftOutOf('no_term_found', { courseCode })),
     ...placed.unplaced.map((item) => leftOutOf('no_term_found', { courseCode: item.placement.courseCode, requirementGroupId: item.placement.requirementGroupId })),
@@ -494,8 +616,8 @@ export function generatePlan(input: PlannerInput): GeneratedPlanDto {
     leftOut: [...inProgressInEarlierTerms(input), ...selection.leftOut, ...noTermFound],
     estimatedGraduationTerm: estimated,
     goalNotMet: [
-      ...creditGoalNotMet(input, placed.planned, report.issues),
-      ...targetNotReachable(input, placed.planned, estimated),
+      ...creditGoalNotMet(planner, plan),
+      ...targetNotReachable(planner, plan),
       ...graduationNotReached(estimated, noTermFound.flatMap((l) => l.courseCode ?? [])),
     ],
   };

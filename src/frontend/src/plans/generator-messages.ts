@@ -1,6 +1,6 @@
 import type { Lang } from '../locale.js';
 import { GOAL_MESSAGES } from '../onboarding/messages.js';
-import type { GeneratorUnavailableCode, GoalNotMetCode, LeftOutReasonCode, PlacementReasonCode } from './api.js';
+import type { BlockingRule, GeneratorUnavailableCode, GoalNotMetCode, LeftOutReasonCode, PlacementReasonCode, PlanIssueCode } from './api.js';
 
 interface ReasonWords {
   group: string;
@@ -14,8 +14,11 @@ interface GoalWords {
   term: string | null;
   limit: number | null;
   load: number | null;
-  courses: string[];
+  suggested: number | null;
+  cap: number | null;
 }
+
+const credits = (n: number | null) => `${n} ${n === 1 ? 'credit' : 'credits'}`;
 
 export interface GeneratorMessages {
   menu: string;
@@ -33,7 +36,9 @@ export interface GeneratorMessages {
   noGraduation: string;
   afterTarget: (terms: number) => string;
   goals: string;
+  planWith: (credits: number) => string;
   terms: string;
+  namesFailed: string;
   noPlacements: string;
   emptyTerm: string;
   emptyTerms: (terms: string[]) => string;
@@ -60,6 +65,8 @@ export interface GeneratorMessages {
   placementReason: Record<PlacementReasonCode, (words: ReasonWords) => string>;
   leftOut: Record<LeftOutReasonCode, (words: ReasonWords) => string>;
   goalNotMet: Record<GoalNotMetCode, (words: GoalWords) => string>;
+  blockingRule: Partial<Record<PlanIssueCode, (rule: BlockingRule, target: string) => string>>;
+  internshipAfterTarget: (term: string) => string;
 }
 
 export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
@@ -79,7 +86,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     noGraduation: 'Lộ trình này chưa đủ điều kiện tốt nghiệp.',
     afterTarget: (terms) => `Muộn hơn mục tiêu ${terms} học kỳ.`,
     goals: 'Mục tiêu chưa đạt',
+    planWith: (n) => `Tạo lại với ${n} tín chỉ`,
     terms: 'Các học kỳ',
+    namesFailed: 'Không tải được tên môn học.',
     noPlacements: 'Không có môn học hoặc ô tín chỉ nào được xếp vào lộ trình.',
     emptyTerm: 'Không có môn nào được xếp vào học kỳ này.',
     emptyTerms: (terms) => `Không có môn nào được xếp vào ${terms.join(', ')}.`,
@@ -129,17 +138,20 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     },
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ vượt mức tối đa ${limit} tín chỉ của ${term}. Lộ trình áp dụng mức tối đa này.`,
-      credits_per_term_below_minimum: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ thấp hơn mức tối thiểu ${limit} tín chỉ của ${term}. Lộ trình giữ mức bạn chọn.`,
+      credits_per_term_below_minimum: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ thấp hơn mức tối thiểu ${limit} tín chỉ của ${term}.`,
       credits_per_term_underloads_term: ({ requested, limit, load, term }) => `Với mục tiêu ${requested} tín chỉ, ${term} chỉ có ${load} tín chỉ, dưới mức tối thiểu ${limit} tín chỉ.`,
-      target_not_reachable: ({ term, limit, courses }) => [
-        limit === null ? `Không thể tốt nghiệp vào ${term}.` : `Không thể tốt nghiệp vào ${term} với mức ${limit} tín chỉ mỗi học kỳ.`,
-        courses.length ? `Môn xếp sau mục tiêu: ${courses.join(', ')}.` : '',
-      ].filter(Boolean).join(' '),
-      graduation_not_reached: ({ limit, courses }) => [
-        `Lộ trình chưa đáp ứng đủ yêu cầu ngay cả với ${limit} học kỳ.`,
-        courses.length ? `Môn chưa xếp: ${courses.join(', ')}.` : '',
-      ].filter(Boolean).join(' '),
+      target_not_reachable: ({ term, suggested, cap }) => {
+        if (suggested) return `Với ${suggested} tín chỉ mỗi học kỳ, lộ trình đạt mục tiêu của bạn.`;
+        return cap ? `Ngay cả với mức tối đa ${cap} tín chỉ mỗi học kỳ, lộ trình vẫn không kịp mục tiêu của bạn.` : `Theo lộ trình này, bạn không kịp tốt nghiệp vào ${term}.`;
+      },
+      graduation_not_reached: ({ limit }) => `Lộ trình chưa đáp ứng đủ yêu cầu ngay cả với ${limit} học kỳ.`,
     },
+    blockingRule: {
+      prerequisite_not_met: ({ courseCode, missingCourseCodes }, target) => `${courseCode} cần học xong ${missingCourseCodes.join(', ')} trước ${target}.`,
+      not_directly_after: ({ courseCode, afterCourseCode }) => `Bạn chỉ có thể học ${courseCode} ngay sau học kỳ học ${afterCourseCode}.`,
+      registration_credits_below_minimum: ({ courseCode, limit }) => `Bạn cần tích lũy ${limit} tín chỉ trước khi đăng ký ${courseCode}.`,
+    },
+    internshipAfterTarget: (term) => `Học kỳ thực tập bạn chọn, ${term}, muộn hơn mục tiêu của bạn.`,
   },
   en: {
     menu: 'Generate a plan',
@@ -157,7 +169,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     noGraduation: 'This plan falls short of the graduation requirements.',
     afterTarget: (terms) => `${terms} ${terms === 1 ? 'term' : 'terms'} after your target.`,
     goals: 'Goals not met',
+    planWith: (n) => `Plan with ${credits(n)}`,
     terms: 'Terms',
+    namesFailed: 'Could not load the course names.',
     noPlacements: 'There are no courses or reserved credits in this plan.',
     emptyTerm: 'Nothing is planned in this term.',
     emptyTerms: (terms) => `Nothing is planned in ${terms.join(', ')}.`,
@@ -192,7 +206,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
       chosen_elective: ({ group }) => `You asked to take this course. It counts toward ${group}.`,
       group_elective: ({ group }) => `This course adds credits you need and counts toward ${group}.`,
       avoided_but_needed: ({ group }) => `You asked to avoid this course, but no suitable alternative meets the requirement. It counts toward ${group}.`,
-      group_slot: ({ group, credits }) => `${credits} credits reserved for ${group} because no suitable course remains.`,
+      group_slot: ({ group, credits: reserved }) => `${credits(reserved)} reserved for ${group} because no suitable course remains.`,
       prerequisite: ({ course }) => `This course comes first because it is a prerequisite for ${course}.`,
     },
     leftOut: {
@@ -206,17 +220,20 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
       no_term_found: ({ course, group }) => course ? `No term could fit ${course}.` : `No term could fit the reserved credits for ${group}.`,
     },
     goalNotMet: {
-      credits_per_term_above_cap: ({ requested, limit, term }) => `Your goal of ${requested} credits exceeds the ${limit}-credit cap for ${term}. The plan uses that cap.`,
-      credits_per_term_below_minimum: ({ requested, limit, term }) => `Your goal of ${requested} credits is below the ${limit}-credit minimum for ${term}. The plan keeps your requested load.`,
-      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `With your goal of ${requested} credits, ${term} holds only ${load} credits, below the ${limit}-credit minimum.`,
-      target_not_reachable: ({ term, limit, courses }) => [
-        limit === null ? `Graduating by ${term} is out of reach.` : `Graduating by ${term} is out of reach at ${limit} credits per term.`,
-        courses.length ? `Courses placed after your target: ${courses.join(', ')}.` : '',
-      ].filter(Boolean).join(' '),
-      graduation_not_reached: ({ limit, courses }) => [
-        `The plan falls short of the graduation requirements even with ${limit} terms.`,
-        courses.length ? `Courses left out: ${courses.join(', ')}.` : '',
-      ].filter(Boolean).join(' '),
+      credits_per_term_above_cap: ({ requested, limit, term }) => `Your goal of ${credits(requested)} exceeds the ${limit}-credit cap for ${term}. The plan uses that cap.`,
+      credits_per_term_below_minimum: ({ requested, limit, term }) => `Your goal of ${credits(requested)} is below the ${limit}-credit minimum for ${term}.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `With your goal of ${credits(requested)}, ${term} holds only ${credits(load)}, below the ${limit}-credit minimum.`,
+      target_not_reachable: ({ term, suggested, cap }) => {
+        if (suggested) return `With ${credits(suggested)} per term, the plan reaches your target.`;
+        return cap ? `Even at the cap of ${credits(cap)} per term, the plan would miss your target.` : `This plan does not reach graduation by ${term}.`;
+      },
+      graduation_not_reached: ({ limit }) => `The plan falls short of the graduation requirements even with ${limit} terms.`,
     },
+    blockingRule: {
+      prerequisite_not_met: ({ courseCode, missingCourseCodes }, target) => `${courseCode} needs ${missingCourseCodes.join(', ')} passed before ${target}.`,
+      not_directly_after: ({ courseCode, afterCourseCode }) => `${courseCode} can only be taken in the term right after ${afterCourseCode}.`,
+      registration_credits_below_minimum: ({ courseCode, limit }) => `You need to have earned ${limit} credits before you register for ${courseCode}.`,
+    },
+    internshipAfterTarget: (term) => `The internship term you chose, ${term}, is after your target.`,
   },
 };

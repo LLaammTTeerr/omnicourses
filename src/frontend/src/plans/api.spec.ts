@@ -25,6 +25,7 @@ import {
   renamePlan,
   savePlacements,
   TERM_KINDS,
+  type BlockingRule,
   type CreatePlanBody,
   type CreditCaps,
   type DuplicatePlanBody,
@@ -84,7 +85,8 @@ const NULLABLE: Record<string, string[]> = {
   PlacementReasonDto: nullableKeys<PlanReason<PlacementReasonCode>>(reasonNullable),
   LeftOutReasonDto: nullableKeys<PlanReason<LeftOutReasonCode>>(reasonNullable),
   LeftOutDto: nullableKeys<LeftOut>({ courseCode: true, requirementGroupId: true }),
-  GoalNotMetDto: nullableKeys<GoalNotMet>({ term: true, limit: true, citation: true }),
+  GoalNotMetDto: nullableKeys<GoalNotMet>({ term: true, limit: true, citation: true, suggestedCreditsPerTerm: true, internshipTerm: true }),
+  BlockingRuleDto: nullableKeys<BlockingRule>({ courseCode: true, limit: true, requiredTerm: true, afterCourseCode: true }),
 };
 
 describe('plan types against the contract (F5, ADR 0014)', () => {
@@ -194,7 +196,8 @@ describe('plan generator contract (F6)', () => {
     ['PlacementReasonDto', reasonShape satisfies Shape<PlanReason<PlacementReasonCode>>],
     ['LeftOutReasonDto', reasonShape satisfies Shape<PlanReason<LeftOutReasonCode>>],
     ['LeftOutDto', { courseCode: 'required', requirementGroupId: 'required', reason: 'required' } satisfies Shape<LeftOut>],
-    ['GoalNotMetDto', { code: 'required', term: 'required', limit: 'required', citation: 'required', courseCodes: 'required' } satisfies Shape<GoalNotMet>],
+    ['GoalNotMetDto', { code: 'required', term: 'required', limit: 'required', citation: 'required', courseCodes: 'required', suggestedCreditsPerTerm: 'required', blockingRules: 'required', internshipTerm: 'required' } satisfies Shape<GoalNotMet>],
+    ['BlockingRuleDto', { code: 'required', courseCode: 'required', missingCourseCodes: 'required', offeredTermNumbers: 'required', limit: 'required', requiredTerm: 'required', afterCourseCode: 'required', citation: 'required' } satisfies Shape<BlockingRule>],
   ])('has the fields of %s', (schema, fields) => {
     expect(contractShape(schema)).toEqual(fields);
     expect(contractNullable(schema)).toEqual(NULLABLE[schema] ?? []);

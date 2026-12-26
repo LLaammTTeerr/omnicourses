@@ -140,6 +140,17 @@ export interface AuthResultDto {
   accountRestored: boolean;
 }
 
+export interface BlockingRuleDto {
+  code: 'prerequisite_not_met' | 'prerequisites_not_recorded' | 'not_offered' | 'offering_terms_not_recorded' | 'load_below_minimum' | 'load_above_maximum' | 'caps_not_checked' | 'load_not_checked' | 'placed_twice' | 'already_passed' | 'already_in_progress' | 'not_in_curriculum' | 'credits_not_recorded' | 'requirement_not_covered' | 'past_term_no_attempt' | 'before_earliest_term' | 'not_directly_after' | 'registration_credits_below_minimum';
+  courseCode: string | null;
+  missingCourseCodes: string[];
+  offeredTermNumbers: number[];
+  limit: number | null;
+  requiredTerm: TermDto | null;
+  afterCourseCode: string | null;
+  citation: string;
+}
+
 export interface CalendarProgramDto {
   id: string;
   code: string;
@@ -492,6 +503,9 @@ export interface GoalNotMetDto {
   limit: number | null;
   citation: string | null;
   courseCodes: string[];
+  suggestedCreditsPerTerm: number | null;
+  blockingRules: BlockingRuleDto[];
+  internshipTerm: TermDto | null;
 }
 
 export interface GpaSummaryDto {

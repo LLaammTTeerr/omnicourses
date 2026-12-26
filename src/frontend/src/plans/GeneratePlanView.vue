@@ -69,6 +69,14 @@ async function changeGoal(): Promise<void> {
   focusForm();
 }
 
+async function planWith(credits: number): Promise<void> {
+  draft.credits = String(credits);
+  savedPlanId.value = null;
+  preview.value = null;
+  await nextTick();
+  retryPlan();
+}
+
 async function cancelPlanning(): Promise<void> {
   cancel();
   await nextTick();
@@ -148,7 +156,7 @@ async function save(name: string): Promise<void> {
           </template>
         </div>
       </header>
-      <GeneratedPlanPreview :plan="preview" :goal="submitted" />
+      <GeneratedPlanPreview :plan="preview" :goal="submitted" @plan-with="planWith" />
       <PlanNameDialog :open="naming" :title="m.saveTitle" :submit="m.save" :initial="initialName" :busy="saving" :error="saveError" @save="save" @close="naming = false" />
     </template>
     <template v-else-if="loaded">
