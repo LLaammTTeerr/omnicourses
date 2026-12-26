@@ -49,7 +49,7 @@ const m = useMessages({
     promises: [
       { group: 'pol', title: 'Không để AI quyết định quy chế', text: 'Tiên quyết, giới hạn tín chỉ, điều kiện tốt nghiệp chỉ do rule engine tính.' },
       { group: 'core', title: 'Không giữ mật khẩu cổng trường', text: 'Không đăng ký hộ, không đọc trang portal. Chỉ có link và dữ liệu bạn tự nhập.' },
-      { group: 'eng', title: 'Không gửi tên hay MSSV cho AI', text: 'Trợ lý chỉ nhận mã môn, điểm, học kỳ, và chỉ sau khi bạn đồng ý.' },
+      { group: 'eng', title: 'Không gửi tên hay MSSV cho AI', text: 'Trợ lý chỉ nhận dữ liệu học tập của bạn, và chỉ sau khi bạn đồng ý.' },
     ] satisfies { group: GroupId; title: string; text: string }[],
     ctaTitle: 'Kỳ đăng ký sắp tới, chuẩn bị bảng điểm trước đã.',
     ctaText: 'Tài khoản miễn phí. Xóa toàn bộ dữ liệu bất cứ lúc nào.',
@@ -84,7 +84,7 @@ const m = useMessages({
     promises: [
       { group: 'pol', title: 'AI never decides a rule', text: 'Prerequisites, credit caps and graduation status are computed only by the rule engine.' },
       { group: 'core', title: 'We never hold your portal password', text: 'No registering on your behalf, no reading portal pages. Only links and the data you enter.' },
-      { group: 'eng', title: 'Your name and student ID never reach an AI', text: 'The advisor only gets course codes, grades and terms, and only after you agree.' },
+      { group: 'eng', title: 'We never send your name or student ID to an AI', text: 'The advisor gets only your study record, and only after you agree.' },
     ] satisfies { group: GroupId; title: string; text: string }[],
     ctaTitle: 'Registration is coming: get your transcript ready first.',
     ctaText: 'Free account. Delete all your data at any time.',
