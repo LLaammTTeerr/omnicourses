@@ -7293,7 +7293,7 @@
           },
           "citation": {
             "type": "string",
-            "example": "Quy tắc lập kế hoạch của OmniCourses"
+            "example": "Chương trình đào tạo: Kế hoạch giảng dạy"
           }
         },
         "required": [
