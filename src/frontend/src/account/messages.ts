@@ -34,6 +34,10 @@ interface SettingsMessages {
   sessionsNote: string;
   device: string;
   signedInAt: string;
+  lastUsedAt: string;
+  signOutOthers: string;
+  signOutOthersBody: string;
+  signedOutOthers: string;
   expiresAt: string;
   unknownDevice: string;
   thisDevice: string;
@@ -110,6 +114,10 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     sessionsNote: 'Mỗi phiên hết hạn sau 7 ngày không dùng. Thu hồi một phiên để đăng xuất thiết bị đó ngay.',
     device: 'Thiết bị',
     signedInAt: 'Đăng nhập lúc',
+    lastUsedAt: 'Dùng gần nhất',
+    signOutOthers: 'Đăng xuất mọi thiết bị khác',
+    signOutOthersBody: 'Các phiên trên thiết bị khác sẽ kết thúc ngay. Thiết bị này vẫn đăng nhập.',
+    signedOutOthers: 'Đã đăng xuất mọi thiết bị khác.',
     expiresAt: 'Hết hạn',
     unknownDevice: 'Thiết bị không rõ',
     thisDevice: 'Thiết bị này',
@@ -186,6 +194,10 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     sessionsNote: 'Each session expires after 7 days without use. Revoke one to sign that device out at once.',
     device: 'Device',
     signedInAt: 'Signed in',
+    lastUsedAt: 'Last used',
+    signOutOthers: 'Sign out all other devices',
+    signOutOthersBody: 'All other devices will be signed out now. This device will stay signed in.',
+    signedOutOthers: 'Signed out all other devices.',
     expiresAt: 'Expires',
     unknownDevice: 'Unknown device',
     thisDevice: 'This device',

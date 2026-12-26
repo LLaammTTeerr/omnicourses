@@ -6,7 +6,7 @@ import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Not, Repository } fro
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { databasePassword, sessionTtlDays } from '../config/env.js';
-import { DAY_MS, SECOND_MS } from '../config/time.js';
+import { DAY_MS, MINUTE_MS, SECOND_MS } from '../config/time.js';
 import { isWaitingForDeletion, lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { UserDto } from '../users/user.dto.js';
 import { User } from '../users/user.entity.js';
@@ -17,6 +17,8 @@ import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 import { AccountLockout } from './account-lockout.js';
 
 const SESSION_TOKEN_BYTES = 32;
+const RECORD_SESSION_USE_EVERY_MS = 5 * MINUTE_MS;
+const lastSessionUse = (session: Session) => session.lastUsedAt ?? session.rotatedAt ?? session.createdAt;
 export const MAX_SESSION_LIFETIME_DAYS = 30;
 export const REFRESH_GRACE_MS = 30 * SECOND_MS;
 
@@ -106,6 +108,7 @@ export class AuthService {
       (acceptsPrevious ? await this.findWithinRefreshGrace(tokenHash, now) : null);
     if (!session || session.revokedAt || cappedExpiry(session).getTime() <= now.getTime()) return null;
     if (isWaitingForDeletion(session.user)) return null;
+    await this.recordSessionUse(session, now);
     return { user: session.user, session };
   }
 
@@ -144,6 +147,7 @@ export class AuthService {
         userAgent: session.userAgent,
         createdAt: session.createdAt,
         expiresAt: cappedExpiry(session),
+        lastUsedAt: lastSessionUse(session),
         current: session.id === currentId,
       }));
   }
@@ -161,6 +165,18 @@ export class AuthService {
   async revoke(userId: string, sessionId: string): Promise<void> {
     const result = await this.sessions.update({ id: sessionId, userId, revokedAt: IsNull() }, { revokedAt: this.clock.now() });
     if (!result.affected) throw sessionNotFound();
+  }
+
+  async revokeOtherSessions(userId: string, currentId: string): Promise<void> {
+    const now = this.clock.now();
+    await this.sessions.update({ userId, id: Not(currentId), revokedAt: IsNull(), expiresAt: MoreThan(now) }, { revokedAt: now });
+  }
+
+  private async recordSessionUse(session: Session, now: Date): Promise<void> {
+    const cutoff = new Date(now.getTime() - RECORD_SESSION_USE_EVERY_MS);
+    if (lastSessionUse(session) > cutoff) return;
+    const lastUsedAt = session.lastUsedAt ? LessThanOrEqual(cutoff) : IsNull();
+    await this.sessions.update({ id: session.id, revokedAt: IsNull(), lastUsedAt }, { lastUsedAt: now });
   }
 
   private findWithinRefreshGrace(previousTokenHash: string, now: Date): Promise<Session | null> {

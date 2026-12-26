@@ -84,6 +84,14 @@ export class AuthController {
     return this.auth.listSessions(user.id, session.id);
   }
 
+  @Delete('sessions/others')
+  @HttpCode(204)
+  @Authenticated()
+  @ApiNoContentResponse({ description: 'The other sessions of the signed-in user are revoked. The current session stays active.' })
+  revokeOthers(@CurrentUser() user: User, @CurrentSession() session: Session): Promise<void> {
+    return this.auth.revokeOtherSessions(user.id, session.id);
+  }
+
   @Delete('sessions/:id')
   @HttpCode(204)
   @Authenticated()

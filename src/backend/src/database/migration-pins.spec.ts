@@ -29,6 +29,7 @@ const APPLIED_MIGRATION_SHA256: Readonly<Record<string, string>> = {
   '1796200000000-add-course-registration-rule-directly-after.ts': '8ec2b8f7edbdc1009dcb288b2096fa2ced0946d50c534ab95c638d7e7be7de4c',
   '1796300000000-add-curriculums-offered.ts': '0bee997c42b6fc1acf934afb0c5d6013cf11f423a93856d453c8d5b5902ecf10',
   '1796400000000-add-requirement-group-english-texts.ts': 'd939b8fa3c6d7dc3876c88756a420cca80bd6d867661c1a3c0089b7f971f78aa',
+  '1796500000000-add-session-last-used-at.ts': 'ff7882eacce5c03a8e13fad4e0f42a8913058af5047a475c448607f92976a453',
 };
 
 const migrationFiles = readdirSync(MIGRATIONS_FOLDER).filter((name) => MIGRATION_FILE_PATTERN.test(name));
