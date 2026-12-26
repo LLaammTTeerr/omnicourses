@@ -33,10 +33,12 @@ const STACK_PACKAGES: Record<string, [string, string[]]> = {
 };
 
 const namesIn = (text: string, pattern: RegExp): string[] => [...new Set([...text.matchAll(pattern)].map((m) => m[1]!))].sort();
+const withForwardSlashes = (path: string): string => path.replaceAll('\\', '/');
 const isFrontendSetting = (name: string): boolean => name.startsWith(FRONTEND_SETTING_PREFIX);
 
 const frontendProductionText = (): string =>
   readdirSync(join(ROOT, FRONTEND_SOURCE), { recursive: true, encoding: 'utf8' })
+    .map(withForwardSlashes)
     .filter((path) => FRONTEND_SOURCE_FILE.test(path) && !NOT_PRODUCTION.test(path))
     .map((path) => read(join(FRONTEND_SOURCE, path)))
     .join('\n');
@@ -64,7 +66,9 @@ describe('compose.yaml', () => {
 
 describe('coverage gate', () => {
   const productionFilesMatching = (glob: string): string[] =>
-    globSync(glob, { cwd: BACKEND_ROOT }).filter((path) => path.endsWith('.ts') && !NOT_PRODUCTION.test(path));
+    globSync(glob, { cwd: BACKEND_ROOT })
+      .map(withForwardSlashes)
+      .filter((path) => path.endsWith('.ts') && !NOT_PRODUCTION.test(path));
   const globs = Object.entries(vitestConfig.test?.coverage?.thresholds ?? {}).filter(([, threshold]) => typeof threshold === 'object').map(([key]) => key);
 
   it('sets a threshold on at least one glob', () => {
@@ -115,6 +119,7 @@ describe('pinned runtimes', () => {
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/release.yml': versionIn('.github/workflows/release.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
+      '.github/workflows/windows.yml': versionIn('.github/workflows/windows.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^NPM_VERSION=(\S+)$/m),
       ...versionsIn('AGENTS.md', /\bnpm (\d+\.\d+\.\d+)\b/),
       ...versionsIn('deploy/README.md', /\bnpm (\d+\.\d+\.\d+)\b/),
