@@ -12,7 +12,8 @@
   },
   "scripts": {
     "lint": "node scripts/lint.mjs && node --test \"scripts/*.test.mjs\"",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
+    "check": "node scripts/check.mjs",
+    "verify": "node scripts/verify.mjs",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
