@@ -63,6 +63,7 @@ const article = computed(() => clause(props.issue.citation));
 .vitem.in-editor.gone { background: color-mix(in oklab, var(--ok) 6%, var(--surface)); border-color: color-mix(in oklab, var(--ok) 30%, var(--edge)); }
 .vitem.gone .ic { background: var(--ok); }
 .vitem.gone b { color: var(--ink-2); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--ink-3) 60%, transparent); }
+.vitem [data-test="citation"].chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ref {
   display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; text-decoration: none; padding: 1px 8px; border-radius: 999px;
   border: 1px solid var(--edge-strong); color: var(--ink-2); background: var(--surface);

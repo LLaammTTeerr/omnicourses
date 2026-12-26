@@ -538,7 +538,7 @@ describe('generatePlan', () => {
   it('reports a plan that reaches no graduation within its length, with the courses no term took', () => {
     const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZA1', []]]) }));
     expect(plan.estimatedGraduationTerm).toBeNull();
-    expect(plan.goalNotMet).toEqual([{ code: 'graduation_not_reached', term: null, limit: 30, citation: 'ADR 0014', courseCodes: ['ZZA1'] }]);
+    expect(plan.goalNotMet).toEqual([{ code: 'graduation_not_reached', term: null, limit: 30, citation: 'Quy tắc lập kế hoạch của OmniCourse', courseCodes: ['ZZA1'] }]);
   });
 
   describe('the internship term of the goal (#449, ADR 0022)', () => {

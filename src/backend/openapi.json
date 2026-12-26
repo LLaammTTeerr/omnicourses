@@ -7393,7 +7393,7 @@
           },
           "citation": {
             "type": "string",
-            "example": "ADR 0022"
+            "example": "Chương trình đào tạo: Kế hoạch giảng dạy"
           }
         },
         "required": [
