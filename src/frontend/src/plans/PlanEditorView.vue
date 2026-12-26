@@ -1101,7 +1101,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 @keyframes badge-in { from { transform: scale(0); } }
 
 .num { font-weight: 750; font-variant-numeric: tabular-nums; }
-@media (max-width: 1180px) {
+@media print, (max-width: 1180px) {
   .planner-layout, .planner-layout.rail-mini { grid-template-columns: minmax(0, 1fr); }
   .planner-layout .issues-panel { position: static; max-height: none; order: -1; }
 }
@@ -1112,5 +1112,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   .tiles, .tray-list { grid-template-columns: 1fr; }
   .tray-tools .add-to { flex: 1 1 100%; }
   .drop-bin { bottom: 16px; }
+}
+@media print {
+  .back-link, .page-head p, .tray, .ptile-acts, .add-row, .trow:has(.drop-hint) { display: none; }
+  .planner-layout { display: block; }
+  .planner-layout .issues-panel { order: 0; margin-top: 12px; }
+  .ptile .nm { display: block; }
 }
 </style>
