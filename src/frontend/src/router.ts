@@ -57,7 +57,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/:unknown(.*)*', redirect: '/' },
 ];
 
-const scrollBehavior: RouterScrollBehavior = (to, _from, saved) => saved ?? (to.hash ? { el: to.hash } : { top: 0 });
+const scrollBehavior: RouterScrollBehavior = (to, from, saved) => {
+  if (saved) return saved;
+  if (to.path === from.path && to.hash === from.hash) return false;
+  return to.hash ? { el: to.hash } : { top: 0 };
+};
 
 function openedAnotherPage(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
   return from !== START_LOCATION && to.path !== from.path;

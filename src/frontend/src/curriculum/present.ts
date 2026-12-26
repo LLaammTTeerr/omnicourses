@@ -13,9 +13,14 @@ export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 }
 
+const DASHES = /[\p{Pd}\u2212]/gu;
+const APOSTROPHES = /['`´‘’ʼ′＇]/g;
+
+const foldForSearch = (text: string): string => fold(text).replace(DASHES, ' ').replace(APOSTROPHES, '');
+
 export function matches(query: string, ...texts: (string | null)[]): boolean {
-  const haystack = fold(texts.filter(Boolean).join(' '));
-  return fold(query).split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
+  const haystack = foldForSearch(texts.filter(Boolean).join(' '));
+  return foldForSearch(query).split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
 }
 
 type Heading = Pick<RequirementGroup, 'name' | 'kind'>;
