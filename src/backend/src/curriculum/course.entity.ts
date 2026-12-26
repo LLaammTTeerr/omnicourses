@@ -1,8 +1,9 @@
 import { Check, Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 
 @Entity({ name: 'courses' })
-@Check('ck_courses_code_format', `"code" ~ '^[A-Z0-9]{2,20}$'`)
+@Check('ck_courses_code_format', `"code" ~ '${COURSE_CODE_PATTERN.source}'`)
 @Check('ck_courses_credits_positive', `"credits" > 0`)
 @Check(
   'ck_courses_periods_non_negative',

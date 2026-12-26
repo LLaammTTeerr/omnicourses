@@ -3,15 +3,13 @@ import { fieldProblem, fieldProblemFailed } from '../common/api-errors.js';
 import { Clock } from '../config/clock.js';
 import { vietnamDate } from '../config/time.js';
 import { CurriculumService } from '../curriculum/curriculum.service.js';
-import { goalTermProblem, isInGoalTermWindow } from '../onboarding/onboarding-options.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
+import { GOAL_TERM_FIELDS, goalTermOf, goalTermProblem, isInGoalTermWindow } from '../onboarding/onboarding-options.js';
 import { RulesService, rulesUnavailable } from '../rules/rules.service.js';
 import { PLANNED_PROGRAMS, programNotSupported, unknownCourses } from './plan-errors.js';
 import { generatePlan } from './plan-generator.js';
 import type { GeneratedPlanDto, GeneratePlanDto } from './plan-generator.dto.js';
 
 export const GOAL_TERM_WINDOW_RULE = 'inGoalTermWindow';
-const GOAL_TERM_FIELDS = ['targetGraduationTerm', 'internshipTerm'] as const;
 
 @Injectable()
 export class PlanGeneratorService {
@@ -33,8 +31,8 @@ export class PlanGeneratorService {
   private refuseGoalTermsOutsideWindow(goal: GeneratePlanDto): void {
     const today = vietnamDate(this.clock.now());
     for (const field of GOAL_TERM_FIELDS) {
-      const term = goal[field];
-      if (term && term !== NO_INTERNSHIP && !isInGoalTermWindow(term, today)) throw fieldProblemFailed(fieldProblem(field, GOAL_TERM_WINDOW_RULE, goalTermProblem(field, today)));
+      const term = goalTermOf(goal[field]);
+      if (term && !isInGoalTermWindow(term, today)) throw fieldProblemFailed(fieldProblem(field, GOAL_TERM_WINDOW_RULE, goalTermProblem(field, today)));
     }
   }
 

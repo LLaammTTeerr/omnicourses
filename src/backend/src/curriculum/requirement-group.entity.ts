@@ -15,6 +15,7 @@ import {
 import { Course } from './course.entity.js';
 import { Curriculum } from './curriculum.entity.js';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import type { RequirementGroupKind } from './curriculum-rules.js';
 
 @Entity({ name: 'requirement_groups' })
@@ -64,7 +65,7 @@ export class RequirementGroup {
 }
 
 @Entity({ name: 'requirement_group_courses' })
-@Check('ck_requirement_group_courses_code_format', `"course_code" ~ '^[A-Z0-9]{2,20}$'`)
+@Check('ck_requirement_group_courses_code_format', `"course_code" ~ '${COURSE_CODE_PATTERN.source}'`)
 @Index('ix_requirement_group_courses_course_code', ['courseCode'])
 export class RequirementGroupCourse {
   @PrimaryColumn({ name: 'requirement_group_id', type: 'uuid', primaryKeyConstraintName: 'requirement_group_courses_pkey' })

@@ -4,8 +4,7 @@ import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsOptional, Matches, Max, Mi
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { NestedObject } from '../common/field-validators.js';
-import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
+import { NO_INTERNSHIP, YEARS_AHEAD } from '../onboarding/onboarding-options.js';
 import { TermDto } from '../terms/term.dto.js';
 import { MAX_BOARD_PLACEMENTS } from './plan-board.js';
 import { PlanIssuesDto } from './plan-issues.dto.js';

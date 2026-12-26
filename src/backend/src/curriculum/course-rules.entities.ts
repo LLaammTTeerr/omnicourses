@@ -1,4 +1,5 @@
 import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS } from '../terms/term.js';
 import { Course } from './course.entity.js';
 import { Curriculum } from './curriculum.entity.js';
 
@@ -59,7 +60,7 @@ export class CoursePrerequisite {
 }
 
 @Entity({ name: 'course_offering_terms' })
-@Check('ck_course_offering_terms_term_number', `"term_number" IN (1, 2, 3)`)
+@Check('ck_course_offering_terms_term_number', `"term_number" IN (${TERM_NUMBERS.join(', ')})`)
 @Index('ix_course_offering_terms_course_code', ['courseCode'])
 export class CourseOfferingTerm {
   @PrimaryColumn({ name: 'curriculum_id', type: 'uuid', primaryKeyConstraintName: 'course_offering_terms_pkey' })
@@ -86,14 +87,14 @@ export class CourseOfferingTerm {
 @Entity({ name: 'course_registration_rules' })
 @Check('ck_course_registration_rules_earliest_pair', `("earliest_year_of_study" IS NULL) = ("earliest_term_number" IS NULL)`)
 @Check('ck_course_registration_rules_earliest_year', `"earliest_year_of_study" >= 1`)
-@Check('ck_course_registration_rules_earliest_term_number', `"earliest_term_number" IN (1, 2, 3)`)
+@Check('ck_course_registration_rules_earliest_term_number', `"earliest_term_number" IN (${TERM_NUMBERS.join(', ')})`)
 @Check(
   'ck_course_registration_rules_credits_triple',
   `("accumulated_credits_min" IS NULL) = ("credits_min_from_year" IS NULL) AND ("accumulated_credits_min" IS NULL) = ("credits_min_from_term_number" IS NULL)`,
 )
 @Check('ck_course_registration_rules_credits_min', `"accumulated_credits_min" > 0`)
-@Check('ck_course_registration_rules_credits_from_year', `"credits_min_from_year" BETWEEN 2000 AND 2100`)
-@Check('ck_course_registration_rules_credits_from_term_number', `"credits_min_from_term_number" IN (1, 2, 3)`)
+@Check('ck_course_registration_rules_credits_from_year', `"credits_min_from_year" BETWEEN ${MIN_ACADEMIC_YEAR} AND ${MAX_ACADEMIC_YEAR}`)
+@Check('ck_course_registration_rules_credits_from_term_number', `"credits_min_from_term_number" IN (${TERM_NUMBERS.join(', ')})`)
 @Check('ck_course_registration_rules_directly_after_other_course', `"directly_after_course_code" <> "course_code"`)
 @Index('ix_course_registration_rules_course_code', ['courseCode'])
 @Index('ix_course_registration_rules_directly_after_course_code', ['directlyAfterCourseCode'])

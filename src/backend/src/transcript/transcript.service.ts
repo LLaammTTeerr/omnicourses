@@ -58,7 +58,7 @@ function toEntry(row: TranscriptRow): TranscriptEntry {
   };
 }
 
-function toEntity(userId: string, row: TranscriptEntry): Partial<TranscriptRow> {
+function toEntity(userId: string, row: TranscriptEntry): Omit<TranscriptRow, 'id' | 'user' | 'createdAt'> {
   return {
     userId,
     courseCode: row.courseCode,
