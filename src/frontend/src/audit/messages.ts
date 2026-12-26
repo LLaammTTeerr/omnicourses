@@ -1,6 +1,6 @@
 import type { RequirementGroupKind } from '../curriculum/api.js';
 import type { Lang } from '../locale.js';
-import type { AuditWarning, AuditWarningCode, CapRule, Classification, CourseStatus, TermKind } from './api.js';
+import type { AuditWarning, AuditWarningCode, CapRule, Classification, CourseStatus, GraduationConditionKind, TermKind } from './api.js';
 
 const credits = (n: number) => `${n} credit${n === 1 ? '' : 's'}`;
 
@@ -99,7 +99,7 @@ interface AuditMessages {
   warnings: Record<AuditWarningCode, (warning: AuditWarning) => string>;
   totalCondition: (n: number | null) => string;
   combinedCondition: (name: string, min: number) => string;
-  conditions: Record<string, string>;
+  conditions: Record<Exclude<GraduationConditionKind, 'requirement_group' | 'combined_minimum' | 'total_credits'>, string>;
   citation: string;
   openTranscript: string;
   openPlanner: string;

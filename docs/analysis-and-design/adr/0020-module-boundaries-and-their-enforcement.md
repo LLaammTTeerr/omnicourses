@@ -52,7 +52,7 @@ The import and cycle exceptions are lines in `scripts/layers.mjs`, so they canno
 - 2026-12-22 (approved by Lâm on 7 December 2026): the frontend's API types are generated from the contract, so the row above on hand-written types now covers only the features that have not moved. `scripts/api-types.mjs` writes one interface for each schema of `openapi.json` to `src/frontend/src/api-contract.generated.ts`. `npm run openapi -w src/backend` runs it, and `npm run lint` fails when the file is stale. A field used to be written by hand in the DTO, the feature's `api.ts` and its `api.spec.ts`, and the specs compared names, presence and enums but not whether a field is a number or a string.
   - The reason against generated types was that `openapi-typescript` needs TypeScript 5. The contract uses few kinds of schema, so a generator of our own is about 50 lines, needs no dependency and throws on a schema it does not know.
   - A feature's `api.ts` gives the generated types the names its screens use. It narrows one only where the data is stricter than the contract says (`SignUpBody`, `GuideNoteSource`). Lists of values stay by hand because their order is a choice of the screen; a spec compares them with the contract.
-  - `advisor`, `audit`, `curriculum`, `plans` and `sharing` still write their types by hand, because open pull requests edit those files. They can move one at a time: `contract-coverage.spec.ts` accepts a schema that is generated or checked.
+  - `advisor`, `audit`, `curriculum`, `plans` and `sharing` followed on 25 December 2026, so every feature takes its types from the generated file.
 
 ## When to look at this again
 

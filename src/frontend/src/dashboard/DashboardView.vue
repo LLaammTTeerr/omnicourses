@@ -8,6 +8,7 @@ import { localGroupName } from '../curriculum/present.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
+import { KIND_LOOK } from '../notifications/present.js';
 import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
@@ -350,7 +351,7 @@ const attention = computed<AttentionItem[]>(() => {
     if (n.readAt || n.links.length === 0) continue;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
+    items.push({ tone: 'info', mark: { icon: KIND_LOOK[n.kind]?.icon ?? 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
   }
   return items;
 });

@@ -164,7 +164,6 @@ export const frontendFeatureEdges = [
   'admin -> calendar',
   'admin -> curriculum',
   'audit -> curriculum',
-  'audit -> transcript',
   'dashboard -> audit',
   'dashboard -> calendar',
   'dashboard -> curriculum',

@@ -1,14 +1,33 @@
+import type {
+  AuditUnavailableDto,
+  AuditWarningDto,
+  CapViolationDto,
+  CombinedMinimumCoverageDto,
+  CourseCoverageDto,
+  CourseRegistrationStatusDto,
+  CreditCapsDto,
+  CreditSummaryDto,
+  DegreeAuditDto,
+  GpaSummaryDto,
+  GraduationConditionDto,
+  GraduationStatusDto,
+  GroupCoverageDto,
+  GroupOptionCoverageDto,
+  TermAttemptDto,
+  TermCombinedMinimumCoverageDto,
+  TermCourseCoverageDto,
+  TermGroupCoverageDto,
+  TermSummaryDto,
+  UnmatchedCourseDto,
+} from '../api-contract.generated.js';
 import { statusOf, type HttpError } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
-import type { RequirementGroupKind, TrainingType } from '../curriculum/api.js';
-import type { Term } from '../terms.js';
-import type { TranscriptResult } from '../transcript/api.js';
 
-export const COURSE_STATUSES = ['passed', 'in_progress', 'failed', 'not_taken', 'counted_in_other_group'] as const;
-export type CourseStatus = (typeof COURSE_STATUSES)[number];
+export const COURSE_STATUSES = ['passed', 'in_progress', 'failed', 'not_taken', 'counted_in_other_group'] as const satisfies readonly CourseStatus[];
+export type CourseStatus = CourseCoverage['status'];
 
-export const CONDITION_STATUSES = ['met', 'not_met', 'not_checked'] as const;
-export type ConditionStatus = (typeof CONDITION_STATUSES)[number];
+export const CONDITION_STATUSES = ['met', 'not_met', 'not_checked'] as const satisfies readonly ConditionStatus[];
+export type ConditionStatus = GraduationCondition['status'];
 
 export const GRADUATION_CONDITION_KINDS = [
   'requirement_group',
@@ -19,216 +38,49 @@ export const GRADUATION_CONDITION_KINDS = [
   'foreign_language_standard',
   'it_standard',
   'study_time_limit',
-] as const;
-export type GraduationConditionKind = (typeof GRADUATION_CONDITION_KINDS)[number];
+] as const satisfies readonly GraduationConditionKind[];
+export type GraduationConditionKind = GraduationCondition['kind'];
 
-export const CLASSIFICATIONS = ['excellent', 'very_good', 'good', 'fairly_good', 'average', 'weak', 'poor'] as const;
-export type Classification = (typeof CLASSIFICATIONS)[number];
+export const CLASSIFICATIONS = ['excellent', 'very_good', 'good', 'fairly_good', 'average', 'weak', 'poor'] as const satisfies readonly Classification[];
+export type Classification = NonNullable<GpaSummary['classification']>;
 
-export const TERM_KINDS = ['main', 'summer'] as const;
-export type TermKind = (typeof TERM_KINDS)[number];
+export const TERM_KINDS = ['main', 'summer'] as const satisfies readonly TermKind[];
+export type TermKind = NonNullable<TermSummary['kind']>;
 
-export const CAP_RULES = ['below_minimum', 'above_maximum'] as const;
-export type CapRule = (typeof CAP_RULES)[number];
+export const CAP_RULES = ['below_minimum', 'above_maximum'] as const satisfies readonly CapRule[];
+export type CapRule = CapViolation['rule'];
 
-export const AUDIT_WARNING_CODES = ['credits_differ', 'same_term_attempts', 'not_in_curriculum'] as const;
-export type AuditWarningCode = (typeof AUDIT_WARNING_CODES)[number];
+export const AUDIT_WARNING_CODES = ['credits_differ', 'same_term_attempts', 'not_in_curriculum'] as const satisfies readonly AuditWarningCode[];
+export type AuditWarningCode = AuditWarning['code'];
 
-export interface CourseCoverage {
-  code: string;
-  nameVi: string;
-  nameEn: string | null;
-  credits: number;
-  countsTowardTotal: boolean;
-  countsTowardGpa: boolean;
-  status: CourseStatus;
-  result: TranscriptResult | null;
-  grade: number | null;
-  countedInGroupId: string | null;
-}
+export type CourseCoverage = CourseCoverageDto;
+export type GroupOptionCoverage = GroupOptionCoverageDto;
+export type GroupCoverage = GroupCoverageDto;
+export type TermCourseCoverage = TermCourseCoverageDto;
+export type TermGroupCoverage = TermGroupCoverageDto;
+export type CombinedMinimumCoverage = CombinedMinimumCoverageDto;
+export type TermCombinedMinimumCoverage = TermCombinedMinimumCoverageDto;
+export type UnmatchedCourse = UnmatchedCourseDto;
+export type CreditSummary = CreditSummaryDto;
+export type GpaSummary = GpaSummaryDto;
+export type CreditCaps = CreditCapsDto;
+export type CapViolation = CapViolationDto;
+export type TermAttempt = TermAttemptDto;
+export type TermSummary = TermSummaryDto;
+export type GraduationCondition = GraduationConditionDto;
+export type GraduationStatus = GraduationStatusDto;
+export type AuditWarning = AuditWarningDto;
+export type CourseRegistrationStatus = CourseRegistrationStatusDto;
 
-export interface GroupOptionCoverage {
-  courseCodes: string[];
-  passed: boolean;
-  started: boolean;
-}
+export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const satisfies readonly RegistrationCreditStatus[];
+export type RegistrationCreditStatus = NonNullable<CourseRegistrationStatus['creditStatus']>;
 
-export interface GroupCoverage {
-  id: string;
-  name: string;
-  nameEn: string | null;
-  kind: RequirementGroupKind;
-  requiredCredits: number | null;
-  passedCredits: number;
-  inProgressCredits: number;
-  overflowInCredits: number;
-  overflowOutCredits: number;
-  overflowToGroupId: string | null;
-  remainingCredits: number | null;
-  met: boolean;
-  options: GroupOptionCoverage[];
-  courses: CourseCoverage[];
-}
+export type DegreeAudit = DegreeAuditDto;
 
-export type TermCourseCoverage = Pick<CourseCoverage, 'code' | 'credits' | 'status' | 'grade'>;
+export const AUDIT_UNAVAILABLE_CODES = ['onboarding_required', 'curriculum_not_found'] as const satisfies readonly AuditUnavailableCode[];
+export type AuditUnavailableCode = AuditUnavailable['code'];
 
-export type TermGroupCoverage = Pick<GroupCoverage, 'id' | 'passedCredits' | 'inProgressCredits' | 'overflowInCredits' | 'remainingCredits'> & {
-  courses: TermCourseCoverage[];
-};
-
-export interface CombinedMinimumCoverage {
-  id: string;
-  name: string;
-  creditsMin: number;
-  officialNotes: string | null;
-  groupIds: string[];
-  credits: number;
-  inProgressCredits: number;
-  remainingCredits: number;
-  met: boolean;
-}
-
-export type TermCombinedMinimumCoverage = Pick<CombinedMinimumCoverage, 'id' | 'credits' | 'inProgressCredits' | 'remainingCredits'>;
-
-export interface UnmatchedCourse {
-  code: string;
-  name: string;
-  credits: number;
-  result: TranscriptResult | null;
-  grade: number | null;
-  passed: boolean;
-  inProgress: boolean;
-}
-
-export interface CreditSummary {
-  accumulated: number;
-  towardTotal: number;
-  inProgressTowardTotal: number;
-  totalRequired: number | null;
-  remaining: number | null;
-  yearLevel: 1 | 2 | 3 | 4;
-}
-
-export interface GpaSummary {
-  average: number | null;
-  accumulatedAverage: number | null;
-  accumulatedAverageFourPoint: number | null;
-  classification: Classification | null;
-  gradedCredits: number;
-}
-
-export interface CreditCaps {
-  min: number | null;
-  max: number;
-}
-
-export interface CapViolation {
-  rule: CapRule;
-  credits: number;
-  limit: number;
-  citation: string;
-  petition: string;
-}
-
-export interface TermAttempt {
-  code: string;
-  name: string;
-  credits: number;
-  result: TranscriptResult;
-  grade: number | null;
-  passed: boolean;
-  inProgress: boolean;
-  requirementGroupId: string | null;
-}
-
-export interface TermSummary {
-  term: Term;
-  kind: TermKind | null;
-  credits: number;
-  loadCredits: number;
-  passedCredits: number;
-  average: number | null;
-  accumulatedAverage: number | null;
-  cumulativeAccumulatedAverage: number | null;
-  cumulativeAccumulatedAverageChange: number | null;
-  cumulativeAccumulatedCredits: number;
-  cumulativeTowardTotal: number;
-  cumulativeYearLevel: 1 | 2 | 3 | 4;
-  cumulativeClassification: Classification | null;
-  cumulativeRemaining: number | null;
-  cumulativeGroups: TermGroupCoverage[];
-  cumulativeCombinedMinimums: TermCombinedMinimumCoverage[];
-  failedCourseCodes: string[];
-  inProgressCourseCodes: string[];
-  caps: CreditCaps | null;
-  capViolations: CapViolation[];
-  attempts: TermAttempt[];
-}
-
-export interface GraduationCondition {
-  id: string;
-  kind: GraduationConditionKind;
-  subjectId: string | null;
-  description: string;
-  citation: string;
-  status: ConditionStatus;
-}
-
-export interface GraduationStatus {
-  status: 'done' | 'not_yet';
-  met: GraduationCondition[];
-  unmet: GraduationCondition[];
-  notChecked: GraduationCondition[];
-}
-
-export interface AuditWarning {
-  code: AuditWarningCode;
-  courseCode: string;
-  message: string;
-  transcriptCredits: number[] | null;
-  curriculumCredits: number | null;
-}
-
-export interface CourseRegistrationStatus {
-  courseCode: string;
-  isInternship: boolean;
-  earliestTerm: Term | null;
-  directlyAfterCourseCode: string | null;
-  creditMinimum: number | null;
-  creditMinimumFrom: Term | null;
-  credits: number | null;
-  creditStatus: RegistrationCreditStatus | null;
-  citation: string;
-}
-
-export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const;
-export type RegistrationCreditStatus = (typeof REGISTRATION_CREDIT_STATUSES)[number];
-
-export interface DegreeAudit {
-  programCode: string;
-  trainingType: TrainingType | null;
-  cohortYear: number;
-  curriculumCode: string;
-  asOfTerm: Term | null;
-  credits: CreditSummary;
-  gpa: GpaSummary;
-  terms: TermSummary[];
-  groups: GroupCoverage[];
-  combinedMinimums: CombinedMinimumCoverage[];
-  unmatchedCourses: UnmatchedCourse[];
-  registration: CourseRegistrationStatus[];
-  graduation: GraduationStatus;
-  warnings: AuditWarning[];
-}
-
-export const AUDIT_UNAVAILABLE_CODES = ['onboarding_required', 'curriculum_not_found'] as const;
-export type AuditUnavailableCode = (typeof AUDIT_UNAVAILABLE_CODES)[number];
-
-export interface AuditUnavailable {
-  statusCode: number;
-  code: AuditUnavailableCode;
-  message: string;
-}
+export type AuditUnavailable = AuditUnavailableDto;
 
 export type AuditOutcome = { status: 'ready'; audit: DegreeAudit } | { status: AuditUnavailableCode };
 

@@ -1,82 +1,56 @@
+import type {
+  CreatePlanDto,
+  DuplicatePlanDto,
+  GeneratePlanDto,
+  GeneratedPlacementDto,
+  GeneratedPlanDto,
+  GeneratedPlanIssuesDto,
+  GeneratedPlanTermDto,
+  GoalNotMetDto,
+  LeftOutDto,
+  PlanBoardDto,
+  PlanCombinedMinimumCoverageDto,
+  PlanCoverageDto,
+  PlanCurriculumDto,
+  PlanDropPreviewDto,
+  PlanDropReportDto,
+  PlanDropReportsDto,
+  PlanGeneratorUnavailableDto,
+  PlanDto,
+  PlanGroupCoverageDto,
+  PlanIssueDto,
+  PlanIssuesDto,
+  PlanListDto,
+  PlanListItemDto,
+  PlanPlacementDto,
+  PlanPreviewDto,
+  PlanTermDto,
+  PlanTermLoadDto,
+  RenamePlanDto,
+  SavePlanBoardDto,
+  SavedPlanDto,
+} from '../api-contract.generated.js';
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import { AUDIT_UNAVAILABLE_CODES, type CreditCaps } from '../audit/api.js';
-import type { RequirementGroupKind, TrainingType } from '../curriculum/api.js';
-import type { Onboarding } from '../onboarding/api.js';
-import type { Term } from '../terms.js';
 
-export const PLACEMENT_KINDS = ['course', 'slot'] as const;
-export type PlacementKind = (typeof PLACEMENT_KINDS)[number];
+export const PLACEMENT_KINDS = ['course', 'slot'] as const satisfies readonly PlacementKind[];
+export type PlacementKind = Placement['kind'];
 
-export interface Placement {
-  kind: PlacementKind;
-  courseCode?: string | null;
-  requirementGroupId?: string | null;
-  credits?: number | null;
-}
+export type Placement = PlanPlacementDto;
+export type PlanTerm = PlanTermDto;
+export type PlanCurriculum = PlanCurriculumDto;
 
-export interface PlanTerm {
-  term: Term;
-  placements: Placement[];
-}
-
-export interface PlanCurriculum {
-  id: string;
-  code: string;
-  programCode: string;
-  cohortYear: number;
-}
-
-export interface PlanSummary {
-  id: string;
-  name: string;
-  curriculum: PlanCurriculum;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Plan extends PlanSummary {
-  terms: PlanTerm[];
-}
-
-export interface PlanPreview {
-  termCount: number;
-  courseCount: number;
-  slotCount: number;
-  firstTerm: Term | null;
-  lastTerm: Term | null;
-}
-
-export interface PlanListItem extends PlanSummary {
-  preview: PlanPreview;
-}
-
-export interface PlanList {
-  plans: PlanListItem[];
-}
-
-export interface CreatePlanBody {
-  name: string;
-  programCode: string;
-  cohortYear: number;
-  terms?: PlanTerm[];
-}
-
-export interface RenamePlanBody {
-  name: string;
-}
-
-export interface DuplicatePlanBody {
-  name?: string;
-}
-
-export interface PlanBoardBody {
-  terms: PlanTerm[];
-}
-
-export interface SavePlanBoardBody extends PlanBoardBody {
-  expectedUpdatedAt?: string;
-}
+export type PlanSummary = Omit<PlanDto, 'terms'>;
+export type Plan = PlanDto;
+export type PlanPreview = PlanPreviewDto;
+export type PlanListItem = PlanListItemDto;
+export type PlanList = PlanListDto;
+export type CreatePlanBody = CreatePlanDto;
+export type RenamePlanBody = RenamePlanDto;
+export type DuplicatePlanBody = DuplicatePlanDto;
+export type PlanBoardBody = PlanBoardDto;
+export type SavePlanBoardBody = SavePlanBoardDto;
 
 export const PLAN_CHANGED = 'plan_changed';
 
@@ -99,80 +73,24 @@ export const PLAN_ISSUE_CODES = [
   'before_earliest_term',
   'not_directly_after',
   'registration_credits_below_minimum',
-] as const;
-export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
+] as const satisfies readonly PlanIssueCode[];
+export type PlanIssueCode = PlanIssue['code'];
 
-export const PLAN_ISSUE_KINDS = ['violation', 'flag', 'unknown'] as const;
-export type PlanIssueKind = (typeof PLAN_ISSUE_KINDS)[number];
+export const PLAN_ISSUE_KINDS = ['violation', 'flag', 'unknown'] as const satisfies readonly PlanIssueKind[];
+export type PlanIssueKind = PlanIssue['kind'];
 
-export interface PlanIssue {
-  code: PlanIssueCode;
-  kind: PlanIssueKind;
-  term: Term | null;
-  position: number | null;
-  courseCode: string | null;
-  requirementGroupId: string | null;
-  combinedMinimumId: string | null;
-  missingCourseCodes: string[];
-  missingOptions?: string[][];
-  offeredTermNumbers: number[];
-  credits: number | null;
-  limit: number | null;
-  requiredTerm: Term | null;
-  afterCourseCode: string | null;
-  citation: string;
-  message: string;
-}
+export type PlanIssue = PlanIssueDto;
 
 export type { CreditCaps };
 
-export const TERM_KINDS = ['main', 'summer'] as const;
-export type TermKind = (typeof TERM_KINDS)[number];
+export const TERM_KINDS = ['main', 'summer'] as const satisfies readonly TermKind[];
+export type TermKind = NonNullable<PlanTermLoad['kind']>;
 
-export interface PlanTermLoad {
-  term: Term;
-  kind: TermKind | null;
-  credits: number;
-  caps: CreditCaps | null;
-}
-
-export interface PlanGroupCoverage {
-  id: string;
-  name: string;
-  nameEn: string | null;
-  kind: RequirementGroupKind;
-  requiredCredits: number | null;
-  credits: number;
-  remainingCredits: number | null;
-  missingOptions?: string[][];
-  met: boolean;
-}
-
-export interface PlanCombinedMinimumCoverage {
-  id: string;
-  name: string;
-  creditsMin: number;
-  credits: number;
-  remainingCredits: number;
-  met: boolean;
-}
-
-export interface PlanCoverage {
-  groups: PlanGroupCoverage[];
-  combinedMinimums: PlanCombinedMinimumCoverage[];
-  totalRequired: number | null;
-  totalCredits: number;
-  totalRemaining: number | null;
-  graduation: 'done' | 'not_yet';
-}
-
-export interface PlanIssues {
-  planId: string;
-  trainingType: TrainingType | null;
-  terms: PlanTermLoad[];
-  issues: PlanIssue[];
-  coverage: PlanCoverage;
-}
+export type PlanTermLoad = PlanTermLoadDto;
+export type PlanGroupCoverage = PlanGroupCoverageDto;
+export type PlanCombinedMinimumCoverage = PlanCombinedMinimumCoverageDto;
+export type PlanCoverage = PlanCoverageDto;
+export type PlanIssues = PlanIssuesDto;
 
 const path = (id: string) => `/plans/${segment(id)}`;
 
@@ -188,27 +106,16 @@ export const duplicatePlan = (id: string, name: string) => requestAsUser<Plan>('
 
 export const deletePlan = (id: string) => requestAsUser<void>('DELETE', path(id));
 
-export interface SavedPlan extends Plan {
-  check: PlanIssues;
-}
+export type SavedPlan = SavedPlanDto;
 
 export const savePlacements = (id: string, terms: PlanTerm[], expectedUpdatedAt: string) =>
   requestAsUser<SavedPlan>('PUT', `${path(id)}/placements`, { body: { terms, expectedUpdatedAt } satisfies SavePlanBoardBody });
 
 export const fetchPlanIssues = (id: string) => requestAsUser<PlanIssues>('GET', `${path(id)}/issues`);
 
-export interface PlanDropPreview {
-  terms: PlanTerm[];
-  placement: Placement;
-  targets: Term[];
-}
-export interface PlanDropReport {
-  term: Term;
-  issues: PlanIssues;
-}
-export interface PlanDropReports {
-  reports: PlanDropReport[];
-}
+export type PlanDropPreview = PlanDropPreviewDto;
+export type PlanDropReport = PlanDropReportDto;
+export type PlanDropReports = PlanDropReportsDto;
 
 export const previewPlanDrops = (id: string, body: PlanDropPreview, signal?: AbortSignal) =>
   requestAsUser<PlanDropReports>('POST', `${path(id)}/issues/drops`, { body, signal });
@@ -216,65 +123,24 @@ export const previewPlanDrops = (id: string, body: PlanDropPreview, signal?: Abo
 export const previewPlanIssues = (id: string, terms: PlanTerm[], signal?: AbortSignal) =>
   requestAsUser<PlanIssues>('POST', `${path(id)}/issues`, { body: { terms } satisfies PlanBoardBody, signal });
 
-export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
-export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
-export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'credits_per_term_underloads_term', 'target_not_reachable', 'graduation_not_reached'] as const;
-export const GENERATOR_UNAVAILABLE_CODES = [...AUDIT_UNAVAILABLE_CODES, 'program_not_supported'] as const;
+export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const satisfies readonly PlacementReasonCode[];
+export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const satisfies readonly LeftOutReasonCode[];
+export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'credits_per_term_underloads_term', 'target_not_reachable', 'graduation_not_reached'] as const satisfies readonly GoalNotMetCode[];
+export const GENERATOR_UNAVAILABLE_CODES = [...AUDIT_UNAVAILABLE_CODES, 'program_not_supported'] as const satisfies readonly GeneratorUnavailableCode[];
 export const MAX_GENERATOR_COURSES = 300;
 
-export type PlacementReasonCode = (typeof PLACEMENT_REASON_CODES)[number];
-export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
-export type GoalNotMetCode = (typeof GOAL_NOT_MET_CODES)[number];
-export type GeneratorUnavailableCode = (typeof GENERATOR_UNAVAILABLE_CODES)[number];
+export type PlacementReasonCode = GeneratedPlacement['reason']['code'];
+export type LeftOutReasonCode = LeftOut['reason']['code'];
+export type GoalNotMetCode = GoalNotMet['code'];
+export type GeneratorUnavailableCode = PlanGeneratorUnavailableDto['code'];
+export type GeneratePlanBody = GeneratePlanDto;
 
-export interface GeneratePlanBody extends Pick<Onboarding, 'targetGraduationTerm' | 'creditsPerTerm'> {
-  internshipTerm?: Onboarding['internshipTerm'];
-  coursesToTake: string[];
-  coursesToAvoid: string[];
-}
-
-export interface PlanReason<Code> {
-  code: Code;
-  courseCode: string | null;
-  term: Term | null;
-  requirementGroupId: string | null;
-}
-
-export interface GeneratedPlacement extends Placement {
-  reason: PlanReason<PlacementReasonCode>;
-}
-
-export interface GeneratedTerm {
-  term: Term;
-  placements: GeneratedPlacement[];
-}
-
-export interface LeftOut {
-  courseCode: string | null;
-  requirementGroupId: string | null;
-  reason: PlanReason<LeftOutReasonCode>;
-}
-
-export interface GoalNotMet {
-  code: GoalNotMetCode;
-  term: Term | null;
-  limit: number | null;
-  citation: string | null;
-  courseCodes: string[];
-}
-
-export type GeneratedPlanCheck = Omit<PlanIssues, 'planId'>;
-
-export interface GeneratedPlan {
-  programCode: string;
-  cohortYear: number;
-  terms: GeneratedTerm[];
-  emptyTerms: Term[];
-  check: GeneratedPlanCheck;
-  leftOut: LeftOut[];
-  estimatedGraduationTerm: Term | null;
-  goalNotMet: GoalNotMet[];
-}
+export type GeneratedPlacement = GeneratedPlacementDto;
+export type GeneratedTerm = GeneratedPlanTermDto;
+export type LeftOut = LeftOutDto;
+export type GoalNotMet = GoalNotMetDto;
+export type GeneratedPlanCheck = GeneratedPlanIssuesDto;
+export type GeneratedPlan = GeneratedPlanDto;
 
 export const generatePlan = (body: GeneratePlanBody, signal?: AbortSignal) =>
   requestAsUser<GeneratedPlan>('POST', '/plans/generate', { body, signal });
