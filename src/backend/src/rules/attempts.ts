@@ -79,6 +79,8 @@ export function oneRowPerCourse(rows: readonly TranscriptEntry[]): TranscriptEnt
   });
 }
 
+export const takenOrTaking = (record: CourseRecord | null | undefined): boolean => record?.passed === true || record?.inProgress === true;
+
 export function courseStatus(record: CourseRecord): TranscriptCourseStatus {
   if (record.passed) return 'passed';
   if (record.inProgress) return 'in_progress';

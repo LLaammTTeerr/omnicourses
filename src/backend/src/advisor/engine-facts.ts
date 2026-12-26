@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CITATIONS, PLAN_ISSUE_CODES, PLAN_ISSUE_KINDS, type PlanIssueCode, type PlanIssueKind } from '../rules/types.js';
+import { CITATIONS, type FixedConditionKind, PLAN_ISSUE_CODES, PLAN_ISSUE_KINDS, type PlanIssueCode, type PlanIssueKind } from '../rules/types.js';
 import type { AdvisorLanguage } from './advisor-prompt.js';
 import { ENGINE_GAPS, type EngineGap } from './advisor-sources.js';
 
@@ -291,7 +291,7 @@ export const FIXED_CONDITION_VI: Record<string, string> = {
   foreign_language_standard: 'Chuẩn ngoại ngữ của trường',
   it_standard: 'Chuẩn tin học của chương trình',
   study_time_limit: 'Hoàn thành trong thời gian học tối đa',
-};
+} satisfies Record<FixedConditionKind, string>;
 
 function conditionText(c: GraduationCondition, language: AdvisorLanguage): string {
   if (language === 'en') return c.description;

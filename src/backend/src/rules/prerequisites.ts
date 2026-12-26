@@ -1,5 +1,5 @@
 import { compareTerms, type Term } from '../terms/term.js';
-import { type CourseRecord, isCompleted, recordBefore } from './attempts.js';
+import { type CourseRecord, isCompleted, recordBefore, takenOrTaking } from './attempts.js';
 
 type PrerequisiteCheck =
   | { status: 'not_recorded' }
@@ -29,8 +29,7 @@ export function passedOrAssumedBefore(records: ReadonlyMap<string, CourseRecord>
     if (!recorded) passed.add(code);
   }
   for (const record of records.values()) {
-    const standing = recordBefore(record, term);
-    if (standing && (standing.passed || standing.inProgress)) passed.add(record.code);
+    if (takenOrTaking(recordBefore(record, term))) passed.add(record.code);
   }
   return passed;
 }

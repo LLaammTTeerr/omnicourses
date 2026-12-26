@@ -1,6 +1,19 @@
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { IsBoolean } from 'class-validator';
-import { GRADUATION_STATUSES, type GraduationVerdict, PLACEMENT_KINDS, PLAN_ISSUE_CODES, PLAN_ISSUE_KINDS, type PlacementKind, type PlanIssueCode, type PlanIssueKind } from '../rules/types.js';
+import {
+  GRADUATION_STATUSES,
+  type GraduationVerdict,
+  PLACEMENT_KINDS,
+  PLAN_ISSUE_CODES,
+  PLAN_ISSUE_KINDS,
+  type PlacementKind,
+  type PlanCombinedMinimumCoverage,
+  type PlanCoverage,
+  type PlanGroupCoverage,
+  type PlanIssue,
+  type PlanIssueCode,
+  type PlanIssueKind,
+} from '../rules/types.js';
 import { ifPresent } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { CreditCapsDto, PlanCombinedMinimumCoverageDto, PlanGroupCoverageDto, PlanTermLoadDto } from '../plans/plan-issues.dto.js';
@@ -105,7 +118,7 @@ class SharedPlanTermDto extends PlanTermLoadDto {
   placements!: SharedPlacementDto[];
 }
 
-export class SharedPlanIssueDto {
+export class SharedPlanIssueDto implements Required<Omit<PlanIssue, 'requirementGroupId' | 'combinedMinimumId' | 'missingCourseCodes' | 'missingOptions'>> {
   @ApiProperty({ enum: PLAN_ISSUE_CODES, description: 'As in GET /plans/{id}/issues. Never a code listed in `issueCodesNotShown`.' })
   code!: PlanIssueCode;
 
@@ -124,10 +137,10 @@ export class SharedPlanIssueDto {
   @ApiProperty({ type: [Number], description: 'not_offered: the term numbers the course is taught in.' })
   offeredTermNumbers!: number[];
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Load and coverage issues: the credits counted.' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Load, coverage and registration_credits_below_minimum issues: the credits counted.' })
   credits!: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Load and coverage issues: the limit compared with.' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Load, coverage and registration_credits_below_minimum issues: the limit compared with.' })
   limit!: number | null;
 
   @ApiProperty({ type: TermDto, nullable: true, description: 'before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.' })
@@ -169,14 +182,14 @@ export class SharedPlanIssueDto {
   combinedMinimumName?: string | null;
 }
 
-class SharedGroupCoverageDto extends OmitType(PlanGroupCoverageDto, ['id'] as const) {
+class SharedGroupCoverageDto extends OmitType(PlanGroupCoverageDto, ['id'] as const) implements Required<Omit<PlanGroupCoverage, 'id' | 'missingOptions'>> {
   @ApiProperty({ description: 'Credits passed, in progress or placed, toward the cohort total.' })
   declare credits: number;
 }
 
-class SharedCombinedMinimumCoverageDto extends OmitType(PlanCombinedMinimumCoverageDto, ['id'] as const) {}
+class SharedCombinedMinimumCoverageDto extends OmitType(PlanCombinedMinimumCoverageDto, ['id'] as const) implements Required<Omit<PlanCombinedMinimumCoverage, 'id'>> {}
 
-export class SharedPlanCoverageDto {
+export class SharedPlanCoverageDto implements Required<Omit<PlanCoverage, 'groups' | 'combinedMinimums'>> {
   @ApiProperty({ type: [SharedGroupCoverageDto] })
   groups!: SharedGroupCoverageDto[];
 

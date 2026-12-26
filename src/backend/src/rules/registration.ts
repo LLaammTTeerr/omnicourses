@@ -44,12 +44,14 @@ export const registrationCredits = (credits: Pick<CreditSummary, 'towardTotal'>)
 
 export const creditMinimumOf = (rules: CurriculumRules, courseCode: string): RegistrationCreditMinimum | null => rules.registrationRules.get(courseCode)?.creditMinimum ?? null;
 
+export const meetsCreditMinimum = (minimum: RegistrationCreditMinimum, credits: number): boolean => credits >= minimum.credits;
+
 export type RegistrationCreditsCheck = { status: 'none' } | { status: 'not_in_force' } | { status: 'met' } | { status: 'not_met'; credits: number; limit: number };
 
 export function checkRegistrationCredits(minimum: RegistrationCreditMinimum | null, registrationTerm: Term, credits: number): RegistrationCreditsCheck {
   if (minimum === null) return { status: 'none' };
   if (compareTerms(registrationTerm, minimum.from) < 0) return { status: 'not_in_force' };
-  return credits >= minimum.credits ? { status: 'met' } : { status: 'not_met', credits, limit: minimum.credits };
+  return meetsCreditMinimum(minimum, credits) ? { status: 'met' } : { status: 'not_met', credits, limit: minimum.credits };
 }
 
 export const internshipCourseOf = (rules: CurriculumRules): string | null => [...rules.registrationRules].find(([, rule]) => rule.isInternship)?.[0] ?? null;

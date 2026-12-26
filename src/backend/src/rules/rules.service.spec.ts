@@ -9,6 +9,7 @@ import type { PlanDto } from '../plans/plans.dto.js';
 import type { TranscriptService } from '../transcript/transcript.service.js';
 import { RulesService, rulesUnavailable } from './rules.service.js';
 import { zzCurriculum, zzGraduatingTranscript } from './testing/fixtures.js';
+import { PLAN_ISSUE_CODES, PLAN_ISSUE_TABLE } from './types.js';
 
 const ANSWERS: StudentCohort = { programCode: 'ZZPROG', cohortYear: 2024 };
 const DURING_TERM_2026_1 = new Date('2026-11-29T05:00:00Z');
@@ -34,23 +35,6 @@ function service(
   } as unknown as CurriculumService;
   return { rules: new RulesService(reader, transcript, onboarding, catalog, { now: () => now } as Clock), reads, transcriptReads };
 }
-
-describe('RulesService.nextTermLoadFor (ADR 0012, #749)', () => {
-  it('gives the credit range of the term after the current one, for the student’s training type and cohort', async () => {
-    expect(await service(ANSWERS).rules.nextTermLoadFor('u')).toEqual({
-      term: { year: 2026, number: 2 },
-      min: 9,
-      max: 22,
-      minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a',
-      maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2',
-    });
-  });
-
-  it('gives none before onboarding, or for a curriculum with no training type recorded', async () => {
-    expect(await service(null).rules.nextTermLoadFor('u')).toBeNull();
-    expect(await service(ANSWERS, { 'ZZPROG-2024': zzCurriculum({ trainingType: null }) }).rules.nextTermLoadFor('u')).toBeNull();
-  });
-});
 
 describe('RulesService.auditFor', () => {
   it('audits the transcript against the onboarding program and cohort', async () => {
@@ -175,6 +159,10 @@ describe('RulesService.issuesFor', () => {
 
 describe('RulesService.issuesFor without a student', () => {
   const TRANSCRIPT_CODES = ['prerequisite_not_met', 'already_passed', 'already_in_progress', 'requirement_not_covered', 'past_term_no_attempt', 'not_directly_after', 'registration_credits_below_minimum'];
+
+  it('needs the transcript for exactly the codes the table marks', () => {
+    expect(PLAN_ISSUE_CODES.filter((code) => PLAN_ISSUE_TABLE[code].needsTranscript)).toEqual(TRANSCRIPT_CODES);
+  });
 
   it('checks the plan against its own curriculum and never reads a transcript', async () => {
     const { rules, reads, transcriptReads } = service({ programCode: 'OTHER', cohortYear: 2030 });

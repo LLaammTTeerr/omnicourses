@@ -4,7 +4,10 @@ import type { TranscriptResult } from '../transcript/transcript-entry.js';
 import type { CapViolation, CreditCaps, TermKind } from './credit-caps.js';
 import type { Classification } from './grades.js';
 
-export const COURSE_STATUSES = ['passed', 'in_progress', 'failed', 'not_taken', 'counted_in_other_group'] as const;
+export const TRANSCRIPT_COURSE_STATUSES = ['passed', 'in_progress', 'failed'] as const;
+export type TranscriptCourseStatus = (typeof TRANSCRIPT_COURSE_STATUSES)[number];
+
+export const COURSE_STATUSES = [...TRANSCRIPT_COURSE_STATUSES, 'not_taken', 'counted_in_other_group'] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
 
 export interface CourseCoverage {
@@ -131,18 +134,6 @@ export type GraduationVerdict = (typeof GRADUATION_STATUSES)[number];
 export const CONDITION_STATUSES = ['met', 'not_met', 'not_checked'] as const;
 export type ConditionStatus = (typeof CONDITION_STATUSES)[number];
 
-export const GRADUATION_CONDITION_KINDS = [
-  'requirement_group',
-  'combined_minimum',
-  'total_credits',
-  'no_prosecution_or_suspension',
-  'defence_education_certificate',
-  'foreign_language_standard',
-  'it_standard',
-  'study_time_limit',
-] as const;
-export type GraduationConditionKind = (typeof GRADUATION_CONDITION_KINDS)[number];
-
 export interface GraduationCondition {
   id: string;
   kind: GraduationConditionKind;
@@ -204,12 +195,11 @@ export interface CourseRegistrationStatus {
 export const REGISTRATION_CREDIT_STATUSES = ['met', 'not_met'] as const;
 export type RegistrationCreditStatus = (typeof REGISTRATION_CREDIT_STATUSES)[number];
 
-export type AuditOutcome =
-  | { status: 'ok'; audit: DegreeAudit }
-  | { status: 'onboarding_required' }
-  | { status: 'curriculum_not_found'; programCode: string; cohortYear: number };
+export type RulesUnavailable = { status: 'onboarding_required' } | { status: 'curriculum_not_found'; programCode: string; cohortYear: number };
 
-export const AUDIT_UNAVAILABLE_CODES = ['onboarding_required', 'curriculum_not_found'] as const satisfies readonly AuditOutcome['status'][];
+export type AuditOutcome = { status: 'ok'; audit: DegreeAudit } | RulesUnavailable;
+
+export const AUDIT_UNAVAILABLE_CODES = ['onboarding_required', 'curriculum_not_found'] as const satisfies readonly RulesUnavailable['status'][];
 
 const REGULATION = 'QĐ 1175/QĐ-KHTN';
 
@@ -234,6 +224,20 @@ export const CITATIONS = {
   graduationProjectCredits: 'Thông báo CTĐA 19/11/2026',
 } as const;
 
+export const FIXED_CONDITIONS = {
+  no_prosecution_or_suspension: { description: 'Not being prosecuted, and not serving a suspension, at the time of graduation review', citation: CITATIONS.noProsecution },
+  defence_education_certificate: { description: 'The Giáo dục quốc phòng - An ninh certificate (passing the courses is checked with their group)', citation: CITATIONS.defenceEducation },
+  foreign_language_standard: { description: "The school's foreign-language standard", citation: CITATIONS.foreignLanguage },
+  it_standard: { description: 'The IT standard set by the curriculum', citation: CITATIONS.itStandard },
+  study_time_limit: { description: 'Finishing within the maximum study time', citation: CITATIONS.studyTimeLimit },
+} as const satisfies Record<string, Pick<GraduationCondition, 'description' | 'citation'>>;
+
+export type FixedConditionKind = keyof typeof FIXED_CONDITIONS;
+export const FIXED_CONDITION_KINDS = Object.keys(FIXED_CONDITIONS) as readonly FixedConditionKind[];
+
+export const GRADUATION_CONDITION_KINDS = ['requirement_group', 'combined_minimum', 'total_credits', ...FIXED_CONDITION_KINDS] as const;
+export type GraduationConditionKind = (typeof GRADUATION_CONDITION_KINDS)[number];
+
 export const PLACEMENT_KINDS = ['course', 'slot'] as const;
 export type PlacementKind = (typeof PLACEMENT_KINDS)[number];
 
@@ -249,30 +253,39 @@ export interface BoardTerm {
   placements: Placement[];
 }
 
-export const PLAN_ISSUE_CODES = [
-  'prerequisite_not_met',
-  'prerequisites_not_recorded',
-  'not_offered',
-  'offering_terms_not_recorded',
-  'load_below_minimum',
-  'load_above_maximum',
-  'caps_not_checked',
-  'load_not_checked',
-  'placed_twice',
-  'already_passed',
-  'already_in_progress',
-  'not_in_curriculum',
-  'credits_not_recorded',
-  'requirement_not_covered',
-  'past_term_no_attempt',
-  'before_earliest_term',
-  'not_directly_after',
-  'registration_credits_below_minimum',
-] as const;
-export type PlanIssueCode = (typeof PLAN_ISSUE_CODES)[number];
-
 export const PLAN_ISSUE_KINDS = ['violation', 'flag', 'unknown'] as const;
 export type PlanIssueKind = (typeof PLAN_ISSUE_KINDS)[number];
+
+interface PlanIssueFacts {
+  kind: PlanIssueKind;
+  needsTranscript: boolean;
+  usualCitation: string | null;
+  explanation: string;
+}
+
+export const PLAN_ISSUE_TABLE = {
+  prerequisite_not_met: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.prerequisite, explanation: 'a prerequisite is not passed, in progress or placed before the term' },
+  prerequisites_not_recorded: { kind: 'unknown', needsTranscript: false, usualCitation: CITATIONS.prerequisite, explanation: 'the curriculum has no prerequisite list for the course' },
+  not_offered: { kind: 'violation', needsTranscript: false, usualCitation: CITATIONS.offering, explanation: 'the course is taught only in the terms of `offeredTermNumbers`' },
+  offering_terms_not_recorded: { kind: 'unknown', needsTranscript: false, usualCitation: CITATIONS.offering, explanation: 'the curriculum has no offering terms for the course' },
+  load_below_minimum: { kind: 'flag', needsTranscript: false, usualCitation: null, explanation: 'a petition allows it, Điều 7.2.b' },
+  load_above_maximum: { kind: 'flag', needsTranscript: false, usualCitation: null, explanation: 'a petition allows it, Điều 7.2.b' },
+  caps_not_checked: { kind: 'unknown', needsTranscript: false, usualCitation: CITATIONS.creditCaps, explanation: 'the training type of the program, which sets the caps, is not recorded' },
+  load_not_checked: { kind: 'unknown', needsTranscript: false, usualCitation: null, explanation: 'a course of the term has unknown credits, so the load is at least `credits`' },
+  placed_twice: { kind: 'violation', needsTranscript: false, usualCitation: CITATIONS.planModel, explanation: 'the plan already places the course' },
+  already_passed: { kind: 'flag', needsTranscript: true, usualCitation: CITATIONS.gradeImprovement, explanation: 'a grade improvement, Điều 14.2' },
+  already_in_progress: { kind: 'flag', needsTranscript: true, usualCitation: CITATIONS.gradeImprovement, explanation: 'in progress in an earlier term; the plan assumes it passes' },
+  not_in_curriculum: { kind: 'flag', needsTranscript: false, usualCitation: CITATIONS.curriculum, explanation: 'no requirement group lists the course, so it counts toward nothing' },
+  credits_not_recorded: { kind: 'unknown', needsTranscript: false, usualCitation: CITATIONS.termLoad, explanation: 'the course is not in the catalog, so the load leaves its credits out' },
+  requirement_not_covered: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.graduation, explanation: 'with the plan completed, a requirement group, a combined minimum or the cohort total is short' },
+  past_term_no_attempt: { kind: 'flag', needsTranscript: true, usualCitation: CITATIONS.passingGrade, explanation: 'placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4' },
+  before_earliest_term: { kind: 'violation', needsTranscript: false, usualCitation: CITATIONS.curriculumTerms, explanation: 'placed before the earliest term of the course for the cohort, ADR 0022' },
+  not_directly_after: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.curriculumTerms, explanation: 'not in the term right after the course it must follow, ADR 0022' },
+  registration_credits_below_minimum: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.graduationProjectCredits, explanation: 'registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022' },
+} as const satisfies Record<string, PlanIssueFacts>;
+
+export type PlanIssueCode = keyof typeof PLAN_ISSUE_TABLE;
+export const PLAN_ISSUE_CODES = Object.keys(PLAN_ISSUE_TABLE) as readonly PlanIssueCode[];
 
 export interface PlanIssue {
   code: PlanIssueCode;
@@ -329,9 +342,6 @@ export interface PlanUnderCheck {
   curriculum: { id: string };
   terms: readonly BoardTerm[];
 }
-
-export const TRANSCRIPT_COURSE_STATUSES = ['passed', 'in_progress', 'failed'] as const;
-export type TranscriptCourseStatus = (typeof TRANSCRIPT_COURSE_STATUSES)[number];
 
 export const COURSE_READINESS_STATES = ['available', 'locked'] as const;
 export type CourseReadiness = (typeof COURSE_READINESS_STATES)[number];
