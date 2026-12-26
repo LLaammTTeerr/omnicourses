@@ -401,6 +401,79 @@ describe('Degree audit API (e2e)', () => {
     );
   });
 
+  describe('with the grades a student expects', () => {
+    const inProgress = (courseCode: string, credits: number) => row(courseCode, credits, 'in_progress', null, 2025, 2);
+    const preview = (auth: Record<string, string>, body: object) => http().post('/api/users/me/audit/preview').set(auth).send(body);
+    const save = (auth: Record<string, string>, body: object) => http().put('/api/users/me/transcript').set(auth).send(body);
+    const read = async (auth: Record<string, string>, path: string) => (await http().get(`/api/${path}`).set(auth).expect(200)).body;
+
+    it.each([
+      ['a retake of a failed course', [...TRANSCRIPT, inProgress('CS163', 4)], { CS163: 8 }, 8, halfUpTo2(294 + 8 * 4, 44)],
+      ['a retake of a passed course', [...TRANSCRIPT, inProgress('CS350', 4)], { CS350: 5.5 }, 5.5, halfUpTo2(294 - 6 * 4 + 5.5 * 4, 40)],
+      ['a course that does not count toward the average', [...TRANSCRIPT, inProgress('BAA00022', 2)], { BAA00022: 10 }, null, 7.35],
+      ['a course outside the curriculum', [...TRANSCRIPT, inProgress('ZZ102', 3)], { ZZ102: 10 }, null, 7.35],
+      ['no course in progress', TRANSCRIPT.filter(({ result }) => result !== 'in_progress'), {}, 7, 7.35],
+    ])('answers for %s what the audit answers once those grades are saved, and saves nothing', async (_courses, saved, grades: Record<string, number>, termAverage, accumulatedAverage) => {
+      const { auth } = await student(ONBOARDED, saved);
+      const everythingSaved = () => Promise.all(['users/me/transcript', 'users/me/audit', 'notifications'].map((path) => read(auth, path)));
+      const before = await everythingSaved();
+      const rows = saved.map((r) => (r.result === 'in_progress' && r.courseCode in grades ? { ...r, result: 'graded', grade: grades[r.courseCode]! } : r));
+
+      const { body } = await preview(auth, { rows }).expect(200);
+
+      expect([body.terms.at(-1).average, body.gpa.accumulatedAverage]).toEqual([termAverage, accumulatedAverage]);
+      expect(await everythingSaved()).toEqual(before);
+      await save(auth, { rows }).expect(200);
+      expect(body).toEqual(await read(auth, 'users/me/audit'));
+    });
+
+    it('answers the same for rows in another order that leave out their empty grades', async () => {
+      const { auth } = await student();
+      const rows = TRANSCRIPT.map(({ grade, ...rest }) => (grade === null ? rest : { ...rest, grade })).reverse();
+      expect((await preview(auth, { rows }).expect(200)).body).toEqual(await read(auth, 'users/me/audit'));
+    });
+
+    it('answers the same 409 as the audit without onboarding or a curriculum', async () => {
+      const unfinished = await student({ ...ONBOARDED, finished: false });
+      const withoutCurriculum = await student();
+      await db.query(`UPDATE onboarding_answers SET cohort_year = 2023 WHERE user_id = $1`, [withoutCurriculum.userId]);
+      for (const { auth } of [unfinished, withoutCurriculum]) {
+        const audit = await http().get('/api/users/me/audit').set(auth).expect(409);
+        expect((await preview(auth, { rows: TRANSCRIPT }).expect(409)).body).toEqual(audit.body);
+      }
+    });
+
+    describe('refuses what a save refuses, in the same words', () => {
+      const graded = row('CS412', 4, 'graded', 8, 2025, 2);
+      const { grade: _grade, ...withoutGrade } = graded;
+      const { term: _term, ...withoutTerm } = graded;
+      let auth: Record<string, string>;
+
+      beforeAll(async () => {
+        ({ auth } = await student());
+      });
+
+      it.each([
+        ['no rows', {}],
+        ['rows that are not a list', { rows: 'CS412' }],
+        ['more than 300 rows', { rows: Array.from({ length: 301 }, () => graded) }],
+        ['a graded course without a grade', { rows: [withoutGrade] }],
+        ['a grade for a course in progress', { rows: [{ ...graded, result: 'in_progress' }] }],
+        ['a grade above 10', { rows: [{ ...graded, grade: 10.1 }] }],
+        ['a grade with two decimals', { rows: [{ ...graded, grade: 8.25 }] }],
+        ['an unknown result', { rows: [{ ...graded, result: 'expected' }] }],
+        ['a code that is no course code', { rows: [{ ...graded, courseCode: '?' }] }],
+        ['a course without a name', { rows: [{ ...graded, courseName: ' ' }] }],
+        ['more than 30 credits', { rows: [{ ...graded, credits: 31 }] }],
+        ['a course without a term', { rows: [withoutTerm] }],
+        ['a fourth term', { rows: [{ ...graded, term: { year: 2025, number: 4 } }] }],
+      ])('%s', async (_what, body) => {
+        const refused = await save(auth, body).expect(400);
+        expect((await preview(auth, body).expect(400)).body).toEqual(refused.body);
+      });
+    });
+  });
+
   it('audits an empty transcript', async () => {
     const { auth } = await student(ONBOARDED, []);
     const { body } = await http().get('/api/users/me/audit').set(auth).expect(200);
