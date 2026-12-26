@@ -30,10 +30,10 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('words each kind in Vietnamese, with the date it announces, and marks the unread ones', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const [soon, term, transcript] = items(w);
-    expect(soon!.get('h2').text()).toBe('Chưa đọc: Sắp mở đăng ký học phần');
+    expect(soon!.get('h2').text()).toBe('Chưa đọc: Nhắc lịch đăng ký học phần');
     expect(soon!.get('.note-detail').text()).toBe('Đăng ký học phần học kỳ 2 · 09/12/2026 – 20/12/2026');
     expect(soon!.classes()).toContain('unread');
-    expect(term!.get('h2').text()).toBe('Hôm nay bắt đầu học kỳ');
+    expect(term!.get('h2').text()).toBe('Ngày đầu học kỳ');
     expect(term!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 04/01/2027');
     expect(term!.classes()).not.toContain('unread');
     expect(transcript!.get('h2').text()).toBe('Chưa đọc: Bảng điểm đã thay đổi');
@@ -46,9 +46,9 @@ describe('NotificationsView (F10, UC-12)', () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({ 'GET /notifications': list([SOON, TERM, notification({ id: 'zz-open', kind: 'registration_open', event: SOON.event }), TRANSCRIPT]) });
     expect(items(w).map((item) => item.get('h2').text())).toEqual([
-      'Unread: Course registration opens soon',
-      'The term starts today',
-      'Unread: Course registration opens today',
+      'Unread: Reminder: course registration',
+      'First day of the term',
+      'Unread: First day of course registration',
       'Unread: Your transcript changed',
     ]);
     expect(items(w)[0]!.get('.note-detail').text()).toBe('Term 2 course registration · 9 Dec 2026 – 20 Dec 2026');
@@ -72,7 +72,7 @@ describe('NotificationsView (F10, UC-12)', () => {
       [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
     });
     const button = items(w)[0]!.get('[data-test="mark-read"]');
-    expect(button.attributes('aria-label')).toBe('Đánh dấu đã đọc: Sắp mở đăng ký học phần');
+    expect(button.attributes('aria-label')).toBe('Đánh dấu đã đọc: Nhắc lịch đăng ký học phần');
     expect(items(w)[1]!.find('[data-test="mark-read"]').exists()).toBe(false);
     await button.trigger('click');
     await flushPromises();

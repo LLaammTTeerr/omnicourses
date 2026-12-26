@@ -154,7 +154,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await row(w, 2).findAll('input')[1]!.setValue('Môn thử ba');
     await row(w, 2).get('input[inputmode="numeric"]').setValue('2');
     await chooseOption(row(w, 2).findAll('[role="combobox"]')[1]!, 'Có điểm');
-    expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: điểm (0–10, một chữ số thập phân)');
+    expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: điểm (0–10, tối đa một chữ số thập phân)');
     await row(w, 2).get('input[inputmode="decimal"]').setValue('7,5');
     expect(summary(w)).toBe('3 dòng · sẵn sàng lưu');
     expect(w.find('[data-test="problems-2"]').exists()).toBe(false);

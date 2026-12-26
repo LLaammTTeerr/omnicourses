@@ -14,11 +14,14 @@ export interface NotificationFilter {
   kinds?: readonly NotificationKind[];
 }
 
-export function fetchNotifications(limit: number, before: string | null = null, filter: NotificationFilter = {}): Promise<NotificationList> {
+const isKnownKind = ({ kind }: Notification) => NOTIFICATION_KINDS.some((known) => known === kind);
+
+export async function fetchNotifications(limit: number, before: string | null = null, filter: NotificationFilter = {}): Promise<NotificationList> {
   const query = new URLSearchParams({ limit: String(limit), ...(before && { before }) });
   if (filter.unread !== undefined) query.set('unread', String(filter.unread));
   for (const kind of filter.kinds ?? []) query.append('kind', kind);
-  return requestAsUser<NotificationList>('GET', `/notifications?${query}`);
+  const page = await requestAsUser<NotificationList>('GET', `/notifications?${query}`);
+  return { ...page, notifications: page.notifications.filter(isKnownKind) };
 }
 
 export const fetchUnreadCount = () => requestAsUser<UnreadCountDto>('GET', '/notifications/unread-count');
