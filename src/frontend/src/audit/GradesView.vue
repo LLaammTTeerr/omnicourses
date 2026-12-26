@@ -57,6 +57,11 @@ function chooseTerm(term: Term): void {
   selectedTerm.value = selectedTerm.value === key ? '' : key;
 }
 
+const sameTermNotes = computed(() => {
+  const warnings = (audit.value?.warnings ?? []).filter(({ code }) => code === 'same_term_attempts');
+  return new Map(warnings.map((warning) => [warning.courseCode, m.value.warnings.same_term_attempts(warning)]));
+});
+
 const score = (value: number | null) => formatScore(value, locale.lang);
 const termLabel = (term: Term) => termName(term, locale.lang);
 usePageTitle(() => m.value.gradesTitle);
@@ -116,6 +121,7 @@ usePageTitle(() => m.value.gradesTitle);
           <ul v-if="courses.length" class="grades-list course-list">
             <li v-for="course in courses" :key="course.code" data-test="grade-course">
               <h3 class="course-heading"><span class="code">{{ course.code }}</span> {{ course.name }}</h3>
+              <p v-if="sameTermNotes.has(course.code)" class="same-term-note small t2">{{ sameTermNotes.get(course.code) }}</p>
               <component :is="course.attempts.length > 1 ? 'details' : 'div'">
                 <summary v-if="course.attempts.length > 1" class="course-attempts">
                   <span class="sr-only">{{ course.code }} </span>
@@ -161,6 +167,7 @@ usePageTitle(() => m.value.gradesTitle);
 .course-list > li { border-top: 1px solid var(--edge); }
 .course-heading { padding-block: 10px; overflow-wrap: anywhere; }
 .course-heading > * { margin-inline-end: 6px; }
+.same-term-note { padding-bottom: 10px; overflow-wrap: anywhere; }
 .course-attempts { cursor: pointer; padding-bottom: 10px; overflow-wrap: anywhere; }
 .course-attempts .chip { margin-block: 3px; }
 .attempt-list { display: grid; gap: 6px; margin-bottom: 10px; }

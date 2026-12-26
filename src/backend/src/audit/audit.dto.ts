@@ -415,7 +415,7 @@ class TermSummaryDto implements TermSummary {
   @ApiProperty({ type: [CapViolationDto] })
   capViolations!: CapViolationDto[];
 
-  @ApiProperty({ type: [TermAttemptDto], description: 'Every transcript row of the term, failed and retaken sittings included, by course code' })
+  @ApiProperty({ type: [TermAttemptDto], description: 'One row for each course of the term, failed and retaken courses included, by course code; of several attempts in one term, the one that counts' })
   attempts!: TermAttemptDto[];
 }
 
