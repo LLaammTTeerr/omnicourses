@@ -1,5 +1,66 @@
 # @omnicourse/backend
 
+## 0.14.0
+
+### Minor Changes
+
+- [#790](https://github.com/LLaammTTeerr/omnicourses/pull/790) [`433e205`](https://github.com/LLaammTTeerr/omnicourses/commit/433e205bda66d0d3492b226b4973c7eef75f01fd) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - A plan open on two devices is no longer overwritten silently: a save made from an older copy is refused, and the planner shows the newer plan and says the unsaved change was not kept.
+
+### Patch Changes
+
+- [#827](https://github.com/LLaammTTeerr/omnicourses/pull/827) [`5d0e2b5`](https://github.com/LLaammTTeerr/omnicourses/commit/5d0e2b5111745ac48175c249f126d3b5d3e98b6d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A line break inside an imported course name now becomes one space, instead of being glued away the next time the course is edited.
+
+- [#827](https://github.com/LLaammTTeerr/omnicourses/pull/827) [`5d0e2b5`](https://github.com/LLaammTTeerr/omnicourses/commit/5d0e2b5111745ac48175c249f126d3b5d3e98b6d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Vietnamese typed or imported in decomposed form (as some macOS tools write it) is now read as the same text, so an imported group name finds its group.
+
+- [#827](https://github.com/LLaammTTeerr/omnicourses/pull/827) [`5d0e2b5`](https://github.com/LLaammTTeerr/omnicourses/commit/5d0e2b5111745ac48175c249f126d3b5d3e98b6d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - When another administrator changed a course's prerequisites, offering terms or registration rule, or a group's options, while you were editing it, saving now says so and shows what is saved, instead of silently replacing their change.
+
+- [#837](https://github.com/LLaammTTeerr/omnicourses/pull/837) [`34a0a05`](https://github.com/LLaammTTeerr/omnicourses/commit/34a0a05c8c821b945fa382476a0d9da1be65d26b) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Show the AI explanation of an advisor answer far more often: its instructions now name the words that the check refuses and the plain words that pass.
+
+- [#811](https://github.com/LLaammTTeerr/omnicourses/pull/811) [`e052e94`](https://github.com/LLaammTTeerr/omnicourses/commit/e052e94675e2fc1aeeba29a8e25226fe5dc7cdc6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor no longer writes "compulsory" or "elective" twice after a requirement group name.
+
+- [#811](https://github.com/LLaammTTeerr/omnicourses/pull/811) [`e052e94`](https://github.com/LLaammTTeerr/omnicourses/commit/e052e94675e2fc1aeeba29a8e25226fe5dc7cdc6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - On a transcript of more than 60 rows, the advisor can now show the newest ones.
+
+- [#811](https://github.com/LLaammTTeerr/omnicourses/pull/811) [`e052e94`](https://github.com/LLaammTTeerr/omnicourses/commit/e052e94675e2fc1aeeba29a8e25226fe5dc7cdc6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor also removes a password written after "passwords are", and one with a digit written after "password's".
+
+- [#754](https://github.com/LLaammTTeerr/omnicourses/pull/754) [`414759a`](https://github.com/LLaammTTeerr/omnicourses/commit/414759aba1f2af522910c8f6d04e95b1573150b5) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor counts each plan the way the planner does (violations, worth a look, not recorded yet), lists at most five plans, refers to plans by id so the screen shows their names without the name ever going back to the model, answers a credits question with the engine's credit range for next term, and shows the AI badge only beside an AI explanation.
+
+- [#811](https://github.com/LLaammTTeerr/omnicourses/pull/811) [`e052e94`](https://github.com/LLaammTTeerr/omnicourses/commit/e052e94675e2fc1aeeba29a8e25226fe5dc7cdc6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor no longer states one plan's term or credits for another plan in a Vietnamese answer.
+
+- [#756](https://github.com/LLaammTTeerr/omnicourses/pull/756) [`1d2e5e7`](https://github.com/LLaammTTeerr/omnicourses/commit/1d2e5e7fabdeb8d16ed2df08e95fbf470b5b2976) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Show the APCS 2024 and 2025 requirement groups under the block names of the 2026 program (Khoa học máy tính, Toán học, Vật lý, …), with English names and notes in the English UI, and give the course-results page its own name in the guides' portal list.
+
+- [#783](https://github.com/LLaammTTeerr/omnicourses/pull/783) [`d70ba85`](https://github.com/LLaammTTeerr/omnicourses/commit/d70ba85966f1b7e0b82158d9c5fbaff7164b8b42) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The degree audit classifies from the average it shows, rounded to two decimals: 7.995 shows as 8.00 and is now Giỏi, not Khá.
+
+- [#758](https://github.com/LLaammTTeerr/omnicourses/pull/758) [`f2a1e9c`](https://github.com/LLaammTTeerr/omnicourses/commit/f2a1e9c25be8c6d8e7483a850445a3c1b32c93b4) Thanks [@rakun68](https://github.com/rakun68)! - Explain which graduation course options a plan still needs when a slot holds the credits.
+
+- [#844](https://github.com/LLaammTTeerr/omnicourses/pull/844) [`5144b41`](https://github.com/LLaammTTeerr/omnicourses/commit/5144b412c98626bcc89bf1bd41489fee313050e1) Thanks [@VoNguyenMinhTriet](https://github.com/VoNguyenMinhTriet)! - Plan issues name the curriculum or the academic office as their source instead of an internal document number.
+  As of now the source names are only in Vietnamese.
+
+- [#746](https://github.com/LLaammTTeerr/omnicourses/pull/746) [`ec8dd6f`](https://github.com/LLaammTTeerr/omnicourses/commit/ec8dd6f304927e174e3e4af6001b217d5c96842f) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The plan generator shows a main term it leaves empty, such as year 4 term 1 of the default APCS 2024 and 2025 plans, with its 0 credits and the rule engine's minimum-load flag, instead of skipping it silently ([#739](https://github.com/LLaammTTeerr/omnicourses/issues/739)).
+
+- [#789](https://github.com/LLaammTTeerr/omnicourses/pull/789) [`9bc98fb`](https://github.com/LLaammTTeerr/omnicourses/commit/9bc98fb75ce847ad1165d314fb47990521c47e50) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - The advisor handbook passages link to the student affairs page at its working address.
+
+- [#843](https://github.com/LLaammTTeerr/omnicourses/pull/843) [`ad4a235`](https://github.com/LLaammTTeerr/omnicourses/commit/ad4a235c058688d99f41b8c6a291e8d6cabb1d68) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A password with Vietnamese letters signs in from every keyboard, whichever Unicode form the keyboard sends
+
+- [#787](https://github.com/LLaammTTeerr/omnicourses/pull/787) [`392f4f3`](https://github.com/LLaammTTeerr/omnicourses/commit/392f4f31f3ccc576b6940a3a4b68462ecd5563a3) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - The advisor no longer sends a password whose only symbol is a "!" or "?" at its end near a login word, or a student ID, citizen ID or phone number typed right after a comma, full stop, slash or dash.
+
+- [#753](https://github.com/LLaammTTeerr/omnicourses/pull/753) [`459c8df`](https://github.com/LLaammTTeerr/omnicourses/commit/459c8df535a9542c4f880430c8ffb10d4afafe81) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor's redaction now removes the whole of a verification code typed in groups. "OTP 482 913" reached the model as typed, and "OTP là 482 913" as "OTP là [verification code removed] 913". A code of 4 to 8 digits after "OTP", "mã xác thực" or "verification code" is now removed whole, typed in one run or in groups joined by a space, dash, dot or slash.
+
+- [#787](https://github.com/LLaammTTeerr/omnicourses/pull/787) [`392f4f3`](https://github.com/LLaammTTeerr/omnicourses/commit/392f4f31f3ccc576b6940a3a4b68462ecd5563a3) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - The advisor no longer sends a password without a symbol typed after "mật khẩu" or near a login word, a bare run of 11 digits or more, or a student or citizen ID that a cohort code, extra spaces or a decimal comma used to hide.
+
+- [#801](https://github.com/LLaammTTeerr/omnicourses/pull/801) [`54e1995`](https://github.com/LLaammTTeerr/omnicourses/commit/54e19954c39758e0949ed5ddd8a1bd1c855fad13) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Answer 400, not 500, to four kinds of broken request: a list where one object belongs, a body nested thousands of levels deep, half of an emoji in the email address, and a date that is not a text.
+
+- [#819](https://github.com/LLaammTTeerr/omnicourses/pull/819) [`787196a`](https://github.com/LLaammTTeerr/omnicourses/commit/787196a103abfac9aa1e06acc77921440930a6a9) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Saving the transcript no longer erases rows saved in another tab or on another device. The save is refused, the screen keeps your edits and counts them against the newest saved rows, and you choose: save again to replace those rows, or cancel your changes to see them.
+
+- [#785](https://github.com/LLaammTTeerr/omnicourses/pull/785) [`a75a87b`](https://github.com/LLaammTTeerr/omnicourses/commit/a75a87b86dcddd7591dd760a968da20f36f3da0e) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - A course entered twice in one term with equally good results now counts the entry with fewer credits, so saving the transcript again no longer changes the degree audit or a plan's load.
+
+- [#793](https://github.com/LLaammTTeerr/omnicourses/pull/793) [`81461e9`](https://github.com/LLaammTTeerr/omnicourses/commit/81461e9140e1cc6203f49464d927628b029dca4f) Thanks [@rakun68](https://github.com/rakun68)! - Search published guide text and portal names in the displayed language, with or without Vietnamese diacritics.
+
+- [#786](https://github.com/LLaammTTeerr/omnicourses/pull/786) [`d3b59bc`](https://github.com/LLaammTTeerr/omnicourses/commit/d3b59bc887c23a0ad4b0ef35c75b7dafa6cc7044) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - A deploy no longer brings back a requirement group an administrator renamed, or rules, options and links an administrator deleted: the seed loads a cohort once and then leaves it alone.
+
+- [#786](https://github.com/LLaammTTeerr/omnicourses/pull/786) [`d3b59bc`](https://github.com/LLaammTTeerr/omnicourses/commit/d3b59bc887c23a0ad4b0ef35c75b7dafa6cc7044) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - A catalog maintainer can correct the name or credits of a seeded course without stopping the next deploy: the seed keeps the edited value and prints a warning.
+
+- [#788](https://github.com/LLaammTTeerr/omnicourses/pull/788) [`f5707eb`](https://github.com/LLaammTTeerr/omnicourses/commit/f5707eb8094854b6006225859fe89f6ffd93daa9) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - The plan generator says so when the credits per term a student asks for leave a term under the minimum load, with the term and its credits.
+
 ## 0.13.0
 
 ### Minor Changes
