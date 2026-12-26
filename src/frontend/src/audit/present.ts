@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
-import { groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
+import { finishOption, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import { groupGlyph, type GroupId } from '../groups.js';
 import { LANGUAGES, type Lang } from '../locale.js';
 import { fetchAudit, type AuditOutcome, type CourseStatus, type DegreeAudit, type GraduationCondition, type GraduationConditionKind, type GroupCoverage, type TermSummary } from './api.js';
@@ -76,6 +76,15 @@ export function notPassedByStatus(group: GroupCoverage): { status: CourseStatus;
   return NOT_PASSED.map((status) => ({ status, codes: group.courses.filter((course) => course.status === status).map((course) => course.code) })).filter(
     (bucket) => bucket.codes.length > 0,
   );
+}
+
+const PASSED: readonly CourseStatus[] = ['passed', 'counted_in_other_group'];
+
+export function unfinishedOptions(group: GroupCoverage, lang: Lang): string | null {
+  if (group.met || !group.options.length || group.options.some((option) => option.passed)) return null;
+  const passed = new Set(group.courses.filter((course) => PASSED.includes(course.status)).map((course) => course.code));
+  const options = group.options.map(({ courseCodes, started }) => ({ courseCodes, started, left: courseCodes.filter((code) => !passed.has(code)) }));
+  return finishOption(options, lang);
 }
 
 export function share(part: number, whole: number | null): number {

@@ -4,30 +4,34 @@ import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
-import { localGroupName } from '../curriculum/present.js';
-import { LANGUAGES, useLocale, useMessages } from '../locale.js';
+import { spanIn } from '../calendar/present.js';
+import { completeOption, localGroupName } from '../curriculum/present.js';
+import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
+import { placedViolations, shortCount } from '../plans/board.js';
 import { reducedMotion } from '../plans/flip.js';
+import { PLANNER_MESSAGES } from '../plans/messages.js';
 import { readLastPlan } from '../plans/last-plan.js';
 import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
-import { currentTermNow, type Term } from '../terms.js';
+import { currentTermNow, vietnamDate, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
 import type { TermKind } from '../audit/api.js';
 import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type Colour } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
-import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
+import { conditionAnchor, conditionLabel, unfinishedOptions, useAudit } from '../audit/present.js';
 
 const locale = useLocale();
 const m = useMessages(DASHBOARD_MESSAGES);
 const am = useMessages(AUDIT_MESSAGES);
 const nm = useMessages(NOTIFICATION_MESSAGES);
+const pm = useMessages(PLANNER_MESSAGES);
 const auth = useAuth();
 const { status, data, reload, audit } = useAudit();
 const heading = ref<HTMLHeadingElement | null>(null);
@@ -52,7 +56,7 @@ const CHECKED_ELSEWHERE = /^(group|combined):|^total_credits$/;
 
 interface Extras {
   plan: Plan | null;
-  issues: PlanIssues | null;
+  check: { planName: string; issues: PlanIssues } | null;
   notifications: Notification[];
   calendar: CalendarEvent[];
   targetGraduationTerm: Onboarding['targetGraduationTerm'];
@@ -68,14 +72,14 @@ const settled = async <T,>(p: Promise<T>): Promise<T | null> => {
   }
 };
 
-async function loadPlan(): Promise<{ plan: Plan | null; issues: PlanIssues | null }> {
+async function loadPlan(): Promise<Pick<Extras, 'plan' | 'check'>> {
   const list = await settled(fetchPlans());
   const plans = list?.plans ?? [];
   const last = readLastPlan();
   const chosen = plans.find((p) => p.id === last) ?? [...plans].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (!chosen) return { plan: null, issues: null };
+  if (!chosen) return { plan: null, check: null };
   const [plan, issues] = await Promise.all([settled(fetchPlan(chosen.id)), settled(fetchPlanIssues(chosen.id))]);
-  return { plan, issues };
+  return { plan, check: issues && { planName: chosen.name, issues } };
 }
 
 async function loadExtras(): Promise<void> {
@@ -135,6 +139,13 @@ const fixed = (digits: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].t
 const score = (v: number) => fixed(2).format(v);
 const grade = (v: number) => fixed(1).format(v);
 const shortGrade = (v: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].tag, { maximumFractionDigits: 1 }).format(v);
+
+function optionsLine(key: string): string | null {
+  const group = audit.value?.groups.find((g) => g.id === key);
+  if (!group?.options.length) return null;
+  const line = snap.value?.live ? unfinishedOptions(group, locale.lang) : completeOption(group.options.map((option) => option.courseCodes), locale.lang);
+  return line && `${line}.`;
+}
 
 const plannerTo = computed(() => (extras.value?.plan ? { name: 'plan', params: { id: extras.value.plan.id } } : { name: 'plans' }));
 const auditTo = (hash: string | null) => ({ name: 'audit', ...(hash && { hash }) });
@@ -249,9 +260,21 @@ function onPreviewLeave(): void {
 function onPreviewClick(e: MouseEvent): void {
   const a = (e.target as Element).closest<HTMLElement | SVGElement>('[data-hi]');
   if (!a) return;
-  e.preventDefault();
   pick(Number(a.dataset.hi));
 }
+
+const termStrip = ref<HTMLElement | null>(null);
+watch(
+  termStrip,
+  (scroller) => {
+    const current = scroller?.querySelector('.db-term.now');
+    if (!scroller || !current) return;
+    const frame = scroller.getBoundingClientRect();
+    const tile = current.getBoundingClientRect();
+    scroller.scrollLeft += tile.left - frame.left - (frame.width - tile.width) / 2;
+  },
+  { flush: 'post' },
+);
 
 const pickerOpen = ref(false);
 const picker = ref<HTMLElement | null>(null);
@@ -291,6 +314,13 @@ function onPickerKey(e: KeyboardEvent): void {
   }
 }
 
+function onPickerFocusOut(e: FocusEvent): void {
+  const wrap = e.currentTarget as HTMLElement;
+  if (!pickerOpen.value || !(e.relatedTarget instanceof Node) || wrap.contains(e.relatedTarget)) return;
+  void setPicker(false);
+  show(sel.value);
+}
+
 function onDocumentClick(e: MouseEvent): void {
   if (pickerOpen.value && !(e.target as Element).closest('.db-tpick-wrap')) {
     void setPicker(false);
@@ -309,7 +339,7 @@ function onScrubberKey(e: KeyboardEvent): void {
 const hi = computed(() => (snap.value?.live ? nowIndex.value - 1 : view.value));
 const cumValues = computed(() => history.value.map((h) => h.cumulativeAccumulatedAverage));
 const gpaNow = computed(() => (snap.value?.live ? audit.value?.gpa.accumulatedAverage : snap.value?.summary?.cumulativeAccumulatedAverage) ?? null);
-const delta = computed(() => dash.value?.gpaChange(hi.value) ?? null);
+const delta = computed(() => (snap.value ? (dash.value?.gpaChange(snap.value.index) ?? null) : null));
 const spark = computed(() => {
   const plotted = cumValues.value.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
   if (plotted.length === 0) return null;
@@ -327,6 +357,7 @@ interface AttentionItem {
   mark: { count: number } | { icon: IconName };
   title: string;
   cta: string;
+  dated?: boolean;
   to: object;
 }
 
@@ -334,8 +365,13 @@ const attention = computed<AttentionItem[]>(() => {
   const a = audit.value;
   if (!a) return [];
   const items: AttentionItem[] = [];
-  const violations = extras.value?.issues?.issues.filter((i) => i.kind === 'violation').length ?? 0;
-  if (violations) items.push({ tone: 'bad', mark: { count: violations }, title: m.value.violations(violations), cta: m.value.fixInPlan, to: plannerTo.value });
+  const check = extras.value?.check;
+  if (check) {
+    const violations = placedViolations(check.issues).length;
+    if (violations) items.push({ tone: 'bad', mark: { count: violations }, title: m.value.inPlan(m.value.violations(violations), check.planName), cta: m.value.fixInPlan, to: plannerTo.value });
+    const short = shortCount(check.issues.coverage);
+    if (short) items.push({ tone: 'warn', mark: { icon: 'info' }, title: m.value.inPlan(pm.value.groupsShort(short), check.planName), cta: m.value.openPlan, to: plannerTo.value });
+  }
   const language = [...a.graduation.unmet, ...a.graduation.notChecked].find((c) => c.id === LANGUAGE_CONDITION);
   if (language) {
     const unmet = language.status === 'not_met';
@@ -346,11 +382,14 @@ const attention = computed<AttentionItem[]>(() => {
   }
   const slots = dash.value?.slotCredits() ?? 0;
   if (slots) items.push({ tone: 'warn', mark: { icon: 'plus' }, title: m.value.unchosenElectives(slots), cta: m.value.chooseCourse, to: plannerTo.value });
+  const today = vietnamDate(new Date());
   for (const n of extras.value?.notifications ?? []) {
-    if (n.readAt || n.links.length === 0) continue;
+    if (n.readAt || n.links.length === 0 || (n.event && n.event.endsOn < today)) continue;
+    if (n.kind === 'registration_soon' && n.event && n.event.startsOn <= today) continue;
+    const opened = n.kind === 'registration_open' && n.event && n.event.startsOn < today;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
+    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: opened ? m.value.registrationIsOpen : nm.value.kinds[n.kind], cta: n.event ? spanIn(n.event, (iso) => formatDate(iso, locale.lang)) : nm.value.links[link], dated: Boolean(n.event), to });
   }
   return items;
 });
@@ -406,7 +445,7 @@ onBeforeUnmount(() => {
         <div class="db-scrub" role="group" :aria-label="m.viewTerm" @keydown="onScrubberKey">
           <span class="sr-only" role="status">{{ termLabel(snap.term, snap.live) }}</span>
           <button type="button" :aria-label="m.previousTerm" :disabled="sel === 0" data-test="previous-term" @click="pick(sel - 1)"><Icon name="left" /></button>
-          <span class="db-tpick-wrap">
+          <span class="db-tpick-wrap" @focusout="onPickerFocusOut">
             <button
               ref="pickerButton"
               type="button"
@@ -487,8 +526,8 @@ onBeforeUnmount(() => {
                     <div class="k">{{ m.cumulativeGpa }}</div>
                   </div>
                   <div class="end">
-                    <span v-if="delta" :class="['delta', delta.change >= 0 ? 'up' : 'down']" :title="m.comparedWith(short(delta.since))" data-test="gpa-change">
-                      {{ delta.change >= 0 ? '▲ ' : '▼ ' }}{{ score(Math.abs(delta.change)) }}
+                    <span v-if="delta" :class="['delta', delta.change > 0 ? 'up' : 'down']" :title="m.comparedWith(short(delta.since))" data-test="gpa-change">
+                      {{ delta.change > 0 ? '▲ ' : '▼ ' }}{{ score(Math.abs(delta.change)) }}
                     </span>
                     <svg
                       v-if="spark"
@@ -524,7 +563,7 @@ onBeforeUnmount(() => {
                 <div class="db-stat">
                   <div>
                     <div class="v"><span data-test="credits-remaining">{{ remaining === null ? '—' : count(remaining) }}</span><small v-if="remaining !== null">{{ m.creditUnit }}</small></div>
-                    <div class="k">{{ m.leftToGraduate }}</div>
+                    <div class="k">{{ m.leftOfTotal(a.credits.totalRequired) }}</div>
                   </div>
                   <div class="end">
                     <span class="small t3" data-test="credits-in-progress">{{ snap.live ? m.inProgressCredits(a.credits.inProgressTowardTotal) : m.inTermCredits(snap.summary?.credits ?? 0) }}</span>
@@ -555,7 +594,7 @@ onBeforeUnmount(() => {
             <section class="card" aria-labelledby="db-g-title">
               <div class="db-sec-head">
                 <h2 id="db-g-title">{{ m.groupsTitle }}</h2>
-                <div class="db-legend">
+                <div v-if="snap.rows.length" class="db-legend">
                   <span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span>
                 </div>
               </div>
@@ -604,7 +643,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div v-if="x.unplaced" class="db-sec">
                       <h3><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h3>
-                      <p class="db-none">{{ m.dragMore(localGroupName(x.row, locale.lang), x.row.required) }}</p>
+                      <p class="db-none">{{ optionsLine(x.row.key) ?? m.dragMore(localGroupName(x.row, locale.lang), x.row.required) }}</p>
                     </div>
                     <div v-if="x.done.length" class="db-sec">
                       <h3><span>{{ m.passed }}</span><span>{{ m.credits(x.d) }}</span></h3>
@@ -614,6 +653,7 @@ onBeforeUnmount(() => {
                     </div>
                   </div>
                 </details>
+                <p v-if="snap.rows.length === 0" class="db-none db-no-totals" data-test="no-group-totals">{{ m.noGroupTotals }} <RouterLink :to="auditTo(null)">{{ m.seeGroups }}</RouterLink></p>
               </div>
             </section>
 
@@ -631,12 +671,12 @@ onBeforeUnmount(() => {
                 </div>
               </section>
               <section class="card" aria-labelledby="db-attn-title" data-test="attention">
-                <div class="db-sec-head"><h2 id="db-attn-title">{{ snap.live ? m.attention : m.termSummary }}</h2></div>
+                <div class="db-sec-head"><h2 id="db-attn-title">{{ snap.live ? m.attention : m.termSummary }}</h2><RouterLink v-if="snap.live" class="db-inbox" :to="{ name: 'notifications' }">{{ nm.title }}</RouterLink></div>
                 <div class="db-attn">
                   <template v-if="snap.live">
                     <RouterLink v-for="(item, i) in attention" :key="i" :class="item.tone" :to="item.to">
                       <span class="tl"><span v-if="'count' in item.mark">{{ item.mark.count }}</span><Icon v-else :name="item.mark.icon" size="sm" /></span>
-                      <span class="copy"><b>{{ item.title }}</b><small>{{ item.cta }}</small></span>
+                      <span class="copy"><b>{{ item.title }}</b><small :class="{ when: item.dated }">{{ item.cta }}</small></span>
                       <Icon name="chev" size="sm" class="chev" />
                     </RouterLink>
                   </template>
@@ -660,12 +700,13 @@ onBeforeUnmount(() => {
               <RouterLink v-if="!a.terms.length" class="meta" :to="{ name: 'transcript' }">{{ m.importTranscript }}</RouterLink>
             </div>
             <div class="db-terms-wrap">
-              <div class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
-                <RouterLink
+              <div ref="termStrip" class="db-terms" data-test="terms" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
+                <component
+                  :is="t.index === null || t.now ? RouterLink : 'button'"
                   v-for="t in strip"
                   :key="`${t.term.year}-${t.term.number}`"
                   :class="['db-term', { now: t.now, sel: t.index !== null && t.index === view }]"
-                  :to="plannerTo"
+                  v-bind="t.index === null || t.now ? { to: plannerTo } : { type: 'button', 'aria-pressed': t.index === sel }"
                   :data-hi="t.index ?? undefined"
                   :aria-label="m.termAria(termLabel(t.term, t.now), t.credits)"
                 >
@@ -680,7 +721,7 @@ onBeforeUnmount(() => {
                       {{ c.code || m.slot }} · {{ m[CELL_STATUS[c.state]] }}<template v-if="c.colour !== 'none'"> · {{ namesByColour.get(c.colour) }}</template>
                     </span>
                   </span>
-                </RouterLink>
+                </component>
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
               <div class="db-terms-key">
@@ -769,6 +810,7 @@ onBeforeUnmount(() => {
 .db-sec-head .meta { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 .db-aside .db-sec-head h2 { font-size: 17px; }
 .db-aside .db-sec-head { flex-wrap: nowrap; }
+.db-inbox { font-size: 13.5px; font-weight: 600; color: var(--info); text-decoration: none; white-space: nowrap; }
 .db-legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
 .db-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .db-legend i { width: 14px; height: 8px; border-radius: 2px; background: var(--ink-2); }
@@ -811,6 +853,7 @@ onBeforeUnmount(() => {
 .db-item .r { text-align: right; white-space: nowrap; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .db-item .chip { font-size: 11px; min-height: 0; padding: 0 7px; margin-left: 4px; vertical-align: 1px; }
 .db-none { font-size: 14px; color: var(--ink-3); padding: 10px 0; margin: 0; }
+.db-no-totals { padding-inline: 10px; }
 
 .db-aside { display: grid; gap: 22px; }
 .db-cur, .db-attn { display: grid; padding: 0 22px 18px; }
@@ -830,6 +873,7 @@ onBeforeUnmount(() => {
 .db-attn .info .tl { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: var(--info); }
 .db-attn b { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
 .db-attn small { display: block; font-size: 13.5px; font-weight: 600; color: var(--info); }
+.db-attn small.when { color: var(--ink-2); }
 .db-attn .chev { color: var(--ink-3); }
 .db-attn .copy { min-width: 0; }
 .db-attn > .btn { justify-self: start; }
@@ -839,14 +883,14 @@ onBeforeUnmount(() => {
 
 .db-terms-wrap { padding: 4px 22px 20px; }
 .db-terms { display: flex; gap: 2px; overflow-x: auto; padding: 4px 0 6px; }
-.db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 8px; border-radius: 12px; text-decoration: none; color: var(--ink-3); }
+.db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 8px; border: 0; border-radius: 12px; background: none; text-align: inherit; text-decoration: none; color: var(--ink-3); }
 .db-term:hover { background: var(--surface-2); }
 .db-term.now { background: color-mix(in oklab, var(--info) 9%, var(--surface)); color: var(--info); }
 .db-term.sel:not(:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }
 .db-term[data-hi] { cursor: pointer; }
 .db-term .cells { display: grid; grid-template-columns: repeat(5, 11px); grid-auto-rows: 11px; gap: 3px; align-content: start; min-height: 67px; }
 .db-term .cells i { border-radius: 3px; background: var(--c); }
-.db-term .cells i.cur { background: repeating-linear-gradient(135deg, var(--c) 0 2px, var(--c-half) 2px 4.5px); }
+.db-term .cells i.cur { background: repeating-linear-gradient(135deg, var(--c) 0 2px, var(--c-air) 2px 4.5px); }
 .db-term .cells i.todo { background: var(--c-air); }
 .db-term .cells i.fail { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bad); }
 .db-term .lb { font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }

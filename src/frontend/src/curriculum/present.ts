@@ -9,6 +9,36 @@ export const localGroupName = (group: { name: string; nameEn: string | null }, l
 export const localGroupNotes = (group: { officialNotes: string | null; officialNotesEn: string | null }, lang: Lang): string | null =>
   (lang === 'en' && group.officialNotesEn) || group.officialNotes;
 
+export interface OptionProgress {
+  courseCodes: readonly string[];
+  left: readonly string[];
+  started: boolean;
+}
+
+const OPTION_WORDS: Record<Lang, { complete: string; or: string; pass: string; finish: string; orElse: string }> = {
+  vi: { complete: 'Hoàn thành một phương án', or: ' hoặc ', pass: 'đạt', finish: 'để xong', orElse: ', hoặc ' },
+  en: { complete: 'Complete one option', or: ' or ', pass: 'pass', finish: 'to finish', orElse: ', or ' },
+};
+
+const courseSet = (codes: readonly string[]): string => codes.join(' + ');
+
+export function completeOption(options: readonly (readonly string[])[], lang: Lang): string {
+  const words = OPTION_WORDS[lang];
+  return `${words.complete}: ${options.map(courseSet).join(words.or)}`;
+}
+
+export function finishOption(options: readonly OptionProgress[], lang: Lang): string {
+  if (!options.some((option) => option.started)) return completeOption(options.map((option) => option.courseCodes), lang);
+  const words = OPTION_WORDS[lang];
+  const steps = [...options]
+    .sort((a, b) => Number(b.started) - Number(a.started))
+    .map(({ courseCodes, left }) =>
+      left.length < courseCodes.length ? `${words.pass} ${courseSet(left)} ${words.finish} ${courseSet(courseCodes)}` : `${words.pass} ${courseSet(courseCodes)}`,
+    );
+  const sentence = steps.join(words.orElse);
+  return sentence.charAt(0).toLocaleUpperCase(lang) + sentence.slice(1);
+}
+
 export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 }

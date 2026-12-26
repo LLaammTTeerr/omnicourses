@@ -40,6 +40,31 @@ describe('the donut', () => {
   });
 });
 
+describe('the donut of APCS 2024, where the maths and computer science minimum shares maths B with its own row', () => {
+  const TOTAL = 163;
+  const PASSED_MATHS_B = 8;
+  const own = [['general', 40], ['core', 16], ['major', 26], ['graduation', 10], ['maths-b', 8], ['elective', 16], ['physics', 12]] as const;
+  const shared = (d: number, c: number) => {
+    const row = state('b-and-c', 43, d, c, 43 - d - c);
+    return { ...row, row: { ...row.row, groupIds: ['maths-b', 'computer-science-c'] } };
+  };
+  const ring = (mathsB: number, sharedDone: number) =>
+    segments([...own.map(([key, required]) => state(key, required, key === 'maths-b' ? mathsB : 0, 0, required - (key === 'maths-b' ? mathsB : 0))), shared(sharedDone, 0)]);
+  const rounded = (path: string) => path.replace(/-?\d+\.\d+/g, (n) => Number(n).toFixed(6));
+  const arcsOf = (rows: ReturnType<typeof ring>, key: string) => rows.filter((s) => s.state.row.key === key).map((s) => [s.kind, rounded(s.hit)]);
+  const at = (from: number, to: number) => rounded(sector((from / TOTAL) * 360, (to / TOTAL) * 360));
+
+  it('draws each credit once, so the passed arc is its share of the total', () => {
+    const drawn = ring(PASSED_MATHS_B, PASSED_MATHS_B);
+    expect(arcsOf(drawn, 'maths-b')).toEqual([['d', at(0, PASSED_MATHS_B)]]);
+    expect(arcsOf(drawn, 'b-and-c')).toEqual([['left', at(TOTAL - 35, TOTAL)]]);
+  });
+
+  it('gives the shared minimum what its group rows do not show, passed credits of the other group included', () => {
+    expect(arcsOf(ring(0, 40), 'b-and-c')).toEqual([['d', at(0, 35)]]);
+  });
+});
+
 describe('the GPA line', () => {
   it('widens the scale by the margin on both sides', () => {
     expect(scaleOf([7, 8.5, 9], 0.5)).toEqual([6.5, 9.5]);

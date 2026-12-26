@@ -121,6 +121,3 @@ export function issueLists(issues: readonly SharedPlanIssue[]): IssueLists {
 }
 
 export const orderedGroups = (coverage: SharedPlanCoverage): SharedGroupCoverage[] => orderGroups(coverage.groups);
-
-export const shortCount = (coverage: SharedPlanCoverage): number =>
-  [...coverage.groups, ...coverage.combinedMinimums].filter((g) => !g.met).length;

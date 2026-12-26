@@ -33,7 +33,7 @@ const GRADUATION_GROUP_ID = '00000000-0000-4000-8000-000000000a0f';
 const PLAN_VIOLATIONS = 9;
 const BASE_AUDIT = degreeAudit();
 const AUDIT = degreeAudit({ groups: [...BASE_AUDIT.groups, group(GRADUATION_GROUP_ID, 'Kiến thức tốt nghiệp', { requiredCredits: 10, remainingCredits: 10 })] });
-const PLAN_ISSUES = report({ issues: Array.from({ length: PLAN_VIOLATIONS }, () => issue({ code: 'requirement_not_covered', kind: 'violation' })) });
+const PLAN_ISSUES = report({ issues: Array.from({ length: PLAN_VIOLATIONS }, () => issue({ code: 'not_offered', kind: 'violation', term: { year: 2027, number: 1 } })) });
 
 const STUDENT_ROUTES = {
   'GET /admin/grants': NO_GRANTS,

@@ -10,6 +10,7 @@ import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import type { PlanIssueKind } from '../plans/api.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
+import { shortCount } from '../plans/board.js';
 import CapMeter from '../plans/CapMeter.vue';
 import IssueCard from '../plans/IssueCard.vue';
 import IssueCounts from '../plans/IssueCounts.vue';
@@ -19,7 +20,7 @@ import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import { fetchSharedPlan, type SharedPlanIssue } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
-import { buildRowViews, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, shortCount, withheldTitles as withheldTitlesOf, wordIssue } from './view.js';
+import { buildRowViews, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, withheldTitles as withheldTitlesOf, wordIssue } from './view.js';
 
 const props = defineProps<{ token: string }>();
 
@@ -234,7 +235,7 @@ function printPlan(): void {
                 <li
                   v-for="(tile, idx) in row.tiles"
                   :key="idx"
-                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-core', { slot: tile.slot }, tile.tone]"
+                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-none', { slot: tile.slot }, tile.tone]"
                   :data-test="`placement-${tile.placement.courseCode ?? 'slot'}`"
                 >
                   <span v-if="tile.bad" class="flag-badge" aria-hidden="true">!</span>
@@ -556,7 +557,7 @@ function printPlan(): void {
   bottom: 8px;
   width: 3px;
   border-radius: 4px;
-  background: var(--c, var(--core));
+  background: var(--c, var(--edge-strong));
 }
 .ptile.slot {
   background: var(--surface-2);
