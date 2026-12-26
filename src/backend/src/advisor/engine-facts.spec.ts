@@ -3,7 +3,7 @@ import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
 import { auditFacts, courseFacts, type EngineFact, factLines, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
 import { redactPersonalData } from './redaction.js';
-import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
+import { SYNTHETIC_COURSE, SYNTHETIC_RECORD, TEST_CATALOGUE } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
 const audit = (status: 'done' | 'not_yet') => ({
@@ -428,6 +428,46 @@ describe('the short rule-result lines beside a picked record fact (#465)', () =>
     expect(renderFact(planLines(countsOf(many.slice(0, MAX_PLAN_LINES + 1)).map((f) => f.fact)).at(-1)!, 'en')).toBe(
       'Plan check (rule engine): …and 1 more plan with issues: open the planner for the list.',
     );
+  });
+});
+
+describe('the courses a saved plan holds for its next term (#834)', () => {
+  const NEXT = { term: { year: 2026, number: 2 }, courseCodes: ['ZZ101', 'ZZ102'], slots: 0, credits: 8 };
+  const plan = (number: number, nextPlanned: object | null) => ({ number, planId: `p${number}`, counts: { violation: 0, flag: 0, unknown: 0 }, requirementsShort: 0, nextPlanned });
+  const factsOf = (plans: object[]) => planFacts({ engine: 'available', result: { plans, issues: [] } });
+
+  it.each([
+    [NEXT, 'học kỳ 2 năm học 2026–2027 có ZZ101, ZZ102 (8 tín chỉ).', 'term 2 of 2026–2027 holds ZZ101, ZZ102 (8 credits).'],
+    [{ ...NEXT, courseCodes: ['ZZ101'], slots: 2, credits: 1 }, 'học kỳ 2 năm học 2026–2027 có ZZ101, 2 chỗ tự chọn (1 tín chỉ).', 'term 2 of 2026–2027 holds ZZ101, 2 elective slots (1 credit).'],
+    [{ ...NEXT, courseCodes: [], slots: 1, credits: 3 }, 'học kỳ 2 năm học 2026–2027 có 1 chỗ tự chọn (3 tín chỉ).', 'term 2 of 2026–2027 holds 1 elective slot (3 credits).'],
+  ])('writes them in both languages and refers to the plan by id, never by name', (nextPlanned, vi, en) => {
+    const [fact] = factsOf([plan(1, null), plan(2, nextPlanned)]);
+    expect(fact!.id).toBe('plan:next_term:2');
+    expect(renderFact(fact!.fact, 'vi')).toBe(`Kế hoạch đã lưu của bạn: ${vi}`);
+    expect(renderFact(fact!.fact, 'en')).toBe(`Your saved plan: ${en}`);
+    expect(planRefsOf(fact!.fact)).toEqual([{ number: 2, planId: 'p2' }]);
+  });
+
+  it('says so when the student has no saved plan, and nothing when the plans were not listed', () => {
+    const [fact, ...rest] = factsOf([]);
+    expect(rest).toEqual([]);
+    expect(fact!.id).toBe('plan:none');
+    expect(renderFact(fact!.fact, 'vi')).toBe('Bạn chưa lưu kế hoạch nào: mở trang Lộ trình để tạo một kế hoạch.');
+    expect(renderFact(fact!.fact, 'en')).toBe('You have no saved plan yet: open the planner to make one.');
+    expect(planFacts({ engine: 'available', result: { issues: [] } })).toEqual([]);
+  });
+
+  it('offers the first five plans, so that a tool result stays within its share', () => {
+    const many = Array.from({ length: MAX_PLAN_LINES + 2 }, (_, i) => plan(i + 1, NEXT));
+    expect(factsOf(many).map((f) => f.id)).toEqual([1, 2, 3, 4, 5].map((n) => `plan:next_term:${n}`));
+  });
+
+  it('is worded so that the redaction leaves every course code of the catalogue in it', () => {
+    const codes = [...TEST_CATALOGUE];
+    for (const code of codes) {
+      const [fact] = factsOf([plan(1, { ...NEXT, courseCodes: [code, 'ZZ102'] })]);
+      for (const language of ['vi', 'en'] as const) expect(redactPersonalData(renderFact(fact!.fact, language)).redacted, code).toBe(false);
+    }
   });
 });
 

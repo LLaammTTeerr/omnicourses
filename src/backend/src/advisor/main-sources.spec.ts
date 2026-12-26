@@ -6,7 +6,7 @@ import type { RulesService } from '../rules/rules.service.js';
 import { degreeAudit } from '../rules/audit.js';
 import { checkPlan } from '../rules/plan-issues.js';
 import { graded, term, zzCurriculum } from '../rules/testing/fixtures.js';
-import type { AuditOutcome, PlanIssueKind } from '../rules/types.js';
+import type { AuditOutcome, BoardTerm, PlanIssueKind } from '../rules/types.js';
 import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
@@ -38,7 +38,7 @@ const issue = (message: string, kind: PlanIssueKind = 'flag', at: Term | null = 
 const report = (...issues: ReturnType<typeof issue>[]) => ({ issues, coverage: { groups: [], combinedMinimums: [] } });
 const listed = (message: string, plans: number[]) => ({ ...issue(message), requirementName: null, plans });
 const counts = (violation: number, flag: number, unknown: number) => ({ violation, flag, unknown });
-const checkedPlan = (number: number, planId: string, c = counts(0, 1, 0), requirementsShort = 0) => ({ number, planId, counts: c, requirementsShort });
+const checkedPlan = (number: number, planId: string, c = counts(0, 1, 0), requirementsShort = 0) => ({ number, planId, counts: c, requirementsShort, nextPlanned: null });
 
 const NEXT_TERM_LOAD = { term: term(2026, 2), min: 9, max: 22, minimumCitation: 'CV 1856/KHTN-ĐT, QĐ 3087/QĐ-KHTN Điều 7.6.a', maximumCitation: 'QĐ 1175/QĐ-KHTN Điều 7.2' };
 const rulesAnswering = (outcome: AuditOutcome) =>
@@ -84,6 +84,8 @@ describe('DegreeAuditSource', () => {
   });
 });
 
+const checking = (issuesFor: (plan: { id: string }, userId: string | null) => Promise<unknown>) => ({ issuesFor, currentTerm: () => term(2025, 1) }) as unknown as RulesService;
+
 describe('PlanCheckSource', () => {
   it("checks every plan of the student and lists all their issues, without plan names", async () => {
     const checked: string[] = [];
@@ -91,12 +93,10 @@ describe('PlanCheckSource', () => {
       list: async (userId: string) => (userId === TEST_USER_ID ? [{ id: 'p1', name: 'Synthetic plan A' }, { id: 'p2', name: 'Synthetic plan B' }] : []),
       get: async (_userId: string, id: string) => ({ id, curriculum: { id: 'c1' }, terms: [] }),
     } as unknown as PlansService;
-    const rules = {
-      issuesFor: async (plan: { id: string }, userId: string | null) => {
-        checked.push(`${plan.id}:${userId}`);
-        return report(issue(`issue of ${plan.id}`));
-      },
-    } as unknown as RulesService;
+    const rules = checking(async (plan, userId) => {
+      checked.push(`${plan.id}:${userId}`);
+      return report(issue(`issue of ${plan.id}`));
+    });
     const result = await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID);
     expect(checked).toEqual([`p1:${TEST_USER_ID}`, `p2:${TEST_USER_ID}`]);
     expect(result).toEqual({
@@ -109,9 +109,9 @@ describe('PlanCheckSource', () => {
   it('gives an issue once, numbered with every plan that has it, when a plan and its What-if copy both have it', async () => {
     const plans = {
       list: async () => [{ id: 'p1' }, { id: 'p1-copy' }],
-      get: async (_userId: string, id: string) => ({ id }),
+      get: async (_userId: string, id: string) => ({ id, terms: [] }),
     } as unknown as PlansService;
-    const rules = { issuesFor: async () => report(issue('Same synthetic issue.')) } as unknown as RulesService;
+    const rules = checking(async () => report(issue('Same synthetic issue.')));
     expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toMatchObject({
       engine: 'available',
       result: { issues: [listed('Same synthetic issue.', [1, 2])] },
@@ -119,12 +119,34 @@ describe('PlanCheckSource', () => {
   });
 
   const placedIn = (at: Term) => ({ term: at, placements: [{ kind: 'course' as const, courseCode: 'ZZA1', requirementGroupId: null, credits: null }] });
-  const checkedSource = (boards: Record<string, ReturnType<typeof placedIn>[]>, transcript: TranscriptEntry[]) => {
-    const plans = { list: async () => Object.keys(boards).map((id) => ({ id })), get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
+  const checkedSource = (boards: Record<string, BoardTerm[]>, transcript: TranscriptEntry[]) => {
+    const plans = { list: async () => Object.keys(boards).map((id) => ({ id })), get: async (_userId: string, id: string) => ({ id, terms: boards[id] }) } as unknown as PlansService;
     const issuesFor = async ({ id }: { id: string }) =>
       checkPlan({ planId: id, rules: zzCurriculum(), transcript, terms: boards[id]!, catalogCredits: new Map(), currentTerm: term(2025, 1) });
-    return new PlanCheckSource(plans, { issuesFor } as unknown as RulesService);
+    return new PlanCheckSource(plans, checking(issuesFor));
   };
+
+  it('gives the first term each plan fills after the current one, with its courses, its open slots and the credits of the check', async () => {
+    const openSlot = { kind: 'slot' as const, courseCode: null, requirementGroupId: null, credits: 3 };
+    const next = { ...placedIn(term(2026, 1)), placements: [...placedIn(term(2026, 1)).placements, openSlot] };
+    const later = { ...placedIn(term(2026, 2)), placements: [openSlot] };
+    const source = checkedSource({ current: [placedIn(term(2025, 1))], ahead: [placedIn(term(2025, 1)), next, later] }, []);
+    expect(await source.issuesFor(TEST_USER_ID)).toMatchObject({
+      result: { plans: [{ nextPlanned: null }, { nextPlanned: { term: term(2026, 1), courseCodes: ['ZZA1'], slots: 1, credits: 7 } }] },
+    });
+  });
+
+  it('names the fact of the next courses to the model, and not the courses', async () => {
+    const source = checkedSource({ p1: [placedIn(term(2025, 2))] }, []);
+    const deps = { planIssues: source, audits: new FixedAuditSource() } as unknown as ToolDeps;
+    const evidence = new TurnEvidence();
+    const tool = advisorTools(deps, TEST_USER_ID, true, evidence, async () => true).find((t) => t.name === 'get_my_plan_issues')!;
+    const read = (await tool.handler({})) as { factIds: string[]; issues: { result: object } };
+    expect(read.factIds).toContain('plan:next_term:1');
+    expect(tool.description).toContain('"plan:next_term:<plan number>"');
+    expect(Object.keys(read.issues.result)).toEqual(['issues']);
+    expect(renderFact(evidence.facts.get('plan:next_term:1')!, 'en')).toBe('Your saved plan: term 2 of 2025–2026 holds ZZA1 (4 credits).');
+  });
 
   it.each([
     ['already_passed', [graded('ZZA1', 4, 8)], [placedIn(term(2025, 2))], [placedIn(term(2027, 1))]],
@@ -141,27 +163,27 @@ describe('PlanCheckSource', () => {
 
   it('keeps apart two plans’ shortfalls that differ only in the credits Vietnamese states', async () => {
     const short = (credits: number) => ({ ...issue('Requirement short.', 'violation', null), code: 'requirement_not_covered', missingCourseCodes: ['ZZA2'], credits, limit: 12 });
-    const plans = { list: async () => [{ id: 'p1' }, { id: 'p2' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
-    const rules = { issuesFor: async (plan: { id: string }) => report(short(plan.id === 'p1' ? 4 : 8)) } as unknown as RulesService;
+    const plans = { list: async () => [{ id: 'p1' }, { id: 'p2' }], get: async (_userId: string, id: string) => ({ id, terms: [] }) } as unknown as PlansService;
+    const rules = checking(async (plan) => report(short(plan.id === 'p1' ? 4 : 8)));
     expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toMatchObject({
       result: { issues: [{ credits: 4, plans: [1] }, { credits: 8, plans: [2] }] },
     });
   });
 
   it('numbers a plan once when its own report has the same issue twice', async () => {
-    const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
-    const rules = { issuesFor: async () => report(issue('Twice.'), issue('Twice.')) } as unknown as RulesService;
+    const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id, terms: [] }) } as unknown as PlansService;
+    const rules = checking(async () => report(issue('Twice.'), issue('Twice.')));
     expect(await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID)).toMatchObject({ engine: 'available', result: { issues: [listed('Twice.', [1])] } });
   });
 
   it('counts each plan as the planner does: its own issues by kind, placed in a term, with nothing merged across plans (#749)', async () => {
-    const plans = { list: async () => [{ id: 'p1', name: 'Default plan' }, { id: 'p2', name: 'Generated plan' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
+    const plans = { list: async () => [{ id: 'p1', name: 'Default plan' }, { id: 'p2', name: 'Generated plan' }], get: async (_userId: string, id: string) => ({ id, terms: [] }) } as unknown as PlansService;
     const shared = issue('In both plans.', 'violation');
     const reports: Record<string, ReturnType<typeof report>> = {
       p1: report(shared, issue('Worth a look.'), issue('Not recorded.', 'unknown'), { ...issue('Requirement short.', 'violation', null), code: 'requirement_not_covered' }),
       p2: report(shared, issue('Not recorded either.', 'unknown')),
     };
-    const rules = { issuesFor: async (plan: { id: string }) => reports[plan.id] } as unknown as RulesService;
+    const rules = checking(async (plan) => reports[plan.id]);
     const result = await new PlanCheckSource(plans, rules).issuesFor(TEST_USER_ID);
     expect(result).toMatchObject({ result: { plans: [checkedPlan(1, 'p1', counts(1, 1, 1), 1), checkedPlan(2, 'p2', counts(1, 0, 1))] } });
     expect(planCountFacts(result).map((f) => renderFact(f.fact, 'en'))).toEqual([
@@ -176,7 +198,7 @@ describe('PlanCheckSource', () => {
       list: async () => [{ id: 'p1', name: NAME }, { id: 'p2', name: `What-if: ${NAME}` }],
       get: async (_userId: string, id: string) => ({ id, name: id === 'p1' ? NAME : `What-if: ${NAME}`, curriculum: { id: 'c1' }, terms: [] }),
     } as unknown as PlansService;
-    const rules = { issuesFor: async (plan: { id: string }) => (plan.id === 'p2' ? report(issue('Only in the copy.')) : report()) } as unknown as RulesService;
+    const rules = checking(async (plan) => (plan.id === 'p2' ? report(issue('Only in the copy.')) : report()));
     const planIssues = new PlanCheckSource(plans, rules);
     const evidence = new TurnEvidence();
     const deps = { planIssues, audits: new FixedAuditSource({ engine: 'available', result: SYNTHETIC_AUDIT }) } as unknown as ToolDeps;
@@ -246,8 +268,8 @@ describe('real rule-engine output', () => {
     const rules = zzCurriculum();
     const report = checkPlan({ planId: 'p1', rules, transcript: [], terms: [], catalogCredits: new Map(), currentTerm: term(2025, 1) });
     const group = report.coverage.groups[0]!;
-    const plans = { list: async () => [{ id: 'p1', name: 'Default plan' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
-    const source = new PlanCheckSource(plans, { issuesFor: async () => report } as unknown as RulesService);
+    const plans = { list: async () => [{ id: 'p1', name: 'Default plan' }], get: async (_userId: string, id: string) => ({ id, terms: [] }) } as unknown as PlansService;
+    const source = new PlanCheckSource(plans, checking(async () => report));
     const facts = planFacts(await source.issuesFor(TEST_USER_ID)).filter((f) => f.id.startsWith('plan:issue:')).map((f) => renderFact(f.fact, 'vi'));
     expect(facts.some((f) => f.includes(`Khi hoàn tất kế hoạch, ${group.name} vẫn còn thiếu`))).toBe(true);
     for (const [i, fact] of facts.entries()) expect(fact).not.toContain(report.issues[i]!.message);

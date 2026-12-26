@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { ChatTool } from '../ai/llm.service.js';
 import { logFailure } from '../common/failure-kind.js';
 import type { AuditSource, CourseSource, EngineResult, GuideSource, PlanIssuesSource, PublishedGuide, PublishedGuideText, RecordSource } from './advisor-sources.js';
-import { auditFacts, citablePlanCheck, courseFacts, type EngineFact, type IdentifiedFact, MAX_PLAN_ISSUES, planCountFacts, planFacts } from './engine-facts.js';
+import { auditFacts, citablePlanCheck, courseFacts, type EngineFact, type IdentifiedFact, MAX_PLAN_ISSUES, NO_PLAN_ID, planCountFacts, planFacts, PLANNED_TERM_PREFIX } from './engine-facts.js';
 import { type ClauseIndex, type IndexedClause, placeOf } from './retrieval/clause-index.js';
 import { contentWords } from './retrieval/text.js';
 
@@ -56,6 +56,7 @@ const CHECK_FAILED: EngineResult<never> = { engine: 'unavailable', reason: 'chec
 export const CONSENT_WITHDRAWN = { error: 'The student has withdrawn consent: their record is not available.', factIds: [] } as const;
 const logger = new Logger('AdvisorTools');
 const LONGEST_QUERY = 200;
+const NEXT_COURSES_HINT = `For a question about which courses to take next, pick every fact "${PLANNED_TERM_PREFIX}<plan number>" (the server writes the courses that saved plan holds for its next term), or "${NO_PLAN_ID}" (the student has no saved plan).`;
 const QUERY_ARGUMENTS = z.strictObject({ query: z.string().trim().min(1).max(LONGEST_QUERY) });
 
 export function advisorTools(deps: ToolDeps, userId: string, consented: boolean, evidence: TurnEvidence, stillConsented: () => Promise<boolean>): ChatTool<any>[] {
@@ -104,7 +105,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ...tools,
     tool(
       'get_my_audit',
-      `The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms), a summary of the degree audit with the credit range the rules allow next term, and the rule engine's plan check (the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the record facts you pick). Takes no arguments: it always reads the signed-in student. For a question about how many credits to register, pick the credit range fact. Put the "factIds" you want shown in "engineFacts".`,
+      `The signed-in student's own pseudonymous record (program, cohort, courses with credits, results, grades and terms), a summary of the degree audit with the credit range the rules allow next term, and the rule engine's plan check (the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the record facts you pick). Takes no arguments: it always reads the signed-in student. For a question about how many credits to register, pick the credit range fact. ${NEXT_COURSES_HINT} Put the "factIds" you want shown in "engineFacts".`,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
@@ -115,7 +116,7 @@ export function advisorTools(deps: ToolDeps, userId: string, consented: boolean,
     ),
     tool(
       'get_my_plan_issues',
-      `The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements; the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the facts you pick) and a summary of the degree audit with the credit range the rules allow next term. Takes no arguments. The result numbers each plan, and the screen names it beside each fact; to point to a plan, put its fact in "engineFacts", and never write a plan number or name in the explanation. Put the "factIds" you want shown in "engineFacts".`,
+      `The rule engine's violations for the signed-in student's plans (credit caps, prerequisites, offering terms, uncovered requirements; the first ${MAX_PLAN_ISSUES} plan issues and a count of the rest; the server adds each plan's counts beside the facts you pick) and a summary of the degree audit with the credit range the rules allow next term. Takes no arguments. The result numbers each plan, and the screen names it beside each fact; to point to a plan, put its fact in "engineFacts", and never write a plan number or name in the explanation. ${NEXT_COURSES_HINT} Put the "factIds" you want shown in "engineFacts".`,
       z.strictObject({}),
       async () => {
         if (!(await stillConsented())) return CONSENT_WITHDRAWN;
