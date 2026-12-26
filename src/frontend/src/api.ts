@@ -142,6 +142,11 @@ export function failureKind(error: unknown): FailureKind {
   return FAILURE_BY_STATUS[error.status] ?? 'other';
 }
 
+export function mayHaveTakenEffect(error: unknown): boolean {
+  const status = statusOf(error);
+  return status === null || status >= FIRST_SERVER_ERROR;
+}
+
 export function byField<F extends string>(details: readonly string[], fields: readonly F[]): { fields: Partial<Record<F, string[]>>; other: string[] } {
   const found: Partial<Record<F, string[]>> = {};
   const other: string[] = [];

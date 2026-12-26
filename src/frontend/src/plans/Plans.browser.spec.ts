@@ -59,6 +59,8 @@ const REPORT: PlanIssues = report({
   },
 });
 
+const LONG_CITATION = 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ';
+
 async function expectFocusBackFromDialog(w: VueWrapper, opener: string, dialog: string): Promise<void> {
   const trigger = w.get<HTMLButtonElement>(opener).element;
   expect(document.activeElement).not.toBe(trigger);
@@ -121,8 +123,10 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const later = '[data-test="tile-ZZ102"] [data-test="later"]';
     try {
       await expect.poll(() => w.find(estimate).exists() && w.find(later).exists()).toBe(true);
+      const strip = stripHeight();
       await w.get(later).trigger('click');
-      await expect.poll(() => w.find('[data-test="previous-check"]').exists()).toBe(true);
+      await expect.poll(() => w.find('[data-test="checking"]').exists()).toBe(true);
+      expect(Math.abs(stripHeight() - strip)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
 
       for (const selector of [`${estimate} small`, '[data-test="strip-group"] .num', '[data-test="load"]', '[data-test="coverage"] summary']) {
         expect(w.findAll(selector).length).toBeGreaterThan(0);
@@ -224,6 +228,16 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(w.findAll('[data-test="strip-group"]')).toHaveLength(2);
     expect(w.find('[data-test="tile-ZZ102"]').exists()).toBe(true);
     expect(w.find('[data-test="issues-panel"]').exists()).toBe(true);
+  });
+
+  it.each([PHONE, DESKTOP])('shows a long source of an issue whole and inside its card at %i px (#748)', async (width) => {
+    const cited = issue({ code: 'not_directly_after', kind: 'violation', term: { year: 2026, number: 2 }, position: 0, courseCode: 'ZZ201', missingCourseCodes: ['ZZ101'], citation: LONG_CITATION });
+    const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: { ...REPORT, issues: [cited] } });
+    await vi.waitFor(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
+    const source = w.get('[data-test="citation"]').element;
+    expect(source.textContent).toBe(LONG_CITATION);
+    expect(source.scrollWidth).toBeLessThanOrEqual(source.clientWidth);
+    expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
   });
 
   it('lays out the status strip in three columns on desktop and stacks it on a phone', async () => {

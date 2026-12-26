@@ -591,7 +591,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
     <template v-else-if="plan">
       <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
       <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :fresh="fresh" :check-status="issuesStatus" :group-count="requirementGroups.length" :save-state="saveState.status" />
+      <StatusStrip :attached="issues" :check-status="issuesStatus" :group-count="requirementGroups.length" :save-state="saveState.status" />
       <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
       <p v-if="saveState.status === 'failed'" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />

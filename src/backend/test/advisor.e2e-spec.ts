@@ -96,6 +96,12 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     expect(await db.query('SELECT 1 FROM ai_usage WHERE user_id = $1', [userId])).toEqual([]);
   });
 
+  it('answers 400 to a list as a message, and names the field', async () => {
+    const { auth } = await student();
+    const res = await http().post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [[]] }).expect(400);
+    expect(res.body.message).toEqual(['each value in messages must be an object']);
+  });
+
   it('sends a question that names a course in the courses table to the model, and refuses one that names no such course (#482)', async () => {
     await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     const { auth } = await student();

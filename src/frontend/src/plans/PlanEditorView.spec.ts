@@ -468,7 +468,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="checking"]').text()).toBe('Đang kiểm tra…');
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(row(w, '2026-2').classes()).toContain('stale');
-    expect(w.get('[data-test="previous-check"]').text()).toBe('Kết quả kiểm tra trước đó');
+    expect(w.find('[data-test="previous-check"]').exists()).toBe(false);
     expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     puts.answer(savedAnswer(sent[0]!));
     await flushPromises();

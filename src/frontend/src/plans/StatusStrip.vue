@@ -11,7 +11,6 @@ import type { SaveState } from './session.js';
 
 const props = defineProps<{
   attached: AttachedIssues | null;
-  fresh: boolean;
   checkStatus: 'loading' | 'failed' | 'idle';
   groupCount: number;
   saveState: SaveState['status'];
@@ -34,7 +33,7 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
     <div v-if="report && graduation" class="est" :class="{ bad: placementViolations > 0, pending: placementViolations === 0 && graduation !== 'done' }" data-test="estimate">
       <span class="est-ic" aria-hidden="true"><Icon :name="placementViolations ? 'alert' : graduation === 'done' ? 'cap' : 'info'" /></span>
       <div>
-        <small v-if="!fresh || checkStatus === 'failed'" class="previous-check" data-test="previous-check">{{ m.previousCheck }}</small>
+        <small v-if="checkStatus === 'failed'" class="previous-check" data-test="previous-check">{{ m.previousCheck }}</small>
         <small>{{ placementViolations ? m.invalid(placementViolations) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
         <b>{{ m.graduation[graduation] }}</b>
       </div>

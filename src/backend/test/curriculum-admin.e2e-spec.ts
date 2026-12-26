@@ -368,6 +368,58 @@ describe('Curriculum administration API (e2e)', () => {
     expect(rules.CS470).toMatchObject({ directlyAfter: 'CS469' });
   });
 
+  it('refuses to replace a list that someone else changed since the sender saw it, and saves nothing', async () => {
+    const a = as(admin.token);
+    const stale = async (answer: request.Test) => expect((await answer.expect(409)).body).toMatchObject({ code: 'list_changed' });
+    const code = testCode('S');
+    await as(maintainer.token).post('/api/admin/catalog/courses', { code, nameVi: `Học phần ${code}`, credits: 4 }).expect(201);
+    await a.put(`${groupPath()}/courses/${code}`).expect(204);
+    const seen = async () => (await readGroup('APCS', 2024, groupName)).courses.find((c) => c.code === code)!;
+
+    await a.put(prereqs(code), { prerequisites: [A], expected: null }).expect(200);
+    await stale(a.put(prereqs(code), { prerequisites: [B], expected: null }));
+    await stale(a.put(prereqs(code), { prerequisites: [B], expected: [] }));
+    await stale(a.delete(prereqs(code)).send({ expected: [B] }));
+    expect((await seen()).prerequisites).toEqual([A]);
+    await a.put(prereqs(code), { prerequisites: [B, A], expected: [A] }).expect(200);
+    await a.delete(prereqs(code)).send({ expected: [B, A] }).expect(200);
+
+    await a.put(offerings(code), { terms: [3, 1], expected: null }).expect(200);
+    await stale(a.put(offerings(code), { terms: [2], expected: null }));
+    await stale(a.delete(offerings(code)).send({ expected: [1] }));
+    expect((await seen()).offeringTerms).toEqual([1, 3]);
+    await a.delete(offerings(code)).send({ expected: [1, 3] }).expect(200);
+
+    await a.put(registration(code), { ...THESIS_RULE, expected: null }).expect(200);
+    await stale(a.put(registration(code), { ...THESIS_RULE, isInternship: true, expected: null }));
+    await stale(a.delete(registration(code)).send({ expected: { ...THESIS_RULE, earliest: null } }));
+    expect((await seen()).registrationRule).toEqual(THESIS_RULE);
+    const rule = (await seen()).registrationRule;
+    await a.delete(registration(code)).send({ expected: rule }).expect(200);
+
+    const recorded = async () => (await readGroup('APCS', 2024, groupName)).options;
+    await a.put(options(), { options: [[B, A], [C]], expected: [] }).expect(200);
+    await stale(a.put(options(), { options: [[D]], expected: [] }));
+    await stale(a.put(options(), { options: [[D]], expected: [[C], [A, B]] }));
+    expect(await recorded()).toEqual([[A, B], [C]]);
+    await a.put(options(), { options: [[B, A], [C]], expected: [[B, A], [C]] }).expect(200);
+    await a.put(options(), { options: [], expected: await recorded() }).expect(200);
+    await a.delete(`${groupPath()}/courses/${code}`).expect(204);
+  });
+
+  it('treats a group name typed in decomposed form (NFD) as the same name', async () => {
+    const name = `Tự chọn ${suffix}`;
+    const a = as(admin.token);
+    const groups = `${cohort(apcs, apcs2024)}/requirement-groups`;
+    const { body } = await a.post(groups, { name: name.normalize('NFD'), kind: 'elective' }).expect(201);
+    expect(body.name).toBe(name);
+    await db.query('UPDATE requirement_groups SET name = $2, name_en = $3 WHERE id = $1', [body.id, name.normalize('NFD'), 'Electives']);
+    expect((await a.post(groups, { name, kind: 'elective' }).expect(409)).body.code).toBe('duplicate_name');
+    await a.patch(`${groups}/${body.id}`, { name }).expect(200);
+    expect(await db.query('SELECT name_en FROM requirement_groups WHERE id = $1', [body.id])).toEqual([{ name_en: 'Electives' }]);
+    await a.delete(`${groups}/${body.id}`).expect(204);
+  });
+
   it('keeps an untouched curriculum at not recorded, and another cohort of the same program as the seed left it', async () => {
     for (const [program, year, prerequisites] of [[clcCode, 2025, null], ['APCS', 2025, []]] as const) {
       const { body } = await as(stranger.token).get(`/api/programs/${program}/curricula/${year}`).expect(200);

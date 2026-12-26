@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsNotEmpty, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { validationFailed } from '../common/api-errors.js';
+import { NestedList } from '../common/field-validators.js';
 import { type AdvisorOutcome, type AnswerReason, type SegmentKind } from './advisor-answer.js';
 import { PROMPT_VERSION, type AdvisorLanguage } from './advisor-prompt.js';
 import { cleanInput } from './retrieval/text.js';
@@ -39,8 +39,7 @@ export class AskDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(ADVISOR_LIMITS.messages)
-  @ValidateNested({ each: true })
-  @Type(() => AdvisorMessageDto)
+  @NestedList(() => AdvisorMessageDto)
   messages!: AdvisorMessageDto[];
 }
 
