@@ -5,8 +5,9 @@ import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
+import { COHORT_PATH } from '../admin-access/admin-paths.js';
 import { ReferencedItemDto } from './admin-errors.js';
-import { COHORT_PATH, LIST_CHANGED } from './curriculum-admin.controller.js';
+import { LIST_CHANGED } from './curriculum-admin.controller.js';
 import { CourseRegistrationRuleDto, ExpectedRegistrationRuleDto, GroupOptionsDto, SetGroupOptionsDto, SetRegistrationRuleDto } from './curriculum-admin.dto.js';
 import { RegistrationRulesAdminService } from './registration-rules-admin.service.js';
 

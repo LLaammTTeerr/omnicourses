@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, LessThanOrEqual, MoreThan, Or, Repository } from 'typeorm';
-import { nullIfBlank, sentFields, trimmedOrNull } from '../common/field-validators.js';
+import { fieldsOf, nullIfBlank, sentFields, trimmedOrNull } from '../common/field-validators.js';
+import type { UpdateProfileDto } from './user.dto.js';
 import { User } from './user.entity.js';
 
-const PROFILE_FIELDS = ['studentId', 'className'] as const;
+const PROFILE_FIELDS = fieldsOf<UpdateProfileDto>({ studentId: true, className: true });
 
 export type ProfileFields = Partial<Pick<User, (typeof PROFILE_FIELDS)[number]>>;
 

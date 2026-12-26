@@ -7,7 +7,7 @@ import { Course } from '../curriculum/course.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { AffectedCurriculumDto, columnError, importRejected, ImportRowErrorDto, rowError } from './admin-errors.js';
 import type { ImportRowRule } from './import-row-rules.js';
-import { catalogHas, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
+import { catalogCodesAmong, cohortIn, noCatalogCourse, parseCourseCode } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { composed } from '../common/field-validators.js';
 import { CatalogAdminService, type CourseChange, courseChange, type CourseValues, courseValuesInOrder, newCourseValues, reviewHash } from './catalog-admin.service.js';
@@ -84,7 +84,7 @@ export async function checkCatalogRow(row: CsvRow<CatalogColumn>): Promise<{ cod
     ...(code.error !== null ? [rowError(row.record, 'code', 'isCourseCode', code.error, { value: row.values.code })] : []),
     ...fieldErrorsOf(checked.errors ?? []).map((failed) => columnError(row.record, columnOf(failed.field), failed, withoutField(failed.message, failed.field))),
   ];
-  return { code: code.code, values: errors.length || !checked.value ? null : withBlankPeriodsKept(checked.value), errors };
+  return { code: code.code, values: errors.length || !checked.value ? null : newCourseValues(checked.value, null), errors };
 }
 
 const onOneLine = (name: string): string => name.replace(/\s+/g, (run) => (/[\r\n]/.test(run) ? ' ' : run));
@@ -102,14 +102,6 @@ function catalogBody(cell: Record<CatalogColumn, string>): Record<'code' | Cours
     exercisePeriods: period(cell.exercise_periods),
     projectPeriods: period(cell.project_periods),
   };
-}
-
-const PERIOD_FIELDS = ['theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
-
-function withBlankPeriodsKept(dto: CreateCourseDto): CourseValues {
-  const values = newCourseValues(dto);
-  for (const field of PERIOD_FIELDS) if (dto[field] === null) values[field] = null;
-  return values;
 }
 
 const columnOf = (property: string): string => CATALOG_COLUMNS[property as 'code' | CourseField] ?? property;
@@ -297,11 +289,11 @@ export class CsvImportService {
   private async planLinks(em: EntityManager, programId: string, curriculumId: string, file: CsvFile<GroupLinkColumn>): Promise<Plan<LinkPlanRow>> {
     const cohort = await cohortLinks(em, curriculumId);
     const errors: ImportRowErrorDto[] = [...file.errors];
+    const links = checkedLinkRows(file, errors);
+    const catalogCodes = await catalogCodesAmong(em, links.map((link) => link.code));
     const rows: LinkPlanRow[] = [];
-    const inCatalog = new Map<string, boolean>();
-    for (const link of checkedLinkRows(file, errors)) {
-      if (!inCatalog.has(link.code)) inCatalog.set(link.code, await catalogHas(em, link.code));
-      const resolved = resolveLink(link, cohort, inCatalog.get(link.code)!);
+    for (const link of links) {
+      const resolved = resolveLink(link, cohort, catalogCodes.has(link.code));
       if ('errors' in resolved) errors.push(...resolved.errors);
       else rows.push(resolved);
     }

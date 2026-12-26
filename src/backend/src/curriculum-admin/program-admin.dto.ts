@@ -2,7 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsString, Matches, Max, Min } from 'class-validator';
-import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
+import { CreditTotalField, fieldsOf, ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
 import { LANGUAGE_MAX_LENGTH } from '../curriculum/curriculum.entity.js';
 import { TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
 import { PatchType } from '../common/patch-type.js';
@@ -51,7 +51,7 @@ export class CreateProgramDto {
   trainingType?: TrainingType | null;
 }
 
-export const PROGRAM_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
+export const PROGRAM_FIELDS = fieldsOf<UpdateProgramDto>({ nameVi: true, nameEn: true, faculty: true });
 
 export class UpdateProgramDto extends PatchType(OmitType(CreateProgramDto, ['code', 'trainingType'] as const)) {}
 
@@ -119,7 +119,7 @@ export class CreateCohortDto {
   offered?: boolean;
 }
 
-export const COHORT_FIELDS = ['nameVi', 'nameEn', 'language', 'totalCreditsMin', 'offered'] as const;
+export const COHORT_FIELDS = fieldsOf<UpdateCohortDto>({ nameVi: true, nameEn: true, language: true, totalCreditsMin: true, offered: true });
 
 export class UpdateCohortDto extends PatchType(OmitType(CreateCohortDto, ['cohortYear', 'code'] as const)) {}
 

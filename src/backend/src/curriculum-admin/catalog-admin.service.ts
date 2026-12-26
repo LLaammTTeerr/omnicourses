@@ -28,7 +28,7 @@ export const reviewHash = (...parts: unknown[]): string => createHash('sha256').
 
 export const courseValuesInOrder = (values: CourseValues): unknown[] => COURSE_FIELDS.map((field) => values[field]);
 
-const COURSE_REFERENCE_COUNTS: { table: string; column: string; what: CountedReference }[] = [
+export const COURSE_REFERENCE_COUNTS: { table: string; column: string; what: CountedReference }[] = [
   { table: 'course_prerequisite_lists', column: 'course_code', what: 'prerequisiteLists' },
   { table: 'course_prerequisites', column: 'prerequisite_code', what: 'requiredBy' },
   { table: 'course_offering_terms', column: 'course_code', what: 'offeringTerms' },
@@ -124,15 +124,15 @@ async function countedReferences(em: EntityManager, code: string): Promise<strin
   return references;
 }
 
-export function newCourseValues(dto: CreateCourseDto): CourseValues {
+export function newCourseValues(dto: CreateCourseDto, unrecorded: 0 | null = 0): CourseValues {
   return {
     nameVi: dto.nameVi,
     nameEn: trimmedOrNull(dto.nameEn),
     credits: dto.credits,
-    theoryPeriods: dto.theoryPeriods ?? 0,
-    labPeriods: dto.labPeriods ?? 0,
-    exercisePeriods: dto.exercisePeriods ?? 0,
-    projectPeriods: dto.projectPeriods ?? 0,
+    theoryPeriods: dto.theoryPeriods ?? unrecorded,
+    labPeriods: dto.labPeriods ?? unrecorded,
+    exercisePeriods: dto.exercisePeriods ?? unrecorded,
+    projectPeriods: dto.projectPeriods ?? unrecorded,
   };
 }
 

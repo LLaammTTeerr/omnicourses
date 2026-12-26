@@ -1,13 +1,7 @@
 import { conflict, notFound, tooManyRequests, unauthorized } from '../common/api-errors.js';
 import { MINUTE_MS } from '../config/time.js';
+import { AUTH_ERROR_CODES } from './auth-error-codes.js';
 import { ACCOUNT_LOCKOUT } from './rate-limits.js';
-
-export const AUTH_ERROR_CODES = {
-  unauthorized: 'unauthorized',
-  invalidCredentials: 'invalid_credentials',
-  emailTaken: 'email_taken',
-  tooManySignInAttempts: 'too_many_sign_in_attempts',
-} as const;
 
 export const signInRequired = () => unauthorized(AUTH_ERROR_CODES.unauthorized, 'Unauthorized');
 

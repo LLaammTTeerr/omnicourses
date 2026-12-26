@@ -7,6 +7,7 @@ import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { User } from '../users/user.entity.js';
 import { PrerequisiteCycleDto, ReferencedItemDto } from './admin-errors.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
+import { COHORT_PATH, PROGRAMS_PATH } from '../admin-access/admin-paths.js';
 import {
   AdminProgramListDto,
   CreateRequirementGroupDto,
@@ -23,7 +24,6 @@ import { UserGrantsDto } from './access-admin.dto.js';
 import { CurriculumAdminService } from './curriculum-admin.service.js';
 
 export const LIST_CHANGED = '`list_changed`: `expected` was sent and the recorded value differs from it';
-export const COHORT_PATH = 'admin/programs/:programId/cohorts/:curriculumId';
 const BODY_NOT_JSON = clientErrorCode(HttpStatus.BAD_REQUEST, 'Unexpected end of JSON input');
 
 @ApiTags('curriculum-admin')
@@ -32,7 +32,7 @@ const BODY_NOT_JSON = clientErrorCode(HttpStatus.BAD_REQUEST, 'Unexpected end of
 export class CurriculumAdminController {
   constructor(private readonly admin: CurriculumAdminService) {}
 
-  @Get('admin/programs')
+  @Get(PROGRAMS_PATH)
   @ApiOkResponse({ type: AdminProgramListDto, description: 'The programs the caller may administer, with their cohorts; empty without a grant.' })
   async programs(@CurrentUser() user: User): Promise<AdminProgramListDto> {
     return { programs: await this.admin.editablePrograms(user.id) };

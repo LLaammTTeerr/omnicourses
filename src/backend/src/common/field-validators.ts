@@ -63,6 +63,10 @@ export const trimmedOrNull = (value: string | null | undefined): string | null =
 
 export const nullIfBlank = (value: string | null | undefined): string | null => (value === undefined || value === null || value.trim() === '' ? null : value);
 
+export function fieldsOf<Dto extends object>(everyField: Record<keyof Dto & string, true>): readonly (keyof Dto & string)[] {
+  return Object.keys(everyField) as (keyof Dto & string)[];
+}
+
 type Normalisers = Readonly<Record<string, (value: never) => unknown>>;
 
 export function sentFields<F extends string>(fields: readonly F[], body: Partial<Record<F, unknown>>, normalise: Normalisers = {}): Partial<Record<F, unknown>> {

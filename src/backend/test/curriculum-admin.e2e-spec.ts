@@ -4,6 +4,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessAdminService, bootstrapAccessManager } from '../src/curriculum-admin/access-admin.service.js';
+import { COURSE_REFERENCE_COUNTS } from '../src/curriculum-admin/catalog-admin.service.js';
 import { MAX_OPTION_COURSES } from '../src/curriculum-admin/curriculum-admin.dto.js';
 import { SINGLE_KEY_LOCKS } from '../src/common/advisory-locks.js';
 import { AdminWriteService } from '../src/admin-access/admin-write.service.js';
@@ -502,6 +503,28 @@ describe('Curriculum administration API (e2e)', () => {
       await db.query('DELETE FROM users WHERE id = $1', [student.userId]);
     }
     await as(admin.token).delete(path).expect(204);
+  });
+
+  it('looks into every table with a key to a course or a group before it deletes one', async () => {
+    const keysTo = async (table: string): Promise<string[]> => {
+      const rows: { key: string }[] = await db.query(
+        `SELECT format('%s.%s', k.conrelid::regclass, a.attname) AS key FROM pg_constraint k
+         JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = ANY(k.conkey)
+         WHERE k.contype = 'f' AND k.confrelid = $1::regclass ORDER BY 1`,
+        [table],
+      );
+      return rows.map((row) => row.key);
+    };
+    const counted = COURSE_REFERENCE_COUNTS.map(({ table, column }) => `${table}.${column}`);
+    expect((await keysTo('courses')).filter((key) => !counted.includes(key))).toEqual(['requirement_group_courses.course_code']);
+    expect(await keysTo('requirement_groups')).toEqual([
+      'combined_minimum_groups.requirement_group_id',
+      'plan_placements.requirement_group_id',
+      'requirement_group_courses.requirement_group_id',
+      'requirement_group_option_courses.requirement_group_id',
+      'requirement_group_overflows.from_group_id',
+      'requirement_group_overflows.to_group_id',
+    ]);
   });
 
   it("stores the credit total a group's kind uses, and refuses the other kind's total", async () => {
