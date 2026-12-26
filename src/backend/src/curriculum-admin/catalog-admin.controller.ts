@@ -1,25 +1,23 @@
 import { Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
-import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody } from '../common/api-requests.js';
 import { CourseDto } from '../curriculum/curriculum.dto.js';
 import { User } from '../users/user.entity.js';
 import { ImpactConfirmationDto, ReferencedItemDto } from './admin-errors.js';
-import { AdminErrors } from '../admin-access/admin-error-responses.js';
+import { AdminErrors, AdminNotFound } from '../admin-access/admin-error-responses.js';
 import { CatalogAdminService } from './catalog-admin.service.js';
 import { CreateCourseDto, UpdateCourseDto } from './catalog-admin.dto.js';
 
 @ApiTags('curriculum-admin')
 @Authenticated()
-@AdminErrors()
+@AdminErrors({ notFound: false })
 @Controller('admin/catalog/courses')
 export class CatalogAdminController {
   constructor(private readonly catalog: CatalogAdminService) {}
 
   @Post()
-  @AdminErrors()
-  @ApiBody({ type: CreateCourseDto })
   @ApiCreatedResponse({ type: CourseDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: the catalog has the code already' })
   create(@CurrentUser() user: User, @StrictBody() dto: CreateCourseDto): Promise<CourseDto> {
@@ -27,8 +25,7 @@ export class CatalogAdminController {
   }
 
   @Patch(':courseCode')
-  @AdminErrors()
-  @ApiBody({ type: UpdateCourseDto })
+  @AdminNotFound()
   @ApiOkResponse({ type: CourseDto, description: 'Saved; every curriculum that links the course reads the new values.' })
   @ApiConflictResponse({
     type: ImpactConfirmationDto,
@@ -41,6 +38,7 @@ export class CatalogAdminController {
 
   @Delete(':courseCode')
   @HttpCode(204)
+  @AdminNotFound()
   @ApiNoContentResponse({ description: 'Deleted.' })
   @ApiConflictResponse({ type: ReferencedItemDto, description: '`referenced_item`: a curriculum, rule or transcript still names the course' })
   delete(@CurrentUser() user: User, @Param('courseCode') courseCode: string): Promise<void> {

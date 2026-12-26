@@ -26,7 +26,7 @@ export class AccountController {
   @HttpCode(202)
   @Throttle(PASSWORD_LIMIT)
   @ApiAcceptedResponse({ type: DeletionScheduledDto, description: 'Signed out everywhere; purged after the grace period unless the user signs in again.' })
-  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: no password, or any other field in the body' })
+  @ApiBadRequestResponse({ type: ValidationFailedDto, description: '`validation_failed`: no password, or one that is too long' })
   @ApiForbiddenResponse({ type: ApiErrorDto, description: '`wrong_password`: wrong password' })
   @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: PASSWORD_REFUSALS })
   delete(@CurrentUser() user: User, @Body() dto: DeleteAccountDto): Promise<DeletionScheduledDto> {

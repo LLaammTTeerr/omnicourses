@@ -667,16 +667,6 @@
               }
             }
           },
-          "404": {
-            "description": "`not_found`: nothing with this ID or code within the authorised scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
           "409": {
             "description": "`duplicate_code`: the catalog has the code already",
             "content": {
@@ -925,16 +915,6 @@
               }
             }
           },
-          "404": {
-            "description": "`not_found`: nothing with this ID or code within the authorised scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
           "409": {
             "description": "`impact_changed`: the file, the saved values or the references differ from the reviewed preview. Nothing is saved; preview again.",
             "content": {
@@ -1029,16 +1009,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PermissionRequiredDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: nothing with this ID or code within the authorised scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1161,7 +1131,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.",
+            "description": "Created, with the training type the body sent, or none. The creator gets no grant on it: an access manager grants the program to its administrator.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1852,7 +1822,7 @@
         },
         "responses": {
           "200": {
-            "description": "Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.",
+            "description": "Saved. A body that names the program, the cohort year or the code is refused with 400, not ignored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3872,7 +3842,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: a malformed email, an empty or too long password, or any other field in the body",
+            "description": "`validation_failed`: a malformed email, or an empty or too long password",
             "content": {
               "application/json": {
                 "schema": {
@@ -3982,7 +3952,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: a malformed email, a password of the wrong length, terms not accepted, or any other field in the body",
+            "description": "`validation_failed`: a malformed email, a password of the wrong length or terms not accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -4769,7 +4739,7 @@
             }
           },
           "400": {
-            "description": "`program_not_offered`: onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable. `plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
+            "description": "`plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5560,7 +5530,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: no password, or any other field in the body",
+            "description": "`validation_failed`: no password, or one that is too long",
             "content": {
               "application/json": {
                 "schema": {

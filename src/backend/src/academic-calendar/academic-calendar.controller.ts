@@ -1,5 +1,5 @@
 import { Controller, Delete, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -26,7 +26,6 @@ export class AcademicCalendarController {
 
   @Post(EVENTS)
   @AdminErrors()
-  @ApiBody({ type: CreateCalendarEventDto })
   @ApiCreatedResponse({ type: AcademicCalendarEventDto })
   create(@CurrentUser() user: User, @UuidParam('programId') programId: string, @StrictBody() dto: CreateCalendarEventDto): Promise<AcademicCalendarEventDto> {
     return this.calendar.create(user.id, programId, dto);
@@ -34,7 +33,6 @@ export class AcademicCalendarController {
 
   @Patch(`${EVENTS}/:eventId`)
   @AdminErrors()
-  @ApiBody({ type: UpdateCalendarEventDto })
   @ApiOkResponse({ type: AcademicCalendarEventDto })
   update(
     @CurrentUser() user: User,

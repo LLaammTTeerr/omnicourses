@@ -1,5 +1,5 @@
 import { Controller, Get, Patch, Post } from '@nestjs/common';
-import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
@@ -19,8 +19,7 @@ export class ProgramAdminController {
 
   @Post('admin/programs')
   @AdminErrors({ notFound: false })
-  @ApiBody({ type: CreateProgramDto })
-  @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.' })
+  @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with the training type the body sent, or none. The creator gets no grant on it: an access manager grants the program to its administrator.' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_code`: a program has this code already; nothing is saved' })
   createProgram(@CurrentUser() user: User, @StrictBody() dto: CreateProgramDto): Promise<ProgramDetailsDto> {
     return this.programs.createProgram(user.id, dto);
@@ -28,7 +27,6 @@ export class ProgramAdminController {
 
   @Patch(PROGRAM)
   @AdminErrors()
-  @ApiBody({ type: UpdateProgramDto })
   @ApiOkResponse({ type: ProgramDetailsDto, description: 'Saved. A body that names the code or the training type is refused with 400, not ignored.' })
   updateProgram(@CurrentUser() user: User, @UuidParam('programId') programId: string, @StrictBody() dto: UpdateProgramDto): Promise<ProgramDetailsDto> {
     return this.programs.updateProgram(user.id, programId, dto);
@@ -43,7 +41,6 @@ export class ProgramAdminController {
 
   @Post(`${PROGRAM}/cohorts`)
   @AdminErrors()
-  @ApiBody({ type: CreateCohortDto })
   @ApiCreatedResponse({ type: CohortDetailsDto, description: 'Created empty: no requirement group, link or rule, and no credit total. No other cohort changes.' })
   @ApiConflictResponse({ type: ApiErrorDto, description: '`duplicate_cohort`: the program has a cohort of this year. `duplicate_code`: a curriculum has this code. Nothing is saved.' })
   createCohort(@CurrentUser() user: User, @UuidParam('programId') programId: string, @StrictBody() dto: CreateCohortDto): Promise<CohortDetailsDto> {
@@ -63,8 +60,7 @@ export class ProgramAdminController {
 
   @Patch(COHORT)
   @AdminErrors()
-  @ApiBody({ type: UpdateCohortDto })
-  @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.' })
+  @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year or the code is refused with 400, not ignored.' })
   updateCohort(
     @CurrentUser() user: User,
     @UuidParam('programId') programId: string,

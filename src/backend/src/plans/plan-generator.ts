@@ -29,13 +29,13 @@ export interface PlannerInput {
   goal: PlanningGoal;
 }
 
-interface ReasonParameters {
+export interface ReasonParameters {
   courseCode: string | null;
   term: Term | null;
   requirementGroupId: string | null;
 }
 
-interface Reason<C extends string> extends ReasonParameters {
+export interface Reason<C extends string> extends ReasonParameters {
   code: C;
 }
 
