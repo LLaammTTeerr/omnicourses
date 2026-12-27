@@ -11,7 +11,7 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { AuditSource, PlanIssuesSource } from './advisor-sources.js';
 import { advisorTools, type ToolDeps, TurnEvidence } from './advisor-tools.js';
-import { auditFacts, planCountFacts, planFacts, renderFact } from './engine-facts.js';
+import { auditFacts, factLines, planCountFacts, planFacts, renderFact } from './engine-facts.js';
 import { auditSummary, DegreeAuditSource, PlanCheckSource, PublishedGuideSource } from './main-sources.js';
 import { advisorFor, ask, FixedAuditSource, FixedPlanIssuesSource, reply, summary, TEST_USER_ID } from './testing/advisor-test-kit.js';
 
@@ -58,7 +58,20 @@ describe('DegreeAuditSource', () => {
   });
 
   it('keeps every fact the advisor shows from the audit', async () => {
-    expect(auditFacts(null, await available())).toEqual([...auditFacts(null, { engine: 'available', result: audit }), expect.objectContaining({ id: 'audit:next_term_load' })]);
+    const { groups } = auditSummary(audit);
+    expect(auditFacts(null, await available())).toEqual([...auditFacts(null, { engine: 'available', result: { ...audit, groups } }), expect.objectContaining({ id: 'audit:next_term_load' })]);
+  });
+
+  it('says which courses and credits each unmet condition still needs', async () => {
+    expect(factLines(auditFacts(null, await available())[0]!.fact, 'en').filter((line) => line.startsWith('• '))).toEqual([
+      '• Requirement group "Group a-bb" (still needs ZZA2)',
+      '• Requirement group "Group a-tc" (4 credits to go)',
+      '• Requirement group "Group b" (4 credits to go)',
+      '• Requirement group "Group non" (still needs ZZN1, ZZPE1)',
+      '• Requirement group "Group tn" (10 credits to go)',
+      '• "B + C": at least 12 credits across its groups (12 credits to go)',
+      '• At least 38 credits toward the cohort total',
+    ]);
   });
 
   it('passes the summary of the audit on, and names why there is none', async () => {
@@ -270,9 +283,11 @@ describe('the rule results beside a record fact', () => {
     expect(await askWith('get_my_audit', ['record:CSC10001:2024-1'])).toEqual(['Your transcript: CSC10001, 4 credits, term 1 of 2024–2025, graded, grade 8.5.', AUDIT_LINE, planLine(2)]);
   });
 
-  it('shows the whole audit line, and no short one, when the model picks the audit itself', async () => {
+  it('shows the whole audit, one condition an item, and no short line, when the model picks the audit itself', async () => {
     expect(await askWith('get_my_audit', ['audit:graduation', 'plan:issue:1', 'plan:issue:2'])).toEqual([
-      'Degree audit (rule engine): not complete. Conditions not met: Core: CSC10002. Conditions the engine cannot check: Language standard.',
+      'Degree audit (rule engine): not complete. Conditions not met:',
+      '• Core: CSC10002',
+      'Conditions the engine cannot check: Language standard.',
       'Plan check (rule engine): First synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
       'Plan check (rule engine): Second synthetic issue. (QĐ 1175/QĐ-KHTN Điều 7)',
       planLine(2),

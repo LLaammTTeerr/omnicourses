@@ -21,13 +21,22 @@ const RecordSchema = z.object({
   courses: z.array(z.object({ code: z.string(), credits: z.number(), result: z.string(), grade: z.number().nullable(), term })),
 });
 
+const NeededCourse = z.object({ code: z.string(), inProgress: z.boolean() });
+const NeededSchema = z.object({
+  missingCourses: z.array(NeededCourse).default([]),
+  missingOptions: z.array(z.array(NeededCourse)).default([]),
+  remainingCredits: z.number().nullable().default(null),
+  inProgressCredits: z.number().default(0),
+});
+type Needed = z.infer<typeof NeededSchema>;
+
 const condition = z.object({ kind: z.string().optional(), subjectId: z.string().nullable().optional(), description: z.string() });
 const AuditSchema = z.object({
   graduation: z.object({ status: z.enum(['done', 'not_yet']), unmet: z.array(condition), notChecked: z.array(condition) }).optional(),
   credits: z.object({ towardTotal: z.number(), inProgressTowardTotal: z.number(), totalRequired: z.number().nullable(), remaining: z.number().nullable() }).optional(),
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
-  groups: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
-  combinedMinimums: z.array(z.object({ id: z.string(), name: z.string(), creditsMin: z.number() })).optional(),
+  groups: z.array(NeededSchema.extend({ id: z.string(), name: z.string() })).optional(),
+  combinedMinimums: z.array(NeededSchema.extend({ id: z.string(), name: z.string(), creditsMin: z.number() })).optional(),
   nextTermLoad: z.object({ term, min: z.number().nullable(), max: z.number(), minimumCitation: z.string(), maximumCitation: z.string() }).nullable().optional(),
 });
 type Audit = z.infer<typeof AuditSchema>;
@@ -37,6 +46,7 @@ interface GraduationCondition {
   description: string;
   name: string | null;
   credits: number | null;
+  needed: Needed | null;
 }
 
 const PlanIssueSchema = z.object({
@@ -131,7 +141,7 @@ function withNames(audit: Audit): (c: z.infer<typeof condition>) => GraduationCo
     const group = kind === 'requirement_group' ? audit.groups?.find((g) => g.id === subjectId) : undefined;
     const combined = kind === 'combined_minimum' ? audit.combinedMinimums?.find((m) => m.id === subjectId) : undefined;
     const total = kind === 'total_credits' ? (audit.credits?.totalRequired ?? null) : null;
-    return { kind, description, name: group?.name ?? combined?.name ?? null, credits: combined?.creditsMin ?? total };
+    return { kind, description, name: group?.name ?? combined?.name ?? null, credits: combined?.creditsMin ?? total, needed: group ?? combined ?? null };
   };
 }
 
@@ -293,7 +303,55 @@ export const FIXED_CONDITION_VI: Record<string, string> = {
   study_time_limit: 'Hoàn thành trong thời gian học tối đa',
 };
 
+interface NeededWords {
+  or: string;
+  options: (codes: string) => string;
+  optionTaking: (code: string) => string;
+  missing: (codes: string) => string;
+  taking: (codes: string) => string;
+  toGo: (credits: number) => string;
+  inProgress: (credits: number) => string;
+}
+
+const NEEDED_TEXT: Record<AdvisorLanguage, NeededWords> = {
+  vi: {
+    or: ' hoặc ',
+    options: (codes) => `cần hoàn thành một phương án: ${codes}`,
+    optionTaking: (code) => `${code} (đang học)`,
+    missing: (codes) => `còn thiếu ${codes}`,
+    taking: (codes) => `đang học ${codes}`,
+    toGo: (credits) => `còn ${credits} tín chỉ`,
+    inProgress: (credits) => `đang học ${credits} tín chỉ`,
+  },
+  en: {
+    or: ' or ',
+    options: (codes) => `one option to complete: ${codes}`,
+    optionTaking: (code) => `${code} (in progress)`,
+    missing: (codes) => `still needs ${codes}`,
+    taking: (codes) => `in progress: ${codes}`,
+    toGo: (credits) => `${counted(credits, 'credit', 'credits')} to go`,
+    inProgress: (credits) => `${counted(credits, 'credit', 'credits')} in progress`,
+  },
+};
+
+function neededText({ missingCourses, missingOptions, remainingCredits, inProgressCredits }: Needed, language: AdvisorLanguage): string {
+  const m = NEEDED_TEXT[language];
+  const optionText = (courses: Needed['missingCourses']) => courses.map((c) => (c.inProgress ? m.optionTaking(c.code) : c.code)).join(' + ');
+  if (missingOptions.length) return m.options(missingOptions.map(optionText).join(m.or));
+  const codesOf = (inProgress: boolean) => missingCourses.filter((c) => c.inProgress === inProgress).map((c) => c.code).join(', ');
+  const [missing, taking] = [codesOf(false), codesOf(true)];
+  const parts = missingCourses.length
+    ? [missing && m.missing(missing), taking && m.taking(taking)]
+    : [remainingCredits && m.toGo(remainingCredits), inProgressCredits && m.inProgress(inProgressCredits)];
+  return parts.filter(Boolean).join('; ');
+}
+
 function conditionText(c: GraduationCondition, language: AdvisorLanguage): string {
+  const needed = c.needed ? neededText(c.needed, language) : '';
+  return needed ? `${conditionName(c, language)} (${needed})` : conditionName(c, language);
+}
+
+function conditionName(c: GraduationCondition, language: AdvisorLanguage): string {
   if (language === 'en') return c.description;
   if (c.kind === 'requirement_group' && c.name !== null) return `Nhóm học phần "${c.name}"`;
   if (c.kind === 'combined_minimum' && c.name !== null) return `"${c.name}": tối thiểu ${c.credits} tín chỉ`;
@@ -301,7 +359,9 @@ function conditionText(c: GraduationCondition, language: AdvisorLanguage): strin
   return FIXED_CONDITION_VI[c.kind ?? ''] ?? c.description;
 }
 
-const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
+const NONE: Record<AdvisorLanguage, string> = { vi: 'không có', en: 'none' };
+const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : NONE[language]);
+const bullets = (items: string[], language: AdvisorLanguage) => (items.length ? items : [NONE[language]]).map((item) => `• ${item}`);
 
 export function plainText(text: string): string {
   return text
@@ -311,11 +371,15 @@ export function plainText(text: string): string {
     .trim();
 }
 
-export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
-  return plainText(renderTemplate(fact, language));
+export function factLines(fact: EngineFact, language: AdvisorLanguage): string[] {
+  return [renderTemplate(fact, language)].flat().map(plainText);
 }
 
-function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
+export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
+  return factLines(fact, language).join(' ');
+}
+
+function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string | string[] {
   const vi = language === 'vi';
   switch (fact.kind) {
     case 'course': {
@@ -349,8 +413,8 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       const unchecked = g.notChecked.map((c) => conditionText(c, language));
       if (g.status === 'not_yet') {
         return vi
-          ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: ${list(unmet, language)}. Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`
-          : `Degree audit (rule engine): not complete. Conditions not met: ${list(unmet, language)}. Conditions the engine cannot check: ${list(unchecked, language)}.`;
+          ? ['Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:', ...bullets(unmet, language), `Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`]
+          : ['Degree audit (rule engine): not complete. Conditions not met:', ...bullets(unmet, language), `Conditions the engine cannot check: ${list(unchecked, language)}.`];
       }
       return vi
         ? `Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt. Nhà trường vẫn xét các điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`
