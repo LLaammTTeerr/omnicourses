@@ -1,8 +1,8 @@
 import { ApiProperty, IntersectionType } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsObject, IsString, ValidateNested } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsInt, IsString } from 'class-validator';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NoNullCharacter, RequiredTextField, trimString } from '../common/field-validators.js';
+import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NestedObject, NoNullCharacter, RequiredTextField, trimString } from '../common/field-validators.js';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind } from '../curriculum/curriculum-rules.js';
 import { RegistrationRuleDto } from '../curriculum/curriculum.dto.js';
 import { PatchType } from '../common/patch-type.js';
@@ -157,9 +157,7 @@ export class OfferingTermsDto {
 export class ExpectedRegistrationRuleDto {
   @ApiProperty({ type: RegistrationRuleDto, nullable: true, required: false, description: EXPECTED })
   @ifSet
-  @IsObject()
-  @ValidateNested()
-  @Type(() => RegistrationRuleDto)
+  @NestedObject(() => RegistrationRuleDto, 'expected must be a registration rule or null')
   expected?: RegistrationRuleDto | null;
 }
 

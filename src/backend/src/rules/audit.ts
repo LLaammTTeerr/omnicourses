@@ -78,7 +78,7 @@ function registrationStatuses(rules: CurriculumRules, summary: CreditSummary): C
       creditMinimumFrom: minimum ? copyTerm(minimum.from) : null,
       credits: minimum === null ? null : credits,
       creditStatus: minimum === null ? null : credits >= minimum.credits ? 'met' : 'not_met',
-      citation: CITATIONS.curriculumTerms,
+      citation: rule.directlyAfter ? CITATIONS.curriculumTermsRightAfter : CITATIONS.curriculumTermsEarliestTerm,
     };
   });
 }
