@@ -39,7 +39,7 @@ const securityTitle = ref<HTMLElement | null>(null);
 
 const retrySessions = runThenFocus(sessions.reload, securityTitle);
 
-function openRevocation(session: Session, event: MouseEvent): void {
+function openRevocation(session: Session | 'others', event: MouseEvent): void {
   focusDialogOpener(event);
   revoking.value = session;
 }
@@ -64,7 +64,7 @@ async function revoke(): Promise<void> {
       toast.show(m.value.revoked);
     }
   } catch (e) {
-    if (reportFailure('Revoking a session', e)) toast.show(m.value.revokeFailed);
+    if (reportFailure('Revoking a session', e)) toast.show(session === 'others' ? m.value.signOutOthersFailed : m.value.revokeFailed);
     return;
   } finally {
     revokeBusy.value = false;
@@ -237,7 +237,7 @@ usePageTitle(() => m.value.title);
         <section id="security" class="card flush" aria-labelledby="security-title" :aria-busy="sessions.status.value === 'loading'">
           <div class="card-head">
             <h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2>
-            <button v-if="sorted.some((session) => !session.current)" class="btn sm" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="revoking = 'others'">
+            <button v-if="sorted.some((session) => !session.current)" class="btn sm" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
               {{ m.signOutOthers }}
             </button>
           </div>

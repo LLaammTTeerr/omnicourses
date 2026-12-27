@@ -227,7 +227,7 @@ usePageTitle(() => m.value.title);
           <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">
             <Icon name="undo" size="sm" />{{ m.cancelChanges }}
           </button>
-          <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0 || !dirty || justRefused" :aria-disabled="saving || undefined" @click="save">
+          <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0 || !dirty" :aria-disabled="saving || justRefused || undefined" @click="save">
             <Icon name="check" size="sm" />{{ saving ? m.saving : m.save }}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { RouterView } from 'vue-router';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { hang, mockApi, status } from '../testing/fetch.js';
@@ -11,11 +12,11 @@ import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 
-async function render(routes: Record<string, unknown>) {
+async function render(routes: Record<string, unknown>, { routed = false } = {}) {
   const fetch = mockApi({ 'GET /notifications/unread-count': { unread: 2 }, ...routes });
   const app = await setup('/notifications');
   await useUnread().refresh();
-  wrapper = mount(NotificationsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+  wrapper = mount(routed ? RouterView : NotificationsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch, ...app };
 }
@@ -174,6 +175,26 @@ describe('NotificationsView (F10, UC-12)', () => {
 
     expect(router.currentRoute.value.name).toBe('calendar');
     expect(useUnread().isUnread(TRANSCRIPT)).toBe(false);
+  });
+
+  it('keeps a newer destination that is still opening when an earlier notification finishes marking itself read', async () => {
+    let respond!: (response: Response) => void;
+    let openCalendar!: () => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (respond = resolve)),
+    }, { routed: true });
+    router.beforeResolve((to) => (to.name === 'calendar' ? new Promise<void>((resolve) => (openCalendar = resolve)) : undefined));
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    const opening = router.push('/calendar');
+    await vi.waitFor(() => expect(openCalendar).toBeDefined());
+
+    respond(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+    openCalendar();
+    await opening;
+
+    expect(router.currentRoute.value.name).toBe('calendar');
   });
 
   it('follows only the latest notification when two reads finish in click order', async () => {

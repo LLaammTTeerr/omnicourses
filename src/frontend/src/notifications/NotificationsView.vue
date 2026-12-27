@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
 import LoadFailed from '../components/LoadFailed.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -22,6 +22,7 @@ const unread = useUnread();
 const { currentRoute } = useRouter();
 const linkClicks = newestOnly();
 onScopeDispose(linkClicks.drop);
+onBeforeRouteLeave(linkClicks.drop);
 usePageTitle(() => m.value.title);
 
 const filter = ref<NotificationFilterKey>('all');
