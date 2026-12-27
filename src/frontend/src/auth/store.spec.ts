@@ -259,7 +259,7 @@ describe('useAccountCache', () => {
     const cache = useAccountCache(vi.fn());
     signIn(OTHER_ID);
     cache.seed(OTHER_ID, 'zz-other');
-    cache.keep(user().id, 'zz-late');
+    cache.replace(user().id, 'zz-late');
     expect(cache.value.value).toBe('zz-other');
   });
 

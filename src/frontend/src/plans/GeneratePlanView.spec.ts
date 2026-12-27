@@ -92,6 +92,17 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     restoreMocksAfterCheckingCalls();
   });
 
+  it('records the Save plan button as the opener even when the browser has not focused it (#408)', async () => {
+    const { w } = await render();
+    await generate(w);
+    const trigger = w.findAll('button').find((button) => button.text() === labels.save)!;
+    expect(document.activeElement).not.toBe(trigger.element);
+    await trigger.trigger('click');
+
+    expect(w.find('dialog[open]').exists()).toBe(true);
+    expect(document.activeElement).toBe(trigger.element);
+  });
+
   it('prefills the saved goal, warns about a missing transcript, and sends only the generator fields', async () => {
     const { w, fetch } = await render();
     expect(w.get('#generator-graduation').text()).toContain(termName(TARGET, 'vi'));

@@ -159,6 +159,42 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(router.currentRoute.value.name).toBe('audit');
   });
 
+  it('keeps a newer destination when an earlier notification finishes marking itself read', async () => {
+    let respond!: (response: Response) => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (respond = resolve)),
+    });
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    await flushPromises();
+    await router.push('/calendar');
+
+    respond(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe('calendar');
+    expect(useUnread().isUnread(TRANSCRIPT)).toBe(false);
+  });
+
+  it('follows only the latest notification when two reads finish in click order', async () => {
+    let first!: (response: Response) => void;
+    let second!: (response: Response) => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (first = resolve)),
+      [`POST /notifications/${SOON.id}/read`]: () => new Promise<Response>((resolve) => (second = resolve)),
+    });
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    await items(w)[0]!.get('[data-test="link-calendar"]').trigger('click');
+
+    first(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('notifications');
+
+    second(Response.json({ ...SOON, readAt: SOON.createdAt }));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('calendar'));
+  });
+
   it('tells the student when marking one read fails, and keeps it unread', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /notifications': list(), [`POST /notifications/${SOON.id}/read`]: status(500) });
@@ -196,6 +232,27 @@ describe('NotificationsView (F10, UC-12)', () => {
     answer(Response.json({ unread: 0 }));
     await flushPromises();
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
+  });
+
+  it('keeps a notification that arrives during mark all visible in the open unread filter', async () => {
+    const arrived = notification({ id: 'zz-arrived', kind: 'registration_open', event: SOON.event });
+    let marked = false;
+    const { w } = await render({
+      'GET /notifications': () => Response.json(list(marked ? [arrived] : [SOON])),
+      'GET /notifications/unread-count': { unread: 1 },
+      'POST /notifications/read-all': () => {
+        marked = true;
+        return Response.json({ unread: 1 });
+      },
+    });
+    await w.get('[data-test="filter-unread"]').trigger('click');
+    await flushPromises();
+
+    await w.get('[data-test="read-all"]').trigger('click');
+    await flushPromises();
+
+    expect(items(w).map((item) => item.get('h2').attributes('id'))).toEqual([`notification-${arrived.id}`]);
+    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc.');
   });
 
   it('shows a notification that arrived during mark all as unread when the page opens again', async () => {

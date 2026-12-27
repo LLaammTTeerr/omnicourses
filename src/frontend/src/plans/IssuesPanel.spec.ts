@@ -6,7 +6,7 @@ import IssuesPanel from './IssuesPanel.vue';
 import { report } from './testing/fixtures.js';
 
 const NO_VIOLATIONS = attachIssues([], report({ issues: [] }));
-const props = { attached: null, status: 'loading' as const, fresh: false, ctx: { requirementName: () => null }, collapsed: true, preview: null };
+const props = { attached: null, status: 'loading' as const, ctx: { requirementName: () => null }, collapsed: true, preview: null };
 
 describe('IssuesPanel rail head (#458)', () => {
   it('replaces the checking chip with a plain count of 0: no status role, no checking hook', async () => {

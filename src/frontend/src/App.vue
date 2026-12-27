@@ -4,6 +4,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
+import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
 import { arrivingRoute } from './router.js';
@@ -33,14 +34,16 @@ const layout = computed(() => {
   if (wanted !== 'auto') return wanted;
   return (routeResolved.value ? auth.signedIn : auth.mayBeSignedIn()) ? 'app' : 'public';
 });
-const skipTo = computed(() => `#${layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
+const skipTo = computed(() => `#${routeResolved.value && layout.value === 'bare' ? CONTENT_ID : MAIN_ID}`);
 
 watch(
   () => auth.signedIn,
   (signedIn) => {
     if (signedIn || route.meta.auth !== 'required') return;
+    const next = arrivingRoute();
+    const redirect = next?.meta.auth === 'required' ? next.fullPath : route.fullPath;
     toast.show(m.value.sessionEnded);
-    void router.replace({ name: 'sign-in', query: { redirect: route.fullPath } });
+    void router.replace({ name: 'sign-in', query: { redirect } });
   },
 );
 
@@ -56,6 +59,9 @@ useUnreadPolling();
     <div class="column">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
+        <StatusRegion>
+          <p v-if="!routeResolved && arrivingRoute()" class="route-loading t3">{{ m.pageLoading }}</p>
+        </StatusRegion>
         <RestoredAccountNotice />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
@@ -72,6 +78,7 @@ useUnreadPolling();
 
 <style>
 #main:focus { outline: none; }
+.frame-bare .route-loading { padding: 24px 16px; }
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }

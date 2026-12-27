@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
                   <span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span>
                 </div>
               </div>
-              <div :class="['db-groups', { focus: focus !== null }]" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
+              <div class="db-groups" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
                 <details
                   v-for="x in snap.rows"
                   :key="x.row.key"
@@ -785,8 +785,6 @@ onBeforeUnmount(() => {
 .dashboard-page .sq.fail { background: var(--bad); }
 
 .db-groups { padding: 0 12px 12px; }
-.db-groups .db-g { transition: opacity 0.2s; }
-.db-groups.focus .db-g:not(.on) { opacity: 0.42; }
 .db-g.on summary { background: var(--c-soft); }
 .db-g summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(120px, 1.1fr) 20px; gap: 18px; align-items: center; padding: 14px 10px; cursor: pointer; border-radius: 12px; }
 .db-g summary::-webkit-details-marker { display: none; }

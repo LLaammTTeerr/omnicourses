@@ -191,12 +191,10 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(tip.classList.contains('show')).toBe(true);
     expect(tip.textContent).toContain('Kiến thức Computer Science (A): bắt buộc');
     expect(tip.textContent).toContain('4 TC');
-    await wait(150);
-    expect(w.get('.db-center').text()).toContain('/ 8 tín chỉ');
+    await vi.waitFor(() => expect(w.get('.db-center').text()).toContain('/ 8 tín chỉ'));
     await w.get('[data-test="donut"]').trigger('pointerleave');
-    await wait(250);
+    await vi.waitFor(() => expect(w.get('.db-center').text()).toContain('/ 20 tín chỉ'));
     expect(w.get('[data-test="donut"]').classes()).not.toContain('focus');
-    expect(w.get('.db-center').text()).toContain('/ 20 tín chỉ');
   });
 
   it('names each term link with the label it shows, the current term marker included, so a speech user can say it', async () => {

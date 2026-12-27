@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { RouterLink, useRouter } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
 import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
@@ -17,7 +17,7 @@ defineProps<{ mobile?: boolean; compact?: boolean }>();
 
 const RECENT_LIMIT = 5;
 const id = useId();
-const route = useRoute();
+const { currentRoute } = useRouter();
 const locale = useLocale();
 const m = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
@@ -27,6 +27,8 @@ const open = ref(false);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
 const items = shallowRef<Notification[]>([]);
 const requests = newestOnly();
+const linkClicks = newestOnly();
+onScopeDispose(linkClicks.drop);
 const retry = runThenFocus(load, heading);
 
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
@@ -51,6 +53,7 @@ function toggle(event: Event): void {
     void load();
   } else {
     requests.drop();
+    linkClicks.drop();
   }
 }
 
@@ -58,10 +61,10 @@ function dismiss(): void {
   if (open.value) panel.value?.hidePopover();
 }
 
-watch(() => route.fullPath, dismiss);
+watch(() => currentRoute.value.fullPath, dismiss);
 watch(() => unread.allRead, () => {
   if (!open.value) return;
-  if (status.value === 'loading') {
+  if (status.value === 'loading' || unread.count > 0) {
     void load();
     return;
   }
@@ -80,7 +83,10 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     return;
   }
   event.preventDefault();
+  const origin = currentRoute.value;
+  const isNewest = linkClicks.start();
   if (unread.isUnread(item) && await unread.readOne(item.id)) void unread.refresh();
+  if (!isNewest() || currentRoute.value !== origin) return;
   dismiss();
   await navigate();
 }

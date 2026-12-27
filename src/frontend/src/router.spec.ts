@@ -27,6 +27,7 @@ import { NOT_STARTED } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
 import { MAIN_ID } from './shell/skip.js';
+import { useToast } from './shell/toast.js';
 import { setup } from './testing/signed-in.js';
 
 const PRIVATE_PAGE: RouteMeta = { auth: 'required', onboarding: 'optional' };
@@ -615,6 +616,33 @@ describe('onboarding comes first (UC-01 A5, A8)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockApi({ 'GET /users/me/onboarding': status(503) });
     expect((await setup('/transcript', { onboarded: null })).router.currentRoute.value.fullPath).toBe('/transcript');
+  });
+
+  it('returns to sign-in when the session expires during onboarding lookup from a public page (#784)', async () => {
+    const { router } = await setup('/guides', { onboarded: null });
+    mockApi({ 'GET /users/me/onboarding': status(401) });
+    const destination = '/explorer?tab=graph#courses';
+
+    await router.push(destination);
+
+    expect(router.currentRoute.value.name).toBe('sign-in');
+    expect(router.currentRoute.value.query.redirect).toBe(destination);
+    expect(useToast().message).toBe('Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.');
+  });
+
+  it('leaves a newer public navigation in place when onboarding no longer has a session', async () => {
+    const { router } = await setup('/guides', { onboarded: null });
+    let respond!: (answer: Response) => void;
+    mockApi({ 'GET /users/me/onboarding': () => new Promise<Response>((resolve) => (respond = resolve)) });
+
+    const opening = router.push('/explorer');
+    await flushPromises();
+    await router.push('/privacy');
+    respond(new Response(null, { status: 401 }));
+    await opening;
+
+    expect(router.currentRoute.value.path).toBe('/privacy');
+    expect(useToast().message).toBe('');
   });
 
   it('leaves signed-out visitors to the sign-in guard', async () => {
