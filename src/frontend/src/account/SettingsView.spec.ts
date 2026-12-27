@@ -55,6 +55,16 @@ describe('SettingsView', () => {
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
   });
 
+  it('says that the other devices may still be signed in when signing them out fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ 'DELETE /auth/sessions/others': status(500) });
+    await w.get('[data-test="sign-out-others"]').trigger('click');
+    await w.get('[data-test="confirm-sign-out-others"]').trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.signOutOthersFailed);
+    expect(rows(w)).toHaveLength(3);
+  });
+
   it('shows the profile the API knows', async () => {
     const { w } = await render();
     expect(w.get('h1').text()).toBe(SETTINGS_MESSAGES.vi.title);
@@ -325,6 +335,15 @@ describe('SettingsView', () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(w.find('dialog[open]').exists()).toBe(true);
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
+  });
+
+  it('focuses "Sign out all other devices" before opening its dialog, so that every browser can return the focus', async () => {
+    const { w } = await render();
+    const button = w.get<HTMLButtonElement>('[data-test="sign-out-others"]');
+    const focus = vi.spyOn(button.element, 'focus');
+    await button.trigger('click');
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(w.find('dialog[open]').exists()).toBe(true);
   });
 
   it('explains the 30-day grace period and asks for the password before deleting (ADR 0004)', async () => {

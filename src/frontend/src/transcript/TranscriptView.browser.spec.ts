@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
 import '../styles.css';
-import { mockApi } from '../testing/fetch.js';
+import { mockApi, status } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
 import type { TranscriptRow } from './api.js';
@@ -79,6 +79,19 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await holdEnterOn(w.get('.head-actions .btn.primary').element);
     await expect.poll(() => w.find('[data-test="save-error"]').exists()).toBe(true);
     expect(saves).toBe(1);
+  });
+
+  it('keeps focus on Save when the save is refused', async () => {
+    const w = await render([savedRow(0)], {
+      'PUT /users/me/transcript': status(409, { statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }),
+    });
+    await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
+    const save = page.getByRole('button', { name: 'Lưu bảng điểm' });
+    await pressEnterOn(save.element());
+    await expect.poll(() => w.find('[data-test="save-error"]').exists()).toBe(true);
+    await expect.element(save).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(save).not.toHaveAttribute('aria-disabled');
+    await expect.element(save).toHaveFocus();
   });
 
   it('returns focus to Paste grades when closing the transcript dialog (#408)', async () => {

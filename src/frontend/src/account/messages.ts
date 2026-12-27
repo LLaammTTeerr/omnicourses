@@ -37,6 +37,7 @@ interface SettingsMessages {
   lastUsedAt: string;
   signOutOthers: string;
   signOutOthersBody: string;
+  signOutOthersFailed: string;
   signedOutOthers: string;
   expiresAt: string;
   unknownDevice: string;
@@ -117,6 +118,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     lastUsedAt: 'Dùng gần nhất',
     signOutOthers: 'Đăng xuất mọi thiết bị khác',
     signOutOthersBody: 'Các phiên trên thiết bị khác sẽ kết thúc ngay. Thiết bị này vẫn đăng nhập.',
+    signOutOthersFailed: 'Chưa đăng xuất được các thiết bị khác. Các thiết bị đó có thể vẫn đang đăng nhập. Thử lại sau ít phút.',
     signedOutOthers: 'Đã đăng xuất mọi thiết bị khác.',
     expiresAt: 'Hết hạn',
     unknownDevice: 'Thiết bị không rõ',
@@ -197,6 +199,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     lastUsedAt: 'Last used',
     signOutOthers: 'Sign out all other devices',
     signOutOthersBody: 'All other devices will be signed out now. This device will stay signed in.',
+    signOutOthersFailed: 'Could not sign out the other devices. They may still be signed in. Try again in a moment.',
     signedOutOthers: 'Signed out all other devices.',
     expiresAt: 'Expires',
     unknownDevice: 'Unknown device',
