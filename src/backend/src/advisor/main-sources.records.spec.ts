@@ -57,8 +57,9 @@ describe('PlanCheckSource requirement names', () => {
   });
 
   it('names each issue after its own requirement group or combined minimum, and leaves the others unnamed', async () => {
-    const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id }) } as unknown as PlansService;
+    const plans = { list: async () => [{ id: 'p1' }], get: async (_userId: string, id: string) => ({ id, terms: [] }) } as unknown as PlansService;
     const rules = {
+      currentTerm: () => ({ year: 2025, number: 1 }),
       issuesFor: async () => ({
         issues: [issue('zz-g2', null, 'group'), issue(null, 'zz-m2', 'combined'), issue(null, null, 'plain')],
         coverage: {

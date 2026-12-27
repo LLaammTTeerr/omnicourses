@@ -68,11 +68,20 @@ const PlanIssueSchema = z.object({
 type PlanIssueFact = z.infer<typeof PlanIssueSchema>;
 
 const counts = z.object(Object.fromEntries(PLAN_ISSUE_KINDS.map((kind) => [kind, z.number().int()])) as Record<PlanIssueKind, z.ZodNumber>);
-const CheckedPlanSchema = z.object({ number: z.number().int().positive(), planId: z.string(), counts, requirementsShort: z.number().int() });
+const PlannedTermSchema = z.object({ term, courseCodes: z.array(z.string()), slots: z.number().int(), credits: z.number() });
+export type PlannedTerm = z.infer<typeof PlannedTermSchema>;
+const CheckedPlanSchema = z.object({
+  number: z.number().int().positive(),
+  planId: z.string(),
+  counts,
+  requirementsShort: z.number().int(),
+  nextPlanned: PlannedTermSchema.nullable().default(null),
+});
 type CheckedPlan = z.infer<typeof CheckedPlanSchema>;
 export type PlanRef = Pick<CheckedPlan, 'number' | 'planId'>;
+const planRef = ({ number, planId }: PlanRef): PlanRef => ({ number, planId });
 
-const PlanIssuesSchema = z.object({ plans: z.array(CheckedPlanSchema).default([]), issues: z.array(PlanIssueSchema) });
+const PlanIssuesSchema = z.object({ plans: z.array(CheckedPlanSchema).optional(), issues: z.array(PlanIssueSchema) });
 
 const EngineAnswer = z.discriminatedUnion('engine', [z.object({ engine: z.literal('available'), result: z.unknown() }), z.object({ engine: z.literal('unavailable'), reason: z.enum(ENGINE_GAPS) })]);
 
@@ -87,6 +96,8 @@ export type EngineFact =
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
   | { kind: 'term_load_range'; range: NonNullable<Audit['nextTermLoad']> }
+  | { kind: 'planned_term'; plan: PlanRef; planned: PlannedTerm }
+  | { kind: 'no_plan' }
   | { kind: 'plan_issue'; issue: PlanIssueFact; plans: PlanRef[] }
   | { kind: 'plan_counts'; plan: CheckedPlan }
   | { kind: 'plan_counts_cut'; count: number }
@@ -100,7 +111,10 @@ export interface IdentifiedFact {
 
 const MAX_RECORD_COURSES = 60;
 export const MAX_PLAN_ISSUES = 20;
+export const MAX_PLAN_LINES = 5;
 const PLAN_COUNTS_PREFIX = 'plan:counts:';
+export const PLANNED_TERM_PREFIX = 'plan:next_term:';
+export const NO_PLAN_ID = 'plan:none';
 
 export function courseFacts(result: unknown): IdentifiedFact[] {
   const course = CourseSchema.safeParse(result);
@@ -151,13 +165,23 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   if (answer.data.engine === 'unavailable') return [{ id: 'plan:unavailable', fact: { kind: 'engine_unavailable', what: 'plan', reason: answer.data.reason } }];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
-  const refOf = new Map(report.data.plans.map(({ number, planId }) => [number, { number, planId }]));
+  const { plans } = report.data;
+  const refOf = new Map(plans?.map((plan) => [plan.number, planRef(plan)]));
   const { shown, notShown } = citable(report.data.issues);
   const facts: IdentifiedFact[] = shown.map((issue, i) => ({
     id: `plan:issue:${i + 1}`,
     fact: { kind: 'plan_issue', issue, plans: issue.plans.flatMap((n) => refOf.get(n) ?? []) },
   }));
-  return notShown > 0 ? [...facts, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: notShown } }] : facts;
+  if (notShown > 0) facts.push({ id: 'plan:more', fact: { kind: 'plan_issues_cut', count: notShown } });
+  return [...facts, ...plannedTermFacts(plans)];
+}
+
+function plannedTermFacts(plans: CheckedPlan[] | undefined): IdentifiedFact[] {
+  if (plans?.length === 0) return [{ id: NO_PLAN_ID, fact: { kind: 'no_plan' } }];
+  const planned = (plans ?? []).flatMap((plan): IdentifiedFact[] =>
+    plan.nextPlanned ? [{ id: `${PLANNED_TERM_PREFIX}${plan.number}`, fact: { kind: 'planned_term', plan: planRef(plan), planned: plan.nextPlanned } }] : [],
+  );
+  return planned.slice(0, MAX_PLAN_LINES);
 }
 
 export function planIssueReading(issue: unknown): string {
@@ -170,7 +194,7 @@ export function planCountFacts(result: unknown): IdentifiedFact[] {
   if (!answer.success || answer.data.engine === 'unavailable') return [];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
-  return report.data.plans.map((plan) => ({ id: `${PLAN_COUNTS_PREFIX}${plan.number}`, fact: { kind: 'plan_counts', plan } }));
+  return (report.data.plans ?? []).map((plan) => ({ id: `${PLAN_COUNTS_PREFIX}${plan.number}`, fact: { kind: 'plan_counts', plan } }));
 }
 
 function citable<T>(issues: readonly T[]): { shown: T[]; notShown: number } {
@@ -193,8 +217,6 @@ export function graduationSummary({ status, unmet, notChecked }: Extract<EngineF
   return { kind: 'graduation_summary', status, unmet: unmet.length, notChecked: notChecked.length };
 }
 
-export const MAX_PLAN_LINES = 5;
-
 const hasPlanIssues = (fact: EngineFact): boolean => fact.kind === 'plan_counts' && (fact.plan.requirementsShort > 0 || PLAN_ISSUE_KINDS.some((kind) => fact.plan.counts[kind] > 0));
 
 export function planLines(facts: readonly EngineFact[]): EngineFact[] {
@@ -205,7 +227,7 @@ export function planLines(facts: readonly EngineFact[]): EngineFact[] {
 
 export function planRefsOf(fact: EngineFact): PlanRef[] {
   if (fact.kind === 'plan_issue') return fact.plans;
-  if (fact.kind === 'plan_counts') return [{ number: fact.plan.number, planId: fact.plan.planId }];
+  if (fact.kind === 'plan_counts' || fact.kind === 'planned_term') return [planRef(fact.plan)];
   return [];
 }
 
@@ -435,6 +457,15 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string | s
         : vi
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): điểm trung bình tích lũy ${fact.gpa.accumulatedAverage.toFixed(2).replace('.', ',')} trên ${fact.gpa.gradedCredits} tín chỉ có điểm.`
           : `Degree audit (rule engine): accumulated average ${fact.gpa.accumulatedAverage.toFixed(2)} over ${fact.gpa.gradedCredits} graded credits.`;
+    case 'planned_term': {
+      const { term, courseCodes, slots, credits } = fact.planned;
+      const held = [...courseCodes, ...(slots > 0 ? [vi ? `${slots} chỗ tự chọn` : counted(slots, 'elective slot', 'elective slots')] : [])].join(', ');
+      return vi
+        ? `Kế hoạch đã lưu của bạn: ${termLabel(term, language)} có ${held} (${credits} tín chỉ).`
+        : `Your saved plan: ${termLabel(term, language)} holds ${held} (${counted(credits, 'credit', 'credits')}).`;
+    }
+    case 'no_plan':
+      return vi ? 'Bạn chưa lưu kế hoạch nào: mở trang Lộ trình để tạo một kế hoạch.' : 'You have no saved plan yet: open the planner to make one.';
     case 'plan_issue': {
       const i = fact.issue;
       const text = vi ? PLAN_ISSUE_VI[i.code](i) : i.message;
