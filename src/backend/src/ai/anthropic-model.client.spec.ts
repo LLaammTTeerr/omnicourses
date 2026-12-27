@@ -69,8 +69,10 @@ function gatewayWith(client: AnthropicModelClient) {
   return { llm, guard };
 }
 
-const apiError = (status: number | undefined, type: string | null = null, errorCode?: string) =>
-  Anthropic.APIError.generate(status, { type: 'error', error: { type, message: PROVIDER_MESSAGE, ...(errorCode ? { details: { error_code: errorCode } } : {}) } }, undefined, new Headers());
+const apiError = (status: number | undefined, type: string | null = null, errorCode?: string, message = PROVIDER_MESSAGE) =>
+  Anthropic.APIError.generate(status, { type: 'error', error: { type, message, ...(errorCode ? { details: { error_code: errorCode } } : {}) } }, undefined, new Headers());
+
+const consoleLimit = (whose: string) => apiError(400, 'invalid_request_error', undefined, `You have reached your specified ${whose} usage limits. You will regain access on 2027-01-01 at 00:00 UTC.`);
 
 const streamErrorEvent = (type: Anthropic.ErrorType) => new Anthropic.APIError(undefined, { type: 'error', error: { type, message: PROVIDER_MESSAGE } }, undefined, new Headers(), type);
 
@@ -196,6 +198,8 @@ describe('AnthropicModelClient', () => {
       [apiError(413, 'request_too_large'), AI_REASONS.providerFailed, false],
       [apiError(429, 'rate_limit_error'), AI_REASONS.busy, false],
       [apiError(429, 'rate_limit_error', 'enforced_spend_limit_reached'), AI_REASONS.creditUsedUp, false],
+      [consoleLimit('API'), AI_REASONS.creditUsedUp, false],
+      [consoleLimit('workspace API'), AI_REASONS.creditUsedUp, false],
       [apiError(499), AI_REASONS.providerFailed, true],
       [apiError(500, 'api_error'), AI_REASONS.providerFailed, true],
       [apiError(504, 'timeout_error'), AI_REASONS.providerFailed, true],
@@ -218,6 +222,14 @@ describe('AnthropicModelClient', () => {
       toAiUnavailable(apiError(429, 'rate_limit_error', 'enforced_spend_limit_reached'));
       expect(warn).toHaveBeenCalledWith('Model provider error: status=429 code=enforced_spend_limit_reached type=rate_limit_error');
       expect(JSON.stringify(warn.mock.calls)).not.toContain('prompt');
+    });
+
+    it('names a spend limit set in the Console in the log, because Anthropic sends it as a plain bad request', () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const refused = 'Model provider error: status=400 code=- type=invalid_request_error';
+      toAiUnavailable(apiError(400, 'invalid_request_error'));
+      toAiUnavailable(consoleLimit('API'));
+      expect(warn.mock.calls.flat()).toEqual([refused, refused, 'The spend limit set in the Anthropic Console is reached']);
     });
 
     it('maps an aborted request to streamEndedEarly', () => {
