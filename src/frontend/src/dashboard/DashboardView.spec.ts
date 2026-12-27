@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useLocale } from '../locale.js';
+import { list, TERM } from '../notifications/testing/fixtures.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import type { Plan, PlanIssues } from '../plans/api.js';
 import { mockApi, status } from '../testing/fetch.js';
@@ -384,6 +385,15 @@ describe('DashboardView (F3, UC-03)', () => {
     const { w } = await render({ ...audit, terms: [first, graded, audit.terms[1]!] });
     expect(text(w, 'gpa-change')).toBe('▼ 0,12');
     expect(w.get('[data-test="gpa-change"]').attributes('title')).toContain('HK1 24–25');
+  });
+
+  it.each([
+    ['vi', 'Ngày đầu học kỳ · 04/01/2027'],
+    ['en', 'First day of the term · 4 Jan 2027'],
+  ] as const)('says in %s which day a notification that needs attention is about', async (lang, title) => {
+    useLocale().set(lang);
+    const { w } = await render(dashboardAudit(), { 'GET /notifications': list([{ ...TERM, readAt: null }]) });
+    expect(text(w, 'attention')).toContain(title);
   });
 
   it('still shows the audit figures when the plan, notifications and calendar cannot load', async () => {
