@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_ISSUE_CODES, type PlanIssueCode } from '../rules/types.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
-import { auditFacts, courseFacts, type EngineFact, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
-import { SYNTHETIC_COURSE, SYNTHETIC_RECORD } from './testing/advisor-test-kit.js';
+import { auditFacts, courseFacts, type EngineFact, factLines, graduationSummary, MAX_PLAN_LINES, planCountFacts, planFacts, planLines, planRefsOf, renderFact } from './engine-facts.js';
+import { redactPersonalData } from './redaction.js';
+import { SYNTHETIC_COURSE, SYNTHETIC_RECORD, TEST_CATALOGUE } from './testing/advisor-test-kit.js';
 
 const unchecked = [{ id: 'language', description: 'Chuẩn ngoại ngữ', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.d', status: 'not_checked' }];
 const audit = (status: 'done' | 'not_yet') => ({
@@ -13,6 +14,9 @@ const audit = (status: 'done' | 'not_yet') => ({
     gpa: { accumulatedAverage: 6.5, gradedCredits: 7 },
   },
 });
+
+const missing = (code: string) => ({ code, inProgress: false });
+const taking = (code: string) => ({ code, inProgress: true });
 
 describe('engine facts', () => {
   it('names the facts of a course, a record and an unavailable engine', () => {
@@ -50,9 +54,11 @@ describe('engine facts', () => {
     expect(graduation).not.toMatch(/can graduate|eligible/i);
     expect(credits).toBe('Degree audit (rule engine): 7 of 138 credits count toward the program total; 4 credits in progress.');
     expect(gpa).toBe('Degree audit (rule engine): accumulated average 6.50 over 7 graded credits.');
-    expect(renderFact(auditFacts(null, audit('not_yet'))[0]!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Core: CSC10002. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ.',
-    );
+    expect(factLines(auditFacts(null, audit('not_yet'))[0]!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Core: CSC10002',
+      'Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ.',
+    ]);
   });
 
   it('words every graduation condition in the answer language, from the names the audit holds (#466)', () => {
@@ -73,15 +79,41 @@ describe('engine facts', () => {
       },
     };
     const [graduation] = auditFacts(null, { engine: 'available', result });
-    expect(renderFact(graduation!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Nhóm học phần "Kiến thức Math"; "Kiến thức tự chọn": tối thiểu 43 tín chỉ; ' +
-        'Tích lũy tối thiểu 163 tín chỉ của khóa. Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ của trường; Chuẩn tin học của chương trình; ' +
+    expect(factLines(graduation!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Nhóm học phần "Kiến thức Math"',
+      '• "Kiến thức tự chọn": tối thiểu 43 tín chỉ',
+      '• Tích lũy tối thiểu 163 tín chỉ của khóa',
+      'Điều kiện bộ máy không kiểm tra được: Chuẩn ngoại ngữ của trường; Chuẩn tin học của chương trình; ' +
         'Hoàn thành trong thời gian học tối đa; Chứng chỉ Giáo dục quốc phòng - An ninh; Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập.',
-    );
-    expect(renderFact(graduation!.fact, 'en')).toBe(
-      'Degree audit (rule engine): not complete. Conditions not met: Requirement group "Kiến thức Math"; "Kiến thức tự chọn": at least 43 credits across its groups; ' +
-        `At least 163 credits toward the cohort total. Conditions the engine cannot check: ${fixed.map((kind) => `English text of ${kind}`).join('; ')}.`,
-    );
+    ]);
+    expect(factLines(graduation!.fact, 'en')).toEqual([
+      'Degree audit (rule engine): not complete. Conditions not met:',
+      '• Requirement group "Kiến thức Math"',
+      '• "Kiến thức tự chọn": at least 43 credits across its groups',
+      '• At least 163 credits toward the cohort total',
+      `Conditions the engine cannot check: ${fixed.map((kind) => `English text of ${kind}`).join('; ')}.`,
+    ]);
+  });
+
+  it.each<[string, object, string, string]>([
+    ['courses missing, apart from those in progress', { missingCourses: [missing('ZZ101'), taking('ZZ102'), missing('ZZ103')], remainingCredits: 8, inProgressCredits: 4 }, 'còn thiếu ZZ101, ZZ103; đang học ZZ102', 'still needs ZZ101, ZZ103; in progress: ZZ102'],
+    ['only courses in progress', { missingCourses: [taking('ZZ102')] }, 'đang học ZZ102', 'in progress: ZZ102'],
+    ['the options left', { missingOptions: [[missing('ZZ108')], [missing('ZZ109'), missing('ZZ110')]], remainingCredits: 10 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 + ZZ110', 'one option to complete: ZZ108 or ZZ109 + ZZ110'],
+    ['the option in progress', { missingOptions: [[missing('ZZ108')], [taking('ZZ109'), missing('ZZ110')]], inProgressCredits: 0 }, 'cần hoàn thành một phương án: ZZ108 hoặc ZZ109 (đang học) + ZZ110', 'one option to complete: ZZ108 or ZZ109 (in progress) + ZZ110'],
+    ['credits', { remainingCredits: 1, inProgressCredits: 4 }, 'còn 1 tín chỉ; đang học 4 tín chỉ', '1 credit to go; 4 credits in progress'],
+    ['only credits in progress', { remainingCredits: 0, inProgressCredits: 3 }, 'đang học 3 tín chỉ', '3 credits in progress'],
+  ])('names what an unmet group and combined minimum still need: %s', (_, needed, vi, en) => {
+    const unmet = (kind: string, subjectId: string, description: string) => ({ id: kind, kind, subjectId, description, citation: 'x', status: 'not_met' });
+    const result = {
+      groups: [{ id: 'g1', name: 'Vật lý', ...needed }],
+      combinedMinimums: [{ id: 'm1', name: 'Tự chọn', creditsMin: 43, remainingCredits: 23, inProgressCredits: 0 }],
+      graduation: { status: 'not_yet', unmet: [unmet('requirement_group', 'g1', 'Requirement group "Physics"'), unmet('combined_minimum', 'm1', '"Tự chọn": at least 43 credits across its groups')], notChecked: [] },
+    };
+    const { fact } = auditFacts(null, { engine: 'available', result })[0]!;
+    for (const language of ['vi', 'en'] as const) expect(redactPersonalData(renderFact(fact, language)).redacted, 'the next question sends this text back').toBe(false);
+    expect(factLines(fact, 'vi').slice(1, 3)).toEqual([`• Nhóm học phần "Vật lý" (${vi})`, '• "Tự chọn": tối thiểu 43 tín chỉ (còn 23 tín chỉ)']);
+    expect(factLines(fact, 'en').slice(1, 3)).toEqual([`• Requirement group "Physics" (${en})`, '• "Tự chọn": at least 43 credits across its groups (23 credits to go)']);
   });
 
   it('words a missing cohort total, and a condition it does not know, without inventing a name', () => {
@@ -96,9 +128,13 @@ describe('engine facts', () => {
         notChecked: [],
       },
     };
-    expect(renderFact(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Tổng tín chỉ của khóa chưa được ghi nhận; Requirement group "Kiến thức Math"; A condition added later. Điều kiện bộ máy không kiểm tra được: không có.',
-    );
+    expect(factLines(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Tổng tín chỉ của khóa chưa được ghi nhận',
+      '• Requirement group "Kiến thức Math"',
+      '• A condition added later',
+      'Điều kiện bộ máy không kiểm tra được: không có.',
+    ]);
   });
 
   it('renders a course and a transcript row in both languages', () => {
@@ -248,9 +284,12 @@ describe('engine facts', () => {
         notChecked: [],
       },
     };
-    expect(renderFact(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toBe(
-      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: Requirement group "Gone"; "Gone": at least 10 credits across its groups. Điều kiện bộ máy không kiểm tra được: không có.',
-    );
+    expect(factLines(auditFacts(null, { engine: 'available', result })[0]!.fact, 'vi')).toEqual([
+      'Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:',
+      '• Requirement group "Gone"',
+      '• "Gone": at least 10 credits across its groups',
+      'Điều kiện bộ máy không kiểm tra được: không có.',
+    ]);
   });
 
   const PETITION = 'Được phép nếu có đơn được duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
@@ -389,6 +428,46 @@ describe('the short rule-result lines beside a picked record fact (#465)', () =>
     expect(renderFact(planLines(countsOf(many.slice(0, MAX_PLAN_LINES + 1)).map((f) => f.fact)).at(-1)!, 'en')).toBe(
       'Plan check (rule engine): …and 1 more plan with issues: open the planner for the list.',
     );
+  });
+});
+
+describe('the courses a saved plan holds for its next term (#834)', () => {
+  const NEXT = { term: { year: 2026, number: 2 }, courseCodes: ['ZZ101', 'ZZ102'], slots: 0, credits: 8 };
+  const plan = (number: number, nextPlanned: object | null) => ({ number, planId: `p${number}`, counts: { violation: 0, flag: 0, unknown: 0 }, requirementsShort: 0, nextPlanned });
+  const factsOf = (plans: object[]) => planFacts({ engine: 'available', result: { plans, issues: [] } });
+
+  it.each([
+    [NEXT, 'học kỳ 2 năm học 2026–2027 có ZZ101, ZZ102 (8 tín chỉ).', 'term 2 of 2026–2027 holds ZZ101, ZZ102 (8 credits).'],
+    [{ ...NEXT, courseCodes: ['ZZ101'], slots: 2, credits: 1 }, 'học kỳ 2 năm học 2026–2027 có ZZ101, 2 chỗ tự chọn (1 tín chỉ).', 'term 2 of 2026–2027 holds ZZ101, 2 elective slots (1 credit).'],
+    [{ ...NEXT, courseCodes: [], slots: 1, credits: 3 }, 'học kỳ 2 năm học 2026–2027 có 1 chỗ tự chọn (3 tín chỉ).', 'term 2 of 2026–2027 holds 1 elective slot (3 credits).'],
+  ])('writes them in both languages and refers to the plan by id, never by name', (nextPlanned, vi, en) => {
+    const [fact] = factsOf([plan(1, null), plan(2, nextPlanned)]);
+    expect(fact!.id).toBe('plan:next_term:2');
+    expect(renderFact(fact!.fact, 'vi')).toBe(`Kế hoạch đã lưu của bạn: ${vi}`);
+    expect(renderFact(fact!.fact, 'en')).toBe(`Your saved plan: ${en}`);
+    expect(planRefsOf(fact!.fact)).toEqual([{ number: 2, planId: 'p2' }]);
+  });
+
+  it('says so when the student has no saved plan, and nothing when the plans were not listed', () => {
+    const [fact, ...rest] = factsOf([]);
+    expect(rest).toEqual([]);
+    expect(fact!.id).toBe('plan:none');
+    expect(renderFact(fact!.fact, 'vi')).toBe('Bạn chưa lưu kế hoạch nào: mở trang Lộ trình để tạo một kế hoạch.');
+    expect(renderFact(fact!.fact, 'en')).toBe('You have no saved plan yet: open the planner to make one.');
+    expect(planFacts({ engine: 'available', result: { issues: [] } })).toEqual([]);
+  });
+
+  it('offers the first five plans, so that a tool result stays within its share', () => {
+    const many = Array.from({ length: MAX_PLAN_LINES + 2 }, (_, i) => plan(i + 1, NEXT));
+    expect(factsOf(many).map((f) => f.id)).toEqual([1, 2, 3, 4, 5].map((n) => `plan:next_term:${n}`));
+  });
+
+  it('is worded so that the redaction leaves every course code of the catalogue in it', () => {
+    const codes = [...TEST_CATALOGUE];
+    for (const code of codes) {
+      const [fact] = factsOf([plan(1, { ...NEXT, courseCodes: [code, 'ZZ102'] })]);
+      for (const language of ['vi', 'en'] as const) expect(redactPersonalData(renderFact(fact!.fact, language)).redacted, code).toBe(false);
+    }
   });
 });
 
