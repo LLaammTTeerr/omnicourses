@@ -268,6 +268,25 @@ describe('the new screens at a phone width and on a desktop', () => {
     await expect.element(side.getByRole('link', { name: 'Hướng dẫn' })).toBeInTheDocument();
     await expect.element(side.getByRole('button', { name: 'Thu gọn' })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('keeps the page filling the window, and the unread count on the bell, when the rail is narrow', async () => {
+    await page.viewport(1280, 800);
+    await open('/transcript', { routes: { 'GET /notifications/unread-count': { unread: 3 } } });
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Bảng điểm' })).toBeVisible();
+    await userEvent.keyboard('[[');
+    const side = page.getByRole('banner');
+    await expect.poll(() => (side.element() as HTMLElement).getBoundingClientRect().width).toBeLessThan(100);
+
+    const frame = document.querySelector('.frame')!.getBoundingClientRect();
+    expect(frame.left).toBe(0);
+    expect(frame.width).toBe(document.documentElement.clientWidth);
+
+    await expect.poll(() => document.querySelector('.side .bell .badge')).toBeTruthy();
+    const bell = document.querySelector('.side .bell')!.getBoundingClientRect();
+    const badge = document.querySelector('.side .bell .badge')!.getBoundingClientRect();
+    expect(badge.right).toBe(bell.right - 2);
+    expect(badge.top).toBe(bell.top + 2);
+  });
 });
 
 describe('dialogs in a real browser', () => {
