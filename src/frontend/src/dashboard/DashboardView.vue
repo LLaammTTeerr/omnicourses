@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { localGroupName } from '../curriculum/present.js';
-import { LANGUAGES, useLocale, useMessages } from '../locale.js';
+import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
@@ -350,7 +350,9 @@ const attention = computed<AttentionItem[]>(() => {
     if (n.readAt || n.links.length === 0) continue;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
+    const kind = nm.value.kinds[n.kind];
+    const title = n.event ? `${kind} · ${formatDate(n.event.startsOn, locale.lang)}` : kind;
+    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title, cta: nm.value.links[link], to });
   }
   return items;
 });
