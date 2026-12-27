@@ -320,7 +320,7 @@ describe('signing in and out (issue #13)', () => {
     await expect.element(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('zz-token');
 
-    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
     await expect.element(page.getByRole('heading', { level: 1, name: 'Biết chính xác còn thiếu gì để tốt nghiệp.' })).toBeVisible();
     await expect.element(page.getByRole('status').filter({ hasText: 'Đã đăng xuất.' })).toBeInTheDocument();
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();

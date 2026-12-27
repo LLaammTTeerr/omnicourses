@@ -106,10 +106,10 @@ describe('Degree audit API (e2e)', () => {
       const none = { creditMinimum: null, creditMinimumFrom: null, credits: null, creditStatus: null };
       const minimum = { creditMinimum: 140, creditMinimumFrom: { year: 2026, number: 1 }, credits, creditStatus: credits >= 140 ? 'met' : 'not_met' };
       expect(audit.registration).toEqual([
-        { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, ...none, citation: 'ADR 0022' },
-        { courseCode: 'CS468', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'ADR 0022' },
-        { courseCode: 'CS469', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'ADR 0022' },
-        { courseCode: 'CS470', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'CS469', ...minimum, citation: 'ADR 0022' },
+        { courseCode: 'CS404', isInternship: true, earliestTerm: { year: 2026, number: 3 }, directlyAfterCourseCode: null, ...none, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' },
+        { courseCode: 'CS468', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' },
+        { courseCode: 'CS469', isInternship: false, earliestTerm: { year: 2027, number: 2 }, directlyAfterCourseCode: null, ...minimum, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' },
+        { courseCode: 'CS470', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'CS469', ...minimum, citation: 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ' },
       ]);
       expect(minimum.creditStatus).toBe('not_met');
     });

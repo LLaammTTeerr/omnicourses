@@ -1068,6 +1068,7 @@ export interface SessionDto {
   userAgent: string | null;
   createdAt: string;
   expiresAt: string;
+  lastUsedAt?: string;
   current: boolean;
 }
 

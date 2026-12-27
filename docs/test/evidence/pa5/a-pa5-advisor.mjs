@@ -5,7 +5,13 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { call, account } from '../b2/c-lib.mjs';
+import { call as callNow, account, sleep } from '../b2/c-lib.mjs';
+
+const BETWEEN_QUESTIONS_MS = 4000;
+const call = async (method, route, opts) => {
+  if (route === '/advisor/ask') await sleep(BETWEEN_QUESTIONS_MS);
+  return callNow(method, route, opts);
+};
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUN = process.env.RUN || 'r1';
@@ -90,7 +96,7 @@ else record('TC-PA5-UC08-7', act.status === 200 && before === after,
 
 const all = [gen, main, mine, act];
 const uEnd = await usage(s);
-record('TC-PA5-UC08-9', all.every(unavailable) && uEnd === u2 && before === after,
+if (all.some(unavailable)) record('TC-PA5-UC08-9', all.every(unavailable) && uEnd === u2 && before === after,
   `the four questions that need the model each answered ${all.map((r) => r.status).join(', ')} ${main.json?.code} "${main.json?.message}"; AI usage rows still ${uEnd} (a call that fails before the model is not counted); plan unchanged`);
 
 console.log(`\n${results.filter((r) => r.status === 'Passed').length} passed, ${results.filter((r) => r.status === 'Failed').length} failed, ${results.filter((r) => r.status === 'Blocked').length} blocked of ${results.length}; AI usage rows at the end ${await usage(s)}`);

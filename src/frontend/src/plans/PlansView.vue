@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
+import { focusDialogOpener } from '../focus.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { termName } from '../terms.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -43,7 +44,8 @@ const deleting = shallowRef<PlanSummary | null>(null);
 const sharing = shallowRef<PlanSummary | null>(null);
 const { busy, dialogError, clearDialogError, attempt, attemptOrToast } = usePlanActions(() => naming.value !== null || deleting.value !== null);
 
-function openNaming(plan: PlanSummary | null): void {
+function openNaming(plan: PlanSummary | null, event: MouseEvent): void {
+  focusDialogOpener(event);
   clearDialogError();
   naming.value = { plan };
 }
@@ -81,9 +83,15 @@ async function copy(plan: PlanListItem): Promise<void> {
   });
 }
 
-function askDelete(plan: PlanSummary): void {
+function askDelete(plan: PlanSummary, event: MouseEvent): void {
+  focusDialogOpener(event);
   clearDialogError();
   deleting.value = plan;
+}
+
+function openSharing(plan: PlanSummary, event: MouseEvent): void {
+  focusDialogOpener(event);
+  sharing.value = plan;
 }
 
 async function confirmDelete(): Promise<void> {
@@ -131,7 +139,7 @@ usePageTitle(() => m.value.title);
         <p>{{ m.listLead }}</p>
       </div>
       <div class="head-actions">
-        <button ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null)">
+        <button ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null, $event)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
       </div>
@@ -172,12 +180,12 @@ usePageTitle(() => m.value.title);
             <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
           </div>
           <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
-            <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="sharing = plan">
+            <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="openSharing(plan, $event)">
               <Icon name="globe" size="sm" />{{ m.share }}
             </button>
-            <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
+            <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
             <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
-            <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+            <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
           </div>
         </li>
       </ul>

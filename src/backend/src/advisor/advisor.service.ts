@@ -4,7 +4,7 @@ import { AI_REASONS, AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import type { ChatMessage } from '../ai/llm.service.js';
 import { LlmService } from '../ai/llm.service.js';
 import { AdvisorConsentService } from './advisor-consent.service.js';
-import { type AdvisorAnswer, answer, assembleAnswer, notice, type Segment } from './advisor-answer.js';
+import { type AdvisorAnswer, answer, assembleAnswer, notice, parseModelAnswer, type Segment } from './advisor-answer.js';
 import { type AdvisorLanguage, buildInstructions, FIXED_REPLIES, REDACTION_NOTICE } from './advisor-prompt.js';
 import { AuditSource, CourseSource, GuideSource, PlanIssuesSource, RecordSource } from './advisor-sources.js';
 import { advisorTools, TurnEvidence } from './advisor-tools.js';
@@ -65,21 +65,20 @@ export class AdvisorService {
       stillConsented,
     );
 
+    const isUsable = (reply: string) => parseModelAnswer(reply) !== undefined;
     let text = '';
-    const events = this.llm.chat({ context: { userId, feature: 'advisor' }, instructions, messages, tools, maxToolCalls: ADVISOR_MAX_TOOL_CALLS })[Symbol.asyncIterator]();
-    const stop = () => void events.return?.()?.catch(() => undefined);
-    signal?.addEventListener('abort', stop, { once: true });
     let toolLimit = false;
     try {
-      if (signal?.aborted) stop();
-      for (let r = await events.next(); !r.done && !signal?.aborted; r = await events.next()) if (r.value.type === 'done') text = r.value.text;
+      if (!signal?.aborted) {
+        for await (const event of this.llm.chat({ context: { userId, feature: 'advisor' }, instructions, messages, tools, maxToolCalls: ADVISOR_MAX_TOOL_CALLS, isUsable, ...(signal && { signal }) })) {
+          if (signal?.aborted) break;
+          if (event.type === 'done') text = event.text;
+        }
+      }
     } catch (error) {
-      if (!(error instanceof AiUnavailableError && error.reason === AI_REASONS.toolLimit)) throw error;
-      toolLimit = true;
-    } finally {
-      signal?.removeEventListener('abort', stop);
+      toolLimit = error instanceof AiUnavailableError && error.reason === AI_REASONS.toolLimit;
+      if (!toolLimit && !signal?.aborted) throw error;
     }
-    if (signal?.aborted) text = '';
     const stillConsentedNow = consented && (await stillConsented());
     const result = assembleAnswer({
       text,
