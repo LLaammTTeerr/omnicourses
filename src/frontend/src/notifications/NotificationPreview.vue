@@ -161,7 +161,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 .bell.icon-only :deep(.badge) {
   position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px;
 }
-:global(.side-mini) .bell:not(.icon-only) :deep(.badge) {
+.side-mini .bell:not(.icon-only) :deep(.badge) {
   position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px;
 }
 .notification-preview {
