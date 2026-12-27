@@ -112,6 +112,16 @@ it('matches names and codes, and exposes every returned attempt including multip
   expect(w.find('[data-test="grade-course"]').exists()).toBe(false);
 });
 
+it('says on the course that the worse of two attempts in one term counts, as the degree audit does', async () => {
+  const [counted, other] = degreeAudit().terms[0]!.attempts;
+  const warning = { code: 'same_term_attempts' as const, courseCode: counted!.code, message: '', transcriptCredits: null, curriculumCredits: null };
+  const { w } = await render(degreeAudit({ warnings: [warning] }));
+  const card = (code: string) => w.findAll('[data-test="grade-course"]').find((item) => item.get('.code').text() === code)!;
+  const note = 'several attempts finished in the same term; the worse result counts.';
+  expect(card(counted!.code).text()).toContain(note);
+  expect(card(other!.code).text()).not.toContain(note);
+});
+
 it('uses curriculum names in both languages and keeps recorded names searchable', async () => {
   const base = auditWithHistory();
   const groups = base.groups.map((group) => group.id !== GROUP_A ? group : {
