@@ -1,6 +1,7 @@
 import { failureKind, HttpError, retryAfterOf, SECOND_MS, type FailureKind } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import type { Lang } from '../locale.js';
+import { spokenPassage } from './passage.js';
 
 export const SEGMENT_KINDS = ['engine', 'passage', 'guide', 'explanation', 'notice'] as const;
 export type SegmentKind = (typeof SEGMENT_KINDS)[number];
@@ -102,7 +103,10 @@ export const answerText = (answer: AdvisorAnswer): string => knownSegments(answe
 
 export const spokenText = (answer: AdvisorAnswer, planNumber: (n: number) => string): string =>
   knownSegments(answer)
-    .map((s) => (s.plans?.length ? `${s.plans.map((p) => planNumber(p.number)).join(', ')}: ${s.text}` : s.text))
+    .map((s) => {
+      const text = s.kind === 'passage' ? spokenPassage(s.text) : s.text;
+      return s.plans?.length ? `${s.plans.map((p) => planNumber(p.number)).join(', ')}: ${text}` : text;
+    })
     .join('\n\n');
 
 export const refersToPlans = (answer: AdvisorAnswer): boolean => answer.segments.some((s) => (s.plans?.length ?? 0) > 0);

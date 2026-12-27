@@ -32,6 +32,7 @@ export interface ChatRequest {
   tools?: ChatTool<any>[];
   maxSteps?: number;
   maxToolCalls?: number;
+  isUsable?: (reply: string) => boolean;
   signal?: AbortSignal;
 }
 
