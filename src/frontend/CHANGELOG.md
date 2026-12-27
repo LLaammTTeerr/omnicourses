@@ -1,5 +1,37 @@
 # @omnicourse/frontend
 
+## 0.14.1
+
+### Patch Changes
+
+- [#822](https://github.com/LLaammTTeerr/omnicourses/pull/822) [`46e7468`](https://github.com/LLaammTTeerr/omnicourses/commit/46e74682e3422a0fec423cc15637d3327646a856) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - An administration list now offers to reload after an entry turns out to be deleted already.
+
+- [#822](https://github.com/LLaammTTeerr/omnicourses/pull/822) [`46e7468`](https://github.com/LLaammTTeerr/omnicourses/commit/46e74682e3422a0fec423cc15637d3327646a856) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Switching the calendar from Month to Week and back now returns to the month that was shown.
+
+- [#822](https://github.com/LLaammTTeerr/omnicourses/pull/822) [`46e7468`](https://github.com/LLaammTTeerr/omnicourses/commit/46e74682e3422a0fec423cc15637d3327646a856) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A calendar left open over midnight now moves "today" to the new day.
+
+- [#822](https://github.com/LLaammTTeerr/omnicourses/pull/822) [`46e7468`](https://github.com/LLaammTTeerr/omnicourses/commit/46e74682e3422a0fec423cc15637d3327646a856) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Editing a one-day school date now moves the whole date when only its first day is changed.
+
+- [#822](https://github.com/LLaammTTeerr/omnicourses/pull/822) [`46e7468`](https://github.com/LLaammTTeerr/omnicourses/commit/46e74682e3422a0fec423cc15637d3327646a856) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - On a phone or tablet, pressing a date in the calendar grid now brings its details into view.
+
+- [#822](https://github.com/LLaammTTeerr/omnicourses/pull/822) [`46e7468`](https://github.com/LLaammTTeerr/omnicourses/commit/46e74682e3422a0fec423cc15637d3327646a856) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - English dates now write September as "Sep" everywhere, and on laptops the week view shows all seven days with whole words, with the coming dates below it.
+
+- [#853](https://github.com/LLaammTTeerr/omnicourses/pull/853) [`75f0e12`](https://github.com/LLaammTTeerr/omnicourses/commit/75f0e124f7fa482f7c1796ae5bc0ad6e1898a453) Thanks [@Rookie001MC](https://github.com/Rookie001MC)! - Keep the page in place when the sidebar is collapsed. The sidebar now has one Notifications button, the bell next to the theme switch; "View all" in it opens the full list.
+
+- [#850](https://github.com/LLaammTTeerr/omnicourses/pull/850) [`dd18fb2`](https://github.com/LLaammTTeerr/omnicourses/commit/dd18fb25e95ede158b3e9959c7192ffc8dd2e35f) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Keep focus on Save when a transcript save is refused, and return it to "Sign out all other devices" when that dialog closes. A notification link that answers late no longer replaces a page that is still opening. When signing out the other devices fails, the message says that they may still be signed in.
+
+- [#842](https://github.com/LLaammTTeerr/omnicourses/pull/842) [`d5beeb0`](https://github.com/LLaammTTeerr/omnicourses/commit/d5beeb0d95b0eeec47d86a4966d775e300f5cf90) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Grades says so when a course has several attempts in one term and the worse result counts, as the degree audit does
+
+- [#848](https://github.com/LLaammTTeerr/omnicourses/pull/848) [`48d7266`](https://github.com/LLaammTTeerr/omnicourses/commit/48d7266605fb0f0a14cb5123dd14bb3c8a107506) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Show when sessions were last used and let students sign out their other devices in one step.
+
+- [#840](https://github.com/LLaammTTeerr/omnicourses/pull/840) [`bc24398`](https://github.com/LLaammTTeerr/omnicourses/commit/bc24398c4d396a98374855718608f50300c227a5) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Notifications no longer say "today" or "soon" weeks after the day, and the dashboard shows the date beside them. One of a new kind no longer breaks the inbox of a tab that was open before an update. The hint for a wrong grade says "at most one decimal"
+
+- [#821](https://github.com/LLaammTTeerr/omnicourses/pull/821) [`822377a`](https://github.com/LLaammTTeerr/omnicourses/commit/822377ad4ef80f6cdccfb611a3c9bef132409ddb) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - On a phone, a list shows long program names whole, and the advisor's answers stay readable when the phone is held sideways.
+
+- [#847](https://github.com/LLaammTTeerr/omnicourses/pull/847) [`db3a13b`](https://github.com/LLaammTTeerr/omnicourses/commit/db3a13ba372e2f073b6c2db489bd7b34970a7ebb) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Recover when a session expires during navigation. Keep saved onboarding answers, newly arrived notifications, and plan edits in sync. Show loading and failure headings and keep dashboard and planner results readable during interactions.
+  
+  Slow notification links respect newer navigation, previous results are labelled when a plan check fails, and keyboard focus returns to dialog openers and the saved transcript review.
+
 ## 0.14.0
 
 ### Patch Changes

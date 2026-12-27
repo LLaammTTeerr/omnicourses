@@ -1,5 +1,13 @@
 # @omnicourse/backend
 
+## 0.14.1
+
+### Patch Changes
+
+- [#842](https://github.com/LLaammTTeerr/omnicourses/pull/842) [`d5beeb0`](https://github.com/LLaammTTeerr/omnicourses/commit/d5beeb0d95b0eeec47d86a4966d775e300f5cf90) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Grades says so when a course has several attempts in one term and the worse result counts, as the degree audit does
+
+- [#848](https://github.com/LLaammTTeerr/omnicourses/pull/848) [`48d7266`](https://github.com/LLaammTTeerr/omnicourses/commit/48d7266605fb0f0a14cb5123dd14bb3c8a107506) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Show when sessions were last used and let students sign out their other devices in one step.
+
 ## 0.14.0
 
 ### Minor Changes
