@@ -42,6 +42,11 @@ const spoken = computed(() => [props.valueText ?? m.value.amount(reached.value, 
 const partText = (part: BarSegment) => part.text ?? `${props.label} · ${m.value.amount(part.value, props.max)}`;
 const summary = computed(() => (props.size === 'large' && parts.value.length ? parts.value.map(partText).join('\n') : undefined));
 const toneClass = (tone: BarTone) => (STATUS_TONES.includes(tone) ? `tone-${tone}` : groupClass(tone as GroupId));
+const leadTone = computed(() => {
+  const tones = new Set(parts.value.filter((part) => part.tone !== 'planned').map((part) => part.tone));
+  return tones.size === 1 ? [...tones][0] : undefined;
+});
+const partClass = (part: BarSegment) => (part.tone === 'planned' && leadTone.value ? ['tone-planned', 'led', toneClass(leadTone.value)] : toneClass(part.tone));
 </script>
 
 <template>
@@ -59,7 +64,7 @@ const toneClass = (tone: BarTone) => (STATUS_TONES.includes(tone) ? `tone-${tone
     >
       <div class="progress-track">
         <div class="progress-fill">
-          <span v-for="part in parts" :key="part.key" class="progress-part" :class="toneClass(part.tone)" :title="partText(part)" :style="{ width: `${percentOf(part.value, scale)}%` }" @pointerenter="emit('part', part.key)" @pointerleave="emit('part', null)"></span>
+          <span v-for="part in parts" :key="part.key" class="progress-part" :class="partClass(part)" :title="partText(part)" :style="{ width: `${percentOf(part.value, scale)}%` }" @pointerenter="emit('part', part.key)" @pointerleave="emit('part', null)"></span>
         </div>
       </div>
       <span v-if="target !== undefined" class="progress-target" :style="{ left: `${percentOf(target, scale)}%` }" :title="targetText"></span>
@@ -85,7 +90,8 @@ const toneClass = (tone: BarTone) => (STATUS_TONES.includes(tone) ? `tone-${tone
 .tone-info { --c: var(--acc); }
 .tone-warn { --c: var(--warn); }
 .tone-bad { --c: var(--bad); }
-.tone-planned { --c: var(--row-colour, var(--ink-3)); background: repeating-linear-gradient(135deg, var(--c) 0 4px, transparent 4px 8px); }
+.tone-planned:not(.led) { --c: var(--row-colour, var(--ink-3)); }
+.tone-planned { background: repeating-linear-gradient(135deg, var(--c) 0 4px, transparent 4px 8px); }
 .progress-part.tone-planned { box-shadow: inset 0 0 0 1px var(--c); }
 .progress-target {
   position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: var(--r-pill);

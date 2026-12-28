@@ -65,4 +65,11 @@ describe('ProgressBar', () => {
     await second.trigger('pointerleave');
     expect(w.emitted('part')).toEqual([['zz-b'], [null]]);
   });
+  it('draws the planned part in the colour of the only other tone, and in no tone when the others differ', () => {
+    const planned = { key: 'p', value: 10, tone: 'planned' as const };
+    const one = render({ max: 100, segments: [{ key: 'a', value: 40, tone: 'core' }, planned] });
+    expect(one.w.findAll('.progress-part')[1]!.classes()).toEqual(expect.arrayContaining(['tone-planned', 'led', 'g-core']));
+    const two = render({ max: 100, segments: [{ key: 'a', value: 40, tone: 'core' }, { key: 'b', value: 10, tone: 'math' }, planned] });
+    expect(two.w.findAll('.progress-part')[2]!.classes()).toEqual(['progress-part', 'tone-planned']);
+  });
 });
