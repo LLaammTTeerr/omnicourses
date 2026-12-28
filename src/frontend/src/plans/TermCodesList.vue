@@ -141,7 +141,7 @@ ul.code-rows {
 .credits {
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .code-rows button {
   grid-column: 3;

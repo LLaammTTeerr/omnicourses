@@ -4,7 +4,7 @@ import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment, type BarTone } from '../components/ProgressBar.vue';
 import type { RequirementGroupKind } from '../curriculum/api.js';
 import { groupColour, localGroupName } from '../curriculum/present.js';
-import type { GroupId } from '../groups.js';
+import { groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -77,7 +77,7 @@ const rows = computed<CoverageRow[]>(() => [
     required: minimum.creditsMin,
     met: minimum.met,
     options: [],
-    ...split(minimum.id, minimum.credits, 'neutral'),
+    ...split(minimum.id, minimum.credits, 'info'),
   })),
 ]);
 
@@ -88,7 +88,7 @@ const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, a
 
 <template>
   <ul class="cov-list">
-    <li v-for="(row, i) in rows" :key="i" :data-test="row.hook">
+    <li v-for="(row, i) in rows" :key="i" :class="row.colour && groupClass(row.colour)" :data-test="row.hook">
       <GroupGlyph v-if="row.colour" class="mark" :group="row.colour" size="xs" />
       <span class="nm" :title="row.name">{{ row.name }}</span>
       <ProgressBar v-if="row.required" class="bar" :label="row.name" :max="row.required" :value="row.credits" :segments="row.bar" :value-text="detail(row)" amount="none" />
@@ -100,9 +100,10 @@ const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, a
   </ul>
 </template>
 
+<style scoped src="./progress-hues.css"></style>
 <style scoped>
 .cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.cov-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(48px, 26%) minmax(8ch, auto); gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
+.cov-list li { --row-colour: var(--c, var(--acc)); display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(48px, 26%) minmax(8ch, auto); gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
 .mark { grid-column: 1; justify-self: center; }
 .nm { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .bar { grid-column: 3; }

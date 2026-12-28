@@ -954,7 +954,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .trow.current { border-color: var(--edge-strong); }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr)); gap: 8px; align-content: start; }
 .next-place { --place-height: calc(90px + var(--tile-line-board)); display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; min-width: 0; min-height: var(--place-height); }
-.empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-3); }
+.empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 
 .pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
 .ptile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }

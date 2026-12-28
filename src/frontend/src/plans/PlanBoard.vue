@@ -67,7 +67,7 @@ const m = useMessages(PLANNER_MESSAGES);
 .term { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: var(--r); }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr)); gap: 8px; align-content: start; }
 .tiles li { position: relative; min-width: 0; break-inside: avoid; }
-.empty { margin: 0; padding: 16px 8px; text-align: center; font-size: var(--fs-sm); color: var(--ink-3); }
+.empty { margin: 0; padding: 16px 8px; text-align: center; font-size: var(--fs-sm); color: var(--ink-2); }
 @media print {
   .plan-board { display: block; }
   .term { margin-bottom: 12px; break-inside: avoid; background: #fff; border-color: #999; }

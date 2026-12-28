@@ -176,6 +176,24 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     }
   });
 
+  it.each(['light', 'dark'])('fills progress in the accent or the group hue, and stripes what is only planned (%s)', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      const w = await render(DESKTOP);
+      await openPanel(w, 'issues');
+      await expect.poll(() => w.find('[data-test="coverage-group"] .progress-part').exists()).toBe(true);
+      const hue = (selector: string) => getComputedStyle(w.get(selector).element).getPropertyValue('--c');
+      const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name);
+      expect(hue('.cap .progress-part')).toBe(token('--acc'));
+      expect(hue('[data-test="strip-credits"] .tone-planned')).toBe(token('--acc'));
+      expect(hue('[data-test="coverage-group"] .tone-planned')).toBe(token('--core'));
+      for (const part of w.findAll('.tone-planned')) expect(getComputedStyle(part.element).backgroundImage).toContain('repeating-linear-gradient');
+      expect(getComputedStyle(w.get('.legend .planned').element, '::before').backgroundImage).toContain('repeating-linear-gradient');
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
   const curriculumShown = (w: VueWrapper) => w.find('[data-test="courses-count"]').exists() || w.get('[data-test="courses-toggle"]').isVisible();
 
   async function openPanel(w: VueWrapper, name: 'courses' | 'issues'): Promise<void> {
