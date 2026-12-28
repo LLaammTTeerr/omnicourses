@@ -33,6 +33,7 @@ defineSlots<{ default(): unknown; tools?(): unknown }>();
 .entry-content { width: min(400px, 100%); margin: max(32px, (100vh - var(--tallest-form)) / 2 - var(--top-bar)) auto 0; }
 .entry-content:focus { outline: none; }
 .entry-art { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--acc); }
+:root[data-page-change] .entry-art { view-transition-name: entry-art; }
 @media (max-width: 960px) {
   .entry { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(120px, 1fr); }
   .entry-form { padding: 16px 16px 32px; }
@@ -43,13 +44,4 @@ defineSlots<{ default(): unknown; tools?(): unknown }>();
 @media (max-width: 420px) {
   .crowded :deep(.brand .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-</style>
-
-<style>
-:root[data-page-change] .entry-art { view-transition-name: entry-art; }
-::view-transition-group(entry-art) { animation: none; }
-::view-transition-old(entry-art) { animation: page-fade-out var(--dur-small) var(--ease-out) both; mix-blend-mode: normal; }
-::view-transition-new(entry-art) { animation: page-fade-in var(--dur-small) var(--ease-out) both; mix-blend-mode: normal; }
-::view-transition-old(entry-art):not(:only-child) { display: none; }
-::view-transition-new(entry-art):not(:only-child) { animation: none; }
 </style>
