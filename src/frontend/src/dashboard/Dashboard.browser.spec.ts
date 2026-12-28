@@ -163,7 +163,7 @@ describe('DashboardView in a real browser', () => {
   it.each([DESKTOP, 360])('moves nothing under the pointer (%i px)', async (width) => {
     await page.viewport(width, HEIGHT);
     const w = await render(CHANGES[0]!, termsOfUnequalLength());
-    const targets = ['.db-spark g', '.arc .hit', '.db-term', '.db-terms-key span', '.db-g > summary', '.db-cur .row', '.db-attn a', '.db-scrub > button'];
+    const targets = ['.db-spark g', '.arc .hit', '.db-term.sel', '.db-terms-key span', '.db-g > summary', '.db-cur .row', '.db-attn a', '.db-scrub > button'];
     await expectStillUnderThePointer(w.element, targets.flatMap((selector) => w.findAll(selector).slice(0, 2).map((found) => found.element)));
   });
 

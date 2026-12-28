@@ -373,7 +373,7 @@ onMounted(loadExtras);
   .db-main > .db-groups-card { grid-area: 2 / 1; align-self: stretch; }
 }
 @container (max-width: 480px) {
-  .db-cur { --row: 60px; }
+  .db-cur { --row: 64px; grid-auto-rows: var(--row); }
   .db-cur .row { grid-template-columns: minmax(0, 1fr) 76px; gap: 4px 12px; }
   .db-cur .row > :nth-child(2) { grid-row: 2; order: 0; }
   .db-cur .row > :last-child { grid-area: 1 / 2 / span 2; }
