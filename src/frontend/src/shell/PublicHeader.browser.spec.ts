@@ -3,7 +3,7 @@ import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createMemoryHistory } from 'vue-router';
-import { LANG_STORAGE_KEY } from '../locale.js';
+import { LANG_STORAGE_KEY, type Lang } from '../locale.js';
 import { createAppRouter } from '../router.js';
 import '../scale.css';
 import '../styles.css';
@@ -11,14 +11,16 @@ import PublicHeader from './PublicHeader.vue';
 
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 360;
+const LARGE_PHONE_WIDTH = 621;
+const WIDEST_WITH_MENU = 720;
+const NARROWEST_WITH_LINKS = 721;
 const VIEWPORT_HEIGHT = 800;
 const ONE_ROW_MAX_PX = 64;
 
 describe('the header of the public pages', () => {
   let host: HTMLDivElement;
 
-  beforeEach(async () => {
-    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+  beforeEach(() => {
     host = document.createElement('div');
     document.body.append(host);
   });
@@ -28,7 +30,8 @@ describe('the header of the public pages', () => {
     await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
   });
 
-  async function open(width: number) {
+  async function open(width: number, lang: Lang = 'en') {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
     await page.viewport(width, VIEWPORT_HEIGHT);
     const router = createAppRouter(createMemoryHistory());
     await router.push('/sign-in');
@@ -44,6 +47,13 @@ describe('the header of the public pages', () => {
     await expect.element(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
     expect(host.querySelector('.pub-head')!.getBoundingClientRect().height).toBeLessThanOrEqual(ONE_ROW_MAX_PX);
     await expect.element(guides()).not.toBeInTheDocument();
+  });
+
+  it.each([PHONE_WIDTH, LARGE_PHONE_WIDTH, WIDEST_WITH_MENU, NARROWEST_WITH_LINKS])('fits one row in Vietnamese at %i px', async (width) => {
+    await open(width, 'vi');
+    const head = host.querySelector('.pub-head')!;
+    expect(head.getBoundingClientRect().height).toBeLessThanOrEqual(ONE_ROW_MAX_PX);
+    expect(head.scrollWidth).toBeLessThanOrEqual(head.clientWidth);
   });
 
   it('opens the menu, and closes it on Escape with focus back, on a tap outside and on a new page', async () => {

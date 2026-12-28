@@ -84,8 +84,8 @@ onBeforeUnmount(() => {
 .lang-btn, .theme-btn { cursor: pointer; }
 .pub-head :deep(.ico) { display: grid; place-items: center; }
 .pub-head :deep(.ico .icon) { width: 16px; height: 16px; }
-@media (max-width: 620px) {
-  .pub-head { gap: 8px; padding: 10px 8px 10px 16px; }
+@media (max-width: 720px) {
+  .pub-head { gap: 8px; padding: 10px 8px 10px clamp(16px, 4vw, 48px); }
   .pub-head .end { margin-left: auto; gap: 2px; }
   .btn.sm.sign-in { padding: 0 8px; }
   .sign-up, .wide-only { display: none; }
