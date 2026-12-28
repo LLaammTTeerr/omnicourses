@@ -231,11 +231,12 @@ async function loadOlder(): Promise<void> {
 .inbox-content { display: grid; grid-template-columns: minmax(0, 1fr); }
 .inbox-content .inbox-content { gap: 16px; }
 .inbox-filters { justify-self: start; }
-.inbox-list { list-style: none; margin: 0; overflow: hidden; }
+.inbox-list { list-style: none; margin: 0; overflow: hidden; display: grid; grid-template-columns: 58px minmax(0, 1fr) auto auto auto; column-gap: 16px; }
+.inbox-list .note, .inbox-list article { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .inbox-list .note { transition: background-color var(--dur-small) var(--ease-out); }
 .inbox-list .note + .note { border-top: 1px solid var(--line); }
 .inbox-list article {
-  position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) 120px 104px minmax(180px, auto); gap: 2px 16px; align-items: center; min-height: 64px; padding: 12px 22px;
+  position: relative; row-gap: 2px; align-items: center; min-height: 64px; padding: 12px 22px;
 }
 .inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
 .note-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
@@ -261,7 +262,10 @@ async function loadOlder(): Promise<void> {
 }
 @media (hover: hover) { .inbox-list .note:has(.note-title a):hover { background: var(--surface-2); } }
 @media (max-width: 760px) {
-  .inbox-list article { grid-template-columns: 36px minmax(0, 1fr) auto auto; min-height: 72px; padding: 12px 16px; }
+  .inbox-list { grid-template-columns: 52px minmax(0, 1fr) auto auto; column-gap: 12px; }
+  .inbox-list article { min-height: 72px; padding: 12px 16px; }
+  .inbox-filters { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .inbox-filters button { flex: none; }
   .note-icon, .note-actions { grid-row: 1 / span 2; }
   .note-title { grid-column: 2 / span 2; grid-row: 1; }
   .note-due { grid-column: 2; grid-row: 2; font-size: var(--fs-sm); }

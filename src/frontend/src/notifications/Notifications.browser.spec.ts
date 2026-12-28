@@ -67,6 +67,14 @@ describe('NotificationsView layout in a real browser', () => {
     for (const part of ['.note-due', 'time']) expect(box(phoneItem.get(part).element).top).toBeGreaterThanOrEqual(box(phoneItem.get('h2').element).bottom);
   });
 
+  it.each([PHONE, DESKTOP])('lines up the due days and the times of all notifications at %i px', async (width) => {
+    const w = await render(width);
+    for (const part of ['.note-due', '.note-actions']) {
+      const starts = w.findAll(part).map(({ element }) => Math.round(box(element).left));
+      expect(new Set(starts).size, part).toBe(1);
+    }
+  });
+
   it.each([PHONE, DESKTOP])('keeps every box in place when a notification is hovered or marked read at %i px', async (width) => {
     const w = await render(width);
     const boxes = () => w.findAll('.note, .note-icon, .note-title, .note-due, .note-time, .note-actions a').map(({ element }) => {
