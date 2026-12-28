@@ -6,6 +6,7 @@ import { useAdminAccess } from '../admin/access.js';
 import { useAuth } from '../auth/store.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
+import SearchEntry from '../search/SearchEntry.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
@@ -60,6 +61,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       </RouterLink>
     </nav>
     <div class="side-foot">
+      <SearchEntry :compact="sidebar.mini" />
       <ThemeButton class="side-toggle" :title="tip(nextThemeLabel)" />
       <LangButton class="side-toggle" :title="tip(nextLangLabel)" />
       <NotificationPreview :compact="sidebar.mini" />

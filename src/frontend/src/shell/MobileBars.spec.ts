@@ -6,6 +6,7 @@ import { user } from '../auth/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
 import { useLocale } from '../locale.js';
+import { useSearch } from '../search/store.js';
 import { setup } from '../testing/signed-in.js';
 import { useUnread } from '../notifications/store.js';
 import MobileBars from './MobileBars.vue';
@@ -153,6 +154,14 @@ describe('the phone tab bar', () => {
 });
 
 describe('the phone top bar', () => {
+  it('opens search from a button with a name', async () => {
+    const w = await render('/dashboard', 'top');
+    const button = w.get('[data-test="search-phone"]');
+    expect(button.attributes('aria-label')).toBe('Tìm kiếm');
+    await button.trigger('click');
+    expect(useSearch().open).toBe(true);
+  });
+
   it('has a bell that controls the preview and says how many are unread', async () => {
     const w = await render('/dashboard', 'top');
     const bell = w.get('[data-test="bell"]');
