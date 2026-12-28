@@ -385,7 +385,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
           <div class="examples"><Skeleton v-for="example in EXAMPLE_COUNT" :key="example" shape="block" height="48px" /></div>
         </div>
       </template>
-      <ConsentCard v-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
+      <div v-if="choosing" class="consent-stage"><ConsentCard :busy="savingConsent" :error="consentError" @agree="agree" @later="later" /></div>
       <div v-else-if="consent.data.value" :class="['chat', { blank }]">
         <div v-if="blank" ref="opening" class="opening"><h2>{{ consented ? m.scopeWithRecord : m.scopeInGeneral }}</h2></div>
         <ol v-else class="thread" :aria-label="m.title">
@@ -469,6 +469,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   max-width: none; gap: var(--gap);
 }
 .page-head { flex-wrap: wrap; justify-content: flex-start; min-height: var(--head-height); }
+.consent-stage { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: calc(100dvh - var(--above) - var(--head-height) - var(--gap) - var(--below)); }
 .chat {
   display: flex; flex-direction: column; gap: var(--gap); width: 100%; max-width: 760px; margin-inline: auto;
   min-height: calc(100dvh - var(--above) - var(--head-height) - var(--gap)); margin-bottom: calc(-1 * var(--below));
@@ -563,6 +564,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 @media (max-height: 500px) {
   .chat { min-height: 0; margin-bottom: 0; }
+  .consent-stage { min-height: 0; }
   .composer { position: static; padding-bottom: 16px; }
 }
 </style>
