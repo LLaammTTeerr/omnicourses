@@ -1,5 +1,8 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 import { addCourse, closeSheet, openCourses, openPlan, openPlanCheck, settle, signUpAndOnboard } from './journeys.ts';
+
+const missingPrerequisites = (page: Page) => page.getByTestId('issue-block').filter({ hasText: 'Prerequisite missing' }).getByTestId('issue-violation');
 
 test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
@@ -52,7 +55,7 @@ test('a student restores a removed course with undo', async ({ page }) => {
 test('a student sees the missing capstone prerequisite on their plan', async ({ page }) => {
   await addCourse(page, 'CS470');
   await openPlanCheck(page);
-  await expect(page.getByTestId('issue-violation').filter({ hasText: 'Prerequisite missing' })).toContainText('CS469');
+  await expect(missingPrerequisites(page)).toContainText('CS469');
 });
 
 test('a student locks a plan to avoid making accidental edits', async ({ page }) => {
@@ -103,7 +106,7 @@ test('a student sees a keyboard drop’s result before its save answers, and the
   await expect(page.getByTestId(origin!).getByTestId('tile-CS251')).toHaveCount(0);
   await openPlanCheck(page);
   await expect(page.getByTestId('issues-panel')).toHaveAttribute('aria-busy', 'false');
-  await expect(page.getByTestId('issue-counts')).not.toHaveClass(/stale/);
+  await expect(page.getByTestId('checking')).toHaveCount(0);
   await expect(unknowns).not.toHaveText(before!);
   const drawn = await unknowns.textContent();
   answerSave();
@@ -175,7 +178,7 @@ test('a student opens the plan check and jumps from a prerequisite issue to its 
   await expect(toggle).toHaveAttribute('aria-expanded', isMobile ? 'false' : 'true');
   await settle(page);
   await openPlanCheck(page);
-  const issue = page.getByTestId('issue-violation').filter({ hasText: 'Prerequisite missing' });
+  const issue = missingPrerequisites(page);
   await issue.getByTestId('go-to').click();
   await expect(page.getByTestId('tile-CS470')).toBeFocused();
   await openPlanCheck(page);
