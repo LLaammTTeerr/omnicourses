@@ -1,27 +1,19 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 
 const PRESSABLE = 'button, a[href], summary';
+const PRIMARY_BUTTON = 0;
+const LEAVES_FOCUS_BEHIND = /^Apple/;
 
-const pressableAround = (event: Event): HTMLElement | null => (event.target instanceof Element ? event.target.closest<HTMLElement>(PRESSABLE) : null);
+function focusPressed(event: MouseEvent): void {
+  if (event.defaultPrevented || event.button !== PRIMARY_BUTTON || !(event.target instanceof Element)) return;
+  const pressed = event.target.closest<HTMLElement>(PRESSABLE);
+  if (!pressed) return;
+  event.preventDefault();
+  if (!pressed.matches(':disabled')) pressed.focus({ preventScroll: true });
+}
 
 export function useFocusOnPress(): void {
-  let pressed: HTMLElement | null = null;
-
-  const press = (event: MouseEvent): void => {
-    pressed = event.defaultPrevented ? null : pressableAround(event);
-  };
-  const click = (event: MouseEvent): void => {
-    const target = pressed;
-    pressed = null;
-    if (target && target === pressableAround(event) && document.activeElement !== target) target.focus({ preventScroll: true });
-  };
-
-  onMounted(() => {
-    document.addEventListener('mousedown', press);
-    document.addEventListener('click', click, { capture: true });
-  });
-  onBeforeUnmount(() => {
-    document.removeEventListener('mousedown', press);
-    document.removeEventListener('click', click, { capture: true });
-  });
+  if (!LEAVES_FOCUS_BEHIND.test(navigator.vendor)) return;
+  onMounted(() => document.addEventListener('mousedown', focusPressed));
+  onBeforeUnmount(() => document.removeEventListener('mousedown', focusPressed));
 }
