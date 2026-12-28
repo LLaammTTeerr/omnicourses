@@ -9,6 +9,16 @@ import { shownGroups } from '../audit/present.js';
 type RequirementColour = GroupId | `extra-${number}`;
 export type Colour = RequirementColour | 'none';
 
+const FIRST_EXTRA_HUE = 330;
+const HUE_STEP = 137.5;
+const FULL_HUE = 360;
+
+export function extraColour(colour: Colour): { '--c': string } | undefined {
+  if (!colour.startsWith('extra-')) return undefined;
+  const hue = (FIRST_EXTRA_HUE + Number(colour.slice('extra-'.length)) * HUE_STEP) % FULL_HUE;
+  return { '--c': `oklch(0.52 0.16 ${hue})` };
+}
+
 export interface Row {
   key: string;
   hash: string;

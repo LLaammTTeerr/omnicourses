@@ -1,13 +1,14 @@
 import { Check, Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, UpdateDateColumn } from 'typeorm';
-import type { GuideContent, GuideLang, GuideStatus } from './guide-file.js';
+import { oneOfSql } from '../common/check-sql.js';
+import { GUIDE_CHECKER_MAX, GUIDE_ID_MAX, GUIDE_LANGS, GUIDE_TITLE_MAX, type GuideContent, type GuideLang, STORED_GUIDE_STATUSES } from './guide-file.js';
 import { Guide } from './guide.entity.js';
 
 @Entity({ name: 'guide_texts' })
-@Check('ck_guide_texts_lang', `"lang" IN ('vi', 'en')`)
-@Check('ck_guide_texts_status', `"status" IN ('published', 'withdrawn')`)
+@Check('ck_guide_texts_lang', oneOfSql('lang', GUIDE_LANGS))
+@Check('ck_guide_texts_status', oneOfSql('status', STORED_GUIDE_STATUSES))
 @Check('ck_guide_texts_version', `"version" >= 1`)
 export class GuideText {
-  @PrimaryColumn({ name: 'guide_id', type: 'varchar', length: 64, primaryKeyConstraintName: 'guide_texts_pkey' })
+  @PrimaryColumn({ name: 'guide_id', type: 'varchar', length: GUIDE_ID_MAX, primaryKeyConstraintName: 'guide_texts_pkey' })
   guideId!: string;
 
   @PrimaryColumn({ type: 'varchar', length: 2, primaryKeyConstraintName: 'guide_texts_pkey' })
@@ -18,7 +19,7 @@ export class GuideText {
   guide!: Guide;
 
   @Column({ type: 'varchar', length: 20 })
-  status!: Exclude<GuideStatus, 'draft'>;
+  status!: (typeof STORED_GUIDE_STATUSES)[number];
 
   @Column({ type: 'integer' })
   version!: number;
@@ -29,10 +30,10 @@ export class GuideText {
   @Column({ name: 'last_checked_on', type: 'date' })
   lastCheckedOn!: string;
 
-  @Column({ name: 'last_checked_by', type: 'varchar', length: 100 })
+  @Column({ name: 'last_checked_by', type: 'varchar', length: GUIDE_CHECKER_MAX })
   lastCheckedBy!: string;
 
-  @Column({ type: 'varchar', length: 200 })
+  @Column({ type: 'varchar', length: GUIDE_TITLE_MAX })
   title!: string;
 
   @Column({ type: 'text', array: true })

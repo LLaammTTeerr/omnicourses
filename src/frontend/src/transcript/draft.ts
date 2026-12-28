@@ -1,10 +1,11 @@
-import { computed, ref, shallowRef, type Ref } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
+import { mayHaveTakenEffect } from '../api.js';
 import type { CurriculumCourse } from '../curriculum/api.js';
 import { courseName as nameIn } from '../curriculum/present.js';
 import { useLocale } from '../locale.js';
-import type { TranscriptRow } from './api.js';
+import { fetchTranscript, isTranscriptChanged, saveTranscript, type Transcript } from './api.js';
 import type { PastedRow } from './paste.js';
-import { blankRow, canonicalRowSignature, diffRows, fromRow, MAX_ROWS, normalizeCode, type DraftRow } from './rows.js';
+import { blankRow, canonicalRowSignature, diffRows, fromRow, MAX_ROWS, normalizeCode, toRow, type DraftRow } from './rows.js';
 
 export interface AutoFilled {
   name?: string | undefined;
@@ -41,21 +42,25 @@ export function autoFill(row: Typed, course: AutoFillSource | null, previous: Au
   return { courseName: name.text, credits: credits.text, filled: remembered ? { name: name.filled, credits: credits.filled } : null };
 }
 
-const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(({ key: _key, ...fields }) => fields));
+const snapshot = (list: readonly DraftRow[]): string => JSON.stringify(list.map(canonicalRowSignature).sort());
 
 const copyRows = (list: readonly DraftRow[]): DraftRow[] => list.map((row) => ({ ...row }));
 
-function reviewOrder(saved: DraftRow[], reviewed: readonly DraftRow[]): DraftRow[] {
-  const positions = new Map<string, number[]>();
-  reviewed.forEach((row, index) => {
+function withKnownKeys(saved: readonly DraftRow[], known: readonly DraftRow[]): DraftRow[] {
+  const keys = new Map<string, number[]>();
+  for (const row of known) {
     const signature = canonicalRowSignature(row);
-    const slots = positions.get(signature) ?? [];
-    slots.push(index);
-    positions.set(signature, slots);
-  });
-  return saved.map((row) => ({ row, index: positions.get(canonicalRowSignature(row))?.shift() ?? reviewed.length }))
-    .sort((a, b) => a.index - b.index)
-    .map(({ row }) => row);
+    const sameContent = keys.get(signature) ?? [];
+    sameContent.push(row.key);
+    keys.set(signature, sameContent);
+  }
+  return saved.map((row) => ({ ...row, key: keys.get(canonicalRowSignature(row))?.shift() ?? row.key }));
+}
+
+function inOrderOf(reviewed: readonly DraftRow[], saved: readonly DraftRow[]): DraftRow[] {
+  const places = new Map(reviewed.map((row, index) => [row.key, index]));
+  const placeOf = (row: DraftRow) => places.get(row.key) ?? reviewed.length;
+  return [...saved].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, CurriculumCourse> | null>) {
@@ -65,15 +70,42 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   const savedState = computed(() => snapshot(baseline.value));
   const autoFilled = new WeakMap<DraftRow, AutoFilled>();
   let nextKey = 0;
+  let version: Transcript['updatedAt'] = null;
+  const unconfirmed = new Set<string>();
 
   const dirty = computed(() => snapshot(rows.value) !== savedState.value);
   const diff = computed(() => (dirty.value && baseline.value.length > 0 ? diffRows(baseline.value, rows.value) : null));
+  watch(dirty, (unsaved) => {
+    if (!unsaved) unconfirmed.clear();
+  });
 
-  function adoptSaved(saved: readonly TranscriptRow[], keepReviewOrder = false): void {
-    const loaded = saved.map((row) => fromRow(row, nextKey++));
-    const ordered = keepReviewOrder ? reviewOrder(loaded, rows.value) : loaded;
-    baseline.value = copyRows(ordered);
-    rows.value = ordered;
+  function rebase(saved: Transcript, known: readonly DraftRow[]): void {
+    baseline.value = withKnownKeys(saved.rows.map((row) => fromRow(row, nextKey++)), known);
+    version = saved.updatedAt;
+    unconfirmed.clear();
+  }
+
+  function adoptSaved(saved: Transcript, keepReviewOrder = false): void {
+    const reviewed = keepReviewOrder ? rows.value : [];
+    rebase(saved, reviewed);
+    baseline.value = inOrderOf(reviewed, baseline.value);
+    cancel();
+  }
+
+  async function send(): Promise<Transcript | null> {
+    try {
+      return await saveTranscript(rows.value.map(toRow), version);
+    } catch (e) {
+      if (!isTranscriptChanged(e)) {
+        if (mayHaveTakenEffect(e)) unconfirmed.add(snapshot(rows.value));
+        throw e;
+      }
+    }
+    const newest = await fetchTranscript();
+    const isKnownHere = newest.updatedAt !== version && [savedState.value, ...unconfirmed].includes(snapshot(newest.rows.map(fromRow)));
+    rebase(newest, baseline.value);
+    if (!dirty.value) return newest;
+    return isKnownHere ? send() : null;
   }
 
   function addBlankRow(): number {
@@ -115,5 +147,5 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     else autoFilled.delete(row);
   }
 
-  return { rows, dirty, diff, adoptSaved, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill };
+  return { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill };
 }

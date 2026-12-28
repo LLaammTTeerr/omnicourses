@@ -4,7 +4,7 @@ import { nextTick, type App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { ACCESS_MANAGER, accessPrograms, adminPrograms, curriculum, grants, NO_GRANTS, OTHER_USER_ID, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
 import { createOmniCourseApp } from './app.js';
-import { course as auditCourse, degreeAudit, group } from './audit/testing/fixtures.js';
+import { auditWithCourseInProgress, course as auditCourse, degreeAudit, group, inProgressRow } from './audit/testing/fixtures.js';
 import { CONSENTED } from './advisor/testing/fixtures.js';
 import { calendar, event } from './calendar/testing/fixtures.js';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
@@ -192,12 +192,39 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     });
   });
 
+  it.each(LANGS)('keeps the projected averages inside their panel at 360 px (%s)', async (lang) => {
+    await open({
+      path: '/grades', lang, width: PHONE_WIDTH,
+      routes: {
+        ...STUDENT_ROUTES,
+        'GET /users/me/audit': auditWithCourseInProgress(null, { classification: 'good' }),
+        'GET /users/me/transcript': { rows: [inProgressRow()] },
+        'POST /users/me/audit/preview': auditWithCourseInProgress(9.5, { classification: 'very_good' }),
+      },
+    });
+    await userEvent.fill(page.getByRole('textbox', { name: inProgressRow().courseCode, exact: false }), '9');
+    await expect.poll(() => all('[data-test="what-if-said"]').length).toBe(1);
+    await document.fonts.ready;
+
+    const averages = document.querySelector('[data-test="what-if"] table')!;
+    expect.soft(overhang(averages.getBoundingClientRect(), averages.parentElement!.getBoundingClientRect()), 'the averages run out of their panel').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+    expectNoSidewaysScroll();
+  });
+
   it.each(LANGS)('keeps the visitor header on the screen at 360 px (%s)', async (lang) => {
     await open({ path: '/', lang, width: PHONE_WIDTH, routes: VISITOR_ROUTES, signedIn: false });
     await expect.poll(() => all('.pub-head .end .btn.primary').length).toBe(1);
     await document.fonts.ready;
 
-    for (const control of all('.pub-head .end > :is(a, button)')) expectWhole(control, control);
+    const shown = all('.pub-head > .menu-button, .pub-head .end > a').filter((control) => control.checkVisibility());
+    expect(shown.map((control) => control.className)).toEqual([expect.stringContaining('menu-button'), expect.stringContaining('sign-in')]);
+    const name = document.querySelector('.pub-head .brand .name')!;
+    for (const control of [...shown, name]) expectWhole(control, control);
+    expect.soft(overlaps(textBox(name), shown[1]!.getBoundingClientRect()), 'OmniCourse runs under the buttons beside it').toBe(false);
+
+    document.querySelector<HTMLButtonElement>('.pub-head .menu-button')!.click();
+    await expect.poll(() => document.querySelector('#public-menu')!.checkVisibility({ visibilityProperty: true })).toBe(true);
+    for (const row of all('#public-menu :is(a, .menu-row)')) expectWhole(row, row);
     expectNoSidewaysScroll();
   });
 

@@ -22,7 +22,8 @@ describe('SavePlanBoardDto validation', () => {
     const errors = (body: object) => errorsFor(SavePlanBoardDto, { terms: [], ...body });
     expect(await errors({})).toEqual([]);
     expect(await errors({ expectedUpdatedAt: '2030-01-02T00:00:00.000Z' })).toEqual([]);
-    for (const expectedUpdatedAt of [null, 'yesterday', '']) expect(await errors({ expectedUpdatedAt })).toEqual(['expectedUpdatedAt:isDate']);
+    const notADateTime: unknown[] = [null, 'yesterday', '', 1_893_456_000_000, ['2030-01-02T00:00:00.000Z'], {}, { valueOf: 1 }, { toString: 1 }];
+    for (const expectedUpdatedAt of notADateTime) expect(await errors({ expectedUpdatedAt }), JSON.stringify(expectedUpdatedAt)).toEqual(['expectedUpdatedAt:isDate']);
   });
 });
 

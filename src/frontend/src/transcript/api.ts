@@ -1,4 +1,5 @@
-import type { TranscriptDto, TranscriptRowDto } from '../api-contract.generated.js';
+import type { SaveTranscriptDto, TranscriptDto, TranscriptRowDto } from '../api-contract.generated.js';
+import { HttpError } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 
 export { TERM_NUMBERS, type Term } from '../terms.js';
@@ -10,4 +11,9 @@ export const TRANSCRIPT_RESULTS = ['graded', 'in_progress', 'exempt', 'pass', 'f
 
 export const fetchTranscript = () => requestAsUser<Transcript>('GET', '/users/me/transcript');
 
-export const saveTranscript = (rows: TranscriptRow[]) => requestAsUser<Transcript>('PUT', '/users/me/transcript', { body: { rows } });
+export const saveTranscript = (rows: TranscriptRow[], expectedUpdatedAt: Transcript['updatedAt']) =>
+  requestAsUser<Transcript>('PUT', '/users/me/transcript', { body: { rows, expectedUpdatedAt } satisfies SaveTranscriptDto });
+
+const TRANSCRIPT_CHANGED = 'transcript_changed';
+
+export const isTranscriptChanged = (error: unknown): boolean => error instanceof HttpError && error.code === TRANSCRIPT_CHANGED;
