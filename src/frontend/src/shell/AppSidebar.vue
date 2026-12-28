@@ -89,8 +89,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 }
 .collapse-toggle .icon { width: 18px; height: 18px; }
 .side-history { flex: none; justify-content: flex-start; margin: -6px 0 6px 2px; }
-.side-mini .side-history { justify-content: center; margin-left: 0; }
-.nav { flex: 0 1 auto; min-height: 152px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
+.side-mini .side-history { justify-content: center; margin-inline: -14px; }
+.nav { flex: 0 1 auto; min-height: 114px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
 .nav a, .side :deep(.side-toggle) {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none;
   font-weight: 500; font-size: var(--fs-md); line-height: var(--label-line); color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;

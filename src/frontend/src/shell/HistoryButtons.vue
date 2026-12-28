@@ -39,5 +39,5 @@ onBeforeUnmount(router.afterEach(readEntry));
 </template>
 
 <style scoped>
-.history { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.history { display: flex; justify-content: center; gap: 4px; }
 </style>
