@@ -54,6 +54,13 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(w.get('[data-test="empty"]').text()).toContain('Bạn chưa có kế hoạch nào.');
   });
 
+  it('offers a new plan on the cohort the API knows, not on the copy a reload starts from', async () => {
+    const { w } = await render({ 'GET /users/me/onboarding': onboarding({ cohort: 2025 }) }, { reloaded: true });
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open]').text()).toContain('APCS 2025');
+  });
+
   it('creates a plan on the student’s program and cohort, then opens it', async () => {
     const created = plan([], { id: OTHER_ID, name: 'Tốt nghiệp thử' });
     let body: unknown;

@@ -1,13 +1,17 @@
 import { flushPromises } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { effectScope, type EffectScope } from 'vue';
 import type { Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { hung, mockApi, status } from '../testing/fetch.js';
+import { SESSION_ACCOUNT_KEY, SESSION_STORAGE_KEY, useAuth } from '../auth/store.js';
+import { user } from '../auth/testing/fixtures.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
 import { byField } from '../api.js';
 import { ANSWER_FIELDS, creditsProblem, goalAnswers, goalDraft, goalTermChoices, programChoices, resumeStep, useAnswerForm } from './answers.js';
+import { useOnboarding } from './store.js';
 import { onboarding } from './testing/fixtures.js';
 
 const program = (code: string, cohortYears: number[], offeredCohortYears: number[] = []): Program => ({
@@ -129,6 +133,29 @@ describe('useAnswerForm', () => {
     await flushPromises();
     return { answers, programLoads: () => fetch.mock.calls.filter(([url, init]) => String(url).endsWith('/programs') && (init?.method ?? 'GET') === 'GET').length };
   }
+
+  it('fills from the API, not from the saved account, while a reloaded session is unconfirmed', async () => {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-saved');
+    sessionStorage.setItem(SESSION_ACCOUNT_KEY, JSON.stringify({ user: user(), onboarding: onboarding({ cohort: 2024 }) }));
+    setActivePinia(createPinia());
+    onTestFinished(() => useAuth().clear());
+    await useAuth().start();
+
+    const { answers } = await form({ [ANSWERS]: onboarding({ cohort: 2025 }) });
+    expect(answers.cohort.value).toBe(2025);
+    answers.goal.credits = '20';
+    await answers.save(true);
+    expect(useOnboarding().answers).toMatchObject({ cohort: 2025, creditsPerTerm: 20 });
+  });
+
+  it('fills from the answers the session brought once the API has confirmed it, without asking again', async () => {
+    const fetch = mockApi({ [PROGRAMS]: { programs: [NAMED] } });
+    useOnboarding().seed(user().id, onboarding());
+    const filled = scope.run(() => useAnswerForm())!;
+    await flushPromises();
+    expect(filled.status.value).toBe('loaded');
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([expect.stringMatching(/\/programs$/)]);
+  });
 
   it('offers no program before the programs load', async () => {
     const { answers } = await form({ [PROGRAMS]: (init: RequestInit) => hung(init) });

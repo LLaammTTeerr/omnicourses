@@ -3,6 +3,7 @@ import { nextTick, reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { failureKind } from '../api.js';
 import { useMessages } from '../locale.js';
+import { loadPageCodeOnceLikely } from '../page-code.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { isAccountLocked } from './api.js';
@@ -21,6 +22,12 @@ const password = ref('');
 const errors = reactive<{ email?: string | undefined; password?: string | undefined }>({});
 const failure = ref<string | null>(null);
 const busy = ref(false);
+
+loadPageCodeOnceLikely(
+  () => looksLikeEmail(email.value),
+  router,
+  () => afterSignIn(route.query.redirect),
+);
 
 async function submit(): Promise<void> {
   failure.value = null;

@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAuth } from '../auth/store.js';
-import { user } from '../auth/testing/fixtures.js';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { SESSION_ACCOUNT_KEY, SESSION_STORAGE_KEY, useAuth } from '../auth/store.js';
+import { authResult, user } from '../auth/testing/fixtures.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { NOT_STARTED } from './api.js';
 import { useOnboarding } from './store.js';
@@ -15,6 +15,7 @@ function signIn(id = user().id) {
 
 describe('useOnboarding', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     setActivePinia(createPinia());
   });
 
@@ -28,6 +29,45 @@ describe('useOnboarding', () => {
     await store.load();
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(store.finished).toBe(false);
+  });
+
+  it('has the answers that came with the sign-in without asking again, and keeps saved answers for the next page load', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const fetch = mockApi({
+      'POST /auth/sign-in': authResult({ onboarding: NOT_STARTED }),
+      'PUT /users/me/onboarding': (init: RequestInit | undefined) => Response.json(sentBody(init)),
+    });
+    await useAuth().signIn({ email: 'zz@example.com', password: 'zz-password-1' });
+    const store = useOnboarding();
+    await expect(store.load()).resolves.toEqual(NOT_STARTED);
+    expect(store.finished).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    await store.save(onboarding());
+    expect(JSON.parse(sessionStorage.getItem(SESSION_ACCOUNT_KEY)!)).toMatchObject({ onboarding: onboarding() });
+    setActivePinia(createPinia());
+    await useAuth().start();
+    expect(useOnboarding().finished).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps what a save returned when the session token was exchanged while the save was out', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-previous');
+    sessionStorage.setItem(SESSION_ACCOUNT_KEY, JSON.stringify({ user: user(), onboarding: NOT_STARTED }));
+    mockApi({
+      'POST /auth/refresh': authResult({ token: 'zz-fresh', onboarding: NOT_STARTED }),
+      'PUT /users/me/onboarding': (init: RequestInit | undefined) =>
+        new Headers(init?.headers).get('Authorization') === 'Bearer zz-previous' ? status(401)() : Response.json(sentBody(init)),
+    });
+    await useAuth().start();
+    const store = useOnboarding();
+
+    await store.save(onboarding());
+    expect(useAuth().token).toBe('zz-fresh');
+    expect(store.finished).toBe(true);
   });
 
   it('saves the whole object and keeps what the API saved', async () => {

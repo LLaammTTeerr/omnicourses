@@ -29,7 +29,7 @@ const { status, reload } = useAsyncLoad('the plans', async () => {
   plans.value = (await fetchPlans()).plans;
 });
 
-const answers = useAsyncLoad('the onboarding answers', () => onboarding.load());
+const answers = useAsyncLoad('the onboarding answers', () => onboarding.load({ confirmed: true }));
 const program = computed(() => {
   const answers = onboarding.answers;
   return answers?.program && answers.cohort ? { code: answers.program, cohort: answers.cohort } : null;

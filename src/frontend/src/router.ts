@@ -4,7 +4,6 @@ import {
   createRouter,
   createWebHistory,
   isNavigationFailure,
-  loadRouteLocation,
   NavigationFailureType,
   type NavigationGuardReturn,
   type RouteLocationNormalized,
@@ -31,6 +30,7 @@ import { useMessages } from './locale.js';
 import { notificationRoutes } from './notifications/routes.js';
 import { onboardingRoutes } from './onboarding/routes.js';
 import { useOnboarding } from './onboarding/store.js';
+import { loadPageCode, pageCodeIsLoading } from './page-code.js';
 import { planRoutes } from './plans/routes.js';
 import { privacyRoutes } from './privacy/routes.js';
 import { SHELL_MESSAGES } from './shell/messages.js';
@@ -70,10 +70,16 @@ function focusMain(): void {
   document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
 }
 
+async function answersTheServerAgreesWith(): Promise<{ finished: boolean }> {
+  const onboarding = useOnboarding();
+  const saved = await onboarding.load();
+  return saved.finished ? saved : onboarding.load({ confirmed: true });
+}
+
 async function onboardingFirst(to: RouteLocationNormalized): Promise<NavigationGuardReturn> {
   let finished: boolean;
   try {
-    ({ finished } = await useOnboarding().load());
+    ({ finished } = await answersTheServerAgreesWith());
   } catch (e) {
     reportFailure('Loading the onboarding answers', e);
     return true;
@@ -164,23 +170,8 @@ function currentAddress(): string {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
-let pageCodeLoadsInFlight = 0;
-
-function loadEachView(to: RouteLocationNormalized): Promise<unknown>[] {
-  return to.matched.filter((record) => !record.redirect).map((record) => loadRouteLocation({ ...to, matched: [record] }));
-}
-
-function loadPageCode(to: RouteLocationNormalized): Promise<unknown> {
-  const views = loadEachView(to);
-  pageCodeLoadsInFlight += 1;
-  void Promise.allSettled(views).then(() => {
-    pageCodeLoadsInFlight -= 1;
-  });
-  return Promise.all(views);
-}
-
 export function reloadOnPreloadError(event: Event, reload?: (url: string) => void): void {
-  if (pageCodeLoadsInFlight > 0) return;
+  if (pageCodeIsLoading()) return;
   event.preventDefault();
   reloadOnStaleChunk(currentAddress(), reload);
 }

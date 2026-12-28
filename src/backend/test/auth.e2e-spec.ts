@@ -69,6 +69,21 @@ describe('Auth against PostgreSQL (e2e)', () => {
     await http().get('/api/users/me').set('Authorization', `Bearer ${second}`).expect(401);
   });
 
+  it('sends the onboarding answers with sign-up, sign-in and refresh, so the page needs no second request', async () => {
+    const student = `onboarded-${randomUUID()}@example.com`;
+    const notStarted = { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false };
+    const signUp = await http().post('/api/auth/sign-up').send({ email: student, password, displayName: 'Test Student', acceptedTerms: true }).expect(201);
+    expect(signUp.body.onboarding).toEqual(notStarted);
+
+    const answers = { ...notStarted, creditsPerTerm: 18 };
+    const saved = await http().put('/api/users/me/onboarding').set('Authorization', `Bearer ${signUp.body.token}`).send(answers).expect(200);
+    const signIn = await http().post('/api/auth/sign-in').send({ email: student, password }).expect(200);
+    expect(signIn.body.onboarding).toEqual(saved.body);
+    const refreshed = await http().post('/api/auth/refresh').set('Authorization', `Bearer ${signIn.body.token}`).expect(200);
+    expect(refreshed.body.onboarding).toEqual(saved.body);
+    expect(refreshed.body.onboarding.creditsPerTerm).toBe(18);
+  });
+
   it('shows recent use and signs out other sessions without revoking the current or another account', async () => {
     const current = await signedInUser(app);
     const unrelated = await signedInUser(app);

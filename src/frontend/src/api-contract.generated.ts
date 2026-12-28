@@ -138,6 +138,7 @@ export interface AuthResultDto {
   expiresAt: string;
   user: UserDto;
   accountRestored: boolean;
+  onboarding: OnboardingDto;
 }
 
 export interface CalendarProgramDto {

@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { defineComponent, h, onMounted, ref } from 'vue';
 import {
   createMemoryHistory,
@@ -13,8 +13,8 @@ import {
   type RouteMeta,
   type Router,
 } from 'vue-router';
-import { SESSION_STORAGE_KEY } from './auth/store.js';
-import { authResult } from './auth/testing/fixtures.js';
+import { SESSION_ACCOUNT_KEY, SESSION_STORAGE_KEY } from './auth/store.js';
+import { authResult, user } from './auth/testing/fixtures.js';
 import {
   arrivingRoute,
   CHUNK_RELOAD_KEY,
@@ -23,7 +23,7 @@ import {
   reloadOnPreloadError,
   reloadOnStaleChunk,
 } from './router.js';
-import { NOT_STARTED } from './onboarding/api.js';
+import { NOT_STARTED, type Onboarding } from './onboarding/api.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
 import { mockApi, status } from './testing/fetch.js';
 import { MAIN_ID } from './shell/skip.js';
@@ -101,6 +101,33 @@ describe('router guard (issue #13)', () => {
     const router = createAppRouter(createMemoryHistory());
     await router.push('/settings');
     expect(router.currentRoute.value.fullPath).toBe('/settings');
+  });
+
+  async function reloadDashboardWith(savedAnswers: Onboarding, routes: Record<string, unknown>) {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-saved');
+    sessionStorage.setItem(SESSION_ACCOUNT_KEY, JSON.stringify({ user: user(), onboarding: savedAnswers }));
+    const fetch = mockApi(routes);
+    setActivePinia(createPinia());
+    const router = createAppRouter(createMemoryHistory());
+    await router.push('/dashboard');
+    return { shown: router.currentRoute.value.fullPath, fetch };
+  }
+
+  it('opens the page after a reload from the saved account, before any answer from the API', async () => {
+    const { shown, fetch } = await reloadDashboardWith(onboarding(), {});
+    expect(shown).toBe('/dashboard');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['opens onboarding when the API agrees that the answers are not finished', NOT_STARTED, '/onboarding?redirect=/dashboard'],
+    ['opens the page when the answers were finished on another device', onboarding(), '/dashboard'],
+  ])('asks the API before it trusts a saved account that has not finished onboarding: %s', async (_, known, expected) => {
+    const { shown, fetch } = await reloadDashboardWith(NOT_STARTED, { 'GET /users/me/onboarding': known });
+    expect(shown).toBe(expected);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('sends an unknown address to the home page', async () => {

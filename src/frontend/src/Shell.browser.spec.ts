@@ -6,7 +6,7 @@ import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from './app.js';
 import { course as auditCourse, degreeAudit, group as auditGroup } from './audit/testing/fixtures.js';
 import { calendar, event, REGISTRATION } from './calendar/testing/fixtures.js';
-import { SESSION_STORAGE_KEY } from './auth/store.js';
+import { SESSION_ACCOUNT_KEY, SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult, session } from './auth/testing/fixtures.js';
 import { createAppRouter } from './router.js';
 import { NOT_STARTED } from './onboarding/api.js';
@@ -70,6 +70,7 @@ afterEach(() => {
 });
 
 async function open(path: string, { signedIn = true, routes = {} as Record<string, unknown> } = {}): Promise<Router> {
+  sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
   if (signedIn) sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-saved');
   else sessionStorage.removeItem(SESSION_STORAGE_KEY);
   mockApi({
@@ -113,7 +114,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     ['/dashboard', true, 'Tổng quan'],
     ['/audit', true, 'Xét tốt nghiệp'],
     ['/calendar', true, 'Lịch', { 'GET /academic-calendar': calendar([REGISTRATION, event({ id: 'zz-long', kind: 'other', startsOn: '2026-11-11', title: LONG })]) }],
-    ['/onboarding', true, 'Bạn đang học chương trình nào?', { 'GET /users/me/onboarding': NOT_STARTED }],
+    ['/onboarding', true, 'Bạn đang học chương trình nào?', { 'POST /auth/refresh': () => Response.json(authResult({ onboarding: NOT_STARTED })) }],
   ];
 
   it.each([400, 1280])('never scroll sideways at %i px, in either theme', async (width) => {
