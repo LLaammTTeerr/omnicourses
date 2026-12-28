@@ -7,6 +7,14 @@ import type { Problem } from './rows.js';
 interface TranscriptMessages {
   title: string;
   guides: string;
+  updateTranscript: string;
+  doneEditing: string;
+  gpa: string;
+  creditsPassed: string;
+  bestTerm: string;
+  gpaByTerm: string;
+  creditsHead: string;
+  termTick: (year: number, n: Term['number']) => string;
   replaceText: string;
   undo: string;
   leaveTitle: string;
@@ -72,10 +80,21 @@ interface TranscriptMessages {
   pasteAppend: (rows: number) => string;
 }
 
+const SHORT_YEAR_FROM = 2;
+const shortYear = (year: number): string => String(year).slice(SHORT_YEAR_FROM);
+
 export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
   vi: {
     title: 'Bảng điểm',
     guides: 'Hướng dẫn thủ tục',
+    updateTranscript: 'Cập nhật bảng điểm',
+    doneEditing: 'Xong',
+    gpa: 'GPA',
+    creditsPassed: 'Tín chỉ đã đạt',
+    bestTerm: 'Học kỳ cao nhất',
+    gpaByTerm: 'GPA theo học kỳ',
+    creditsHead: 'Tín chỉ',
+    termTick: (year, n) => `HK${n} ’${shortYear(year)}`,
     replaceText: 'Lưu sẽ thay toàn bộ bảng điểm cũ.',
     undo: 'Hoàn tác',
     leaveTitle: 'Bỏ các thay đổi chưa lưu?',
@@ -151,6 +170,14 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
   en: {
     title: 'Transcript',
     guides: 'School task guides',
+    updateTranscript: 'Update transcript',
+    doneEditing: 'Done',
+    gpa: 'GPA',
+    creditsPassed: 'Credits passed',
+    bestTerm: 'Best term',
+    gpaByTerm: 'GPA by term',
+    creditsHead: 'Credits',
+    termTick: (year, n) => `T${n} ’${shortYear(year)}`,
     replaceText: 'Saving replaces everything you saved before.',
     undo: 'Undo',
     leaveTitle: 'Discard your unsaved changes?',

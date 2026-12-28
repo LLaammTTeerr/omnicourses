@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterView, type Router } from 'vue-router';
+import { course as auditCourse, degreeAudit, emptyAudit, group as auditGroup } from '../audit/testing/fixtures.js';
 import { useAuth } from '../auth/store.js';
 import type { Curriculum, CurriculumCourse } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
@@ -58,12 +59,19 @@ const CURRICULUM: Curriculum = {
 let wrapper: VueWrapper | undefined;
 let router: Router;
 
-async function render(routes: Record<string, unknown> = {}) {
+async function openEditing(w: VueWrapper): Promise<void> {
+  const update = w.find('[data-test="update-transcript"]');
+  if (!update.exists()) return;
+  await update.trigger('click');
+  await flushPromises();
+}
+
+async function renderReading(routes: Record<string, unknown> = {}) {
   const fetch = mockApi({
     'GET /users/me/transcript': { rows: SAVED },
     'GET /programs/APCS/curricula/2024': CURRICULUM,
     'GET /programs/APCS/curricula/2024/standing': { courses: [] },
-    'GET /users/me/audit': { terms: [] },
+    'GET /users/me/audit': emptyAudit(),
     ...routes,
   });
   const app = await setup('/transcript');
@@ -71,6 +79,12 @@ async function render(routes: Record<string, unknown> = {}) {
   wrapper = mount(RouterView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch };
+}
+
+async function render(routes: Record<string, unknown> = {}) {
+  const opened = await renderReading(routes);
+  await openEditing(opened.w);
+  return opened;
 }
 
 const summary = (w: VueWrapper) => w.get('[data-test="summary"] b').text();
@@ -114,6 +128,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(reviewed).toEqual(['ZZ103', 'ZZ102']);
     await saveButton(w).trigger('click');
     await flushPromises();
+    await openEditing(w);
     expect(displayedCodes()).toEqual(reviewed);
     expect(saveButton(w)).toBeUndefined();
   });
@@ -397,6 +412,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
       await w.get('[data-test="cancel-edits"]').trigger('click');
       await flushPromises();
+      await openEditing(w);
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
       expect(shownRows(w)).toHaveLength(3);
       expect(summary(w)).toBe('3 môn · chưa có thay đổi');
@@ -410,6 +426,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       store([{ ...SAVED[0]!, grade: 9 }, SAVED[1]!]);
       await save();
       await w.get('[data-test="cancel-edits"]').trigger('click');
+      await openEditing(w);
       expect(codesShown()).toEqual(saved);
       expect(gradeShown(w)).toBe('9.0');
     });
@@ -480,6 +497,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       it('warns after "Cancel changes" took it back here', async () => {
         const app = await renderAfterFailedSave({ loses: 'save' });
         await app.w.get('[data-test="cancel-edits"]').trigger('click');
+        await openEditing(app.w);
         await expectWarningBeforeReplacingIt(app);
       });
 
@@ -604,10 +622,11 @@ describe('TranscriptView (F2, UC-02)', () => {
     const attempt = (code: string, grade: number, term: TranscriptRow['term']): TranscriptRow => ({ courseCode: code, courseName: 'Môn thử một', credits: 4, result: 'graded', grade, term });
     const FIRST = { year: 2024, number: 1 } as const;
     const SECOND = { year: 2024, number: 2 } as const;
-    const recorded = (grade: number, passed: boolean) => ({ code: 'ZZ101', grade, passed, inProgress: false });
+    const SUMMARY = degreeAudit().terms[0]!;
+    const recorded = (grade: number, passed: boolean): (typeof SUMMARY.attempts)[number] => ({ ...SUMMARY.attempts[0]!, code: 'ZZ101', result: 'graded', grade, passed, inProgress: false });
     const RETAKEN = {
       'GET /users/me/transcript': { rows: [attempt('ZZ101', 7, SECOND), attempt('ZZ101', 3.5, FIRST), attempt('ZZ999', 6, FIRST)] },
-      'GET /users/me/audit': { terms: [{ term: FIRST, average: 4.75, attempts: [recorded(3.5, false)] }, { term: SECOND, average: 7, attempts: [recorded(7, true)] }] },
+      'GET /users/me/audit': degreeAudit({ terms: [{ ...SUMMARY, term: FIRST, average: 4.75, attempts: [recorded(3.5, false)] }, { ...SUMMARY, term: SECOND, average: 7, attempts: [recorded(7, true)] }] }),
     };
     const termsShown = (w: VueWrapper) => w.findAll('.term-cell [role="combobox"]').map((term) => term.text());
     const averages = (w: VueWrapper) => w.findAll('[data-test="term-average"]').map((cell) => cell.attributes('title'));
@@ -645,6 +664,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(termsShown(w)[1]).toBe('HK2 2024–2025');
       await saveButton(w).trigger('click');
       await flushPromises();
+      await openEditing(w);
       expect(codesIn(w)).toEqual(['ZZ101', 'ZZ101', 'ZZ999']);
     });
 
@@ -681,6 +701,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(w.get('[role="alert"]').text()).toContain('Chưa tải được bảng điểm.');
     await w.get('[role="alert"] button').trigger('click');
     await flushPromises();
+    await openEditing(w);
     expect(shownRows(w)).toHaveLength(2);
   });
 
@@ -740,6 +761,8 @@ describe('TranscriptView (F2, UC-02)', () => {
 
     answer(new Response());
     await flushPromises();
+    await openEditing(w);
+    expect(rowControls().length).toBeGreaterThan(0);
     expect(rowControls().some((control) => control.element.matches(':disabled'))).toBe(false);
   });
 
@@ -833,6 +856,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
     await w.get('[data-test="cancel-edits"]').trigger('click');
     await flushPromises();
+    await openEditing(w);
     expect(shownRows(w)).toHaveLength(2);
     expect((row(w, 0).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ101');
     expect((row(w, 1).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ102');
@@ -937,6 +961,103 @@ describe('TranscriptView (F2, UC-02)', () => {
     it('offers no groups when the curriculum could not be loaded', async () => {
       const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(503) });
       expect(w.find('[data-test="tab-group"]').exists()).toBe(false);
+    });
+  });
+
+  describe('the reading layout of the saved transcript', () => {
+    const SUMMARY = degreeAudit().terms[0]!;
+    const AUDIT = degreeAudit({
+      credits: { ...degreeAudit().credits, towardTotal: 61, totalRequired: 157 },
+      gpa: { ...degreeAudit().gpa, accumulatedAverage: 6.12 },
+      groups: [auditGroup('g-math', 'Toán thử', { courses: [auditCourse('ZZ101')] })],
+      terms: [
+        { ...SUMMARY, term: { year: 2023, number: 1 }, average: 9.31, credits: 21, attempts: [] },
+        { ...SUMMARY, term: { year: 2024, number: 1 }, average: 7.42, credits: 17, attempts: [] },
+        { ...SUMMARY, term: { year: 2025, number: 1 }, average: null, credits: 13, attempts: [] },
+      ],
+    });
+    const settled = (w: VueWrapper, figure: string) => w.get(`[data-test="score-${figure}"] [data-settled]`).attributes('data-settled');
+    const reading = (w: VueWrapper) => w.find('[data-test="scores"]').exists();
+    const PUT_BACK = { 'PUT /users/me/transcript': (init: RequestInit) => Response.json(sentBody(init)) };
+
+    it('opens with the saved rows by term, newest first, and no field to edit', async () => {
+      const { w } = await renderReading({ 'GET /users/me/audit': AUDIT });
+      expect(reading(w)).toBe(true);
+      expect(w.find('[data-test="rows"]').exists()).toBe(false);
+      expect(w.findAll('[data-test="score-term"]').map((term) => [term.get('h2').text(), term.get('.sums').text(), term.findAll('h3').map((name) => name.text())])).toEqual([
+        ['HK1 2025–2026', '13 TC', ['Môn thử hai']],
+        ['HK1 2024–2025', 'GPA 7,42 · 17 TC', ['Môn thử một']],
+      ]);
+      expect(w.findAll('[data-test="score-row"] .outcome').map((outcome) => outcome.text())).toEqual(['Đang học', '8,5']);
+    });
+
+    it('takes the three figures and the points of the chart from the audit, not from the rows', async () => {
+      const { w } = await renderReading({ 'GET /users/me/audit': AUDIT });
+      expect(['gpa', 'credits', 'best'].map((figure) => settled(w, figure))).toEqual(['6,12', '61', '9,31']);
+      expect(w.get('[data-test="score-credits"] small').text()).toBe('/157');
+      expect(w.get('[data-test="score-best"]').text()).toContain('HK1 2023–2024');
+      expect(w.findAll('[data-test="score-point"]').map((point) => point.attributes('aria-label'))).toEqual(['HK1 2023–2024, GPA 9,31, 21 TC', 'HK1 2024–2025, GPA 7,42, 17 TC']);
+    });
+
+    it('leaves out the best term and the chart when the audit has no term average', async () => {
+      const { w } = await renderReading();
+      expect(w.find('[data-test="score-gpa"]').exists()).toBe(true);
+      expect(w.find('[data-test="score-best"]').exists()).toBe(false);
+      expect(w.find('[data-test="score-trend"]').exists()).toBe(false);
+    });
+
+    it('still lists the courses, with no figure, when the audit cannot be loaded', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w } = await renderReading({ 'GET /users/me/audit': status(503) });
+      expect(w.findAll('[data-test="score-row"]')).toHaveLength(2);
+      expect(w.find('[data-test="score-gpa"]').exists()).toBe(false);
+      expect(w.find('.sums').exists()).toBe(false);
+    });
+
+    it('switches to the editing table and back', async () => {
+      const { w } = await renderReading();
+      await w.get('[data-test="update-transcript"]').trigger('click');
+      expect(reading(w)).toBe(false);
+      expect(shownRows(w)).toHaveLength(2);
+      await w.get('[data-test="done-editing"]').trigger('click');
+      expect(reading(w)).toBe(true);
+    });
+
+    it.each(['save', 'cancel'])('returns after %s, with the summary still there', async (way) => {
+      const { w } = await render(PUT_BACK);
+      await row(w, 0).get('input[inputmode="decimal"]').setValue('9.0');
+      expect(w.find('[data-test="done-editing"]').exists()).toBe(false);
+      await (way === 'save' ? saveButton(w) : w.get('[data-test="cancel-edits"]')).trigger('click');
+      await flushPromises();
+      expect(reading(w)).toBe(true);
+      expect(summary(w)).toBe('2 môn · chưa có thay đổi');
+      expect(w.findAll('[data-test="score-row"] .outcome').at(-1)!.text()).toBe(way === 'save' ? '9,0' : '8,5');
+    });
+
+    it('loads the figures again after a save', async () => {
+      let saved = false;
+      const { w } = await render({
+        'GET /users/me/audit': () => Response.json(saved ? degreeAudit({ ...AUDIT, gpa: { ...AUDIT.gpa, accumulatedAverage: 6.55 } }) : AUDIT),
+        'PUT /users/me/transcript': (init: RequestInit) => {
+          saved = true;
+          return Response.json(sentBody(init));
+        },
+      });
+      await row(w, 0).get('input[inputmode="decimal"]').setValue('9.0');
+      await saveButton(w).trigger('click');
+      await flushPromises();
+      expect(settled(w, 'gpa')).toBe('6,55');
+    });
+
+    it.each(['vi', 'en'] as const)('names the figures, the chart and the button in %s', async (lang) => {
+      const { w } = await renderReading({ 'GET /users/me/audit': AUDIT });
+      useLocale().set(lang);
+      await flushPromises();
+      const m = TRANSCRIPT_MESSAGES[lang];
+      expect(w.get('[data-test="update-transcript"]').text()).toBe(m.updateTranscript);
+      expect(w.findAll('[data-test="scores"] dt').map((name) => name.text())).toEqual([m.gpa, m.creditsPassed, m.bestTerm]);
+      expect(w.get('[data-test="score-trend"] figcaption').text()).toBe(m.gpaByTerm);
+      expect(w.findAll('[data-test="score-trend"] .ticks span').map((tick) => tick.text())).toEqual(lang === 'vi' ? ['HK1 ’23', 'HK1 ’24'] : ['T1 ’23', 'T1 ’24']);
     });
   });
 

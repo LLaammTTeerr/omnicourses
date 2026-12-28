@@ -55,6 +55,7 @@ export const ICONS = {
   undo: '<path d="M9 14.5l-5-5 5-5"/><path d="M4 9.5h11a5 5 0 0 1 0 10h-3"/>',
   unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.75-1.4"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
+  upload: '<path d="M12 15.5v-12M7 8.5l5-5 5 5"/><path d="M4 20.5h16"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
 } as const;
 

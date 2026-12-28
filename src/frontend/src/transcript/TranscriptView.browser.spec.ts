@@ -2,6 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
+import { degreeAudit, emptyAudit } from '../audit/testing/fixtures.js';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
 import '../styles.css';
 import { mockApi, status } from '../testing/fetch.js';
@@ -40,11 +41,18 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
   beforeEach(() => page.viewport(DESKTOP, HEIGHT));
 
   async function render(rows: TranscriptRow[], routes: Record<string, unknown> = {}): Promise<VueWrapper> {
-    mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
+    mockApi({ 'GET /users/me/audit': emptyAudit(), 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
     const app = await setup('/transcript');
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
-    await expect.poll(() => wrapper!.find('#add-row').exists(), rendered).toBe(true);
+    await openEditing(wrapper);
     return wrapper;
+  }
+
+  async function openEditing(w: VueWrapper): Promise<void> {
+    await expect.poll(() => w.find('#add-row, [data-test="update-transcript"]').exists(), rendered).toBe(true);
+    const update = w.find('[data-test="update-transcript"]');
+    if (update.exists()) await update.trigger('click');
+    await expect.poll(() => w.find('#add-row').exists(), rendered).toBe(true);
   }
 
   async function cancelChanges(w: VueWrapper): Promise<void> {
@@ -104,6 +112,26 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
       await expect.poll(() => w.find('.status-strip.dirty').exists()).toBe(true);
       expect(height()).toBe(clean);
     });
+  });
+
+  it.each([PHONE, DESKTOP])('shows the tooltip of a chart point on focus, inside the screen, at %i px', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const [summary] = degreeAudit().terms;
+    const terms = [7.5, 8.5, 9].map((average, i) => ({ ...summary!, term: { year: 2022 + i, number: 1 as const }, average }));
+    mockApi({ 'GET /users/me/transcript': { rows: [savedRow(0)] }, 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /users/me/audit': degreeAudit({ terms }) });
+    const app = await setup('/transcript');
+    const w = (wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } }));
+    await expect.poll(() => w.findAll('[data-test="score-point"]').length, rendered).toBe(terms.length);
+    for (const point of w.findAll<HTMLElement>('[data-test="score-point"]')) {
+      const tip = point.get('.tip').element;
+      expect(getComputedStyle(tip).visibility).toBe('hidden');
+      point.element.focus();
+      await expect.poll(() => getComputedStyle(tip).opacity).toBe('1');
+      const { left, right } = tip.getBoundingClientRect();
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(width);
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 
   it('keeps the save bar on the screen while the student edits a row far down', async () => {
@@ -210,8 +238,8 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
   it('moves focus from "Cancel changes" to the review heading when the restored transcript is full and "Add row" is off', async () => {
     const w = await render(FULL_TRANSCRIPT);
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
-    await cancelChanges(w);
     expect(w.get('#add-row').attributes('disabled')).toBeDefined();
+    await cancelChanges(w);
     await expect.poll(focused, rendered).toBe('review-title');
   });
 });

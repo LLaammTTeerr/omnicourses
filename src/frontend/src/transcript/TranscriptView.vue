@@ -4,6 +4,7 @@ import { focusDialogOpener, focusOnceRendered, runThenFocus } from '../focus.js'
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
+import { useAudit } from '../audit/present.js';
 import { useAuth } from '../auth/store.js';
 import CountUp from '../components/CountUp.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
@@ -21,12 +22,13 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import { parseTermKey, termKey } from '../terms.js';
-import { fetchRecordedTerms, fetchTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
+import { fetchTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { useTranscriptDraft } from './draft.js';
 import type { PastedRow } from './paste.js';
 import PasteTranscriptDialog from './PasteTranscriptDialog.vue';
 import TranscriptLine from './TranscriptLine.vue';
+import TranscriptScores, { type ScoreTerm } from './TranscriptScores.vue';
 import { creditsOf, groupedBy, MAX_ROWS, normalizeCode, parseGrade, problems, yearChoices, type DraftRow, type Problem } from './rows.js';
 
 const DOUBLE_CLICK_MS = 500;
@@ -41,8 +43,8 @@ const m = useMessages(TRANSCRIPT_MESSAGES);
 const curriculumCourses = shallowRef<ReadonlyMap<string, CurriculumCourse> | null>(null);
 const requirementGroups = shallowRef<readonly RequirementGroup[]>([]);
 const failedCodes = shallowRef<ReadonlySet<string>>(new Set());
-const failedAttempts = shallowRef<ReadonlySet<string>>(new Set());
-const averages = shallowRef<ReadonlyMap<string, number | null>>(new Map());
+const { status: auditStatus, error: auditError, audit: loadedAudit, reload: reloadAudit } = useAudit();
+const audit = computed(() => (auditError.value ? null : loadedAudit.value));
 const { rows, dirty, changes, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
 
 async function loadCurriculumInBackground(): Promise<void> {
@@ -55,7 +57,7 @@ async function loadCurriculumInBackground(): Promise<void> {
     const curriculum = await fetchCurriculum(answers.program, answers.cohort);
     requirementGroups.value = orderGroups(curriculum.requirementGroups);
     curriculumCourses.value = new Map(curriculum.requirementGroups.flatMap(({ courses }) => courses.map((course) => [normalizeCode(course.code), course])));
-    await loadRecord();
+    await loadFailedCourses();
   } catch {
     curriculumCourses.value = null;
   }
@@ -63,21 +65,12 @@ async function loadCurriculumInBackground(): Promise<void> {
 
 const attemptKey = (term: string, code: string, grade: number | null): string => `${term} ${normalizeCode(code)} ${grade ?? ''}`;
 
-async function loadRecordedTerms(): Promise<void> {
-  try {
-    const terms = await fetchRecordedTerms();
-    averages.value = new Map(terms.map(({ term, average }) => [termKey(term), average]));
-    failedAttempts.value = new Set(
-      terms.flatMap(({ term, attempts }) => attempts.filter(({ passed, inProgress }) => !passed && !inProgress).map(({ code, grade }) => attemptKey(termKey(term), code, grade))),
-    );
-  } catch (e) {
-    averages.value = new Map();
-    failedAttempts.value = new Set();
-    reportFailure('Loading the term averages for the transcript', e);
-  }
-}
+const averages = computed(() => new Map((audit.value?.terms ?? []).map(({ term, average }) => [termKey(term), average])));
+const failedAttempts = computed(
+  () => new Set((audit.value?.terms ?? []).flatMap(({ term, attempts }) => attempts.filter(({ passed, inProgress }) => !passed && !inProgress).map(({ code, grade }) => attemptKey(termKey(term), code, grade)))),
+);
 
-const loadRecord = () => Promise.all([loadFailedCourses(), loadRecordedTerms()]);
+const loadRecord = () => Promise.all([loadFailedCourses(), reloadAudit()]);
 
 async function loadFailedCourses(): Promise<void> {
   failedCodes.value = new Set();
@@ -184,6 +177,37 @@ const sections = computed(() => {
   });
 });
 const shownRows = computed(() => sections.value.flatMap(({ rows: entries }) => entries));
+
+const editing = ref(false);
+watch(dirty, (unsaved) => {
+  if (unsaved) editing.value = true;
+});
+const reading = computed(() => status.value === 'loaded' && rows.value.length > 0 && !editing.value);
+const canFinish = computed(() => editing.value && !dirty.value && rows.value.length > 0);
+function edit(wanted: boolean): void {
+  editing.value = wanted;
+  if (!wanted) letRowsMove();
+  void focusOnceRendered(heading);
+}
+
+const colourByCode = computed(() => new Map([...requirementGroups.value].reverse().flatMap((group) => group.courses.map(({ code }) => [normalizeCode(code), groupColour(group)] as const))));
+const scoreTerms = computed<ScoreTerm[]>(() =>
+  [...groupedBy(rowsByTerm.value, ({ row }) => termKey(row))].reverse().map(([key, entries]) => ({
+    key,
+    term: parseTermKey(key)!,
+    rows: entries.map(({ row }) => ({
+      key: row.key,
+      code: normalizeCode(row.courseCode),
+      name: row.courseName,
+      credits: row.credits,
+      result: row.result || 'graded',
+      grade: row.result === 'graded' ? parseGrade(row.grade) : null,
+      shownGrade: shownGrade(row),
+      failed: isFailed(row),
+      colour: colourByCode.value.get(normalizeCode(row.courseCode)) ?? null,
+    })),
+  })),
+);
 const empty = computed(() => status.value === 'loaded' && rows.value.length === 0);
 
 const attemptsByCode = computed(() => groupedBy(rowsByTerm.value, ({ row }) => normalizeCode(row.courseCode)));
@@ -262,7 +286,8 @@ function cancelEdits(): void {
   cancel();
   letRowsMove();
   saveError.value = null;
-  void focusOnceRendered(full.value ? heading : addRowButton);
+  editing.value = false;
+  void focusOnceRendered(rows.value.length ? heading : addRowButton);
 }
 
 let removedAt = -Infinity;
@@ -298,6 +323,7 @@ async function save(): Promise<void> {
       adoptSaved(saved, true);
       void loadRecord();
       letRowsMove();
+      editing.value = false;
       toast.show(m.value.saved(saved.rows.length));
       if (focusReview) await focusOnceRendered(heading);
     }
@@ -339,23 +365,29 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div :class="['page', 'transcript-page', { bringing: empty }]" @keydown.enter="ignoreHeldEnter">
+  <div :class="['page', 'transcript-page', { bringing: empty, reading }]" @keydown.enter="ignoreHeldEnter">
     <header class="page-head">
       <h1 id="review-title" ref="heading" tabindex="-1">{{ m.title }}</h1>
       <RouterLink v-if="empty" class="link" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-      <div v-if="diff || (rows.length > 0 && requirementGroups.length > 0)" class="head-side">
+      <button v-if="reading" class="btn" type="button" data-test="update-transcript" @click="edit(true)"><Icon name="upload" size="sm" />{{ m.updateTranscript }}</button>
+      <div v-else-if="diff || canFinish || (rows.length > 0 && requirementGroups.length > 0)" class="head-side">
         <div v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.sign"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]"><span><span :class="{ 'sr-only': chip.sign !== '+' }">{{ chip.sign }}</span><CountUp :value="chip.count" />{{ ` ${chip.word}` }}</span></span></template></div>
         <div v-if="rows.length > 0 && requirementGroups.length > 0" class="seg" role="group" :aria-label="m.order">
           <button type="button" :aria-pressed="!byGroup" data-test="tab-term" @click="showGroups(false)">{{ m.byTerm }}</button>
           <button type="button" :aria-pressed="byGroup" data-test="tab-group" @click="showGroups(true)">{{ m.byGroup }}</button>
         </div>
+        <button v-if="canFinish" class="btn" type="button" data-test="done-editing" @click="edit(false)">{{ m.doneEditing }}</button>
       </div>
     </header>
 
     <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
       <template #skeleton><div class="card flush"><Skeleton shape="row" :count="8" :columns="7" /></div></template>
       <div>
-        <section class="review-card" aria-labelledby="review-title">
+        <template v-if="reading">
+          <TranscriptScores :terms="scoreTerms" :audit="audit" :audit-loading="auditStatus === 'loading'" />
+          <p class="sr-only" role="status" data-test="summary"><b>{{ `${rows.length} ${m.courses(rows.length)} · ${m.unchanged}` }}</b></p>
+        </template>
+        <section v-else class="review-card" aria-labelledby="review-title">
           <template v-if="rows.length === 0">
             <button class="upload-drop" type="button" data-main-action data-test="open-paste" :disabled="saving" @click="openPaste">
               <Icon name="copy" size="lg" /><span class="upload-title">{{ m.openPaste }}</span>{{ ' ' }}<span class="upload-note">{{ m.empty }}</span>
@@ -532,6 +564,7 @@ usePageTitle(() => m.value.title);
 }
 .frame-app .transcript-page { margin: calc(var(--sheet-gap) - var(--main-top)) calc(var(--sheet-gap) - var(--main-inset)) calc(var(--sheet-gap) - var(--main-below)); }
 .transcript-page.bringing { --sheet-width: 640px; gap: 32px; }
+.transcript-page.reading { gap: 32px; }
 .bringing .page-head { display: grid; justify-items: start; gap: 8px; }
 .page-head .link, .tools > .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -627,6 +660,7 @@ usePageTitle(() => m.value.title);
   .quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus) > .icon) { position: absolute; right: 8px; opacity: 0; }
 }
 @media (max-width: 960px) {
+  .transcript-page.reading { gap: 24px; }
   .transcript-page { --sheet-inset: 28px; --main-top: 20px; --main-below: max(110px, var(--tabbar-reserve, 0px)); min-height: calc(100dvh - var(--topbar-height, 55px) - var(--sheet-gap)); padding-bottom: var(--main-below); }
 }
 @media (max-width: 680px) {

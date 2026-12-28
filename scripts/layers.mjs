@@ -197,6 +197,7 @@ export const frontendFeatureEdges = [
   'search -> onboarding',
   'sharing -> curriculum',
   'sharing -> plans',
+  'transcript -> audit',
   'transcript -> curriculum',
   'transcript -> onboarding',
   'views -> landing',
