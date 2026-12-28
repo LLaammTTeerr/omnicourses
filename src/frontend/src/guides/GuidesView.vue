@@ -13,11 +13,10 @@ import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuidePortal } from './api.js';
-import { portalLabel, portalSiteLabel } from './present.js';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
 import GuideGroupIcon from './GuideGroupIcon.vue';
-import { BOARD_GUIDE_ID, BOARD_ICON, GUIDE_GROUP_ICONS } from './present.js';
+import { BOARD_GUIDE_ID, BOARD_ICON, GUIDE_GROUP_ICONS, neverChecked, portalLabel, portalSiteLabel } from './present.js';
 import { matches } from './search.js';
 
 const SKELETON_CARDS = 3;
@@ -158,7 +157,7 @@ usePageTitle(() => m.value.guides);
               <p class="featured-group"><Icon :name="GUIDE_GROUP_ICONS[featured.guide.group]" size="sm" />{{ m.groups[featured.guide.group] }}</p>
               <h2><RouterLink data-test="title" :to="{ name: 'guide', params: { id: featured.guide.id } }" :lang="featured.lang">{{ featured.text.title }}</RouterLink></h2>
               <p v-if="featured.text.outOfDate || featured.fallback" class="chips">
-                <span v-if="featured.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
+                <span v-if="featured.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ neverChecked(featured.text.lastCheckedOn) ? m.notChecked : m.outOfDateChip }}</span>
                 <span v-if="featured.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
               </p>
               <div class="featured-actions">
@@ -174,7 +173,7 @@ usePageTitle(() => m.value.guides);
               <p v-if="portalDirectory.length || board.text.outOfDate || board.fallback" class="chips">
                 <span v-for="{ label, portal, lang } in portalSites.slice(0, BOARD_PORTALS_NAMED)" :key="label" class="chip" :lang="lang" :title="portal.name" data-test="portal">{{ label }}</span>
                 <span v-if="portalSites.length > BOARD_PORTALS_NAMED" class="chip" data-test="more-portals">+{{ portalSites.length - BOARD_PORTALS_NAMED }}</span>
-                <span v-if="board.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
+                <span v-if="board.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ neverChecked(board.text.lastCheckedOn) ? m.notChecked : m.outOfDateChip }}</span>
                 <span v-if="board.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
               </p>
               <Icon name="chev" size="sm" class="go" />
@@ -185,7 +184,7 @@ usePageTitle(() => m.value.guides);
               <div class="tile-head">
                 <GuideGroupIcon :group="entry.guide.group" />
                 <p v-if="entry.text.outOfDate || entry.fallback" class="chips">
-                  <span v-if="entry.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
+                  <span v-if="entry.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ neverChecked(entry.text.lastCheckedOn) ? m.notChecked : m.outOfDateChip }}</span>
                   <span v-if="entry.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
                 </p>
               </div>

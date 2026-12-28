@@ -25,3 +25,11 @@ describe('portal labels', () => {
     expect(portalLabel('Moodle CTDA')).toBe('Moodle CTDA');
   });
 });
+
+describe('a guide nobody has checked', () => {
+  it('is told apart from a guide checked on a real date', async () => {
+    const { neverChecked } = await import('./present.js');
+    expect(neverChecked('1970-01-01')).toBe(true);
+    expect(neverChecked('2026-11-02')).toBe(false);
+  });
+});

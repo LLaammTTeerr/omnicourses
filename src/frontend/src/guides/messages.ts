@@ -28,6 +28,8 @@ interface GuideMessages {
   related: string;
   board: string;
   outOfDateText: (date: string) => string;
+  notChecked: string;
+  notCheckedText: string;
   history: string;
   version: string;
   lastChecked: string;
@@ -74,6 +76,8 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     related: 'Xem thêm',
     board: 'Các cổng của trường',
     outOfDateText: (date) => `Hướng dẫn có thể đã cũ. Kiểm tra lần cuối ngày ${date}.`,
+    notChecked: 'Chưa được kiểm tra',
+    notCheckedText: 'Chưa ai đối chiếu các bước này với trang của trường.',
     history: 'Lần sửa gần nhất',
     version: 'Phiên bản',
     lastChecked: 'Kiểm tra lần cuối',
@@ -118,6 +122,8 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     related: 'See also',
     board: 'School portals',
     outOfDateText: (date) => `This guide may be out of date. Last checked on ${date}.`,
+    notChecked: 'Not checked yet',
+    notCheckedText: 'Nobody has checked these steps against the school’s pages yet.',
     history: 'Latest change',
     version: 'Version',
     lastChecked: 'Last checked',

@@ -15,7 +15,7 @@ import { fetchGuide } from './api.js';
 import GuideGroupIcon from './GuideGroupIcon.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
-import { BOARD_GUIDE_ID, BOARD_ICON } from './present.js';
+import { BOARD_GUIDE_ID, BOARD_ICON, neverChecked } from './present.js';
 
 const REGISTRATION_GUIDE_ID = 'register-courses';
 
@@ -74,12 +74,12 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
             <p class="chips">
               <span v-if="guide" class="chip">{{ m.groups[guide.group] }}</span>
               <span class="chip" data-test="version-number">{{ m.version }} {{ t.version }}</span>
-              <span class="chip" :class="{ warn: t.outOfDate }" data-test="last-checked">{{ m.lastChecked }} {{ date(t.lastCheckedOn) }}</span>
+              <span class="chip" :class="{ warn: t.outOfDate }" data-test="last-checked">{{ neverChecked(t.lastCheckedOn) ? m.notChecked : `${m.lastChecked} ${date(t.lastCheckedOn)}` }}</span>
             </p>
           </div>
         </div>
         <p v-if="textLang" class="callout" role="note"><Icon name="globe" /><span>{{ m.fallbackNote }}</span></p>
-        <p v-if="t.outOfDate" class="callout warn" role="note" data-test="out-of-date"><Icon name="alert" /><span>{{ m.outOfDateText(date(t.lastCheckedOn)) }}</span></p>
+        <p v-if="t.outOfDate" class="callout warn" role="note" data-test="out-of-date"><Icon name="alert" /><span>{{ neverChecked(t.lastCheckedOn) ? m.notCheckedText : m.outOfDateText(date(t.lastCheckedOn)) }}</span></p>
       </header>
 
       <section v-if="t.portals.length">
@@ -130,7 +130,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
               <button class="link history" type="button" :aria-expanded="historyOpen" aria-controls="guide-history" @click="historyOpen = !historyOpen">{{ m.history }}</button>
               <div id="guide-history" class="collapse" :class="{ open: historyOpen }">
                 <div>
-                  <p>{{ m.checkedBy(t.lastCheckedBy) }}</p>
+                  <p v-if="!neverChecked(t.lastCheckedOn)">{{ m.checkedBy(t.lastCheckedBy) }}</p>
                   <p :lang="textLang">{{ t.changeNote }}</p>
                 </div>
               </div>

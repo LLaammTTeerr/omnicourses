@@ -36,3 +36,6 @@ export function portalLabel(name: string): string {
 }
 
 export const portalSiteLabel = (name: string): string => portalLabel(name).split(PORTAL_PAGE_SEPARATOR)[0]!.trim();
+
+const NEVER_CHECKED_ON = '1970-01-01';
+export const neverChecked = (lastCheckedOn: string): boolean => lastCheckedOn.startsWith(NEVER_CHECKED_ON);
