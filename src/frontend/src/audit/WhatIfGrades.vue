@@ -125,7 +125,7 @@ const figures = computed(() => {
 @media (max-width: 760px) {
   .what-if { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 16px; }
   .courses .field-msg { min-height: 2lh; }
-  .figures .form-msg { min-height: 88px; }
+  .figures .form-msg { min-height: 96px; }
 }
 @media (max-width: 380px) {
   .figures .table :is(th, td) { padding-inline: 8px 0; font-size: var(--fs-sm); }
