@@ -87,7 +87,7 @@ describe('a part of an admin screen has one size in all its states', () => {
     const fields = boxes('dialog[open] .input');
     await userEvent.click(document.querySelector(at('dialog-save'))!);
     await shown(at('field-error'));
-    expect(boxes(at('dialog-save'))).toEqual(before);
+    await expect.poll(() => boxes(at('dialog-save'))).toEqual(before);
     expect(boxes('dialog[open] .input')).toEqual(fields);
   });
 

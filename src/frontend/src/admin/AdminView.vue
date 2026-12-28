@@ -126,8 +126,8 @@ usePageTitle(() => m.value.title);
 :deep(.selecting-one-cell) { user-select: none; }
 :deep(.selecting-one-cell .selected-cell) { user-select: text; }
 :deep(tr.clickable) { cursor: pointer; }
-:deep(tr.clickable.on > *) { background: var(--surface-3); }
-@media (hover: hover) { :deep(tr.clickable:not(.on):hover > *) { background: var(--surface-2); } }
+:deep(tr.clickable.on) { background: var(--surface-3); }
+@media (hover: hover) { :deep(tr.clickable:not(.on):hover) { background: var(--surface-2); } }
 :deep(.optional) { margin-left: 4px; font-weight: 400; color: var(--ink-3); }
 :deep(.admin-section .row-acts) { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 :deep(.admin-form) { display: flex; flex-direction: column; gap: 14px; margin-bottom: -32px; min-height: calc(100dvh - 77px); }
