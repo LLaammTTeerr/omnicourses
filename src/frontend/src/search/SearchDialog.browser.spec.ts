@@ -3,7 +3,9 @@ import { beforeEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
+import '../fonts.css';
 import '../styles.css';
+import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import { axeFindings } from '../testing/axe.js';
 import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
@@ -11,6 +13,7 @@ import { SEARCH_ROUTES } from './testing/fixtures.js';
 
 const DESKTOP = [1280, 800] as const;
 const PHONE = [390, 800] as const;
+const PHONE_WIDTHS = [360, 375, 390, 412];
 const HALF_A_PIXEL = 0.5;
 const AXE_RULES = ['aria-allowed-attr', 'aria-allowed-role', 'aria-required-attr', 'aria-required-children', 'aria-required-parent', 'aria-valid-attr-value', 'aria-dialog-name', 'aria-input-field-name', 'color-contrast', 'label'];
 
@@ -20,7 +23,7 @@ async function open(viewport: readonly [number, number] = DESKTOP): Promise<void
   const { pinia, router } = await setup('/guides');
   mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.poll(() => document.querySelector('.search-dialog')).not.toBeNull();
-  await document.fonts.ready;
+  await loadLabelFont();
 }
 
 const dialog = () => document.querySelector<HTMLDialogElement>('.search-dialog')!;
@@ -115,27 +118,32 @@ it('keeps the active row in view while the arrows move, and shows the first labe
   await expect.poll(() => dialog().querySelector('.search-group-label')!.getBoundingClientRect().top).toBeGreaterThanOrEqual(view().top - HALF_A_PIXEL);
 });
 
-it('centres the icon of a screen row on its label box', async () => {
+it('centres each icon on the capitals of its label, in the results and in the sidebar entry', async () => {
   await open();
+  const offCentre = (pair: Element, label: string) => Math.abs(centre(pair.querySelector('svg')!) - capitalsCentre(pair.querySelector<HTMLElement>(label)!));
+  const entry = document.querySelector('.side [data-test="search"]')!;
+  expect(offCentre(entry, '.tx')).toBeLessThanOrEqual(HALF_A_PIXEL);
+  expect(offCentre(entry, '.key-hint')).toBeLessThanOrEqual(HALF_A_PIXEL);
   await openWithKeys();
-  const middle = (part: Element) => part.getBoundingClientRect().top + part.getBoundingClientRect().height / 2;
-  for (const line of dialog().querySelectorAll('.result.screen')) {
-    expect(Math.abs(middle(line.querySelector('svg')!) - middle(line.querySelector('.result-name')!))).toBeLessThanOrEqual(HALF_A_PIXEL);
-  }
+  for (const pair of dialog().querySelectorAll('.icon-label')) expect(offCentre(pair, '.result-name'), pair.textContent!).toBeLessThanOrEqual(HALF_A_PIXEL);
+  await search('thu', 'guide-zz-reset');
+  for (const pair of dialog().querySelectorAll('.icon-label')) expect(offCentre(pair, '.result-name'), pair.textContent!).toBeLessThanOrEqual(HALF_A_PIXEL);
+  await search('zz101', 'course-ZZ101');
+  expect(offCentre(row('course-ZZ101')!.querySelector('.chip')!, 'span')).toBeLessThanOrEqual(HALF_A_PIXEL);
 });
 
-it('opens from the phone bar, which keeps one row and reaches past no edge', async () => {
-  await open(PHONE);
+it.each(PHONE_WIDTHS)('opens from the phone bar at %i px, which keeps one row and every icon', async (width) => {
+  await open([width, PHONE[1]]);
   const bar = document.querySelector('.mobile-top')!;
-  const button = bar.querySelector<HTMLElement>('[data-test="search-phone"]')!;
   expect(bar.querySelector('.end')!.getBoundingClientRect().top).toBeLessThan(bar.querySelector('.brand')!.getBoundingClientRect().bottom);
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(PHONE[0]);
-  await userEvent.click(button);
+  expect(bar.querySelector('.lang-btn svg')!.getBoundingClientRect().width).toBeGreaterThan(0);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  await userEvent.click(bar.querySelector('[data-test="search-phone"]')!);
   await expect.poll(() => dialog().open).toBe(true);
   await settled();
   const box = dialog().getBoundingClientRect();
   expect(box.left).toBeGreaterThanOrEqual(0);
-  expect(box.right).toBeLessThanOrEqual(PHONE[0]);
+  expect(box.right).toBeLessThanOrEqual(width);
 });
 
 it('has a combobox and a list that a screen reader can follow', async () => {

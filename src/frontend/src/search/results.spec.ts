@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESULTS_PER_GROUP, RESULTS_WHEN_ALONE, resultGroups, type SearchCourse, type SearchLists } from './results.js';
+import { courseStateOf, RESULTS_PER_GROUP, RESULTS_WHEN_ALONE, resultGroups, type SearchCourse, type SearchLists } from './results.js';
 import { SCREENS, SEARCH_GUIDES } from './testing/fixtures.js';
 
 const COURSE_COUNT = 10;
@@ -39,5 +39,23 @@ describe('resultGroups', () => {
     const waiting = lists({ courses: null, coursesLoading: true });
     expect(resultGroups('zz', waiting, [])).toEqual([{ id: 'courses', results: [], rest: 0, loading: true }]);
     expect(resultGroups('', waiting, []).map((group) => group.id)).toEqual(['screens']);
+  });
+});
+
+describe('courseStateOf', () => {
+  const standing = { transcriptStatus: null, readiness: null, missingPrerequisites: [] };
+
+  it.each([['passed', 'passed'], ['in_progress', 'inProgress'], ['failed', 'failed']] as const)('shows %s from the transcript before what the course needs', (transcriptStatus, kind) => {
+    expect(courseStateOf({ transcriptStatus, readiness: 'locked', missingPrerequisites: ['ZZ101'] })).toEqual({ kind });
+  });
+
+  it('names the first missing prerequisite and counts the others', () => {
+    expect(courseStateOf({ ...standing, readiness: 'locked', missingPrerequisites: ['ZZ101', 'ZZ102'] })).toEqual({ kind: 'locked', courseCode: 'ZZ101', others: 1 });
+  });
+
+  it('says a course was not taken only when the server answered', () => {
+    expect(courseStateOf(standing)).toEqual({ kind: 'notTaken' });
+    expect(courseStateOf({ ...standing, readiness: 'available' })).toEqual({ kind: 'notTaken' });
+    expect(courseStateOf(null)).toBeNull();
   });
 });

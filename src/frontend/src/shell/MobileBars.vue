@@ -104,8 +104,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px; padding: 10px 16px;
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
-  .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-  .mobile-top :deep(.lang-btn .ico) { display: none; }
+  .mobile-top .end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .avatar {
     width: 34px; height: 34px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
@@ -120,6 +119,9 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
   }
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
+}
+@media (max-width: 389px) {
+  .mobile-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; line-height: var(--label-line); }

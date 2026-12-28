@@ -29,5 +29,5 @@ function open(event: MouseEvent): void {
 </template>
 
 <style scoped>
-.key-hint { margin-left: auto; font-family: var(--font); font-size: var(--fs-xs); color: var(--ink-3); }
+.key-hint { margin-left: auto; font-family: var(--font); font-size: var(--fs-xs); line-height: var(--label-line); color: var(--ink-3); }
 </style>

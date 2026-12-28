@@ -188,20 +188,18 @@ dialog.modal.search-dialog {
   width: min(620px, calc(100vw - 24px)); height: min(520px, 76dvh); margin: 12dvh auto auto; padding: 0; gap: 0; overflow: hidden;
 }
 dialog.modal.search-dialog[open] { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; gap: 0; }
-.search-head { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--edge); }
+.search-head { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 12px 0 var(--inset); border-bottom: 1px solid var(--line); }
 .search-head > .icon { color: var(--ink-3); }
 .search-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: var(--fs-lg); }
 .search-input::placeholder { color: var(--ink-3); opacity: 1; }
-.search-results { min-height: 0; padding: 4px 8px 8px; overflow-y: auto; overscroll-behavior: contain; }
+.search-results { min-height: 0; padding: 4px calc(var(--inset) - var(--row-pad)) 8px; overflow-y: auto; overscroll-behavior: contain; }
 .search-group-label {
-  display: flex; align-items: end; justify-content: space-between; height: 32px; padding: 0 12px 6px;
+  display: flex; align-items: end; justify-content: space-between; height: 32px; padding: 0 var(--row-pad) 6px;
   font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3);
 }
 .search-failed { margin: 8px 12px; }
 .search-nothing:not(:empty) { padding: 12px; font-size: var(--fs-md); color: var(--ink-2); }
 @media (max-width: 620px) {
   dialog.modal.search-dialog { margin-top: 12px; }
-  .search-head { padding-left: 16px; }
-  .search-results { padding-inline: 4px; }
 }
 </style>

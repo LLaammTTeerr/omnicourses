@@ -1,3 +1,4 @@
+import type { CourseState } from '../components/course-state.js';
 import type { CourseStanding, CurriculumCourse } from '../curriculum/api.js';
 import type { GroupId } from '../groups.js';
 import type { GuideListItem } from '../guides/api.js';
@@ -14,7 +15,17 @@ export interface SearchScreen extends Pick<MenuEntry, 'icon' | 'label'> {
 export interface SearchCourse {
   course: Pick<CurriculumCourse, 'code' | 'nameVi' | 'nameEn'>;
   group: GroupId;
-  standing: Pick<CourseStanding, 'transcriptStatus' | 'readiness'> | null;
+  standing: Omit<CourseStanding, 'code'> | null;
+}
+
+const STATE_OF_TRANSCRIPT = { passed: 'passed', in_progress: 'inProgress', failed: 'failed' } as const;
+
+export function courseStateOf(standing: SearchCourse['standing']): CourseState | null {
+  if (!standing) return null;
+  if (standing.transcriptStatus) return { kind: STATE_OF_TRANSCRIPT[standing.transcriptStatus] };
+  if (standing.readiness !== 'locked') return { kind: 'notTaken' };
+  const [courseCode, ...others] = standing.missingPrerequisites;
+  return { kind: 'locked', courseCode, others: others.length };
 }
 
 export type Result =

@@ -188,7 +188,6 @@ export const frontendFeatureEdges = [
   'plans -> transcript',
   'privacy -> account',
   'search -> curriculum',
-  'search -> explorer',
   'search -> guides',
   'search -> onboarding',
   'sharing -> curriculum',
