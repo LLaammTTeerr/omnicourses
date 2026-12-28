@@ -95,6 +95,9 @@ export function conditionAnchor(condition: GraduationCondition): string {
 
 export const withoutOwnCondition = (audit: DegreeAudit, group: GroupCoverage): boolean => conditionFor(audit, 'requirement_group', group.id) === null;
 
+const CODE_LOOK: Record<CourseStatus, string> = { passed: 'solid', counted_in_other_group: 'solid', in_progress: 'tinted', not_taken: 'hollow', failed: 'hollow failed' };
+export const codeLook = (status: CourseStatus): string => CODE_LOOK[status];
+
 const PASSED: readonly CourseStatus[] = ['passed', 'counted_in_other_group'];
 
 export function unfinishedOptions(group: GroupCoverage, lang: Lang): string | null {

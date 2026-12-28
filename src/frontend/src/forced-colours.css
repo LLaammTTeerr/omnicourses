@@ -69,6 +69,31 @@
     border: 2px solid CanvasText;
   }
 
+  :is(.code.c.solid, .band-mark.solid) {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+    color: Canvas !important;
+  }
+
+  .code.c:is(.tinted, .hollow) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .code.c.hollow { outline-style: dashed; }
+  .code.c.hollow.failed { outline: 2px solid CanvasText; }
+
+  .band-mark.tinted {
+    forced-color-adjust: none;
+    background: var(--forced-colours-stripes) !important;
+    border: 1px solid CanvasText;
+  }
+
+  .band-mark.hollow {
+    background: Canvas !important;
+    border: 1px dashed CanvasText;
+  }
+
   .db-tip b i {
     background: Canvas !important;
     border: 1px solid CanvasText;

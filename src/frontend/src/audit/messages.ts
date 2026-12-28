@@ -17,6 +17,7 @@ interface AuditMessages {
   together: string;
   showAll: (n: number) => string;
   showFewer: string;
+  coverageTitle: string;
   basisTitle: string;
   countsTotal: string;
   countsGpa: string;
@@ -118,6 +119,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     together: 'Cộng chung',
     showAll: (n) => `Xem cả ${n} môn`,
     showFewer: 'Thu gọn',
+    coverageTitle: 'Kết quả này xét những gì',
     basisTitle: 'Cách tính và căn cứ',
     countsTotal: 'Tính vào tổng tín chỉ',
     countsGpa: 'Tính vào GPA',
@@ -230,6 +232,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     together: 'Together',
     showAll: (n) => (n === 1 ? 'Show 1 course' : `Show all ${n} courses`),
     showFewer: 'Show less',
+    coverageTitle: 'What this result covers',
     basisTitle: 'How this is worked out',
     countsTotal: 'Counts toward credits',
     countsGpa: 'Counts toward GPA',

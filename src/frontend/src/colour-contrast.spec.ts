@@ -32,6 +32,9 @@ const GROUP_BACKGROUNDS: readonly [string, string][] = [
   ['chip (c-soft)', cascade(styles, ['.chip.soft']).background!],
 ];
 
+const TABLE_ROW = 'var(--surface-2)';
+const HOVERED_TABLE_ROW = `color-mix(in oklab, var(--info) 7%, ${TABLE_ROW})`;
+
 const STATUS_CHIPS: readonly string[] = ['ok', 'warn', 'bad', 'info'].map((tone) => `.chip.${tone}`);
 
 const contrast = (text: string, background: string, vars: Declarations): number => contrastRatio(resolveColour(text, vars), resolveColour(background, vars));
@@ -89,6 +92,16 @@ describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
     for (const group of GROUP_IDS) {
       const vars = cascade(styles, [...THEME_RULES[theme], ...GROUP_RULES[theme](groupClass(group))]);
       for (const [name, background] of GROUP_BACKGROUNDS) expect(contrast(GROUP_INK, background, vars), `${group} on ${name}`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    }
+  });
+
+  it.each(THEMES)('keeps a course code at 4.5:1 in a table, in progress, not taken and failed, also under the pointer (%s)', (theme) => {
+    for (const group of GROUP_IDS) {
+      const vars = cascade(styles, [...THEME_RULES[theme], ...GROUP_RULES[theme](groupClass(group))]);
+      const tinted = cascade(styles, ['.code.c.tinted']);
+      expect(contrast(tinted.color!, tinted.background!, vars), `${group} in progress`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+      for (const look of ['.code.c.hollow', '.code.c.hollow.failed'])
+        for (const row of [TABLE_ROW, HOVERED_TABLE_ROW]) expect(contrast(cascade(styles, [look]).color!, row, vars), `${group} ${look} on ${row}`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
     }
   });
 

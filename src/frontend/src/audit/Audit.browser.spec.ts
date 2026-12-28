@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
 import { LANG_STORAGE_KEY } from '../locale.js';
@@ -8,12 +8,14 @@ import { NOT_STARTED } from '../onboarding/api.js';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
-import { degreeAudit } from './testing/fixtures.js';
+import type { CourseStatus } from './api.js';
+import { course, degreeAudit, group, GROUP_A } from './testing/fixtures.js';
 
 const NARROWEST_SUPPORTED_WIDTH = 360;
 const PHONE_HEIGHT = 780;
 const LAPTOP_WIDTH = 1280;
 const LAPTOP_HEIGHT = 800;
+const SETTLE_CHECK_MS = 200;
 
 function groupsWiderThanTheScreen(): string[] {
   const screen = document.documentElement.clientWidth;
@@ -58,6 +60,64 @@ it.each(['vi', 'en'] as const)('keeps the header buttons beside the title on a l
   const box = (selector: string) => host.querySelector(selector)!.getBoundingClientRect();
   expect(box('.head-actions').left).toBeGreaterThan(box('.page-head h1').left);
   expect(box('.head-actions').right).toBeCloseTo(box('.page-head').right, 0);
+  wrapper.unmount();
+  host.remove();
+});
+
+it('draws a course code apart in every state, always in one size', async () => {
+  await page.viewport(LAPTOP_WIDTH, LAPTOP_HEIGHT);
+  const states: CourseStatus[] = ['passed', 'in_progress', 'not_taken', 'failed'];
+  const courses = states.map((status, n) => course(`ZZ30${n}`, { status }));
+  mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /users/me/audit': degreeAudit({ groups: [group(GROUP_A, 'Nhóm thử', { courses })] }),
+    'GET /notifications/unread-count': { unread: 0 },
+    'GET /users/me/onboarding': NOT_STARTED,
+  });
+  const { pinia, router } = await setup('/audit');
+  const host = document.body.appendChild(document.createElement('div'));
+  const wrapper = mount(App, { attachTo: host, global: { plugins: [pinia, router] } });
+  await expect.poll(() => host.querySelector('[data-test="show-all"]')).not.toBeNull();
+  host.querySelector<HTMLButtonElement>('[data-test="show-all"]')!.click();
+  await expect.poll(() => host.querySelector<HTMLElement>('[data-test="course-ZZ300"]')!.checkVisibility()).toBe(true);
+  await document.fonts.ready;
+
+  const codes = [...host.querySelectorAll('.course .code')];
+  expect(codes).toHaveLength(states.length);
+  expect(new Set(codes.map((code) => `${code.getBoundingClientRect().width} x ${code.getBoundingClientRect().height}`)).size).toBe(1);
+  const look = (code: Element) => { const { backgroundColor, boxShadow, color } = getComputedStyle(code); return `${backgroundColor} ${boxShadow} ${color}`; };
+  expect(new Set(codes.map(look)).size).toBe(states.length);
+  wrapper.unmount();
+  host.remove();
+});
+
+it('opens what the result covers without moving the page, and gives the focus back on close', async () => {
+  await page.viewport(LAPTOP_WIDTH, LAPTOP_HEIGHT);
+  mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /users/me/audit': degreeAudit(),
+    'GET /notifications/unread-count': { unread: 0 },
+    'GET /users/me/onboarding': NOT_STARTED,
+  });
+  const { pinia, router } = await setup('/audit');
+  const host = document.body.appendChild(document.createElement('div'));
+  const wrapper = mount(App, { attachTo: host, global: { plugins: [pinia, router] } });
+  await expect.poll(() => host.querySelector('[data-test="basis-open"]')).not.toBeNull();
+  await document.fonts.ready;
+
+  const button = host.querySelector<HTMLButtonElement>('[data-test="basis-open"]')!;
+  const boxes = () => [...host.querySelectorAll('.audit-page .page-head, .audit-page .card, [data-test="graduation"] *:not(dialog, dialog *)')].map((part) => {
+    const { left, top, width, height } = part.getBoundingClientRect();
+    return [left, top, width, height];
+  });
+  await expect.poll(() => host.querySelector('.audit-page')!.getAnimations({ subtree: true }).length, { interval: SETTLE_CHECK_MS }).toBe(0);
+  const before = boxes();
+  await userEvent.click(button);
+  await expect.poll(() => host.querySelector('dialog[open] [data-test="basis"]')).not.toBeNull();
+  expect(boxes()).toEqual(before);
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => host.querySelector('dialog[open]')).toBeNull();
+  expect(document.activeElement).toBe(button);
   wrapper.unmount();
   host.remove();
 });

@@ -106,6 +106,8 @@ Every value below is a token in `src/frontend/src/styles.css`. `design-scale.spe
 
 **Lines and insets.** A divider is `1px solid var(--line)` and reaches both edges of its card, or both edges of its rows. Content in a card starts at `--inset`: title, row icon and table share that left edge. Figures share one right edge, chevrons one column.
 
+**A course code in a table shows its state.** `codeLook()` in `audit/present.ts` gives the class: solid is earned, tinted is in progress, hollow is not taken yet, hollow red is failed. The head of its band carries a small square: filled, hatched or hollow, as in the dashboard's term strip. A failed band has its icon.
+
 **Failed is solid red** on a course tile. Every other state is a tint.
 
 **The owner's mockup wins on structure.** Where a mockup and this guide disagree on layout, follow the mockup and update this guide.

@@ -11,12 +11,13 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { termKey, termName } from '../terms.js';
 import type { CapRule, CombinedMinimumCoverage, CourseCoverage, GroupCoverage } from './api.js';
+import AuditBasis from './AuditBasis.vue';
 import AuditCourseDrawer from './AuditCourseDrawer.vue';
 import AuditGate from './AuditGate.vue';
 import AuditGroup from './AuditGroup.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, inSchoolCheckOrder, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
+import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -50,8 +51,8 @@ const average = (value: number | null) => formatAverage(value, locale.lang);
 const conditions = computed(() => {
   const a = audit.value;
   if (!a) return null;
-  const { unmet, met, notChecked } = a.graduation;
-  return { unmet: withoutOwnRow(a, unmet), met: withoutOwnRow(a, met), notChecked: inSchoolCheckOrder(notChecked), all: [...unmet, ...met, ...notChecked] };
+  const { unmet, met } = a.graduation;
+  return { unmet: withoutOwnRow(a, unmet), met: withoutOwnRow(a, met) };
 });
 const togetherBar = (combined: CombinedMinimumCoverage): BarSegment[] => [
   { key: 'passed', value: combined.credits, tone: 'neutral' },
@@ -90,7 +91,7 @@ const warnings = computed(() => {
       <template #default="{ audit: a }">
         <section id="graduation" class="card au-summary" aria-labelledby="au-graduation-title" data-test="graduation">
           <div class="au-title">
-            <h2 id="au-graduation-title">{{ m.graduation }}</h2>
+            <div class="au-title-start"><h2 id="au-graduation-title">{{ m.graduation }}</h2><AuditBasis :audit="a" /></div>
             <span :class="['chip', a.graduation.status === 'done' ? 'ok' : undefined]" data-test="graduation-status">{{ a.graduation.status === 'done' ? m.graduationDone : m.graduationNotYet }}</span>
           </div>
           <div :class="['au-figures', { alone: a.gpa.accumulatedAverage === null }]">
@@ -117,7 +118,7 @@ const warnings = computed(() => {
             </div>
           </div>
 
-          <div v-if="conditions" class="au-conditions">
+          <div v-if="conditions?.unmet.length || conditions?.met.length" class="au-conditions">
             <div v-if="conditions.unmet.length" data-test="conditions-unmet">
               <h3>{{ m.unmetTitle }}</h3>
               <ul><li v-for="c in conditions.unmet" :key="c.id">{{ conditionLabel(a, c, m, locale.lang) }}</li></ul>
@@ -126,25 +127,7 @@ const warnings = computed(() => {
               <h3>{{ m.met }}</h3>
               <ul><li v-for="c in conditions.met" :key="c.id"><Icon name="check" size="sm" class="tick" />{{ conditionLabel(a, c, m, locale.lang) }}</li></ul>
             </div>
-            <div v-if="conditions.notChecked.length" data-test="conditions-not-checked">
-              <h3>{{ m.notCheckedTitle }}</h3>
-              <ul><li v-for="c in conditions.notChecked" :key="c.id">{{ conditionLabel(a, c, m, locale.lang) }}</li></ul>
-            </div>
           </div>
-
-          <details class="au-basis" data-test="basis">
-            <summary><Icon name="chev" size="sm" class="chev" />{{ m.basisTitle }}</summary>
-            <dl>
-              <dt>{{ m.accumulated }}</dt><dd data-test="credits-accumulated">{{ m.creditsShort(a.credits.accumulated) }}</dd>
-              <template v-if="a.credits.accumulated > a.credits.towardTotal"><dt></dt><dd data-test="credits-excluded">{{ m.creditsExcluded(a.credits.accumulated - a.credits.towardTotal) }}</dd></template>
-              <dt>{{ m.accumulatedAverage }}</dt><dd>{{ average(a.gpa.accumulatedAverage) }}</dd>
-              <dt>{{ m.average }}</dt><dd data-test="gpa-average">{{ average(a.gpa.average) }}</dd>
-              <dt>{{ m.fourPoint }}</dt><dd data-test="gpa-four-point">{{ average(a.gpa.accumulatedAverageFourPoint) }}</dd>
-              <template v-for="c in conditions?.all" :key="c.id"><dt>{{ conditionLabel(a, c, m, locale.lang) }}</dt><dd>{{ c.citation }}</dd></template>
-              <template v-if="brokenRules.length"><dt>{{ m.capBasisTitle }}</dt><dd data-test="cap-basis">{{ m.capPetitionCitation }}</dd></template>
-              <template v-for="combined in a.combinedMinimums" :key="combined.id"><dt v-if="combined.officialNotes">{{ combined.name }}</dt><dd v-if="combined.officialNotes">{{ combined.officialNotes }}</dd></template>
-            </dl>
-          </details>
         </section>
 
         <section class="card flush" aria-labelledby="au-groups-title">
@@ -227,6 +210,7 @@ const warnings = computed(() => {
 <style scoped>
 .au-summary { display: grid; gap: 22px; scroll-margin-top: 16px; }
 .au-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.au-title-start { display: flex; align-items: center; gap: 4px; }
 .au-title .chip { white-space: normal; }
 .au-figures { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px 48px; align-items: start; }
 .au-figures.alone { grid-template-columns: minmax(0, 1fr); }
@@ -240,13 +224,6 @@ const warnings = computed(() => {
 .au-conditions ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
 .au-conditions li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
 .tick { color: var(--ok); flex: none; }
-.au-basis summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: var(--fs-md); font-weight: 600; color: var(--ink-2); border-radius: var(--r-xs); }
-.au-basis summary::-webkit-details-marker { display: none; }
-.au-basis .chev { transition: transform var(--dur-small) var(--ease-move); }
-.au-basis[open] .chev { transform: rotate(90deg); }
-.au-basis dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 22px; margin: 12px 0 0; font-size: var(--fs-md); }
-.au-basis dt { color: var(--ink-2); overflow-wrap: anywhere; }
-.au-basis dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .au-groups { gap: 4px; }
 .au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
 .au-together { scroll-margin-top: 16px; }
@@ -270,8 +247,6 @@ const warnings = computed(() => {
 .au-list > li + li { border-top: 1px solid var(--line); }
 @media (max-width: 680px) {
   .au-figures { grid-template-columns: minmax(0, 1fr); }
-  .au-basis dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .au-basis dd { margin-bottom: 12px; font-weight: 600; }
   .au-terms thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .au-terms, .au-terms tbody { display: block; }
   .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
