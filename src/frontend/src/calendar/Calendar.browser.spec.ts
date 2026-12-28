@@ -128,7 +128,7 @@ describe('CalendarView layout in a real browser', () => {
     expect(offAxis('.cal-ev', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
     expect(offAxis('.cal-key li', 'span:last-child')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
     await w.get('[data-test="tab-month"]').trigger('click');
-    expect(offAxis('.cal-chip:not(.untitled)', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+    expect(offAxis('.cal-chip', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
   });
 
   it('ends the title of a date late in a phone week above the end of its bar, on one line where it fits', async () => {

@@ -280,11 +280,11 @@ describe('CalendarView (F10 school dates)', () => {
     expect(key()).toEqual([[CALENDAR_MESSAGES.vi.kinds.registration, 'action'], [CALENDAR_MESSAGES.vi.kinds.holiday, 'off']]);
   });
 
-  it('writes the title of a date that runs over several weeks of the month once, on its longest bar', async () => {
+  it('writes the title of a date that runs over several weeks of the month on the bar of each week', async () => {
     const { w } = await render(calendar([event({ id: 'zz-runs', kind: 'exam_period', startsOn: '2026-11-08', endsOn: '2026-11-24', title: 'Thi thử' })]));
     await w.get('[data-test="tab-month"]').trigger('click');
     const bars = w.findAll('[data-test="event"]');
-    expect(bars.map((bar) => bar.classes().includes('untitled'))).toEqual([true, false, true, true]);
+    expect(bars.map((bar) => bar.classes().includes('untitled'))).toEqual(Array(4).fill(false));
     expect(bars.map((bar) => bar.get('.event-title').text())).toEqual(Array(4).fill('Thi thử'));
   });
 

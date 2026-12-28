@@ -77,12 +77,6 @@ const monthRows = computed(() => {
     return { monday, bars: bars.filter(isShownInMonth), days: daysOfWeek(monday).map((day) => ({ day, hidden: barsOver(hidden, day).length })) };
   });
 });
-const titledWeeks = computed(() => {
-  const widest = new Map<string, { monday: string; span: number }>();
-  for (const { monday, bars } of monthRows.value)
-    for (const { event, span } of bars) if (span > (widest.get(event.id)?.span ?? 0)) widest.set(event.id, { monday, span });
-  return widest;
-});
 const placeOf = ({ column, span, lane }: WeekBar) => ({ '--column': column, '--span': span, '--lane': lane });
 const paintOf = ({ event, beganEarlier, runsOn }: WeekBar) => [EVENT_KIND_PAINTS[event.kind], { cont: beganEarlier, 'runs-on': runsOn, on: event.id === selectedId.value }];
 
@@ -413,7 +407,7 @@ usePageTitle(() => m.value.title);
                   :key="bar.event.id"
                   type="button"
                   class="cal-chip"
-                  :class="[paintOf(bar), { narrow: bar.span === 1, untitled: titledWeeks.get(bar.event.id)?.monday !== row.monday }]"
+                  :class="[paintOf(bar), { narrow: bar.span === 1 }]"
                   :style="placeOf(bar)"
                   :data-event-id="bar.event.id"
                   :aria-pressed="bar.event.id === selectedId"
@@ -524,8 +518,8 @@ usePageTitle(() => m.value.title);
 .cal-ev .icon { float: left; height: 1lh; margin-right: 6px; }
 .cal-ev b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 :is(.cal-ev, .cal-chip).on { outline: 2px solid var(--info); outline-offset: 1px; }
-:is(.cal-ev, .cal-chip).cont { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-:is(.cal-ev, .cal-chip).runs-on { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+:is(.cal-ev, .cal-chip).cont { margin-left: 0; }
+:is(.cal-ev, .cal-chip).runs-on { margin-right: 0; }
 
 @container (max-width: 870px) {
   .cal-week { grid-template-rows: auto repeat(var(--bars), auto) minmax(12px, 1fr); }
@@ -540,8 +534,6 @@ usePageTitle(() => m.value.title);
   .cal-ev .stretch {
     display: block; height: 12px; margin: 6px 0 0 calc(var(--day) * (var(--column) - 1)); width: calc(var(--day) * var(--span) - var(--week-gap));
   }
-  .cal-ev.cont .stretch { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-  .cal-ev.runs-on .stretch { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 }
 
 .cal-month { display: grid; gap: 6px; min-width: 480px; }
@@ -559,7 +551,6 @@ usePageTitle(() => m.value.title);
 }
 .cal-chip .icon { flex: none; }
 .cal-chip .event-title { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.cal-chip.untitled .event-title { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .cal-md .more { min-height: 20px; border: 0; background: none; font-size: var(--fs-xs); color: var(--ink-2); padding: 0 6px; cursor: pointer; }
 
 .cal-key { list-style: none; margin: 0; padding: 0; min-height: 24px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
