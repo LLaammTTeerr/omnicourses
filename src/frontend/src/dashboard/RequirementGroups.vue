@@ -110,15 +110,15 @@ function leave(): void {
 .db-g > summary { min-height: 44px; padding-block: 4px; list-style: none; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out); }
 .db-g > summary::-webkit-details-marker { display: none; }
 @media (hover: hover) { .db-g > summary:hover { background: var(--surface-2); } }
-.db-g.on > summary, .db-together.on { background: var(--c-soft); }
+.db-g.on > summary, .db-together.on { background: var(--surface-2); }
 .db-together .row-name { font-size: var(--fs-md); font-weight: 400; color: var(--ink-2); }
 .db-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
-.db-spoil { margin: 0 var(--row-pad) 4px; }
+.db-spoil { margin: 0 0 4px; border: 0; border-radius: var(--r); }
+.db-spoil :deep(.band) :is(th, td) { background: transparent; border-top: 0; padding-top: 12px; font-size: var(--fs-sm); color: var(--ink-2); }
 .db-g:not([open]) .db-spoil :deep(*) { transition: none; }
 @supports (interpolate-size: allow-keywords) {
   .db-g { interpolate-size: allow-keywords; }
   .db-g::details-content { height: 0; overflow: clip; transition: height var(--dur-medium) var(--ease-move), content-visibility var(--dur-medium) allow-discrete; }
   .db-g[open]::details-content { height: auto; }
 }
-@media (max-width: 760px) { .db-spoil { margin-inline: 4px; } }
 </style>

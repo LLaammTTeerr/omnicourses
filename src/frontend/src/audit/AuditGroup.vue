@@ -115,14 +115,14 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .tick { color: var(--ok); }
 .up { transform: rotate(180deg); }
 .au-options { margin: 4px var(--row-pad) 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
-.au-panel { margin: 0 var(--row-pad) 4px; }
+.au-panel { margin: 0 0 4px; }
 .bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .result-cell { width: 112px; }
 .course { cursor: pointer; }
 .name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .excluded { margin-left: 8px; }
 @media (max-width: 760px) {
-  .au-options, .au-panel { margin-inline: 4px; }
+  .au-options { margin-inline: 4px; }
   .result-cell { width: 84px; }
 }
 </style>
