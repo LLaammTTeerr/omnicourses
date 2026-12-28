@@ -44,7 +44,6 @@ export interface SharingMessages {
   sharedBy: (name: string) => string;
   cohort: (year: string | number) => string;
   curriculumCode: (code: string) => string;
-  printPdf: string;
   viewLoading: string;
   viewLoadFailed: string;
   rateLimited: string;
@@ -112,7 +111,6 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     sharedBy: (name) => `${name} chia sẻ`,
     cohort: (year) => `Khóa ${year}`,
     curriculumCode: (code) => `CTĐT ${code}`,
-    printPdf: 'In / Lưu PDF',
     viewLoading: 'Đang tải kế hoạch được chia sẻ…',
     viewLoadFailed: 'Chưa tải được kế hoạch được chia sẻ. Hãy thử lại.',
     rateLimited: 'Quá nhiều yêu cầu trong thời gian ngắn. Hãy đợi một chút rồi thử lại.',
@@ -180,7 +178,6 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     sharedBy: (name) => `Shared by ${name}`,
     cohort: (year) => `Cohort ${year}`,
     curriculumCode: (code) => `Curriculum ${code}`,
-    printPdf: 'Print / Save as PDF',
     viewLoading: 'Loading shared plan…',
     viewLoadFailed: 'Could not load this shared plan. Please try again.',
     rateLimited: 'Too many requests right now. Please wait a moment and try again.',

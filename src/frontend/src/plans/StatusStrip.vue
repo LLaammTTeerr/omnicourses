@@ -91,5 +91,6 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 .status-strip .est.placeholder small .bar { width: 10em; }
 .status-strip .est.placeholder b .bar { width: 7em; }
 .status-strip .cov.placeholder .bar { width: 4.5ch; }
+@media print { .status-strip > .chip.ok { display: none; } }
 @media (max-width: 900px) { .status-strip { grid-template-columns: 1fr; } .status-strip > .chip { justify-self: start; } }
 </style>

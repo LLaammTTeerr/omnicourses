@@ -216,8 +216,13 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 .option-choices { display: block; }
 .cov-list .v { white-space: nowrap; font-weight: 600; }
 .cov-list li.short .v { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-@media (max-width: 1180px) {
+@media print, (max-width: 1180px) {
   .rail.mini .rail-head { flex-direction: row; padding: 14px 14px 12px; }
   .rail.mini .rail-head h2 { display: block; }
+}
+@media print {
+  .rail-toggle { display: none; }
+  .rail-body { display: grid !important; }
+  .coverage::details-content { content-visibility: visible; }
 }
 </style>
