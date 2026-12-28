@@ -6,7 +6,7 @@ import { createMemoryHistory, type Router } from 'vue-router';
 import { createOmniCourseApp } from './app.js';
 import { course as auditCourse, degreeAudit, group as auditGroup } from './audit/testing/fixtures.js';
 import { calendar, event, REGISTRATION } from './calendar/testing/fixtures.js';
-import { SESSION_STORAGE_KEY } from './auth/store.js';
+import { SESSION_ACCOUNT_KEY, SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult, session } from './auth/testing/fixtures.js';
 import { createAppRouter } from './router.js';
 import { NOT_STARTED } from './onboarding/api.js';
@@ -70,6 +70,7 @@ afterEach(() => {
 });
 
 async function open(path: string, { signedIn = true, routes = {} as Record<string, unknown> } = {}): Promise<Router> {
+  sessionStorage.removeItem(SESSION_ACCOUNT_KEY);
   if (signedIn) sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-saved');
   else sessionStorage.removeItem(SESSION_STORAGE_KEY);
   mockApi({
@@ -113,7 +114,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     ['/dashboard', true, 'Tổng quan'],
     ['/audit', true, 'Xét tốt nghiệp'],
     ['/calendar', true, 'Lịch', { 'GET /academic-calendar': calendar([REGISTRATION, event({ id: 'zz-long', kind: 'other', startsOn: '2026-11-11', title: LONG })]) }],
-    ['/onboarding', true, 'Bạn đang học chương trình nào?', { 'GET /users/me/onboarding': NOT_STARTED }],
+    ['/onboarding', true, 'Bạn đang học chương trình nào?', { 'POST /auth/refresh': () => Response.json(authResult({ onboarding: NOT_STARTED })) }],
   ];
 
   it.each([400, 1280])('never scroll sideways at %i px, in either theme', async (width) => {
@@ -268,6 +269,25 @@ describe('the new screens at a phone width and on a desktop', () => {
     await expect.element(side.getByRole('link', { name: 'Hướng dẫn' })).toBeInTheDocument();
     await expect.element(side.getByRole('button', { name: 'Thu gọn' })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('keeps the page filling the window, and the unread count on the bell, when the rail is narrow', async () => {
+    await page.viewport(1280, 800);
+    await open('/transcript', { routes: { 'GET /notifications/unread-count': { unread: 3 } } });
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Bảng điểm' })).toBeVisible();
+    await userEvent.keyboard('[[');
+    const side = page.getByRole('banner');
+    await expect.poll(() => (side.element() as HTMLElement).getBoundingClientRect().width).toBeLessThan(100);
+
+    const frame = document.querySelector('.frame')!.getBoundingClientRect();
+    expect(frame.left).toBe(0);
+    expect(frame.width).toBe(document.documentElement.clientWidth);
+
+    await expect.poll(() => document.querySelector('.side .bell .badge')).toBeTruthy();
+    const bell = document.querySelector('.side .bell')!.getBoundingClientRect();
+    const badge = document.querySelector('.side .bell .badge')!.getBoundingClientRect();
+    expect(badge.right).toBe(bell.right - 2);
+    expect(badge.top).toBe(bell.top + 2);
+  });
 });
 
 describe('dialogs in a real browser', () => {
@@ -320,7 +340,7 @@ describe('signing in and out (issue #13)', () => {
     await expect.element(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('zz-token');
 
-    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
     await expect.element(page.getByRole('heading', { level: 1, name: 'Biết chính xác còn thiếu gì để tốt nghiệp.' })).toBeVisible();
     await expect.element(page.getByRole('status').filter({ hasText: 'Đã đăng xuất.' })).toBeInTheDocument();
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();

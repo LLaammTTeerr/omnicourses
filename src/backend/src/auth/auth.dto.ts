@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { Equals, IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
 import { RequiredTextField } from '../common/field-validators.js';
+import { OnboardingDto } from '../onboarding/onboarding.dto.js';
 import { UserDto } from '../users/user.dto.js';
 import { DISPLAY_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH } from '../users/user.entity.js';
 
@@ -56,6 +57,9 @@ export class AuthResultDto {
 
   @ApiProperty({ description: 'True when this sign-in cancelled a pending account deletion; tell the student.' })
   accountRestored!: boolean;
+
+  @ApiProperty({ type: OnboardingDto, description: 'The answers GET /users/me/onboarding returns, sent here so a page that only asks whether onboarding is finished needs no second request.' })
+  onboarding!: OnboardingDto;
 }
 
 export class SessionDto {
@@ -70,6 +74,9 @@ export class SessionDto {
 
   @ApiProperty({ type: String, format: 'date-time' })
   expiresAt!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time', required: false, description: 'Most recently recorded use, using the latest known time for older sessions.' })
+  lastUsedAt?: Date;
 
   @ApiProperty({ description: 'True for the session making this request.' })
   current!: boolean;

@@ -3,9 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
 import { useLocale } from '../locale.js';
-import { NOT_STARTED } from '../onboarding/api.js';
+import { list, TERM } from '../notifications/testing/fixtures.js';
+import type { Onboarding } from '../onboarding/api.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
+import { rememberLastPlan } from '../plans/last-plan.js';
 import type { Plan, PlanIssues } from '../plans/api.js';
-import { mockApi, status } from '../testing/fetch.js';
+import { mockApi, pathOf, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import type { DegreeAudit, TermAttempt } from '../audit/api.js';
 import DashboardView from './DashboardView.vue';
@@ -106,14 +109,15 @@ function routes(audit: unknown, extra: Record<string, unknown> = {}) {
     [`GET /plans/${PLAN_ID}/issues`]: issues(2),
     'GET /notifications': { notifications: [unread], nextBefore: null },
     'GET /academic-calendar': { events: [{ kind: 'term_end', academicYear: 2028, term: 2, endsOn: '2029-06-20' }] },
-    'GET /users/me/onboarding': { ...NOT_STARTED, targetGraduationTerm: { year: 2028, number: 2 } },
     ...extra,
   };
 }
 
-async function render(audit: unknown = dashboardAudit(), extra: Record<string, unknown> = {}) {
+const TARGET_2028: Onboarding = onboarding({ targetGraduationTerm: { year: 2028, number: 2 } });
+
+async function render(audit: unknown = dashboardAudit(), extra: Record<string, unknown> = {}, onboarded: Onboarding = TARGET_2028) {
   const fetch = mockApi(routes(audit, extra));
-  const app = await setup('/dashboard');
+  const app = await setup('/dashboard', { onboarded });
   wrapper = mount(DashboardView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch, ...app };
@@ -129,7 +133,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('gives each figure PERF-01 times its own selector, and marks the load as busy', async () => {
     mockApi(routes(dashboardAudit()));
-    const app = await setup('/dashboard');
+    const app = await setup('/dashboard', { onboarded: TARGET_2028 });
     wrapper = mount(DashboardView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
     expect(wrapper.get('[data-test="loading"]').attributes('aria-busy')).toBe('true');
     await flushPromises();
@@ -191,12 +195,10 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(tip.classList.contains('show')).toBe(true);
     expect(tip.textContent).toContain('Kiến thức Computer Science (A): bắt buộc');
     expect(tip.textContent).toContain('4 TC');
-    await wait(150);
-    expect(w.get('.db-center').text()).toContain('/ 8 tín chỉ');
+    await vi.waitFor(() => expect(w.get('.db-center').text()).toContain('/ 8 tín chỉ'));
     await w.get('[data-test="donut"]').trigger('pointerleave');
-    await wait(250);
+    await vi.waitFor(() => expect(w.get('.db-center').text()).toContain('/ 20 tín chỉ'));
     expect(w.get('[data-test="donut"]').classes()).not.toContain('focus');
-    expect(w.get('.db-center').text()).toContain('/ 20 tín chỉ');
   });
 
   it('names each term link with the label it shows, the current term marker included, so a speech user can say it', async () => {
@@ -294,6 +296,34 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(items[3]!.attributes('href')).toBe('/audit');
   });
 
+  it('reads the graduation target from the onboarding answers the session already has, without asking for them again', async () => {
+    const { w, fetch } = await render();
+    expect(text(w, 'target-graduation')).toContain('HK2 2028–29');
+    expect(fetch.mock.calls.map(pathOf)).not.toContain('/users/me/onboarding');
+  });
+
+  it('asks for the plan the student opened last while the plan list is still out, and shows it once the list has it', async () => {
+    rememberLastPlan(PLAN_ID);
+    let answerList!: (response: Response) => void;
+    const list = new Promise<Response>((resolve) => (answerList = resolve));
+    const { w, fetch } = await render(dashboardAudit(), { 'GET /plans': () => list });
+    expect(fetch.mock.calls.map(pathOf)).toEqual(expect.arrayContaining([`/plans/${PLAN_ID}`, `/plans/${PLAN_ID}/issues`]));
+    expect(text(w, 'attention')).not.toContain('vi phạm trong lộ trình');
+
+    answerList(Response.json({ plans: [{ ...plan, preview: { termCount: 1, courseCount: 1, slotCount: 1, firstTerm: null, lastTerm: null } }] }));
+    await flushPromises();
+    expect(text(w, 'attention')).toContain('2 vi phạm trong lộ trình');
+    expect(fetch.mock.calls.map(pathOf).filter((path) => path.startsWith(`/plans/${PLAN_ID}`))).toHaveLength(2);
+  });
+
+  it('shows the newest plan when the plan opened last is no longer in the list', async () => {
+    const GONE_ID = '00000000-0000-4000-8000-0000000000c9';
+    rememberLastPlan(GONE_ID);
+    const { w, fetch } = await render(dashboardAudit(), { [`GET /plans/${GONE_ID}`]: status(404), [`GET /plans/${GONE_ID}/issues`]: status(404) });
+    expect(w.get('[data-test="attention"] a').attributes('href')).toBe(`/plans/${PLAN_ID}`);
+    expect(fetch.mock.calls.map(pathOf)).toEqual(expect.arrayContaining([`/plans/${GONE_ID}`, `/plans/${GONE_ID}/issues`]));
+  });
+
   it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
     const { w } = await render();
     expect(w.find('[data-test="conduct"]').exists()).toBe(false);
@@ -321,8 +351,7 @@ describe('DashboardView (F3, UC-03)', () => {
     ['advanced', 'HK3 2028–29Mục tiêu tốt nghiệp', 'T3 2028–29Target graduation', 'Học kỳ 3, 2028–29'],
     ['standard', 'Hè 2028–29Mục tiêu tốt nghiệp', 'Summer 2028–29Target graduation', 'Học kỳ hè, 2028–29'],
   ] as const)('names a term 3 target by the term kind of a %s program (#425)', async (trainingType, vi, en, title) => {
-    const target = { 'GET /users/me/onboarding': { ...NOT_STARTED, targetGraduationTerm: { year: 2028, number: 3 } } };
-    const { w } = await render({ ...dashboardAudit(), trainingType }, target);
+    const { w } = await render({ ...dashboardAudit(), trainingType }, {}, onboarding({ targetGraduationTerm: { year: 2028, number: 3 } }));
     expect(text(w, 'target-graduation')).toBe(vi);
     expect(w.get('[data-test="target-graduation"]').attributes('title')).toBe(title);
     useLocale().set('en');
@@ -331,7 +360,7 @@ describe('DashboardView (F3, UC-03)', () => {
   });
 
   it('hides the graduation target when onboarding has no target even if a plan exists', async () => {
-    const { w } = await render(dashboardAudit(), { 'GET /users/me/onboarding': NOT_STARTED });
+    const { w } = await render(dashboardAudit(), {}, onboarding({ targetGraduationTerm: null }));
     expect(w.get('[data-test="row1"]').findAll('.db-stat')).toHaveLength(1);
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
   });
@@ -386,6 +415,15 @@ describe('DashboardView (F3, UC-03)', () => {
     const { w } = await render({ ...audit, terms: [first, graded, audit.terms[1]!] });
     expect(text(w, 'gpa-change')).toBe('▼ 0,12');
     expect(w.get('[data-test="gpa-change"]').attributes('title')).toContain('HK1 24–25');
+  });
+
+  it.each([
+    ['vi', 'Ngày đầu học kỳ · 04/01/2027'],
+    ['en', 'First day of the term · 4 Jan 2027'],
+  ] as const)('says in %s which day a notification that needs attention is about', async (lang, title) => {
+    useLocale().set(lang);
+    const { w } = await render(dashboardAudit(), { 'GET /notifications': list([{ ...TERM, readAt: null }]) });
+    expect(text(w, 'attention')).toContain(title);
   });
 
   it('still shows the audit figures when the plan, notifications and calendar cannot load', async () => {

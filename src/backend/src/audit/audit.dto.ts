@@ -413,7 +413,7 @@ class TermSummaryDto implements TermSummary {
   @ApiProperty({ type: [CapViolationDto] })
   capViolations!: CapViolationDto[];
 
-  @ApiProperty({ type: [TermAttemptDto], description: 'Every transcript row of the term, failed and retaken sittings included, by course code' })
+  @ApiProperty({ type: [TermAttemptDto], description: 'One row for each course of the term, failed and retaken courses included, by course code; of several attempts in one term, the one that counts' })
   attempts!: TermAttemptDto[];
 }
 
@@ -499,7 +499,7 @@ class CourseRegistrationStatusDto implements CourseRegistrationStatus {
   @ApiProperty({ enum: REGISTRATION_CREDIT_STATUSES, nullable: true, description: 'credits against creditMinimum in this audit, not judged against a registration term; null: no minimum.' })
   creditStatus!: RegistrationCreditStatus | null;
 
-  @ApiProperty({ example: 'ADR 0022' })
+  @ApiProperty({ example: 'Chương trình đào tạo: Kế hoạch giảng dạy' })
   citation!: string;
 }
 

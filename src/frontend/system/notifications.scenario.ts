@@ -16,7 +16,7 @@ test('a student opens the inbox and reads why they received a notification', asy
   await triggerNotification(page);
   await page.goto('/dashboard');
   await oneUnreadEntry(page, isMobile).click();
-  if (isMobile) await page.getByRole('link', { name: 'View all notifications' }).click();
+  await page.getByRole('link', { name: 'View all notifications' }).click();
   await expect(page.getByRole('heading', { name: 'Your transcript changed' })).toBeVisible();
   await expect(page.getByTestId('notification')).toContainText('Check your degree audit again.');
 });
@@ -52,8 +52,7 @@ async function triggerNotification(page: Page): Promise<void> {
 }
 
 function oneUnreadEntry(page: Page, isMobile: boolean): Locator {
-  if (isMobile) return page.getByRole('button', { name: 'Notifications, 1 unread', exact: true });
-  return page.getByRole('link', { name: 'Notifications 1 unread', exact: true });
+  return page.getByRole('button', { name: isMobile ? 'Notifications, 1 unread' : 'Notifications 1 unread', exact: true });
 }
 
 test('a student marks every unread notification as read at once', async ({ page }) => {

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
-import { runThenFocus } from '../focus.js';
+import { computed, nextTick, ref, watch } from 'vue';
+import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { RouterLink, useRouter } from 'vue-router';
-import { codePoints, failureKind, statusOf } from '../api.js';
+import { byField, codePoints, failureKind, statusOf, type HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
-import type { Session } from '../auth/api.js';
+import type { UpdateProfileDto } from '../api-contract.generated.js';
+import type { Session, User } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import { formatDateTime, LANGUAGES, useLocale, useMessages, type Lang } from '../locale.js';
@@ -12,7 +13,7 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
-import { CLASS_NAME_MAX_LENGTH, EXPORT_FILE_NAME, exportAccount, listSessions, revokeSession, saveFile, STUDENT_ID_PATTERN, updateProfile } from './api.js';
+import { CLASS_NAME_MAX_LENGTH, EXPORT_FILE_NAME, exportAccount, listSessions, revokeOtherSessions, revokeSession, saveFile, STUDENT_ID_PATTERN, updateProfile } from './api.js';
 import StudySettings from '../onboarding/StudySettings.vue';
 import DeleteAccountDialog from './DeleteAccountDialog.vue';
 import { SETTINGS_MESSAGES } from './messages.js';
@@ -26,17 +27,24 @@ const toast = useToast();
 const m = useMessages(SETTINGS_MESSAGES);
 
 const sessions = useAsyncLoad('the sessions', () => listSessions());
+const lastUsed = (session: Session) => session.lastUsedAt ?? session.createdAt;
 const sorted = computed(() =>
-  [...(sessions.data.value ?? [])].sort((a, b) => Number(b.current) - Number(a.current) || b.createdAt.localeCompare(a.createdAt)),
+  [...(sessions.data.value ?? [])].sort((a, b) => Number(b.current) - Number(a.current) || lastUsed(b).localeCompare(lastUsed(a))),
 );
 const deviceName = (session: Session) => describeDevice(session.userAgent) ?? m.value.unknownDevice;
 const when = (iso: string) => formatDateTime(iso, locale.lang);
 
-const revoking = ref<Session | null>(null);
+const revoking = ref<Session | 'others' | null>(null);
 const revokeBusy = ref(false);
 const securityTitle = ref<HTMLElement | null>(null);
 
 const retrySessions = runThenFocus(sessions.reload, securityTitle);
+
+function openRevocation(session: Session | 'others', event: MouseEvent): void {
+  focusDialogOpener(event);
+  revoking.value = session;
+}
+
 async function revokeUnlessEnded(id: string): Promise<void> {
   try {
     await revokeSession(id);
@@ -49,10 +57,15 @@ async function revoke(): Promise<void> {
   if (!session) return;
   revokeBusy.value = true;
   try {
-    await revokeUnlessEnded(session.id);
-    toast.show(m.value.revoked);
+    if (session === 'others') {
+      await revokeOtherSessions();
+      toast.show(m.value.signedOutOthers);
+    } else {
+      await revokeUnlessEnded(session.id);
+      toast.show(m.value.revoked);
+    }
   } catch (e) {
-    if (reportFailure('Revoking a session', e)) toast.show(m.value.revokeFailed);
+    if (reportFailure('Revoking a session', e)) toast.show(session === 'others' ? m.value.signOutOthersFailed : m.value.revokeFailed);
     return;
   } finally {
     revokeBusy.value = false;
@@ -78,27 +91,73 @@ function openDeletionDialog(button: HTMLButtonElement): void {
   deleting.value = true;
 }
 
-const studentId = ref(auth.user?.studentId ?? '');
-const className = ref(auth.user?.className ?? '');
+const storedProfile = (user: User | null) => ({ studentId: user?.studentId ?? '', className: user?.className ?? '' });
+let shownProfile = storedProfile(auth.user);
+const studentId = ref(shownProfile.studentId);
+const className = ref(shownProfile.className);
+function showProfile(user: User | null): void {
+  shownProfile = storedProfile(user);
+  studentId.value = shownProfile.studentId;
+  className.value = shownProfile.className;
+}
+const stopFillingProfile = watch(
+  () => auth.unconfirmed,
+  (unconfirmed) => {
+    if (unconfirmed) return;
+    showProfile(auth.user);
+    stopFillingProfile();
+  },
+);
 const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
-const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
+const PROFILE_FIELD_IDS = { studentId: 'student-id', className: 'class-name' } as const;
+type ProfileField = keyof typeof PROFILE_FIELD_IDS;
+const PROFILE_FIELDS = Object.keys(PROFILE_FIELD_IDS) as ProfileField[];
+const refused = ref<ProfileField[]>([]);
+const studentIdMalformed = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
+const studentIdInvalid = computed(() => studentIdMalformed.value || refused.value.includes('studentId'));
+const classNameError = computed(() => {
+  if (classNameTooLong.value) return m.value.classNameTooLong;
+  return refused.value.includes('className') ? m.value.classNameRefused : null;
+});
+async function showRefused(fields: ProfileField[]): Promise<void> {
+  refused.value = fields;
+  await nextTick();
+  document.getElementById(PROFILE_FIELD_IDS[fields[0]!])?.focus();
+}
+function editedProfile(): UpdateProfileDto {
+  const edits: UpdateProfileDto = {};
+  const id = studentId.value.trim();
+  const group = className.value.trim();
+  if (id !== shownProfile.studentId) edits.studentId = id || null;
+  if (group !== shownProfile.className) edits.className = group || null;
+  return edits;
+}
 async function saveProfile(): Promise<void> {
-  profileChecked.value = true;
-  if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
-  profileSaving.value = true;
+  profileChecked.value = !auth.unconfirmed;
+  if (profileSaving.value) return;
+  refused.value = [];
   profileFailed.value = false;
+  if (studentIdMalformed.value || classNameTooLong.value) return;
+  profileSaving.value = true;
   try {
-    const saved = await updateProfile({ studentId: studentId.value.trim() || null, className: className.value.trim() || null });
+    if (auth.unconfirmed) {
+      profileFailed.value = (await auth.renew()) !== null;
+      return;
+    }
+    const saved = await updateProfile(editedProfile());
     auth.setUser(saved);
-    studentId.value = saved.studentId ?? '';
-    className.value = saved.className ?? '';
+    showProfile(saved);
     profileChecked.value = false;
     toast.show(m.value.profileSaved);
   } catch (e) {
-    if (failureKind(e) === 'unauthorized') return;
+    const kind = failureKind(e);
+    if (kind === 'unauthorized') return;
+    const named = kind === 'invalid' ? byField((e as HttpError).details, PROFILE_FIELDS).fields : {};
+    const fields = PROFILE_FIELDS.filter((field) => named[field]);
+    if (fields.length) return await showRefused(fields);
     console.error('Saving the student ID and class failed with status', statusOf(e));
     profileFailed.value = true;
   } finally {
@@ -178,6 +237,7 @@ usePageTitle(() => m.value.title);
               <input
                 id="student-id"
                 v-model="studentId"
+                :readonly="auth.unconfirmed"
                 class="input mono"
                 type="text"
                 inputmode="numeric"
@@ -195,15 +255,16 @@ usePageTitle(() => m.value.title);
               <input
                 id="class-name"
                 v-model="className"
+                :readonly="auth.unconfirmed"
                 class="input"
                 type="text"
                 autocomplete="off"
                 placeholder="24CTT0"
                 data-test="class-name"
-                :aria-invalid="classNameTooLong"
-                :aria-describedby="classNameTooLong ? 'class-name-error' : 'class-name-note'"
+                :aria-invalid="classNameError !== null"
+                :aria-describedby="classNameError ? 'class-name-error' : 'class-name-note'"
               />
-              <p v-if="classNameTooLong" id="class-name-error" class="field-error" role="alert">{{ m.classNameTooLong }}</p>
+              <p v-if="classNameError" id="class-name-error" class="field-error" role="alert">{{ classNameError }}</p>
             </div>
             <div class="profile-save">
               <p v-if="profileFailed" class="field-error" role="alert" data-test="profile-save-failed">{{ m.profileSaveFailed }}</p>
@@ -223,7 +284,12 @@ usePageTitle(() => m.value.title);
         <StudySettings />
 
         <section id="security" class="card flush" aria-labelledby="security-title" :aria-busy="sessions.status.value === 'loading'">
-          <div class="card-head"><h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2></div>
+          <div class="card-head">
+            <h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2>
+            <button v-if="sorted.some((session) => !session.current)" class="btn sm" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
+              {{ m.signOutOthers }}
+            </button>
+          </div>
           <p class="srow-note t2 small">{{ m.sessionsNote }}</p>
           <p v-if="sessions.status.value === 'failed'" class="srow" role="alert">
             {{ m.sessionsFailed }} <button class="btn sm" type="button" @click="retrySessions">{{ m.retry }}</button>
@@ -235,6 +301,7 @@ usePageTitle(() => m.value.title);
                 <tr>
                   <th scope="col">{{ m.device }}</th>
                   <th scope="col">{{ m.signedInAt }}</th>
+                  <th scope="col">{{ m.lastUsedAt }}</th>
                   <th scope="col">{{ m.expiresAt }}</th>
                   <th scope="col"><span class="sr-only">{{ m.revoke }}</span></th>
                 </tr>
@@ -246,9 +313,10 @@ usePageTitle(() => m.value.title);
                     <span v-if="session.current" class="chip ok"><Icon name="check" size="sm" />{{ m.thisDevice }}</span>
                   </td>
                   <td :data-label="m.signedInAt">{{ when(session.createdAt) }}</td>
+                  <td :data-label="m.lastUsedAt">{{ when(lastUsed(session)) }}</td>
                   <td :data-label="m.expiresAt">{{ when(session.expiresAt) }}</td>
                   <td class="r">
-                    <button v-if="!session.current" class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="revoking = session">
+                    <button v-if="!session.current" class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="openRevocation(session, $event)">
                       <Icon name="lock" size="sm" />{{ m.revoke }}
                     </button>
                   </td>
@@ -296,11 +364,11 @@ usePageTitle(() => m.value.title);
 
     <ModalDialog :open="revoking !== null" role="alertdialog" labelledby="revoke-title" describedby="revoke-body" :busy="revokeBusy" @close="revoking = null">
       <span class="ic" aria-hidden="true"><Icon name="lock" /></span>
-      <h2 id="revoke-title">{{ m.revokeTitle }}</h2>
-      <p id="revoke-body" class="t2">{{ revoking && m.revokeBody(deviceName(revoking)) }}</p>
+      <h2 id="revoke-title">{{ revoking === 'others' ? m.signOutOthers : m.revokeTitle }}</h2>
+      <p id="revoke-body" class="t2">{{ revoking === 'others' ? m.signOutOthersBody : revoking && m.revokeBody(deviceName(revoking)) }}</p>
       <div class="acts">
         <button class="btn" type="button" autofocus :disabled="revokeBusy" @click="revoking = null">{{ m.cancel }}</button>
-        <button class="btn danger" type="button" :disabled="revokeBusy" @click="revoke">{{ m.revoke }}</button>
+        <button class="btn danger" type="button" :disabled="revokeBusy" :data-test="revoking === 'others' ? 'confirm-sign-out-others' : undefined" @click="revoke">{{ revoking === 'others' ? m.signOutOthers : m.revoke }}</button>
       </div>
     </ModalDialog>
     <DeleteAccountDialog :open="deleting" @close="deleting = false" />

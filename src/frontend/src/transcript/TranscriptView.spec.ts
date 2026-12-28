@@ -154,7 +154,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await row(w, 2).findAll('input')[1]!.setValue('Môn thử ba');
     await row(w, 2).get('input[inputmode="numeric"]').setValue('2');
     await chooseOption(row(w, 2).findAll('[role="combobox"]')[1]!, 'Có điểm');
-    expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: điểm (0–10, một chữ số thập phân)');
+    expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: điểm (0–10, tối đa một chữ số thập phân)');
     await row(w, 2).get('input[inputmode="decimal"]').setValue('7,5');
     expect(summary(w)).toBe('3 dòng · sẵn sàng lưu');
     expect(w.find('[data-test="problems-2"]').exists()).toBe(false);
@@ -394,6 +394,18 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
       expect(w.findAll('tbody tr')).toHaveLength(3);
       expect(summary(w)).toBe('3 dòng · chưa có thay đổi');
+    });
+
+    it('leaves a row the other device changed in its place after "Cancel changes", as a reload would', async () => {
+      const { w, store, save } = await renderOnServer();
+      const codesShown = () => w.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value);
+      const saved = codesShown();
+      await row(w, 1).get('input.code-input').setValue('ZZ109');
+      store([{ ...SAVED[0]!, grade: 9 }, SAVED[1]!]);
+      await save();
+      await w.get('[data-test="cancel-edits"]').trigger('click');
+      expect(codesShown()).toEqual(saved);
+      expect(gradeShown(w)).toBe('9.0');
     });
 
     it('stops saying so once the rows on screen are the newest saved ones and nothing is left to save', async () => {

@@ -2,7 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import type { Program } from '../curriculum/api.js';
 import { useToast } from '../shell/toast.js';
-import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { callsOf, mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
 import StudySettings from './StudySettings.vue';
@@ -17,6 +17,7 @@ let wrapper: VueWrapper | undefined;
 async function render(saved: Onboarding, routes: Record<string, unknown> = {}) {
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
+    'GET /users/me/onboarding': saved,
     'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
     ...routes,
   });
@@ -87,6 +88,71 @@ describe('StudySettings (UC-01 A9)', () => {
       await program!.trigger('click');
       expect(optionsOf(program!)).toEqual(['Chương trình thử khác', withdrawn('Chương trình Tiên tiến thử')]);
       expect(disabledOptions(program!)).toEqual([withdrawn('Chương trình Tiên tiến thử')]);
+    });
+  });
+
+  describe('after another device changed the answers', () => {
+    const putBodies = (fetch: ReturnType<typeof mockApi>) => callsOf(fetch, 'PUT').map(([, init]) => sentBody(init));
+    async function save(w: VueWrapper, credits?: string) {
+      if (credits !== undefined) await w.get('#study-credits').setValue(credits);
+      await w.get('form').trigger('submit');
+      await flushPromises();
+    }
+    async function renderServer(routes: Record<string, unknown> = {}) {
+      const server = { answers: onboarding() };
+      const rendered = await render(server.answers, { 'GET /users/me/onboarding': () => Response.json(server.answers), ...routes });
+      return { ...rendered, server };
+    }
+
+    it('shows the current answers when it opens, not the ones kept from before', async () => {
+      const { w } = await render(onboarding(), { 'GET /users/me/onboarding': onboarding({ creditsPerTerm: 24 }) });
+      expect(value(w, '#study-credits')).toBe('24');
+    });
+
+    it('sends the student’s change on top of them and shows them', async () => {
+      const { w, fetch, server } = await renderServer();
+      server.answers = onboarding({ cohort: 2025, targetGraduationTerm: { year: 2028, number: 1 } });
+      await save(w, '21');
+      expect(putBodies(fetch)).toEqual([onboarding({ cohort: 2025, targetGraduationTerm: { year: 2028, number: 1 }, creditsPerTerm: 21 })]);
+      expect(w.findAll('.study-program [role="combobox"]')[1]!.text()).toBe('Khóa 2025');
+      expect(w.get('#study-graduation').text()).toBe('HK1 2028–2029');
+    });
+
+    it('keeps the student’s choice where both changed the same field', async () => {
+      const { w, fetch, server } = await renderServer();
+      server.answers = onboarding({ creditsPerTerm: 24, cohort: 2025 });
+      await chooseOption(w.findAll('.study-program [role="combobox"]')[1]!, 'Khóa 2025');
+      await save(w, '21');
+      expect(putBodies(fetch)).toEqual([onboarding({ creditsPerTerm: 21, cohort: 2025 })]);
+    });
+
+    it('takes a program and cohort changed elsewhere when the student touched neither', async () => {
+      const other: Program = { ...PROGRAMS[0]!, code: 'ZZP', nameVi: 'Chương trình thử khác', cohortYears: [2030], offeredCohortYears: [2030] };
+      const { w, fetch, server } = await renderServer({ 'GET /programs': { programs: [...PROGRAMS, other] } });
+      server.answers = onboarding({ program: 'ZZP', cohort: 2030 });
+      await save(w, '21');
+      expect(putBodies(fetch)).toEqual([onboarding({ program: 'ZZP', cohort: 2030, creditsPerTerm: 21 })]);
+      expect(w.findAll('.study-program [role="combobox"]').map((box) => box.text())).toEqual(['Chương trình thử khác', 'Khóa 2030']);
+    });
+
+    it('does not count a saved change as the student’s own at the next save', async () => {
+      const { w, fetch, server } = await renderServer();
+      await save(w, '21');
+      server.answers = onboarding({ creditsPerTerm: 30 });
+      await save(w);
+      expect(putBodies(fetch).at(-1)).toEqual(onboarding({ creditsPerTerm: 30 }));
+    });
+
+    it('saves nothing when the current answers cannot be read', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      let reads = 0;
+      const { w, fetch } = await render(onboarding(), {
+        'GET /users/me/onboarding': () => (reads++ === 0 ? Response.json(onboarding()) : status(503)()),
+      });
+      await save(w, '21');
+      expect(putBodies(fetch)).toEqual([]);
+      expect(w.get('[data-test="study-save-failed"]').text()).toBe(STUDY_MESSAGES.vi.saveFailed);
+      expect(value(w, '#study-credits')).toBe('21');
     });
   });
 

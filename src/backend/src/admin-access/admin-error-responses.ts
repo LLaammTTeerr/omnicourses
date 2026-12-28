@@ -1,10 +1,10 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiProperty } from '@nestjs/swagger';
 import { ApiErrorDto, ValidationFailedDto } from '../common/api-errors.js';
-import type { PermissionKind } from './grants.js';
+import { PERMISSION_KINDS, type PermissionKind } from './grants.js';
 
 class PermissionRequiredDto extends ApiErrorDto {
-  @ApiProperty({ enum: ['program_admin', 'catalog_maintainer', 'access_manager'], description: 'The grant the caller lacks' })
+  @ApiProperty({ enum: PERMISSION_KINDS, description: 'The grant the caller lacks' })
   permission!: PermissionKind;
 }
 
