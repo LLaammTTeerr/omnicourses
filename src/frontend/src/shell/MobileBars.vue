@@ -102,8 +102,6 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
   .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-  .mobile-top :deep(.ico) { display: grid; place-items: center; }
-  .mobile-top :deep(.ico .icon) { width: 16px; height: 16px; }
   .avatar {
     width: 34px; height: 34px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
@@ -121,8 +119,8 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; }
-.more-list a :deep(.icon) { color: var(--ink-3); }
-.more-list a :deep(.badge) { margin-left: auto; }
+.more-list a .icon { color: var(--ink-3); }
+.more-list a .badge { margin-left: auto; }
 .more-list a[aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
-.more-list a[aria-current='page'] :deep(.icon) { color: inherit; }
+.more-list a[aria-current='page'] .icon { color: inherit; }
 </style>

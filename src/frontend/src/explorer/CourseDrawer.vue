@@ -2,13 +2,14 @@
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { fetchCourse, type CourseStanding, type CurriculumCourse } from '../curriculum/api.js';
 import { courseName, localGroupName } from '../curriculum/present.js';
 import { focusOnceRendered } from '../focus.js';
-import { groupClass, groupGlyph, type GroupId } from '../groups.js';
+import { groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import CourseLinks from './CourseLinks.vue';
@@ -65,7 +66,7 @@ function follow(code: string): void {
 
 <template>
   <ModalDialog variant="drawer" :open="course !== null" labelledby="course-title" :title="name" @close="emit('close')">
-    <template v-if="group" #lead><span :class="['glyph', groupClass(group)]" aria-hidden="true">{{ groupGlyph(group) }}</span></template>
+    <template v-if="group" #lead><GroupGlyph :group="group" /></template>
     <template v-if="other" #subtitle>{{ other }}</template>
     <div v-if="course" ref="body" class="course-body" tabindex="-1">
       <div class="facts">

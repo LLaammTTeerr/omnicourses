@@ -30,13 +30,12 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
 </script>
 
 <template>
-  <div class="goal-fields">
+  <div :class="['goal-fields', { alone: labelledByHeading }]">
     <div v-if="shows('graduation')" class="field">
       <span class="label">{{ m.graduation }}</span>
       <SelectMenu
         :id="id('graduation')"
         v-model="graduation"
-        class="goal-select"
         :aria-label="m.graduation"
         :options="[{ value: '', label: m.notSure }, ...termOptions]"
         :aria-invalid="errorsOf('graduation').length > 0 || undefined"
@@ -68,7 +67,6 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
       <SelectMenu
         :id="id('internship')"
         v-model="internship"
-        class="goal-select"
         :aria-label="m.internship"
         :options="[{ value: '', label: m.notSure }, { value: NO_INTERNSHIP, label: m.noInternship }, ...termOptions]"
         :aria-invalid="errorsOf('internship').length > 0 || undefined"
@@ -81,9 +79,12 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
 
 <style scoped>
 .goal-fields { display: grid; gap: 8px; }
-.goal-select { max-width: 320px; }
-.goal-fields :is(.input, :deep(.select)) { min-height: 44px; }
 .credits-row { display: flex; align-items: center; gap: 12px; }
 .credits-row .input { width: 140px; }
 .credits-row .t2 { font-size: var(--fs-md); }
+.alone { align-content: center; justify-items: center; }
+.alone .field { justify-items: center; text-align: center; }
+.alone .credits-row { flex-direction: column; gap: 8px; }
+.alone .credits-row .input { width: 200px; height: 72px; text-align: center; font-size: var(--fs-2xl); font-weight: 600; }
+.alone .credits-row .input::placeholder { font-size: var(--fs-lg); font-weight: 400; }
 </style>

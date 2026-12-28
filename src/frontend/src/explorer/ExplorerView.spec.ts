@@ -351,16 +351,17 @@ describe('ExplorerView (F4)', () => {
   it('opens the curriculum of the student’s program and cohort, groups in colour order, without wrapping SelectMenu in label', async () => {
     const { w, fetch } = await render();
     expect(fetch.mock.calls.map(([url]) => String(url))).toContainEqual(expect.stringContaining('/programs/APCS/curricula/2024'));
-    expect(w.get('[data-test="summary"]').text()).toBe('4 học phần · 163 tín chỉ để tốt nghiệp');
+    expect(w.get('[data-test="summary"]').text()).toBe(EXPLORER_MESSAGES.vi.summary(4, 163));
     expect(headings(w)).toEqual(['Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Math', 'Tự chọn Computer Science (C)']);
     for (const combo of w.findAll('.head-actions [role="combobox"]')) {
       expect(combo.element.closest('label')).toBeNull();
     }
     const [core, math, elective] = w.findAll('[data-test="group"]');
     expect(core!.classes()).toContain('g-core');
-    expect(core!.get('.glyph').text()).toBe('</>');
+    expect(core!.get('.glyph').classes()).toContain('g-core');
+    expect(core!.get('.glyph svg').element.innerHTML).toContain(' d=');
     expect(math!.text()).toContain('Bắt buộc · 8 tín chỉ');
-    expect(math!.get('.meta').text()).toBe('2 học phần');
+    expect(math!.get('.meta').text()).toBe(EXPLORER_MESSAGES.vi.count(2, 0));
     expect(math!.text()).toContain('Ghi chú thử của nhóm.');
     expect(elective!.classes()).toContain('g-elec');
     expect(elective!.text()).toContain('Tự chọn · tối thiểu 12 tín chỉ');
@@ -440,7 +441,7 @@ describe('ExplorerView (F4)', () => {
   it('filters by group colour, with a way back to all', async () => {
     const { w } = await render();
     const chips = w.findAll('.chips button');
-    expect(chips.map((c) => c.text())).toEqual(['Tất cả', '</> Cốt lõi', '∑ Toán', '★ Tự chọn']);
+    expect(chips.map((c) => c.text())).toEqual(['Tất cả', 'Cốt lõi', 'Toán', 'Tự chọn']);
     await chips[2]!.trigger('click');
     expect(chips[2]!.attributes('aria-pressed')).toBe('true');
     expect(headings(w)).toEqual(['Kiến thức Math']);

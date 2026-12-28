@@ -93,7 +93,7 @@ usePageTitle(() => m.value.listTitle);
       </div>
     </header>
 
-    <div class="search">
+    <div class="search search-field">
       <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
       <Icon name="search" size="sm" />
       <input
@@ -175,9 +175,7 @@ usePageTitle(() => m.value.listTitle);
 </template>
 
 <style scoped>
-.search { position: relative; max-width: 560px; }
-.search > .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-.search .input { width: 100%; min-height: 44px; padding-left: 40px; }
+.search { max-width: 560px; }
 #guide-results { min-width: 0; }
 .groups { display: grid; gap: 16px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
 .card-head h2 { flex: 1; min-width: 0; }

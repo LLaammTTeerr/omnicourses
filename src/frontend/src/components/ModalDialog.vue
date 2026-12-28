@@ -125,9 +125,9 @@ function release(event: MouseEvent): void {
           <Icon name="x" size="sm" />
         </button>
       </header>
-      <div :class="title === undefined ? 'dialog-plain' : 'dialog-body'">
+      <div :class="[title === undefined ? 'dialog-plain' : 'dialog-body', { 'can-wait': busy !== undefined }]">
         <slot />
-        <p v-if="busy !== undefined" class="small t2" :class="{ 'sr-only': !busy }" role="status">{{ busy ? busyLabel : '' }}</p>
+        <p v-if="busy !== undefined" class="busy-line" role="status">{{ busy ? busyLabel : '' }}</p>
       </div>
     </template>
     <div v-else-if="leaving" :ref="showPicture" class="leaving-picture" aria-hidden="true"></div>
@@ -154,6 +154,10 @@ function release(event: MouseEvent): void {
 .dialog-subtitle { font-size: var(--fs-sm); color: var(--ink-3); overflow-wrap: anywhere; }
 .dialog-close { flex: none; }
 .dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding: 4px 22px 22px; }
+.dialog-body.can-wait { position: relative; padding-bottom: 32px; }
+.busy-line { font-size: var(--fs-sm); line-height: 20px; color: var(--ink-2); text-align: right; }
+.can-wait > .busy-line { position: absolute; inset: auto 22px 6px; }
+.dialog-plain > .busy-line { position: static; min-height: 20px; }
 .as-drawer .dialog-head { border-bottom: 1px solid var(--line); }
 .as-drawer .dialog-body { padding-top: 16px; }
 
@@ -188,6 +192,7 @@ function release(event: MouseEvent): void {
 @media (max-width: 620px) {
   .dialog-head { padding: 12px 12px 12px 16px; }
   .dialog-body { padding: 4px 16px 16px; }
+  .can-wait > .busy-line { inset-inline: 16px; }
   .modal.as-drawer {
     margin: auto 0 0; width: 100%; height: fit-content; max-height: 88dvh; padding-bottom: env(safe-area-inset-bottom, 0px);
     border-width: 1px 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(100%);

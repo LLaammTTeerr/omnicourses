@@ -95,7 +95,7 @@ usePageTitle(() => m.value.signUp);
 </script>
 
 <template>
-  <AuthFrame :title="m.signUp">
+  <AuthFrame :title="m.signUp" :failed="failure !== null">
     <form ref="form" novalidate :aria-busy="busy" @submit.prevent="submit">
       <AuthField id="sign-up-displayName" v-model="answers.displayName" :label="m.displayName" :error="errorOf('displayName')" autocomplete="nickname" />
       <AuthField id="sign-up-email" v-model="answers.email" :label="m.email" :error="errorOf('email')" type="email" autocomplete="email" />
@@ -128,21 +128,19 @@ usePageTitle(() => m.value.signUp);
         <p class="small beside-check">
           <ExternalLink class="link" :href="router.resolve({ name: 'privacy' }).href" data-test="privacy-link">{{ m.privacyLink }}</ExternalLink>
         </p>
-        <div class="last-messages">
-          <FieldMessage id="sign-up-consent-error" class="beside-check" :text="errorOf('consent')" />
-          <div class="form-msg">
-            <p v-if="failure" class="callout bad small" role="alert" data-test="failure">
-              <Icon name="alert" size="sm" />
-              <span>
-                {{ m[failure] }}
-                <RouterLink v-if="failure === 'emailTaken'" class="link" :to="{ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.signIn }}</RouterLink>
-              </span>
-            </p>
-          </div>
-        </div>
+        <FieldMessage id="sign-up-consent-error" class="beside-check" :text="errorOf('consent')" />
       </div>
       <SubmitButton :busy="busy">{{ m.signUp }}</SubmitButton>
     </form>
+    <template #failure>
+      <p v-if="failure" class="callout bad small" role="alert" data-test="failure">
+        <Icon name="alert" size="sm" />
+        <span>
+          {{ m[failure] }}
+          <RouterLink v-if="failure === 'emailTaken'" class="link" :to="{ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.signIn }}</RouterLink>
+        </span>
+      </p>
+    </template>
     <template #other>
       {{ m.haveAccount }} <RouterLink class="link" :to="{ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.signIn }}</RouterLink>
     </template>
@@ -154,7 +152,6 @@ usePageTitle(() => m.value.signUp);
 .password-state .hint { line-height: 1.4; }
 .password-state .meter > i { background: var(--ink-2); }
 .consent { margin-top: 8px; }
-.consent .last-messages { margin-top: 6px; }
 .check b, #sign-up-consent-detail { display: block; }
 .beside-check { margin: 4px 0 0 30px; }
 </style>

@@ -85,6 +85,7 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
 .legend li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--edge-strong); }
 .legend .earned::before { background: var(--ink); }
 .legend .planned::before { background: var(--edge-strong); }
+@media (max-width: 620px) { .status-strip { gap: 8px 12px; padding: 12px; } .credits { gap: 4px; } }
 .sk.line { display: inline-block; width: 200px; max-width: 100%; height: 1em; vertical-align: middle; }
 .sk.bar { display: block; height: 14px; border-radius: var(--r-pill); }
 </style>

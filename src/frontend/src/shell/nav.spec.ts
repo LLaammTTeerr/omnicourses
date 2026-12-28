@@ -1,12 +1,27 @@
+import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { createAppRouter } from '../router.js';
-import { listed, NAV, PHONE_MORE, PHONE_TABS, PUBLIC_NAV } from './nav.js';
+import { setup } from '../testing/signed-in.js';
+import { listed, NAV, PHONE_MORE, PHONE_TABS, PUBLIC_NAV, useCurrentNav } from './nav.js';
 
 const router = createAppRouter(createMemoryHistory());
 const record = (name: string) => router.getRoutes().find((route) => route.name === name);
 
+const CurrentNav = defineComponent({
+  setup() {
+    const current = useCurrentNav();
+    return () => h('i', current.value);
+  },
+});
+
 describe('navigation', () => {
+  it.each([['/audit', 'audit'], ['/grades', 'audit'], ['/plans', 'plans']])('highlights the menu item for %s', async (path, item) => {
+    const { pinia, router } = await setup(path);
+    expect(mount(CurrentNav, { global: { plugins: [pinia, router] } }).text()).toBe(item);
+  });
+
   it.each(NAV.map((item) => [item.route, item]))('links %s to a page a signed-in student can open', (_name, item) => {
     const route = record(item.route);
     expect(route, `no route named ${item.route}`).toBeDefined();

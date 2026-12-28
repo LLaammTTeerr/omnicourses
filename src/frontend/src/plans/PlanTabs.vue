@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { reportFailure } from '../async-load.js';
+import { usePopover } from '../components/popover.js';
 import { focusDialogOpener } from '../focus.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -12,10 +13,18 @@ import DeletePlanDialog from './DeletePlanDialog.vue';
 import { PLANNER_MESSAGES } from './messages.js';
 import PlanNameDialog from './PlanNameDialog.vue';
 
+const MENU_HEIGHT_PX = 240;
+const MENU_WIDTH_PX = 260;
+
 const props = defineProps<{ id: string; name: string; curriculum: PlanCurriculum; busy?: boolean }>();
+const emit = defineEmits<{ 'what-if': [] }>();
 const router = useRouter();
 const toast = useToast();
 const m = useMessages(PLANNER_MESSAGES);
+
+const root = ref<HTMLElement | null>(null);
+const trigger = ref<HTMLButtonElement | null>(null);
+const { open, position, show, hide } = usePopover(root, { heightPx: MENU_HEIGHT_PX, minWidthPx: MENU_WIDTH_PX });
 
 const plans = ref<PlanSummary[]>([]);
 const naming = ref(false);
@@ -32,6 +41,16 @@ async function load(): Promise<void> {
   }
 }
 watch(() => props.id, load, { immediate: true });
+watch(() => props.id, hide);
+
+function closeWithEscape(): void {
+  if (!open.value || naming.value || deleting.value) return;
+  hide();
+  trigger.value?.focus();
+}
+function closeWhenFocusLeaves(event: FocusEvent): void {
+  if (event.relatedTarget && !root.value?.contains(event.relatedTarget as Node)) hide();
+}
 
 const openPlan = (id: string) => router.push({ name: 'plan', params: { id } });
 
@@ -82,52 +101,60 @@ async function confirmDelete(): Promise<void> {
 </script>
 
 <template>
-  <nav class="plan-tabs" :aria-label="m.plansLabel" data-test="plan-tabs">
-    <template v-for="p in plans" :key="p.id">
-      <RouterLink v-slot="{ href, navigate }" :to="{ name: 'plan', params: { id: p.id } }" custom>
-        <a
-          :href="href"
-          :aria-current="p.id === id ? 'page' : undefined"
-          :aria-disabled="busy && p.id !== id ? 'true' : undefined"
-          :class="['press', { on: p.id === id, disabled: busy && p.id !== id }]"
-          :title="p.name"
-          data-test="plan-tab"
-          @click="busy ? $event.preventDefault() : navigate($event)"
+  <div ref="root" class="plan-switch" @keydown.esc="closeWithEscape" @focusout="closeWhenFocusLeaves">
+    <button ref="trigger" class="btn icon-only switch-trigger" type="button" :aria-expanded="open" aria-controls="plan-tabs" :aria-label="m.plansLabel" :title="m.plansLabel" data-test="plan-switch" @click="open ? hide() : show()">
+      <Icon name="columns" size="sm" /><Icon name="down" size="sm" />
+    </button>
+    <nav id="plan-tabs" :class="['plan-tabs', { open }]" :style="position" :aria-label="m.plansLabel" data-test="plan-tabs">
+      <template v-for="p in plans" :key="p.id">
+        <RouterLink v-slot="{ href, navigate }" :to="{ name: 'plan', params: { id: p.id } }" custom>
+          <a
+            :href="href"
+            :aria-current="p.id === id ? 'page' : undefined"
+            :aria-disabled="busy && p.id !== id ? 'true' : undefined"
+            :class="['press', { on: p.id === id, disabled: busy && p.id !== id }]"
+            :title="p.name"
+            data-test="plan-tab"
+            @click="busy ? $event.preventDefault() : navigate($event)"
+          >
+            <span class="tab-name">{{ p.name }}</span>
+          </a>
+        </RouterLink>
+        <button
+          v-if="p.id === id && canDelete"
+          class="del"
+          type="button"
+          :disabled="busy"
+          :aria-label="m.deletePlan(p.name)"
+          :title="m.deletePlan(p.name)"
+          data-test="delete-plan"
+          @click="askDelete"
         >
-          <span class="tab-name">{{ p.name }}</span>
-        </a>
-      </RouterLink>
-      <button
-        v-if="p.id === id && canDelete"
-        class="del"
-        type="button"
-        :disabled="busy"
-        :aria-label="m.deletePlan(p.name)"
-        :title="m.deletePlan(p.name)"
-        data-test="delete-plan"
-        @click="askDelete"
-      >
-        <Icon name="trash" size="sm" />
-      </button>
-    </template>
-    <button class="add" type="button" :disabled="busy" data-test="new-plan" @click="openNaming"><Icon name="plus" size="sm" />{{ m.newPlan }}</button>
-  </nav>
+          <Icon name="trash" size="sm" />
+        </button>
+      </template>
+      <button class="add" type="button" :disabled="busy" data-test="new-plan" @click="openNaming"><Icon name="plus" size="sm" />{{ m.newPlan }}</button>
+      <button class="copy" type="button" :disabled="busy" data-test="what-if" @click="emit('what-if')"><Icon name="fork" size="sm" />{{ m.whatIf }}</button>
+    </nav>
 
-  <PlanNameDialog
-    :open="naming"
-    :title="m.createTitle"
-    :body="m.createBody(`${curriculum.programCode} ${curriculum.cohortYear}`)"
-    :submit="m.create"
-    initial=""
-    :busy="busy"
-    :error="dialogError"
-    @close="naming = false"
-    @save="create"
-  />
-  <DeletePlanDialog :open="deleting" :name="name" :busy="busy" :error="dialogError" @close="deleting = false" @confirm="confirmDelete" />
+    <PlanNameDialog
+      :open="naming"
+      :title="m.createTitle"
+      :body="m.createBody(`${curriculum.programCode} ${curriculum.cohortYear}`)"
+      :submit="m.create"
+      initial=""
+      :busy="busy"
+      :error="dialogError"
+      @close="naming = false"
+      @save="create"
+    />
+    <DeletePlanDialog :open="deleting" :name="name" :busy="busy" :error="dialogError" @close="deleting = false" @confirm="confirmDelete" />
+  </div>
 </template>
 
 <style scoped>
+.plan-switch { min-width: 0; }
+.plan-switch .switch-trigger { display: none; }
 .plan-tabs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; }
 .plan-tabs a, .plan-tabs button {
   display: inline-flex; align-items: center; gap: 8px; min-height: 38px; max-width: 260px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--r-sm); background: none;
@@ -142,5 +169,16 @@ async function confirmDelete(): Promise<void> {
 @media (hover: hover) {
   .plan-tabs a:hover:not(.disabled), .plan-tabs button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
   .plan-tabs .del:hover:not(:disabled) { color: var(--bad); }
+}
+@media (max-width: 620px) {
+  .plan-switch .switch-trigger { display: inline-flex; gap: 4px; width: auto; padding: 0 10px; }
+  .plan-tabs { display: none; }
+  .plan-tabs.open {
+    position: fixed; z-index: 120; display: grid; grid-template-columns: minmax(0, 1fr) auto; width: min(320px, calc(100vw - 16px)); max-height: min(60dvh, var(--room, 100dvh)); padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);
+  }
+  .plan-tabs a, .plan-tabs .add, .plan-tabs .copy { grid-column: 1 / -1; min-height: 44px; max-width: none; }
+  .plan-tabs .del { min-height: 44px; }
+  .plan-tabs a:has(+ .del) { grid-column: 1; }
 }
 </style>

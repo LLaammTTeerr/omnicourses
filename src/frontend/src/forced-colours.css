@@ -12,13 +12,13 @@
     .more-list [aria-current='page'],
     .admin-tabs [aria-current='page'],
     .seg > [aria-pressed='true'],
-    .wizard-step .opt[aria-pressed='true'],
+    .seg > [aria-selected='true'],
     .db-tpick [aria-selected='true'],
     .cal-picker [aria-selected='true'],
     .ui-select-list [aria-selected='true'],
     .cal-ev[aria-pressed='true'],
     .cal-chip[aria-pressed='true'],
-    .admin-section .row-acts [aria-expanded='true'],
+    .admin-groups [aria-expanded='true'],
     .ex-tools .chip[aria-pressed='true'],
     .pool-chips .chip[aria-pressed='true']
   ) {
@@ -44,26 +44,20 @@
     outline-offset: -2px;
   }
 
-  :is(.db-bar, .cap .track, .meter, .db-legend i.left) {
+  :is(.meter, .db-legend i.left) {
     background-color: Canvas !important;
     border: 1px solid CanvasText;
   }
 
-  :is(.db-bar .d, .cap .fill, .meter > i, .db-legend i:not(.cur, .left), .db-term .cells i, .db-terms-key i) {
+  :is(.meter > i, .db-legend i:not(.cur, .left), .db-term .cells i, .db-terms-key i) {
     background-color: Highlight !important;
   }
 
-  :is(.db-bar .c, .db-legend .cur, .db-term .cells .cur, .db-terms-key .cur, .cap .pre) {
+  :is(.progress-part.tone-planned, .db-legend .cur, .db-term .cells .cur, .db-terms-key .cur) {
     forced-color-adjust: none;
     background: var(--forced-colours-stripes) !important;
     border: 1px solid CanvasText;
   }
-
-  .cap.preview .pre { animation: none !important; opacity: 1 !important; }
-  .cap.preview .pre.minus {
-    background: repeating-linear-gradient(45deg, var(--forced-colours-stripe-stops)) !important;
-  }
-  .cap.in-editor .tick, .cap.in-shared .tick::before { background: CanvasText !important; }
 
   :is(.db-term .cells .todo, .db-terms-key .todo) {
     background: Canvas !important;
@@ -75,7 +69,7 @@
     border: 2px solid CanvasText;
   }
 
-  :is(.db-key i, .db-tip b i, .db-terms-key [class^='g-'] i) {
+  :is(.db-key i, .db-tip b i) {
     background: Canvas !important;
     border: 1px solid CanvasText;
   }
@@ -83,8 +77,6 @@
   :is(.cal-ev .code i, .cal-ev.cont i, .cal-chip i) {
     background: var(--forced-colours-selection-ink, CanvasText) !important;
   }
-
-  .pcourse::before, .ptile::before { background: CanvasText !important; }
 
   .forced-colours-label { display: block; }
   .db-term .term-course-labels { display: grid; gap: 4px; font-size: var(--fs-xs); }

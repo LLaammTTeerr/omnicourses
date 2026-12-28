@@ -55,6 +55,17 @@ describe('ModalDialog in a real browser', () => {
     host.remove();
   });
 
+  it('keeps its height and its buttons in place when the working text appears', async () => {
+    const el = await render();
+    const button = page.getByRole('button', { name: 'Xóa' });
+    const place = () => [el.getBoundingClientRect().height, button.element().getBoundingClientRect().top];
+    await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    const idle = place();
+    await button.click();
+    await expect.element(page.getByText('Đang xử lý…')).toBeVisible();
+    expect(place()).toEqual(idle);
+  });
+
   it('refuses Escape while busy, without closing, telling the parent or reopening, and says it is working', async () => {
     const el = await render();
     await page.getByRole('button', { name: 'Xóa' }).click();

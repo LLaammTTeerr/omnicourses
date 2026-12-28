@@ -134,7 +134,7 @@ describe('App shell', () => {
     expect(w.find('.pub-head').exists()).toBe(false);
     expect(w.find('.side').exists()).toBe(false);
     expect(w.find('.pub-foot').exists()).toBe(false);
-    expect(w.get('#main h1').text()).toBe('Chào mừng trở lại.');
+    expect(w.get('#main h1').text()).toBe('Đăng nhập');
   });
 
   it('offers a visitor sign-in and sign-up, and a student the app', async () => {
@@ -234,7 +234,7 @@ describe('App shell', () => {
     await router.push('/advisor');
     await flushPromises();
 
-    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(0);
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
   });

@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
 import { groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
-import { groupGlyph, type GroupId } from '../groups.js';
+import type { GroupId } from '../groups.js';
 import { LANGUAGES, type Lang } from '../locale.js';
 import { fetchAudit, type AuditOutcome, type CombinedMinimumCoverage, type CourseCoverage, type CourseStatus, type DegreeAudit, type GraduationCondition, type GraduationConditionKind, type GroupCoverage, type TermSummary } from './api.js';
 import type { Term } from '../terms.js';
@@ -19,13 +19,12 @@ export function useAudit() {
 export interface ShownGroup {
   group: GroupCoverage;
   colour: GroupId;
-  glyph: string;
 }
 
 export function shownGroups(audit: DegreeAudit): ShownGroup[] {
   return orderGroups(audit.groups).map((group) => {
     const colour = groupColour(group);
-    return { group, colour, glyph: groupGlyph(colour) };
+    return { group, colour };
   });
 }
 

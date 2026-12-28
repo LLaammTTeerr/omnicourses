@@ -13,6 +13,7 @@ const props = withDefaults(
     as?: 'button' | 'div' | 'a';
     density?: 'regular' | 'compact';
     vacant?: boolean;
+    wholeName?: boolean;
   }>(),
   { name: '', credits: null, group: null, as: 'div', density: 'regular' },
 );
@@ -23,7 +24,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 </script>
 
 <template>
-  <component :is="as" :type="as === 'button' ? 'button' : undefined" class="course-tile" :class="[density, { pressable: as !== 'div', vacant }]">
+  <component :is="as" :type="as === 'button' ? 'button' : undefined" class="course-tile" :class="[density, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
     <span class="course-top">
       <span class="code course-code" :class="badgeClass">{{ code }}</span>
       <span v-if="credits !== null" class="course-credits">{{ m.credits(credits) }}</span>
@@ -62,8 +63,9 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
   min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   font-weight: 600; line-height: 1.35; overflow-wrap: anywhere;
 }
+.whole-name .course-name { -webkit-line-clamp: none; line-clamp: none; }
 .vacant .course-name { font-weight: 500; color: var(--ink-2); }
-.course-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; margin-top: auto; }
+.course-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: var(--course-foot-height, 0); margin-top: auto; padding: var(--course-foot-room, 0); }
 .course-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .course-trailing { flex: none; display: flex; align-items: center; gap: 4px; }
 @media (hover: hover) {

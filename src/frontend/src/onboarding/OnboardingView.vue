@@ -145,7 +145,7 @@ usePageTitle(() => m.value.title);
 
           <div class="steps">
             <Transition name="swap">
-              <div :key="step" :class="['step-panel', travel]">
+              <div :key="step" :class="['step-panel', travel, { sole: step === 'load' }]">
                 <h1 id="question" ref="heading" tabindex="-1">{{ m.headings[step] }}</h1>
 
                 <template v-if="step === 'program'">
@@ -228,17 +228,16 @@ usePageTitle(() => m.value.title);
 .wizard { min-height: 100vh; display: grid; align-content: start; padding: 16px 16px 48px; }
 .wizard-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: min(860px, 100%); margin: 0 auto; }
 .wizard-tools { display: flex; gap: 8px; align-items: center; }
-.wizard-tools :deep(.ico .icon) { width: 16px; height: 16px; }
 .wizard-body { width: min(560px, 100%); margin: clamp(22px, 6vh, 48px) auto 0; }
 .wizard-body:focus { outline: none; }
 .wizard-step { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; min-height: 420px; }
-.wizard-step :deep(.goal-select) { max-width: none; }
 .progress { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .marks { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .marks i { height: 4px; border-radius: var(--r-pill); background: var(--surface-3); transition: background-color var(--dur-medium) var(--ease-out); }
 .marks .reached { background: var(--info); }
 .steps { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .step-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.step-panel.sole { align-self: stretch; grid-template-rows: auto minmax(0, 1fr); }
 .step-panel.forward { --travel: 16px; }
 .step-panel.back { --travel: -16px; }
 .step-panel.swap-enter-active { transition: opacity var(--dur-medium) var(--ease-out), filter var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }

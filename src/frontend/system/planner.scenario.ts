@@ -176,15 +176,25 @@ test('a student opens the plan check and jumps from a prerequisite issue to its 
 
 test('a student creates a plan from the editor tabs and switches back to their original plan', async ({ page }) => {
   const tabs = page.getByTestId('plan-tabs');
+  const showTabs = async () => {
+    if (!(await tabs.isVisible())) await page.getByTestId('plan-switch').click();
+  };
+  await showTabs();
   await tabs.getByTestId('new-plan').click();
   await page.getByLabel('Plan name').fill('Synthetic tab plan');
   await page.getByRole('dialog').getByRole('button', { name: /Create/ }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic tab plan' })).toBeVisible();
+  await showTabs();
   await tabs.getByRole('link', { name: 'Default plan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Default plan' })).toBeVisible();
+  await showTabs();
   await tabs.getByRole('link', { name: 'Synthetic tab plan', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Synthetic tab plan' })).toBeVisible();
+  await showTabs();
   await tabs.getByTestId('delete-plan').click();
   await page.getByRole('alertdialog').getByRole('button', { name: /Delete/ }).click();
   await expect(page.getByRole('heading', { name: 'Default plan' })).toBeVisible();
+  await showTabs();
+  await expect(tabs.getByRole('link', { name: 'Default plan', exact: true })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Synthetic tab plan', exact: true })).toHaveCount(0);
 });

@@ -43,7 +43,7 @@ describe('CalendarView (F10 school dates)', () => {
     expect(w.get('[data-test="today"]').attributes('disabled')).toBeDefined();
     expect(cell(w, '2026-11-09').findAll('[data-test="event"]')).toHaveLength(0);
     const first = cell(w, '2026-11-10').get('[data-test="event"]');
-    expect(first.text()).toContain('Đăng ký học phần');
+    expect(first.text()).toContain(CALENDAR_MESSAGES.vi.kinds.registration);
     expect(first.get('.room').text()).toBe('10/11 – 20/11 · HK2');
     expect(first.text()).toContain('Đăng ký học phần học kỳ 2');
     
@@ -51,7 +51,7 @@ describe('CalendarView (F10 school dates)', () => {
     const next = cell(w, '2026-11-11').get('[data-test="event"]');
     expect(next.classes()).toContain('cont');
     expect(next.get('.event-title').text()).toBe('Đăng ký học phần học kỳ 2');
-    expect(next.get('.forced-colours-label').text()).toBe('Đăng ký học phần');
+    expect(next.get('.forced-colours-label').text()).toBe(CALENDAR_MESSAGES.vi.kinds.registration);
     expect(cell(w, '2026-11-12').classes()).toContain('today');
     expect(cell(w, '2026-11-15').findAll('[data-test="event"]')).toHaveLength(1);
   });

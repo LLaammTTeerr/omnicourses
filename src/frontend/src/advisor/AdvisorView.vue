@@ -338,7 +338,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
           <p v-if="consentError" class="callout bad" role="alert"><Icon name="alert" /><span>{{ consentError }}</span></p>
           <ul v-if="chats.length > 1" class="conversation-list" :aria-label="m.conversations">
             <li v-for="item in chats" :key="item.id">
-              <button class="btn sm" type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
+              <button class="btn sm wrap block" type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
                 <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
               </button>
             </li>
@@ -347,10 +347,10 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
         </div>
 
         <section v-if="!chat.turns.length" class="card empty">
-          <EmptyState icon="chat" :title="consented ? m.scopeWithRecord : m.scopeInGeneral" as="h2">
+          <EmptyState icon="chat" :title="consented ? m.scopeWithRecord : m.scopeInGeneral" as="h2" density="compact">
             <ul class="examples">
               <li v-for="example in examples" :key="example">
-                <button class="btn" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
+                <button class="btn wrap" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
               </li>
             </ul>
           </EmptyState>
@@ -429,7 +429,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   --tap-height: 48px; --head-height: 38px; --gap: 22px; --above: 28px; --below: 80px;
   max-width: 960px; gap: var(--gap);
 }
-.page-head { flex-wrap: nowrap; align-items: center; min-height: var(--head-height); }
+.page-head { flex-wrap: nowrap; min-height: var(--head-height); }
 .chat {
   display: flex; flex-direction: column; gap: var(--gap);
   min-height: calc(100dvh - var(--above) - var(--head-height) - var(--gap)); margin-bottom: calc(-1 * var(--below));
@@ -441,15 +441,13 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 
 .conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .conversation-list li { min-width: 0; }
-.conversation-list .btn { width: 100%; min-height: var(--tap-height); justify-content: flex-start; text-align: left; white-space: normal; }
+.conversation-list .btn { min-height: var(--tap-height); justify-content: flex-start; text-align: left; }
 .conversation-list .btn span {
   min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
 }
 .conversation-list .btn[aria-current='true'] { background: var(--hi); border-color: var(--info); }
 
-.empty :deep(.empty-action) { max-width: 100%; }
 .examples { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.examples .btn { min-height: 44px; padding-block: 8px; white-space: normal; }
 
 .thread { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-margin-top: 16px; }
@@ -469,7 +467,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 .entry { display: flex; gap: 8px; align-items: flex-end; }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
-textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; padding-block: 11px; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
+.entry textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; padding-block: 11px; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
@@ -480,8 +478,6 @@ textarea { display: block; field-sizing: content; min-height: var(--tap-height);
   .page-head .new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .page-head .btn { width: var(--tap-height); min-height: var(--tap-height); padding: 0; }
   .empty { padding: 0; }
-  .empty :deep(.empty-state) { padding: 16px; justify-items: stretch; }
-  .empty :deep(.empty-icon) { justify-self: center; }
   .examples { display: grid; justify-content: stretch; }
   .examples .btn { width: 100%; justify-content: flex-start; text-align: left; }
 }

@@ -7,6 +7,7 @@ import { degreeAudit } from '../audit/testing/fixtures.js';
 import { NOT_STARTED } from '../onboarding/api.js';
 import type { Theme } from '../shell/theme.js';
 import '../styles.css';
+import { axeFindings } from '../testing/axe.js';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
@@ -105,6 +106,14 @@ describe('DashboardView in a real browser', () => {
     const together = w.get('[data-test="together"]').element;
     expect(rows.map((row) => hue(row.element))).toContain(hue(together));
     expect(w.find('[class*="extra-"]').exists()).toBe(false);
+  });
+
+  it.each(['en', 'vi'] as const)('names every term with the words it shows, so a speech user can say them (%s)', async (lang) => {
+    useLocale().set(lang);
+    const w = await render(CHANGES[0]!);
+    expect(w.findAll('a[data-hi]').length).toBeGreaterThan(0);
+    expect(w.findAll('.db-term.now').length).toBe(1);
+    expect(await axeFindings(['label-content-name-mismatch', 'heading-order'])).toEqual([]);
   });
 
   it('leads a student without a transcript to one first task', async () => {

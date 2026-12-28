@@ -140,7 +140,7 @@ const termLabel = (term: Term) => termName(term, locale.lang);
         <section class="card flush" aria-labelledby="grades-title">
           <h2 id="grades-title" class="sr-only">{{ m.courses }}</h2>
           <div class="filters">
-            <input v-model="query" type="search" class="input" :aria-label="m.gradesSearch" :placeholder="m.gradesSearch" data-test="grade-search" />
+            <span class="search-field"><Icon name="search" size="sm" /><input v-model="query" type="search" class="input" :aria-label="m.gradesSearch" :placeholder="m.gradesSearch" data-test="grade-search" /></span>
             <SelectMenu v-model="selectedTerm" :options="termOptions" :aria-label="m.term" data-test="grade-term-filter" />
           </div>
           <StatusRegion><EmptyState v-if="!courses.length" icon="search" :title="m.gradesNoResults" data-test="grade-empty" /></StatusRegion>

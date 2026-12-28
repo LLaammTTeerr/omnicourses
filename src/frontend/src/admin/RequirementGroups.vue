@@ -2,9 +2,10 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import EmptyState from '../components/EmptyState.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import type { RequirementGroup } from '../curriculum/api.js';
 import { groupColour } from '../curriculum/present.js';
-import { groupClass, groupGlyph } from '../groups.js';
+import { groupClass } from '../groups.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { CohortRef } from './api.js';
@@ -47,7 +48,7 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
         <tbody role="rowgroup">
           <tr v-for="group in groups" role="row" :key="group.id" :class="['clickable', groupClass(groupColour(group)), { on: group.id === openId }]" data-test="group-row" :data-group-id="group.id" :data-group-name="group.name" @click="openRow(group, $event)">
             <th scope="row" role="rowheader">
-              <span class="group-name"><span class="glyph sm" aria-hidden="true">{{ groupGlyph(groupColour(group)) }}</span>{{ group.name }}</span>
+              <span class="group-name"><GroupGlyph :group="groupColour(group)" size="sm" />{{ group.name }}</span>
             </th>
             <td class="fact" role="cell" data-test="group-credits">{{ credits(group) }}</td>
             <td class="fact" role="cell">{{ text.courseCount(group.courses.length) }}</td>

@@ -23,7 +23,7 @@ export async function fillSignUp(page: Page, account: SyntheticAccount): Promise
   await page.goto('/sign-up');
   await page.getByLabel('Display name').fill(account.displayName);
   await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
+  await page.getByLabel('Password', { exact: true }).fill(account.password);
 }
 
 export async function signUp(page: Page, account: SyntheticAccount): Promise<void> {
@@ -54,7 +54,7 @@ export async function signUpAndOnboard(page: Page, account = syntheticAccount())
 export async function signIn(page: Page, account: SyntheticAccount, path = '/sign-in'): Promise<void> {
   await page.goto(path);
   await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
+  await page.getByLabel('Password', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 

@@ -12,16 +12,6 @@ interface Spanned {
   endsOn: string;
 }
 
-export const EVENT_KIND_GROUP: Record<CalendarEventKind, string> = {
-  term_start: 'g-core',
-  term_end: 'g-core',
-  registration: 'g-elec',
-  add_drop: 'g-elec',
-  exam_period: 'g-pol',
-  holiday: 'g-gen',
-  other: 'g-thesis',
-};
-
 export const EVENT_KIND_ICONS: Record<CalendarEventKind, IconName> = {
   term_start: 'flag',
   term_end: 'flag',

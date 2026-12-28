@@ -183,11 +183,10 @@ async function save(name: string): Promise<void> {
 </template>
 
 <style scoped>
-.generator-page { gap: 16px; }
 .generator-form, .form-skeleton { width: 100%; max-width: 620px; }
 .generator-form { display: grid; gap: 22px; padding: 22px; }
 .generator-form fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
-.form-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.form-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .planning { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); color: var(--ink-2); }
 .callout .btn { margin-top: 12px; }
 </style>

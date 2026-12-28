@@ -8,7 +8,8 @@ import { degreeAudit, GROUP_A } from './audit/testing/fixtures.js';
 import { CALENDAR_MESSAGES } from './calendar/messages.js';
 import { calendar, event, REGISTRATION } from './calendar/testing/fixtures.js';
 import { NOT_STARTED } from './onboarding/api.js';
-import CapMeter from './plans/CapMeter.vue';
+import { GROUPS } from './groups.js';
+import TermLoad from './plans/TermLoad.vue';
 import { PLANNER_MESSAGES } from './plans/messages.js';
 import { CURRICULUM, course, plan, PLAN_ID, report, summary } from './plans/testing/fixtures.js';
 import type { SharedPlan } from './sharing/api.js';
@@ -24,7 +25,7 @@ const HEIGHT = 800;
 const IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const PROGRAMS = [{ ...CURRICULUM.program, cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }];
 const LOAD = { term: { year: 2026, number: 1 as const }, kind: 'main' as const, credits: 8, caps: { min: 10, max: 22 } };
-const METER = { fill: 45, from: 45, to: 60, min: 35, minLabel: 10, max: 78, maxLabel: 22 };
+const METER = { kept: 8, added: 4, credits: 12, min: 10, max: 22 };
 
 let wrapper: VueWrapper | undefined;
 
@@ -78,6 +79,10 @@ function visibleMeter(track: Element, fill: Element): void {
   outlined(track);
   expect(getComputedStyle(track).backgroundColor).toBe(systemColour('Canvas'));
   expect(getComputedStyle(fill).backgroundColor).toBe(systemColour('Highlight'));
+}
+
+function patterned(part: Element): void {
+  expect(getComputedStyle(part).backgroundImage).toMatch(/^repeating-linear-gradient\(135deg/);
 }
 
 function calendarLabelFits(card: HTMLElement): HTMLElement {
@@ -181,7 +186,8 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
       [`GET /plans/${PLAN_ID}`]: plan([{ term: { year: 2027, number: 1 }, placements: [course('ZZ202')] }]),
       [`GET /plans/${PLAN_ID}/issues`]: report(),
     });
-    visibleMeter(await drawn('.db-bar'), await drawn('.db-bar .d'));
+    visibleMeter(await drawn('.db-g .progress-track'), await drawn('.db-g .progress-part:not(.tone-planned)'));
+    patterned(await drawn('.db-groups .progress-part.tone-planned'));
     outlined(await drawn('.db-key i'));
     const stripe = getComputedStyle(await drawn('.db-legend .cur')).backgroundImage;
     expect(stripe).toContain('repeating-linear-gradient');
@@ -239,12 +245,13 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     expect(getComputedStyle(label).display).toBe('none');
   });
 
-  it('distinguishes the Explorer All filter from the group filters', async () => {
+  it('distinguishes the Explorer view tab and All filter from the others', async () => {
     await open('/explorer', {
       'GET /programs/APCS/curricula/2024': CURRICULUM,
       'GET /programs/APCS/curricula/2024/standing': { courses: [] },
     });
     await selected(await drawn('.ex-tools .chip[aria-pressed="true"]'), await drawn('.ex-tools .chip[aria-pressed="false"]'));
+    await selected(await drawn('.seg > [aria-selected="true"]'), await drawn('.seg > [aria-selected="false"]'));
   });
 
   it('distinguishes the planner All filter, shows the credit cap and keeps the tile group marker visible', async () => {
@@ -257,41 +264,29 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
       'GET /users/me/audit': status(409, { code: 'onboarding_required' }),
     });
     await selected(await drawn('.pool-chips .chip[aria-pressed="true"]'), await drawn('.pool-chips .chip[aria-pressed="false"]'));
-    visibleMeter(await drawn('.cap .track'), await drawn('.cap .fill'));
-    const ticks = wrapper!.findAll('.cap.in-editor .tick');
-    expect(ticks).toHaveLength(2);
-    for (const tick of ticks) expect(getComputedStyle(tick.element).backgroundColor).toBe(systemColour('CanvasText'));
+    visibleMeter(await drawn('.cap .progress-track'), await drawn('.cap .progress-part'));
+    expect(getComputedStyle(await drawn('.cap .progress-target')).backgroundColor).toBe(systemColour('CanvasText'));
 
-    const cap = await drawn('.cap.in-editor');
-    const projection = await drawn('.cap.in-editor .pre');
-    cap.classList.add('preview');
-    expect(getComputedStyle(projection).animationName).toBe('none');
-    expect(getComputedStyle(projection).opacity).toBe('1');
-    expect(getComputedStyle(projection).backgroundImage).toMatch(/^repeating-linear-gradient\(135deg/);
-    projection.classList.add('minus');
-    expect(getComputedStyle(projection).backgroundImage).toMatch(/^repeating-linear-gradient\(45deg/);
-    expect(getComputedStyle(projection).opacity).toBe('1');
-
-    const marker = getComputedStyle(await drawn('[data-test="tile-ZZ101"]'), '::before');
-    expect(marker.backgroundColor).toBe(systemColour('CanvasText'));
+    const marker = await drawn('[data-test="tile-ZZ101"] .forced-colours-label');
+    expect(GROUPS.map((group) => group.short.vi)).toContain(marker.textContent?.trim());
+    expect(getComputedStyle(marker).display).not.toBe('none');
   });
 
   it.each([
     ['under', 'load_below_minimum'],
     ['over', 'load_above_maximum'],
-  ] as const)('draws the shared cap meter and labels an %s-cap load', async (cap, code) => {
-    wrapper = mount(CapMeter, {
-      props: { variant: 'shared', cap, meter: METER },
+  ] as const)('draws the shared cap meter, marks an %s-cap load with an icon and patterns the added credits', async (cap, code) => {
+    wrapper = mount(TermLoad, {
+      props: { load: { atLeast: false, caps: '10-22', credits: 12, max: 22 }, meter: METER, cap, label: 'Học kỳ thử' },
       attachTo: document.body,
       global: { plugins: [createPinia()] },
     });
-    visibleMeter(await drawn('.cap .track'), await drawn('.cap .fill'));
-    const label = await drawn('.cap-state');
-    const ticks = wrapper!.findAll('.cap.in-shared .tick');
-    expect(ticks).toHaveLength(2);
-    for (const tick of ticks) expect(getComputedStyle(tick.element, '::before').backgroundColor).toBe(systemColour('CanvasText'));
-    expect(label.textContent?.trim()).toBe(PLANNER_MESSAGES.vi.issueTitle[code]);
-    expect(getComputedStyle(label).display).not.toBe('none');
+    visibleMeter(await drawn('.cap .progress-track'), await drawn('.cap .progress-part'));
+    expect(getComputedStyle(await drawn('.cap .progress-target')).backgroundColor).toBe(systemColour('CanvasText'));
+    if (cap === 'under') patterned(await drawn('.cap .progress-part.tone-planned'));
+    const label = await drawn('[data-test="load"]');
+    expect(label.getAttribute('title')).toBe(PLANNER_MESSAGES.vi.issueTitle[code]);
+    expect(label.querySelector('.icon')!.getBoundingClientRect().width).toBeGreaterThan(0);
   });
 
   it('names the colour group on a shared slot and leaves an unclassified course unlabelled', async () => {

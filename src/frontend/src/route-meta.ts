@@ -19,6 +19,7 @@ declare module 'vue-router' {
     auth?: 'required' | 'guest';
     onboarding?: 'optional';
     menu?: MenuEntry;
+    menuParent?: string;
   }
 }
 

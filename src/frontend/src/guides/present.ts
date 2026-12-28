@@ -5,7 +5,7 @@ export const GUIDE_GROUP_ICONS: Record<GuideGroup, IconName> = {
   'accounts-and-portals': 'key',
   registration: 'edit',
   'timetable-and-exams': 'calendar',
-  'tuition-and-fees': 'db',
+  'tuition-and-fees': 'money',
   'records-and-certificates': 'file',
   scholarships: 'flag',
   'internship-and-thesis': 'book',

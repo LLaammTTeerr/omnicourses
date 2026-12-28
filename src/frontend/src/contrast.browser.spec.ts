@@ -53,15 +53,18 @@ describe('colour pairs of #119 (A11Y-01e, f)', () => {
     }
   });
 
-  it.each(THEMES)('keeps the quote beside the sign-in and sign-up forms at 4.5:1 (%s)', async (theme) => {
+  it.each(THEMES)('keeps the text of the sign-in and sign-up frame at 4.5:1 (%s)', async (theme) => {
     inTheme(theme);
     await page.viewport(DESKTOP, HEIGHT);
     const { pinia, router } = await setup('/sign-up', { signedIn: false });
-    for (const tone of ['ink', 'phys'] as const) {
-      wrapper = mount(AuthFrame, { props: { tone }, slots: { art: '<b>Một câu thử.</b><p>Một đoạn thử dưới câu.</p>' }, global: { plugins: [pinia, router] }, attachTo: document.body });
-      for (const text of wrapper.element.querySelectorAll('.quote b, .quote p')) expect(textContrast(text), `${tone} ${text.tagName}`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
-      wrapper.unmount();
-      wrapper = undefined;
-    }
+    wrapper = mount(AuthFrame, {
+      props: { title: 'Một tiêu đề thử' },
+      slots: { default: '<label class="label">Một nhãn thử</label><p class="hint">Một gợi ý thử.</p>', other: 'Một câu thử. <a class="link" href="#">Một liên kết thử</a>' },
+      global: { plugins: [pinia, router] },
+      attachTo: document.body,
+    });
+    for (const selector of ['h1', '.label', '.hint', '.auth-other', '.auth-other a']) expect(textContrast(wrapper.element.querySelector(selector)!), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    wrapper.unmount();
+    wrapper = undefined;
   });
 });

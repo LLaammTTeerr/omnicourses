@@ -42,8 +42,10 @@ const count = computed(() => violationsIn(props.attached).length);
 
 <style scoped>
 .panel-toggles { display: flex; gap: 8px; }
-.btn[aria-expanded='true'] { background: var(--surface-3); border-color: transparent; box-shadow: none; }
 .count { display: inline-flex; align-items: center; gap: 4px; min-width: 1ch; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .count.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-@media (max-width: 620px) { .panel-toggles { width: 100%; } .panel-toggles .btn { flex: 1; } }
+@media (max-width: 620px) {
+  .panel-toggles { flex: 1; flex-wrap: wrap; }
+  .panel-toggles .btn { flex: 1 1 auto; padding-inline: 8px; }
+}
 </style>

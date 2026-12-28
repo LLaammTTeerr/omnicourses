@@ -32,7 +32,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('words each kind in Vietnamese, with the date it announces, and marks the unread ones', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const [soon, term, transcript] = items(w);
-    expect(soon!.get('h2').text()).toBe('Chưa đọc: Nhắc lịch đăng ký học phần');
+    expect(soon!.get('h2').text()).toBe(`Chưa đọc: ${NOTIFICATION_MESSAGES.vi.kinds.registration_soon}`);
     expect(soon!.get('.note-detail').text()).toBe('Đăng ký học phần học kỳ 2 · 09/12/2026 – 20/12/2026');
     expect(soon!.classes()).toContain('unread');
     expect(term!.get('h2').text()).toBe('Ngày đầu học kỳ');
@@ -74,7 +74,7 @@ describe('NotificationsView (F10, UC-12)', () => {
       [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
     });
     const button = items(w)[0]!.get('[data-test="mark-read"]');
-    expect(button.attributes('aria-label')).toBe('Đánh dấu đã đọc: Nhắc lịch đăng ký học phần');
+    expect(button.attributes('aria-label')).toBe(NOTIFICATION_MESSAGES.vi.markReadOf(NOTIFICATION_MESSAGES.vi.kinds.registration_soon));
     expect(items(w)[1]!.find('[data-test="mark-read"]').exists()).toBe(false);
     await button.trigger('click');
     await flushPromises();

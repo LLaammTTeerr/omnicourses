@@ -15,18 +15,7 @@ const RULES = {
 } as const;
 type Rule = keyof typeof RULES;
 
-const STILL_TO_FIX: Readonly<Record<string, readonly Rule[]>> = {
-  'admin/CalendarEventDialog.vue': ['nativeControl'],
-  'admin/ImportAdmin.vue': ['nativeControl'],
-  'admin/RegistrationRuleDialog.vue': ['nativeControl'],
-  'advisor/AnswerCard.vue': ['edgeBar'],
-  'audit/GradesView.vue': ['nativeControl'],
-  'explorer/ExplorerView.vue': ['edgeBar'],
-  'explorer/PrerequisiteGraph.vue': ['edgeBar'],
-  'plans/PlanEditorView.vue': ['edgeBar'],
-  'sharing/SharedPlanView.vue': ['edgeBar'],
-  'transcript/TranscriptView.vue': ['nativeControl'],
-};
+const STILL_TO_FIX: Readonly<Record<string, readonly Rule[]>> = {};
 
 const FILE_INPUT_HOME = 'components/FileDrop.vue';
 

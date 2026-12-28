@@ -31,8 +31,8 @@ const m = useMessages(ADVISOR_MESSAGES);
       <div class="consent-foot">
         <p class="field-msg" :role="error ? 'alert' : undefined">{{ error }}</p>
         <div class="head-actions choices">
-          <button class="btn primary" type="button" :disabled="busy" data-test="agree" @click="$emit('agree')">{{ m.shareRecord }}</button>
-          <button class="btn" type="button" :disabled="busy" data-test="not-now" @click="$emit('later')">{{ m.notNow }}</button>
+          <button class="btn primary wrap" type="button" :disabled="busy" data-test="agree" @click="$emit('agree')">{{ m.shareRecord }}</button>
+          <button class="btn wrap" type="button" :disabled="busy" data-test="not-now" @click="$emit('later')">{{ m.notNow }}</button>
         </div>
       </div>
     </div>
@@ -49,7 +49,7 @@ ul { margin: 8px 0 0; padding-left: 24px; display: grid; gap: 4px; font-size: va
 .consent-foot { display: grid; gap: 8px; }
 @media (max-width: 960px) {
   .choices { display: grid; grid-template-columns: 1fr 1fr; }
-  .choices .btn { min-height: var(--tap-height); white-space: normal; }
+  .choices .btn { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
   .consent-body { padding: 0 16px 16px; }

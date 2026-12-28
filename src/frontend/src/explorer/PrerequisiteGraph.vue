@@ -172,7 +172,7 @@ function openDetails(trigger: HTMLElement): void {
 .arrow { fill: var(--ink-3); }
 .arrow.active { fill: var(--info); }
 .graph-node { position: absolute; }
-.graph-node.related :deep(.course-tile) { border-color: var(--info); }
+.graph-node.related .course-tile { border-color: var(--info); }
 .graph-scroll:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .graph-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 72px; }
 .graph-chain-text:empty { display: none; }
@@ -180,6 +180,6 @@ function openDetails(trigger: HTMLElement): void {
 @media (forced-colors: active) {
   .graph-edge, .graph-edge.highlighted { stroke: CanvasText; }
   .arrow, .arrow.active { fill: CanvasText; }
-  .graph-node.related :deep(.course-tile) { border-color: Highlight; }
+  .graph-node.related .course-tile { border-color: Highlight; }
 }
 </style>

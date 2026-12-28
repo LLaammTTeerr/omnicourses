@@ -75,7 +75,7 @@ usePageTitle(() => m.value.signIn);
 </script>
 
 <template>
-  <AuthFrame :title="m.signIn">
+  <AuthFrame :title="m.signIn" :failed="failure !== null">
     <form ref="form" novalidate :aria-busy="busy" @submit.prevent="submit">
       <AuthField id="sign-in-email" v-model="email" :label="m.email" :error="errorOf('email')" type="email" autocomplete="email" />
       <PasswordField
@@ -87,15 +87,13 @@ usePageTitle(() => m.value.signIn);
         :aria-invalid="errorOf('password') ? 'true' : undefined"
         :aria-describedby="errorOf('password') ? 'sign-in-password-error' : undefined"
       >
-        <div class="last-messages">
-          <FieldMessage id="sign-in-password-error" :text="errorOf('password')" />
-          <div class="form-msg">
-            <p v-if="failure" class="callout bad small" role="alert" data-test="failure"><Icon name="alert" size="sm" /><span>{{ m[failure] }}</span></p>
-          </div>
-        </div>
+        <FieldMessage id="sign-in-password-error" :text="errorOf('password')" />
       </PasswordField>
       <SubmitButton :busy="busy">{{ m.signIn }}</SubmitButton>
     </form>
+    <template #failure>
+      <p v-if="failure" class="callout bad small" role="alert" data-test="failure"><Icon name="alert" size="sm" /><span>{{ m[failure] }}</span></p>
+    </template>
     <template #other>
       {{ m.noAccount }} <RouterLink class="link" :to="{ name: 'sign-up', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.createAccount }}</RouterLink>
     </template>

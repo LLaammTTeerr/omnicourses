@@ -25,6 +25,7 @@ interface ExplorerMessages {
   filter: string;
   all: string;
   count: (courses: number, passed: number) => string;
+  countInSchoolText: (courses: number) => string;
   rule: (kind: RequirementGroupKind, total: number | null, min: number | null) => string;
   officialRule: string;
   credits: (n: number) => string;
@@ -50,28 +51,29 @@ interface ExplorerMessages {
 export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
   vi: {
     title: 'Chương trình đào tạo',
-    summary: (courses, credits) => `${courses} học phần` + (credits === null ? '' : ` · ${credits} tín chỉ để tốt nghiệp`),
+    summary: (courses, credits) => `${courses} môn` + (credits === null ? '' : ` · ${credits} tín chỉ để tốt nghiệp`),
     program: 'Chương trình',
     cohort: 'Khóa',
     cohortOption: (year) => `Khóa ${year}`,
     view: 'Cách xem',
     listTab: 'Danh sách',
     graphTab: 'Sơ đồ tiên quyết',
-    graphHint: 'Mũi tên đi từ học phần cần học trước đến học phần học sau.',
-    graphPrompt: 'Chọn một học phần để xem cần học gì trước.',
+    graphHint: 'Mũi tên đi từ môn cần học trước đến môn học được sau đó.',
+    graphPrompt: 'Chọn một môn để xem cần học gì trước.',
     graphScrollHint: 'Cuộn để xem thêm.',
-    graphCoverage: (unknown, total) => `${unknown} trên ${total} học phần chưa có dữ liệu tiên quyết.`,
+    graphCoverage: (unknown, total) => `${unknown} trên ${total} môn chưa có dữ liệu tiên quyết.`,
     graphNoRecords: 'Chưa có dữ liệu tiên quyết cho chương trình này.',
-    graphNoPrerequisites: 'Chương trình này không có học phần tiên quyết.',
+    graphNoPrerequisites: 'Chương trình này không có môn tiên quyết.',
     graphExternal: 'Ngoài chương trình này',
     graphUpstream: (codes) => `Cần đạt trước: ${codes}`,
     graphDownstream: (codes) => `Học được sau đó: ${codes}`,
-    graphDetails: 'Xem học phần',
-    search: 'Tìm học phần',
-    searchPlaceholder: 'Mã hoặc tên học phần',
+    graphDetails: 'Xem môn',
+    search: 'Tìm môn',
+    searchPlaceholder: 'Mã hoặc tên môn',
     filter: 'Lọc theo nhóm',
     all: 'Tất cả',
-    count: (courses, passed) => `${courses} học phần` + (passed === 0 ? '' : ` · ${passed} đã đạt`),
+    count: (courses, passed) => `${courses} môn` + (passed === 0 ? '' : ` · ${passed} đã đạt`),
+    countInSchoolText: (courses) => `${courses} học phần`,
     rule: (kind, total, min) =>
       kind === 'compulsory' ? (total === null ? 'Bắt buộc' : `Bắt buộc · ${total} tín chỉ`) : min === null ? 'Tự chọn' : `Tự chọn · tối thiểu ${min} tín chỉ`,
     officialRule: 'Quy định',
@@ -87,9 +89,9 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     periods: 'Số tiết',
     periodKinds: { theory: 'Lý thuyết', lab: 'Thực hành', exercise: 'Bài tập', project: 'Đồ án' },
     memberships: 'Thuộc nhóm',
-    membershipsFailed: 'Không tải được nhóm của học phần này.',
+    membershipsFailed: 'Không tải được nhóm của môn này.',
     openPlans: 'Mở lộ trình',
-    noMatch: 'Không có học phần nào khớp.',
+    noMatch: 'Không có môn nào khớp.',
     clearFilters: 'Xóa bộ lọc',
     loadFailed: 'Không tải được chương trình đào tạo.',
     noCurriculum: 'Chưa có chương trình đào tạo cho khóa này.',
@@ -118,6 +120,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     filter: 'Filter by group',
     all: 'All',
     count: (courses, passed) => (courses === 1 ? '1 course' : `${courses} courses`) + (passed === 0 ? '' : ` · ${passed} passed`),
+    countInSchoolText: (courses) => (courses === 1 ? '1 course' : `${courses} courses`),
     rule: (kind, total, min) =>
       kind === 'compulsory' ? (total === null ? 'Compulsory' : `Compulsory · ${total} credits`) : min === null ? 'Elective' : `Elective · at least ${min} credits`,
     officialRule: 'School rule',

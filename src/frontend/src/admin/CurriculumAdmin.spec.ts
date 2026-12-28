@@ -111,8 +111,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(get(w, 'curriculum-summary').text()).toContain('CTĐT thử khóa 2024 · ZZPROG2024');
     expect(get(w, 'groups-title').text()).toBe('2 nhóm yêu cầu');
     expect(w.findAll('[data-test="group-row"]').map((row) => row.findAll('th, td').slice(0, 3).map((cell) => cell.text()))).toEqual([
-      ['</>Kiến thức cơ sở thử', '12 TC', '3 học phần'],
-      ['★Tự chọn thử', 'Tối thiểu 8 TC', '0 học phần'],
+      ['Kiến thức cơ sở thử', '12 TC', '3 học phần'],
+      ['Tự chọn thử', 'Tối thiểu 8 TC', '0 học phần'],
     ]);
     expect(get(w, 'group-panel').get('h3').text()).toBe('Kiến thức cơ sở thử · 3 học phần');
     expect(get(w, 'group-kind').text()).toBe('Bắt buộc');

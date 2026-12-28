@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import EmptyState from '../components/EmptyState.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour } from '../curriculum/present.js';
-import { groupClass, groupGlyph } from '../groups.js';
+import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import CourseDrawer from './CourseDrawer.vue';
@@ -85,7 +86,7 @@ const noteExpanded = ref(false);
 <template>
   <div id="group-panel" :class="['group-panel', groupClass(groupColour(group)), { card: !inDrawer, flush: !inDrawer }]" role="region" aria-labelledby="group-panel-title" data-test="group-panel" :data-group-id="group.id">
     <header class="panel-head">
-      <span class="glyph sm" aria-hidden="true">{{ groupGlyph(groupColour(group)) }}</span>
+      <GroupGlyph :group="groupColour(group)" size="sm" />
       <div class="panel-name">
         <h3 id="group-panel-title" :class="{ 'sr-only': inDrawer }">{{ text.coursesIn(group.name, group.courses.length) }}</h3>
         <p class="facts t2 small">
@@ -118,7 +119,7 @@ const noteExpanded = ref(false);
     <div class="tools">
       <div v-if="group.courses.length" class="field search">
         <label for="course-filter">{{ text.searchCourses }}</label>
-        <input id="course-filter" v-model="query" class="input" type="search" autocomplete="off" data-test="course-filter" />
+        <span class="search-field"><Icon name="search" size="sm" /><input id="course-filter" v-model="query" class="input" type="search" autocomplete="off" data-test="course-filter" /></span>
       </div>
       <form class="link-form" novalidate @submit.prevent="emit('link')">
         <div class="field">
@@ -221,13 +222,13 @@ const noteExpanded = ref(false);
 .tools-msg { margin-inline: var(--pad); }
 .gap { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--pad) 8px; font-size: var(--fs-md); }
 .table-wrap.long { border-top: 1px solid var(--line); }
-.admin-courses td, .admin-courses th { padding-inline: 6px; }
+.admin-courses td, .admin-courses th { padding-inline: 5px; }
 .admin-courses thead th { white-space: normal; vertical-align: bottom; }
 .admin-courses .chip { white-space: normal; }
 .admin-courses .pick { width: 1%; padding-left: var(--pad); padding-right: 0; }
 .admin-courses .last { width: 1%; padding-right: 10px; }
 .admin-courses td.name { min-width: 120px; overflow-wrap: anywhere; }
-.gap-mark { color: var(--ink-2); text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 4px; }
+.gap-mark { white-space: nowrap; color: var(--ink-2); text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 4px; }
 .open-course { border: 0; cursor: pointer; }
 .open-course:hover { text-decoration: underline; }
 @media (max-width: 760px) {

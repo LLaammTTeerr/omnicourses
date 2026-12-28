@@ -86,6 +86,14 @@ describe('the groups and the courses of a cohort', () => {
     expect(box('[data-test="unlink-course"]').right).toBeLessThanOrEqual(wrap.right);
   });
 
+  it('keeps a rule that is not recorded on one line', async () => {
+    await open(TWO_PANES);
+    await userEvent.click(find(`[data-group-name="${BASE_GROUP.name}"] [data-test="group-open"]`)!);
+    await expect.poll(() => find('.gap-mark')).not.toBeNull();
+    const mark = find('.gap-mark')!;
+    expect(mark.getClientRects()).toHaveLength(1);
+  });
+
   it('keeps the column names in view while a long group scrolls', async () => {
     await open(TWO_PANES, Array.from({ length: 40 }, (_, i) => course(`ZZ${200 + i}`)));
     const wrap = find('.table-wrap.long')!;

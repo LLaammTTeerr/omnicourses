@@ -263,8 +263,8 @@ test('signed-out screens', async ({ page }) => {
   await page.goto('/');
   await checkScreens(page, [
     { name: 'home', url: '/', ready: heading('Know exactly what you still need to graduate.') },
-    { name: 'sign-in', url: '/sign-in', ready: heading('Welcome back.') },
-    { name: 'sign-up', url: '/sign-up', ready: heading('Create your account.') },
+    { name: 'sign-in', url: '/sign-in', ready: heading('Sign in') },
+    { name: 'sign-up', url: '/sign-up', ready: heading('Create account') },
     { name: 'privacy, signed out', url: '/privacy', ready: heading('Privacy notice') },
     { name: 'guides, signed out', url: '/guides', ready: byTestId('guide-zz-six-months') },
     { name: 'guide detail', url: '/guides/zz-six-months', ready: heading('Test guide zz-six-months') },
@@ -348,7 +348,7 @@ test('student screens', async ({ page }) => {
       for (let week = 0; week < WEEKS_AHEAD_WITHOUT_EVENTS; week++) await p.getByTestId('next').click();
       await expect(p.getByTestId('week').getByTestId('event')).toHaveCount(0);
     } },
-    { name: 'notifications', url: '/notifications', ready: byTestId('subtitle') },
+    { name: 'notifications', url: '/notifications', ready: byTestId('empty') },
     { name: 'audit', url: '/audit', ready: byTestId('graduation') },
     grades,
     { ...grades, name: 'grades with a retake, Vietnamese', lang: 'vi' },
@@ -387,6 +387,8 @@ test('student calendar, notifications and dashboard with data', async ({ page })
   await signUpAndOnboard(page);
   const userId = await userIdOf(page);
   await importTranscript(page);
+  const openRow = page.getByTestId('edit-0');
+  if (await openRow.isVisible()) await openRow.click();
   await page.getByLabel(/^Grade \(out of 10\), row 1/).fill('9.1');
   await saveTranscript(page);
   await seedNotifications(userId);
@@ -422,6 +424,13 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
   await rows.first().getByTestId('group-open').click();
   const linked = (await page.getByTestId('group-panel').getByTestId('course-row').first().getAttribute('data-course'))!;
   const importHref = (await page.getByTestId('open-import').getAttribute('href'))!;
+  const noteToggle = page.getByTestId('group-note-toggle');
+  let noteGroupName = groupName;
+  for (const row of await rows.all()) {
+    await row.getByTestId('group-open').dispatchEvent('click');
+    noteGroupName = (await row.getAttribute('data-group-name'))!;
+    if (await noteToggle.count()) break;
+  }
 
   const CURRICULUM = '/admin/curriculum';
   const curriculumSection = byTestId('groups-title');
@@ -439,10 +448,11 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
     { name: 'admin curriculum cohort dialog', url: CURRICULUM, ready: curriculumSection, open: opens('cohort-edit') },
     { name: 'admin curriculum add-group dialog', url: CURRICULUM, ready: curriculumSection, open: opens('add-group') },
     { name: 'admin curriculum add-group dialog, errors', url: CURRICULUM, ready: curriculumSection, open: savesEmpty('add-group') },
-    { name: 'admin curriculum group edit dialog', url: CURRICULUM, ready: curriculumSection, open: async (p) => { await group(p).getByTestId('group-edit').click(); await shows(dialog(p)); } },
-    { name: 'admin curriculum delete-group confirmation', url: CURRICULUM, ready: curriculumSection, open: async (p) => { await group(p).getByTestId('group-delete').click(); await shows(alertDialog(p)); } },
+    { name: 'admin curriculum group edit dialog', url: CURRICULUM, ready: curriculumSection, open: async (p) => { await openGroup(p); await panel(p).getByTestId('group-edit').click(); await shows(dialog(p)); } },
+    { name: 'admin curriculum delete-group confirmation', url: CURRICULUM, ready: curriculumSection, open: async (p) => { await openGroup(p); await panel(p).getByTestId('group-delete').click(); await shows(alertDialog(p)); } },
     { name: 'admin curriculum group note expanded', url: CURRICULUM, ready: curriculumSection, open: async (p) => {
-      const toggle = p.getByTestId('group-note-toggle').first();
+      await p.locator(`[data-test="group-row"][data-group-name="${attributeValue(noteGroupName)}"]`).getByTestId('group-open').click();
+      const toggle = p.getByTestId('group-note-toggle');
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     } },
@@ -570,7 +580,7 @@ test('access manager: search results, grants and dialogs', async ({ page }) => {
   await page.getByTestId('access-grant-catalog_maintainer').click();
   await expect(page.getByTestId('access-global-catalog_maintainer')).toHaveAttribute('data-state', 'held');
   const ACCESS = '/admin/access';
-  const accessSection = heading('Administration access', ADMIN_SECTION_LEVEL);
+  const accessSection = heading('User permissions', ADMIN_SECTION_LEVEL);
   await checkScreens(page, [
     { name: 'admin access', url: ACCESS, ready: accessSection },
     { name: 'admin access user without grants', url: ACCESS, ready: accessSection, open: (p) => findUser(p, plain) },

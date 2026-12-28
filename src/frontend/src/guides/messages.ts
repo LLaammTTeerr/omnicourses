@@ -43,7 +43,7 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
   vi: {
     groups: {
       'accounts-and-portals': 'Tài khoản và cổng thông tin',
-      registration: 'Đăng ký học phần',
+      registration: 'Đăng ký môn học',
       'timetable-and-exams': 'Thời khóa biểu và lịch thi',
       'tuition-and-fees': 'Học phí và lệ phí',
       'records-and-certificates': 'Bảng điểm và giấy xác nhận',

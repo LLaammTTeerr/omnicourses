@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import { courseName } from '../curriculum/present.js';
-import { groupClass, groupGlyph, type GroupId } from '../groups.js';
+import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { termKey, termName } from '../terms.js';
 import type { CourseCoverage, DegreeAudit } from './api.js';
@@ -22,7 +23,7 @@ const attempts = computed(() => props.audit.terms.flatMap(({ term, attempts: tak
 
 <template>
   <ModalDialog variant="drawer" :open="course !== null" labelledby="au-course-title" :title="course ? courseName(course, locale.lang) : ''" @close="emit('close')">
-    <template v-if="shown" #lead><span :class="['glyph', groupClass(shown.colour)]" aria-hidden="true">{{ groupGlyph(shown.colour) }}</span></template>
+    <template v-if="shown" #lead><GroupGlyph :group="shown.colour" /></template>
     <template v-if="course" #subtitle><span class="code">{{ course.code }}</span></template>
     <div v-if="course" class="detail" data-test="course-detail">
       <dl>

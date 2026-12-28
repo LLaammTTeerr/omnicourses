@@ -25,6 +25,7 @@ interface RetryCase {
   signedIn?: boolean;
   notOnboarded?: boolean;
   failures?: number;
+  stored?: Record<string, string>;
 }
 
 const CASES: RetryCase[] = [
@@ -63,6 +64,15 @@ const CASES: RetryCase[] = [
     routes: { [PLAN]: plan(), 'GET /programs/APCS/curricula/2024': hung, ...PLAN_ROUTES },
     retry: '[data-test="issues-failed"] button',
     target: '#issues-title',
+    stored: { 'oc-planner-rail': 'check' },
+  },
+  {
+    screen: 'the check strip of a plan',
+    path: `/plans/${PLAN_ID}`,
+    failing: `${PLAN}/issues`,
+    routes: { [PLAN]: plan(), 'GET /programs/APCS/curricula/2024': hung, ...PLAN_ROUTES },
+    retry: '[data-test="strip-failed"] button',
+    target: 'h1',
   },
   { screen: 'the plan generator', path: '/plans/generate', failing: 'GET /users/me/onboarding', routes: { 'GET /users/me/audit': hung }, retry: '[data-test="generator-load-failed"] button', target: 'h1', notOnboarded: true, failures: 2 },
   { screen: 'opening the planner', path: '/plans', failing: 'GET /plans', retry: '[data-test="entry-failed"] button', target: '.page' },
@@ -73,7 +83,9 @@ beforeEach(() => {
 });
 
 describe('Try again after a failed load, in a real browser: where focus goes once the failure notice is gone (APG dialog pattern, note 2)', () => {
-  it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures }) => {
+  it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures, stored = {} }) => {
+    localStorage.clear();
+    for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
     mockApi({ [failing]: failingFirst(failures), ...routes });
     const app = await setup(path, { signedIn, ...(notOnboarded ? { onboarded: null } : {}) });
     mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });

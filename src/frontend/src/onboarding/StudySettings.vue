@@ -65,7 +65,7 @@ async function save(): Promise<void> {
 <template>
   <section id="study" class="card flush" aria-labelledby="study-title">
     <div class="card-head"><h2 id="study-title" ref="heading" tabindex="-1">{{ m.title }}</h2></div>
-    <LoadSwap :status="status" :failed-text="m.loadFailed" class="study-body" @retry="retry">
+    <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
       <template #skeleton>
         <div class="study-form">
           <Skeleton v-for="field in FIELD_COUNT" :key="field" shape="block" height="66px" />
@@ -86,25 +86,26 @@ async function save(): Promise<void> {
             <SelectMenu v-model="cohort" :aria-label="m.cohort" :options="cohortOptions" />
           </div>
         </div>
-        <GoalFields v-model:graduation="goal.graduation" v-model:credits="goal.credits" v-model:internship="goal.internship" id-prefix="study" :errors="goalErrors" errors-lang="en" />
-        <div class="form-msg">
-          <div v-if="otherErrors.length" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><div><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div></div>
-          <p v-else-if="saveFailed" class="callout bad small" role="alert" data-test="study-save-failed"><Icon name="alert" size="sm" /><span>{{ m.saveFailed }}</span></p>
-          <p v-else-if="auditWillChange" class="callout info small" role="status" data-test="audit-changes"><Icon name="info" size="sm" /><span>{{ m.auditChanges }}</span></p>
+        <GoalFields class="study-goals" v-model:graduation="goal.graduation" v-model:credits="goal.credits" v-model:internship="goal.internship" id-prefix="study" :errors="goalErrors" errors-lang="en" />
+        <div class="form-foot">
+          <div class="form-msg">
+            <div v-if="otherErrors.length" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><div><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div></div>
+            <p v-else-if="saveFailed" class="callout bad small" role="alert" data-test="study-save-failed"><Icon name="alert" size="sm" /><span>{{ m.saveFailed }}</span></p>
+            <p v-else-if="auditWillChange" class="callout info small" role="status" data-test="audit-changes"><Icon name="info" size="sm" /><span>{{ m.auditChanges }}</span></p>
+          </div>
+          <button class="btn primary" type="submit" :aria-disabled="saving ? 'true' : undefined">{{ m.save }}</button>
         </div>
-        <div><button class="btn primary" type="submit" :aria-disabled="saving ? 'true' : undefined">{{ m.save }}</button></div>
       </form>
     </LoadSwap>
   </section>
 </template>
 
 <style scoped>
-.study-form { display: grid; gap: 12px; padding: 8px 22px 22px; }
-.study-program { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; margin-bottom: 8px; }
-.study-program .field { flex: 1 1 200px; max-width: 320px; }
-.study-body :deep(.load-failed) { margin: 8px 22px 22px; }
+.study-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 8px 22px 16px; }
+.study-program { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; align-items: start; }
+.study-form > .study-goals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; }
 @media (max-width: 620px) {
   .study-form { padding: 8px 16px 16px; }
-  .study-body :deep(.load-failed) { margin: 8px 16px 16px; }
+  .study-program, .study-form > .study-goals { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

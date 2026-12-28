@@ -261,6 +261,41 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(second!.left).toBeGreaterThanOrEqual(first!.right);
   });
 
+  it('puts the plan controls of a phone on one row, with the first term and the button for the next one in view', async () => {
+    const w = await render(PHONE);
+    const box = (selector: string) => w.get(selector).element.getBoundingClientRect();
+    const tops = ['plan-switch', 'courses-toggle', 'issues-toggle'].map((name) => box(`[data-test="${name}"]`).top);
+    expect(new Set(tops).size).toBe(1);
+    expect(box('[data-test="undo"]').top).toBeLessThan(tops[0]!);
+    expect(w.get('[data-test="plan-tabs"]').isVisible()).toBe(false);
+    expect(box('[data-test="add-row"] span').width).toBeGreaterThan(0);
+    const strip = w.get('.board-strip').element;
+    strip.scrollLeft = strip.scrollWidth;
+    await expect.poll(() => box('[data-test="add-row"]').right).toBeLessThanOrEqual(PHONE);
+    expect(box('[data-test="add-row"] span').left).toBeGreaterThanOrEqual(box('[data-test="add-row"]').left);
+  });
+
+  it('opens the list of plans from the phone button, closes it with Escape and gives focus back', async () => {
+    const w = await render(PHONE);
+    const button = w.get<HTMLButtonElement>('[data-test="plan-switch"]');
+    await userEvent.click(button.element);
+    expect(button.attributes('aria-expanded')).toBe('true');
+    const menu = w.get('[data-test="plan-tabs"]').element.getBoundingClientRect();
+    expect(menu.left).toBeGreaterThanOrEqual(0);
+    expect(menu.right).toBeLessThanOrEqual(PHONE);
+    await expectFocusBackFromDialog(w, '[data-test="new-plan"]', 'dialog[aria-labelledby="plan-name-title"]');
+    expect(button.attributes('aria-expanded')).toBe('true');
+    await userEvent.keyboard('{Escape}');
+    expect(button.attributes('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button.element);
+  });
+
+  it('has a heading between the page title and the names of the terms', async () => {
+    const w = await render(DESKTOP);
+    const levels = w.findAll('h1, h2, h3').map((heading) => Number(heading.element.tagName[1]));
+    expect(levels.every((level, i) => i === 0 || level - levels[i - 1]! <= 1)).toBe(true);
+  });
+
   it.each([PHONE, DESKTOP])('keeps the board where it is at %i px when the plan check arrives', async (width) => {
     const { w, answer } = await renderWithCheckHeld(width);
     const before = { board: boardTop(), strip: stripHeight() };

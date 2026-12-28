@@ -82,6 +82,8 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(get(eventRow(w, TERM_START.id), 'event-term').text()).toBe('HK1 · 2026–2027');
     expect(get(eventRow(w, ADD_DROP.id), 'event-kind').text()).toBe('Điều chỉnh đăng ký');
     expect(get(eventRow(w, REGISTRATION.id), 'event-kind').text()).toBe('Đăng ký học phần');
+    expect(get(eventRow(w, REGISTRATION.id), 'event-kind').get('.chip').classes()).toEqual(['chip']);
+    expect(get(eventRow(w, REGISTRATION.id), 'event-kind').find('.chip svg').exists()).toBe(true);
     expect(get(eventRow(w, REGISTRATION.id), 'event-term').text()).toBe('HK2 · 2026–2027');
     expect(get(eventRow(w, REGISTRATION.id), 'event-notes').text()).toContain('Đăng ký trên cổng.');
     expect(get(eventRow(w, REGISTRATION.id), 'event-source').attributes('href')).toBe('https://example.edu.vn/thong-bao/dang-ky-hk2');

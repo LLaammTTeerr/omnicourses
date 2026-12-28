@@ -18,5 +18,6 @@ const emit = defineEmits<{ edit: [from: Event] }>();
 .rule { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
 .rule-value { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .rule-edit { color: var(--ink-3); flex: none; }
+@media (min-width: 1100px) { .rule .rule-edit { width: 26px; } }
 .rule-edit:hover, .rule-edit:focus-visible { color: var(--ink); }
 </style>

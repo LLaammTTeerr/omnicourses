@@ -468,7 +468,6 @@ usePageTitle(() => m.value.title);
 </template>
 
 <style scoped>
-.cal-page .page-head { align-items: center; }
 .cal-wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
 .cal-up, .cal-detail { grid-column: 1; grid-row: 1; }
 .cal-main { grid-column: 2; grid-row: 1; }
@@ -512,7 +511,6 @@ usePageTitle(() => m.value.title);
 .cal-ev.action .code { color: var(--info); }
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--ink-3); flex: none; }
 .cal-ev .code span { white-space: normal; }
-.cal-ev .code em { margin-left: auto; font: 600 var(--fs-xs) var(--mono); font-style: normal; padding: 1px 6px; border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
 .cal-ev b { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
 .cal-ev .room { font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cal-ev.cont { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }

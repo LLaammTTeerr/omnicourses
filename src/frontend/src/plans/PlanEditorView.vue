@@ -5,12 +5,13 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from '
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
 import CourseTile from '../components/CourseTile.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { courseName, localGroupName, matches } from '../curriculum/present.js';
-import { groupClass, groupGlyph, type GroupId } from '../groups.js';
+import { groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
@@ -611,8 +612,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       <div v-if="plan" class="head-actions">
         <button class="btn icon-only" type="button" :disabled="history.length === 0 || locked" :aria-label="m.undo" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" /></button>
         <button class="btn icon-only" type="button" :aria-pressed="locked" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><Icon :name="locked ? 'lock' : 'unlock'" size="sm" /></button>
-        <button class="btn" type="button" :disabled="busy" data-test="what-if" @click="whatIf"><Icon name="fork" size="sm" />{{ m.whatIf }}</button>
-        <button class="btn" type="button" data-test="share-plan" @click="openSharing"><Icon name="globe" size="sm" />{{ m.share }}</button>
+        <button class="btn" type="button" data-test="share-plan" @click="openSharing"><Icon name="globe" size="sm" /><span>{{ m.share }}</span></button>
       </div>
     </header>
 
@@ -634,7 +634,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 
     <template v-else>
       <div class="editor-bar">
-        <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" />
+        <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @what-if="whatIf" />
         <PanelToggles :panel="panel" :attached="panelPreview?.attached ?? issues" :checking="issuesStatus === 'loading'" @toggle="togglePanel" />
       </div>
       <StatusStrip :attached="issues" :check-status="issuesStatus" :earned="earned" :save-state="saveState.status" @retry="retryFromStrip" />
@@ -654,6 +654,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 
       <div ref="boardEl" class="planner-layout" :class="{ wide: panel === 'closed', 'is-locked': locked }">
         <div class="planner-main">
+          <h2 class="sr-only">{{ m.termsLabel }}</h2>
           <div ref="stripEl" class="board-strip" :class="{ moving: !!dragging }" data-drop-strip>
             <TransitionGroup name="row" tag="div" class="rows" role="list" :aria-label="m.termsLabel" data-drop-gap>
               <div
@@ -756,7 +757,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               </div>
             </TransitionGroup>
             <button v-if="board.length" class="add-row" type="button" :disabled="locked || board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
-              <Icon name="plus" size="sm" />{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}
+              <Icon name="plus" size="sm" /><span>{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}</span>
             </button>
           </div>
 
@@ -790,7 +791,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             <button class="btn ghost sm icon-only" type="button" :aria-label="m.closePanel" :title="m.closePanel" data-test="close-courses" @click="closePanel('courses')"><Icon name="x" size="sm" /></button>
           </div>
           <div class="tray-tools">
-            <label class="search">
+            <label class="search-field">
               <span class="sr-only">{{ m.search }}</span>
               <Icon name="search" size="sm" />
               <input id="course-search" v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
@@ -802,7 +803,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             <div v-if="poolGroups.length > 1 || toRetake.length" class="pool-chips" role="group" :aria-label="m.groupFilter">
               <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
               <button v-for="g in poolGroups" :key="g" class="chip" type="button" :aria-pressed="poolGroup === g" :data-test="`pool-group-${g}`" @click="poolGroup = poolGroup === g ? '' : g">
-                <span :class="['glyph', 'xs', groupClass(g)]" aria-hidden="true">{{ groupGlyph(g) }}</span>{{ shortName(g) }}
+                <GroupGlyph :group="g" size="xs" />{{ shortName(g) }}
               </button>
               <button v-if="toRetake.length" class="chip" type="button" :aria-pressed="poolGroup === RETAKE" data-test="pool-group-retake" @click="poolGroup = poolGroup === RETAKE ? '' : RETAKE"><Icon name="refresh" size="sm" />{{ m.retake }}</button>
             </div>
@@ -824,7 +825,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 :data-test="`pool-${course.code}`"
                 @pointerdown="grab($event, { code: course.code })"
               >
-                <CourseTile :code="course.code" :name="courseName(course, locale.lang)" :credits="course.credits" :group="colour" density="compact">
+                <CourseTile :code="course.code" :name="courseName(course, locale.lang)" :credits="course.credits" :group="colour" density="compact" whole-name>
                   <template v-if="passedCodes.has(course.code)" #status><span class="passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span></template>
                   <template #trailing>
                     <button
@@ -845,7 +846,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             </ul>
             <ul v-if="slotsShown.length" class="tray-list slot-offers">
               <li v-for="s in slotsShown" :key="s.group.id" class="pcourse slot" data-test="slot-offer" @pointerdown="grab($event, { slot: s.group.id, credits: s.credits })">
-                <CourseTile :code="shortName(s.colour)" :name="localGroupName(s.group, locale.lang)" :credits="s.credits" :group="s.colour" density="compact" vacant>
+                <CourseTile :code="shortName(s.colour)" :name="localGroupName(s.group, locale.lang)" :credits="s.credits" :group="s.colour" density="compact" vacant whole-name>
                   <template #status>{{ m.slotNotChosen }}</template>
                   <template #trailing>
                     <button
@@ -907,7 +908,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .page-head > div:first-child { min-width: 0; flex: 1 1 240px; }
 .page-head h1 { overflow-wrap: anywhere; }
 .head-actions { gap: 8px; }
-.btn[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); border-color: transparent; }
 .editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .save-error { overflow-wrap: anywhere; }
 .editor-skeleton { display: grid; gap: 16px; }
@@ -928,7 +928,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   background: var(--surface-2); border: 1px solid var(--edge); border-radius: var(--r);
   transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
 }
-.trow.stale :deep(.cap), .trow.stale :deep(.course-status) { opacity: 0.55; }
+.trow.stale { --meter-opacity: 0.55; }
 .trow.current { border-color: var(--edge-strong); }
 .term-head { display: grid; gap: 8px; padding: 0 4px; }
 .tname { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
@@ -943,7 +943,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .ptile.lifted { transform: scale(1.03); z-index: 1; box-shadow: var(--shadow-lg); }
 .dragging-src { opacity: 0.35; }
 .taken { font-size: var(--fs-sm); color: var(--ink-2); }
-.pcourse :deep(.course-name) { -webkit-line-clamp: none; line-clamp: none; }
 .passed { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--ink-2); }
 .ptile-acts { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; padding: 2px; border-radius: var(--r-xs); background: var(--surface); }
 .ptile-acts button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink-2); cursor: pointer; }
@@ -960,8 +959,8 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   .ptile-acts button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
 }
 @media (hover: none), (pointer: coarse), (max-width: 620px) {
-  .ptile:not(.locked) :deep(.course-foot) { padding-right: 116px; min-height: 32px; }
-  .ptile:not(.locked) :deep(.course-foot:has(.chip)) { padding: 0 0 40px; }
+  .ptile:not(.locked) { --course-foot-room: 0 116px 0 0; --course-foot-height: 32px; }
+  .ptile:not(.locked):has(.tile-status > .chip) { --course-foot-room: 0 0 40px; }
   .ptile-acts button { width: 36px; height: 32px; }
 }
 
@@ -973,7 +972,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 @keyframes ph-in { from { opacity: 0; transform: scale(0.95); } }
 
 .add-here, .add-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px dashed var(--edge-strong); border-radius: var(--r-sm); background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
-.add-row { flex: 0 0 120px; flex-direction: column; border-radius: var(--r); scroll-snap-align: end; }
+.add-row { flex: 0 0 120px; flex-direction: column; justify-content: start; padding-top: 24px; border-radius: var(--r); scroll-snap-align: end; }
 .add-row:disabled { opacity: 0.5; cursor: not-allowed; }
 .row-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
 .row-enter-from { opacity: 0; transform: translateX(16px); }
@@ -1002,7 +1001,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .past-head b { font-weight: 600; color: var(--ink); }
 .past-head small { font-size: inherit; color: var(--ink-3); }
 .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.codes .code { border: 0; min-height: 24px; cursor: pointer; }
 
 .tray { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 0; overflow: hidden; }
 .tray-head { display: flex; align-items: center; gap: 8px; padding: 16px 12px 0 16px; }
@@ -1010,13 +1008,8 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .tray-count { flex: 1; font-size: var(--fs-md); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .tray-head .btn { margin-left: auto; }
 .tray-tools { display: grid; gap: 12px; padding: 0 16px; }
-.search { position: relative; display: block; }
-.search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-.search .input { padding-left: 36px; }
 .add-to { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
 .pool-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.pool-chips .chip { font-family: inherit; cursor: pointer; padding: 0 8px; }
-.pool-chips .chip[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); }
 .tray-load { padding: 0 16px 16px; }
 .tray-scroll { position: relative; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; border-top: 1px solid var(--line); }
 .tray-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -1041,10 +1034,16 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 }
 @media (max-width: 960px) { .drop-bin { bottom: calc(var(--tabbar-reserve, 88px) + 8px); } }
 @media (max-width: 620px) {
-  .page-head { gap: 12px; }
-  .rows { grid-auto-columns: min(82vw, 320px); }
+  .planner-page { gap: 12px; }
+  .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .page-head > div:first-child { display: contents; }
+  .page-head h1 { grid-column: 1 / -1; grid-row: 2; }
+  .back-link { margin: 0; }
+  .editor-bar { flex-wrap: nowrap; gap: 8px; }
+  .rows { grid-auto-columns: calc(100vw - 88px); }
   .board-strip { scroll-snap-type: x mandatory; }
-  .add-row { flex-basis: 96px; }
+  .add-row { flex-basis: 44px; padding: 16px 0; }
+  .add-row span { writing-mode: vertical-rl; }
 }
 @media (prefers-reduced-motion: reduce) { .board-strip { scroll-behavior: auto; } }
 </style>

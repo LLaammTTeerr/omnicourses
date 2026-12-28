@@ -174,7 +174,7 @@ function printPlan(): void {
 </template>
 
 <style scoped>
-.shared-plan-page { max-width: 1400px; gap: 16px; }
+.shared-plan-page { max-width: 1400px; }
 .shared-skeleton { display: grid; grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); gap: 12px; }
 .failed-body { display: grid; gap: 8px; justify-items: start; }
 .not-shared { max-width: 560px; margin: 32px auto; padding: 48px 22px; display: grid; gap: 12px; justify-items: center; text-align: center; }

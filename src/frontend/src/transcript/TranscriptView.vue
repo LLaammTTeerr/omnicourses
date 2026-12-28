@@ -271,6 +271,7 @@ usePageTitle(() => m.value.title);
                   </td>
                   <td class="term" :data-label="m.columns.term">
                     <SelectMenu
+                      size="sm"
                       :model-value="termKey(row)"
                       :options="termOptions"
                       :aria-label="m.fieldLabel(m.columns.term, label(i))"
@@ -283,7 +284,7 @@ usePageTitle(() => m.value.title);
                     <input
                       :id="`code-${row.key}`"
                       v-model="row.courseCode"
-                      class="input mono code-input"
+                      class="input sm mono code-input"
                       autocomplete="off"
                       spellcheck="false"
                       :aria-label="m.fieldLabel(m.columns.courseCode, label(i))"
@@ -296,7 +297,7 @@ usePageTitle(() => m.value.title);
                   <td class="name-cell" :data-label="m.columns.courseName">
                     <input
                       v-model="row.courseName"
-                      class="input"
+                      class="input sm"
                       :aria-label="m.fieldLabel(m.columns.courseName, label(i))"
                       :aria-invalid="rowProblems.includes('courseName') || undefined"
                       :aria-describedby="describedBy(row, rowProblems, 'courseName')"
@@ -308,7 +309,7 @@ usePageTitle(() => m.value.title);
                   <td :data-label="m.columns.credits">
                     <input
                       v-model="row.credits"
-                      class="input num-input"
+                      class="input sm num-input"
                       inputmode="numeric"
                       :aria-label="m.fieldLabel(m.columns.credits, label(i))"
                       :aria-invalid="rowProblems.includes('credits') || undefined"
@@ -317,6 +318,7 @@ usePageTitle(() => m.value.title);
                   </td>
                   <td :data-label="m.columns.result">
                     <SelectMenu
+                      size="sm"
                       v-model="row.result"
                       :options="resultOptions"
                       :placeholder="m.pickResult"
@@ -329,7 +331,7 @@ usePageTitle(() => m.value.title);
                     <input
                       v-if="row.result === 'graded'"
                       v-model="row.grade"
-                      class="input num-input"
+                      class="input sm num-input"
                       inputmode="decimal"
                       :aria-label="m.fieldLabel(m.columns.grade, label(i))"
                       :aria-invalid="rowProblems.includes('grade') || undefined"
@@ -387,8 +389,7 @@ usePageTitle(() => m.value.title);
 .review .line { display: none; }
 .review th:first-child, .review td.term { padding-left: 22px; }
 .review th:last-child, .review td:last-child { padding-right: 16px; }
-.review :deep(.select), .review .input { min-height: 36px; padding: 4px 8px; }
-.review .term :deep(.select) { width: auto; }
+.review .term .ui-select { min-width: max-content; }
 .review .code-input { width: 104px; text-transform: uppercase; }
 .outside-chip { margin-top: 4px; }
 .review .num-input { width: 64px; font-variant-numeric: tabular-nums; }
@@ -415,7 +416,8 @@ usePageTitle(() => m.value.title);
   .review tr.editing > td:not(.line) { display: grid; gap: 4px; align-content: start; }
   .review td[data-label]::before { content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
   .review .term, .review .name-cell { grid-column: 1 / -1; width: auto; }
-  .review .term :deep(.select), .review .code-input, .review .num-input, .review .name-cell .input { width: 100%; min-width: 0; }
+  .review .term .ui-select { min-width: 0; }
+  .review .code-input, .review .num-input, .review .name-cell .input { width: 100%; min-width: 0; }
   .outside-chip { justify-self: start; white-space: normal; }
   .review tr.editing td.r { grid-column: 1 / -1; justify-self: end; }
 }

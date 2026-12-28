@@ -123,7 +123,7 @@ Write like one person telling another. Both languages are written for their own 
 - An error says what happened and how to fix it, at the place it happened. No "Oops", no blame, no "we".
 - Cut machine tells: "not just X, but Y", groups of three, trailing "-ing" clauses, "seamless", "powerful", "easily", exclamation marks, em dashes.
 - No sentence about the interface itself ("each group has its own colour").
-- **Vietnamese.** Address the reader as "bạn" in sentences only. Buttons and labels drop "bạn" and "hãy": "Lưu kế hoạch". Prefer the short everyday word: "hủy", "nhập", "Không tải được". "Vui lòng" only when really asking. Capitalise the first word only.
+- **Vietnamese.** Address the reader as "bạn" in sentences only. Buttons and labels drop "bạn" and "hãy": "Lưu lộ trình". Prefer the short everyday word: "hủy", "nhập", "Không tải được". "Vui lòng" only when really asking. Capitalise the first word only.
 - Guide text that comes from the school's pages stays as the school wrote it.
 
 ## 9. Before you call a screen done

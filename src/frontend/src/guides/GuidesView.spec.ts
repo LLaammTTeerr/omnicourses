@@ -48,7 +48,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
 
   it('lists the guides under their task groups, in the order of the guides plan', async () => {
     const w = await render();
-    expect(headings(w)).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
+    expect(headings(w)).toEqual([GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(titles(w)).toEqual(['Đăng ký học phần', 'Hướng dẫn thử zz-vi-only', 'Đóng học phí']);
   });
 
@@ -190,7 +190,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const empty = w.get('[data-test="no-match"]');
     expect(empty.text()).toContain(GUIDE_MESSAGES.vi.noMatch);
     expect(regions).toContain(statusRegionOf(empty));
-    expect(empty.findAll('button').map((b) => b.text())).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
+    expect(empty.findAll('button').map((b) => b.text())).toEqual([GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(empty.findAll('a')).toHaveLength(0);
 
     await empty.findAll('button')[1]!.trigger('click');

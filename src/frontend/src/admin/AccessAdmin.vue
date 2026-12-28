@@ -447,8 +447,6 @@ async function recheckInline(): Promise<void> {
 }
 .access-user .link-form .field { flex: 0 1 320px; }
 .grant-program { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.admin-section :deep(.ui-select-list) { max-width: min(420px, calc(100vw - 72px)); }
-.admin-section :deep(.ui-select-list li) { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .access-user { padding: 16px; }
 }

@@ -19,10 +19,10 @@ describe('ModalDialog busy text', () => {
     expect(status({ busy: true }).text()).toBe(SHELL_MESSAGES.en.working);
   });
 
-  it('keeps the status line empty and hidden from sight while idle', () => {
+  it('keeps an empty status line in the page while idle, so its place is there before the text is', () => {
     const line = status({ busy: false });
+    expect(line.exists()).toBe(true);
     expect(line.text()).toBe('');
-    expect(line.classes()).toContain('sr-only');
   });
 
   it('says the text it is given instead of the default', () => {

@@ -129,13 +129,10 @@ usePageTitle(() => m.value.title);
 :deep(.link-form) { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 :deep(.link-form .field) { flex: 0 1 220px; min-width: 0; }
 :deep(.link-form label), :deep(.link-form .label) { font-weight: 600; font-size: var(--fs-md); }
-:deep(.admin-section .table th[scope='row']) { text-align: left; font-size: var(--fs-md); color: var(--ink); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: normal; font-weight: 600; }
-:deep(.admin-section .table tr:last-child th[scope='row']), :deep(dialog.modal .table tr:last-child th[scope='row']) { border-bottom: 0; }
 :deep(.selecting-one-cell) { user-select: none; }
 :deep(.selecting-one-cell .selected-cell) { user-select: text; }
 :deep(tr.clickable) { cursor: pointer; }
 :deep(tr.clickable:hover > *) { background: var(--surface-2); }
-:deep(.btn.remove:hover:not(:disabled)) { color: var(--bad); }
 :deep(.optional) { margin-left: 4px; font-weight: 400; color: var(--ink-3); }
 :deep(.admin-section .row-acts) { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 :deep(.admin-form) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -143,11 +140,6 @@ usePageTitle(() => m.value.title);
 :deep(.admin-form .check) { font-weight: 400; font-size: var(--fs-md); }
 :deep(.admin-choices) { border: 0; margin: 0; padding: 0; min-width: 0; }
 :deep(.admin-choices legend) { padding: 0; margin-bottom: 6px; }
-:deep(.admin-form textarea.input) { resize: vertical; min-height: 76px; }
-@media (min-width: 761px) {
-  :deep(.table-wrap.long) { max-height: 70dvh; overflow: auto; }
-  :deep(.table-wrap.long thead th) { position: sticky; top: 0; z-index: 1; background: var(--surface); }
-}
 @media (max-width: 620px) {
   :deep(.admin-tools) { padding: 6px 16px 16px; }
   :deep(.link-form .field) { flex: 1 1 100%; }

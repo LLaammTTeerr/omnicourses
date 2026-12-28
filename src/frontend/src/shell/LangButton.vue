@@ -16,7 +16,7 @@ const other = computed(() => LANGUAGES[locale.lang].other);
     :title="title ?? (short ? LANGUAGES[other].name : undefined)"
     @click="locale.set(other)"
   >
-    <span class="ico"><Icon name="globe" /></span>
+    <span class="ico"><Icon name="globe" :size="short ? 'sm' : undefined" /></span>
     <span class="tx">{{ short ? other.toUpperCase() : LANGUAGES[other].name }}</span>
   </button>
 </template>

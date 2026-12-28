@@ -37,8 +37,8 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     title: 'Thông báo',
     subtitle: (n) => (n === 0 ? 'Bạn đã đọc hết thông báo' : `${n} thông báo chưa đọc`),
     kinds: {
-      registration_soon: 'Nhắc lịch đăng ký học phần',
-      registration_open: 'Ngày mở đăng ký học phần',
+      registration_soon: 'Nhắc lịch đăng ký môn học',
+      registration_open: 'Ngày mở đăng ký môn học',
       term_start: 'Ngày đầu học kỳ',
       transcript_changed: 'Bảng điểm đã thay đổi',
     },
@@ -61,7 +61,7 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     recent: 'Thông báo gần đây',
     viewAll: 'Xem tất cả thông báo',
     filter: 'Lọc thông báo',
-    filters: { all: 'Tất cả', unread: 'Chưa đọc', registration: 'Đăng ký học phần', term: 'Học kỳ', transcript: 'Bảng điểm' },
+    filters: { all: 'Tất cả', unread: 'Chưa đọc', registration: 'Đăng ký môn học', term: 'Học kỳ', transcript: 'Bảng điểm' },
     filterEmpty: 'Không có thông báo nào ở mục này.',
   },
   en: {

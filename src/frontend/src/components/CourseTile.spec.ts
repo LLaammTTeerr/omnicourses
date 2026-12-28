@@ -28,6 +28,11 @@ describe('CourseTile', () => {
     expect(render().classes()).not.toContain('pressable');
   });
 
+  it('lifts the limit on the lines of a name only when asked', () => {
+    expect(render().classes()).not.toContain('whole-name');
+    expect(render({ wholeName: true }).classes()).toContain('whole-name');
+  });
+
   it('draws the foot only when a status or an action is given', () => {
     expect(render().find('.course-foot').exists()).toBe(false);
     const w = render({}, { status: '<b>zz-status</b>', trailing: '<button>zz-action</button>' });

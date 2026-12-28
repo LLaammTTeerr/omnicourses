@@ -28,6 +28,7 @@ const outside = computed(() => (props.cap === 'under' ? m.value.issueTitle.load_
 <style scoped>
 .term-load { display: grid; gap: 8px; }
 .tload { display: flex; align-items: center; gap: 4px; margin: 0; font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.term-load > .cap { opacity: var(--meter-opacity, 1); }
 .tload b { font-weight: 600; color: var(--ink); }
 .under .tload .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
 .over .tload .icon { color: var(--bad); }

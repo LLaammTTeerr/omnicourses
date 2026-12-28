@@ -4,11 +4,12 @@ import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import EmptyState from '../components/EmptyState.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
-import { groupClass, groupGlyph } from '../groups.js';
+import { groupClass } from '../groups.js';
 import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { prefersReducedMotion } from '../motion.js';
@@ -616,7 +617,7 @@ onBeforeUnmount(() => {
                       @toggle="onToggle(x.row.key, $event)"
                     >
                       <summary>
-                        <span class="glyph sm" aria-hidden="true">{{ groupGlyph(x.row.colour) }}</span>
+                        <GroupGlyph :group="x.row.colour" size="sm" />
                         <span class="nm">{{ localGroupName(x.row, locale.lang) }}</span>
                         <ProgressBar
                           v-if="x.row.required !== null"
@@ -819,7 +820,6 @@ onBeforeUnmount(() => {
 .db-attn b { display: block; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
 .db-attn .chev { color: var(--ink-3); }
 .db-attn .copy { min-width: 0; }
-.db-attn .chip { font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .db-cur .row:hover, .db-attn a:hover { background: var(--surface-2); } }
 .db-past-sum { padding: 8px 22px 18px; }
 .db-sum { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: var(--fs-body); margin: 0 0 16px; }

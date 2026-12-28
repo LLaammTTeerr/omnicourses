@@ -2,6 +2,12 @@ import { mount } from '@vue/test-utils';
 import { expect, it } from 'vitest';
 import EmptyState from './EmptyState.vue';
 
+it('is compact only when asked', () => {
+  const look = (props: object) => mount(EmptyState, { props: { icon: 'columns', title: 'zz-title', ...props } }).classes();
+  expect(look({})).not.toContain('compact');
+  expect(look({ density: 'compact' })).toContain('compact');
+});
+
 it('shows an icon, one title and the action it is given', () => {
   const w = mount(EmptyState, { props: { icon: 'columns', title: 'zz-title' }, slots: { default: '<button>zz-action</button>' } });
   expect(w.get('svg').attributes('aria-hidden')).toBe('true');

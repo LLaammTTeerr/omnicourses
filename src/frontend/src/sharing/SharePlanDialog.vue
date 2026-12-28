@@ -259,7 +259,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 .failed-body p { margin: 0; }
 .share-skeleton { display: grid; gap: 16px; min-height: 180px; }
 .url-row { display: flex; gap: 8px; }
-.url-row .input { flex: 1; min-width: 0; font-size: var(--fs-sm); }
+.url-row .input { flex: 1; min-width: 0; }
 .note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .choices { display: grid; gap: 12px; }
 .under-check { margin: 4px 0 0 28px; min-height: 2lh; }

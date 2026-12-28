@@ -55,7 +55,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     addEvent: 'Thêm mốc lịch',
     noEvents: 'Chưa có mốc lịch nào',
     columns: { title: 'Mốc lịch', kind: 'Loại', term: 'Học kỳ', dates: 'Thời gian', actions: 'Thao tác' },
-    kinds: CALENDAR_EVENT_KIND_NAMES.vi,
+    kinds: { ...CALENDAR_EVENT_KIND_NAMES.vi, registration: 'Đăng ký học phần' },
     pickKind: 'Chọn loại mốc lịch',
     term: (number, year) => `HK${number} · ${year}–${year + 1}`,
     wholeYear: (year) => `Cả năm ${year}–${year + 1}`,

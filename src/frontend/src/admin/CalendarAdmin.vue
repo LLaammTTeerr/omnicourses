@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from '../calendar/present.js';
+import { EVENT_KIND_ICONS, eventTitle, otherEventTitle, spanIn } from '../calendar/present.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
@@ -206,7 +206,7 @@ watch(
           <div :class="events.length ? 'card-head' : 'sr-only'">
             <h3 id="calendar-events-title" data-test="events-title">{{ text.eventsTitle(events.length) }}</h3>
             <div v-if="events.length" class="head-acts">
-              <input v-model="query" class="input search" type="search" autocomplete="off" :aria-label="text.searchEvents" :placeholder="text.searchEvents" data-test="event-filter" />
+              <span class="search search-field"><Icon name="search" size="sm" /><input v-model="query" class="input" type="search" autocomplete="off" :aria-label="text.searchEvents" :placeholder="text.searchEvents" data-test="event-filter" /></span>
               <button id="add-event" class="btn sm" type="button" :disabled="stale" data-test="add-event" @click="open({ type: 'event', event: null }, $event)">
                 <Icon name="plus" size="sm" />{{ text.addEvent }}
               </button>
@@ -244,7 +244,7 @@ watch(
                     </div>
                   </th>
                   <td data-own-selection data-test="event-kind" :data-kind="event.kind" :data-label="text.columns.kind">
-                    <span :class="['chip', 'soft', EVENT_KIND_GROUP[event.kind]]">{{ text.kinds[event.kind] }}</span>
+                    <span class="chip"><Icon :name="EVENT_KIND_ICONS[event.kind]" size="sm" />{{ text.kinds[event.kind] }}</span>
                   </td>
                   <td data-own-selection data-test="event-term" :data-label="text.columns.term">
                     {{ termOf(event) }}

@@ -48,7 +48,7 @@ const m = useMessages(PLANNER_MESSAGES);
 
 <template>
   <div class="plan-board" role="list" :aria-label="m.termsLabel">
-    <section v-for="term in terms" :key="term.key" class="term" role="listitem" :aria-labelledby="`${idPrefix}-${term.key}`" :data-test="term.hook">
+    <div v-for="term in terms" :key="term.key" class="term" role="listitem" :aria-labelledby="`${idPrefix}-${term.key}`" :data-test="term.hook">
       <header class="term-header">
         <div class="tname">
           <h3 :id="`${idPrefix}-${term.key}`">{{ term.name }}</h3>
@@ -73,7 +73,7 @@ const m = useMessages(PLANNER_MESSAGES);
           </CourseTile>
         </li>
       </ul>
-    </section>
+    </div>
   </div>
 </template>
 

@@ -66,7 +66,7 @@ export const CALENDAR_EVENT_KIND_NAMES: Record<Lang, Record<CalendarEventKind, s
   vi: {
     term_start: 'Bắt đầu học kỳ',
     term_end: 'Kết thúc học kỳ',
-    registration: 'Đăng ký học phần',
+    registration: 'Đăng ký môn học',
     add_drop: 'Điều chỉnh đăng ký',
     exam_period: 'Thi',
     holiday: 'Nghỉ',

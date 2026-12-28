@@ -111,7 +111,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     :title="compact ? m.title : undefined"
     data-test="bell"
   >
-    <span :class="{ ico: !mobile }"><Icon name="bell" /></span>
+    <span :class="{ ico: !mobile }"><Icon name="bell" :size="mobile ? 'sm' : undefined" /></span>
     <span v-if="!mobile" class="tx">{{ m.title }}</span>
     <UnreadBadge :aria-hidden="mobile ? 'true' : undefined" />
   </button>
@@ -163,11 +163,11 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 
 <style scoped>
 .bell { position: relative; }
-.bell :deep(.badge) { margin-left: auto; }
-.bell.icon-only :deep(.badge) {
+.bell .badge { margin-left: auto; }
+.bell.icon-only .badge {
   position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: var(--fs-xs);
 }
-.side-mini .bell:not(.icon-only) :deep(.badge) {
+.side-mini .bell:not(.icon-only) .badge {
   position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: var(--fs-xs);
 }
 .notification-preview {
@@ -193,7 +193,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 .preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 14px; }
 .preview-head h2 { margin: 0; font-size: var(--fs-lg); }
 .preview-head h2:focus { outline: none; }
-.preview-content :deep(.load-failed) { margin: 0 14px 12px; }
+.preview-content:has(> .load-failed) { padding: 0 14px 12px; }
 .preview-skeleton { padding: 0 14px 12px; }
 .preview-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-xs); background: var(--surface-3); color: var(--ink-2); }
 .preview-list { list-style: none; margin: 0; padding: 0; }

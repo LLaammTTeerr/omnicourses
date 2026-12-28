@@ -212,7 +212,7 @@ usePageTitle(() => m.value.title);
               />
               <p id="class-name-error" class="field-msg" :role="classNameTooLong ? 'alert' : undefined">{{ classNameTooLong ? m.classNameTooLong : '' }}</p>
             </div>
-            <div class="profile-foot">
+            <div class="form-foot profile-foot">
               <div class="form-msg">
                 <p v-if="profileFailed" class="callout bad" role="alert" data-test="profile-save-failed"><Icon name="alert" size="sm" /><span>{{ m.profileSaveFailed }}</span></p>
                 <p v-else id="profile-note" class="hint">{{ m.profileNote }}</p>
@@ -326,7 +326,7 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .settings-page { max-width: 1080px; }
-.page-head { flex-wrap: nowrap; align-items: center; }
+.page-head { flex-wrap: nowrap; }
 .settings { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 22px; align-items: start; }
 .settings > .stack { grid-row: 1; grid-column: 1; }
 .snav { grid-column: 2; display: grid; gap: 4px; padding: 8px; position: sticky; top: 20px; }
@@ -338,9 +338,7 @@ usePageTitle(() => m.value.title);
 dt { font-size: var(--fs-sm); color: var(--ink-3); }
 dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; padding: 16px 22px; border-top: 1px solid var(--line); }
-.profile-foot { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 22px; }
-.profile-foot .form-msg { align-content: center; min-height: 48px; }
-.profile-foot .btn { align-self: center; }
+.profile-foot { grid-column: 1 / -1; }
 
 .srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 22px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .card-head + .srow { border-top: 0; }
@@ -348,7 +346,7 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .srow .txt p { font-size: var(--fs-md); }
 .srow .txt p:not(.field-error) { color: var(--ink-2); }
 .user-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; font-size: var(--fs-sm); }
+.user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; }
 
 .devices { padding: 0 8px; }
 .refresh-failed { margin: 8px 14px; }
@@ -361,8 +359,6 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 }
 @media (max-width: 620px) {
   .identity, .profile-form { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
-  .profile-foot { grid-template-columns: minmax(0, 1fr); }
-  .profile-foot .btn { justify-self: start; }
   .srow { padding: 16px; }
   .devices { padding: 0; }
   .devices-note { padding: 8px 16px 16px; }

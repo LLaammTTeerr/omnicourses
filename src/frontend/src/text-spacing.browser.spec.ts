@@ -5,12 +5,14 @@ import { createMemoryHistory } from 'vue-router';
 import { ACCESS_MANAGER, accessPrograms, adminPrograms, curriculum, grants, NO_GRANTS, OTHER_USER_ID, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
 import { createOmniCourseApp } from './app.js';
 import { course as auditCourse, degreeAudit, group } from './audit/testing/fixtures.js';
+import { ADVISOR_MESSAGES } from './advisor/messages.js';
 import { CONSENTED } from './advisor/testing/fixtures.js';
 import { calendar, event } from './calendar/testing/fixtures.js';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
 import { authResult, user } from './auth/testing/fixtures.js';
 import { LANG_STORAGE_KEY, type Lang } from './locale.js';
 import { onboarding } from './onboarding/testing/fixtures.js';
+import { PLANNER_MESSAGES } from './plans/messages.js';
 import { course, CURRICULUM, issue, listItem, plan, PLAN_ID, report } from './plans/testing/fixtures.js';
 import { createAppRouter } from './router.js';
 import { mockApi, status } from './testing/fetch.js';
@@ -296,33 +298,36 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
 
   it('fits the advisor sharing status at phone width', async () => {
     await open({ path: '/advisor', lang: 'en', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
-    const chip = page.getByText('Answers use your pseudonymous record', { exact: true });
+    const chip = page.getByText(ADVISOR_MESSAGES.en.usingRecord, { exact: true });
     await expect.element(chip).toBeVisible();
     expectWhole(chip.element(), chip.element());
     expectNoSidewaysScroll();
   });
 
-  it('wraps the advisor keyboard hint at 320 px on a desktop browser', async () => {
+  it('wraps the advisor caution under the question box at 320 px', async () => {
     await open({ path: '/advisor', lang: 'en', width: NARROW_PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
-    const keys = page.getByText(/Enter sends/);
-    await expect.element(keys).toBeVisible();
+    const caution = page.getByText(ADVISOR_MESSAGES.en.caution, { exact: true });
+    await expect.element(caution).toBeVisible();
     await document.fonts.ready;
-    const hint = keys.element().parentElement!;
-    expect.soft(overhang(textBox(hint), hint.getBoundingClientRect()), 'keyboard hint fits its paragraph').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+    const hint = caution.element();
+    expect.soft(overhang(textBox(hint), hint.getBoundingClientRect()), 'the caution fits its paragraph').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
     expectNoSidewaysScroll();
   });
 
   it('fits the Vietnamese advisor conversation name on a phone', async () => {
     await open({ path: '/advisor', lang: 'vi', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
-    const conversation = page.getByRole('button', { name: 'Cuộc trò chuyện 1', exact: true });
+    await page.getByRole('textbox', { name: ADVISOR_MESSAGES.vi.questionLabel, exact: true }).fill('Câu hỏi thử');
+    await page.getByRole('button', { name: ADVISOR_MESSAGES.vi.newConversation, exact: true }).click();
+    const conversation = page.getByRole('button', { name: ADVISOR_MESSAGES.vi.conversationNumber(1), exact: true });
     await expect.element(conversation).toBeVisible();
     await document.fonts.ready;
     expectWhole(conversation.element().querySelector('span')!, conversation.element());
   });
 
   it('fits the Vietnamese Plan check heading on a phone', async () => {
+    localStorage.setItem('oc-planner-rail', 'check');
     await open({ path: `/plans/${PLAN_ID}`, lang: 'vi', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, ...PLAN_CURRICULUM } });
-    const heading = page.getByRole('heading', { name: 'Kiểm tra kế hoạch', exact: true });
+    const heading = page.getByRole('heading', { name: PLANNER_MESSAGES.vi.issuesTitle, exact: true });
     await expect.element(heading).toBeVisible();
     await document.fonts.ready;
     expectWhole(heading.element(), heading.element());
@@ -371,7 +376,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     await expect.poll(() => document.querySelector('[data-test="open-import"]')).toBeTruthy();
     await document.fonts.ready;
 
-    for (const action of document.querySelector('[data-test="open-import"]')!.parentElement!.children) expectWhole(action, action);
+    for (const action of ['add-group', 'open-import'].map((hook) => document.querySelector(`[data-test="${hook}"]`)!)) expectWhole(action, action);
     expectNoSidewaysScroll();
   });
 });

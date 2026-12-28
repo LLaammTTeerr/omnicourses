@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { courseName, localGroupName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
@@ -41,7 +42,7 @@ const overflow = computed(() =>
 <template>
   <section :id="`group-${group.id}`" :class="['au-group', groupClass(shown.colour)]" :aria-labelledby="`au-group-${group.id}`" data-test="group" :data-group="group.id">
     <div class="au-head">
-      <span class="glyph sm" aria-hidden="true">{{ shown.glyph }}</span>
+      <GroupGlyph :group="shown.colour" size="sm" />
       <h3 :id="`au-group-${group.id}`"><button type="button" :aria-expanded="open" :aria-controls="bodyId" @click="emit('toggle')">{{ name }}</button></h3>
       <ProgressBar v-if="group.requiredCredits !== null" class="bar" :label="name" :max="group.requiredCredits" :value="earned" :segments="bar" amount="none" />
       <span class="amount" data-test="group-amount">{{ m.creditsOf(earned, group.requiredCredits) }}</span>

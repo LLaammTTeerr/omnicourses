@@ -5,6 +5,7 @@ import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import CourseTile from '../components/CourseTile.vue';
 import EmptyState from '../components/EmptyState.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -19,7 +20,7 @@ import {
   type RequirementGroup,
 } from '../curriculum/api.js';
 import { courseName as nameIn, groupColour, localGroupName, localGroupNotes, matches, orderGroups } from '../curriculum/present.js';
-import { GROUPS, groupClass, groupGlyph, type GroupId } from '../groups.js';
+import { GROUPS, groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { useProgramChoices } from '../onboarding/answers.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -127,7 +128,7 @@ const shown = computed(() =>
 const passedIn = (group: RequirementGroup) => group.courses.filter(isPassed).length;
 const saysMoreThanTheCount = (group: RequirementGroup) => {
   const notes = localGroupNotes(group, locale.lang);
-  return notes !== null && notes.replace(/\.$/, '') !== m.value.count(group.courses.length, 0);
+  return notes !== null && notes.replace(/\.$/, '') !== m.value.countInSchoolText(group.courses.length);
 };
 
 function clearFilters(): void {
@@ -312,22 +313,22 @@ usePageTitle(() => m.value.title);
       <Transition name="swap" :css="!switchedByKeyboard">
         <section v-show="!graphActive" id="explorer-list-panel" ref="listPanel" class="ex-panel" role="tabpanel" aria-labelledby="explorer-list-tab">
           <div class="card ex-tools">
-            <label class="search">
+            <label class="search search-field">
               <span class="sr-only">{{ m.search }}</span>
               <Icon name="search" size="sm" />
               <input ref="searchField" v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
             </label>
             <div class="chips" role="group" :aria-label="m.filter">
-              <button :class="['chip', { ink: only === null }]" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
+              <button class="chip" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
               <button
                 v-for="g in colours"
                 :key="g.id"
-                :class="['chip', { ink: only === g.id }]"
+                class="chip"
                 type="button"
                 :aria-pressed="only === g.id"
                 @click="only = only === g.id ? null : g.id"
               >
-                <span :class="['glyph', 'xs', groupClass(g.id)]" aria-hidden="true">{{ g.glyph }}</span> {{ g.short[locale.lang] }}
+                <GroupGlyph :group="g.id" size="xs" />{{ g.short[locale.lang] }}
               </button>
             </div>
           </div>
@@ -349,7 +350,7 @@ usePageTitle(() => m.value.title);
                   <Transition v-for="({ group, colour, courses }, i) in shown" :key="group.id" name="list" appear :css="firstEntrance" @after-enter="firstEntrance = false">
                     <section :class="['card', 'flush', 'ex-group', groupClass(colour)]" :style="{ '--i': i }" :aria-labelledby="`group-${group.id}`" data-test="group">
                       <div class="card-head ex-head">
-                        <span class="glyph" aria-hidden="true">{{ groupGlyph(colour) }}</span>
+                        <GroupGlyph :group="colour" />
                         <div class="ex-heading">
                           <h2 :id="`group-${group.id}`">
                             <button type="button" class="ex-toggle" :aria-expanded="!closedGroups.has(group.id)" :aria-controls="`courses-${group.id}`" @click="closedGroups = toggled(closedGroups, group.id)">
@@ -458,13 +459,8 @@ usePageTitle(() => m.value.title);
 .ex-views > *, .ex-swap > * { grid-area: 1 / 1; min-width: 0; }
 .ex-panel, .ex-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .ex-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 16px; }
-.search { position: relative; flex: 1 1 220px; max-width: 380px; display: block; }
-.search :deep(.icon) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-.search .input { padding-left: 36px; }
+.search { flex: 1 1 220px; max-width: 380px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips .chip { cursor: pointer; }
-.chips .chip:has(.glyph) { padding-left: 4px; }
-.chips .glyph { border-radius: var(--r-pill); }
 .ex-head { position: relative; flex-wrap: nowrap; padding-bottom: 14px; }
 .ex-heading { flex: 1; min-width: 0; }
 .ex-toggle { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -478,12 +474,9 @@ usePageTitle(() => m.value.title);
 .notes { padding: 0 22px 14px; max-width: 80ch; }
 .ex-grid { list-style: none; margin: 0; padding: 0 22px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 @media (hover: hover) { .ex-head:hover .ex-chevron { color: var(--ink); } }
-@media (forced-colors: active) {
-  .ex-tabs button[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-}
 @media (min-width: 961px) {
   .ex-tools { position: sticky; top: 12px; z-index: 5; }
-  .ex-grid :deep(.course-tile), .ex-toggle { scroll-margin-top: 140px; }
+  .ex-grid .course-tile, .ex-toggle { scroll-margin-top: 140px; }
 }
 @media (max-width: 620px) {
   .pick-program, .search { flex: 1 1 100%; max-width: none; }
