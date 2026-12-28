@@ -272,7 +272,7 @@ async function loadOlder(): Promise<void> {
   .note-due { grid-column: 2; grid-row: 2; font-size: var(--fs-sm); }
   .note-time { grid-column: 3; grid-row: 2; }
   .note-actions { grid-column: 4; grid-template-columns: auto 32px; gap: 4px; }
-  .note-actions .btn:not(.mark-read) { width: 32px; padding: 0; }
+  .note-actions .btn:not(.mark-read) { width: var(--control-row); }
   .link-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 </style>
