@@ -163,7 +163,7 @@ const bestTip = computed<TipContent | null>(() => {
       </header>
       <ul class="card-rows lined-rows">
         <li v-for="row in rows" :key="row.key" data-test="score-row">
-          <div :class="['row', { opened: open.has(row.key) }]" @click="toggle(row)">
+          <div class="row" @click="toggle(row)">
             <div class="course">
               <h3>
                 <button type="button" class="name" :aria-expanded="open.has(row.key)" :aria-controls="`score-${row.key}`" data-test="score-toggle" @focus="onRowFocus(row, $event)" @blur="tip = null" @keydown.esc="tip = null">{{ row.name }}</button>
@@ -199,7 +199,6 @@ h2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sums b { font-weight: 600; color: var(--ink); }
 ul { list-style: none; margin: 0; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 200px) 104px 20px; align-items: center; gap: 14px; min-height: 60px; padding: 8px var(--row-pad); border-radius: var(--r-sm); cursor: pointer; transition: background-color var(--dur-small) var(--ease-out); }
-.row.opened { background: var(--surface-2); }
 @media (hover: hover) { .row:hover { background: var(--surface-2); } }
 .row:has(.name:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }
 .course { min-width: 0; }

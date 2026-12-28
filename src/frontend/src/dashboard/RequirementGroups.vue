@@ -112,9 +112,4 @@ function leave(): void {
 .db-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
 .db-spoil { margin: 0 0 4px; }
 .db-g:not([open]) .db-spoil :deep(*) { transition: none; }
-@supports (interpolate-size: allow-keywords) {
-  .db-g { interpolate-size: allow-keywords; }
-  .db-g::details-content { height: 0; overflow: clip; transition: height var(--dur-medium) var(--ease-move), content-visibility var(--dur-medium) allow-discrete; }
-  .db-g[open]::details-content { height: auto; }
-}
 </style>

@@ -568,6 +568,11 @@ html:has(.frame-public) {
 .collapse > * { min-height: 0; overflow: hidden; visibility: hidden; opacity: 0; transition: opacity var(--dur-small) var(--ease-out), visibility 0s var(--dur-medium); }
 .collapse.open { grid-template-rows: 1fr; }
 .collapse.open > * { visibility: visible; opacity: 1; transition: opacity var(--dur-small) var(--ease-out), visibility 0s; }
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  @media screen { details::details-content { height: 0; overflow: clip; transition: height var(--dur-medium) var(--ease-move), content-visibility var(--dur-medium) allow-discrete; }
+  details[open]::details-content { height: auto; } }
+}
 
 :root[data-page-change] {
   view-transition-name: none;
