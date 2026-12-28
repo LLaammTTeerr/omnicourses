@@ -339,7 +339,8 @@ onMounted(loadExtras);
 .db-aside > section { container-type: inline-size; }
 .db-cur { --row: 48px; grid-auto-rows: minmax(48px, auto); align-content: start; min-height: calc(var(--slots) * var(--row) + 12px); }
 .db-cur .row, .db-attn a { display: grid; align-items: center; gap: 12px; padding: 8px var(--row-pad); border-radius: var(--r-sm); text-decoration: none; color: inherit; transition: background-color var(--dur-small) var(--ease-out); }
-.db-cur .row { grid-template-columns: minmax(0, 1fr) 84px 76px; font-size: var(--fs-md); }
+.db-cur .row { grid-template-columns: 76px minmax(0, 1fr) 76px; font-size: var(--fs-md); }
+.db-cur .row > :nth-child(2) { order: -1; }
 .db-cur .name { overflow-wrap: anywhere; }
 .none { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px var(--row-pad); color: var(--ink-2); }
 .db-attn { gap: 8px; padding-top: 6px; }
@@ -365,7 +366,7 @@ onMounted(loadExtras);
 @container (max-width: 480px) {
   .db-cur { --row: 80px; }
   .db-cur .row { grid-template-columns: minmax(0, 1fr) 76px; gap: 4px 12px; }
-  .db-cur .row > :nth-child(2) { grid-row: 2; }
+  .db-cur .row > :nth-child(2) { grid-row: 2; order: 0; }
   .db-cur .row > :last-child { grid-area: 1 / 2 / span 2; }
 }
 @media (max-width: 1160px) { .db-top-wait > div { grid-template-columns: minmax(0, 1fr); } }

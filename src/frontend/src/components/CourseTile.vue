@@ -86,7 +86,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-tile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: var(--r-sm); }
 .course-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .course-code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.course-code.c { padding: 0; background: none; color: inherit; }
+.course-code.c { display: inline; padding: 0; background: none; color: inherit; font-weight: 700; }
 .course-code.c::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: var(--r-xs); background: var(--c); print-color-adjust: exact; }
 .course-credits { flex: none; font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .course-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
