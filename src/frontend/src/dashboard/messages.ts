@@ -30,11 +30,13 @@ interface DashboardMessages {
   targetGraduation: string;
   targetTerm: (term: Term, kind: TermKind | null) => string;
   termGpa: string;
-  leftToGraduate: string;
+  leftOfTotal: (total: number | null) => string;
   inProgressCredits: (n: number) => string;
   inTermCredits: (n: number) => string;
   comparedWith: (term: string) => string;
   groupsTitle: string;
+  noGroupTotals: string;
+  seeGroups: string;
   barLabel: (d: number, c: number, left: number | null, required: number) => string;
   failed: string;
   termSection: (term: Term, kind: TermKind | null) => string;
@@ -47,7 +49,10 @@ interface DashboardMessages {
   attention: string;
   termSummary: string;
   violations: (n: number) => string;
+  inPlan: (finding: string, plan: string) => string;
   fixInPlan: string;
+  openPlan: string;
+  registrationIsOpen: string;
   noLanguageCertificate: string;
   languageNotChecked: string;
   certificateUnknown: string;
@@ -93,11 +98,13 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     targetGraduation: 'Mục tiêu tốt nghiệp',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Hè' : `HK${term.number}`} ${years(term)}`,
     termGpa: 'ĐTB học kỳ',
-    leftToGraduate: 'Cần để tốt nghiệp',
+    leftOfTotal: (total) => `Còn thiếu để đủ ${total ?? '—'} tín chỉ`,
     inProgressCredits: (n) => `${n} TC đang học`,
     inTermCredits: (n) => `${n} TC trong kỳ`,
     comparedWith: (term) => `So với cuối ${term}`,
     groupsTitle: 'Nhóm yêu cầu',
+    noGroupTotals: 'Chưa ghi nhận số tín chỉ từng nhóm.',
+    seeGroups: 'Xem các nhóm',
     barLabel: (d, c, left, required) => `Đã đạt ${d}, đang học ${c}, còn lại ${left ?? '—'} trên ${required} tín chỉ`,
     failed: 'Chưa đạt',
     termSection: (term, kind) => (kind === 'summer' ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
@@ -109,8 +116,11 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     termMeta: (average, credits) => `ĐTB ${average} · ${credits} tín chỉ`,
     attention: 'Cần chú ý',
     termSummary: 'Tổng kết học kỳ',
-    violations: (n) => `${n} vi phạm trong lộ trình`,
+    violations: (n) => `${n} vi phạm`,
+    inPlan: (finding, plan) => `${finding} trong “${plan}”`,
     fixInPlan: 'Sửa trong lộ trình',
+    openPlan: 'Mở lộ trình',
+    registrationIsOpen: 'Đang mở đăng ký học phần',
     noLanguageCertificate: 'Chưa có chứng chỉ ngoại ngữ',
     languageNotChecked: 'Ngoại ngữ: chưa kiểm tra',
     certificateUnknown: 'App chưa biết chứng chỉ của bạn',
@@ -154,11 +164,13 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     targetGraduation: 'Target graduation',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Summer' : `T${term.number}`} ${years(term)}`,
     termGpa: 'Term GPA',
-    leftToGraduate: 'Left to graduate',
+    leftOfTotal: (total) => `Left to reach ${total ?? '—'} credits`,
     inProgressCredits: (n) => `${n} cr in progress`,
     inTermCredits: (n) => `${n} cr in the term`,
     comparedWith: (term) => `Compared with the end of ${term}`,
     groupsTitle: 'Requirement groups',
+    noGroupTotals: 'No credit totals recorded for the groups.',
+    seeGroups: 'See the groups',
     barLabel: (d, c, left, required) => `Passed ${d}, in progress ${c}, remaining ${left ?? '—'} of ${required} credits`,
     failed: 'Failed',
     termSection: (term, kind) => (kind === 'summer' ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
@@ -170,8 +182,11 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     termMeta: (average, credits) => `GPA ${average} · ${plural(credits, 'credit')}`,
     attention: 'Needs attention',
     termSummary: 'Term summary',
-    violations: (n) => `${plural(n, 'issue')} in the plan`,
+    violations: (n) => plural(n, 'issue'),
+    inPlan: (finding, plan) => `${finding} in “${plan}”`,
     fixInPlan: 'Fix in the plan',
+    openPlan: 'Open the plan',
+    registrationIsOpen: 'Course registration is open',
     noLanguageCertificate: 'No language certificate yet',
     languageNotChecked: 'Language: not checked',
     certificateUnknown: "App doesn't know your certificate",
