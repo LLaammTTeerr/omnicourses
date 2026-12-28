@@ -146,7 +146,7 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div class="head-actions">
-        <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null, $event)">
+        <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
       </div>
@@ -174,7 +174,7 @@ usePageTitle(() => m.value.title);
       <StatusRegion>
         <div v-if="plans.length === 0" class="card" data-test="empty">
           <EmptyState icon="columns" :title="m.empty" as="h2">
-            <button v-if="startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="busy" data-test="new-plan" @click="openNaming(null, $event)">{{ m.create }}</button>
+            <button v-if="startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">{{ m.create }}</button>
             <RouterLink v-if="startsHere" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
           </EmptyState>
         </div>

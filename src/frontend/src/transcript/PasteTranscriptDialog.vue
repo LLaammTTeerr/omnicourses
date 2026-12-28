@@ -124,7 +124,7 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
       <button v-if="currentCount > 0" class="btn" type="button" data-test="paste-replace" :disabled="!canReplace" @click="emit('replace', parsed.rows)">
         {{ m.pasteReplace }}
       </button>
-      <button class="btn primary" type="button" data-test="paste-append" :disabled="!canAppend" @click="emit('append', parsed.rows)">
+      <button class="btn primary" type="button" data-main-action data-test="paste-append" :disabled="!canAppend" @click="emit('append', parsed.rows)">
         {{ m.pasteAppend(parsed.rows.length) }}
       </button>
     </div>

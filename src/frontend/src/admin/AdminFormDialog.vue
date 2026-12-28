@@ -17,7 +17,7 @@ const m = useMessages(ADMIN_MESSAGES);
       <slot />
       <FormFooter :problem="problem" @reload="emit('reload')">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <SaveButton type="submit" :busy="busy" :disabled="busy || blocked || problem?.reload" :label="save ?? m.save" data-test="dialog-save" />
+        <SaveButton type="submit" :busy="busy" :disabled="busy || blocked || problem?.reload" :label="save ?? m.save" data-main-action data-test="dialog-save" />
       </FormFooter>
     </form>
   </ModalDialog>

@@ -4,6 +4,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useAdminAccess, useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
+import { useMainAction } from './components/main-action.js';
 import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
@@ -34,6 +35,7 @@ const sidebar = useSidebar();
 const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
+useMainAction();
 
 const routeResolved = computed(() => route.matched.length > 0);
 const routeOnItsWay = computed(() => !routeResolved.value && arrivingRoute() !== null);

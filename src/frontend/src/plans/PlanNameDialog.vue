@@ -67,7 +67,7 @@ function save(): void {
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.cancel }}</button>
         <button v-if="canGenerate" class="btn action" type="button" :disabled="busy" data-test="generate-plan" @click="emit('generate', name.trim())"><Icon name="flag" size="sm" />{{ m.generate }}</button>
-        <button class="btn primary" type="submit" :disabled="busy">{{ submit }}</button>
+        <button class="btn primary" type="submit" data-main-action :disabled="busy">{{ submit }}</button>
       </div>
     </form>
   </ModalDialog>

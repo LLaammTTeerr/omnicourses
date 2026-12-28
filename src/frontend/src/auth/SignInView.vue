@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { failureKind } from '../api.js';
+import { focusFirstEmptyField } from '../components/main-action.js';
 import PasswordField from '../components/PasswordField.vue';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
@@ -31,6 +32,7 @@ const failure = ref<Failure | null>(null);
 const emailTheApiRefused = ref<string | null>(null);
 const busy = ref(false);
 const form = ref<HTMLFormElement | null>(null);
+onMounted(() => focusFirstEmptyField(form.value));
 
 const problems = computed(() => ({
   email: looksLikeEmail(email.value) && email.value !== emailTheApiRefused.value ? undefined : m.value.emailInvalid,
