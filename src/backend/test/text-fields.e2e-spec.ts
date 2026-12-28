@@ -53,6 +53,8 @@ describe('Text fields refuse a null character and a value too long in code point
 
   const PLAN = { name: 'Main plan', programCode: PROGRAM, cohortYear: 2030 };
   const ROW = { courseCode: 'CSC10001', courseName: 'Introduction to Programming', credits: 4, result: 'graded', grade: 8, term: { year: 2025, number: 1 } };
+  const COMPONENTS = '/api/transcript/components/CSC10001/2025/1';
+  const COMPONENT = { name: 'Midterm', weight: 100, score: 8 };
   const NEW_COURSE = { code: `${COURSE}X`, nameVi: 'Học phần', credits: 3 };
   const GROUP = { name: 'Nhóm khác', kind: 'elective' };
   const EVENT = { academicYear: 2030, kind: 'other', startsOn: '2030-09-08', title: 'Ngày khác' };
@@ -71,6 +73,8 @@ describe('Text fields refuse a null character and a value too long in code point
     ['POST /plans/{id}/duplicate name (length)', () => as(student).post(`/api/plans/${planId}/duplicate`, { name: tooLong(100) }), LONG('name', 100)],
     ['PUT /users/me/transcript courseName (null)', () => as(student).put('/api/users/me/transcript', { rows: [{ ...ROW, courseName: 'Intro\u0000' }] }), NUL('rows.0.courseName')],
     ['PUT /users/me/transcript courseName (length)', () => as(student).put('/api/users/me/transcript', { rows: [{ ...ROW, courseName: tooLong(255) }] }), LONG('rows.0.courseName', 255)],
+    ['PUT /transcript/components name (null)', () => as(student).put(COMPONENTS, { components: [{ ...COMPONENT, name: 'Lab\u0000' }] }), NUL('components.0.name')],
+    ['PUT /transcript/components name (length)', () => as(student).put(COMPONENTS, { components: [{ ...COMPONENT, name: tooLong(40) }] }), LONG('components.0.name', 40)],
     ['POST /auth/sign-up displayName (null)', () => signUp('Test\u0000Student'), NUL('displayName')],
     ['POST /auth/sign-up displayName (length)', () => signUp(tooLong(100)), LONG('displayName', 100)],
     ['GET /academic-calendar?program= (null)', () => as(student).get(`/api/academic-calendar?program=${PROGRAM}%00`), NUL('program')],
