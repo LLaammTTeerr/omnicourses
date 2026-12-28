@@ -22,7 +22,7 @@ export function usePopover(root: Readonly<Ref<HTMLElement | null>>, size: Popove
     position.value = {
       ...(opensUp ? { bottom: `${window.innerHeight - box.top + GAP_PX}px` } : { top: `${box.bottom + GAP_PX}px` }),
       left: `${Math.max(EDGE_MARGIN_PX, Math.min(box.left, rightmost))}px`,
-      minWidth: `${box.width}px`,
+      width: `${Math.max(box.width, size.minWidthPx)}px`,
       '--room': `${room}px`,
       transformOrigin: opensUp ? 'bottom left' : 'top left',
     } as CSSProperties;

@@ -13,6 +13,7 @@ import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuidePortal } from './api.js';
+import { portalLabel, portalSiteLabel } from './present.js';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
 import GuideGroupIcon from './GuideGroupIcon.vue';
@@ -51,6 +52,7 @@ const portalDirectory = computed(() => {
   }
   return [...byUrl.values()];
 });
+const portalSites = computed(() => [...new Map(portalDirectory.value.map((entry) => [portalSiteLabel(entry.portal.name), entry])).entries()].map(([label, entry]) => ({ label, ...entry })));
 
 const task = ref<GuideGroup | null>(null);
 watch(query, (typed) => {
@@ -162,7 +164,7 @@ usePageTitle(() => m.value.guides);
               <div class="featured-actions">
                 <span class="featured-read" aria-hidden="true">{{ m.readGuide }}</span>
                 <ExternalLink v-if="linkable(featured.text.portal, featured.text.outOfDate)" class="featured-open" :href="featured.text.portal.url">
-                  <span :lang="featured.lang" :title="featured.text.portal.name">{{ featured.text.portal.name }}</span><Icon name="external" size="sm" />
+                  <span :lang="featured.lang" :title="featured.text.portal.name">{{ portalLabel(featured.text.portal.name) }}</span><Icon name="external" size="sm" />
                 </ExternalLink>
               </div>
             </article>
@@ -170,8 +172,8 @@ usePageTitle(() => m.value.guides);
               <GuideGroupIcon :group="board.guide.group" :icon="BOARD_ICON" />
               <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: board.guide.id } }" :lang="board.lang">{{ board.text.title }}</RouterLink></h2>
               <p v-if="portalDirectory.length || board.text.outOfDate || board.fallback" class="chips">
-                <span v-for="{ portal, lang } in portalDirectory.slice(0, BOARD_PORTALS_NAMED)" :key="portal.url" class="chip" :lang="lang" :title="portal.name" data-test="portal">{{ portal.name }}</span>
-                <span v-if="portalDirectory.length > BOARD_PORTALS_NAMED" class="chip" data-test="more-portals">+{{ portalDirectory.length - BOARD_PORTALS_NAMED }}</span>
+                <span v-for="{ label, portal, lang } in portalSites.slice(0, BOARD_PORTALS_NAMED)" :key="label" class="chip" :lang="lang" :title="portal.name" data-test="portal">{{ label }}</span>
+                <span v-if="portalSites.length > BOARD_PORTALS_NAMED" class="chip" data-test="more-portals">+{{ portalSites.length - BOARD_PORTALS_NAMED }}</span>
                 <span v-if="board.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
                 <span v-if="board.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
               </p>
@@ -191,9 +193,9 @@ usePageTitle(() => m.value.guides);
               <div class="tile-foot">
                 <p class="group-name">{{ m.groups[entry.guide.group] }}</p>
                 <ExternalLink v-if="linkable(entry.text.portal, entry.text.outOfDate)" class="link open" :href="entry.text.portal.url">
-                  <span :lang="entry.lang">{{ entry.text.portal.name }}</span><Icon name="external" size="sm" />
+                  <span :lang="entry.lang" :title="entry.text.portal.name">{{ portalLabel(entry.text.portal.name) }}</span><Icon name="external" size="sm" />
                 </ExternalLink>
-                <p v-else class="meta" :lang="entry.lang">{{ entry.text.portal.name }}</p>
+                <p v-else class="meta" :lang="entry.lang">{{ portalLabel(entry.text.portal.name) }}</p>
               </div>
             </li>
           </ul>

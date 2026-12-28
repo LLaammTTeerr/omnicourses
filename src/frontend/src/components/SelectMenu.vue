@@ -148,7 +148,7 @@ function pickByPointer(i: number): void {
       @keydown="onKey"
       @blur="hide"
     >
-      <slot name="value" :option="options[chosen]"><span class="ui-select-value" :class="{ t3: chosen < 0 }">{{ shown }}</span></slot>
+      <slot name="value" :option="options[chosen]"><span class="ui-select-fit"><span class="ui-select-value" :class="{ t3: chosen < 0 }">{{ shown }}</span><span v-for="option in options" :key="String(option.value)" class="ui-select-room" aria-hidden="true" :data-room="option.label"></span></span></slot>
       <Icon name="down" size="sm" />
     </button>
     <Transition name="pop" :css="!usedKeyboard">
@@ -185,7 +185,7 @@ function pickByPointer(i: number): void {
 <style scoped>
 .ui-select { position: relative; min-width: 0; }
 .ui-select-trigger {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer;
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer;
   transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 @media (hover: hover) {
@@ -195,6 +195,10 @@ function pickByPointer(i: number): void {
 .ui-select-trigger:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); }
 .ui-select-trigger:focus-visible, .ui-select.open .ui-select-trigger { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
 .ui-select-trigger[aria-invalid='true'], .ui-select.open .ui-select-trigger[aria-invalid='true'] { border-color: var(--bad); }
+.ui-select-fit { display: grid; min-width: 0; }
+.ui-select-fit > * { grid-area: 1 / 1; }
+.ui-select-room::after { content: attr(data-room); }
+.ui-select-room { visibility: hidden; height: 0; padding-right: 12px; overflow: hidden; white-space: nowrap; pointer-events: none; }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select.wrap-value .ui-select-value { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .ui-select-trigger .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }

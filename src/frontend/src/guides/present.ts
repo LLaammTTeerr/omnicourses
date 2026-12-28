@@ -26,3 +26,13 @@ export const GUIDE_GROUP_COLOURS: Record<GuideGroup, GroupId | null> = {
   'internship-and-thesis': 'elec',
   graduation: 'gen',
 };
+
+const TRAILING_GLOSS = /\(([^()]+)\)\s*$/;
+const PORTAL_PAGE_SEPARATOR = ':';
+
+export function portalLabel(name: string): string {
+  const gloss = TRAILING_GLOSS.exec(name)?.[1]?.trim();
+  return gloss ? gloss.charAt(0).toLocaleUpperCase() + gloss.slice(1) : name;
+}
+
+export const portalSiteLabel = (name: string): string => portalLabel(name).split(PORTAL_PAGE_SEPARATOR)[0]!.trim();

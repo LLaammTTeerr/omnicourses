@@ -15,3 +15,13 @@ describe('pickText (UC-10 A8)', () => {
     expect(pickText({}, 'vi')).toBeNull();
   });
 });
+
+describe('portal labels', () => {
+  it('shows the gloss of a long school name, and the site without its page', async () => {
+    const { portalLabel, portalSiteLabel } = await import('./present.js');
+    const name = 'Portal Chương trình đề án: Kết Quả Học Phần (special programs portal: course results)';
+    expect(portalLabel(name)).toBe('Special programs portal: course results');
+    expect(portalSiteLabel(name)).toBe('Special programs portal');
+    expect(portalLabel('Moodle CTDA')).toBe('Moodle CTDA');
+  });
+});
