@@ -867,6 +867,79 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
   });
 
+  describe('grouped by the requirement groups of the curriculum', () => {
+    const course = (code: string, credits: number): CurriculumCourse => ({
+      code, nameVi: `Môn ${code}`, nameEn: null, credits, theoryPeriods: null, labPeriods: null, exercisePeriods: null, projectPeriods: null, prerequisites: null, offeringTerms: null, registrationRule: null,
+    });
+    const requirementGroup = (id: string, name: string, nameEn: string, courses: CurriculumCourse[]): Curriculum['requirementGroups'][number] => ({
+      id, name, nameEn, kind: 'compulsory', creditsTotal: null, creditsTotalMin: null, officialNotes: null, officialNotesEn: null, options: [], courses,
+    });
+    const GROUPED: Curriculum = {
+      id: '00000000-0000-4000-8000-0000000000c1',
+      code: 'APCS2024',
+      program: { code: 'APCS', nameVi: 'Chương trình thử', nameEn: null, faculty: null, trainingType: 'advanced' },
+      cohortYear: 2024,
+      nameVi: 'CTĐT thử',
+      nameEn: null,
+      language: null,
+      totalCreditsMin: 20,
+      requirementGroups: [
+        requirementGroup('g-math', 'Toán thử', 'Test maths', [course('ZZ102', 3)]),
+        requirementGroup('g-core', 'Tin học thử', 'Test computing', [course('ZZ101', 4), course('ZZ103', 2)]),
+        requirementGroup('g-phys', 'Vật lý thử', 'Test physics', [course('ZZ104', 2)]),
+      ],
+    };
+    const RECORD: TranscriptRow[] = [...SAVED, { ...SAVED[0]!, courseCode: 'ZZ900', credits: 2 }, { ...SAVED[0]!, courseCode: 'ZZ103', credits: 2 }];
+    const renderGrouped = () => render({ 'GET /programs/APCS/curricula/2024': GROUPED, 'GET /users/me/transcript': { rows: RECORD } });
+    const codesIn = (part: Pick<VueWrapper, 'findAll'>) => part.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value);
+    const colourless = (w: VueWrapper) => w.findAll('[data-test="group"]').filter((section) => !section.find('.glyph').exists()).map((section) => section.get('.group-name').text());
+
+    it('starts by term, and switches to one section for each group, with the rest last', async () => {
+      const { w } = await renderGrouped();
+      expect(w.get('[data-test="tab-term"]').attributes('aria-pressed')).toBe('true');
+      expect(w.findAll('[data-test="group"]')).toHaveLength(0);
+      const byTerm = codesIn(w);
+
+      await w.get('[data-test="tab-group"]').trigger('click');
+      expect(w.get('[data-test="tab-group"]').attributes('aria-pressed')).toBe('true');
+      expect(colourless(w)).toEqual(['Môn khác']);
+      expect(w.findAll('[data-test="group"]').map((section) => [section.get('.group-name').text(), section.get('.group-sum').text(), codesIn(section)])).toEqual([
+        ['Tin học thử', '2 môn · 6 TC', ['ZZ101', 'ZZ103']],
+        ['Toán thử', '1 môn · 3 TC', ['ZZ102']],
+        ['Môn khác', '1 môn · 2 TC', ['ZZ900']],
+      ]);
+
+      useLocale().set('en');
+      await flushPromises();
+      expect(w.findAll('.group-name').map((name) => name.text())).toEqual(['Test computing', 'Test maths', 'Other courses']);
+      await w.get('[data-test="tab-term"]').trigger('click');
+      expect(codesIn(w)).toEqual(byTerm);
+    });
+
+    it('keeps a row in its section while its code is edited, and moves it once the view is chosen again', async () => {
+      const { w } = await renderGrouped();
+      await w.get('[data-test="tab-group"]').trigger('click');
+      const code = row(w, 0).get('input.code-input');
+      await code.trigger('focusin');
+      await code.setValue('ZZ104');
+      expect(codesIn(w)).toEqual(['ZZ104', 'ZZ103', 'ZZ102', 'ZZ900']);
+      await w.get('[data-test="tab-group"]').trigger('click');
+      expect(codesIn(w)).toEqual(['ZZ103', 'ZZ102', 'ZZ104', 'ZZ900']);
+    });
+
+    it('removes the row that was pressed, not the one in that place by term', async () => {
+      const { w } = await renderGrouped();
+      await w.get('[data-test="tab-group"]').trigger('click');
+      await row(w, 1).get('button.icon-only').trigger('click');
+      expect(codesIn(w)).toEqual(['ZZ101', 'ZZ102', 'ZZ900']);
+    });
+
+    it('offers no groups when the curriculum could not be loaded', async () => {
+      const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(503) });
+      expect(w.find('[data-test="tab-group"]').exists()).toBe(false);
+    });
+  });
+
   it('fails silently when the curriculum endpoint is unavailable', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(503) });

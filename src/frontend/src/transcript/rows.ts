@@ -40,6 +40,8 @@ export function parseGrade(text: string): number | null {
   return grade <= MAX_GRADE ? grade : null;
 }
 
+export const creditsOf = (rows: readonly Pick<DraftRow, 'credits'>[]): number => rows.reduce((sum, { credits }) => sum + (parseCredits(credits) ?? 0), 0);
+
 export const isTranscriptYear = (year: number): boolean => Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR;
 
 export function courseProblems(row: Pick<DraftRow, 'courseCode' | 'courseName' | 'credits'>): Problem[] {

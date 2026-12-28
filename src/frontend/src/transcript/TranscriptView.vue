@@ -6,12 +6,14 @@ import { statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import CountUp from '../components/CountUp.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { fetchCurriculum, fetchCurriculumStanding, type CurriculumCourse } from '../curriculum/api.js';
+import { fetchCurriculum, fetchCurriculumStanding, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
+import { groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -25,7 +27,7 @@ import { useTranscriptDraft } from './draft.js';
 import type { PastedRow } from './paste.js';
 import PasteTranscriptDialog from './PasteTranscriptDialog.vue';
 import TranscriptLine from './TranscriptLine.vue';
-import { groupedBy, MAX_ROWS, normalizeCode, parseGrade, problems, yearChoices, type DraftRow, type Problem } from './rows.js';
+import { creditsOf, groupedBy, MAX_ROWS, normalizeCode, parseGrade, problems, yearChoices, type DraftRow, type Problem } from './rows.js';
 
 const DOUBLE_CLICK_MS = 500;
 const REFUSAL_REST_MS = 1_000;
@@ -37,6 +39,7 @@ const locale = useLocale();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
 const curriculumCourses = shallowRef<ReadonlyMap<string, CurriculumCourse> | null>(null);
+const requirementGroups = shallowRef<readonly RequirementGroup[]>([]);
 const failedCodes = shallowRef<ReadonlySet<string>>(new Set());
 const failedAttempts = shallowRef<ReadonlySet<string>>(new Set());
 const averages = shallowRef<ReadonlyMap<string, number | null>>(new Map());
@@ -50,6 +53,7 @@ async function loadCurriculumInBackground(): Promise<void> {
       return;
     }
     const curriculum = await fetchCurriculum(answers.program, answers.cohort);
+    requirementGroups.value = orderGroups(curriculum.requirementGroups);
     curriculumCourses.value = new Map(curriculum.requirementGroups.flatMap(({ courses }) => courses.map((course) => [normalizeCode(course.code), course])));
     await loadRecord();
   } catch {
@@ -140,14 +144,49 @@ function changedFrom(row: DraftRow): string | null {
 
 const placedIn = ref(new Map<number, string>());
 const placeOf = (row: DraftRow): string => placedIn.value.get(row.key) ?? termKey(row);
-const shownRows = computed(() =>
+const rowsByTerm = computed(() =>
   checked.value
     .map((entry, index) => ({ ...entry, index, place: placeOf(entry.row) }))
     .sort((a, b) => a.place.localeCompare(b.place) || a.index - b.index),
 );
+
+const NO_GROUP = '';
+const wantsGroups = ref(false);
+const byGroup = computed(() => wantsGroups.value && requirementGroups.value.length > 0);
+const groupIdByCode = computed(() => new Map([...requirementGroups.value].reverse().flatMap(({ id, courses }) => courses.map(({ code }) => [normalizeCode(code), id] as const))));
+const groupedIn = ref(new Map<number, string>());
+const groupIdOf = (row: DraftRow): string => groupedIn.value.get(row.key) ?? groupIdByCode.value.get(normalizeCode(row.courseCode)) ?? NO_GROUP;
+function holdInGroup(row: DraftRow): void {
+  if (byGroup.value) groupedIn.value.set(row.key, groupIdOf(row));
+}
+function showGroups(wanted: boolean): void {
+  groupedIn.value.clear();
+  wantsGroups.value = wanted;
+}
+function letRowsMove(): void {
+  placedIn.value.clear();
+  groupedIn.value.clear();
+}
+
+const sections = computed(() => {
+  if (!byGroup.value) return [{ id: 'terms', head: null, rows: rowsByTerm.value.map((entry, position) => ({ ...entry, position })) }];
+  const rowsByGroup = groupedBy(rowsByTerm.value, ({ row }) => groupIdOf(row));
+  const heads = [
+    ...requirementGroups.value.map((group) => ({ id: group.id, name: localGroupName(group, locale.lang), colour: groupColour(group) })),
+    { id: NO_GROUP, name: m.value.noGroup, colour: null },
+  ];
+  let position = 0;
+  return heads.flatMap(({ id, name, colour }) => {
+    const entries = rowsByGroup.get(id);
+    if (!entries) return [];
+    const head = { name, colour, count: entries.length, credits: creditsOf(entries.map(({ row }) => row)) };
+    return [{ id: `group-${id}`, head, rows: entries.map((entry) => ({ ...entry, position: position++ })) }];
+  });
+});
+const shownRows = computed(() => sections.value.flatMap(({ rows: entries }) => entries));
 const empty = computed(() => status.value === 'loaded' && rows.value.length === 0);
 
-const attemptsByCode = computed(() => groupedBy(shownRows.value, ({ row }) => normalizeCode(row.courseCode)));
+const attemptsByCode = computed(() => groupedBy(rowsByTerm.value, ({ row }) => normalizeCode(row.courseCode)));
 function otherAttempt(row: DraftRow): { term: string; title: string } | null {
   const attempts = attemptsByCode.value.get(normalizeCode(row.courseCode)) ?? [];
   const at = attempts.findIndex((attempt) => attempt.row.key === row.key);
@@ -159,6 +198,11 @@ function otherAttempt(row: DraftRow): { term: string; title: string } | null {
 const pointedCode = ref<string | null>(null);
 const pointAt = (row: DraftRow | null) => (pointedCode.value = row && otherAttempt(row) ? normalizeCode(row.courseCode) : null);
 const isTied = (row: DraftRow): boolean => pointedCode.value !== null && normalizeCode(row.courseCode) === pointedCode.value;
+
+function onRowFocus(row: DraftRow): void {
+  holdInGroup(row);
+  pointAt(row);
+}
 
 function setTerm(row: DraftRow, value: string): void {
   placedIn.value.set(row.key, placeOf(row));
@@ -216,7 +260,7 @@ function replaceWithPastedRows(pasted: readonly PastedRow[]): void {
 
 function cancelEdits(): void {
   cancel();
-  placedIn.value.clear();
+  letRowsMove();
   saveError.value = null;
   void focusOnceRendered(full.value ? heading : addRowButton);
 }
@@ -253,7 +297,7 @@ async function save(): Promise<void> {
       const focusReview = document.activeElement === saveButton.value;
       adoptSaved(saved, true);
       void loadRecord();
-      placedIn.value.clear();
+      letRowsMove();
       toast.show(m.value.saved(saved.rows.length));
       if (focusReview) await focusOnceRendered(heading);
     }
@@ -299,7 +343,13 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <h1 id="review-title" ref="heading" tabindex="-1">{{ m.title }}</h1>
       <RouterLink v-if="empty" class="link" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-      <div v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.sign"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]"><span>{{ chip.sign }}<CountUp :value="chip.count" />{{ ` ${chip.word}` }}</span></span></template></div>
+      <div v-if="diff || (rows.length > 0 && requirementGroups.length > 0)" class="head-side">
+        <div v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.sign"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]"><span><span :class="{ 'sr-only': chip.sign !== '+' }">{{ chip.sign }}</span><CountUp :value="chip.count" />{{ ` ${chip.word}` }}</span></span></template></div>
+        <div v-if="rows.length > 0 && requirementGroups.length > 0" class="seg" role="group" :aria-label="m.order">
+          <button type="button" :aria-pressed="!byGroup" data-test="tab-term" @click="showGroups(false)">{{ m.byTerm }}</button>
+          <button type="button" :aria-pressed="byGroup" data-test="tab-group" @click="showGroups(true)">{{ m.byGroup }}</button>
+        </div>
+      </div>
     </header>
 
     <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
@@ -325,13 +375,18 @@ usePageTitle(() => m.value.title);
                   <th scope="col"><span class="sr-only">{{ m.columns.remove }}</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody v-for="section in sections" :key="section.id" :data-test="section.head ? 'group' : undefined">
+                <tr v-if="section.head" class="group-head">
+                  <th colspan="7" scope="rowgroup">
+                    <span class="group-title"><GroupGlyph v-if="section.head.colour" :group="section.head.colour" /><span class="group-name">{{ section.head.name }}</span><span class="group-sum">{{ m.groupSum(section.head.count, section.head.credits) }}</span></span>
+                  </th>
+                </tr>
                 <tr
-                  v-for="({ row, problems: rowProblems, index }, i) in shownRows"
+                  v-for="{ row, problems: rowProblems, index, position: i } in section.rows"
                   :key="row.key"
                   :class="{ tied: isTied(row), changed: changes?.changedFrom.has(row.key), err: rowProblems.length }"
                   :data-test="`row-${i}`"
-                  @focusin="pointAt(row)"
+                  @focusin="onRowFocus(row)"
                   @focusout="pointAt(null)"
                   @pointerenter="pointAt(row)"
                   @pointerleave="pointAt(null)"
@@ -469,11 +524,25 @@ usePageTitle(() => m.value.title);
 </template>
 
 <style scoped>
-.transcript-page { max-width: 1160px; }
-.transcript-page.bringing { max-width: 720px; }
+.transcript-page {
+  --sheet-width: 1080px; --sheet-inset: 40px; --sheet-gap: 10px; --row-control: 36px; --main-inset: clamp(16px, 3.2vw, 44px); --main-top: 28px; --main-below: 80px; --strip-rest: max(10px, var(--tabbar-reserve, 0px));
+  --ok-soft: #e1f5ea; --warn-soft: #fdf0d5; --bad-soft: #fde8e4; --info-soft: var(--hi);
+  max-width: none; min-height: calc(100dvh - 2 * var(--sheet-gap)); padding: 40px max(var(--sheet-inset), calc((100% - var(--sheet-width)) / 2)) 24px; align-content: start; gap: 20px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+}
+.frame-app .transcript-page { margin: calc(var(--sheet-gap) - var(--main-top)) calc(var(--sheet-gap) - var(--main-inset)) calc(var(--sheet-gap) - var(--main-below)); }
+.transcript-page.bringing { --sheet-width: 640px; gap: 32px; }
 .bringing .page-head { display: grid; justify-items: start; gap: 8px; }
+.page-head .link, .tools > .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .diff { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
-.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; --review-columns: 104px minmax(0, 1fr) 62px 142px 78px 158px 36px; }
+.transcript-page :deep(.chip) { min-height: 24px; padding-inline: 9px; border-width: 0; background: var(--surface-2); }
+.transcript-page :deep(.chip.ok) { background: var(--ok-soft); color: var(--ok); }
+.transcript-page :deep(.chip.warn) { background: var(--warn-soft); color: var(--warn); }
+.transcript-page :deep(.chip.bad) { background: var(--bad-soft); color: var(--bad); }
+.transcript-page :deep(.chip.info) { background: var(--info-soft); color: var(--acc-text); }
+.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; --review-columns: 104px minmax(0, 1fr) 62px 142px 78px 160px 36px; }
+.bringing .review-card { gap: 32px; }
 .upload-drop {
   display: grid; place-content: center; justify-items: center; gap: 10px; width: 100%; min-height: 260px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-lg);
   background: var(--surface-2); color: var(--ink); line-height: 1.25; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
@@ -486,54 +555,68 @@ usePageTitle(() => m.value.title);
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .tools > .link { min-height: 28px; font-size: var(--fs-md); }
 .tools > .link:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.ghost { color: var(--ink-2); }
 .rows-fieldset { margin: 0; padding: 0; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .review { display: block; }
 .review :is(thead, tbody) { display: block; }
 .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .review :is(th, td) { min-width: 0; padding: 0; border: 0; }
 .review tbody tr {
-  display: grid; grid-template-columns: 92px 58px minmax(0, 1fr) 72px 32px; gap: 6px 8px; align-items: center; padding: 10px 14px;
+  display: grid; grid-template-columns: 92px 58px minmax(0, 1fr) 72px 36px; gap: 6px 8px; align-items: center; padding: 10px 14px;
   grid-template-areas: 'name name name name remove' 'code credits term term term' 'result result result grade grade';
 }
-.review tbody tr + tr { border-top: 1px solid var(--line); }
-.review tbody tr:first-child { border-radius: var(--r) var(--r) 0 0; }
-.review tbody tr:last-child { border-radius: 0 0 var(--r) var(--r); }
-.review tbody tr:only-child { border-radius: var(--r); }
+.review tbody tr + tr, .review tbody + tbody { border-top: 1px solid var(--line); }
+.review tbody:first-of-type tr:first-child { border-radius: var(--r) var(--r) 0 0; }
+.review tbody:last-of-type tr:last-child { border-radius: 0 0 var(--r) var(--r); }
+.review tbody:only-of-type tr:only-child { border-radius: var(--r); }
+.review tbody tr.group-head { display: block; background: var(--surface-2); }
+.group-head th { display: block; }
+.group-title { display: flex; align-items: center; gap: 10px; min-height: 24px; white-space: normal; }
+.group-name { min-width: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.group-sum { flex: none; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .review tr.tied { background: color-mix(in oklab, var(--info) 7%, transparent); }
-.review tr.changed { background: color-mix(in oklab, var(--warn) 8%, var(--surface)); }
-.review tr.err { background: color-mix(in oklab, var(--bad) 9%, var(--surface)); }
+.review tr.err { background: var(--bad-soft); }
 .code-cell { grid-area: code; }
 .name-cell { grid-area: name; }
-.credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-sm); }
+.credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-md); }
 .credits-cell::after { content: attr(data-unit); }
-.credits-cell .input { width: 36px; }
+.credits-cell .input { width: 36px; color: var(--ink); }
 .result-cell { grid-area: result; }
 .grade-cell { grid-area: grade; }
 .term-cell { grid-area: term; }
-.remove-cell { grid-area: remove; align-self: start; }
-.review .input { min-width: 0; font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
+.remove-cell { grid-area: remove; }
+.remove-cell .btn { color: var(--ink-2); }
+.review .input, .result-cell :deep(.ui-select-trigger), .quiet-select :deep(.ui-select-trigger) { min-height: var(--row-control); }
+.review .input { min-width: 0; font-size: var(--fs-md); font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
+.review .name-cell:has(.chip) .input { min-height: 24px; padding-block: 0; }
+.grade-cell .input:not(:focus, [aria-invalid='true']), .result-cell :deep(.ui-select-trigger:not(:hover, :focus-visible, [aria-invalid='true'], [aria-expanded='true'])) { border-color: var(--edge-strong); }
+.review .input[aria-invalid='true']:not(:focus) { box-shadow: none; }
+.result-cell :deep(.ui-select-value) { font-weight: 500; }
 .review .code-input { font-weight: 600; }
 .review .code-input:not(:placeholder-shown) { text-transform: uppercase; }
 .quiet { width: calc(100% + 9px); margin-left: -9px; }
 .quiet:not(:focus, [aria-invalid='true']) { border-color: transparent; background: transparent; }
 .quiet-select { margin-left: -9px; }
-.quiet-select :deep(.ui-select-trigger) { font-size: var(--fs-sm); color: var(--ink-2); }
+.quiet-select :deep(.ui-select-trigger) { position: relative; font-size: var(--fs-sm); color: var(--ink-2); }
 .quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus, [aria-invalid='true'])) { border-color: transparent; background: transparent; }
-.status-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 72px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
-.status-strip.dirty { position: sticky; bottom: calc(var(--tabbar-reserve, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-raised); }
+.status-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 72px; padding-block: 12px; border-top: 1px solid var(--line); background: var(--surface); }
+.status-strip.dirty { position: sticky; bottom: var(--strip-rest); z-index: 20; }
+.status-strip.dirty::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--strip-rest); background: var(--surface); }
 .counts { flex: 1 1 0; min-width: 0; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.counts b { font-weight: 600; }
-.counts.incomplete { color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+.counts b { font-weight: 400; }
+.counts.incomplete { color: var(--bad); }
+.counts.incomplete b { font-weight: 600; }
 .head-actions { display: flex; gap: 8px; }
 .save { position: relative; }
+.save:disabled { border-color: var(--line); background: var(--surface-2); color: var(--ink-3); opacity: 1; }
 .save .spin { position: absolute; right: 2px; }
 .status-strip > .callout { flex-basis: 100%; margin-top: 12px; }
 @container (min-width: 821px) {
   .review thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .review tr, .review tbody tr { display: grid; grid-template-columns: var(--review-columns); grid-template-areas: none; gap: 10px; align-items: center; padding: 8px 14px; }
   .review thead tr { border-bottom: 1px solid var(--line); }
-  .review tbody tr:first-child:not(:only-child) { border-radius: 0; }
-  .review tbody tr:only-child { border-radius: 0 0 var(--r) var(--r); }
+  .review tbody:first-of-type tr:first-child { border-radius: 0; }
+  .review tbody:only-of-type tr:only-child { border-radius: 0 0 var(--r) var(--r); }
   .review tbody td { grid-area: auto; align-self: center; }
   .credits-cell::after { content: none; }
   .credits-cell .input { width: calc(100% + 9px); }
@@ -541,9 +624,18 @@ usePageTitle(() => m.value.title);
 @media (hover: hover) {
   .upload-drop:hover { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 7%, var(--surface)); }
   .quiet:hover:not(:focus, :disabled, [aria-invalid='true']) { border-color: var(--edge-strong); background: var(--surface); }
-  .quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus) > .icon) { opacity: 0; }
+  .quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus) > .icon) { position: absolute; right: 8px; opacity: 0; }
+}
+@media (max-width: 960px) {
+  .transcript-page { --sheet-inset: 28px; --main-top: 20px; --main-below: max(110px, var(--tabbar-reserve, 0px)); min-height: calc(100dvh - var(--topbar-height, 55px) - var(--sheet-gap)); padding-bottom: var(--main-below); }
 }
 @media (max-width: 680px) {
-  .upload-drop { min-height: 220px; }
+  .transcript-page {
+    --sheet-inset: var(--main-inset); --sheet-gap: 0px; padding-top: 20px; border: 0; border-radius: 0;
+  }
+}
+@media screen {
+  .restored + .transcript-page.transcript-page { margin-top: 0; }
+  :root[data-theme='dark'] .transcript-page { --ok-soft: #10301f; --warn-soft: #33260e; --bad-soft: #3a1712; }
 }
 </style>

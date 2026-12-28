@@ -15,6 +15,11 @@ interface TranscriptMessages {
   loadFailed: string;
   courses: (count: number) => string;
   creditUnit: string;
+  order: string;
+  byTerm: string;
+  byGroup: string;
+  noGroup: string;
+  groupSum: (rows: number, credits: number) => string;
   toFix: string;
   ready: string;
   unchanged: string;
@@ -79,6 +84,11 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     loadFailed: 'Chưa tải được bảng điểm.',
     courses: () => 'môn',
     creditUnit: 'TC',
+    order: 'Cách xếp',
+    byTerm: 'Theo học kỳ',
+    byGroup: 'Theo nhóm môn',
+    noGroup: 'Môn khác',
+    groupSum: (rows, credits) => `${rows} môn · ${credits} TC`,
     toFix: 'môn cần sửa',
     ready: 'chưa lưu',
     unchanged: 'chưa có thay đổi',
@@ -149,6 +159,11 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     loadFailed: 'Could not load your transcript.',
     courses: (count) => (count === 1 ? 'course' : 'courses'),
     creditUnit: 'cr',
+    order: 'Order',
+    byTerm: 'By term',
+    byGroup: 'By group',
+    noGroup: 'Other courses',
+    groupSum: (rows, credits) => `${rows} course${rows === 1 ? '' : 's'} · ${credits} cr`,
     toFix: 'to fix',
     ready: 'not saved yet',
     unchanged: 'no changes',
