@@ -142,7 +142,7 @@ curl -fsS http://127.0.0.1:3101/api/health
 
 ## By hand
 
-A manual production run deploys the head of `main` without looking at CI, and a pull request runs unit tests only. Run it only when CI has passed on that commit (`gh run list --workflow ci.yml --branch main --limit 3`); if that CI run was cancelled, run `gh workflow run ci.yml --ref main` first and wait for it.
+A manual production run deploys the head of `main`, and a pull request runs unit tests only. So the Deploy workflow looks up the CI runs of that commit and refuses the run unless one passed on `main` with the e2e and browser jobs: a push or a manual CI run, not a pull request run. If it refuses, look at CI (`gh run list --workflow ci.yml --branch main --limit 3`): wait for a run in progress, or, if the run was cancelled, run `gh workflow run ci.yml --ref main`, wait for it to pass, then run the deploy again. A manual staging run has no such check.
 
 ```bash
 gh workflow run deploy.yml --ref main -f environment=production            # redeploy production
