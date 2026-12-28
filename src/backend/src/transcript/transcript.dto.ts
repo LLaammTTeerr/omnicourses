@@ -5,11 +5,9 @@ import { COURSE_CODE_PATTERN } from '../common/course-code.js';
 import { DateTimeField, ifSet, IsNumberRoundedTo, MaxCodePoints, NestedList, NestedObject, NoNullCharacter, trimString } from '../common/field-validators.js';
 import { TermDto } from '../terms/term.dto.js';
 import { NAME_MAX_LENGTH } from '../common/column-limits.js';
-import { TRANSCRIPT_RESULTS, TranscriptEntry, TranscriptResult } from './transcript-entry.js';
+import { MAX_GRADE, MAX_ROW_CREDITS, TRANSCRIPT_RESULTS, TranscriptEntry, TranscriptResult } from './transcript-entry.js';
 
 export const MAX_TRANSCRIPT_ROWS = 300;
-const MAX_ROW_CREDITS = 30;
-const MAX_GRADE = 10;
 const GRADE_DECIMAL_PLACES = 1;
 
 class TranscriptRowDto implements TranscriptEntry {
