@@ -1,7 +1,25 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import { prefersReducedMotion, shake, useOptimistic } from './motion.js';
+import { prefersReducedMotion, shake, stepIn, useOptimistic } from './motion.js';
 import { askForReducedMotion } from './testing/motion.js';
+
+describe('stepIn', () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it.each([[true, '1'], [false, '-1']])('comes in from the side it was asked for (forward: %s)', (forward, side) => {
+    const el = document.createElement('div');
+    stepIn(el, forward);
+    expect(el.classList.contains('step-in')).toBe(true);
+    expect(el.style.getPropertyValue('--step-from')).toBe(side);
+  });
+
+  it('stays still for a student who asked for less motion', () => {
+    askForReducedMotion();
+    const el = document.createElement('div');
+    stepIn(el, true);
+    expect(el.classList.contains('step-in')).toBe(false);
+  });
+});
 
 describe('shake', () => {
   it('adds the shake class and takes it off when the animation ends', () => {

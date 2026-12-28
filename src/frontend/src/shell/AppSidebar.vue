@@ -4,6 +4,8 @@ import { RouterLink } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
 import { useAuth } from '../auth/store.js';
+import { vGlide } from '../components/glide.js';
+import HelpEntry from '../help/HelpEntry.vue';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
 import SearchEntry from '../search/SearchEntry.vue';
@@ -57,13 +59,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <Icon name="panel" />
       </button>
     </div>
-    <nav class="nav" :aria-label="m.nav">
+    <nav v-glide class="nav" :aria-label="m.nav">
       <RouterLink v-for="item in nav" :key="item.route" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
         <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
       </RouterLink>
     </nav>
     <div class="side-foot">
       <SearchEntry :compact="sidebar.mini" />
+      <HelpEntry :compact="sidebar.mini" />
       <ThemeButton class="side-toggle" :title="tip(nextThemeLabel)" />
       <LangButton class="side-toggle" :title="tip(nextLangLabel)" />
       <NotificationPreview :compact="sidebar.mini" />
@@ -95,7 +98,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .side-mini .collapse-toggle { width: 40px; }
 .side-mini .side-history { flex-direction: column; margin: 0; }
 .side-mini .side-history :deep(.btn.sm.icon-only) { width: 40px; }
-.nav { flex: 0 1 auto; min-height: 114px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
+.nav { --glide-paint: var(--surface-3); flex: 0 1 auto; min-height: 114px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
 .nav a, .side :deep(.side-toggle) {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none;
   font-weight: 500; font-size: var(--fs-md); line-height: var(--label-line); color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;

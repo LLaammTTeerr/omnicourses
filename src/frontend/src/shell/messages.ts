@@ -24,6 +24,7 @@ export const SHELL_MESSAGES = {
     sessionEnded: 'Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.',
     pageLoading: 'Đang tải trang…',
     working: 'Đang xử lý…',
+    offline: 'Mất kết nối mạng. Thay đổi mới chưa lưu được.',
     retry: 'Thử lại',
   },
   en: {
@@ -49,6 +50,7 @@ export const SHELL_MESSAGES = {
     sessionEnded: 'Your session has ended. Please sign in again.',
     pageLoading: 'Loading page…',
     working: 'Working…',
+    offline: 'You are offline. New changes cannot be saved.',
     retry: 'Try again',
   },
 } satisfies Record<Lang, Record<string, string>>;

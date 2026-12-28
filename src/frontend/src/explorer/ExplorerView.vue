@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
+import { vGlide } from '../components/glide.js';
 import { shownState } from '../components/course-state.js';
 import CourseTile from '../components/CourseTile.vue';
 import EmptyState from '../components/EmptyState.vue';
@@ -297,7 +298,7 @@ usePageTitle(() => m.value.title);
           :options="cohorts.map((year) => ({ value: year, label: m.cohortOption(year) }))"
           @update:model-value="pickCohort"
         />
-        <div class="seg ex-tabs" role="tablist" :aria-label="m.view" @keydown="moveTab">
+        <div v-glide class="seg ex-tabs" role="tablist" :aria-label="m.view" @keydown="moveTab">
           <button
             id="explorer-list-tab"
             ref="listTab"

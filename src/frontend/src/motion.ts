@@ -1,21 +1,29 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue';
 
 const SHAKE_CLASS = 'shake';
+const STEP_IN_CLASS = 'step-in';
 
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function shake(element: HTMLElement | null | undefined): void {
+function playOnce(element: HTMLElement | null | undefined, className: string): void {
   if (!element || prefersReducedMotion()) return;
-  element.classList.remove(SHAKE_CLASS);
+  element.classList.remove(className);
   element.getBoundingClientRect();
-  element.classList.add(SHAKE_CLASS);
+  element.classList.add(className);
   const settle = (event: AnimationEvent): void => {
     if (event.target !== element) return;
-    element.classList.remove(SHAKE_CLASS);
+    element.classList.remove(className);
     element.removeEventListener('animationend', settle);
   };
   element.addEventListener('animationend', settle);
+}
+
+export const shake = (element: HTMLElement | null | undefined): void => playOnce(element, SHAKE_CLASS);
+
+export function stepIn(element: HTMLElement | null | undefined, forward: boolean): void {
+  element?.style.setProperty('--step-from', forward ? '1' : '-1');
+  playOnce(element, STEP_IN_CLASS);
 }
 
 export interface OptimisticFailure {

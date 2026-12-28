@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useAdminAccess, useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
 import { useMainAction } from './components/main-action.js';
 import StatusRegion from './components/StatusRegion.vue';
+import { useHelp, useHelpShortcut } from './help/store.js';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
 import { useFocusOnPress } from './pressed-focus.js';
@@ -15,6 +16,7 @@ import AppSidebar from './shell/AppSidebar.vue';
 import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
 import { listed, NAV } from './shell/nav.js';
+import OfflineNotice from './shell/OfflineNotice.vue';
 import PublicFooter from './shell/PublicFooter.vue';
 import PublicHeader from './shell/PublicHeader.vue';
 import RouteSkeleton from './shell/RouteSkeleton.vue';
@@ -26,6 +28,7 @@ import { useToast } from './shell/toast.js';
 import ToastHost from './shell/ToastHost.vue';
 import TooltipHost from './shell/TooltipHost.vue';
 
+const HelpDialog = defineAsyncComponent(() => import('./help/HelpDialog.vue'));
 const SearchDialog = defineAsyncComponent(() => import('./search/SearchDialog.vue'));
 
 const auth = useAuth();
@@ -33,6 +36,7 @@ const access = useAdminAccess();
 const route = useRoute();
 const router = useRouter();
 const sidebar = useSidebar();
+const help = useHelp();
 const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
@@ -61,6 +65,9 @@ watch(
 
 useGrantsFollowSession();
 useUnreadPolling();
+const helpWanted = ref(false);
+watch(() => help.open, (open) => (helpWanted.value ||= open));
+useHelpShortcut(() => layout.value === 'app');
 useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
 </script>
 
@@ -74,6 +81,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
       <main :id="MAIN_ID" tabindex="-1">
         <StatusRegion class="sr-only">{{ routeOnItsWay ? m.pageLoading : '' }}</StatusRegion>
         <RouteSkeleton v-if="routeOnItsWay && layout === 'app'" />
+        <OfflineNotice />
         <RestoredAccountNotice />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
@@ -86,6 +94,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
   </div>
   <MobileBars v-if="layout === 'app'" part="tabs" />
   <SearchDialog v-if="auth.user" :key="auth.user.id" :screens="listed(NAV, access.any)" />
+  <HelpDialog v-if="helpWanted && layout === 'app'" />
   <ToastHost />
   <TooltipHost />
 </template>

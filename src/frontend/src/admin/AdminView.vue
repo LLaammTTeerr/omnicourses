@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
+import { vGlide } from '../components/glide.js';
 import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -70,7 +71,7 @@ usePageTitle(() => m.value.title);
   <div class="page admin-page">
     <header class="page-head admin-head">
       <h1 id="admin-title" ref="title" tabindex="-1">{{ m.title }}</h1>
-      <nav v-if="!checking && access.any && sections.length" class="seg admin-tabs" :style="{ '--tab-columns': phoneColumns }" :aria-label="m.sections" data-test="admin-tabs" @focusin="showWholeSectionLink">
+      <nav v-if="!checking && access.any && sections.length" v-glide class="seg admin-tabs" :style="{ '--tab-columns': phoneColumns }" :aria-label="m.sections" data-test="admin-tabs" @focusin="showWholeSectionLink">
         <RouterLink v-for="section in sections" :key="section.id" :to="{ name: section.route }" :data-test="`admin-tab-${section.id}`">
           {{ m.sectionNames[section.id] }}
         </RouterLink>
