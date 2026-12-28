@@ -37,7 +37,6 @@ function save(): void {
     :open="open"
     :title="course ? m.curriculum.prerequisitesTitle(course.code) : ''"
     :save="m.curriculum.prerequisitesSave"
-    variant="drawer"
     :dirty="dirty"
     :busy="busy"
     :problem="problem"

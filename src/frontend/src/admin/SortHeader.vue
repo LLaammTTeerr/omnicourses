@@ -6,7 +6,7 @@ const emit = defineEmits<{ sort: [] }>();
 </script>
 
 <template>
-  <th scope="col" :aria-sort="order" :class="{ r: number }">
+  <th scope="col" :aria-sort="order" :class="{ num: number }">
     <button class="sort" type="button" @click="emit('sort')">{{ label }}<Icon name="chev" size="sm" class="sort-mark" :class="order" /></button>
   </th>
 </template>

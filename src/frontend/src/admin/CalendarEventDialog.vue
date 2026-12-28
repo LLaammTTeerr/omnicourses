@@ -11,6 +11,7 @@ import FieldErrors from './FieldErrors.vue';
 import { calendarEventValues, useDirty, useValuesOnOpen, type CalendarEventField, type CalendarEventValues } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { fieldDescription, fieldInvalid, type ProblemView } from './problem.js';
+import { academicYearOptions } from './years.js';
 
 const YEARS_BACK = 1;
 const YEARS_AHEAD = 4;
@@ -25,13 +26,7 @@ const dirty = useDirty(() => props.open, values);
 const kind = computed({ get: () => values.kind || undefined, set: (picked) => (values.kind = picked ?? '') });
 const kindOptions = computed(() => CALENDAR_EVENT_KINDS.map((option) => ({ value: option, label: text.value.kinds[option] })));
 const academicYear = computed({ get: () => values.academicYear || undefined, set: (picked) => (values.academicYear = picked ?? '') });
-const yearOptions = computed(() => {
-  const thisYear = new Date().getFullYear();
-  const offered = Array.from({ length: YEARS_BACK + 1 + YEARS_AHEAD }, (_, i) => thisYear - YEARS_BACK + i);
-  const own = props.event?.academicYear;
-  const years = own === undefined || offered.includes(own) ? offered : [...offered, own].sort((a, b) => a - b);
-  return years.map((year) => ({ value: String(year), label: text.value.academicYearSpan(year) }));
-});
+const yearOptions = computed(() => academicYearOptions({ back: YEARS_BACK, ahead: YEARS_AHEAD, own: props.event?.academicYear, label: text.value.academicYearSpan }));
 const termOptions = computed(() => [
   { value: '' as CalendarEventValues['term'], label: text.value.wholeYearOption },
   ...TERM_NUMBERS.map((number) => ({ value: String(number) as CalendarEventValues['term'], label: text.value.termOption(number) })),
@@ -44,7 +39,6 @@ const termOptions = computed(() => [
     :open="open"
     :title="event ? text.dialogEdit(event.title) : text.dialogNew"
     :save="event ? text.eventSave : text.addEvent"
-    variant="drawer"
     :dirty="dirty"
     :busy="busy"
     :problem="problem"

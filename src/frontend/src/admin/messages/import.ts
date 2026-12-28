@@ -12,7 +12,6 @@ export interface ImportMessages {
   noCohort: string;
   downloadTemplate: string;
   file: string;
-  fileHint: string;
   notUtf8: string;
   sampleRows: string;
   notCsv: string;
@@ -21,13 +20,10 @@ export interface ImportMessages {
   tooMany: (count: number) => string;
   tooManyInAll: (count: number) => string;
   preview: string;
-  previewing: string;
   previewFailed: string;
   previewTitle: string;
   summary: (inserts: number, updates: number, noOps: number) => string;
   errorsTitle: (count: number) => string;
-  errorsNote: string;
-  errorsInEnglish: string;
   errorColumns: { record: string; field: string; message: string };
   wholeRecord: string;
   rowsTitle: (count: number) => string;
@@ -53,8 +49,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     noPrograms: 'Bạn chưa quản trị chương trình nào.',
     noCohort: 'Chương trình này chưa có khóa nào để nhập vào.',
     downloadTemplate: 'Tải tệp mẫu',
-    file: 'Thả tệp CSV vào đây hoặc chọn tệp',
-    fileHint: `CSV, tối đa ${MAX_SIZE}`,
+    file: `Thả tệp CSV vào đây hoặc chọn tệp (tối đa ${MAX_SIZE})`,
     notUtf8: 'Tệp này không phải văn bản UTF-8. Lưu lại tệp dưới dạng “CSV UTF-8” rồi chọn lại. Chưa gửi gì.',
     sampleRows: 'Tệp vẫn còn các dòng ví dụ (ZZ101, ZZ102). Xóa chúng rồi chọn lại tệp.',
     notCsv: 'Đây không phải tệp CSV. Hãy chọn tệp có đuôi .csv.',
@@ -63,13 +58,10 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     tooMany: (count) => `Tệp có ${count} bản ghi, quá ${maxRecords('vi')}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
     tooManyInAll: (count) => `Tệp có ${count} bản ghi, kể cả bản ghi trống, quá ${maxAllRecords('vi')}. Xóa các bản ghi trống, như các dòng chỉ có dấu phẩy hoặc dấu cách. Chưa gửi gì.`,
     preview: 'Xem trước',
-    previewing: 'Đang xem trước…',
     previewFailed: 'Chưa xem trước được: máy chủ không trả lời. Thử lại.',
     previewTitle: 'Xem trước',
     summary: (inserts, updates, noOps) => `${inserts} thêm mới · ${updates} cập nhật · ${noOps} không đổi`,
     errorsTitle: (count) => `Tệp có ${count} lỗi. Chưa lưu gì: sửa tệp rồi chọn lại.`,
-    errorsNote: 'Dòng tiêu đề là bản ghi 1.',
-    errorsInEnglish: 'Lời báo lỗi do máy chủ viết bằng tiếng Anh.',
     errorColumns: { record: 'Bản ghi', field: 'Cột', message: 'Lỗi' },
     wholeRecord: 'Cả bản ghi',
     rowsTitle: (count) => `${count} bản ghi hợp lệ`,
@@ -93,8 +85,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     noPrograms: 'You administer no program yet.',
     noCohort: 'This program has no cohort to import into yet.',
     downloadTemplate: 'Download a template',
-    file: 'Drop a CSV file here or choose one',
-    fileHint: `CSV, up to ${MAX_SIZE}`,
+    file: `Drop a CSV file here or choose one (up to ${MAX_SIZE})`,
     notUtf8: 'This file is not UTF-8 text. Save it again as “CSV UTF-8”, then choose it again. Nothing was sent.',
     sampleRows: 'The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.',
     notCsv: 'This is not a CSV file. Choose a file that ends in .csv.',
@@ -103,13 +94,10 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     tooMany: (count) => `The file has ${count} records, over ${maxRecords('en')}. Split it into smaller files. Nothing was sent.`,
     tooManyInAll: (count) => `The file has ${count} records, empty ones included, over ${maxAllRecords('en')}. Delete the empty records, such as lines of only commas or spaces. Nothing was sent.`,
     preview: 'Preview',
-    previewing: 'Previewing…',
     previewFailed: 'Could not preview: the server did not answer. Try again.',
     previewTitle: 'Preview',
     summary: (inserts, updates, noOps) => `${inserts} new · ${updates} changed · ${noOps} unchanged`,
     errorsTitle: (count) => (count === 1 ? 'The file has 1 error. Nothing was saved: correct the file, then choose it again.' : `The file has ${count} errors. Nothing was saved: correct the file, then choose it again.`),
-    errorsNote: 'The header is record 1.',
-    errorsInEnglish: 'The server writes the error messages.',
     errorColumns: { record: 'Record', field: 'Column', message: 'Error' },
     wholeRecord: 'Whole record',
     rowsTitle: (count) => (count === 1 ? '1 valid record' : `${count} valid records`),

@@ -26,7 +26,6 @@ const nothingToSet = computed(() => props.course === null && values.terms.length
     :title="title"
     :save="m.curriculum.termsSave"
     :blocked="nothingToSet"
-    variant="drawer"
     :dirty="dirty"
     :busy="busy"
     :problem="problem"

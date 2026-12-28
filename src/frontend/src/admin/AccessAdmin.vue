@@ -275,12 +275,11 @@ async function recheckInline(): Promise<void> {
               spellcheck="false"
               data-test="access-user-id"
               :aria-invalid="lookupRefusal?.errors.length ? 'true' : undefined"
-              :aria-describedby="lookupRefusal?.errors.length ? 'access-hint access-user-id-error' : 'access-hint'"
+              :aria-describedby="lookupRefusal?.errors.length ? 'access-user-id-error' : undefined"
             />
           </div>
           <button class="btn" type="submit" :disabled="!typed.trim() || status === 'loading' || writing" data-test="access-find"><Icon name="search" size="sm" />{{ text.find }}</button>
         </form>
-        <p id="access-hint" class="hint">{{ text.hint }}</p>
         <FieldErrors id="access-user-id-error" :problem="lookupRefusal && { fields: { userId: lookupRefusal.errors } }" field="userId" />
 
         <LoadSwap v-if="status === 'loading'" status="loading" :failed-text="text.lookupFailed">
@@ -307,10 +306,9 @@ async function recheckInline(): Promise<void> {
 
         <section aria-labelledby="access-programs-title">
           <h4 id="access-programs-title" ref="programsHeading" tabindex="-1">{{ text.programs }}</h4>
-          <p class="small t2">{{ text.describe.program_admin }}</p>
           <p v-if="grants.programs.length === 0" class="small t3" data-test="access-no-programs">{{ text.noProgramGrants }}</p>
-          <div v-else class="table-wrap">
-            <table class="table admin-cards access-table" @pointerdown="keepSelectionInCell">
+          <div v-else class="table-wrap table-panel">
+            <table class="panel-table admin-cards access-table" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.program }}</th>
@@ -324,8 +322,8 @@ async function recheckInline(): Promise<void> {
                   <th scope="row"><span class="code">{{ grant.programCode }}</span></th>
                   <td data-own-selection :data-label="text.columns.grantedAt">{{ when(grant.grantedAt) }}</td>
                   <td data-own-selection class="small wide granter" :class="grant.grantedBy ? 'mono' : 't3'" :data-label="text.columns.grantedBy">{{ grant.grantedBy ?? text.noGranter }}</td>
-                  <td class="r acts">
-                    <button class="btn sm" type="button" :disabled="held" :aria-label="text.revokeLabel(text.programPermission(grant.programCode))" data-test="access-revoke-program" @click="askRevoke({ type: 'program', grant }, $event)">
+                  <td class="acts">
+                    <button class="btn sm remove" type="button" :disabled="held" :aria-label="text.revokeLabel(text.programPermission(grant.programCode))" data-test="access-revoke-program" @click="askRevoke({ type: 'program', grant }, $event)">
                       <Icon name="lock" size="sm" />{{ text.revoke }}
                     </button>
                   </td>
@@ -348,33 +346,37 @@ async function recheckInline(): Promise<void> {
                 data-test="access-program"
               />
             </div>
-            <button class="btn grant-program" type="submit" :disabled="!programId || inlineWrites.busy.value || held" data-test="access-grant-program"><Icon name="key" size="sm" />{{ text.grantProgram }}</button>
+            <button class="btn action grant-program" type="submit" :disabled="!programId || inlineWrites.busy.value || held" data-test="access-grant-program"><Icon name="key" size="sm" />{{ text.grantProgram }}</button>
           </form>
         </section>
 
         <section aria-labelledby="access-global-title">
           <h4 id="access-global-title">{{ text.global }}</h4>
-          <div class="table-wrap">
-            <table class="table admin-cards access-table" @pointerdown="keepSelectionInCell">
+          <div class="table-wrap table-panel">
+            <table class="panel-table admin-cards access-table" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.permission }}</th>
-                  <th scope="col">{{ text.columns.status }}</th>
+                  <th scope="col">{{ text.columns.grantedAt }}</th>
+                  <th scope="col">{{ text.columns.grantedBy }}</th>
                   <th scope="col"><span class="sr-only">{{ text.columns.actions }}</span></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="permission in GLOBAL_PERMISSIONS" :key="permission" :data-test="`access-global-${permission}`" :data-state="globalGrantOf(permission) ? 'held' : 'not-held'">
-                  <th scope="row">{{ m.permissions[permission] }}<span class="small t2 about">{{ text.describe[permission] }}</span></th>
-                  <td data-own-selection class="wide" data-test="access-status" :data-label="text.columns.status">
-                    <span v-if="globalGrantOf(permission)" class="chip ok"><Icon name="check" size="sm" />{{ text.held(when(globalGrantOf(permission)!.grantedAt)) }}</span>
-                    <span v-else class="chip">{{ text.notHeld }}</span>
+                  <th scope="row">{{ m.permissions[permission] }}</th>
+                  <td data-own-selection data-test="access-status" :data-label="text.columns.grantedAt">
+                    <template v-if="globalGrantOf(permission)">{{ when(globalGrantOf(permission)!.grantedAt) }}</template>
+                    <span v-else class="t3">{{ text.notHeld }}</span>
                   </td>
-                  <td class="r acts">
+                  <td data-own-selection class="small wide granter" :class="globalGrantOf(permission)?.grantedBy ? 'mono' : 't3'" :data-label="globalGrantOf(permission) ? text.columns.grantedBy : undefined">
+                    <template v-if="globalGrantOf(permission)">{{ globalGrantOf(permission)!.grantedBy ?? text.noGranter }}</template>
+                  </td>
+                  <td class="acts">
                     <button
                       v-if="globalGrantOf(permission)"
                       :id="`access-action-${permission}`"
-                      class="btn sm"
+                      class="btn sm remove"
                       type="button"
                       :disabled="held"
                       :aria-label="text.revokeLabel(m.permissions[permission])"
@@ -386,7 +388,7 @@ async function recheckInline(): Promise<void> {
                     <button
                       v-else
                       :id="`access-action-${permission}`"
-                      class="btn sm"
+                      class="btn sm action"
                       type="button"
                       :disabled="inlineWrites.busy.value || held"
                       :aria-label="text.grantLabel(m.permissions[permission])"
@@ -407,13 +409,16 @@ async function recheckInline(): Promise<void> {
     <section class="card flush" aria-labelledby="access-new-program-title" data-test="access-new-program">
       <div class="card-head">
         <h2 id="access-new-program-title">{{ m.programs.programsTitle }}</h2>
-        <button id="program-add" class="btn sm" type="button" :disabled="programBusy" data-test="program-add" @click="openProgram"><Icon name="plus" size="sm" />{{ m.programs.addProgram }}</button>
+        <button id="program-add" class="btn sm action" type="button" :disabled="programBusy" data-test="program-add" @click="openProgram"><Icon name="plus" size="sm" />{{ m.programs.addProgram }}</button>
       </div>
-      <div class="admin-tools">
+      <div class="admin-tools program-notice">
         <StatusRegion>
           <p v-if="programNotice" class="callout ok" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         </StatusRegion>
       </div>
+      <ul v-if="programs.data.value?.length" class="program-list" data-test="program-list">
+        <li v-for="item in programs.data.value" :key="item.id"><span class="code">{{ item.code }}</span><span lang="vi">{{ item.nameVi }}</span></li>
+      </ul>
     </section>
 
     <ProgramDialog :open="programOpen" :program="null" :busy="programBusy" :problem="programProblem" @close="cancelProgram" @save="saveProgram" @reload="recheckProgram" />
@@ -422,6 +427,7 @@ async function recheckInline(): Promise<void> {
       :title="text.revokeTitle(revokingName)"
       :body="own ? `${text.revokeOwn} ${text.revokeBody}` : text.revokeBody"
       :confirm="text.revokeConfirm"
+      icon="lock"
       :busy="dialogWrites.busy.value"
       :problem="dialogProblem"
       @close="cancel"
@@ -433,13 +439,19 @@ async function recheckInline(): Promise<void> {
 
 <style scoped>
 .link-form.access-lookup .field { flex: 1 1 360px; max-width: 420px; }
-.access-user { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.access-user { border-top: 1px solid var(--line); padding: 18px var(--inset) var(--inset); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .access-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .access-head h3 { overflow-wrap: anywhere; }
 .access-user section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .access-user h4 { font-size: var(--fs-body); font-weight: 600; margin: 0; }
-.access-user .table-wrap { border: 1px solid var(--edge); border-radius: var(--r-sm); }
-.access-table .about { display: block; font-weight: 400; max-width: 56ch; margin-top: 2px; }
+.access-table th:nth-child(1) { width: 30%; }
+.access-table th:nth-child(2) { width: 170px; }
+.access-table th:nth-child(4) { width: 130px; }
+.access-table .btn { min-width: 100px; }
+.program-notice:not(:has(.callout)) { padding-block: 0; }
+.program-list { list-style: none; margin: 0; padding: 0; }
+.program-list li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px var(--inset); border-top: 1px solid var(--line); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.program-list .code { justify-self: start; }
 .access-table .granter { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .admin-cards.access-table tr { grid-template-columns: minmax(0, 1fr); }
@@ -448,6 +460,6 @@ async function recheckInline(): Promise<void> {
 .access-user .link-form .field { flex: 0 1 320px; }
 .grant-program { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
-  .access-user { padding: 16px; }
+  .program-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 </style>

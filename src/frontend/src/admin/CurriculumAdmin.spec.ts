@@ -107,14 +107,14 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
 
   it('offers only the programs and cohorts the API lists for this user, and shows the groups of the chosen cohort', async () => {
     const { w } = await render();
-    expect(w.get('[data-test="admin-tabs"]').findAll('a').map((a) => a.text())).toEqual(['Nhóm yêu cầu', 'Lịch năm học', 'Nhập CSV']);
+    expect(w.get('[data-test="admin-tabs"]').findAll('a').map((a) => a.text())).toEqual(['Tổng quan', 'Nhóm yêu cầu', 'Lịch năm học', 'Nhập CSV']);
     expect(optionsOf(get(w, 'admin-program'))).toEqual(['ZZEMPTY · Chương trình thử chưa có khóa', 'ZZPROG · Chương trình thử']);
     expect(optionsOf(get(w, 'admin-cohort'))).toEqual(['Khóa 2024', 'Khóa 2025']);
     expect(get(w, 'admin-program').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.curriculum.program);
     expect(get(w, 'admin-cohort').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.curriculum.cohort);
     expect(get(w, 'admin-program').element.closest('label')).toBeNull();
     expect(get(w, 'admin-cohort').element.closest('label')).toBeNull();
-    expect(get(w, 'groups-title').text()).toBe('2 nhóm yêu cầu');
+    expect(get(w, 'groups-title').text()).toBe('2 nhóm');
     expect(w.findAll('[data-test="group-row"]').map((row) => row.findAll('th, td').slice(0, 3).map((cell) => cell.text()))).toEqual([
       ['Kiến thức cơ sở thử', '12 TC', '3 học phần'],
       ['Tự chọn thử', 'Tối thiểu 8 TC', '0 học phần'],
@@ -141,7 +141,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     await get(w, 'add-group').trigger('click');
     await flushPromises();
     expect(topDialog(w).findAll('input, textarea').map((field) => field.attributes('id') ?? field.attributes('name'))).toEqual(['group-name', 'group-kind', 'group-kind', 'group-notes']);
-    expect(get(w, 'group-panel').get('.locked').attributes('title')).toBe(ADMIN_MESSAGES.vi.curriculum.totalsReadOnly);
+    expect(get(w, 'group-panel').get('.icon-label').attributes('title')).toBe(ADMIN_MESSAGES.vi.curriculum.totalsReadOnly);
   });
 
   it('shows "not recorded" (null) differently from "none" ([]), in words, for prerequisites and offering terms', async () => {
@@ -188,7 +188,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(sentBody(calls(fetch, 'POST')[0]![1])).toEqual({ name: '  Nhóm thử mới ', kind: 'elective', officialNotes: 'Ghi chú thử' });
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(useToast().message).toBe('Đã thêm nhóm Nhóm thử mới.');
-    expect(get(w, 'groups-title').text()).toBe('3 nhóm yêu cầu');
+    expect(get(w, 'groups-title').text()).toBe('3 nhóm');
     expect(get(w, 'group-panel').attributes('data-group-id')).toBe(NEW_GROUP_ID);
     expect(get(w, 'no-courses').text()).toBe(ADMIN_MESSAGES.vi.curriculum.noCourses);
     expect(document.activeElement).toBe(add.element);
@@ -217,7 +217,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       'name should not be empty',
     ]);
     expect(dialog.get('#group-kind-error').text()).toBe('kind must be one of the following values: compulsory, elective');
-    expect(get(w, 'groups-title').text()).toBe('2 nhóm yêu cầu');
+    expect(get(w, 'groups-title').text()).toBe('2 nhóm');
   });
 
   it('words each field error the API names by field and rule in the page language, naming the field by its label, and keeps an unknown rule in English (#154)', async () => {
@@ -392,16 +392,15 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(writes(fetch)).toEqual([]);
   });
 
-  it('names a group in the page language, with the official name beside it', async () => {
+  it('names a group in the page language, once', async () => {
     saved = curriculum([{ ...BASE_GROUP, nameEn: 'Test foundation' }, ELECTIVE_GROUP]);
     const { w } = await render();
     expect(get(w, 'group-panel').get('h3').text()).toContain('Kiến thức cơ sở thử');
-    expect(has(w, 'group-other-name')).toBe(false);
     useLocale().set('en');
     await flushPromises();
     expect(groupRow(w, BASE_GROUP.name).get('th').text()).toBe('Test foundation');
     expect(get(w, 'group-panel').get('h3').text()).toContain('Test foundation');
-    expect(get(w, 'group-other-name').text()).toBe('Kiến thức cơ sở thử');
+    expect(get(w, 'group-panel').text()).not.toContain('Kiến thức cơ sở thử');
     expect(get(w, 'group-delete').attributes('aria-label')).toBe('Delete the group Test foundation');
   });
 
@@ -834,7 +833,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const cell = (code: string) => get(courseRow(w, code), 'registration-rule');
       expect([cell('ZZ101').attributes('data-state'), cell('ZZ101').text()]).toEqual(['none', 'Không có']);
       expect(cell('ZZ103').attributes('data-state')).toBe('recorded');
-      expect(cell('ZZ103').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Tối thiểu 140 TC tích lũy, từ HK1 2026–2027']);
+      expect(cell('ZZ103').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Năm 4 HK2', '≥ 140 TC']);
+      await get(courseRow(w, 'ZZ103'), 'course-open').trigger('click');
+      expect(get(w, 'detail-registration').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Tối thiểu 140 TC tích lũy, từ HK1 2026–2027']);
     });
 
     it('opens on the recorded rule, sends the whole rule, and clears it when nothing is chosen', async () => {
@@ -851,12 +852,12 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       let dialog = await openFor(w, 'ZZ103');
       expect((get(dialog, 'year-of-study').element as HTMLInputElement).value).toBe('4');
-      expect((get(dialog, 'from-year').element as HTMLInputElement).value).toBe('2026');
+      expect(get(dialog, 'from-year').text()).toBe('2026–2027');
       await get(dialog, 'has-credit-minimum').setValue(false);
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
       expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true, directlyAfter: null, expected: THESIS });
-      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Thực tập']);
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Năm 4 HK2', 'Thực tập']);
       expect(useToast().message).toBe('Đã lưu điều kiện đăng ký của ZZ103.');
 
       dialog = await openFor(w, 'ZZ103');
@@ -873,7 +874,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const { w, fetch } = await render({
         [`PUT ${RULE('ZZ103')}`]: (init: RequestInit) => Response.json({ courseCode: 'ZZ103', registrationRule: sentBody(init) }),
       });
-      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Ngay sau ZZ102']);
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Sau ZZ102']);
       let dialog = await openFor(w, 'ZZ103');
       expect((get(dialog, 'directly-after').element as HTMLInputElement).value).toBe('ZZ102');
       await get(dialog, 'is-internship').setValue(true);
@@ -915,7 +916,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const dialog = await openFor(w, 'ZZ101');
       await get(dialog, 'has-credit-minimum').setValue(true);
       await get(dialog, 'credits').setValue('140');
-      await get(dialog, 'from-year').setValue('1999');
+      const [oldest] = optionsOf(get(dialog, 'from-year'));
+      await chooseOption(get(dialog, 'from-year'), oldest!);
       await submit(w);
       expect(w.get('#registration-creditMinimum-error').text()).toBe('Tín chỉ tích lũy tối thiểu (số tín chỉ, năm học và học kỳ áp dụng) phải từ 2000 trở lên');
       expect(get(topDialog(w), 'has-credit-minimum').attributes('aria-describedby')).toBe('registration-creditMinimum-error');
@@ -1517,7 +1519,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     const { w } = await render();
     useLocale().set('en');
     await flushPromises();
-    expect(get(w, 'groups-title').text()).toBe('2 requirement groups');
+    expect(get(w, 'groups-title').text()).toBe('2 groups');
     expect(groupRow(w, ELECTIVE_GROUP.name).findAll('td').slice(0, 2).map((cell) => cell.text())).toEqual(['At least 8 cr', '0 courses']);
     expect(get(w, 'add-group').text()).toBe(ADMIN_MESSAGES.en.curriculum.addGroup);
     expect(get(w, 'link-submit').text()).toBe(ADMIN_MESSAGES.en.curriculum.linkSubmit);
@@ -1570,7 +1572,6 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     expect(dialog.findAll('input, select, textarea').map((field) => field.attributes('id'))).toEqual(['program-code', 'program-nameVi', 'program-nameEn', 'program-faculty']);
     expect(get(dialog, 'program-code').attributes('readonly')).toBeDefined();
     expect((get(dialog, 'program-faculty').element as HTMLInputElement).value).toBe('Khoa thử');
-    expect(get(dialog, 'program-not-here').text()).toContain('Loại hình đào tạo');
     await get(dialog, 'program-nameEn').setValue('Test program');
     await submit(w);
     expect(writes(fetch).map((call) => [pathOf(call), sentBody(call[1])])).toEqual([[`/admin/programs/${PROGRAM_ID}`, { nameEn: 'Test program' }]]);

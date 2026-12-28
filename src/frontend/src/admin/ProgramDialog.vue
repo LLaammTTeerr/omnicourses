@@ -61,6 +61,5 @@ const TEXT_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
       :autofocus="program !== null && field === 'nameVi'"
       :data-test="`program-${field}`"
     />
-    <p class="hint" data-test="program-not-here">{{ text.programNotHere }}</p>
   </AdminFormDialog>
 </template>

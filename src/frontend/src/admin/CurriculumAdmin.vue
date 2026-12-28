@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { fetchCurriculum, type Curriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -62,15 +63,16 @@ import ProgramDialog from './ProgramDialog.vue';
 import RegistrationRuleDialog from './RegistrationRuleDialog.vue';
 import RequirementGroups from './RequirementGroups.vue';
 import { useSavedDocument } from './saved-document.js';
-import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
+import { askedScope, reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
 import { useAdminDialog, type WriteOutcome } from './write.js';
 
+const route = useRoute();
 const toast = useToast();
 const locale = useLocale();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 
-const picker = useProgramPicker('the programs to administer');
+const picker = useProgramPicker('the programs to administer', askedScope(route.query));
 const { programList, programsStatus, loadPrograms, picked, program, cohort } = picker;
 const heading = ref<HTMLHeadingElement | null>(null);
 const retryPrograms = runThenFocus(loadPrograms, heading);
@@ -98,8 +100,11 @@ async function reloadStale(): Promise<void> {
 const groups = computed(() => curriculum.value?.requirementGroups ?? []);
 const openId = ref<string | null>(null);
 const openGroup = computed(() => groups.value.find((group) => group.id === openId.value) ?? null);
+let askedGroup = route.query.group;
 watch(groups, (list) => {
-  if (!list.some((group) => group.id === openId.value)) openId.value = list[0]?.id ?? null;
+  if (list.some((group) => group.id === openId.value)) return;
+  openId.value = (list.find((group) => group.id === askedGroup) ?? list[0])?.id ?? null;
+  askedGroup = undefined;
 });
 
 type Ask =
@@ -531,6 +536,7 @@ watch([stale, notice, late], (notes) => {
       :title="confirmText.title"
       :body="confirmText.body"
       :confirm="confirmText.confirm"
+      :icon="dialog?.type === 'unlink' ? 'x' : 'trash'"
       :busy="busy"
       :problem="confirmProblem"
       @close="cancel"

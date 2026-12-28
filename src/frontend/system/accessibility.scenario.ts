@@ -451,6 +451,7 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
   };
 
   await checkScreens(page, [
+    { name: 'admin overview', url: '/admin/overview', ready: byTestId('overview-cohort') },
     { name: 'admin curriculum', url: CURRICULUM, ready: curriculumSection },
     { name: 'admin curriculum cohort dialog', url: CURRICULUM, ready: curriculumSection, open: opens('cohort-edit') },
     { name: 'admin curriculum add-group dialog', url: CURRICULUM, ready: curriculumSection, open: opens('add-group') },

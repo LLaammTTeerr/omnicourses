@@ -33,7 +33,7 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
     <div class="card-head">
       <h3 id="groups-title" data-test="groups-title">{{ text.groupsTitle(groups.length) }}</h3>
       <div class="head-acts">
-        <button id="add-group" class="btn sm" type="button" :disabled="stale" data-test="add-group" @click="emit('add', $event)"><Icon name="plus" size="sm" />{{ text.addGroup }}</button>
+        <button id="add-group" class="btn sm action" type="button" :disabled="stale" data-test="add-group" @click="emit('add', $event)"><Icon name="plus" size="sm" />{{ text.addGroup }}</button>
       </div>
     </div>
     <EmptyState v-if="groups.length === 0" icon="book" :title="text.noGroups" data-test="no-groups" />
@@ -82,17 +82,16 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
 </template>
 
 <style scoped>
-.card-head { padding-inline: 16px; }
 .admin-groups, .admin-groups tbody { display: block; }
-.admin-groups tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 8px 8px 8px 16px; border-top: 1px solid var(--line); }
+.admin-groups tbody tr { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 8px 8px 8px var(--inset); border-top: 1px solid var(--line); }
 .table.admin-groups tbody tr > :is(th, td) { padding: 0; border: 0; background: none; }
-.table.admin-groups tbody tr > th[scope='row'] { grid-column: 1 / 4; padding: 0; border: 0; font-size: var(--fs-md); white-space: normal; }
-.admin-groups .group-name { display: flex; gap: 10px; align-items: flex-start; }
+.table.admin-groups tbody tr > th[scope='row'] { grid-column: 1 / 3; padding: 0; border: 0; font-size: var(--fs-md); white-space: normal; }
+.admin-groups .group-name { overflow-wrap: anywhere; display: flex; gap: 10px; align-items: flex-start; }
 .admin-groups .fact { grid-row: 2; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .admin-groups .fact:nth-child(2) { padding-left: 36px; white-space: nowrap; }
 .admin-groups .fact:nth-child(3) { grid-column: 2 / -1; white-space: nowrap; }
-.admin-groups .last { grid-column: 4; grid-row: 1; }
+.admin-groups .last { grid-column: 3; grid-row: 1; }
 .admin-groups tr.on { background: var(--surface-3); }
-.admin-groups tr.clickable:not(.on):hover { background: var(--surface-2); }
-.import { display: block; padding: 12px 16px; border-top: 1px solid var(--line); }
+@media (hover: hover) { .admin-groups tr.clickable:not(.on):hover { background: color-mix(in oklab, var(--info) 7%, var(--surface-2)); } }
+.import { display: block; padding: 12px var(--inset); border-top: 1px solid var(--line); }
 </style>

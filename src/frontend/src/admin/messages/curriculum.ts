@@ -1,7 +1,14 @@
 import type { RequirementGroupKind } from '../../curriculum/api.js';
 import type { Lang } from '../../locale.js';
 
-export interface CurriculumMessages {
+export interface RuleWords {
+  earliestChip: (yearOfStudy: number, term: number) => string;
+  creditMinimumChip: (credits: number, year: number, term: number) => string;
+  internshipChip: string;
+  directlyAfterChip: (course: string) => string;
+}
+
+export interface CurriculumMessages extends RuleWords {
   courseCount: (count: number) => string;
   termsSavedMany: (count: number) => string;
   termsTitleMany: (count: number) => string;
@@ -92,23 +99,21 @@ export interface CurriculumMessages {
   termsSaved: (course: string) => string;
   termsCleared: (course: string) => string;
   noRegistrationRule: string;
-  earliestChip: (yearOfStudy: number, term: number) => string;
-  creditMinimumChip: (credits: number, year: number, term: number) => string;
-  internshipChip: string;
-  directlyAfterChip: (course: string) => string;
+  shortColumns: { prerequisites: string; terms: string; registration: string };
+  shortRule: RuleWords;
   editRegistrationLabel: (course: string) => string;
   registrationTitle: (course: string) => string;
   hasEarliest: string;
   earliestLabel: string;
   creditMinimumLabel: string;
   yearOfStudy: string;
-  yearOfStudyHint: string;
   earliestTerm: string;
   hasCreditMinimum: string;
   credits: string;
   fromYear: string;
-  fromYearHint: string;
   fromTerm: string;
+  academicYear: (year: number) => string;
+  pickYear: string;
   isInternship: string;
   directlyAfterLabel: string;
   registrationSaved: (course: string) => string;
@@ -152,7 +157,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     noCohorts: 'Chương trình này chưa có khóa nào.',
     loadFailed: 'Chưa tải được chương trình đào tạo của khóa này.',
     noCurriculum: 'Khóa này chưa có chương trình đào tạo.',
-    groupsTitle: (count) => `${count} nhóm yêu cầu`,
+    groupsTitle: (count) => `${count} nhóm`,
     addGroup: 'Thêm nhóm',
     columns: { group: 'Nhóm', kind: 'Loại', credits: 'TC yêu cầu', notes: 'Ghi chú quy tắc', courses: 'Học phần', actions: 'Thao tác' },
     kinds: { compulsory: 'Bắt buộc', elective: 'Tự chọn' },
@@ -189,7 +194,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     linkSubmit: 'Thêm học phần',
     linkNotFound: 'Danh mục không có mã này, hoặc nhóm vừa bị xóa. Chưa lưu gì.',
     linked: (course, group) => `Đã thêm ${course} vào nhóm ${group}.`,
-    importLink: 'Nhập học phần vào nhóm từ tệp CSV',
+    importLink: 'Nhập từ CSV',
     courseColumns: { code: 'Mã', name: 'Tên', credits: 'TC', prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện đăng ký', actions: 'Thao tác' },
     noPrerequisite: 'Không có',
     term: (number) => `HK${number}`,
@@ -215,6 +220,13 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     termsSaved: (course) => `Đã lưu kỳ mở của ${course}.`,
     termsCleared: (course) => `Kỳ mở của ${course} trở về “Chưa ghi nhận”.`,
     noRegistrationRule: 'Không có',
+    shortColumns: { prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện' },
+    shortRule: {
+      earliestChip: (yearOfStudy, term) => `Năm ${yearOfStudy} HK${term}`,
+      creditMinimumChip: (credits) => `≥ ${credits} TC`,
+      internshipChip: 'Thực tập',
+      directlyAfterChip: (course) => `Sau ${course}`,
+    },
     earliestChip: (yearOfStudy, term) => `Sớm nhất năm ${yearOfStudy} HK${term}`,
     creditMinimumChip: (credits, year, term) => `Tối thiểu ${credits} TC tích lũy, từ HK${term} ${year}–${year + 1}`,
     internshipChip: 'Thực tập',
@@ -225,13 +237,13 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     earliestLabel: 'Học kỳ sớm nhất (năm học thứ, học kỳ)',
     creditMinimumLabel: 'Tín chỉ tích lũy tối thiểu (số tín chỉ, năm học và học kỳ áp dụng)',
     yearOfStudy: 'Năm học thứ',
-    yearOfStudyHint: 'Năm thứ 1 là năm vào học.',
     earliestTerm: 'Học kỳ',
     hasCreditMinimum: 'Có số tín chỉ tích lũy tối thiểu khi đăng ký',
     credits: 'Số tín chỉ tích lũy tối thiểu',
     fromYear: 'Áp dụng từ năm học',
-    fromYearHint: '2026 là năm học 2026–2027.',
     fromTerm: 'Áp dụng từ học kỳ',
+    academicYear: (year) => `${year}–${year + 1}`,
+    pickYear: 'Chọn năm học',
     isInternship: 'Đây là học phần thực tập của khóa',
     directlyAfterLabel: 'Đăng ký ngay học kỳ sau học phần',
     registrationSaved: (course) => `Đã lưu điều kiện đăng ký của ${course}.`,
@@ -273,7 +285,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     noCohorts: 'This program has no cohort yet.',
     loadFailed: 'Could not load the curriculum of this cohort.',
     noCurriculum: 'This cohort has no curriculum yet.',
-    groupsTitle: (count) => (count === 1 ? '1 requirement group' : `${count} requirement groups`),
+    groupsTitle: (count) => (count === 1 ? '1 group' : `${count} groups`),
     addGroup: 'Add group',
     columns: { group: 'Group', kind: 'Kind', credits: 'Credits required', notes: 'Rule notes', courses: 'Courses', actions: 'Actions' },
     kinds: { compulsory: 'Compulsory', elective: 'Elective' },
@@ -310,7 +322,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     linkSubmit: 'Add course to group',
     linkNotFound: 'The catalog has no such code, or this group was just deleted. Nothing was saved.',
     linked: (course, group) => `Added ${course} to the group ${group}.`,
-    importLink: 'Import group courses from a CSV file',
+    importLink: 'Import from CSV',
     courseColumns: { code: 'Code', name: 'Name', credits: 'Cr', prerequisites: 'Prerequisites', terms: 'Offering terms', registration: 'Registration rule', actions: 'Actions' },
     noPrerequisite: 'None',
     term: (number) => `Term ${number}`,
@@ -336,6 +348,13 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     termsSaved: (course) => `Saved the offering terms of ${course}.`,
     termsCleared: (course) => `The offering terms of ${course} are back to “Not recorded”.`,
     noRegistrationRule: 'None',
+    shortColumns: { prerequisites: 'Prereqs', terms: 'Offered', registration: 'Rule' },
+    shortRule: {
+      earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} T${term}`,
+      creditMinimumChip: (credits) => `≥ ${credits} cr`,
+      internshipChip: 'Internship',
+      directlyAfterChip: (course) => `After ${course}`,
+    },
     earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} term ${term} at the earliest`,
     creditMinimumChip: (credits, year, term) => `At least ${credits} accumulated cr, from ${year}–${year + 1} term ${term}`,
     internshipChip: 'Internship',
@@ -346,13 +365,13 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     earliestLabel: 'The earliest term (year of study, term)',
     creditMinimumLabel: 'The credit minimum (credits, academic year and term it applies from)',
     yearOfStudy: 'Year of study',
-    yearOfStudyHint: 'Year 1 is the year of entry.',
     earliestTerm: 'Term',
     hasCreditMinimum: 'There is a minimum of accumulated credits to register',
     credits: 'Minimum accumulated credits',
     fromYear: 'Applies from the academic year',
-    fromYearHint: '2026 means the academic year 2026–2027.',
     fromTerm: 'Applies from the term',
+    academicYear: (year) => `${year}–${year + 1}`,
+    pickYear: 'Pick a year',
     isInternship: 'This course is the internship of the cohort',
     directlyAfterLabel: 'Registered in the term right after',
     registrationSaved: (course) => `Saved the registration rule of ${course}.`,

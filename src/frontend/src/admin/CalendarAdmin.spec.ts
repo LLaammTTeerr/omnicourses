@@ -87,7 +87,6 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(get(eventRow(w, REGISTRATION.id), 'event-kind').get('.chip').classes()).toEqual(['chip']);
     expect(get(eventRow(w, REGISTRATION.id), 'event-kind').find('.chip svg').exists()).toBe(true);
     expect(get(eventRow(w, REGISTRATION.id), 'event-term').text()).toBe('HK2 · 2026–2027');
-    expect(get(eventRow(w, REGISTRATION.id), 'event-notes').text()).toContain('Đăng ký trên cổng.');
     expect(get(eventRow(w, REGISTRATION.id), 'event-source').attributes('href')).toBe('https://example.edu.vn/thong-bao/dang-ky-hk2');
     expect(get(eventRow(w, HOLIDAY.id), 'event-term').text()).toBe('Cả năm 2026–2027');
 
@@ -287,7 +286,9 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
 
     expect(sentBody(calls(fetch, 'PATCH')[0]![1])).toEqual({ endsOn: '2026-09-19', notes: 'Mở thêm 1 ngày' });
     expect(useToast().message).toBe(`Đã lưu mốc lịch “${ADD_DROP.title}”.`);
-    expect(get(eventRow(w, ADD_DROP.id), 'event-notes').text()).toBe('Mở thêm 1 ngày');
+    await get(eventRow(w, ADD_DROP.id), 'event-edit').trigger('click');
+    await flushPromises();
+    expect((get(w.get('dialog[open]'), 'event-notes-input').element as HTMLTextAreaElement).value).toBe('Mở thêm 1 ngày');
   });
 
   it('asks for ModalDialog confirmation before deleting an event, and settles a lost answer by reloading', async () => {

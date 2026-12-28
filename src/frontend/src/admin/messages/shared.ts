@@ -20,12 +20,9 @@ export interface SharedMessages {
   sections: string;
   sectionNames: Record<AdminSection['id'], string>;
   permissions: Record<PermissionKind, string>;
-  yourPermissions: string;
-  programGrant: (program: string) => string;
   grantsFailed: string;
   reload: string;
   noPermissionTitle: string;
-  noPermissionText: string;
   noPermissionHow: string;
   openSettings: string;
   sectionDenied: (permission: string) => string;
@@ -140,14 +137,11 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     optional: '(không bắt buộc)',
     title: 'Quản trị',
     sections: 'Mục quản trị',
-    sectionNames: { curriculum: 'Nhóm yêu cầu', calendar: 'Lịch năm học', catalog: 'Danh mục học phần', import: 'Nhập CSV', access: 'Phân quyền' },
+    sectionNames: { overview: 'Tổng quan', curriculum: 'Nhóm yêu cầu', calendar: 'Lịch năm học', catalog: 'Danh mục học phần', import: 'Nhập CSV', access: 'Phân quyền' },
     permissions: { program_admin: 'Quản trị chương trình', catalog_maintainer: 'Quản lý danh mục học phần', access_manager: 'Quản lý phân quyền' },
-    yourPermissions: 'Quyền của bạn',
-    programGrant: (program) => `Quản trị chương trình · ${program}`,
     grantsFailed: 'Chưa kiểm tra được quyền quản trị của bạn.',
     reload: 'Tải lại dữ liệu',
     noPermissionTitle: 'Bạn không có quyền quản trị',
-    noPermissionText: 'Trang này dành cho người quản trị chương trình, danh mục học phần và phân quyền.',
     noPermissionHow: 'Để xin quyền, gửi mã người dùng trong Cài đặt cho người quản lý phân quyền.',
     openSettings: 'Mở Cài đặt',
     sectionDenied: (permission) => `Mục này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó.`,
@@ -248,14 +242,11 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
     optional: '(optional)',
     title: 'Administration',
     sections: 'Administration sections',
-    sectionNames: { curriculum: 'Requirement groups', calendar: 'School calendar', catalog: 'Course catalog', import: 'CSV import', access: 'Access' },
+    sectionNames: { overview: 'Overview', curriculum: 'Requirement groups', calendar: 'School calendar', catalog: 'Course catalog', import: 'CSV import', access: 'Access' },
     permissions: { program_admin: 'Program administrator', catalog_maintainer: 'Catalog maintainer', access_manager: 'Access manager' },
-    yourPermissions: 'Your permissions',
-    programGrant: (program) => `Program administrator · ${program}`,
     grantsFailed: 'Could not check your administration permissions.',
     reload: 'Reload the data',
     noPermissionTitle: 'You have no administration permission',
-    noPermissionText: 'This page is for people who administer programs, the course catalog or access.',
     noPermissionHow: 'To ask for a permission, send your user ID from Settings to an access manager.',
     openSettings: 'Open Settings',
     sectionDenied: (permission) => `This section needs the “${permission}” permission. Your account does not hold it.`,
