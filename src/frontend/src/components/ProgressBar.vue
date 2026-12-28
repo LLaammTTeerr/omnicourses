@@ -70,7 +70,7 @@ const toneClass = (tone: BarTone) => (STATUS_TONES.includes(tone) ? `tone-${tone
 
 <style scoped>
 .progress { display: flex; align-items: center; gap: 12px; min-width: 0; --bar-height: 8px; }
-.progress.large { --bar-height: 14px; }
+.progress.large { --bar-height: 10px; }
 .progress-rail { position: relative; flex: 1; min-width: 0; }
 .progress-track { height: var(--bar-height); overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
 .progress-fill { display: flex; height: 100%; transform-origin: left; transition: transform var(--dur-fill) var(--ease-fill) calc(var(--delay-fill) + min(var(--stagger-index, 0), 8) * var(--stagger-step)); }
@@ -85,7 +85,8 @@ const toneClass = (tone: BarTone) => (STATUS_TONES.includes(tone) ? `tone-${tone
 .tone-info { --c: var(--acc); }
 .tone-warn { --c: var(--warn); }
 .tone-bad { --c: var(--bad); }
-.tone-planned { --c: var(--edge-strong); }
+.tone-planned { --c: var(--row-colour, var(--ink-3)); background: repeating-linear-gradient(135deg, var(--c) 0 4px, transparent 4px 8px); }
+.progress-part.tone-planned { box-shadow: inset 0 0 0 1px var(--c); }
 .progress-target {
   position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: var(--r-pill);
   background: var(--ink); box-shadow: 0 0 0 2px var(--surface);
