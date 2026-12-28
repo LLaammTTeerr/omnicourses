@@ -63,6 +63,8 @@ interface PlannerMessages {
   saveRefused: { lead: string; rest: string };
   checking: string;
   checkFailed: string;
+  previousCheck: string;
+  previousCheckShown: string;
   courses: string;
   coursesCount: (n: number) => string;
   search: string;
@@ -253,6 +255,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     saveRefused: { lead: 'Máy chủ không nhận thay đổi này', rest: 'Kế hoạch đã trở về lần lưu gần nhất.' },
     checking: 'Đang kiểm tra…',
     checkFailed: 'Chưa kiểm tra được kế hoạch.',
+    previousCheck: 'Kết quả kiểm tra trước đó',
+    previousCheckShown: 'Kết quả kiểm tra trước đó vẫn đang hiển thị.',
     courses: 'Học phần trong chương trình',
     coursesCount: (n) => `${n} môn chưa xếp`,
     search: 'Tìm học phần',
@@ -476,6 +480,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     saveRefused: { lead: 'The server refused this change', rest: 'The plan is back to its last saved state.' },
     checking: 'Checking…',
     checkFailed: 'The plan could not be checked.',
+    previousCheck: 'Previous check results',
+    previousCheckShown: 'The previous check results are still shown.',
     courses: 'Courses of the curriculum',
     coursesCount: (n) => `${n} not placed`,
     search: 'Search courses',

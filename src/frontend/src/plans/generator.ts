@@ -102,7 +102,7 @@ export function useGenerator(errorText: () => ErrorText) {
   const onboarding = useOnboarding();
   const draft = reactive(goalDraft(NOT_STARTED));
   const answers = useAsyncLoad('the onboarding answers for the plan generator', async () => {
-    const saved = await onboarding.load();
+    const saved = await onboarding.load({ confirmed: true });
     const prefilled = generatorDraft(saved);
     Object.assign(draft, prefilled);
     return { clearedTarget: prefilled.graduation ? null : saved.targetGraduationTerm };

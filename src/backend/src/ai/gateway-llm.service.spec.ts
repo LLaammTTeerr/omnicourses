@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Clock } from '../config/clock.js';
 import { MAX_AI_CALL_MS } from './ai-cost-guard.service.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
-import { type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
+import { ASK_AGAIN, type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
 import type { ChatEvent, ChatRequest } from './llm.service.js';
 import { ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelToolCall } from './model-client.js';
 
@@ -297,6 +297,66 @@ describe('GatewayLlmService', () => {
       }).rejects.toThrow(new AiUnavailableError('The model returned an unusable reply'));
       expect(seen.some((e) => e.type === 'done')).toBe(false);
       expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ succeeded: false }));
+    });
+
+    describe('a final reply that cannot be used', () => {
+      const JSON_ONLY = { ...request, isUsable: (reply: string) => reply.startsWith('{') };
+      const search = { id: 'c', name: 'search_regulations', arguments: '{"query":"x"}' };
+      const done = async (chat: ChatRequest) => (await collect(llm.chat(chat))).at(-1);
+      const REFUSED = new AiUnavailableError(AI_REASONS.busy, { billed: false });
+
+      it('asks once more, with the tools closed, and meters both replies as one call', async () => {
+        model.turns = [{ text: 'It is 25.' }, { text: '{"cap":25}' }];
+        expect(await done(JSON_ONLY)).toEqual({ type: 'done', text: '{"cap":25}' });
+        expect(model.streamCalls.map((c) => c.toolChoice)).toEqual(['auto', 'none']);
+        expect(model.streamCalls[1]!.messages.slice(-2)).toEqual([
+          { role: 'assistant', content: 'It is 25.' },
+          { role: 'user', content: ASK_AGAIN },
+        ]);
+        expect(guard.reserve).toHaveBeenCalledTimes(1);
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 20, outputTokens: 10, succeeded: true }));
+      });
+
+      it('asks once more after a reply with no text, and sends no empty message back', async () => {
+        model.turns = [{ toolCalls: [search] }, { text: ' ' }, { text: 'Up to 25.' }];
+        expect(await done(request)).toEqual({ type: 'done', text: 'Up to 25.' });
+        expect(model.streamCalls[2]!.messages.slice(-2).map((m) => m.role)).toEqual(['tool', 'user']);
+      });
+
+      it.each([
+        ['is not usable either', { text: 'Still 25.' }],
+        ['has no text', { text: '' }],
+        ['fails', REFUSED],
+      ])('keeps the first reply when the second %s', async (_, second) => {
+        model.turns = [{ text: 'It is 25.' }, second, { text: '{"cap":25}' }];
+        expect(await done(JSON_ONLY)).toEqual({ type: 'done', text: 'It is 25.' });
+        expect(model.streamCalls).toHaveLength(2);
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ succeeded: true }));
+      });
+
+      it.each([
+        ['has no text either', { text: '' }],
+        ['fails', REFUSED],
+      ])('answers ai_unavailable when the first has no text and the second %s', async (_, second) => {
+        model.turns = [{ text: '' }, second];
+        await expect(collect(llm.chat(request))).rejects.toThrow(new AiUnavailableError(AI_REASONS.unusableReply));
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: expect.any(Number), succeeded: false }));
+      });
+
+      it('bills the usage a failed second reply reports', async () => {
+        model.turns = [{ text: 'It is 25.' }, new AiUnavailableError(AI_REASONS.unusableReply, { usage })];
+        await done(JSON_ONLY);
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 20 }));
+      });
+
+      it('does not hide an error that is not the provider’s, or a stop by the caller', async () => {
+        model.turns = [{ text: 'It is 25.' }, new TypeError('a fault of ours')];
+        await expect(collect(llm.chat(JSON_ONLY))).rejects.toThrow(new AiUnavailableError(AI_REASONS.unavailable));
+        const caller = new AbortController();
+        model.turns = [{ text: 'It is 25.' }, new AiUnavailableError(AI_REASONS.streamEndedEarly)];
+        const stopped = llm.chat({ ...JSON_ONLY, signal: caller.signal, isUsable: () => (caller.abort(), false) });
+        await expect(collect(stopped)).rejects.toThrow(new AiUnavailableError(AI_REASONS.streamEndedEarly));
+      });
     });
 
     it('does not reserve a call or reach the model when AI_DAILY_CALLS_PER_USER is 0', async () => {

@@ -98,7 +98,7 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
   const cohort = ref<number | null>(null);
   const goal = reactive<GoalDraft>({ graduation: '', credits: '', internship: '' });
   const answersLoad = useAsyncLoad('the onboarding answers', async () => {
-    const answers = await onboarding.load();
+    const answers = await onboarding.load({ confirmed: true });
     program.value = answers.program;
     cohort.value = answers.cohort;
     Object.assign(goal, goalDraft(answers));

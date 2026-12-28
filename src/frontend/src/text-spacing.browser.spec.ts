@@ -197,7 +197,15 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     await expect.poll(() => all('.pub-head .end .btn.primary').length).toBe(1);
     await document.fonts.ready;
 
-    for (const control of all('.pub-head .end > :is(a, button)')) expectWhole(control, control);
+    const shown = all('.pub-head > .menu-button, .pub-head .end > a').filter((control) => control.checkVisibility());
+    expect(shown.map((control) => control.className)).toEqual([expect.stringContaining('menu-button'), expect.stringContaining('sign-in')]);
+    const name = document.querySelector('.pub-head .brand .name')!;
+    for (const control of [...shown, name]) expectWhole(control, control);
+    expect.soft(overlaps(textBox(name), shown[1]!.getBoundingClientRect()), 'OmniCourse runs under the buttons beside it').toBe(false);
+
+    document.querySelector<HTMLButtonElement>('.pub-head .menu-button')!.click();
+    await expect.poll(() => document.querySelector('#public-menu')!.checkVisibility({ visibilityProperty: true })).toBe(true);
+    for (const row of all('#public-menu :is(a, .menu-row)')) expectWhole(row, row);
     expectNoSidewaysScroll();
   });
 
