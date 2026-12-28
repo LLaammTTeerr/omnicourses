@@ -25,7 +25,7 @@ test('a student sees the first available graduation goal is out of reach without
   await page.getByRole('combobox', { name: 'Graduation goal' }).click();
   await page.getByRole('option').nth(1).click();
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
-  await expect(page.getByTestId('unmet-goal').filter({ hasText: 'is out of reach' })).toBeVisible();
+  await expect(page.getByTestId('unmet-goal').filter({ hasText: 'The earliest you can take CS468 is' })).toBeVisible();
 });
 
 test('a student sees an in-progress course kept in the current term of a generated plan', async ({ page }) => {
