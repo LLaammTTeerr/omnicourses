@@ -48,7 +48,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
   it('makes each promise once', async () => {
     const { w } = await render();
     expect(w.findAll('[data-test="promises"] li')).toHaveLength(3);
-    for (const promise of ['không bao giờ hỏi hay lưu mật khẩu cổng thông tin', 'không bao giờ gửi tên, email hay mã số sinh viên']) {
+    for (const promise of ['không bao giờ hỏi hay lưu mật khẩu cổng thông tin', 'không bao giờ gửi tên, email, mã số sinh viên hay lớp']) {
       expect(w.text().split(promise), promise).toHaveLength(2);
     }
   });

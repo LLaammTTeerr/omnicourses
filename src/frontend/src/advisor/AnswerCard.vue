@@ -70,7 +70,7 @@ const outcomeLine = computed(() => {
   <div class="card answer" data-test="answer" :data-outcome="answer.outcome">
     <p v-if="outcomeLine" class="outcome" data-test="partial"><Icon name="info" size="sm" />{{ outcomeLine }}</p>
     <section v-for="(run, i) in runs" :key="i" :class="['run', run.kind]" :data-test="`run-${run.kind}`">
-      <h3 v-if="sourceLabel(run)" class="source"><Icon v-if="SOURCE_ICONS[run.kind]" :name="SOURCE_ICONS[run.kind]!" size="sm" />{{ sourceLabel(run) }}</h3>
+      <h3 v-if="sourceLabel(run)" class="icon-label source"><Icon v-if="SOURCE_ICONS[run.kind]" :name="SOURCE_ICONS[run.kind]!" size="sm" />{{ sourceLabel(run) }}</h3>
       <ul v-if="run.kind === 'engine'" class="box facts">
         <li v-for="(s, j) in run.segments" :key="j"><b v-if="s.plans?.length" class="plans" data-test="fact-plans">{{ planLabel(s.plans) }}</b>{{ s.text }}</li>
       </ul>
@@ -107,7 +107,7 @@ const outcomeLine = computed(() => {
 <style scoped>
 .answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .run { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.source { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--ink-3); }
+.source { font-size: var(--fs-sm); color: var(--ink-3); }
 .run p, .facts li { max-width: 76ch; overflow-wrap: anywhere; }
 
 .facts { margin: 0; list-style: none; display: grid; gap: 8px; font-weight: 500; }

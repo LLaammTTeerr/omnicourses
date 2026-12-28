@@ -12,6 +12,7 @@ import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
 import { callsOf, closeNatively, hung, mockApi, pathOf, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { timeAgo } from './relative-time.js';
 import SettingsView from './SettingsView.vue';
 import { SETTINGS_MESSAGES } from './messages.js';
 import { warmRoutes } from '../testing/routes.js';
@@ -77,7 +78,9 @@ describe('SettingsView', () => {
       'GET /auth/sessions': () => Response.json(listed++ === 0 ? [OLD, { ...PHONE, lastUsedAt: mostRecent }, HERE] : [HERE]),
       'DELETE /auth/sessions/others': status(204),
     });
-    expect(w.get('#security').text()).toContain(formatDateTime(mostRecent, 'vi'));
+    const lastUsed = rows(w)[1]!.get('time');
+    expect(lastUsed.text()).toBe(timeAgo(mostRecent, 'vi'));
+    expect(lastUsed.attributes('title')).toBe(formatDateTime(mostRecent, 'vi'));
     await w.get('[data-test="sign-out-others"]').trigger('click');
     await w.get('[data-test="confirm-sign-out-others"]').trigger('click');
     await flushPromises();
@@ -115,7 +118,6 @@ describe('SettingsView', () => {
     expect((field.element as HTMLInputElement).value).toBe('00000000-0000-4000-8000-000000000001');
     expect(field.attributes('readonly')).toBeDefined();
     expect(w.get('label[for="user-id"]').text()).toBe('Mã người dùng');
-    expect(group.text()).toContain('Đây không phải mật khẩu.');
   });
 
   it('copies the user ID, says so, and keeps the focus on the button', async () => {
@@ -129,7 +131,7 @@ describe('SettingsView', () => {
     await copy.trigger('click');
     await flushPromises();
     expect(writeText).toHaveBeenCalledExactlyOnceWith('00000000-0000-4000-8000-000000000001');
-    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.userIdCopied);
+    expect(copy.text()).toBe('Đã chép');
     expect(document.activeElement).toBe(copy.element);
     expect(fetch.mock.calls.length).toBe(calls);
     vi.unstubAllGlobals();
@@ -151,7 +153,6 @@ describe('SettingsView', () => {
     const saved = user({ studentId: '99999001', className: '24CTT0' });
     const { w, fetch } = await render({ 'PATCH /users/me': saved });
     expect(w.get('label[for="student-id"]').text()).toBe('Mã số sinh viên (MSSV)');
-    expect(w.get('#profile').text()).toContain('không bao giờ gửi cho AI');
     await w.get('[data-test="student-id"]').setValue(' 99999001 ');
     await w.get('[data-test="class-name"]').setValue(' 24CTT0 ');
     await w.get('[data-test="profile-form"]').trigger('submit');
@@ -310,7 +311,8 @@ describe('SettingsView', () => {
 
   it('lists the sessions, this device first, then the newest, each named after its browser (ADR 0002)', async () => {
     const { w } = await render();
-    expect(rows(w).map((row) => row.get('td').text())).toEqual(['Chrome · Linux Thiết bị này', 'Safari · iPhone', 'Thiết bị không rõ']);
+    expect(rows(w).map((row) => row.get('td').text())).toEqual(['Chrome · Linux', 'Safari · iPhone', 'Thiết bị không rõ']);
+    expect(rows(w)[0]!.get('td:last-child').text()).toBe('Thiết bị này');
     expect(rows(w)[0]!.find('button').exists()).toBe(false);
     expect(rows(w)[1]!.get('button').attributes('aria-label')).toBe('Đăng xuất Safari · iPhone');
   });
@@ -437,7 +439,7 @@ describe('SettingsView', () => {
     const { w } = await render({ 'GET /users/me/export': status(500) });
     await w.findAll('button').find((b) => b.text().includes('Xuất dữ liệu'))!.trigger('click');
     await flushPromises();
-    expect(w.get('#data [role="alert"]').text()).toBe(SETTINGS_MESSAGES.vi.exportFailed);
+    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.exportFailed);
   });
 
   it.each([

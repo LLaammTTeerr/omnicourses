@@ -48,19 +48,16 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
 
     <div v-if="shows('credits')" class="field">
       <label :class="['label', { 'sr-only': labelledByHeading }]" :for="id('credits')">{{ m.credits }}</label>
-      <div class="credits-row">
-        <input
-          :id="id('credits')"
-          v-model="credits"
-          class="input"
-          inputmode="numeric"
-          autocomplete="off"
-          :placeholder="m.notSure"
-          :aria-invalid="creditsErrors.length > 0 || undefined"
-          :aria-describedby="describedBy('credits', creditsErrors)"
-        />
-        <span class="t2">{{ m.creditsUnit }}</span>
-      </div>
+      <input
+        :id="id('credits')"
+        v-model="credits"
+        class="input"
+        inputmode="numeric"
+        autocomplete="off"
+        :placeholder="m.notSure"
+        :aria-invalid="creditsErrors.length > 0 || undefined"
+        :aria-describedby="describedBy('credits', creditsErrors)"
+      />
       <p class="field-msg"><span v-if="creditsErrors.length" :id="`${id('credits')}-error`" role="alert" :lang="creditsCheck ? undefined : errorsLang" data-test="credits-error"><Icon name="alert" size="sm" />{{ creditsErrors.join(' ') }}</span></p>
     </div>
 
@@ -83,7 +80,4 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
 .goal-fields { display: grid; align-items: start; gap: 8px; }
 .field-msg .hint { font-weight: 400; }
 .field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
-.credits-row { display: flex; align-items: center; gap: 12px; }
-.credits-row .input { width: 140px; }
-.credits-row .t2 { font-size: var(--fs-md); }
 </style>

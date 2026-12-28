@@ -13,12 +13,9 @@ interface SettingsMessages {
   email: string;
   staff: string;
   userId: string;
-  userIdNote: string;
   copy: string;
-  userIdCopied: string;
   userIdNotCopied: string;
   studentId: string;
-  profileNote: string;
   studentIdInvalid: string;
   className: string;
   classNameTooLong: string;
@@ -28,9 +25,7 @@ interface SettingsMessages {
   profileSaveFailed: string;
   language: string;
   sessions: string;
-  sessionsNote: string;
   device: string;
-  signedInAt: string;
   lastUsedAt: string;
   signOutOthers: string;
   signOutOthersBody: string;
@@ -49,11 +44,9 @@ interface SettingsMessages {
   theme: string;
   light: string;
   dark: string;
-  exportNote: string;
   export: string;
   exported: (file: string) => string;
   exportFailed: string;
-  deleteNote: string;
   delete: string;
   deleteDialogTitle: string;
   deleteConsequences: string[];
@@ -81,12 +74,9 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     email: 'Email',
     staff: 'Dành cho quản trị',
     userId: 'Mã người dùng',
-    userIdNote: 'Gửi mã này cho nhóm OmniCourse để được cấp quyền quản trị. Đây không phải mật khẩu.',
     copy: 'Sao chép',
-    userIdCopied: 'Đã sao chép mã người dùng.',
     userIdNotCopied: 'Chưa sao chép được. Mã đã được chọn sẵn, bấm Ctrl+C để chép.',
     studentId: 'Mã số sinh viên (MSSV)',
-    profileNote: 'Chỉ bạn thấy MSSV và lớp. OmniCourse không bao giờ gửi cho AI.',
     studentIdInvalid: 'MSSV gồm đúng 8 chữ số, ví dụ 24120000.',
     className: 'Lớp',
     classNameTooLong: `Tên lớp dài tối đa ${CLASS_NAME_MAX_LENGTH} ký tự.`,
@@ -96,9 +86,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     profileSaveFailed: 'Chưa lưu được. Thử lại sau ít phút.',
     language: 'Ngôn ngữ',
     sessions: 'Thiết bị đang đăng nhập',
-    sessionsNote: 'Thiết bị không dùng trong 7 ngày sẽ tự đăng xuất.',
     device: 'Thiết bị',
-    signedInAt: 'Đăng nhập lúc',
     lastUsedAt: 'Dùng gần nhất',
     signOutOthers: 'Đăng xuất các thiết bị khác',
     signOutOthersBody: 'Các thiết bị khác phải đăng nhập lại. Thiết bị này vẫn đăng nhập.',
@@ -117,11 +105,9 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     theme: 'Giao diện',
     light: 'Sáng',
     dark: 'Tối',
-    exportNote: 'Một file gồm tài khoản, bảng điểm, lộ trình và mọi thứ khác OmniCourse lưu về bạn, trừ mật khẩu.',
     export: 'Xuất dữ liệu',
     exported: (file) => `Đã tải về ${file}.`,
     exportFailed: 'Chưa xuất được dữ liệu. Thử lại sau ít phút.',
-    deleteNote: `Bảng điểm, lộ trình và tài khoản bị xóa sau ${DELETION_GRACE_DAYS} ngày. Bản sao lưu bị xóa muộn hơn.`,
     delete: 'Xóa tài khoản',
     deleteDialogTitle: 'Xóa tài khoản?',
     deleteConsequences: [
@@ -152,12 +138,9 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     email: 'Email',
     staff: 'For staff access',
     userId: 'User ID',
-    userIdNote: 'Send this to the OmniCourse team to get staff access. It is not a password.',
     copy: 'Copy',
-    userIdCopied: 'User ID copied.',
     userIdNotCopied: 'Could not copy. The ID is selected: press Ctrl+C to copy it.',
     studentId: 'Student ID (MSSV)',
-    profileNote: 'Only you see your student ID and class. They are never sent to an AI.',
     studentIdInvalid: 'A student ID is exactly 8 digits, for example 24120000.',
     className: 'Class',
     classNameTooLong: `A class name is at most ${CLASS_NAME_MAX_LENGTH} characters.`,
@@ -167,9 +150,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     profileSaveFailed: 'Could not save. Try again in a moment.',
     language: 'Language',
     sessions: 'Devices signed in',
-    sessionsNote: 'A device you do not use for 7 days is signed out.',
     device: 'Device',
-    signedInAt: 'Signed in',
     lastUsedAt: 'Last used',
     signOutOthers: 'Sign out other devices',
     signOutOthersBody: 'The other devices have to sign in again. This one stays signed in.',
@@ -188,11 +169,9 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
-    exportNote: 'One file with your account, transcript, plans and everything else OmniCourse holds about you, except your password.',
     export: 'Export data',
     exported: (file) => `Downloaded ${file}.`,
     exportFailed: 'Could not export your data. Try again in a moment.',
-    deleteNote: `Your transcript, plans and account are deleted after ${DELETION_GRACE_DAYS} days. Backup copies are deleted later.`,
     delete: 'Delete account',
     deleteDialogTitle: 'Delete your account?',
     deleteConsequences: [
