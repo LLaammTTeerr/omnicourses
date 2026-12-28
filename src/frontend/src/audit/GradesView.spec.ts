@@ -151,6 +151,22 @@ it('says on the course that the worse of two attempts in one term counts, as the
   expect(card(other!.code).text()).not.toContain(note);
 });
 
+it('shows the note on two attempts only on the term they finished in, not on an earlier one (#851)', async () => {
+  const [first] = degreeAudit().terms;
+  const attempt = first!.attempts[0]!;
+  const terms = [
+    { ...first!, term: { year: 2024, number: 1 as const }, attempts: [attempt] },
+    { ...first!, term: { year: 2025, number: 1 as const }, attempts: [attempt, attempt] },
+  ];
+  const warning = { code: 'same_term_attempts' as const, courseCode: attempt.code, message: '', transcriptCredits: null, curriculumCredits: null };
+  const { w } = await render(degreeAudit({ terms, warnings: [warning] }));
+  const note = 'taken more than once in one term';
+  await chooseOption(w.get('[data-test="grade-term-filter"]'), 'Term 1 2024–2025');
+  expect(w.get('[data-test="grade-course"]').text()).not.toContain(note);
+  await chooseOption(w.get('[data-test="grade-term-filter"]'), 'Term 1 2025–2026');
+  expect(w.get('[data-test="grade-course"]').text()).toContain(note);
+});
+
 it('marks a course outside the curriculum as not counted, and no other', async () => {
   const first = degreeAudit().terms[0]!;
   const outside = { ...first.attempts[2]!, code: 'ZZ999', name: 'Synthetic outside course', requirementGroupId: null };

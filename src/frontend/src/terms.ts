@@ -12,8 +12,6 @@ export const DATED_TERM_STARTS: Readonly<Record<number, TermStarts>> = {
   2026: ['2026-09-28', '2027-01-04', '2027-05-10'],
 };
 
-export const ACADEMIC_YEAR_FIRST_MONTH = 9;
-
 export const GOAL_YEARS_AHEAD = 8;
 
 const VIETNAM_UTC_PLUS_7_MS = 7 * 3_600_000;
@@ -66,12 +64,7 @@ export function currentTerm(vietnamDay: string): Term {
   return started[started.length - 1]![0];
 }
 
-export const academicYearStart = (year: number): string => `${year}-${String(ACADEMIC_YEAR_FIRST_MONTH).padStart(2, '0')}-01`;
-
-export function academicYearOf(vietnamDay: string): number {
-  const [year, month] = vietnamDay.split('-').map(Number) as [number, number];
-  return month >= ACADEMIC_YEAR_FIRST_MONTH ? year : year - 1;
-}
+export const academicYearOf = (vietnamDay: string): number => currentTerm(vietnamDay).year;
 
 export const sameTerm = (a: Term | null, b: Term | null): boolean => a !== null && b !== null && a.year === b.year && a.number === b.number;
 

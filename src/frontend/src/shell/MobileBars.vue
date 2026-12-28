@@ -103,7 +103,8 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
 .mobile-top, .tabbar { display: none; }
 @media (max-width: 960px) {
   .mobile-top {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px;
+    padding: calc(10px + var(--safe-top)) max(16px, var(--safe-right)) 10px max(16px, var(--safe-left));
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
   .mobile-top .end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
@@ -114,17 +115,19 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
   }
   .tabbar {
-    display: grid; grid-template-columns: repeat(var(--tabs), minmax(min-content, 1fr)); position: fixed; left: 10px; right: 10px;
+    display: grid; grid-template-columns: repeat(var(--tabs), minmax(min-content, 1fr)); position: fixed; left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right));
     bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); padding: 6px;
   }
   .tabbar a, .tabbar button {
     display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
-    text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
+    text-decoration: none; text-align: center; white-space: nowrap; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
   }
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
 @media (max-width: 429px) {
+  .tabbar { padding-inline: 4px; }
+  .tabbar :is(a, button) { font-weight: 500; }
   .mobile-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

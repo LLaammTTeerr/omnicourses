@@ -115,8 +115,12 @@ const ariaSort = (key: SortKey) => (sort.value?.key !== key ? 'none' : sort.valu
 const COLUMNS: readonly SortKey[] = ['course', 'credits', 'grade'];
 const columnName = (key: SortKey): string => ({ course: m.value.course, credits: m.value.credits, grade: m.value.grade })[key];
 
+function lastCompletedTermKey(code: string): string | undefined {
+  const last = terms.value.findLast(({ attempts }) => attempts.some((attempt) => attempt.code === code && !attempt.inProgress));
+  return last && termKey(last.term);
+}
 const sameTermNotes = computed(() => {
-  const warnings = (audit.value?.warnings ?? []).filter(({ code }) => code === 'same_term_attempts');
+  const warnings = (audit.value?.warnings ?? []).filter(({ code, courseCode }) => code === 'same_term_attempts' && [EVERY_TERM, lastCompletedTermKey(courseCode)].includes(selectedTerm.value));
   return new Map(warnings.map((warning) => [warning.courseCode, m.value.warnings.same_term_attempts(warning)]));
 });
 
@@ -226,8 +230,8 @@ const termLabel = (term: Term) => termName(term, locale.lang);
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); gap: 12px; padding: 18px var(--inset) 12px; }
 .grades { table-layout: fixed; }
 .col.bar { width: 28%; }
-.col.credits { width: 92px; }
-.col.grade { width: 140px; }
+.col.credits { width: 5.75rem; }
+.col.grade { width: 8.75rem; }
 .col.more { width: 58px; }
 .grades thead :is(th, td) { border-bottom: 0; }
 .grades thead button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: var(--r-xs); }
@@ -258,10 +262,12 @@ const termLabel = (term: Term) => termName(term, locale.lang);
   .tiles > :last-child { grid-column: 1 / -1; }
   .filters { grid-template-columns: minmax(0, 1fr); }
   .grades .bar { display: none; }
+  .course { display: flex; flex-wrap: wrap; }
+  .name { flex-basis: 100%; }
   .grades :is(th, td) { padding-inline: 4px; }
-  .col.credits { width: 60px; }
-  .col.grade { width: 92px; }
-  .col.more { width: 42px; }
+  .col.credits { width: 3.25rem; }
+  .col.grade { width: 5.5rem; }
+  .col.more { width: 40px; }
   .grades tr > :last-child { padding-inline: 0 8px; }
 }
 </style>

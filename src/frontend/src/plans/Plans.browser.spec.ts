@@ -9,6 +9,7 @@ import { useToast } from '../shell/toast.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
+import { onScreen } from '../testing/on-screen.js';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import { PLAN_NAME_MAX_CODE_POINTS } from './actions.js';
@@ -88,7 +89,7 @@ describe('long plan names on a phone', () => {
 
   it('shows no sliver of a fourth line in the delete dialog', async () => {
     await page.viewport(PHONE, HEIGHT);
-    const name = 'Kế hoạch học vượt '.repeat(6).slice(0, PLAN_NAME_MAX_CODE_POINTS);
+    const name = 'KẾ HOẠCH HỌC VƯỢT '.repeat(6).slice(0, PLAN_NAME_MAX_CODE_POINTS);
     wrapper = mount(DeletePlanDialog, { attachTo: document.body, props: { open: true, name, busy: false, error: null }, global: { plugins: [createPinia()] } });
     await wrapper.vm.$nextTick();
     const quote = wrapper.get('[data-test="delete-name"]').element;
@@ -148,7 +149,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
 
   async function render(width: number, audit: unknown = NO_AUDIT) {
     const w = await mountEditor(width, { 'GET /users/me/audit': audit });
-    await vi.waitFor(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
+    await onScreen(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
     return w;
   }
 
@@ -208,10 +209,10 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const pending = new Promise<Response>((resolve) => (answer = resolve));
     let asked = 0;
     const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 503 }) : pending) });
-    await vi.waitFor(() => expect(w.find('[data-test="strip-failed"]').exists()).toBe(true));
-    await vi.waitFor(() => expect(curriculumShown(w)).toBe(true));
+    await onScreen(() => expect(w.find('[data-test="strip-failed"]').exists()).toBe(true));
+    await onScreen(() => expect(curriculumShown(w)).toBe(true));
     await w.get('[data-test="strip-failed"] button').trigger('click');
-    await vi.waitFor(() => expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true));
+    await onScreen(() => expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true));
     return { w, answer };
   }
 
@@ -317,7 +318,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     localStorage.setItem('oc-planner-rail', 'check');
     const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: { ...REPORT, issues: [cited] } });
     await openPanel(w, 'issues');
-    await vi.waitFor(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
+    await onScreen(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
     const source = w.get('[data-test="citation"]').element;
     expect(source.getAttribute('aria-label') ?? source.textContent).toContain(LONG_CITATION);
     expect(source.scrollWidth).toBeLessThanOrEqual(source.clientWidth);
@@ -431,7 +432,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const { w, answer } = await renderWithCheckHeld(width);
     const before = { board: boardTop(), strip: stripHeight() };
     answer(Response.json(REPORT));
-    await vi.waitFor(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
+    await onScreen(() => expect(w.find('[data-test="estimate"]').exists()).toBe(true));
     expect.soft(Math.abs(boardTop() - before.board)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
     expect.soft(Math.abs(stripHeight() - before.strip)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
   });
@@ -444,7 +445,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
       ['true', ''],
     ]);
     answer(new Response(null, { status: 503 }));
-    await vi.waitFor(() => expect(w.find('[data-test="strip-failed"]').exists()).toBe(true));
+    await onScreen(() => expect(w.find('[data-test="strip-failed"]').exists()).toBe(true));
     expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     expect(w.find('[data-test="estimate"]').exists()).toBe(false);
     expect(w.find('[data-test="strip-credits"]').exists()).toBe(false);
@@ -454,13 +455,13 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     document.documentElement.dataset.theme = theme;
     try {
       const w = await render(DESKTOP, TAKEN_BEFORE);
-      await vi.waitFor(() => expect(w.find('[data-test="tile-ZZ101"] [data-test="tile-taken"]').exists()).toBe(true));
+      await onScreen(() => expect(w.find('[data-test="tile-ZZ101"] [data-test="tile-taken"]').exists()).toBe(true));
       const note = () => host.querySelector('[data-test="tile-ZZ101"] [data-test="tile-taken"]')!;
       expect(textContrast(note())).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
       const row = note().closest('.trow')!;
       host.querySelector<HTMLElement>('[data-test="tile-ZZ102"]')!.focus();
       await userEvent.keyboard(' ');
-      await vi.waitFor(() => expect(row.classList.contains('home')).toBe(true));
+      await onScreen(() => expect(row.classList.contains('home')).toBe(true));
       expect(textContrast(note())).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
       await userEvent.keyboard('{Escape}');
     } finally {

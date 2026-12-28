@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { vBusy } from '../components/busy.js';
+import { chordHint } from '../components/key-hint.js';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { useRouter } from 'vue-router';
 import { byField, codePoints, failureKind, statusOf, type HttpError } from '../api.js';
@@ -190,7 +192,7 @@ function selectUserId(): void {
 function offerManualCopy(error: unknown): void {
   console.error('Copying the user ID failed:', error);
   userIdField.value?.select();
-  toast.show(m.value.userIdNotCopied);
+  toast.show(m.value.userIdNotCopied(chordHint('C')));
 }
 
 async function signOut(): Promise<void> {
@@ -261,7 +263,7 @@ usePageTitle(() => m.value.title);
               <div class="form-msg">
                 <p v-if="profileFailed" class="callout bad" role="alert" data-test="profile-save-failed"><Icon name="alert" size="sm" /><span>{{ m.profileSaveFailed }}</span></p>
               </div>
-              <button class="btn primary" type="submit" :aria-disabled="profileSaving || undefined">{{ m.saveProfile }}</button>
+              <button class="btn primary" type="submit" v-busy="profileSaving">{{ m.saveProfile }}</button>
             </div>
           </form>
         </section>
@@ -290,7 +292,7 @@ usePageTitle(() => m.value.title);
         <section id="security" class="card flush" aria-labelledby="security-title">
           <div class="card-head">
             <h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2>
-            <button v-if="sorted.some((session) => !session.current)" class="btn leave" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
+            <button v-if="sorted.some((session) => !session.current)" class="btn leave" type="button" data-test="sign-out-others" v-busy="revokeBusy" @click="openRevocation('others', $event)">
               {{ m.signOutOthers }}
             </button>
           </div>
@@ -325,7 +327,7 @@ usePageTitle(() => m.value.title);
           <div class="card-head">
             <h2 id="data-title">{{ m.data }}</h2>
             <div class="head-actions">
-              <button class="btn action" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download"><Icon name="download" size="sm" />{{ m.export }}</button>
+              <button class="btn action" type="button" v-busy="exporting" data-test="export" @click="download"><Icon name="download" size="sm" />{{ m.export }}</button>
               <button class="btn danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
             </div>
           </div>
@@ -355,8 +357,8 @@ usePageTitle(() => m.value.title);
     >
       <p id="revoke-body" class="t2">{{ revoking === 'others' ? m.signOutOthersBody : revoking && m.revokeBody(deviceName(revoking)) }}</p>
       <div class="acts">
-        <button class="btn" type="button" autofocus :disabled="revokeBusy" @click="revoking = null">{{ m.cancel }}</button>
-        <button class="btn danger" type="button" :disabled="revokeBusy" :data-test="revoking === 'others' ? 'confirm-sign-out-others' : undefined" @click="revoke">{{ revoking === 'others' ? m.signOutOthers : m.revoke }}</button>
+        <button class="btn" type="button" autofocus v-busy="revokeBusy" @click="revoking = null">{{ m.cancel }}</button>
+        <button class="btn danger" type="button" v-busy="revokeBusy" :data-test="revoking === 'others' ? 'confirm-sign-out-others' : undefined" @click="revoke">{{ revoking === 'others' ? m.signOutOthers : m.revoke }}</button>
       </div>
     </ModalDialog>
     <DeleteAccountDialog :open="deleting" @close="deleting = false" />

@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef } from 'vue';
 import { RouterLink } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
+import { vBusy } from '../components/busy.js';
 import { isCourseCode } from '../course-code.js';
 import { fetchCourse, type Course, type CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
@@ -222,7 +223,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
             <label for="catalog-code">{{ text.fields.code }}</label>
             <input id="catalog-code" placeholder="CS101" v-model="typed" class="input mono" autocomplete="off" spellcheck="false" data-test="catalog-code" />
           </div>
-          <button class="btn" type="submit" :disabled="!typed.trim() || status === 'loading'" data-test="catalog-find"><Icon name="search" size="sm" />{{ text.find }}</button>
+          <button class="btn" type="submit" :disabled="!typed.trim()" v-busy="status === 'loading'" data-test="catalog-find"><Icon name="search" size="sm" />{{ text.find }}</button>
           <button v-if="!creatable" class="btn action" type="button" :disabled="stale !== null" data-test="catalog-add" @click="open({ type: 'create' }, $event)"><Icon name="plus" size="sm" />{{ text.add }}</button>
         </form>
 

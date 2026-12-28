@@ -5,6 +5,7 @@ import { statusOf } from '../api.js';
 import type { ShownGroup } from '../audit/present.js';
 import { useAuth } from '../auth/store.js';
 import GroupGlyph from '../components/GroupGlyph.vue';
+import { vBusy } from '../components/busy.js';
 import { localGroupName } from '../curriculum/present.js';
 import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -127,7 +128,7 @@ async function send(): Promise<void> {
           <td class="bar-cell"><ScoreBar class="component-bar" :label="line.name" :grade="line.score ?? 0" :studying="false" :colour="colour" @pointermove="emit('tip', tipOf(line), $event)" @pointerleave="emit('tip', null, $event)" /></td>
           <td class="num"><input v-if="line.draft" v-model="line.draft.score" class="input sm" inputmode="decimal" :aria-label="m.fieldLabel(m.score, String(i + 1))" :aria-invalid="invalid(line.draft.score, parseScore(line.draft.score) === null)" :disabled="saving" data-test="score" /><template v-else>{{ shownScore(line.score) }}</template></td>
           <td class="num">{{ shownPoints(pointsOf(line)) }}</td>
-          <td v-if="line.draft" class="remove"><button class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(line.name || String(i + 1))" :title="m.removeRow(line.name || String(i + 1))" :disabled="saving" data-test="remove-component" @click="removeLine(line.key)"><Icon name="x" size="sm" /></button></td>
+          <td v-if="line.draft" class="remove"><button class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(line.name || String(i + 1))" :title="m.removeRow(line.name || String(i + 1))" v-busy="saving" data-test="remove-component" @click="removeLine(line.key)"><Icon name="x" size="sm" /></button></td>
         </tr>
       </tbody>
       <tfoot>
@@ -143,10 +144,10 @@ async function send(): Promise<void> {
     </table>
     <p v-if="error" class="callout bad" role="alert" data-test="components-error"><Icon name="alert" /><span>{{ m[error] }}</span></p>
     <div v-if="drafts" class="panel-foot">
-      <button class="link" type="button" :disabled="saving || drafts.length >= MAX_COMPONENTS" data-test="add-component" @click="addLine">{{ m.addComponent }}</button>
+      <button class="link" type="button" :disabled="drafts.length >= MAX_COMPONENTS" v-busy="saving" data-test="add-component" @click="addLine">{{ m.addComponent }}</button>
       <div class="head-actions">
-        <button class="btn sm ghost" type="button" :disabled="saving" data-test="cancel-components" @click="close">{{ m.cancel }}</button>
-        <button class="btn sm primary" type="submit" :disabled="!sendable" :aria-disabled="saving || undefined" data-test="save-components">{{ m.saveComponents }}</button>
+        <button class="btn sm ghost" type="button" v-busy="saving" data-test="cancel-components" @click="close">{{ m.cancel }}</button>
+        <button class="btn sm primary" type="submit" :disabled="!sendable" v-busy="saving" data-test="save-components">{{ m.saveComponents }}</button>
       </div>
     </div>
     <div v-else-if="place || (components && !empty)" class="panel-foot">

@@ -145,7 +145,7 @@ describe('SettingsView', () => {
     await flushPromises();
     const field = w.get('[data-test="user-id"]').element as HTMLInputElement;
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
-    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.userIdNotCopied);
+    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.userIdNotCopied('Ctrl+C'));
     vi.unstubAllGlobals();
   });
 
@@ -347,7 +347,7 @@ describe('SettingsView', () => {
     await flushPromises();
     const button = (name: string) => w.get('dialog[open]').findAll('button').find((b) => b.text() === name)!;
     await button(SETTINGS_MESSAGES.vi.revoke).trigger('click');
-    expect(button(SETTINGS_MESSAGES.vi.cancel).attributes('disabled')).toBeDefined();
+    expect(button(SETTINGS_MESSAGES.vi.cancel).attributes('aria-disabled')).toBe('true');
 
     await w.get('dialog[open]').trigger('cancel');
     expect(w.find('dialog[open]').exists()).toBe(true);
@@ -522,7 +522,7 @@ describe('SettingsView', () => {
     await dialog.get('#delete-password').setValue('zz-wrong-password');
     await dialog.get('form').trigger('submit');
     await flushPromises();
-    expect(dialog.findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.keep)!.attributes('disabled')).toBeDefined();
+    expect(dialog.findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.keep)!.attributes('aria-disabled')).toBe('true');
     expect(dialog.get('[role="status"]').text()).toBe('Đang xử lý…');
     await dialog.trigger('cancel');
     closeNatively(dialog.element);

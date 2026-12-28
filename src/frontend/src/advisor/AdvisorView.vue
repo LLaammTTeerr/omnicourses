@@ -3,6 +3,7 @@ import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import { vBusy } from '../components/busy.js';
 import { usePopover } from '../components/popover.js';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -340,11 +341,11 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
       <template v-if="consent.data.value && !choosing">
         <div v-if="consented" class="mode" data-test="mode">
           <span class="icon-label"><Icon name="shield" size="sm" /><span>{{ m.usingRecord }}</span></span>
-          <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
+          <button ref="stopSharingButton" class="link" type="button" v-busy="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
         </div>
         <div v-else class="mode" data-test="general-mode">
           <span class="icon-label"><Icon name="lock" size="sm" /><span>{{ m.generalMode }}</span></span>
-          <button ref="shareButton" class="link" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
+          <button ref="shareButton" class="link" type="button" v-busy="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
         </div>
       </template>
       <div v-if="consent.data.value && !choosing && (chats.length > 1 || !isBlank(chat))" class="head-actions">
@@ -355,7 +356,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
           <div v-show="historyOpen" id="advisor-history" class="history-menu" :style="historyPosition">
             <ul class="conversation-list" :aria-label="m.conversations">
               <li v-for="item in chats" :key="item.id">
-                <button type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
+                <button type="button" :aria-current="item.id === chat.id ? 'true' : undefined" v-busy="conversationLocked" data-test="conversation" @click="openConversation(item)">
                   <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
                 </button>
               </li>
@@ -366,7 +367,8 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
         <button
           class="btn"
           type="button"
-          :disabled="conversationLocked || isBlank(chat)"
+          :disabled="isBlank(chat)"
+          v-busy="conversationLocked"
           :aria-label="m.newConversation"
           :aria-describedby="chats.length === MAX_CONVERSATIONS ? 'advisor-conversation-limit' : undefined"
           data-test="new-conversation"
@@ -401,7 +403,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
                 <div v-else-if="turn.state === 'stopped'" class="card stopped" data-test="stopped">
                   <span class="chip"><Icon name="stop" size="sm" />{{ m.stopped }}</span>
                   <span class="t2 small">{{ m.stoppedNote }}</span>
-                  <button class="btn sm" type="button" :disabled="conversationLocked" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
+                  <button class="btn sm" type="button" v-busy="conversationLocked" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
                 </div>
                 <div v-else-if="turn.failure" :class="['callout', isLimit(turn.failure) ? 'warn' : 'bad']" role="alert" data-test="failure" :data-failure="turn.failure.kind">
                   <Icon :name="isLimit(turn.failure) ? 'clock' : 'alert'" />
@@ -409,7 +411,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
                     <b>{{ failureText(turn.failure).title }}</b>
                     <p>{{ failureText(turn.failure).text }}</p>
                     <div class="manual">
-                      <button class="btn sm" type="button" :disabled="conversationLocked" data-test="ask-again" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
+                      <button class="btn sm" type="button" v-busy="conversationLocked" data-test="ask-again" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
                       <RouterLink v-if="!courseAskedAbout(turn.question)" class="btn sm" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
                       <RouterLink class="btn sm" :to="{ name: 'explorer', query: { course: courseAskedAbout(turn.question) } }" data-test="manual-explorer">
                         {{ courseAskedAbout(turn.question) ? m.openCourse(courseAskedAbout(turn.question)!) : m.openExplorer }}
@@ -424,7 +426,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
         </ol>
         <ul v-if="blank" ref="suggestions" class="examples">
           <li v-for="(example, i) in examples" :key="example">
-            <button class="ask-card" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">
+            <button class="ask-card" type="button" v-busy="conversationLocked" data-test="example" @click="useExample(example)">
               <span class="ask-tag" aria-hidden="true"><Icon :name="aboutRecord(i) ? 'shield' : 'book'" size="sm" />{{ aboutRecord(i) ? m.recordTag : m.rulesTag }}</span>
               <span class="ask-text">{{ example }}</span>
             </button>
@@ -553,7 +555,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   .chat .btn, .mode .link { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
-  .advisor { --head-height: 100px; }
+  .advisor:has(.mode) { --head-height: 100px; }
   .new-label, .history-label { display: none; }
   .new-short { display: inline; }
   .page-head .btn { min-height: var(--tap-height); }

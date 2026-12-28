@@ -50,7 +50,7 @@ describe('ModalDialog head', () => {
   });
 
   it('cannot be closed from the button while busy', () => {
-    expect(head({ title: 'zz-name', busy: true }).get('.dialog-close').attributes('disabled')).toBeDefined();
+    expect(head({ title: 'zz-name', busy: true }).get('.dialog-close').attributes('aria-disabled')).toBe('true');
   });
 
   it('has no close button on an alert, which must be answered, and no head without a title', () => {

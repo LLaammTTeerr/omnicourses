@@ -80,7 +80,7 @@ const showsProgress = computed(() => entries.value.some((entry) => entry.earned 
         <GroupGlyph v-if="option.colour" :group="option.colour" size="sm" /><span v-else class="glyph sm neutral" aria-hidden="true"><Icon :name="option.icon" /></span>
         <span class="filter-who">
           <span class="filter-name">{{ option.label }}</span>
-          <span v-if="option.earned !== null" class="filter-amount"><b>{{ option.earned }}</b><template v-if="option.needed !== null"> / {{ option.needed }}</template> {{ m.creditUnit }}</span>
+          <span v-if="option.earned !== null" class="filter-amount"><b>{{ option.earned }}</b><template v-if="option.needed !== null"> / {{ option.needed }}</template> {{ m.creditUnit(option.needed ?? option.earned) }}</span>
           <span v-else-if="option.count" class="filter-amount">{{ option.count }}</span>
         </span>
       </template>
@@ -91,7 +91,7 @@ const showsProgress = computed(() => entries.value.some((entry) => entry.earned 
         <span class="filter-label">{{ option.label }}</span>
         <span v-if="option.sharedWith" class="filter-shared">{{ option.sharedWith }}</span>
         <span v-else-if="option.earned !== null && option.needed !== null" :class="['meter', option.colour && groupClass(option.colour)]" aria-hidden="true"><i :style="{ width: `${share(option)}%` }"></i></span>
-        <span v-if="option.earned !== null" class="filter-amount"><b>{{ option.earned }}</b><template v-if="option.needed !== null"> / {{ option.needed }}</template> {{ m.creditUnit }}</span>
+        <span v-if="option.earned !== null" class="filter-amount"><b>{{ option.earned }}</b><template v-if="option.needed !== null"> / {{ option.needed }}</template> {{ m.creditUnit(option.needed ?? option.earned) }}</span>
         <span v-else-if="option.count" class="filter-amount">{{ option.count }}</span>
       </span>
     </template>
@@ -108,7 +108,7 @@ const showsProgress = computed(() => entries.value.some((entry) => entry.earned 
 .filter-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-amount { font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .filter-amount b { font-weight: 600; color: var(--ink); }
-.group-filter :deep(.ui-select-list) { max-width: min(560px, calc(100vw - 16px)); max-height: min(480px, 70vh, var(--room, 100vh)); }
+.group-filter :deep(.ui-select-list) { max-width: min(560px, calc(100vw - 16px)); max-height: min(480px, 70dvh, var(--room, 100dvh)); }
 .group-filter:not(.narrow) :deep(.ui-select-list) { width: 560px; }
 .group-filter.narrow :deep(.ui-select-list) { width: 0; }
 .group-filter.plain:not(.narrow) :deep(.ui-select-list) { width: 420px; }

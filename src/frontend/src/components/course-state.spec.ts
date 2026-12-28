@@ -20,7 +20,7 @@ describe('what a tile says about its state', () => {
     [{ kind: 'locked', courseCode: 'CS469' }, 'Cần CS469', 'Needs CS469', null],
     [{ kind: 'notOffered', termNumbers: [2] }, 'Mở HK2', 'Term 2 only', null],
     [{ kind: 'tooEarly', term: { year: 2026, number: 3 } }, 'Từ HK3 26–27', 'From T3 26–27', null],
-    [{ kind: 'creditsShort', credits: 140 }, 'Cần 140 TC', 'Needs 140 cr', null],
+    [{ kind: 'creditsShort', credits: 140 }, 'Cần 140 tín chỉ', 'Needs 140 credits', null],
     [{ kind: 'needs', courseCode: 'CS469', others: 1 }, 'CS469 +1', 'CS469 +1', null],
   ])('%o reads "%s" and "%s"', (state, vi, en, grade) => {
     expect(shownState(state, 'vi')).toMatchObject({ text: vi, grade });

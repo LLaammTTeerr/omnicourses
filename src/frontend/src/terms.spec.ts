@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as backendTerms from '../../backend/src/terms/term.js';
-import { academicYearStart, currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate, weekOneOf } from './terms.js';
+import { academicYearOf, currentTerm, DATED_TERM_STARTS, goalTerms, parseTermKey, sameTerm, TERM_NUMBERS, termKey, termName, vietnamDate, weekOneOf } from './terms.js';
 
 const DAY_MS = 86_400_000;
 
@@ -38,9 +38,10 @@ describe('currentTerm', () => {
   });
 });
 
-describe('academicYearStart', () => {
-  it('writes the first of September as an ISO date (ADR 0009)', () => {
-    expect(academicYearStart(2026)).toBe('2026-09-01');
+describe('academicYearOf', () => {
+  it('is the academic year of the current term on every day (#596)', () => {
+    const disagree = daysFrom('2023-09-01', '2028-09-30').filter((day) => academicYearOf(day) !== currentTerm(day).year);
+    expect(disagree).toEqual([]);
   });
 });
 

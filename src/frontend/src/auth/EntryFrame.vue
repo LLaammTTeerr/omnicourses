@@ -27,13 +27,13 @@ defineSlots<{ default(): unknown; tools?(): unknown }>();
 </template>
 
 <style scoped>
-.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: 100vh; }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: 100dvh; }
 .entry-form { display: flex; flex-direction: column; padding: 22px 22px 48px; }
 .entry-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .entry-tools { display: flex; align-items: center; gap: 8px; }
 .entry-content { width: min(400px, 100%); margin: auto; padding-top: 22px; }
 .entry-content:focus { outline: none; }
-.entry-art { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--acc); }
+.entry-art { position: sticky; top: 0; height: 100dvh; overflow: hidden; background: var(--acc); }
 .entry-skyline {
   --info: var(--acc-ink); --bg: var(--acc); --skyline-ink: 80%;
   --skyline-far: color-mix(in srgb, var(--info) 30%, var(--bg)); --skyline-mid: color-mix(in srgb, var(--info) 55%, var(--bg));

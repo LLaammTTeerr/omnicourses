@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ModalDialog from '../components/ModalDialog.vue';
+import { vBusy } from '../components/busy.js';
 import { useMessages } from '../locale.js';
 import FormFooter from './FormFooter.vue';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -16,8 +17,8 @@ const m = useMessages(ADMIN_MESSAGES);
     <form class="admin-form" novalidate @submit.prevent="emit('submit')">
       <slot />
       <FormFooter :problem="problem" @reload="emit('reload')">
-        <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <SaveButton type="submit" :busy="busy" :disabled="busy || blocked || problem?.reload" :label="save ?? m.save" data-main-action data-test="dialog-save" />
+        <button class="btn" type="button" v-busy="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
+        <SaveButton type="submit" :busy="busy" :disabled="blocked || problem?.reload" :label="save ?? m.save" data-main-action data-test="dialog-save" />
       </FormFooter>
     </form>
   </ModalDialog>

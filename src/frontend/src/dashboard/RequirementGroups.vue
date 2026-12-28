@@ -75,7 +75,7 @@ function leave(): void {
               <GroupGlyph class="row-lead" :group="x.row.colour" size="sm" />
               <span class="row-title"><span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span><span v-if="!x.row.compulsory" class="rule" data-test="group-rule">{{ m.elective }}</span></span>
               <ProgressBar v-if="x.row.required !== null" class="row-bar" :label="localGroupName(x.row, locale.lang)" :max="x.row.required" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required)" amount="none" @pointermove="pointAt(x, $event)" @pointerleave="tip = null" />
-              <span class="figure" data-test="group-credits"><b>{{ x.d }}</b><span v-if="x.row.required === null" class="unit">{{ ` ${m.creditUnit}` }}</span><span v-else>/{{ x.row.required }}</span></span>
+              <span class="figure" data-test="group-credits"><b>{{ x.d }}</b><span v-if="x.row.required === null" class="unit">{{ ` ${m.creditUnit(x.d)}` }}</span><span v-else>/{{ x.row.required }}</span></span>
               <Icon name="down" size="sm" class="row-chevron" />
             </summary>
             <GroupTable class="db-spoil" :state="x" :kind-of="kindOf" :planner-to="plannerTo" @course="emit('course', $event)" />

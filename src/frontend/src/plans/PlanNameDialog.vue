@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { codePoints } from '../api.js';
 import ModalDialog from '../components/ModalDialog.vue';
+import { vBusy } from '../components/busy.js';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import Icon from '../shell/Icon.vue';
@@ -65,9 +66,9 @@ function save(): void {
       </div>
       <p v-if="error" ref="errorNotice" class="callout bad" role="alert" tabindex="-1"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
       <div class="acts">
-        <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.cancel }}</button>
-        <button v-if="canGenerate" class="btn action" type="button" :disabled="busy" data-test="generate-plan" @click="emit('generate', name.trim())"><Icon name="flag" size="sm" />{{ m.generate }}</button>
-        <button class="btn primary" type="submit" data-main-action :disabled="busy">{{ submit }}</button>
+        <button class="btn" type="button" v-busy="busy" @click="emit('close')">{{ m.cancel }}</button>
+        <button v-if="canGenerate" class="btn action" type="button" v-busy="busy" data-test="generate-plan" @click="emit('generate', name.trim())"><Icon name="flag" size="sm" />{{ m.generate }}</button>
+        <button class="btn primary" type="submit" data-main-action v-busy="busy">{{ submit }}</button>
       </div>
     </form>
   </ModalDialog>

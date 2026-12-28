@@ -7,6 +7,7 @@ import { degreeAudit } from '../audit/testing/fixtures.js';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
 import { browserForcesColours, forceColours } from '../testing/forced-colours.js';
+import { onScreen } from '../testing/on-screen.js';
 import { emulatePrint } from '../testing/print-media.js';
 import { setup } from '../testing/signed-in.js';
 
@@ -116,7 +117,7 @@ it.runIf(PerformanceObserver.supportedEntryTypes.includes(LAYOUT_SHIFT)).each(VI
   });
   observer.observe({ type: LAYOUT_SHIFT });
   await open('/dashboard');
-  await vi.waitFor(() => expect(document.querySelector('#main .sk')).not.toBeNull());
+  await onScreen(() => expect(document.querySelector('#main .sk')).not.toBeNull());
   expect(getComputedStyle(skylines()[0]!).visibility).toBe('hidden');
 
   await dashboardDrawn();

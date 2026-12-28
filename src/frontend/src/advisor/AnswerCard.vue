@@ -5,6 +5,7 @@ const openClause = ref<string | null>(null);
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue';
 import { RouterLink } from 'vue-router';
+import { vBusy } from '../components/busy.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
@@ -133,10 +134,10 @@ const outcomeLine = computed(() => {
       </template>
     </section>
     <p v-if="incomplete">
-      <button class="btn sm" type="button" :disabled="sharing" data-test="ask-again-incomplete" @click="$emit('askAgain')"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
+      <button class="btn sm" type="button" v-busy="sharing" data-test="ask-again-incomplete" @click="$emit('askAgain')"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
     </p>
     <p v-if="answer.outcome === 'needs_consent'">
-      <button class="btn sm primary" type="button" :disabled="sharing" data-test="share-from-answer" @click="$emit('share')">{{ m.shareRecord }}</button>
+      <button class="btn sm primary" type="button" v-busy="sharing" data-test="share-from-answer" @click="$emit('share')">{{ m.shareRecord }}</button>
     </p>
     <p v-if="badge" class="badge" data-test="badge"><Icon name="info" size="sm" />{{ badge }}</p>
     </div>

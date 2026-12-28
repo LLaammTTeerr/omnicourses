@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { vBusy } from '../components/busy.js';
 import { focusDialogOpener, focusOnceRendered, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
@@ -134,7 +135,7 @@ function changedFrom(row: DraftRow): string | null {
   if (!saved) return null;
   const term = m.value.term(saved.year, saved.number);
   const values = (of: DraftRow) => [shownGrade(of) || shownResult(of), normalizeCode(of.courseCode), termKey(of), of.credits.trim(), of.courseName.trim()];
-  const shown = [shownGrade(saved) || shownResult(saved), normalizeCode(saved.courseCode), term, `${saved.credits} ${m.value.creditUnit}`, saved.courseName];
+  const shown = [shownGrade(saved) || shownResult(saved), normalizeCode(saved.courseCode), term, `${saved.credits} ${m.value.creditUnit(Number(saved.credits))}`, saved.courseName];
   const now = values(row);
   const at = values(saved).findIndex((value, i) => value !== now[i]);
   return shown[at] ?? null;
@@ -400,7 +401,7 @@ usePageTitle(() => m.value.title);
         </template>
         <section v-else class="card flush review-card" aria-labelledby="review-title">
           <template v-if="rows.length === 0">
-            <button class="upload-drop" type="button" data-main-action data-test="open-paste" :disabled="saving" @click="openPaste">
+            <button class="upload-drop" type="button" data-main-action data-test="open-paste" v-busy="saving" @click="openPaste">
               <Icon name="copy" size="lg" /><span class="upload-title">{{ m.openPaste }}</span>{{ ' ' }}<span class="upload-note">{{ m.empty }}</span>
             </button>
             <p class="callout"><Icon name="info" size="sm" /><span>{{ m.pasteHint }}</span></p>
@@ -471,7 +472,7 @@ usePageTitle(() => m.value.title);
                       :other="otherAttempt(row)"
                     />
                   </td>
-                  <td class="credits-cell" :data-unit="m.creditUnit">
+                  <td class="credits-cell" :data-unit="m.creditUnit(Number(row.credits))">
                     <input
                       v-model="row.credits"
                       class="input sm"
@@ -527,8 +528,8 @@ usePageTitle(() => m.value.title);
           </fieldset>
           <p v-if="full" class="small t2">{{ m.full }}</p>
           <div class="tools">
-            <button id="add-row" ref="addRowButton" :class="rows.length ? 'link' : 'btn'" type="button" :disabled="full || saving" @click="addRow">{{ m.addRow }}</button>
-            <button v-if="rows.length" class="link" type="button" data-test="open-paste" :disabled="saving" @click="openPaste">{{ m.openPaste }}</button>
+            <button id="add-row" ref="addRowButton" :class="rows.length ? 'link' : 'btn'" type="button" :disabled="full" v-busy="saving" @click="addRow">{{ m.addRow }}</button>
+            <button v-if="rows.length" class="link" type="button" data-test="open-paste" v-busy="saving" @click="openPaste">{{ m.openPaste }}</button>
             <RouterLink v-else-if="!dirty" class="btn ghost" :to="{ name: 'dashboard' }">{{ m.cancel }}</RouterLink>
           </div>
           <div v-if="rows.length || dirty" ref="strip" :class="['status-strip', { dirty }]">
@@ -536,7 +537,7 @@ usePageTitle(() => m.value.title);
               <b><CountUp :value="rows.length" />{{ ` ${m.courses(rows.length)}` }}<span :class="{ 'sr-only': !dirty }"> · <template v-if="toFix"><CountUp :value="toFix" />{{ ` ${m.toFix}` }}</template><template v-else>{{ dirty ? m.ready : m.unchanged }}</template></span></b>
             </p>
             <div v-if="dirty" class="head-actions">
-              <button class="btn ghost" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" :disabled="saving" @click="cancelEdits">{{ m.cancel }}</button>
+              <button class="btn ghost" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" v-busy="saving" @click="cancelEdits">{{ m.cancel }}</button>
               <button ref="saveButton" class="btn primary save" type="button" :disabled="toFix > 0" :aria-disabled="saving || justRefused || undefined" :aria-describedby="diff ? 'save-replaces' : undefined" @click="save">
                 {{ m.save }}<Icon v-if="saving" name="refresh" size="sm" class="spin" />
               </button>
@@ -569,7 +570,7 @@ usePageTitle(() => m.value.title);
 .score-order { justify-self: start; }
 .head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .diff { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
-.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 78px 176px 32px; }
+.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 78px 196px 32px; }
 .review-card > .callout { margin: 0 var(--inset) 18px; }
 .upload-drop {
   display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 260px; margin: var(--inset) var(--inset) 18px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-sm);
@@ -586,8 +587,8 @@ usePageTitle(() => m.value.title);
 .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .review :is(th, td) { min-width: 0; padding: 0; border: 0; }
 .review tbody tr {
-  display: grid; grid-template-columns: 96px 66px minmax(0, 1fr) 72px 32px; gap: 6px 8px; align-items: center; padding: 10px var(--inset);
-  grid-template-areas: 'name name name name remove' 'code credits term term term' 'result result result grade grade';
+  display: grid; grid-template-columns: 124px 100px minmax(0, 1fr) 32px; gap: 8px; align-items: center; padding: 10px var(--inset);
+  grid-template-areas: 'name name name remove' 'code credits grade grade' 'result term term term';
 }
 .review tbody tr + tr, .review tbody + tbody { border-top: 1px solid var(--line); }
 .review tbody tr.group-head { display: block; background: var(--surface-2); }
@@ -599,22 +600,23 @@ usePageTitle(() => m.value.title);
 .review tr.err { background: color-mix(in oklab, var(--bad) 8%, var(--surface)); }
 .code-cell { grid-area: code; }
 .name-cell { grid-area: name; }
-.credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-md); }
+.credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-md); gap: 6px; }
 .credits-cell::after { content: attr(data-unit); }
-.credits-cell .input { width: 40px; color: var(--ink); }
+.credits-cell .input { width: 42px; text-align: center; color: var(--ink); }
 .result-cell { grid-area: result; }
 .grade-cell { grid-area: grade; }
 .term-cell { grid-area: term; }
 .remove-cell { grid-area: remove; }
 .review .input { min-width: 0; font-size: var(--fs-md); font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
+.review :deep(.ui-select-trigger) { font-size: var(--fs-md); }
 .review .code-input { font-weight: 600; }
 .review .code-input:not(:placeholder-shown) { text-transform: uppercase; }
 .status-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 72px; padding: 12px var(--inset); border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); background: var(--surface); }
 .status-strip.dirty { position: sticky; bottom: max(10px, var(--tabbar-reserve, 0px)); z-index: 20; }
 .counts { flex: 1 1 0; min-width: 0; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.counts b { font-weight: 400; }
+.counts b { font-weight: 600; color: var(--ink); }
 .counts.incomplete { color: var(--bad); }
-.counts.incomplete b { font-weight: 600; }
+.counts.incomplete b { color: inherit; }
 .save { position: relative; }
 .save .spin { position: absolute; right: 2px; }
 .status-strip > .callout { flex-basis: 100%; margin-top: 12px; }
@@ -624,7 +626,7 @@ usePageTitle(() => m.value.title);
   .review thead tr { border-bottom: 1px solid var(--line); }
   .review tbody td { grid-area: auto; align-self: center; }
   .credits-cell::after { content: none; }
-  .credits-cell .input { width: 100%; }
+  .credits-cell .input { width: 100%; text-align: left; }
 }
 @media (hover: hover) {
   .upload-drop:hover { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 7%, var(--surface)); }

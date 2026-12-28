@@ -28,7 +28,7 @@ const m = useMessages(COMPONENT_MESSAGES);
 const slots = useSlots();
 const shown = computed(() => (props.state ? shownState(props.state, locale.lang) : null));
 const stated = computed(() => shown.value !== null && props.density === 'regular');
-const creditsText = computed(() => (props.state?.kind === 'creditsUnknown' || props.credits === null ? m.value.creditsUnknown : m.value.creditsShort(props.credits)));
+const creditsText = computed(() => (props.state?.kind === 'creditsUnknown' || props.credits === null ? m.value.creditsUnknown : m.value.credits(props.credits)));
 const look = computed(() => (props.state ? `is-${lookOfState(props.state.kind)}` : null));
 const groupColour = computed(() => (props.group ? { '--c': `var(--${props.group})` } : undefined));
 const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupClass(props.group)] : []));
@@ -103,11 +103,11 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
   .pressable:hover { border-color: var(--edge-strong); box-shadow: var(--shadow); }
 }
 .course-tile.stated {
-  --line-height: var(--tile-line); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 22px minmax(2lh, 1fr) var(--line-height); gap: 8px; line-height: round(1.35em, 1px);
+  --line-height: var(--tile-line); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1.375rem minmax(2lh, 1fr) var(--line-height); gap: 8px; line-height: round(1.35em, 1px);
   padding: 12px 0 0; overflow: hidden;
   transition: transform var(--dur-small) var(--ease-spring), border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
 }
-.stated.in-tray { --line-height: 40px; }
+.stated.in-tray { --line-height: 2.5rem; }
 .stated.in-board { --line-height: var(--tile-line-board); }
 .stated .course-top { padding: 0 12px; }
 .stated .course-credits { font-size: var(--fs-xs); color: var(--ink-2); }

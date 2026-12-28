@@ -8,6 +8,7 @@ import { useMainAction } from './components/main-action.js';
 import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
+import { useFocusOnPress } from './pressed-focus.js';
 import { arrivingRoute } from './router.js';
 import { useSearchShortcut } from './search/shortcut.js';
 import AppSidebar from './shell/AppSidebar.vue';
@@ -36,6 +37,7 @@ const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
 useMainAction();
+useFocusOnPress();
 
 const routeResolved = computed(() => route.matched.length > 0);
 const routeOnItsWay = computed(() => !routeResolved.value && arrivingRoute() !== null);
@@ -91,17 +93,17 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
 <style>
 #main:focus { outline: none; }
 @media screen {
-  .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
+  .frame-public { display: flex; flex-direction: column; min-height: 100dvh; }
   .frame-public .column { flex: 1; }
   .column { display: flex; flex-direction: column; }
   .column > #main { flex: 1 0 auto; }
-  .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
+  .frame-public #main { padding: 32px max(clamp(16px, 4vw, 48px), var(--safe-right)) 80px max(clamp(16px, 4vw, 48px), var(--safe-left)); }
   .frame-app {
-    display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
+    display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100dvh;
     transition: grid-template-columns var(--dur-large) var(--ease-sheet);
   }
-  .frame-app .column { min-width: 0; min-height: 100vh; }
-  .frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
+  .frame-app .column { min-width: 0; min-height: 100dvh; }
+  .frame-app #main { padding: 28px max(clamp(16px, 3.2vw, 44px), var(--safe-right)) 80px max(clamp(16px, 3.2vw, 44px), var(--safe-left)); }
   .frame #main:has(+ .skyline) { padding-bottom: 0; }
 }
 .paper {

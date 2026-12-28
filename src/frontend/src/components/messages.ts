@@ -9,9 +9,8 @@ interface ComponentMessages {
   nextMonth: string;
   removeFile: (name: string) => string;
   credits: (n: number) => string;
-  creditsShort: (n: number) => string;
   creditsUnknown: string;
-  creditUnit: string;
+  creditUnit: (n: number) => string;
   allGroups: string;
   copied: string;
   copyFailed: string;
@@ -29,9 +28,8 @@ export const COMPONENT_MESSAGES: Record<Lang, ComponentMessages> = {
     nextMonth: 'Tháng sau',
     removeFile: (name) => `Bỏ tệp ${name}`,
     credits: (n) => `${n} tín chỉ`,
-    creditsShort: (n) => `${n} TC`,
-    creditsUnknown: '? TC',
-    creditUnit: 'TC',
+    creditsUnknown: '? tín chỉ',
+    creditUnit: () => 'tín chỉ',
     allGroups: 'Mọi nhóm',
     copied: 'Đã chép',
     copyFailed: 'Chưa chép',
@@ -47,9 +45,8 @@ export const COMPONENT_MESSAGES: Record<Lang, ComponentMessages> = {
     nextMonth: 'Next month',
     removeFile: (name) => `Remove ${name}`,
     credits: (n) => (n === 1 ? '1 credit' : `${n} credits`),
-    creditsShort: (n) => `${n} cr`,
-    creditsUnknown: '? cr',
-    creditUnit: 'cr',
+    creditsUnknown: '? credits',
+    creditUnit: (n) => (n === 1 ? 'credit' : 'credits'),
     allGroups: 'All groups',
     copied: 'Copied',
     copyFailed: 'Not copied',

@@ -33,9 +33,9 @@ watch(
     <div ref="tip" class="db-tip show" role="tooltip" :style="{ transform: `translate(${place.x}px,${place.y}px)` }">
       <div :class="colourClass(state.row.colour)">
         <b><i></i>{{ state.row.kind === 'together' ? m.together : localGroupName(state.row, locale.lang) }}</b>
-        <p><span>{{ m.passed }}</span><span>{{ m.cr(state.d) }}</span></p>
-        <p v-if="state.c"><span>{{ m.inProgress }}</span><span>{{ m.cr(state.c) }}</span></p>
-        <p v-if="state.row.required !== null"><span>{{ m.left }}</span><span>{{ state.left === null ? '—' : m.cr(state.left) }}</span></p>
+        <p><span>{{ m.passed }}</span><span>{{ m.credits(state.d) }}</span></p>
+        <p v-if="state.c"><span>{{ m.inProgress }}</span><span>{{ m.credits(state.c) }}</span></p>
+        <p v-if="state.row.required !== null"><span>{{ m.left }}</span><span>{{ state.left === null ? '—' : m.credits(state.left) }}</span></p>
       </div>
     </div>
   </Teleport>

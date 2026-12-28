@@ -534,6 +534,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     expect(has(w, 'catalog-stale')).toBe(false);
     expect(get(w, 'catalog-course').attributes('data-course')).toBe('ZZ300');
     expect(get(w, 'catalog-add').attributes('disabled')).toBeUndefined();
+    expect(get(w, 'catalog-add').attributes('aria-disabled')).toBeUndefined();
     expect(calls(fetch, 'POST')).toHaveLength(1);
   });
 

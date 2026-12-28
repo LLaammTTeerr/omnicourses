@@ -64,7 +64,7 @@ interface AuditMessages {
   overflowOut: (n: number, target: string | null) => string;
   course: string;
   code: string;
-  creditUnit: string;
+  creditUnit: (n: number) => string;
   courses: string;
   credits: string;
   status: string;
@@ -114,8 +114,8 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     outOfTen: '/10',
     cumulativeGpa: 'GPA tích lũy',
     unmetTitle: 'Còn thiếu',
-    remaining: (n) => `Còn ${n} TC`,
-    waiting: (n) => `Chờ kết quả ${n} TC`,
+    remaining: (n) => `Còn ${n} tín chỉ`,
+    waiting: (n) => `Chờ kết quả ${n} tín chỉ`,
     together: 'Cộng chung',
     showAll: (n) => `Xem cả ${n} môn`,
     showFewer: 'Thu gọn',
@@ -152,21 +152,21 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     met: 'Đã đạt',
     notCheckedTitle: 'Trường sẽ xét',
     creditsTitle: 'Tín chỉ',
-    creditsOf: (passed, total) => (total === null ? `${passed} TC` : `${passed} / ${total} TC`),
-    inProgress: (n) => `${n} TC đang học`,
-    creditsShort: (n) => `${n} TC`,
-    creditsExcluded: (n) => `${n} TC ngoài tổng tốt nghiệp`,
+    creditsOf: (passed, total) => (total === null ? `${passed} tín chỉ` : `${passed} / ${total} tín chỉ`),
+    inProgress: (n) => `${n} tín chỉ đang học`,
+    creditsShort: (n) => `${n} tín chỉ`,
+    creditsExcluded: (n) => `${n} tín chỉ ngoài tổng tốt nghiệp`,
     average: 'ĐTB học tập (Điều 15.1.a)',
     accumulatedAverage: 'GPA tích lũy (Điều 15.1.b)',
     fourPoint: 'GPA tích lũy thang 4, tham khảo',
     classification: 'Xếp loại',
     classifications: { excellent: 'Xuất sắc', very_good: 'Giỏi', good: 'Khá', fairly_good: 'Trung bình khá', average: 'Trung bình', weak: 'Yếu', poor: 'Kém' },
     groupsTitle: 'Nhóm yêu cầu',
-    overflowIn: (n) => `+${n} TC dư từ nhóm khác`,
-    overflowOut: (n, target) => (target ? `${n} TC dư tính cho ${target}` : `${n} TC dư tính cho nhóm khác`),
+    overflowIn: (n) => `+${n} tín chỉ dư từ nhóm khác`,
+    overflowOut: (n, target) => (target ? `${n} tín chỉ dư tính cho ${target}` : `${n} tín chỉ dư tính cho nhóm khác`),
     course: 'Môn học',
     code: 'Mã',
-    creditUnit: 'TC',
+    creditUnit: () => 'tín chỉ',
     courses: 'Các môn học',
     credits: 'Tín chỉ',
     status: 'Kết quả',
@@ -176,16 +176,16 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     termsTitle: 'Theo học kỳ',
     term: 'Học kỳ',
     termKinds: { main: 'Học kỳ chính', summer: 'Học kỳ hè' },
-    load: 'TC đăng ký',
+    load: 'Tín chỉ đăng ký',
     exemptNotCounted: 'Không tính môn được miễn',
-    passed: 'TC đạt',
+    passed: 'Tín chỉ đạt',
     passedHint: 'Chỉ tính môn trong chương trình',
     termAverage: 'ĐTB học kỳ',
     cumulative: 'GPA tích lũy',
-    caps: (min, max) => (min === null ? `tối đa ${max} TC` : `${min}–${max} TC`),
+    caps: (min, max) => (min === null ? `tối đa ${max} tín chỉ` : `${min}–${max} tín chỉ`),
     capRules: {
-      below_minimum: (credits, limit) => `${credits} TC, dưới mức tối thiểu ${limit} TC`,
-      above_maximum: (credits, limit) => `${credits} TC, vượt mức tối đa ${limit} TC`,
+      below_minimum: (credits, limit) => `${credits} tín chỉ, dưới mức tối thiểu ${limit} tín chỉ`,
+      above_maximum: (credits, limit) => `${credits} tín chỉ, vượt mức tối đa ${limit} tín chỉ`,
     },
     capRoutes: {
       below_minimum: BELOW_MINIMUM_ROUTE_VI,
@@ -193,7 +193,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     },
     capBasisTitle: 'Đăng ký ngoài giới hạn tín chỉ học kỳ',
     capPetitionCitation: CAP_PETITION_CITATION,
-    notInTotal: (total) => (total === null ? 'Không tính vào tổng' : `Không tính vào ${total} TC`),
+    notInTotal: (total) => (total === null ? 'Không tính vào tổng' : `Không tính vào ${total} tín chỉ`),
     gradesNoTranscript: 'Nhập bảng điểm để xem điểm của bạn',
     gradesOutside: 'Không tính: ngoài chương trình',
     unmatchedTitle: 'Ngoài chương trình, không được tính',
@@ -201,13 +201,13 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     warnings: {
       credits_differ: ({ courseCode, transcriptCredits, curriculumCredits }) =>
         transcriptCredits && curriculumCredits !== null
-          ? `${courseCode}: bảng điểm ghi ${transcriptCredits.join(', ')} TC, chương trình đào tạo ghi ${curriculumCredits} TC; số nhỏ hơn được tính.`
+          ? `${courseCode}: bảng điểm ghi ${transcriptCredits.join(', ')} tín chỉ, chương trình đào tạo ghi ${curriculumCredits} tín chỉ; số nhỏ hơn được tính.`
           : `${courseCode}: số tín chỉ trong bảng điểm khác chương trình đào tạo; số nhỏ hơn được tính.`,
       same_term_attempts: ({ courseCode }) => `${courseCode}: học nhiều lần trong một học kỳ; tính kết quả thấp hơn.`,
       not_in_curriculum: ({ courseCode }) => `${courseCode}: không có trong chương trình nên không được tính.`,
     },
     totalCondition: (n) => (n === null ? 'Chưa rõ tổng tín chỉ của khóa' : `Đủ ${n} tín chỉ của chương trình`),
-    combinedCondition: (name, min) => `${name}: cộng chung ít nhất ${min} TC`,
+    combinedCondition: (name, min) => `${name}: cộng chung ít nhất ${min} tín chỉ`,
     conditions: {
       no_prosecution_or_suspension: 'Không bị truy cứu trách nhiệm hình sự hoặc đang bị kỷ luật đình chỉ học tập',
       defence_education_certificate: 'Chứng chỉ Giáo dục quốc phòng - An ninh',
@@ -267,7 +267,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     creditsTitle: 'Credits',
     creditsOf: (passed, total) => (total === null ? credits(passed) : `${passed} / ${credits(total)}`),
     inProgress: (n) => `${n} in progress`,
-    creditsShort: (n) => `${n} cr`,
+    creditsShort: credits,
     creditsExcluded: (n) => `${credits(n)} outside the graduation total`,
     average: 'Study average (Điều 15.1.a)',
     accumulatedAverage: 'Cumulative GPA (Điều 15.1.b)',
@@ -279,7 +279,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     overflowOut: (n, target) => `${n} surplus ${n === 1 ? 'credit counts' : 'credits count'} for ${target ?? 'another group'}`,
     course: 'Course',
     code: 'Code',
-    creditUnit: 'cr',
+    creditUnit: (n) => (n === 1 ? 'credit' : 'credits'),
     courses: 'Courses',
     credits: 'Credits',
     status: 'Result',

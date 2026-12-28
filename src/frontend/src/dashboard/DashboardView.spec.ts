@@ -149,7 +149,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(text(w, 'who')).toBe(user().displayName);
     expect(text(w, 'credits-toward-total')).toBe('8');
     expect(text(w, 'credits-remaining')).toBe('còn 12');
-    expect(text(w, 'credits-in-progress')).toBe('4 TC đang học');
+    expect(text(w, 'credits-in-progress')).toBe('4 tín chỉ đang học');
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
     const groups = w.findAll('[data-test="group"]');
     expect(groups.length).toBeGreaterThan(0);
@@ -175,7 +175,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(Object.keys(rows).sort()).toEqual([GROUP_A, GROUP_C, GROUP_MATH].sort());
     expect(rows[GROUP_A]!.get('[data-test="group-credits"]').text()).toBe('4/8');
     expect(rows[GROUP_MATH]!.get('[data-test="group-credits"]').text()).toBe('4/4');
-    expect(rows[GROUP_C]!.get('[data-test="group-credits"]').text()).toBe('0 TC');
+    expect(rows[GROUP_C]!.get('[data-test="group-credits"]').text()).toBe('0 tín chỉ');
     const together = w.get('[data-test="together"]');
     expect(together.attributes('data-group')).toBe(COMBINED);
     expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
@@ -205,7 +205,7 @@ describe('DashboardView (F3, UC-03)', () => {
     const tip = document.querySelector('.db-tip')!;
     expect(tip.classList.contains('show')).toBe(true);
     expect(tip.textContent).toContain('Kiến thức Computer Science (A): bắt buộc');
-    expect(tip.textContent).toContain('4 TC');
+    expect(tip.textContent).toContain('4 tín chỉ');
     await w.get('[data-test="donut"]').trigger('pointerleave');
     await vi.waitFor(() => expect(w.get('[data-test="donut"]').classes()).not.toContain('focus'));
     expect(document.querySelector('.db-tip')).toBeNull();
@@ -218,7 +218,7 @@ describe('DashboardView (F3, UC-03)', () => {
     await row.get('.row-bar').trigger('pointermove');
     expect(w.get(`.arc[data-g="${GROUP_A}"]`).classes()).toContain('on');
     expect(w.get('.db-groups').classes()).toContain('focus');
-    expect(document.querySelector('.db-tip')?.textContent).toContain('Đã đạt4 TC');
+    expect(document.querySelector('.db-tip')?.textContent).toContain('Đã đạt4 tín chỉ');
     await w.get('.db-groups').trigger('mouseleave');
     expect(document.querySelector('.db-tip')).toBeNull();
     expect(w.get('.db-groups').classes()).not.toContain('focus');
@@ -297,8 +297,8 @@ describe('DashboardView (F3, UC-03)', () => {
     await w.get('[data-test="term-label"]').trigger('click');
     await flushPromises();
     const inPicker = w.findAll('[role="option"]')[1]!;
-    expect(inPicker.text()).toContain('13 TC');
-    expect(w.get('[data-test="terms"] .amount').text()).toBe('13 TC');
+    expect(inPicker.text()).toContain('13 tín chỉ');
+    expect(w.get('[data-test="terms"] .amount').text()).toBe('13 tín chỉ');
     await inPicker.trigger('click');
     expect(w.get('[data-test="term-card"] .meta').text()).toContain('13 tín chỉ');
   });
@@ -310,7 +310,7 @@ describe('DashboardView (F3, UC-03)', () => {
     const options = w.findAll('[role="option"]');
     expect(options.map((o) => o.get('b').text())).toEqual(['HK1 26–27', 'HK1 24–25']);
     expect(options[0]!.attributes('aria-selected')).toBe('true');
-    expect(options[1]!.text()).toContain('13 TC');
+    expect(options[1]!.text()).toContain('13 tín chỉ');
     expect(document.activeElement).toBe(options[0]!.element);
     await options[0]!.trigger('keydown', { key: 'ArrowDown' });
     expect(document.activeElement).toBe(options[1]!.element);
@@ -356,7 +356,7 @@ describe('DashboardView (F3, UC-03)', () => {
       await w.get('[data-test="back-to-now"]').trigger('click');
       expect(past()).toBe(false);
     }
-    expect(w.get('[data-term="0"]').attributes('title')!.split('\n')[0]).toBe('HK1 24–25 · ĐTB 7,75 · 13 TC');
+    expect(w.get('[data-term="0"]').attributes('title')!.split('\n')[0]).toBe('HK1 24–25 · ĐTB 7,75 · 13 tín chỉ');
     expect(w.get('.db-spark [data-point="0"]').attributes('title')).toBe('HK1 24–25 · 8,00');
   });
 
@@ -412,7 +412,7 @@ describe('DashboardView (F3, UC-03)', () => {
       'Chọn môn tự chọn',
       expect.any(String),
     ]);
-    expect(items.map((a) => a.find('.chip').exists() ? a.get('.chip').text() : null)).toEqual(['2 lỗi', null, '4 TC', null]);
+    expect(items.map((a) => a.find('.chip').exists() ? a.get('.chip').text() : null)).toEqual(['2 lỗi', null, '4 tín chỉ', null]);
     expect(items[0]!.attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(items[1]!.attributes('href')).toBe('/audit#graduation');
     expect(items[3]!.attributes('href')).toBe('/audit');
@@ -618,7 +618,7 @@ describe('DashboardView (F3, UC-03)', () => {
     });
     expect(text(w, 'gpa-accumulated-average')).toBe('8,50/10');
     expect(w.get('[data-test="term-card"] .meta').text()).toBe(text(w, 'credits-in-progress'));
-    expect(text(w, 'credits-in-progress')).toBe('2 TC đang học');
+    expect(text(w, 'credits-in-progress')).toBe('2 tín chỉ đang học');
     expect(text(w, 'term-card')).toMatch(/ZZ420.*9,0/);
     expect(w.get('[data-test="term-card"] a.row').attributes('href')).toMatch(/^\/explorer\?course=ZZ\d+$/);
     expect(w.get('[data-test="terms"] .now').findAll('[data-code="ZZ420"]')).toHaveLength(graded.credits);

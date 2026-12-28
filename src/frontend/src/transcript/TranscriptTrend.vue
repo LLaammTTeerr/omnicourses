@@ -33,7 +33,7 @@ const points = computed(() =>
       { label: words.value.credits, value: String(credits) },
       ...(cumulativeAccumulatedAverage === null ? [] : [{ label: words.value.cumulativeGpa, value: formatAverage(cumulativeAccumulatedAverage, locale.lang) }]),
     ];
-    return [{ key: termKey(term), title: m.value.term(term.year, term.number), tick: termTick(term, locale.lang), lines, x: ((i + 0.5) / props.terms.length) * FULL_PERCENT, y: heightOf(average) }];
+    return [{ key: termKey(term), title: m.value.term(term.year, term.number), tickParts: termTick(term, locale.lang).split(' '), lines, x: ((i + 0.5) / props.terms.length) * FULL_PERCENT, y: heightOf(average) }];
   }),
 );
 type Point = (typeof points.value)[number];
@@ -77,13 +77,13 @@ function pointFocused(at: Point, { currentTarget }: FocusEvent): void {
         @keydown.esc="point(null)"
       ><i></i></span>
     </div>
-    <div class="ticks" aria-hidden="true"><span v-for="at in points" :key="at.key">{{ at.tick }}</span></div>
+    <div class="ticks" aria-hidden="true"><span v-for="at in points" :key="at.key" class="tick"><span v-for="part in at.tickParts" :key="part">{{ part }}</span></span></div>
     <ScoreTip v-if="tip" :tip="tip" />
   </figure>
 </template>
 
 <style scoped>
-.trend { --axis: 22px; display: grid; gap: 12px; margin: 0; }
+.trend { --axis: 22px; container-type: inline-size; display: grid; gap: 12px; margin: 0; }
 .plot { position: relative; height: 130px; margin-left: var(--axis); }
 .line { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
 .line b { position: absolute; top: -9px; left: calc(-1 * var(--axis)); font-size: var(--fs-xs); font-weight: 500; line-height: 18px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -95,4 +95,8 @@ polyline { fill: none; stroke: var(--acc); stroke-width: 2; vector-effect: non-s
 .point:is(:hover, :focus-visible) > i { transform: scale(1.35); }
 .point.dim > i { opacity: 0.35; }
 .ticks { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-left: var(--axis); font-size: var(--fs-xs); color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
+.tick { display: flex; justify-content: center; gap: 0.3em; white-space: nowrap; }
+@container (max-width: 480px) {
+  .tick { flex-direction: column; align-items: center; gap: 0; line-height: 1.35; }
+}
 </style>

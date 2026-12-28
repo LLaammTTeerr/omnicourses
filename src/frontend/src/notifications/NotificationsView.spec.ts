@@ -296,6 +296,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     const { w } = await render({ 'GET /notifications': list([TERM], TERM.id) });
     expect(w.findAll('.note.unread')).toHaveLength(0);
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
+    expect(w.get('[data-test="read-all"]').attributes('aria-disabled')).toBeUndefined();
   });
 
   it('puts new notifications on top when the bell count rises', async () => {
@@ -352,6 +353,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.findAll('.note.unread')).toHaveLength(2);
     expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.markFailed);
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
+    expect(w.get('[data-test="read-all"]').attributes('aria-disabled')).toBeUndefined();
   });
 
   it('requests the two registration kinds and keeps the selected filter on older pages', async () => {
@@ -396,7 +398,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await w.get('[data-test="filter-transcript"]').trigger('click');
     await flushPromises();
     expect(items(w)).toHaveLength(1);
-    expect(w.get('[data-test="older"]').attributes('disabled')).toBeDefined();
+    expect(w.get('[data-test="older"]').attributes('aria-disabled')).toBe('true');
     answer(new Response(null, { status: 500 }));
     await flushPromises();
     expect(items(w)).toHaveLength(1);
@@ -454,8 +456,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     const { w, fetch } = await render({ 'GET /notifications': () => answers.shift()!() });
     const older = w.get('[data-test="older"]');
     await older.trigger('click');
-    expect(older.attributes('disabled')).toBeDefined();
-    (older.element as HTMLButtonElement).disabled = false;
+    expect(older.attributes('aria-disabled')).toBe('true');
     await older.trigger('click');
     answer();
     await flushPromises();
@@ -473,6 +474,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.get('[role="alert"]').text()).toBe('Không tải được thông báo cũ hơn.');
     expect(items(w)).toHaveLength(2);
     expect(w.get('[data-test="older"]').attributes('disabled')).toBeUndefined();
+    expect(w.get('[data-test="older"]').attributes('aria-disabled')).toBeUndefined();
   });
 
   it('shows a notification read as soon as the button is pressed', async () => {

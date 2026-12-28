@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vBusy } from '../components/busy.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { ADVISOR_MESSAGES } from './messages.js';
@@ -34,8 +35,8 @@ const m = useMessages(ADVISOR_MESSAGES);
       <div class="consent-foot">
         <p class="field-msg" :role="error ? 'alert' : undefined">{{ error }}</p>
         <div class="head-actions choices">
-          <button class="btn primary wrap" type="button" :disabled="busy" data-test="agree" @click="$emit('agree')">{{ m.shareRecord }}</button>
-          <button class="btn wrap" type="button" :disabled="busy" data-test="not-now" @click="$emit('later')">{{ m.notNow }}</button>
+          <button class="btn primary wrap" type="button" v-busy="busy" data-test="agree" @click="$emit('agree')">{{ m.shareRecord }}</button>
+          <button class="btn wrap" type="button" v-busy="busy" data-test="not-now" @click="$emit('later')">{{ m.notNow }}</button>
         </div>
       </div>
     </div>

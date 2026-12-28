@@ -221,7 +221,7 @@ function closeWhenFocusLeaves(event: FocusEvent): void {
 .date-open:disabled { cursor: not-allowed; opacity: 0.55; }
 .date-open:focus-visible { outline: 2px solid var(--info); outline-offset: -4px; }
 .date-pop {
-  position: fixed; z-index: 120; width: 304px; min-width: 0 !important; max-width: calc(100vw - 16px); max-height: var(--room, 100vh); overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; z-index: 120; width: 304px; min-width: 0 !important; max-width: calc(100vw - 16px); max-height: var(--room, 100dvh); overflow-y: auto; overscroll-behavior: contain;
   padding: 12px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);
 }
 @media screen { :root[data-theme='dark'] .date-pop { background: var(--surface-2); border-color: var(--edge-strong); } }

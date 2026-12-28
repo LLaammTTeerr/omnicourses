@@ -19,10 +19,10 @@ const CELL_STATUS: Record<CellState, 'passed' | 'failed' | 'inProgress' | 'plann
 const CELL_STATES = Object.keys(CELL_STATUS) as CellState[];
 
 const labelOf = ({ term, now }: StripTerm): string => termShort(term, props.kindOf(term), locale.lang) + (now ? m.value.now : '');
-const amountOf = ({ cells, credits }: StripTerm): string => (cells.length ? m.value.cr(credits) : m.value.nothingPlanned);
+const amountOf = ({ cells, credits }: StripTerm): string => (cells.length ? m.value.credits(credits) : m.value.nothingPlanned);
 function figuresOf(term: StripTerm): string {
   const figures = [labelOf(term), term.average === null ? null : m.value.gpaOf(formatAverage(term.average, locale.lang)), amountOf(term)].filter(Boolean).join(' · ');
-  return [figures, ...term.cells.map((cell) => (cell.code ? m.value.cellTitle(cell.code, cell.name, cell.credits) : `${m.value.slot} · ${m.value.cr(cell.credits)}`))].join('\n');
+  return [figures, ...term.cells.map((cell) => (cell.code ? m.value.cellTitle(cell.code, cell.name, cell.credits) : `${m.value.slot} · ${m.value.credits(cell.credits)}`))].join('\n');
 }
 
 const opensPlanner = ({ index }: StripTerm): boolean => index === null;

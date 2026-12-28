@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { spanIn } from '../calendar/present.js';
 import Skeleton from '../components/Skeleton.vue';
+import { fetchCourse, type Course } from '../curriculum/api.js';
 import { localGroupName } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import { formatDate, useLocale, useMessages } from '../locale.js';
@@ -106,10 +107,20 @@ async function loadExtras(): Promise<void> {
   };
 }
 
+const catalog = shallowRef<ReadonlyMap<string, Course>>(new Map());
 const dash = computed(() =>
   audit.value
-    ? new Dashboard({ audit: audit.value, plan: extras.value?.plan ?? null, today: currentTermNow() })
+    ? new Dashboard({ audit: audit.value, plan: extras.value?.plan ?? null, today: currentTermNow(), catalog: catalog.value })
     : null,
+);
+
+watch(
+  () => (dash.value?.plannedOutsideCurriculum() ?? []).filter((code) => !catalog.value.has(code)).join(),
+  async (codes) => {
+    if (!codes) return;
+    const courses = await Promise.all(codes.split(',').map((code) => settled(fetchCourse(code))));
+    catalog.value = new Map([...catalog.value, ...courses.flatMap((course) => (course ? [[course.code, course] as const] : []))]);
+  },
 );
 
 const selected = ref(0);
@@ -153,7 +164,7 @@ function showCourse(code: string): void {
 }
 
 const pickerTerms = computed<PickerTerm[]>(() => [
-  ...history.value.map((term, index) => ({ index, name: short(term.term), average: m.value.gpaOf(average(term.average)), credits: m.value.cr(term.credits) })),
+  ...history.value.map((term, index) => ({ index, name: short(term.term), average: m.value.gpaOf(average(term.average)), credits: m.value.credits(term.credits) })),
   ...(dash.value ? [{ index: nowIndex.value, name: short(dash.value.liveTerm), average: null, credits: null }] : []),
 ]);
 const pickerLabel = computed(() => (snap.value ? short(snap.value.term) + (snap.value.live ? m.value.now : '') : ''));
@@ -214,7 +225,7 @@ const attention = computed<AttentionItem[]>(() => {
     items.push({ icon: 'flag', tone: 'warn', title: conditionLabel(a, c, am.value, locale.lang), to: auditTo(conditionAnchor(c)) });
   }
   const slots = now.slotCredits();
-  if (slots) items.push({ icon: 'columns', tone: 'warn', mark: m.value.cr(slots), title: m.value.chooseElectives, to: plannerTo.value });
+  if (slots) items.push({ icon: 'columns', tone: 'warn', mark: m.value.credits(slots), title: m.value.chooseElectives, to: plannerTo.value });
   const today = vietnamDate(new Date());
   for (const n of extras.value?.notifications ?? []) {
     if (n.readAt || n.links.length === 0 || (n.event && n.event.endsOn < today)) continue;

@@ -1,4 +1,4 @@
-import { academicYearStart, currentTerm, DAY_MS, sameTerm, type Term } from '../terms.js';
+import { academicYearOf, currentTerm, DAY_MS, sameTerm, weekOneOf, type Term } from '../terms.js';
 import type { CalendarEvent } from './api.js';
 
 export const DAYS_IN_WEEK = 7;
@@ -51,7 +51,14 @@ export function monthWeeks(first: string): string[] {
   return weeks;
 }
 
-export const academicYearMonths = (year: number): string[] => Array.from({ length: MONTHS_IN_YEAR }, (_, i) => monthStart(academicYearStart(year), i));
+export const academicYearOfMonth = (iso: string): number => academicYearOf(addDays(monthStart(iso, 1), -1));
+
+export function academicYearMonths(year: number): string[] {
+  const months: string[] = [];
+  const nextYear = monthStart(weekOneOf({ year: year + 1, number: 1 }).day);
+  for (let month = monthStart(weekOneOf({ year, number: 1 }).day); month < nextYear; month = monthStart(month, 1)) months.push(month);
+  return months;
+}
 
 export interface TermWeek {
   term: Term;

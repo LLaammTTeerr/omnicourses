@@ -1,6 +1,8 @@
 import type { RequirementGroupKind } from '../../curriculum/api.js';
 import type { Lang } from '../../locale.js';
 
+const creditCount = (credits: number): string => (credits === 1 ? '1 credit' : `${credits} credits`);
+
 export interface RuleWords {
   earliestChip: (yearOfStudy: number, term: number) => string;
   creditMinimumChip: (credits: number, year: number, term: number) => string;
@@ -159,10 +161,10 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     noCurriculum: 'Khóa này chưa có chương trình đào tạo.',
     groupsTitle: (count) => `${count} nhóm`,
     addGroup: 'Thêm nhóm',
-    columns: { group: 'Nhóm', kind: 'Loại', credits: 'TC yêu cầu', notes: 'Ghi chú quy tắc', courses: 'Học phần', actions: 'Thao tác' },
+    columns: { group: 'Nhóm', kind: 'Loại', credits: 'Tín chỉ yêu cầu', notes: 'Ghi chú quy tắc', courses: 'Học phần', actions: 'Thao tác' },
     kinds: { compulsory: 'Bắt buộc', elective: 'Tự chọn' },
-    creditsTotal: (credits) => `${credits} TC`,
-    creditsMin: (credits) => `Tối thiểu ${credits} TC`,
+    creditsTotal: (credits) => `${credits} tín chỉ`,
+    creditsMin: (credits) => `Tối thiểu ${credits} tín chỉ`,
     totalsReadOnly: 'Số tín chỉ yêu cầu chưa sửa được ở đây.',
     showMore: 'Xem thêm',
     showLess: 'Thu gọn',
@@ -195,7 +197,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     linkNotFound: 'Danh mục không có mã này, hoặc nhóm vừa bị xóa. Chưa lưu gì.',
     linked: (course, group) => `Đã thêm ${course} vào nhóm ${group}.`,
     importLink: 'Nhập từ CSV',
-    courseColumns: { code: 'Mã', name: 'Tên', credits: 'TC', prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện đăng ký', actions: 'Thao tác' },
+    courseColumns: { code: 'Mã', name: 'Tên', credits: 'Tín chỉ', prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện đăng ký', actions: 'Thao tác' },
     noPrerequisite: 'Không có',
     term: (number) => `HK${number}`,
     editPrerequisitesLabel: (course) => `Sửa tiên quyết của ${course}`,
@@ -223,12 +225,12 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     shortColumns: { prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện' },
     shortRule: {
       earliestChip: (yearOfStudy, term) => `Năm ${yearOfStudy} HK${term}`,
-      creditMinimumChip: (credits) => `≥ ${credits} TC`,
+      creditMinimumChip: (credits) => `≥ ${credits} tín chỉ`,
       internshipChip: 'Thực tập',
       directlyAfterChip: (course) => `Sau ${course}`,
     },
     earliestChip: (yearOfStudy, term) => `Sớm nhất năm ${yearOfStudy} HK${term}`,
-    creditMinimumChip: (credits, year, term) => `Tối thiểu ${credits} TC tích lũy, từ HK${term} ${year}–${year + 1}`,
+    creditMinimumChip: (credits, year, term) => `Tối thiểu ${credits} tín chỉ tích lũy, từ HK${term} ${year}–${year + 1}`,
     internshipChip: 'Thực tập',
     directlyAfterChip: (course) => `Ngay sau ${course}`,
     editRegistrationLabel: (course) => `Sửa điều kiện đăng ký của ${course}`,
@@ -289,8 +291,8 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     addGroup: 'Add group',
     columns: { group: 'Group', kind: 'Kind', credits: 'Credits required', notes: 'Rule notes', courses: 'Courses', actions: 'Actions' },
     kinds: { compulsory: 'Compulsory', elective: 'Elective' },
-    creditsTotal: (credits) => `${credits} cr`,
-    creditsMin: (credits) => `At least ${credits} cr`,
+    creditsTotal: creditCount,
+    creditsMin: (credits) => `At least ${creditCount(credits)}`,
     totalsReadOnly: 'Required credits cannot be changed here yet.',
     showMore: 'Show more',
     showLess: 'Show less',
@@ -351,12 +353,12 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     shortColumns: { prerequisites: 'Prereqs', terms: 'Offered', registration: 'Rule' },
     shortRule: {
       earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} T${term}`,
-      creditMinimumChip: (credits) => `≥ ${credits} cr`,
+      creditMinimumChip: (credits) => `≥ ${creditCount(credits)}`,
       internshipChip: 'Internship',
       directlyAfterChip: (course) => `After ${course}`,
     },
     earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} term ${term} at the earliest`,
-    creditMinimumChip: (credits, year, term) => `At least ${credits} accumulated cr, from ${year}–${year + 1} term ${term}`,
+    creditMinimumChip: (credits, year, term) => `At least ${credits} accumulated ${credits === 1 ? 'credit' : 'credits'}, from ${year}–${year + 1} term ${term}`,
     internshipChip: 'Internship',
     directlyAfterChip: (course) => `Right after ${course}`,
     editRegistrationLabel: (course) => `Edit the registration rule of ${course}`,

@@ -159,7 +159,7 @@ function retry(): void {
       <button class="btn ghost sm icon-only" type="button" :aria-label="shell.close" @click="search.hide()"><Icon name="x" size="sm" /></button>
     </div>
     <div class="search-results">
-      <div v-if="groups.length > 0" :id="listId" role="listbox" :aria-label="m.title" :aria-busy="groups.some((group) => group.loading)" @pointerdown.prevent>
+      <div v-if="groups.length > 0" :id="listId" class="search-list" role="listbox" :aria-label="m.title" :aria-busy="groups.some((group) => group.loading)" @pointerdown.prevent>
         <div v-for="group in groups" :key="group.id" class="search-group" role="group" :aria-labelledby="`${uid}-${group.id}`" :data-test="`search-${group.id}`">
           <div :id="`${uid}-${group.id}`" class="search-group-label">
             <span>{{ m.groups[group.id] }}</span><span v-if="group.rest > 0" data-test="search-rest">{{ m.more(group.rest) }}</span>
@@ -192,7 +192,9 @@ dialog.modal.search-dialog[open] { grid-template-rows: auto minmax(0, 1fr); alig
 .search-head > .icon { color: var(--ink-3); }
 .search-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: var(--fs-lg); }
 .search-input::placeholder { color: var(--ink-3); opacity: 1; }
-.search-results { min-height: 0; padding: 4px calc(var(--inset) - var(--row-pad)) 8px; overflow-y: auto; overscroll-behavior: contain; }
+.search-results { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 0; }
+.search-results:has(> .search-list) { grid-template-rows: minmax(0, auto); }
+.search-list { min-height: 0; padding: 4px calc(var(--inset) - var(--row-pad)) 8px; overflow-y: auto; overscroll-behavior: contain; }
 .search-group-label {
   display: flex; align-items: end; justify-content: space-between; height: 32px; padding: 0 var(--row-pad) 6px;
   font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3);

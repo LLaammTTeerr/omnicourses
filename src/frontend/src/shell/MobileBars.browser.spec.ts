@@ -14,7 +14,6 @@ const PHONE_WIDTH = 360;
 const PHONE_HEIGHT = 780;
 const SUBPIXEL_TOLERANCE = 0.5;
 const ONE_LINE_BAR_HEIGHT = 66;
-const TWO_LINE_BAR_HEIGHT = 84;
 const ROOMY_PHONE_WIDTH = 600;
 const SPARE_PX = 1;
 const SCROLLED_Y = 200;
@@ -34,13 +33,6 @@ function textBox(element: Element): DOMRect {
   const range = document.createRange();
   range.selectNodeContents(element);
   return range.getBoundingClientRect();
-}
-
-function oneLineWidth(label: HTMLElement): number {
-  label.style.whiteSpace = 'nowrap';
-  const { width } = textBox(label);
-  label.style.whiteSpace = '';
-  return width;
 }
 
 let wrapper: VueWrapper | undefined;
@@ -83,18 +75,14 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
       iconTop: icon.top,
       gap: label.getBoundingClientRect().top - icon.bottom,
       lines: range.getClientRects().length,
-      fitsOneLine: oneLineWidth(label) <= box.width,
       inside: text.left >= box.left - SUBPIXEL_TOLERANCE && text.right <= box.right + SUBPIXEL_TOLERANCE,
     };
   });
   const [first] = tabs;
-  const wrapped = tabs.some((tab) => tab.lines > 1);
-  expect(bar.height).toBeLessThanOrEqual(wrapped ? TWO_LINE_BAR_HEIGHT : ONE_LINE_BAR_HEIGHT);
-  if (lang === 'vi') expect(wrapped).toBe(true);
+  expect(bar.height).toBeLessThanOrEqual(ONE_LINE_BAR_HEIGHT);
   for (const tab of tabs) {
-    expect.soft(tab.lines, `${tab.text} wraps only when it cannot fit on one line`).toBe(tab.fitsOneLine ? 1 : 2);
+    expect.soft(tab.lines, `${tab.text} stays on one line`).toBe(1);
     expect.soft(tab.inside, `${tab.text} inside its tab`).toBe(true);
-    if (lang === 'en') expect.soft(tab.lines, `${tab.text} is one word, so it stays whole on one line`).toBe(1);
   }
   const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
   expect(reserve).toBeGreaterThanOrEqual(window.innerHeight - bar.top);

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { createMemoryHistory } from 'vue-router';
 import { LANG_STORAGE_KEY, type Lang } from '../locale.js';
 import { createAppRouter } from '../router.js';
@@ -15,6 +15,7 @@ const WIDEST_WITH_MENU = 720;
 const NARROWEST_WITH_LINKS = 721;
 const VIEWPORT_HEIGHT = 800;
 const ONE_ROW_MAX_PX = 64;
+const TAB_SKIPS_LINKS = server.browser === 'webkit';
 
 describe('the header of the public pages', () => {
   let host: HTMLDivElement;
@@ -63,7 +64,8 @@ describe('the header of the public pages', () => {
     await expect.element(page.getByRole('button', { name: 'Dark theme' })).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Tiếng Việt' })).toBeVisible();
 
-    await userEvent.keyboard('{Tab}');
+    if (TAB_SKIPS_LINKS) (guides().element() as HTMLElement).focus();
+    else await userEvent.keyboard('{Tab}');
     await expect.element(guides()).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');

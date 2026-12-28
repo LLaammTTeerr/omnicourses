@@ -204,7 +204,7 @@ function pickByPointer(i: number): void {
 .ui-select-trigger .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
 .ui-select.open .ui-select-trigger .icon { transform: rotate(180deg); }
 .ui-select-list {
-  position: fixed; z-index: 120; margin: 0; padding: 4px; list-style: none; max-height: min(300px, 50vh, var(--room, 100vh)); overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; z-index: 120; margin: 0; padding: 4px; list-style: none; max-height: min(300px, 50dvh, var(--room, 100dvh)); overflow-y: auto; overscroll-behavior: contain;
   max-width: min(420px, calc(100vw - 16px)); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r);
   box-shadow: var(--shadow-lg);
 }

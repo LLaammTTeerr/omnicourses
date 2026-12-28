@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { Router } from 'vue-router';
 import App from '../App.vue';
 import { calendar } from '../calendar/testing/fixtures.js';
+import '../fonts.css';
 import '../styles.css';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';

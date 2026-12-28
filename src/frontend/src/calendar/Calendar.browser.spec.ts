@@ -5,6 +5,7 @@ import '../fonts.css';
 import '../styles.css';
 import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import '../forced-colours.css';
+import { onScreen } from '../testing/on-screen.js';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import CalendarView from './CalendarView.vue';
@@ -46,7 +47,7 @@ describe('CalendarView layout in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(calendar(events)));
     const app = await setup('/calendar');
     wrapper = mount(CalendarView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.find('[data-test="week"]').exists()).toBe(true));
+    await onScreen(() => expect(wrapper!.find('[data-test="week"]').exists()).toBe(true));
     return wrapper;
   }
 
@@ -113,7 +114,7 @@ describe('CalendarView layout in a real browser', () => {
       expect(bar.classes()).toContain('on');
       expect(boxes()).toEqual(still);
       await userEvent.keyboard('{Escape}');
-      await vi.waitFor(() => expect(w.find('dialog[open]').exists()).toBe(false));
+      await onScreen(() => expect(w.find('dialog[open]').exists()).toBe(false));
     }
   });
 
@@ -146,7 +147,7 @@ describe('CalendarView layout in a real browser', () => {
     await w.get('[data-test="tab-month"]').trigger('click');
     const scroll = w.get('.cal-scroll').element;
     expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
-    const todayInView = () => vi.waitFor(() => {
+    const todayInView = () => onScreen(() => {
       const box = scroll.getBoundingClientRect();
       const today = w.get('[data-day="2026-11-15"]').element.getBoundingClientRect();
       expect(today.left).toBeGreaterThanOrEqual(box.left);
@@ -154,7 +155,7 @@ describe('CalendarView layout in a real browser', () => {
     });
     await todayInView();
     await w.get('[data-test="next"]').trigger('click');
-    await vi.waitFor(() => expect(scroll.scrollLeft).toBe(0));
+    await onScreen(() => expect(scroll.scrollLeft).toBe(0));
     await w.get('[data-test="prev"]').trigger('click');
     await todayInView();
   });

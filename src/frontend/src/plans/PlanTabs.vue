@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { reportFailure } from '../async-load.js';
+import { vBusy } from '../components/busy.js';
 import { usePopover } from '../components/popover.js';
 import { focusDialogOpener } from '../focus.js';
 import { useMessages } from '../locale.js';
@@ -128,7 +129,7 @@ async function confirmDelete(): Promise<void> {
           v-if="p.id === id && canDelete"
           class="del"
           type="button"
-          :disabled="busy"
+          v-busy="busy"
           :aria-label="m.deletePlan(p.name)"
           :title="m.deletePlan(p.name)"
           data-test="delete-plan"
@@ -137,8 +138,8 @@ async function confirmDelete(): Promise<void> {
           <Icon name="trash" size="sm" />
         </button>
       </template>
-      <button class="add" type="button" :disabled="busy" data-test="new-plan" @click="openNaming"><Icon name="plus" size="sm" />{{ m.newPlan }}</button>
-      <button class="copy" type="button" :disabled="busy" data-test="what-if" @click="emit('what-if')"><Icon name="fork" size="sm" />{{ m.whatIf }}</button>
+      <button class="add" type="button" v-busy="busy" data-test="new-plan" @click="openNaming"><Icon name="plus" size="sm" />{{ m.newPlan }}</button>
+      <button class="copy" type="button" v-busy="busy" data-test="what-if" @click="emit('what-if')"><Icon name="fork" size="sm" />{{ m.whatIf }}</button>
     </nav>
 
     <PlanNameDialog

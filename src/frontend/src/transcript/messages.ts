@@ -38,7 +38,7 @@ interface TranscriptMessages {
   leaveDiscard: string;
   loadFailed: string;
   courses: (count: number) => string;
-  creditUnit: string;
+  creditUnit: (n: number) => string;
   order: string;
   byTerm: string;
   byGroup: string;
@@ -131,12 +131,12 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     leaveDiscard: 'Bỏ và rời trang',
     loadFailed: 'Chưa tải được bảng điểm.',
     courses: () => 'môn',
-    creditUnit: 'TC',
+    creditUnit: () => 'tín chỉ',
     order: 'Cách xếp',
     byTerm: 'Theo học kỳ',
     byGroup: 'Theo nhóm môn',
     noGroup: 'Môn khác',
-    groupSum: (rows, credits) => `${rows} môn · ${credits} TC`,
+    groupSum: (rows, credits) => `${rows} môn · ${credits} tín chỉ`,
     toFix: 'môn cần sửa',
     ready: 'chưa lưu',
     unchanged: 'chưa có thay đổi',
@@ -159,7 +159,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     gradeHead: 'Điểm',
     empty: 'Chưa có môn nào',
     full: 'Bảng điểm có tối đa 300 dòng.',
-    columns: { term: 'Học kỳ', courseCode: 'Mã môn', courseName: 'Tên môn', credits: 'TC', result: 'Kết quả', grade: 'Điểm (thang 10)', remove: 'Xóa' },
+    columns: { term: 'Học kỳ', courseCode: 'Mã môn', courseName: 'Tên môn', credits: 'Tín chỉ', result: 'Kết quả', grade: 'Điểm (thang 10)', remove: 'Xóa' },
     term: (year, number) => termName({ year, number }, 'vi'),
     results: { graded: 'Có điểm', in_progress: 'Đang học', exempt: 'Miễn', pass: 'Đạt', fail: 'Chưa đạt' },
     pickResult: 'Chọn kết quả',
@@ -170,7 +170,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     notInCurriculum: 'Không tính: ngoài chương trình',
     otherAttempt: (term) => `Lần học khác: ${term}`,
     termAverage: 'ĐTB',
-    problems: { term: 'học kỳ', courseCode: 'mã môn (2–20 chữ hoặc số)', courseName: 'tên môn (tối đa 255 ký tự)', credits: 'số TC (0–30)', result: 'kết quả', grade: 'điểm (0–10, tối đa một chữ số thập phân)' },
+    problems: { term: 'học kỳ', courseCode: 'mã môn (2–20 chữ hoặc số)', courseName: 'tên môn (tối đa 255 ký tự)', credits: 'số tín chỉ (0–30)', result: 'kết quả', grade: 'điểm (0–10, tối đa một chữ số thập phân)' },
     removed: (code) => (code ? `Đã xóa ${code}` : 'Đã xóa dòng trống'),
     noGrade: 'Không có điểm',
     pasteTitle: 'Dán bảng điểm',
@@ -230,12 +230,12 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     leaveDiscard: 'Discard and leave',
     loadFailed: 'Could not load your transcript.',
     courses: (count) => (count === 1 ? 'course' : 'courses'),
-    creditUnit: 'cr',
+    creditUnit: (n) => (n === 1 ? 'credit' : 'credits'),
     order: 'Order',
     byTerm: 'By term',
     byGroup: 'By group',
     noGroup: 'Other courses',
-    groupSum: (rows, credits) => `${rows} course${rows === 1 ? '' : 's'} · ${credits} cr`,
+    groupSum: (rows, credits) => `${rows} course${rows === 1 ? '' : 's'} · ${credits} credit${credits === 1 ? '' : 's'}`,
     toFix: 'to fix',
     ready: 'not saved yet',
     unchanged: 'no changes',
