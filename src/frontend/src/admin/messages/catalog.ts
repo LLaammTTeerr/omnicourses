@@ -5,13 +5,12 @@ import type { CourseField } from '../forms.js';
 const { min: CODE_MIN, max: CODE_MAX } = COURSE_CODE_LENGTH;
 
 export interface CatalogMessages {
+  deleteConfirm: string;
+  courseSave: string;
   heading: string;
-  shared: string;
   find: string;
   add: string;
-  lookupHint: string;
   notFound: (code: string) => string;
-  notFoundAdd: string;
   notACode: string;
   lookupFailed: string;
   importLink: string;
@@ -20,15 +19,11 @@ export interface CatalogMessages {
   usedIn: string;
   usedInNone: string;
   membership: (program: string, year: number, group: string) => string;
-  edit: string;
   editLabel: (course: string) => string;
-  delete: string;
   deleteLabel: (course: string) => string;
   dialogNew: string;
   dialogEdit: (course: string) => string;
   codeHint: string;
-  codeFixed: string;
-  nameEnHint: string;
   periodsHintNew: string;
   periodsHintEdit: string;
   sharedWarningTitle: string;
@@ -38,9 +33,8 @@ export interface CatalogMessages {
   deleted: (course: string) => string;
   noChange: string;
   deleteTitle: (course: string) => string;
-  deleteBody: (course: string) => string;
+  deleteBody: string;
   reviewTitle: string;
-  reviewLead: string;
   reviewChanged: string;
   reviewChanges: string;
   reviewField: string;
@@ -55,14 +49,13 @@ export interface CatalogMessages {
 
 export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
   vi: {
+    deleteConfirm: 'Xóa học phần',
+    courseSave: 'Lưu học phần',
     heading: 'Danh mục học phần dùng chung',
-    shared: 'Sửa ở đây áp dụng cho mọi chương trình đào tạo có học phần đó.',
     find: 'Tìm',
     add: 'Thêm học phần',
-    lookupHint: 'Danh mục chưa có trang liệt kê hay tìm theo tên. Nhập đúng mã của học phần.',
-    notFound: (code) => `Danh mục không có học phần mang mã ${code}.`,
-    notFoundAdd: 'Bấm “Thêm học phần” để tạo học phần mới với mã này.',
-    notACode: `Mã học phần gồm ${CODE_MIN} đến ${CODE_MAX} chữ cái A-Z hoặc chữ số, nên không thể tạo học phần với mã này.`,
+    notFound: (code) => `Không có học phần ${code} trong danh mục`,
+    notACode: `Mã học phần gồm ${CODE_MIN} đến ${CODE_MAX} chữ cái A-Z hoặc chữ số.`,
     lookupFailed: 'Chưa tải được học phần.',
     importLink: 'Nhập học phần từ tệp CSV',
     fields: {
@@ -77,31 +70,25 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     },
     blank: 'Để trống',
     usedIn: 'Dùng trong',
-    usedInNone: 'Chưa có chương trình đào tạo nào dùng học phần này.',
+    usedInNone: 'Chưa chương trình nào dùng.',
     membership: (program, year, group) => `${program} · Khóa ${year} · ${group}`,
-    edit: 'Sửa',
     editLabel: (course) => `Sửa học phần ${course}`,
-    delete: 'Xóa',
     deleteLabel: (course) => `Xóa học phần ${course}`,
     dialogNew: 'Học phần mới',
     dialogEdit: (course) => `Sửa học phần ${course}`,
-    codeHint: `Chữ in hoa và số, ${CODE_MIN} đến ${CODE_MAX} ký tự, ví dụ CS101. Mã không đổi được sau khi tạo.`,
-    codeFixed: 'Mã không đổi được ở đây.',
-    nameEnHint: 'Để trống nếu văn bản chính thức không có tên tiếng Anh.',
-    periodsHintNew: 'Số tiết theo bảng chính thức. Ô để trống được lưu là 0.',
-    periodsHintEdit: 'Số tiết theo bảng chính thức. Xóa trống một ô để ghi rằng bảng để trống ô đó.',
-    sharedWarningTitle: 'Sửa ở đây đổi mọi chương trình đào tạo dùng học phần này',
-    sharedWarningText: (curricula) => `Đang dùng: ${curricula}. Đối chiếu văn bản chính thức trước khi lưu.`,
+    codeHint: `${CODE_MIN} đến ${CODE_MAX} chữ cái và chữ số. Không đổi được sau khi tạo.`,
+    periodsHintNew: 'Ô để trống được lưu là 0.',
+    periodsHintEdit: 'Để trống nếu bảng chính thức không ghi.',
+    sharedWarningTitle: 'Thay đổi áp dụng cho mọi chương trình dùng học phần này',
+    sharedWarningText: (curricula) => `Đang dùng: ${curricula}`,
     created: (course) => `Đã thêm học phần ${course} vào danh mục.`,
     saved: (course) => `Đã lưu học phần ${course}.`,
     deleted: (course) => `Đã xóa học phần ${course} khỏi danh mục.`,
-    noChange: 'Không có gì thay đổi, nên chưa gửi gì.',
+    noChange: 'Không có gì thay đổi.',
     deleteTitle: (course) => `Xóa học phần ${course}?`,
-    deleteBody: (course) =>
-      `${course} sẽ bị xóa khỏi danh mục dùng chung. Máy chủ chỉ xóa học phần không còn nơi nào dùng: chương trình đào tạo, tiên quyết, kỳ mở, bảng điểm và lộ trình đã lưu.`,
+    deleteBody: 'Học phần sẽ mất khỏi danh mục chung. Chỉ xóa được khi không còn nơi nào dùng.',
     reviewTitle: 'Xem lại ảnh hưởng trước khi lưu',
-    reviewLead: 'Các chương trình đào tạo dưới đây dùng chung học phần này và sẽ đọc giá trị mới. Đối chiếu văn bản chính thức rồi xác nhận. Chưa lưu gì cho đến khi bạn xác nhận.',
-    reviewChanged: 'Giá trị của học phần, hoặc danh sách chương trình đào tạo dùng nó, đã đổi từ lúc bạn xem. Chưa lưu gì. Xem lại danh sách mới rồi xác nhận lần nữa.',
+    reviewChanged: 'Học phần vừa được sửa ở nơi khác. Chưa lưu gì. Xem lại rồi xác nhận lần nữa.',
     reviewChanges: 'Thay đổi',
     reviewField: 'Trường',
     reviewOld: 'Hiện tại',
@@ -110,17 +97,16 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     affected: (program, year, curriculum) => `${program} · Khóa ${year} (${curriculum})`,
     reviewBack: 'Quay lại sửa',
     reviewConfirm: 'Xác nhận và lưu',
-    rebased: 'Học phần này đã được sửa ở nơi khác trong lúc bạn xem lại. Các ô bạn chưa sửa đã được cập nhật theo giá trị hiện tại.',
+    rebased: 'Học phần vừa được sửa ở nơi khác. Các ô bạn chưa sửa đã theo giá trị mới.',
   },
   en: {
+    deleteConfirm: 'Delete course',
+    courseSave: 'Save course',
     heading: 'Shared course catalog',
-    shared: 'An edit here applies to every curriculum that has the course.',
     find: 'Find',
     add: 'Add course',
-    lookupHint: 'The catalog has no listing or search by name yet. Enter the exact code of the course.',
-    notFound: (code) => `The catalog has no course with the code ${code}.`,
-    notFoundAdd: 'Press “Add course” to create a new course with this code.',
-    notACode: `A course code has ${CODE_MIN} to ${CODE_MAX} letters A-Z or digits, so no course can be created with this one.`,
+    notFound: (code) => `The catalog has no course ${code}`,
+    notACode: `A course code has ${CODE_MIN} to ${CODE_MAX} letters A-Z or digits.`,
     lookupFailed: 'Could not load the course.',
     importLink: 'Import courses from a CSV file',
     fields: {
@@ -135,31 +121,25 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     },
     blank: 'Blank',
     usedIn: 'Used in',
-    usedInNone: 'No curriculum uses this course yet.',
+    usedInNone: 'No curriculum uses it yet.',
     membership: (program, year, group) => `${program} · Cohort ${year} · ${group}`,
-    edit: 'Edit',
     editLabel: (course) => `Edit the course ${course}`,
-    delete: 'Delete',
     deleteLabel: (course) => `Delete the course ${course}`,
     dialogNew: 'New course',
     dialogEdit: (course) => `Edit the course ${course}`,
-    codeHint: `Capital letters and digits, ${CODE_MIN} to ${CODE_MAX} characters, such as CS101. The code cannot change once created.`,
-    codeFixed: 'The code cannot be changed here.',
-    nameEnHint: 'Leave empty if the official document gives no English name.',
-    periodsHintNew: 'Periods as the official table prints them. An empty box is saved as 0.',
-    periodsHintEdit: 'Periods as the official table prints them. Empty a box to record that the table leaves it blank.',
-    sharedWarningTitle: 'An edit here changes every curriculum that uses this course',
-    sharedWarningText: (curricula) => `In use: ${curricula}. Check the official document before you save.`,
+    codeHint: `${CODE_MIN} to ${CODE_MAX} letters and digits. It cannot change once created.`,
+    periodsHintNew: 'An empty box is saved as 0.',
+    periodsHintEdit: 'Leave a box empty where the official table is blank.',
+    sharedWarningTitle: 'This changes every curriculum that uses the course',
+    sharedWarningText: (curricula) => `Used in ${curricula}`,
     created: (course) => `Added the course ${course} to the catalog.`,
     saved: (course) => `Saved the course ${course}.`,
     deleted: (course) => `Deleted the course ${course} from the catalog.`,
-    noChange: 'Nothing changed, so nothing was sent.',
+    noChange: 'Nothing changed.',
     deleteTitle: (course) => `Delete the course ${course}?`,
-    deleteBody: (course) =>
-      `${course} will be deleted from the shared catalog. The server deletes only a course that nothing uses any more: no curriculum, prerequisite, offering term, transcript or saved plan.`,
+    deleteBody: 'It disappears from the shared catalog. Only a course nothing uses can be deleted.',
     reviewTitle: 'Review the impact before saving',
-    reviewLead: 'The curricula below share this course and will read the new values. Check the official document, then confirm. Nothing is saved until you confirm.',
-    reviewChanged: 'The values of the course, or the curricula that use it, changed since you reviewed them. Nothing was saved. Review the new list, then confirm again.',
+    reviewChanged: 'The course was just changed elsewhere. Nothing was saved. Review it, then confirm again.',
     reviewChanges: 'Changes',
     reviewField: 'Field',
     reviewOld: 'Now',
@@ -168,6 +148,6 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     affected: (program, year, curriculum) => `${program} · Cohort ${year} (${curriculum})`,
     reviewBack: 'Back to the form',
     reviewConfirm: 'Confirm and save',
-    rebased: 'This course was corrected elsewhere while you reviewed it. The boxes you did not change now show its current values.',
+    rebased: 'The course was changed elsewhere. The boxes you did not edit now show the new values.',
   },
 };

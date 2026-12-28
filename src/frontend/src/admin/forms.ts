@@ -1,4 +1,4 @@
-import { reactive, watch } from 'vue';
+import { computed, reactive, ref, watch, type ComputedRef } from 'vue';
 import { TERM_NUMBERS } from '../terms.js';
 import type { CurriculumMessages } from './messages/curriculum.js';
 import type { Course, CurriculumCourse, Curriculum, RegistrationRule, RequirementGroup, RequirementGroupKind } from '../curriculum/api.js';
@@ -39,6 +39,15 @@ export function useValuesOnOpen<V extends object>(open: () => boolean, initial: 
     if (opened) Object.assign(values, initial());
   });
   return values;
+}
+
+export function useDirty(open: () => boolean, values: object): ComputedRef<boolean> {
+  const written = () => JSON.stringify(values);
+  const atOpen = ref(written());
+  watch(open, (opened) => {
+    if (opened) atOpen.value = written();
+  });
+  return computed(() => open() && written() !== atOpen.value);
 }
 
 interface TextFields<F extends string> {

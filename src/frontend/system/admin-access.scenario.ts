@@ -77,7 +77,7 @@ test('an access manager creates a program and opens its first cohort editor afte
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Program code').fill(code);
   await dialog.getByLabel('Vietnamese name').fill('Synthetic PA5 program');
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  await dialog.getByTestId('dialog-save').click();
   await expect(page.getByText(`Created the program ${code}.`, { exact: false })).toBeVisible();
   await findAccessAccount(page, managerId);
   await page.getByTestId('access-program').click();
@@ -89,6 +89,6 @@ test('an access manager creates a program and opens its first cohort editor afte
   await dialog.getByLabel('Year of entry').fill('2026');
   await dialog.getByLabel("Code of the cohort's curriculum").fill(`${code}-2026`);
   await dialog.getByLabel('Vietnamese name').fill('Synthetic PA5 cohort');
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  await dialog.getByTestId('dialog-save').click();
   await expect(page.getByTestId('no-groups')).toBeVisible();
 });

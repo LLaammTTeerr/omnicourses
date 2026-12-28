@@ -37,7 +37,8 @@ test('a program administrator validates options and saves then clears a registra
   await rule.getByTestId('directly-after').clear();
   await rule.getByTestId('has-earliest').check();
   await rule.getByTestId('year-of-study').fill('2');
-  await rule.getByTestId('earliest-term').selectOption('1');
+  await rule.getByTestId('earliest-term').click();
+  await rule.getByRole('option', { name: 'Term 1', exact: true }).click();
   await rule.getByTestId('dialog-save').click();
   await expect(course.getByTestId('registration-rule')).toHaveAttribute('data-state', 'recorded');
 

@@ -4,6 +4,8 @@ import { byField } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
@@ -31,6 +33,7 @@ import { describeProblem } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 import ProgramDialog from './ProgramDialog.vue';
 import { useAdminAccess } from './access.js';
+import { keepSelectionInCell } from './table.js';
 import { stayWhileBusy, useAdminDialog, useWrites, type WriteOutcome } from './write.js';
 
 const auth = useAuth();
@@ -259,7 +262,6 @@ async function recheckInline(): Promise<void> {
     <div class="card flush">
       <div class="card-head">
         <h2 id="access-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
-        <span class="meta">{{ text.lead }}</span>
       </div>
       <div class="admin-tools">
         <form class="link-form access-lookup" novalidate @submit.prevent="find">
@@ -281,7 +283,9 @@ async function recheckInline(): Promise<void> {
         <p id="access-hint" class="hint">{{ text.hint }}</p>
         <FieldErrors id="access-user-id-error" :problem="lookupRefusal && { fields: { userId: lookupRefusal.errors } }" field="userId" />
 
-        <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
+        <LoadSwap v-if="status === 'loading'" status="loading" :failed-text="text.lookupFailed">
+          <template #skeleton><Skeleton shape="row" :count="4" :columns="3" /></template>
+        </LoadSwap>
         <LoadFailed v-else-if="status === 'failed'" :text="text.lookupFailed" data-test="access-failed" @retry="retryFind" />
         <p v-else-if="lookupRefusal" class="callout" :class="{ bad: !lookupMissing }" role="alert" data-test="access-refused" :data-code="lookupRefusal.code">
           <Icon :name="lookupMissing ? 'info' : 'alert'" /><span>{{ lookupRefusal.text }}</span>
@@ -306,7 +310,7 @@ async function recheckInline(): Promise<void> {
           <p class="small t2">{{ text.describe.program_admin }}</p>
           <p v-if="grants.programs.length === 0" class="small t3" data-test="access-no-programs">{{ text.noProgramGrants }}</p>
           <div v-else class="table-wrap">
-            <table class="table admin-cards access-table">
+            <table class="table admin-cards access-table" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.program }}</th>
@@ -318,8 +322,8 @@ async function recheckInline(): Promise<void> {
               <tbody>
                 <tr v-for="grant in grants.programs" :key="grant.programId" data-test="access-program-grant" :data-program="grant.programCode">
                   <th scope="row"><span class="code">{{ grant.programCode }}</span></th>
-                  <td :data-label="text.columns.grantedAt">{{ when(grant.grantedAt) }}</td>
-                  <td class="small wide granter" :class="grant.grantedBy ? 'mono' : 't3'" :data-label="text.columns.grantedBy">{{ grant.grantedBy ?? text.noGranter }}</td>
+                  <td data-own-selection :data-label="text.columns.grantedAt">{{ when(grant.grantedAt) }}</td>
+                  <td data-own-selection class="small wide granter" :class="grant.grantedBy ? 'mono' : 't3'" :data-label="text.columns.grantedBy">{{ grant.grantedBy ?? text.noGranter }}</td>
                   <td class="r acts">
                     <button class="btn sm" type="button" :disabled="held" :aria-label="text.revokeLabel(text.programPermission(grant.programCode))" data-test="access-revoke-program" @click="askRevoke({ type: 'program', grant }, $event)">
                       <Icon name="lock" size="sm" />{{ text.revoke }}
@@ -351,7 +355,7 @@ async function recheckInline(): Promise<void> {
         <section aria-labelledby="access-global-title">
           <h4 id="access-global-title">{{ text.global }}</h4>
           <div class="table-wrap">
-            <table class="table admin-cards access-table">
+            <table class="table admin-cards access-table" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.permission }}</th>
@@ -362,7 +366,7 @@ async function recheckInline(): Promise<void> {
               <tbody>
                 <tr v-for="permission in GLOBAL_PERMISSIONS" :key="permission" :data-test="`access-global-${permission}`" :data-state="globalGrantOf(permission) ? 'held' : 'not-held'">
                   <th scope="row">{{ m.permissions[permission] }}<span class="small t2 about">{{ text.describe[permission] }}</span></th>
-                  <td class="wide" data-test="access-status" :data-label="text.columns.status">
+                  <td data-own-selection class="wide" data-test="access-status" :data-label="text.columns.status">
                     <span v-if="globalGrantOf(permission)" class="chip ok"><Icon name="check" size="sm" />{{ text.held(when(globalGrantOf(permission)!.grantedAt)) }}</span>
                     <span v-else class="chip">{{ text.notHeld }}</span>
                   </td>
@@ -406,7 +410,6 @@ async function recheckInline(): Promise<void> {
         <button id="program-add" class="btn sm" type="button" :disabled="programBusy" data-test="program-add" @click="openProgram"><Icon name="plus" size="sm" />{{ m.programs.addProgram }}</button>
       </div>
       <div class="admin-tools">
-        <p class="small t2">{{ m.programs.programsLead }}</p>
         <StatusRegion>
           <p v-if="programNotice" class="callout ok" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         </StatusRegion>
@@ -416,9 +419,9 @@ async function recheckInline(): Promise<void> {
     <ProgramDialog :open="programOpen" :program="null" :busy="programBusy" :problem="programProblem" @close="cancelProgram" @save="saveProgram" @reload="recheckProgram" />
     <ConfirmDialog
       :open="revoking !== null"
-      :title="text.revokeTitle"
-      :body="own ? `${text.revokeBody(revokingName)} ${text.revokeOwn}` : text.revokeBody(revokingName)"
-      :confirm="text.revoke"
+      :title="text.revokeTitle(revokingName)"
+      :body="own ? `${text.revokeOwn} ${text.revokeBody}` : text.revokeBody"
+      :confirm="text.revokeConfirm"
       :busy="dialogWrites.busy.value"
       :problem="dialogProblem"
       @close="cancel"

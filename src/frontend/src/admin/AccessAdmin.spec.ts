@@ -74,7 +74,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(get(w, 'access-program').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.access.program);
     expect(get(w, 'access-program').element.closest('label')).toBeNull();
     expect(optionsOf(get(w, 'access-program'))).toEqual(['ZZEMPTY · Chương trình thử chưa có khóa', 'ZZPROG · Chương trình thử']);
-    expect(globalRow(w, 'access_manager').text()).toContain('Không tự có quyền sửa chương trình hay danh mục.');
+    expect(globalRow(w, 'access_manager').text()).toContain(ADMIN_MESSAGES.vi.access.describe.access_manager);
   });
 
   it('says when no account has the ID, and shows the API\'s refusal of a malformed one under the box', async () => {
@@ -125,7 +125,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     await click(get(w, 'access-program-grant'), 'access-revoke-program');
     const dialog = w.get('dialog[open]');
     expect(dialog.attributes('role')).toBe('alertdialog');
-    expect(dialog.text()).toContain('Người dùng này sẽ mất quyền “Quản trị chương trình ZZPROG”. Lần ghi tiếp theo của họ cần quyền đó sẽ bị từ chối.');
+    expect(dialog.text()).toContain('Thu hồi quyền “Quản trị chương trình ZZPROG”?');
     await click(dialog, 'confirm-no');
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(writes(fetch)).toEqual([]);
@@ -338,7 +338,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(w.get('dialog[open] [data-test="admin-problem"]').attributes('data-code')).toBe('unknown');
     expect(get(w.get('dialog[open]'), 'confirm-yes').attributes('disabled')).toBeDefined();
     await click(w.get('dialog[open]'), 'confirm-no');
-    expect(get(w, 'access-stale').text()).toContain('Những gì đang hiện có thể đã cũ.');
+    expect(get(w, 'access-stale').text()).toContain('Dữ liệu đang hiện có thể đã cũ.');
     expect(get(w, 'access-grant-catalog_maintainer').attributes('disabled')).toBeDefined();
     offline = false;
     await click(w, 'access-reload');
@@ -396,7 +396,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
       await click(w, 'access-grant-catalog_maintainer');
       const note = get(w, 'access-user').get('[data-test="admin-problem"]');
       expect(note.attributes('data-code')).toBe('unknown');
-      expect(note.text()).toContain('Chưa rõ thay đổi đã được lưu hay chưa.');
+      expect(note.text()).toContain('Chưa rõ đã lưu hay chưa');
       expect(state(w, 'catalog_maintainer')[0]).toBe('not-held');
       expect(useToast().message).toBe('');
       offline = false;
@@ -448,7 +448,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(get(w, 'access-program-grant').findAll('td')[1]!.text()).toBe(MANAGER_ID);
     expect(globalRow(w, 'catalog_maintainer').findAll('td')[0]!.text()).toContain('Held');
     await click(get(w, 'access-program-grant'), 'access-revoke-program');
-    expect(w.get('dialog[open]').text()).toContain('This user will lose the permission “Program administrator of ZZPROG”.');
+    expect(w.get('dialog[open]').text()).toContain('Revoke “Program administrator of ZZPROG”?');
   });
 });
 
@@ -490,7 +490,7 @@ describe('AccessAdmin (UC-11 A2): an access manager adds a program', () => {
     await fill(w);
     expect(writes(fetch).map((call) => [pathOf(call), JSON.parse(String(call[1]?.body))])).toEqual([['/admin/programs', { code: ' zz-new ', nameVi: 'Chương trình thử mới', nameEn: null, faculty: null }]]);
     expect(w.find('dialog[open]').exists()).toBe(false);
-    expect(useToast().message).toBe('Đã tạo chương trình ZZ-NEW. Chưa ai quản trị chương trình này: cấp quyền quản trị chương trình cho người phụ trách.');
+    expect(useToast().message).toBe('Đã tạo chương trình ZZ-NEW. Chưa có ai quản trị, hãy cấp quyền cho người phụ trách.');
     await find(w, OTHER_USER_ID);
     expect(optionsOf(get(w, 'access-program'))).toContain('ZZ-NEW · Chương trình thử mới');
     expect(document.activeElement?.getAttribute('data-test')).not.toBe('dialog-save');

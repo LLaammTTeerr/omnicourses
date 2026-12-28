@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import DateField from '../components/DateField.vue';
+import SelectMenu from '../components/SelectMenu.vue';
 import { useMessages } from '../locale.js';
 import { TERM_NUMBERS } from '../terms.js';
 import AdminFormDialog from './AdminFormDialog.vue';
 import AdminTextField from './AdminTextField.vue';
 import { CALENDAR_EVENT_KINDS, type CalendarEvent } from './api.js';
 import FieldErrors from './FieldErrors.vue';
-import { calendarEventValues, useValuesOnOpen, type CalendarEventField, type CalendarEventValues } from './forms.js';
+import { calendarEventValues, useDirty, useValuesOnOpen, type CalendarEventField, type CalendarEventValues } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { fieldDescription, fieldInvalid, type ProblemView } from './problem.js';
 
@@ -16,6 +18,13 @@ const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.calendar);
 
 const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props.event));
+const dirty = useDirty(() => props.open, values);
+const kind = computed({ get: () => values.kind || undefined, set: (picked) => (values.kind = picked ?? '') });
+const kindOptions = computed(() => CALENDAR_EVENT_KINDS.map((option) => ({ value: option, label: text.value.kinds[option] })));
+const termOptions = computed(() => [
+  { value: '' as CalendarEventValues['term'], label: text.value.wholeYearOption },
+  ...TERM_NUMBERS.map((number) => ({ value: String(number) as CalendarEventValues['term'], label: text.value.termOption(number) })),
+]);
 </script>
 
 <template>
@@ -23,6 +32,9 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
     name="calendar-event-dialog"
     :open="open"
     :title="event ? text.dialogEdit(event.title) : text.dialogNew"
+    :save="event ? text.eventSave : text.addEvent"
+    variant="drawer"
+    :dirty="dirty"
     :busy="busy"
     :problem="problem"
     data-test="calendar-event-dialog"
@@ -35,7 +47,6 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
       prefix="calendar"
       field="title"
       :label="text.fields.title"
-      :hint="text.titleHint"
       :problem="problem"
       autocomplete="off"
       autofocus
@@ -47,7 +58,7 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
       prefix="calendar"
       field="titleEn"
       :label="text.fields.titleEn"
-      :hint="text.titleEnHint"
+      optional
       :problem="problem"
       autocomplete="off"
       lang="en"
@@ -56,34 +67,14 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
 
     <div class="calendar-row">
       <div class="field">
-        <label for="calendar-kind">{{ text.fields.kind }}</label>
-        <select
-          id="calendar-kind"
-          v-model="values.kind"
-          class="select"
-          data-test="event-kind-input"
-          :aria-invalid="fieldInvalid(problem, 'kind')"
-          :aria-describedby="fieldDescription(problem, 'calendar', 'kind')"
-        >
-          <option value="">{{ text.pickKind }}</option>
-          <option v-for="option in CALENDAR_EVENT_KINDS" :key="option" :value="option">{{ text.kinds[option] }}</option>
-        </select>
+        <span class="label">{{ text.fields.kind }}</span>
+        <SelectMenu id="calendar-kind" v-model="kind" :placeholder="text.pickKind" :aria-label="text.fields.kind" :options="kindOptions" :aria-invalid="fieldInvalid(problem, 'kind')" :aria-describedby="fieldDescription(problem, 'calendar', 'kind')" data-test="event-kind-input" />
         <FieldErrors id="calendar-kind-error" :problem="problem" field="kind" />
       </div>
 
       <div class="field">
-        <label for="calendar-term">{{ text.fields.term }}</label>
-        <select
-          id="calendar-term"
-          v-model="values.term"
-          class="select"
-          data-test="event-term-input"
-          :aria-invalid="fieldInvalid(problem, 'term')"
-          :aria-describedby="fieldDescription(problem, 'calendar', 'term')"
-        >
-          <option value="">{{ text.wholeYearOption }}</option>
-          <option v-for="number in TERM_NUMBERS" :key="number" :value="String(number)">{{ text.termOption(number) }}</option>
-        </select>
+        <span class="label">{{ text.fields.term }}</span>
+        <SelectMenu id="calendar-term" v-model="values.term" :aria-label="text.fields.term" :options="termOptions" :aria-invalid="fieldInvalid(problem, 'term')" :aria-describedby="fieldDescription(problem, 'calendar', 'term')" data-test="event-term-input" />
         <FieldErrors id="calendar-term-error" :problem="problem" field="term" />
       </div>
     </div>
@@ -102,28 +93,17 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
     />
 
     <div class="calendar-row">
-      <AdminTextField
-        v-model="values.startsOn"
-        prefix="calendar"
-        field="startsOn"
-        :label="text.fields.startsOn"
-        :problem="problem"
-        class="mono"
-        type="date"
-        data-test="event-startsOn"
-      />
+      <div class="field">
+        <label for="calendar-startsOn">{{ text.fields.startsOn }}</label>
+        <DateField id="calendar-startsOn" v-model="values.startsOn" :aria-invalid="fieldInvalid(problem, 'startsOn')" :aria-describedby="fieldDescription(problem, 'calendar', 'startsOn')" data-test="event-startsOn" />
+        <FieldErrors id="calendar-startsOn-error" :problem="problem" field="startsOn" />
+      </div>
 
-      <AdminTextField
-        v-model="values.endsOn"
-        prefix="calendar"
-        field="endsOn"
-        :label="text.fields.endsOn"
-        :hint="text.endsOnHint"
-        :problem="problem"
-        class="mono"
-        type="date"
-        data-test="event-endsOn"
-      />
+      <div class="field">
+        <label for="calendar-endsOn">{{ text.fields.endsOn }}<span class="optional"> {{ m.optional }}</span></label>
+        <DateField id="calendar-endsOn" v-model="values.endsOn" :aria-invalid="fieldInvalid(problem, 'endsOn')" :aria-describedby="fieldDescription(problem, 'calendar', 'endsOn')" data-test="event-endsOn" />
+        <FieldErrors id="calendar-endsOn-error" :problem="problem" field="endsOn" />
+      </div>
     </div>
 
     <AdminTextField
@@ -131,7 +111,8 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
       prefix="calendar"
       field="sourceUrl"
       :label="text.fields.sourceUrl"
-      :hint="text.sourceUrlHint"
+      optional
+      placeholder="https://"
       :problem="problem"
       class="mono"
       type="url"
@@ -141,7 +122,7 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
     />
 
     <div class="field">
-      <label for="calendar-notes">{{ text.fields.notes }}</label>
+      <label for="calendar-notes">{{ text.fields.notes }}<span class="optional"> {{ m.optional }}</span></label>
       <textarea
         id="calendar-notes"
         v-model="values.notes"
@@ -149,9 +130,8 @@ const values = useValuesOnOpen(() => props.open, () => calendarEventValues(props
         rows="3"
         data-test="event-notes-input"
         :aria-invalid="fieldInvalid(problem, 'notes')"
-        :aria-describedby="fieldDescription(problem, 'calendar', 'notes', 'calendar-notes-hint')"
+        :aria-describedby="fieldDescription(problem, 'calendar', 'notes')"
       ></textarea>
-      <p id="calendar-notes-hint" class="hint">{{ text.notesHint }}</p>
       <FieldErrors id="calendar-notes-error" :problem="problem" field="notes" />
     </div>
   </AdminFormDialog>

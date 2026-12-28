@@ -2,6 +2,24 @@ import type { RequirementGroupKind } from '../../curriculum/api.js';
 import type { Lang } from '../../locale.js';
 
 export interface CurriculumMessages {
+  courseCount: (count: number) => string;
+  termsSavedMany: (count: number) => string;
+  termsTitleMany: (count: number) => string;
+  fillTerms: string;
+  termsMissing: (missing: number, all: number) => string;
+  setTerms: string;
+  pickedCount: (count: number) => string;
+  pickLabel: (course: string) => string;
+  pickAll: string;
+  noMatch: (query: string) => string;
+  clearSearch: string;
+  searchCourses: string;
+  optionsSave: string;
+  registrationSave: string;
+  termsSave: string;
+  prerequisitesSave: string;
+  groupSave: string;
+  deleteGroupConfirm: string;
   heading: string;
   program: string;
   cohort: string;
@@ -9,7 +27,6 @@ export interface CurriculumMessages {
   programsFailed: string;
   noPrograms: string;
   noCohorts: string;
-  thisCohortOnly: string;
   loadFailed: string;
   noCurriculum: string;
   groupsTitle: (count: number) => string;
@@ -25,33 +42,26 @@ export interface CurriculumMessages {
   noteLessLabel: (group: string) => string;
   cohortLabel: (program: string, year: number) => string;
   groupLabel: (program: string, year: number, group: string) => string;
-  open: string;
-  opened: string;
   openLabel: (group: string) => string;
   openedLabel: (group: string) => string;
   edit: string;
   editGroupLabel: (group: string) => string;
-  delete: string;
   deleteGroupLabel: (group: string) => string;
   noGroups: string;
   groupNew: string;
   groupEdit: (group: string) => string;
   groupName: string;
-  groupNameHint: string;
   groupKind: string;
-  groupKindHint: string;
   groupNotes: string;
-  groupNotesHint: string;
   groupCreated: (group: string) => string;
   groupSaved: (group: string) => string;
   groupDeleted: (group: string) => string;
   noChange: string;
-  deleteGroupTitle: string;
-  deleteGroupBody: (group: string) => string;
+  deleteGroupTitle: (group: string) => string;
+  deleteGroupBody: string;
   coursesIn: (group: string, count: number) => string;
   linkLabel: string;
   linkSubmit: string;
-  linkHint: string;
   linkNotFound: string;
   importLink: string;
   linked: (course: string, group: string) => string;
@@ -67,20 +77,16 @@ export interface CurriculumMessages {
   unlinkBody: (course: string, group: string) => string;
   unlinked: (course: string) => string;
   prerequisitesTitle: (course: string) => string;
-  prerequisitesLead: string;
   prerequisitesLegend: string;
   stateNotRecorded: string;
   stateNone: string;
   stateList: string;
   prerequisiteCodes: string;
-  prerequisiteCodesHint: string;
   prerequisiteCodesNeeded: string;
   prerequisitesSaved: (course: string) => string;
   prerequisitesCleared: (course: string) => string;
   termsTitle: (course: string) => string;
-  termsLead: string;
   termsLegend: string;
-  termsHint: string;
   termsSaved: (course: string) => string;
   termsCleared: (course: string) => string;
   noRegistrationRule: string;
@@ -90,7 +96,6 @@ export interface CurriculumMessages {
   directlyAfterChip: (course: string) => string;
   editRegistrationLabel: (course: string) => string;
   registrationTitle: (course: string) => string;
-  registrationLead: string;
   hasEarliest: string;
   earliestLabel: string;
   creditMinimumLabel: string;
@@ -111,23 +116,38 @@ export interface CurriculumMessages {
   option: (number: number, codes: string[]) => string;
   editOptionsLabel: (group: string) => string;
   optionsTitle: (group: string) => string;
-  optionsLead: string;
   optionsField: string;
-  optionsHint: string;
   optionsSaved: (group: string) => string;
   optionsCleared: (group: string) => string;
 }
 
 export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
   vi: {
+    courseCount: (count) => `${count} học phần`,
+    termsSavedMany: (count) => `Đã lưu kỳ mở của ${count} học phần.`,
+    termsTitleMany: (count) => `Kỳ mở của ${count} học phần`,
+    fillTerms: 'Điền',
+    termsMissing: (missing, all) => `Thiếu kỳ mở: ${missing}/${all}`,
+    setTerms: 'Đặt kỳ mở',
+    pickedCount: (count) => `Đã chọn ${count} học phần`,
+    pickLabel: (course) => `Chọn ${course}`,
+    pickAll: 'Chọn tất cả học phần',
+    noMatch: (query) => `Không có học phần nào khớp “${query}”`,
+    clearSearch: 'Xóa tìm kiếm',
+    searchCourses: 'Tìm trong nhóm',
+    optionsSave: 'Lưu phương án',
+    registrationSave: 'Lưu điều kiện',
+    termsSave: 'Lưu kỳ mở',
+    prerequisitesSave: 'Lưu tiên quyết',
+    groupSave: 'Lưu nhóm',
+    deleteGroupConfirm: 'Xóa nhóm',
     heading: 'Nhóm yêu cầu và học phần của một khóa',
     program: 'Chương trình',
     cohort: 'Khóa',
     cohortOption: (year) => `Khóa ${year}`,
     programsFailed: 'Chưa tải được các chương trình bạn quản trị.',
-    noPrograms: 'Bạn chưa được cấp quyền quản trị chương trình nào.',
-    noCohorts: 'Chương trình này chưa có khóa nào. Bấm “Thêm khóa” để thêm khóa đầu tiên.',
-    thisCohortOnly: 'Sửa ở đây chỉ đổi khóa này. Các khóa khác không bị ảnh hưởng.',
+    noPrograms: 'Bạn chưa quản trị chương trình nào.',
+    noCohorts: 'Chương trình này chưa có khóa nào.',
     loadFailed: 'Chưa tải được chương trình đào tạo của khóa này.',
     noCurriculum: 'Khóa này chưa có chương trình đào tạo.',
     groupsTitle: (count) => `${count} nhóm yêu cầu`,
@@ -136,45 +156,38 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     kinds: { compulsory: 'Bắt buộc', elective: 'Tự chọn' },
     creditsTotal: (credits) => `${credits} TC`,
     creditsMin: (credits) => `Tối thiểu ${credits} TC`,
-    totalsReadOnly: 'Số tín chỉ yêu cầu của nhóm chỉ để xem: trang này chưa sửa được.',
+    totalsReadOnly: 'Số tín chỉ yêu cầu chưa sửa được ở đây.',
     showMore: 'Xem thêm',
     showLess: 'Thu gọn',
     noteMoreLabel: (group) => `Xem thêm ghi chú quy tắc của nhóm ${group}`,
     noteLessLabel: (group) => `Thu gọn ghi chú quy tắc của nhóm ${group}`,
     cohortLabel: (program, year) => `${program} · Khóa ${year}`,
     groupLabel: (program, year, group) => `nhóm “${group}” (${program} · Khóa ${year})`,
-    open: 'Mở',
-    opened: 'Đang mở',
     openLabel: (group) => `Mở nhóm ${group}`,
     openedLabel: (group) => `Đang mở nhóm ${group}`,
     edit: 'Sửa',
     editGroupLabel: (group) => `Sửa nhóm ${group}`,
-    delete: 'Xóa',
     deleteGroupLabel: (group) => `Xóa nhóm ${group}`,
     noGroups: 'Khóa này chưa có nhóm yêu cầu nào.',
     groupNew: 'Nhóm yêu cầu mới',
     groupEdit: (group) => `Sửa nhóm ${group}`,
     groupName: 'Tên nhóm',
-    groupNameHint: 'Ghi đúng tiêu đề in trong văn bản chính thức. Mỗi nhóm của một khóa có tên riêng.',
     groupKind: 'Loại nhóm',
-    groupKindHint: 'Bắt buộc: mọi học phần của nhóm đều phải đạt. Tự chọn: sinh viên chọn học phần trong nhóm.',
-    groupNotes: 'Ghi chú quy tắc',
-    groupNotesHint: 'Chép nguyên văn quy tắc in trong văn bản, nếu có. Để trống nếu không có.',
+    groupNotes: 'Quy tắc in trong văn bản, chép nguyên văn',
     groupCreated: (group) => `Đã thêm nhóm ${group}.`,
     groupSaved: (group) => `Đã lưu nhóm ${group}.`,
     groupDeleted: (group) => `Đã xóa nhóm ${group}.`,
-    noChange: 'Không có gì thay đổi, nên chưa gửi gì.',
-    deleteGroupTitle: 'Xóa nhóm này?',
-    deleteGroupBody: (group) => `Nhóm “${group}” sẽ bị xóa khỏi khóa này. Máy chủ chỉ xóa nhóm không còn học phần nào.`,
+    noChange: 'Không có gì thay đổi.',
+    deleteGroupTitle: (group) => `Xóa nhóm “${group}”?`,
+    deleteGroupBody: 'Nhóm sẽ mất khỏi khóa này. Chỉ xóa được khi nhóm không còn học phần nào.',
     coursesIn: (group, count) => `${group} · ${count} học phần`,
     linkLabel: 'Mã học phần',
-    linkSubmit: 'Thêm học phần vào nhóm',
-    linkHint: 'Nhập mã của một học phần đã có trong danh mục, ví dụ CS101. Học phần mới do người quản lý danh mục tạo.',
-    linkNotFound: 'Không tìm thấy: danh mục không có học phần mang mã này, hoặc nhóm này vừa bị xóa. Học phần mới do người quản lý danh mục tạo trước. Chưa lưu gì.',
+    linkSubmit: 'Thêm học phần',
+    linkNotFound: 'Danh mục không có mã này, hoặc nhóm vừa bị xóa. Chưa lưu gì.',
     linked: (course, group) => `Đã thêm ${course} vào nhóm ${group}.`,
     importLink: 'Nhập học phần vào nhóm từ tệp CSV',
     courseColumns: { code: 'Mã', name: 'Tên', credits: 'TC', prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện đăng ký', actions: 'Thao tác' },
-    noPrerequisite: 'Không có tiên quyết',
+    noPrerequisite: 'Không có',
     term: (number) => `HK${number}`,
     editPrerequisitesLabel: (course) => `Sửa tiên quyết của ${course}`,
     editTermsLabel: (course) => `Sửa kỳ mở của ${course}`,
@@ -182,23 +195,19 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     unlinkLabel: (course) => `Bỏ ${course} khỏi nhóm`,
     noCourses: 'Nhóm này chưa có học phần nào.',
     unlinkTitle: (course) => `Bỏ ${course} khỏi nhóm này?`,
-    unlinkBody: (course, group) => `${course} sẽ rời nhóm “${group}”. Học phần vẫn còn trong danh mục và trong các nhóm khác.`,
-    unlinked: (course) => `Đã bỏ ${course} khỏi nhóm. Học phần vẫn còn trong danh mục.`,
+    unlinkBody: (course, group) => `${course} sẽ rời nhóm “${group}” nhưng vẫn còn trong danh mục và các nhóm khác.`,
+    unlinked: (course) => `Đã bỏ ${course} khỏi nhóm.`,
     prerequisitesTitle: (course) => `Tiên quyết của ${course}`,
-    prerequisitesLead: 'Ghi đúng theo văn bản chính thức. “Chưa ghi nhận” nghĩa là chưa biết. “Không có tiên quyết” là một điều đã được ghi nhận.',
     prerequisitesLegend: 'Tiên quyết trong khóa này',
-    stateNotRecorded: 'Chưa ghi nhận (chưa biết)',
+    stateNotRecorded: 'Chưa ghi nhận',
     stateNone: 'Không có tiên quyết',
     stateList: 'Có tiên quyết',
-    prerequisiteCodes: 'Mã các học phần tiên quyết',
-    prerequisiteCodesHint: 'Cách nhau bằng dấu phẩy hoặc khoảng trắng, ví dụ CS161, MTH251. Mọi học phần trong danh sách đều phải đạt trước. Máy chủ kiểm tra từng mã thuộc khóa này và từ chối vòng tiên quyết.',
+    prerequisiteCodes: 'Mã học phần tiên quyết, cần đạt tất cả',
     prerequisiteCodesNeeded: 'Nhập ít nhất một mã, hoặc chọn “Không có tiên quyết”.',
     prerequisitesSaved: (course) => `Đã lưu tiên quyết của ${course}.`,
     prerequisitesCleared: (course) => `Tiên quyết của ${course} trở về “Chưa ghi nhận”.`,
     termsTitle: (course) => `Kỳ mở của ${course}`,
-    termsLead: 'Đánh dấu các học kỳ mà văn bản chính thức ghi học phần này được mở trong khóa này.',
     termsLegend: 'Học kỳ mở',
-    termsHint: 'Không đánh dấu học kỳ nào thì kỳ mở trở về “Chưa ghi nhận”.',
     termsSaved: (course) => `Đã lưu kỳ mở của ${course}.`,
     termsCleared: (course) => `Kỳ mở của ${course} trở về “Chưa ghi nhận”.`,
     noRegistrationRule: 'Không có',
@@ -208,12 +217,11 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     directlyAfterChip: (course) => `Ngay sau ${course}`,
     editRegistrationLabel: (course) => `Sửa điều kiện đăng ký của ${course}`,
     registrationTitle: (course) => `Điều kiện đăng ký của ${course}`,
-    registrationLead: 'Ghi điều kiện mà người có thẩm quyền đã xác nhận cho khóa này.',
     hasEarliest: 'Có học kỳ sớm nhất',
     earliestLabel: 'Học kỳ sớm nhất (năm học thứ, học kỳ)',
     creditMinimumLabel: 'Tín chỉ tích lũy tối thiểu (số tín chỉ, năm học và học kỳ áp dụng)',
     yearOfStudy: 'Năm học thứ',
-    yearOfStudyHint: 'Năm thứ 1 của khóa 2024 là năm học 2024–2025.',
+    yearOfStudyHint: 'Năm thứ 1 là năm vào học.',
     earliestTerm: 'Học kỳ',
     hasCreditMinimum: 'Có số tín chỉ tích lũy tối thiểu khi đăng ký',
     credits: 'Số tín chỉ tích lũy tối thiểu',
@@ -221,7 +229,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     fromYearHint: '2026 là năm học 2026–2027.',
     fromTerm: 'Áp dụng từ học kỳ',
     isInternship: 'Đây là học phần thực tập của khóa',
-    directlyAfterLabel: 'Đăng ký ngay học kỳ sau học phần (mã học phần, để trống nếu không có)',
+    directlyAfterLabel: 'Đăng ký ngay học kỳ sau học phần',
     registrationSaved: (course) => `Đã lưu điều kiện đăng ký của ${course}.`,
     registrationCleared: (course) => `${course} không còn điều kiện đăng ký.`,
     optionsLabel: 'Phương án',
@@ -229,21 +237,36 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     option: (number, codes) => `${number}: ${codes.join(' + ')}`,
     editOptionsLabel: (group) => `Sửa các phương án của nhóm ${group}`,
     optionsTitle: (group) => `Phương án của nhóm ${group}`,
-    optionsLead: 'Mỗi phương án là các học phần cùng nhau đáp ứng nhóm, ví dụ CS468, hoặc CS469 + CS470.',
-    optionsField: 'Các phương án, mỗi dòng một phương án',
-    optionsHint: 'Các mã trong một phương án cách nhau bằng dấu cộng, dấu phẩy hoặc khoảng trắng. Để trống nếu nhóm không có phương án.',
+    optionsField: 'Mỗi dòng một phương án',
     optionsSaved: (group) => `Đã lưu các phương án của nhóm ${group}.`,
     optionsCleared: (group) => `Nhóm ${group} không còn phương án nào.`,
   },
   en: {
+    courseCount: (count) => (count === 1 ? '1 course' : `${count} courses`),
+    termsSavedMany: (count) => `Saved the offering terms of ${count === 1 ? '1 course' : `${count} courses`}.`,
+    termsTitleMany: (count) => `Offering terms of ${count === 1 ? '1 course' : `${count} courses`}`,
+    fillTerms: 'Fill in',
+    termsMissing: (missing, all) => `Offering terms missing: ${missing} of ${all}`,
+    setTerms: 'Set offering terms',
+    pickedCount: (count) => (count === 1 ? '1 course selected' : `${count} courses selected`),
+    pickLabel: (course) => `Select ${course}`,
+    pickAll: 'Select all courses',
+    noMatch: (query) => `No course matches “${query}”`,
+    clearSearch: 'Clear search',
+    searchCourses: 'Search this group',
+    optionsSave: 'Save options',
+    registrationSave: 'Save registration rule',
+    termsSave: 'Save offering terms',
+    prerequisitesSave: 'Save prerequisites',
+    groupSave: 'Save group',
+    deleteGroupConfirm: 'Delete group',
     heading: 'Requirement groups and courses of one cohort',
     program: 'Program',
     cohort: 'Cohort',
     cohortOption: (year) => `Cohort ${year}`,
     programsFailed: 'Could not load the programs you administer.',
-    noPrograms: 'You hold no program administrator grant.',
-    noCohorts: 'This program has no cohort yet. Choose “Add a cohort” to add the first one.',
-    thisCohortOnly: 'An edit here changes this cohort only. Other cohorts are not affected.',
+    noPrograms: 'You do not administer any program.',
+    noCohorts: 'This program has no cohort yet.',
     loadFailed: 'Could not load the curriculum of this cohort.',
     noCurriculum: 'This cohort has no curriculum yet.',
     groupsTitle: (count) => (count === 1 ? '1 requirement group' : `${count} requirement groups`),
@@ -252,45 +275,38 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     kinds: { compulsory: 'Compulsory', elective: 'Elective' },
     creditsTotal: (credits) => `${credits} cr`,
     creditsMin: (credits) => `At least ${credits} cr`,
-    totalsReadOnly: "A group's required credits are shown only: this page cannot change them yet.",
+    totalsReadOnly: 'Required credits cannot be changed here yet.',
     showMore: 'Show more',
     showLess: 'Show less',
     noteMoreLabel: (group) => `Show more of the rule notes of the group ${group}`,
     noteLessLabel: (group) => `Show less of the rule notes of the group ${group}`,
     cohortLabel: (program, year) => `${program} · Cohort ${year}`,
     groupLabel: (program, year, group) => `the group “${group}” (${program} · Cohort ${year})`,
-    open: 'Open',
-    opened: 'Open now',
     openLabel: (group) => `Open the group ${group}`,
     openedLabel: (group) => `Open now: the group ${group}`,
     edit: 'Edit',
     editGroupLabel: (group) => `Edit the group ${group}`,
-    delete: 'Delete',
     deleteGroupLabel: (group) => `Delete the group ${group}`,
     noGroups: 'This cohort has no requirement group yet.',
     groupNew: 'New requirement group',
     groupEdit: (group) => `Edit the group ${group}`,
     groupName: 'Group name',
-    groupNameHint: 'Enter the heading exactly as the official document prints it. Each group of a cohort has its own name.',
     groupKind: 'Kind of group',
-    groupKindHint: 'Compulsory: every course of the group must be passed. Elective: the student chooses courses in the group.',
-    groupNotes: 'Rule notes',
-    groupNotesHint: 'Copy the printed rule word for word, if there is one. Leave empty if there is none.',
+    groupNotes: 'Printed rule, word for word',
     groupCreated: (group) => `Added the group ${group}.`,
     groupSaved: (group) => `Saved the group ${group}.`,
     groupDeleted: (group) => `Deleted the group ${group}.`,
-    noChange: 'Nothing changed, so nothing was sent.',
-    deleteGroupTitle: 'Delete this group?',
-    deleteGroupBody: (group) => `The group “${group}” will be deleted from this cohort. The server deletes only a group that has no course left.`,
+    noChange: 'Nothing changed.',
+    deleteGroupTitle: (group) => `Delete the group “${group}”?`,
+    deleteGroupBody: 'It disappears from this cohort. Only a group with no courses can be deleted.',
     coursesIn: (group, count) => `${group} · ${count === 1 ? '1 course' : `${count} courses`}`,
     linkLabel: 'Course code',
     linkSubmit: 'Add course to group',
-    linkHint: 'Enter the code of a course the catalog already has, such as CS101. A catalog maintainer creates new courses.',
-    linkNotFound: 'Not found: the catalog has no course with this code, or this group was just deleted. A catalog maintainer creates a new course first. Nothing was saved.',
+    linkNotFound: 'The catalog has no such code, or this group was just deleted. Nothing was saved.',
     linked: (course, group) => `Added ${course} to the group ${group}.`,
     importLink: 'Import group courses from a CSV file',
     courseColumns: { code: 'Code', name: 'Name', credits: 'Cr', prerequisites: 'Prerequisites', terms: 'Offering terms', registration: 'Registration rule', actions: 'Actions' },
-    noPrerequisite: 'No prerequisite',
+    noPrerequisite: 'None',
     term: (number) => `Term ${number}`,
     editPrerequisitesLabel: (course) => `Edit the prerequisites of ${course}`,
     editTermsLabel: (course) => `Edit the offering terms of ${course}`,
@@ -298,23 +314,19 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     unlinkLabel: (course) => `Remove ${course} from the group`,
     noCourses: 'This group has no course yet.',
     unlinkTitle: (course) => `Remove ${course} from this group?`,
-    unlinkBody: (course, group) => `${course} will leave the group “${group}”. The course stays in the catalog and in its other groups.`,
-    unlinked: (course) => `Removed ${course} from the group. The course is still in the catalog.`,
+    unlinkBody: (course, group) => `${course} leaves the group “${group}”. It stays in the catalog and in its other groups.`,
+    unlinked: (course) => `Removed ${course} from the group.`,
     prerequisitesTitle: (course) => `Prerequisites of ${course}`,
-    prerequisitesLead: 'Record what the official document says. “Not recorded” means unknown. “No prerequisite” is a recorded fact.',
     prerequisitesLegend: 'Prerequisites in this cohort',
-    stateNotRecorded: 'Not recorded (unknown)',
+    stateNotRecorded: 'Not recorded',
     stateNone: 'No prerequisite',
     stateList: 'Has prerequisites',
-    prerequisiteCodes: 'Codes of the prerequisite courses',
-    prerequisiteCodesHint: 'Separate them with commas or spaces, such as CS161, MTH251. Every listed course must be passed first. The server checks that each code is in this cohort and refuses a prerequisite cycle.',
+    prerequisiteCodes: 'Prerequisite course codes, all required',
     prerequisiteCodesNeeded: 'Enter at least one code, or choose “No prerequisite”.',
     prerequisitesSaved: (course) => `Saved the prerequisites of ${course}.`,
     prerequisitesCleared: (course) => `The prerequisites of ${course} are back to “Not recorded”.`,
     termsTitle: (course) => `Offering terms of ${course}`,
-    termsLead: 'Tick the terms in which the official document says this course is offered, in this cohort.',
     termsLegend: 'Terms offered',
-    termsHint: 'With no term ticked, the offering terms go back to “Not recorded”.',
     termsSaved: (course) => `Saved the offering terms of ${course}.`,
     termsCleared: (course) => `The offering terms of ${course} are back to “Not recorded”.`,
     noRegistrationRule: 'None',
@@ -324,12 +336,11 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     directlyAfterChip: (course) => `Right after ${course}`,
     editRegistrationLabel: (course) => `Edit the registration rule of ${course}`,
     registrationTitle: (course) => `Registration rule of ${course}`,
-    registrationLead: 'Enter the rule a person with authority confirmed for this cohort.',
     hasEarliest: 'There is an earliest term',
     earliestLabel: 'The earliest term (year of study, term)',
     creditMinimumLabel: 'The credit minimum (credits, academic year and term it applies from)',
     yearOfStudy: 'Year of study',
-    yearOfStudyHint: 'Year 1 of cohort 2024 is the academic year 2024–2025.',
+    yearOfStudyHint: 'Year 1 is the year of entry.',
     earliestTerm: 'Term',
     hasCreditMinimum: 'There is a minimum of accumulated credits to register',
     credits: 'Minimum accumulated credits',
@@ -337,7 +348,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     fromYearHint: '2026 means the academic year 2026–2027.',
     fromTerm: 'Applies from the term',
     isInternship: 'This course is the internship of the cohort',
-    directlyAfterLabel: 'Registered in the term right after (course code, empty for none)',
+    directlyAfterLabel: 'Registered in the term right after',
     registrationSaved: (course) => `Saved the registration rule of ${course}.`,
     registrationCleared: (course) => `${course} has no registration rule any more.`,
     optionsLabel: 'Options',
@@ -345,9 +356,7 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     option: (number, codes) => `${number}: ${codes.join(' + ')}`,
     editOptionsLabel: (group) => `Edit the options of the group ${group}`,
     optionsTitle: (group) => `Options of the group ${group}`,
-    optionsLead: 'An option is the courses that together meet the group, such as CS468, or CS469 + CS470.',
-    optionsField: 'The options, one per line',
-    optionsHint: 'Separate the codes of an option with plus signs, commas or spaces. Leave it empty for no options.',
+    optionsField: 'One option per line',
     optionsSaved: (group) => `Saved the options of the group ${group}.`,
     optionsCleared: (group) => `The group ${group} has no options any more.`,
   },

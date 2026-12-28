@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ModalDialog from '../components/ModalDialog.vue';
 import { useMessages } from '../locale.js';
-import Icon from '../shell/Icon.vue';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
@@ -12,9 +11,7 @@ const m = useMessages(ADMIN_MESSAGES);
 </script>
 
 <template>
-  <ModalDialog :open="open" role="alertdialog" labelledby="admin-confirm-title" describedby="admin-confirm-body" :busy="busy" data-test="confirm-dialog" @close="emit('close')">
-    <span class="ic" aria-hidden="true"><Icon name="trash" /></span>
-    <h2 id="admin-confirm-title">{{ title }}</h2>
+  <ModalDialog :open="open" role="alertdialog" :title="title" labelledby="admin-confirm-title" describedby="admin-confirm-body" :busy="busy" data-test="confirm-dialog" @close="emit('close')">
     <p id="admin-confirm-body" class="t2">{{ body }}</p>
     <ProblemNote :problem="problem" @reload="emit('reload')" />
     <div class="acts">

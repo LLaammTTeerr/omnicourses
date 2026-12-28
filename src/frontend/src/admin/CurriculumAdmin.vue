@@ -2,7 +2,10 @@
 import { computed, ref, shallowRef, watch } from 'vue';
 import { fetchCurriculum, type Curriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
-import LoadFailed from '../components/LoadFailed.vue';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import ModalDialog from '../components/ModalDialog.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -50,6 +53,7 @@ import GroupDialog from './GroupDialog.vue';
 import GroupOptionsDialog from './GroupOptionsDialog.vue';
 import { ADMIN_MESSAGES } from './messages.js';
 import OfferingTermsDialog from './OfferingTermsDialog.vue';
+import { useOnePane } from './panes.js';
 import PrerequisitesDialog from './PrerequisitesDialog.vue';
 import { describeProblem, type ProblemView } from './problem.js';
 import { useProgramDialogs } from './program-dialogs.js';
@@ -102,6 +106,7 @@ type Ask =
   | { type: 'unlink'; group: RequirementGroup; course: CurriculumCourse }
   | { type: 'prerequisites'; course: CurriculumCourse }
   | { type: 'terms'; course: CurriculumCourse }
+  | { type: 'terms-of'; courses: CurriculumCourse[] }
   | { type: 'registration'; course: CurriculumCourse }
   | { type: 'options'; group: RequirementGroup };
 const notice = ref(false);
@@ -111,6 +116,19 @@ const asking = useAdminDialog<Ask & { at: Scope }>({
   stale: staleness,
 });
 const { dialog, writes: dialogWrites, busy, close, cancel, recheck: recheckDialog } = asking;
+const onePane = useOnePane();
+const panelShown = ref(false);
+const drawer = computed(() => ({
+  open: panelShown.value && openGroup.value !== null,
+  variant: 'drawer' as const,
+  title: openGroup.value?.name ?? '',
+  labelledby: 'group-drawer-title',
+  onClose: () => (panelShown.value = false),
+}));
+function showGroup(groupId: string): void {
+  openId.value = groupId;
+  panelShown.value = true;
+}
 const { linkWrites, late, dropLinkProblem, recheckLink, linkCode, link, linkProblem } = useCourseLinks({ scope, openGroup, openId, stale, notice, readSaved, onScreen, showSaved });
 
 function open(next: Ask, from: Event): void {
@@ -258,6 +276,29 @@ async function saveTerms(terms: number[]): Promise<void> {
   await finish(result, terms.length ? text.value.termsSaved(code) : text.value.termsCleared(code));
 }
 
+async function saveTermsOfMany(terms: number[]): Promise<void> {
+  const current = dialog.value;
+  if (current?.type !== 'terms-of') return;
+  const { at, courses } = current;
+  const want = [...terms].sort((a, b) => a - b);
+  for (const [done, { code, offeringTerms: seen }] of courses.entries()) {
+    const result = await dialogWrites.send(
+      () => setOfferingTerms(at.ref, code, terms, seen),
+      async () => sameList(courseIn(await readSaved(at), code)?.offeringTerms, want),
+    );
+    if (result.outcome === 'saved' || result.outcome === 'confirmed') {
+      if (done === courses.length - 1) await finish(result, text.value.termsSavedMany(courses.length));
+      continue;
+    }
+    await showSaved();
+    if (dialog.value !== current) return;
+    const left = courses.slice(done).map((course) => (curriculum.value && courseIn(curriculum.value, course.code)) ?? course);
+    dialog.value = { ...current, courses: left };
+    savedByOthers.value = `${code}: ${savedValue({ type: 'terms', course: left[0]! })}`;
+    return;
+  }
+}
+
 async function saveRegistration(rule: RegistrationRuleBody | null): Promise<void> {
   const current = dialog.value;
   if (current?.type !== 'registration') return;
@@ -309,16 +350,16 @@ function withSavedByOthers<F extends string>(view: ProblemView<F> | null): Probl
   return { ...view, items: [m.value.problem.savedNow(savedByOthers.value)] };
 }
 
-const prerequisitesProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: text.value.prerequisiteCodes })));
-const termsProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: text.value.termsLegend })));
+const prerequisitesProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, PREREQUISITE_FIELDS, { prerequisites: text.value.courseColumns.prerequisites })));
+const termsProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, TERM_FIELDS, { terms: text.value.courseColumns.terms })));
 const registrationProblem = computed(() =>
   withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, REGISTRATION_FIELDS, { earliest: text.value.earliestLabel, creditMinimum: text.value.creditMinimumLabel, isInternship: text.value.isInternship, directlyAfter: text.value.directlyAfterLabel })),
 );
-const optionsProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsField })));
+const optionsProblem = computed(() => withSavedByOthers(describeProblem(dialogWrites.problem.value, m.value, OPTION_FIELDS, { options: text.value.optionsLabel })));
 const confirmProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 const confirmText = computed(() => {
   const current = dialog.value;
-  if (current?.type === 'delete-group') return { title: text.value.deleteGroupTitle, body: text.value.deleteGroupBody(current.group.name), confirm: text.value.delete };
+  if (current?.type === 'delete-group') return { title: text.value.deleteGroupTitle(current.group.name), body: text.value.deleteGroupBody, confirm: text.value.deleteGroupConfirm };
   if (current?.type === 'unlink') return { title: text.value.unlinkTitle(current.course.code), body: text.value.unlinkBody(current.course.code, current.group.name), confirm: text.value.unlink };
   return { title: '', body: '', confirm: '' };
 });
@@ -345,16 +386,19 @@ watch(openId, () => {
   linkCode.value = '';
   dropLinkProblem();
 });
+watch([stale, notice, late], (notes) => {
+  if (notes.some(Boolean)) panelShown.value = false;
+});
 </script>
 
 <template>
   <section class="admin-section" aria-labelledby="curriculum-admin-title">
     <h2 id="curriculum-admin-title" ref="heading" class="sr-only" tabindex="-1">{{ text.heading }}</h2>
 
-    <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-    <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="programs-failed" @retry="retryPrograms" />
-    <p v-else-if="!program" class="callout" role="status" data-test="no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
-    <template v-else>
+    <LoadSwap :status="programsStatus === 'idle' ? 'loading' : programsStatus" :failed-text="text.programsFailed" :data-test="programsStatus === 'failed' ? 'programs-failed' : undefined" @retry="retryPrograms">
+      <template #skeleton><Skeleton shape="block" height="64px" /></template>
+    <EmptyState v-if="!program" icon="lock" :title="text.noPrograms" data-test="no-programs" />
+    <div v-else class="admin-section">
       <CurriculumBanner
         :programs="programList ?? []"
         :program="program"
@@ -382,44 +426,45 @@ watch(openId, () => {
       <StatusRegion>
         <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
       </StatusRegion>
-      <p v-if="!cohort" class="callout" role="status" data-test="no-cohorts"><Icon name="info" /><span>{{ text.noCohorts }}</span></p>
-      <p v-else-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-      <p v-else-if="status === 'missing'" class="callout" role="status" data-test="no-curriculum"><Icon name="info" /><span>{{ text.noCurriculum }}</span></p>
-      <LoadFailed v-else-if="status === 'failed'" :text="text.loadFailed" data-test="curriculum-failed" @retry="retryCurriculum" />
-      <template v-else-if="curriculum">
+      <EmptyState v-if="!cohort" icon="calendar" :title="text.noCohorts" data-test="no-cohorts" />
+      <LoadSwap v-else :status="status === 'missing' ? 'loaded' : status" :failed-text="text.loadFailed" :data-test="status === 'failed' ? 'curriculum-failed' : undefined" @retry="retryCurriculum">
+        <template #skeleton><div class="panes"><Skeleton shape="row" :count="8" :columns="3" /><Skeleton shape="row" :count="8" :columns="5" /></div></template>
+        <EmptyState v-if="status === 'missing'" icon="book" :title="text.noCurriculum" data-test="no-curriculum" />
+        <div v-else-if="curriculum" class="admin-section">
         <p v-if="stale" class="callout warn" role="alert" data-test="curriculum-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="curriculum-reload" class="btn sm" type="button" data-test="curriculum-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
 
-        <RequirementGroups
-          :groups="groups"
-          :open-id="openId"
-          :cohort-ref="scope?.ref ?? null"
-          :stale="stale"
-          @open="(groupId) => (openId = groupId)"
-          @add="(from) => open({ type: 'group', group: null }, from)"
-          @edit="(group, from) => open({ type: 'group', group }, from)"
-          @delete="(group, from) => open({ type: 'delete-group', group }, from)"
-        >
-          <GroupCourses
-            v-if="openGroup"
-            v-model:link-code="linkCode"
-            :group="openGroup"
-            :stale="stale"
-            :link-busy="linkWrites.busy.value"
-            :link-problem="linkProblem"
-            @link="link"
-            @code-input="dropLinkProblem"
-            @reload="recheckLink"
-            @edit-prerequisites="(course, from) => open({ type: 'prerequisites', course }, from)"
-            @edit-terms="(course, from) => open({ type: 'terms', course }, from)"
-            @edit-registration="(course, from) => open({ type: 'registration', course }, from)"
-            @edit-options="(group, from) => open({ type: 'options', group }, from)"
-            @unlink="(group, course, from) => open({ type: 'unlink', group, course }, from)"
-          />
-        </RequirementGroups>
-      </template>
-    </template>
+        <div class="panes">
+          <RequirementGroups :groups="groups" :open-id="onePane && !panelShown ? null : openId" :cohort-ref="scope?.ref ?? null" :stale="stale" @open="showGroup" @add="(from) => open({ type: 'group', group: null }, from)" />
+          <component :is="onePane ? ModalDialog : 'div'" class="pane" v-bind="onePane ? drawer : {}">
+            <GroupCourses
+              v-if="openGroup"
+              :key="openGroup.id"
+              v-model:link-code="linkCode"
+              :group="openGroup"
+              :in-drawer="onePane"
+              :stale="stale"
+              :link-busy="linkWrites.busy.value"
+              :link-problem="linkProblem"
+              @link="link"
+              @code-input="dropLinkProblem"
+              @reload="recheckLink"
+              @edit-group="(group, from) => open({ type: 'group', group }, from)"
+              @delete-group="(group, from) => open({ type: 'delete-group', group }, from)"
+              @edit-prerequisites="(course, from) => open({ type: 'prerequisites', course }, from)"
+              @edit-terms="(course, from) => open({ type: 'terms', course }, from)"
+              @edit-terms-of="(courses, from) => open({ type: 'terms-of', courses }, from)"
+              @edit-registration="(course, from) => open({ type: 'registration', course }, from)"
+              @edit-options="(group, from) => open({ type: 'options', group }, from)"
+              @unlink="(group, course, from) => open({ type: 'unlink', group, course }, from)"
+            />
+          </component>
+        </div>
+        </div>
+      </LoadSwap>
+    </div>
+    </LoadSwap>
 
     <GroupDialog :open="dialog?.type === 'group'" :group="dialog?.type === 'group' ? dialog.group : null" :busy="busy" :problem="groupProblem" @close="cancel" @save="saveGroup" @reload="recheckDialog" />
     <PrerequisitesDialog
@@ -450,7 +495,16 @@ watch(openId, () => {
       @save="saveCohort"
       @reload="recheckProgram"
     />
-    <OfferingTermsDialog :open="dialog?.type === 'terms'" :course="dialog?.type === 'terms' ? dialog.course : null" :busy="busy" :problem="termsProblem" @close="cancel" @save="saveTerms" @reload="recheckDialog" />
+    <OfferingTermsDialog
+      :open="dialog?.type === 'terms' || dialog?.type === 'terms-of'"
+      :course="dialog?.type === 'terms' ? dialog.course : null"
+      :count="dialog?.type === 'terms-of' ? dialog.courses.length : 0"
+      :busy="busy"
+      :problem="termsProblem"
+      @close="cancel"
+      @save="(terms) => (dialog?.type === 'terms-of' ? saveTermsOfMany(terms) : saveTerms(terms))"
+      @reload="recheckDialog"
+    />
     <RegistrationRuleDialog
       :open="dialog?.type === 'registration'"
       :course="dialog?.type === 'registration' ? dialog.course : null"
@@ -476,6 +530,8 @@ watch(openId, () => {
 </template>
 
 <style scoped>
+.panes { display: grid; grid-template-columns: minmax(272px, 3fr) minmax(0, 8fr); gap: 16px; align-items: start; }
+@media (max-width: 1099px) { .panes { grid-template-columns: minmax(0, 1fr); } }
 .admin-late > div { display: grid; gap: 4px; min-width: 0; }
 .admin-late ul { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 </style>

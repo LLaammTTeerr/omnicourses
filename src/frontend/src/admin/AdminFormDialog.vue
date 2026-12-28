@@ -5,22 +5,38 @@ import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 
-defineProps<{ name: string; open: boolean; title: string; lead?: string; busy: boolean; problem: ProblemView | null }>();
+withDefaults(
+  defineProps<{ name: string; open: boolean; title: string; lead?: string; save?: string; blocked?: boolean; dirty?: boolean; variant?: 'dialog' | 'drawer'; busy: boolean; problem: ProblemView | null }>(),
+  { variant: 'dialog' },
+);
 const emit = defineEmits<{ close: []; submit: []; reload: [] }>();
 const m = useMessages(ADMIN_MESSAGES);
 </script>
 
 <template>
-  <ModalDialog :open="open" :labelledby="`${name}-title`" :describedby="lead && `${name}-lead`" :busy="busy" @close="emit('close')">
-    <h2 :id="`${name}-title`">{{ title }}</h2>
-    <p v-if="lead" :id="`${name}-lead`" class="t2 small">{{ lead }}</p>
+  <ModalDialog
+    :open="open"
+    :title="title"
+    :labelledby="`${name}-title`"
+    :describedby="lead && `${name}-lead`"
+    :variant="variant"
+    :busy="busy"
+    :busy-text="m.saving"
+    :dirty="dirty"
+    @close="emit('close')"
+  >
+    <p v-if="lead" :id="`${name}-lead`" class="t2 small admin-form-lead">{{ lead }}</p>
     <form class="admin-form" novalidate @submit.prevent="emit('submit')">
       <slot />
       <ProblemNote :problem="problem" @reload="emit('reload')" />
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <button class="btn primary" type="submit" :disabled="busy || problem?.reload" data-test="dialog-save">{{ busy ? m.saving : m.save }}</button>
+        <button class="btn primary" type="submit" :disabled="busy || blocked || problem?.reload" data-test="dialog-save">{{ busy ? m.saving : (save ?? m.save) }}</button>
       </div>
     </form>
   </ModalDialog>
 </template>
+
+<style scoped>
+.admin-form-lead { margin-bottom: 12px; }
+</style>

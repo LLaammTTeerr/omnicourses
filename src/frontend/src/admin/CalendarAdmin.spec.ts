@@ -55,7 +55,7 @@ const submit = async (w: VueWrapper) => {
   await flushPromises();
 };
 
-const OUT_OF_DATE_VI = 'Những gì đang hiện có thể đã cũ.';
+const OUT_OF_DATE_VI = 'Dữ liệu đang hiện có thể đã cũ.';
 
 describe('CalendarAdmin (F10): school calendar administration for a program administrator', () => {
   beforeEach(() => {
@@ -70,7 +70,8 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     const { w, fetch } = await render({}, false);
     expect(optionsOf(get(w, 'admin-program'))).toEqual(['ZZEMPTY · Chương trình thử chưa có khóa', 'ZZPROG · Chương trình thử']);
     expect(get(w, 'admin-program').element.closest('label')).toBeNull();
-    expect(get(w, 'no-events').text()).toBe(ADMIN_MESSAGES.vi.calendar.noEvents);
+    expect(get(w, 'no-events').text()).toContain(ADMIN_MESSAGES.vi.calendar.noEvents);
+    expect(w.findAll('[data-test="add-event"]')).toHaveLength(1);
 
     await chooseOption(get(w, 'admin-program'), 'ZZPROG · Chương trình thử');
     await flushPromises();
@@ -93,6 +94,22 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(get(eventRow(w, REGISTRATION.id), 'event-kind').text()).toBe('Course registration');
     expect(get(eventRow(w, ADD_DROP.id), 'event-kind').text()).toBe('Add and drop');
     expect(get(eventRow(w, HOLIDAY.id), 'event-term').text()).toBe('Whole year 2026–2027');
+  });
+
+  it('finds and sorts the dates, and opens one from its whole row', async () => {
+    const { w } = await render();
+    const ids = () => w.findAll('[data-test="event-row"]').map((row) => row.attributes('data-event-id'));
+    await get(w, 'event-filter').setValue('dieu chinh');
+    expect(ids()).toEqual([ADD_DROP.id]);
+    await get(w, 'event-filter').setValue('');
+    const dates = w.get('.admin-events thead').findAll('th')[3]!;
+    await dates.get('button').trigger('click');
+    expect(dates.attributes('aria-sort')).toBe('ascending');
+    const starts = w.findAll('[data-test="event-dates"]').map((cell) => cell.attributes('data-starts-on')!);
+    expect(starts).toEqual([...starts].sort());
+    await get(eventRow(w, HOLIDAY.id), 'event-kind').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open] h2').text()).toContain(HOLIDAY.title);
   });
 
   it('creates a new calendar event, reloads the saved list, shows a toast, and restores focus', async () => {
@@ -123,8 +140,8 @@ describe('CalendarAdmin (F10): school calendar administration for a program admi
     expect(dialog.get('h2').text()).toBe(ADMIN_MESSAGES.vi.calendar.dialogNew);
     await get(dialog, 'event-title').setValue('  Đăng ký học phần HK1 ');
     await get(dialog, 'event-titleEn').setValue(' Term 1 registration ');
-    await get(dialog, 'event-kind-input').setValue('registration');
-    await get(dialog, 'event-term-input').setValue('1');
+    await chooseOption(get(dialog, 'event-kind-input'), 'Đăng ký học phần');
+    await chooseOption(get(dialog, 'event-term-input'), 'Học kỳ 1');
     await get(dialog, 'event-academicYear').setValue('2026');
     await get(dialog, 'event-startsOn').setValue('2026-08-20');
     await get(dialog, 'event-endsOn').setValue('2026-08-25');

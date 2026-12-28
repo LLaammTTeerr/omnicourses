@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useMessages } from '../locale.js';
 import AdminFormDialog from './AdminFormDialog.vue';
 import AdminTextField from './AdminTextField.vue';
-import { programValues, useValuesOnOpen, type ProgramField, type ProgramValues, type SavedProgram } from './forms.js';
+import { programValues, useDirty, useValuesOnOpen, type ProgramField, type ProgramValues, type SavedProgram } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 
@@ -13,6 +13,7 @@ const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.programs);
 
 const values = useValuesOnOpen(() => props.open, () => programValues(props.program));
+const dirty = useDirty(() => props.open, values);
 
 const TEXT_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
 </script>
@@ -22,6 +23,8 @@ const TEXT_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
     name="program-dialog"
     :open="open"
     :title="program ? text.programEdit(program.code) : text.programNew"
+    :save="program ? text.programSave : text.addProgram"
+    :dirty="dirty"
     :busy="busy"
     :problem="problem"
     data-test="program-dialog"
@@ -34,7 +37,8 @@ const TEXT_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
       prefix="program"
       field="code"
       :label="text.fields.code"
-      :hint="program ? text.codeFixed : text.codeHint"
+      :hint="program ? undefined : text.codeHint"
+      :placeholder="program ? undefined : 'ZZ-PROG'"
       :problem="problem"
       class="mono"
       autocomplete="off"
@@ -50,7 +54,7 @@ const TEXT_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
       prefix="program"
       :field="field"
       :label="text.fields[field]"
-      :hint="field === 'nameVi' ? undefined : text.blankHint"
+      :optional="field !== 'nameVi'"
       :problem="problem"
       autocomplete="off"
       :lang="field === 'nameEn' ? 'en' : undefined"

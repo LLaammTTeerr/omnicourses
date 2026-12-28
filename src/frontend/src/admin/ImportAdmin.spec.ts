@@ -78,7 +78,7 @@ async function choose(w: VueWrapper, content: string | Uint8Array<ArrayBuffer>, 
   const input = get(w, 'import-file');
   Object.defineProperty(input.element, 'files', { value: [new File([content], name, { type: 'text/csv' })], configurable: true });
   await input.trigger('change');
-  await vi.waitFor(() => expect(has(w, 'import-file-read') || has(w, 'import-file-problem')).toBe(true));
+  await vi.waitFor(() => expect(!disabled(w, 'import-preview') || has(w, 'import-file-problem')).toBe(true));
 }
 async function previewFile(w: VueWrapper) {
   await w.get('form.import-file').trigger('submit');
@@ -97,7 +97,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   it('offers only the file types the user may import, each with its exact header to copy', async () => {
     own = CATALOG_MAINTAINER;
     const { w } = await render();
-    expect(w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual(['catalog_courses']);
+    expect(w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual([]);
     expect((get(w, 'import-header').element as HTMLInputElement).value).toBe('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods');
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -108,7 +108,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
 
     own = PROGRAM_ADMIN;
     const links = await render();
-    expect(links.w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual(['group_links']);
+    expect(links.w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual([]);
     expect((get(links.w, 'import-header').element as HTMLInputElement).value).toBe('requirement_group_name,course_code');
     await press(links.w, 'import-copy-header');
     expect(writeText).toHaveBeenLastCalledWith('requirement_group_name,course_code');
@@ -129,10 +129,9 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     const csv = decodeURIComponent(href.slice(href.indexOf(',') + 1));
     const header = get(w, 'import-header').element as HTMLInputElement;
     expect(csv.split('\r\n')[0]).toBe(header.value);
-    expect.soft(sample.classes()).toContain('primary');
-    expect.soft(sample.element.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sample.classes()).not.toContain('btn');
+    expect(get(w, 'import-file').element.compareDocumentPosition(sample.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    expect.soft(w.get('#import-header-hint').text()).toContain('Xóa các dòng ví dụ trước khi nhập.');
     await choose(w, csv, filename);
     expect(get(w, 'import-file-problem').text()).toBe('Tệp vẫn còn các dòng ví dụ (ZZ101, ZZ102). Xóa chúng rồi chọn lại tệp.');
     expect(disabled(w, 'import-preview')).toBe(true);
@@ -142,7 +141,6 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     useLocale().set('en');
     await flushPromises();
     expect(get(w, 'import-file-problem').text()).toBe('The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.');
-    expect(w.get('#import-header-hint').text()).toContain('Delete the example rows before importing.');
     const [sampleHeader, , example] = csv.split('\r\n');
     const [, cleanRow] = clean.split(/\r?\n/);
     const quotedExample = example!.split(',').map((cell) => `"${cell} "`).join(',');
@@ -159,6 +157,16 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
 
     expect(posts(fetch)).toEqual([[`${endpoint}/preview`, { csv: clean }]]);
     expect(has(w, 'import-result')).toBe(true);
+  });
+
+  it('says that a file of another type is not a CSV file, and sends nothing', async () => {
+    const { w, fetch } = await render('/admin/import?type=catalog_courses');
+    const input = get(w, 'import-file');
+    Object.defineProperty(input.element, 'files', { value: [new File(['zz'], 'zz-thu.pdf', { type: 'application/pdf' })], configurable: true });
+    await input.trigger('change');
+    expect(get(w, 'import-file-problem').text()).toContain('không phải tệp CSV');
+    expect(disabled(w, 'import-preview')).toBe(true);
+    expect(posts(fetch)).toEqual([]);
   });
 
   it('keeps the sample refusal when an earlier file finishes reading late', async () => {
@@ -192,8 +200,8 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(disabled(w, 'import-preview')).toBe(true);
     const regions = statusRegions(w);
     await choose(w, CATALOG_CSV);
-    expect(get(w, 'import-file-read').text()).toBe('Đã đọc zz-thu.csv (1 KiB).');
-    expect(regions).toContain(statusRegionOf(get(w, 'import-file-read')));
+    expect(w.get('.file-name').text()).toBe('zz-thu.csv');
+    expect(regions).toContain(statusRegionOf(w.get('.file-name')));
     await previewFile(w);
     expect(posts(fetch)).toEqual([[`${CATALOG}/preview`, { csv: CATALOG_CSV }]]);
     expect(get(w, 'import-summary').text()).toBe('1 thêm mới · 1 cập nhật · 0 không đổi');
@@ -205,7 +213,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(rows.map((row) => row.findAll('td')[0]!.text())).toEqual(['Thêm mới', 'Cập nhật']);
     expect(rows[1]!.findAll('.import-changes li').map((li) => li.text())).toEqual(['Tín chỉ: 4 → 3', 'Tiết bài tập (BT): Để trống → 0']);
     expect(w.findAll('[data-test="import-affected-curriculum"]').map((li) => li.text())).toEqual(['ZZPROG · Khóa 2024 (ZZPROG2024)', 'ZZPROG · Khóa 2025 (ZZPROG2025)']);
-    expect(get(w, 'import-affected').text()).toContain('2 chương trình đào tạo sẽ đọc giá trị mới');
+    expect(get(w, 'import-affected').text()).toContain('2 chương trình đào tạo sẽ đổi theo');
     expect(disabled(w, 'import-confirm')).toBe(false);
   });
 
@@ -428,7 +436,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       await get(note, 'admin-reload').trigger('click');
       await flushPromises();
       expect(confirms(fetch)).toHaveLength(1);
-      expect(get(w, 'admin-notice').text()).toContain('Dữ liệu đã lưu có thay đổi này.');
+      expect(get(w, 'admin-notice').text()).toContain(ADMIN_MESSAGES.vi.problem.confirmed);
       expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
     });
   });
@@ -480,7 +488,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     await chooseOption(get(w, 'import-cohort'), 'Khóa 2025');
     await flushPromises();
     expect(has(w, 'import-result')).toBe(false);
-    expect(has(w, 'import-file-read')).toBe(true);
+    expect(w.find('.file-name').exists()).toBe(true);
     await get(w, 'import-type-catalog_courses').setValue(true);
     await flushPromises();
     expect((get(w, 'import-header').element as HTMLInputElement).value.startsWith('code,name_vi')).toBe(true);

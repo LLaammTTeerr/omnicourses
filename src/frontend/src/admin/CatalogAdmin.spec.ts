@@ -80,7 +80,8 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
   it('says when the catalog has no course with the code, and starts a new course from it', async () => {
     const { w } = await render();
     await find(w, 'zz999');
-    expect(get(w, 'catalog-not-found').text()).toBe('Danh mục không có học phần mang mã ZZ999. Bấm “Thêm học phần” để tạo học phần mới với mã này.');
+    expect(get(w, 'catalog-not-found').text()).toBe('Không có học phần ZZ999 trong danh mụcThêm học phần');
+    expect(w.findAll('[data-test="catalog-add"]')).toHaveLength(1);
     expect(has(w, 'catalog-course')).toBe(false);
     const dialog = await open(w, 'catalog-add');
     expect(dialog.get('h2').text()).toBe(ADMIN_MESSAGES.vi.catalog.dialogNew);
@@ -193,7 +194,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     await find(w, 'ZZ200');
     await open(w, 'catalog-edit');
     await submit(w);
-    expect(useToast().message).toBe('Không có gì thay đổi, nên chưa gửi gì.');
+    expect(useToast().message).toBe('Không có gì thay đổi.');
     const dialog = await open(w, 'catalog-edit');
     await get(dialog, 'course-credits').setValue('9');
     await press(w, 'dialog-cancel');
@@ -226,14 +227,14 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       await find(w, 'ZZ101');
       let dialog = await open(w, 'catalog-edit');
       expect(get(dialog, 'shared-warning').text()).toContain(ADMIN_MESSAGES.vi.catalog.sharedWarningTitle);
-      expect(get(dialog, 'shared-warning').text()).toContain('Đang dùng: ZZPROG2024, ZZPROG2025.');
+      expect(get(dialog, 'shared-warning').text()).toContain('Đang dùng: ZZPROG2024, ZZPROG2025');
       await press(w, 'dialog-cancel');
 
       dialog = await startEdit(w);
       expect(sentBody(calls(fetch, 'PATCH')[0]![1])).toEqual({ nameVi: 'Học phần thử ZZ101 (sửa)', credits: 3 });
       const review = get(dialog, 'impact-review');
       expect(dialog.get('h2').text()).toBe(ADMIN_MESSAGES.vi.catalog.reviewTitle);
-      expect(review.text()).toContain('sẽ đọc giá trị mới');
+      expect(review.text()).toContain('2 chương trình đào tạo bị ảnh hưởng');
       expect(review.findAll('[data-test="impact-change"]').map((row) => row.findAll('th, td').map((cell) => cell.text()))).toEqual([
         ['Tên tiếng Việt', 'Học phần thử ZZ101', 'Học phần thử ZZ101 (sửa)'],
         ['Tín chỉ', '4', '3'],
@@ -269,9 +270,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       const reads = calls(fetch, 'GET').length;
       await press(w, 'impact-confirm');
 
-      expect(get(dialog, 'impact-changed').text()).toBe(
-        'Giá trị của học phần, hoặc danh sách chương trình đào tạo dùng nó, đã đổi từ lúc bạn xem. Chưa lưu gì. Xem lại danh sách mới rồi xác nhận lần nữa.',
-      );
+      expect(get(dialog, 'impact-changed').text()).toBe(ADMIN_MESSAGES.vi.catalog.reviewChanged);
       expect(get(dialog, 'impact-changed').attributes('role')).toBe('alert');
       expect(get(dialog, 'impact-count').text()).toBe('1 chương trình đào tạo bị ảnh hưởng');
       expect(dialog.findAll('[data-test="impact-curriculum"]').map((li) => li.attributes('data-curriculum'))).toEqual(['ZZPROG2024']);
@@ -290,9 +289,10 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     it('moves the focus to the review when it opens, and back into the form on "Back", so it is announced', async () => {
       const { w } = await render({ [PATCH]: () => impact('impact_confirmation_required', [AFFECTED_2024, AFFECTED_2025], 'zz-review-1') });
       const dialog = await startEdit(w);
-      expect(document.activeElement).toBe(dialog.get('#course-dialog-title').element);
-      expect(dialog.get('#course-dialog-title').attributes('tabindex')).toBe('-1');
-      expect(document.activeElement?.textContent).toBe(ADMIN_MESSAGES.vi.catalog.reviewTitle);
+      const review = get(dialog, 'impact-review');
+      expect(document.activeElement).toBe(review.element);
+      expect(review.attributes('tabindex')).toBe('-1');
+      expect(dialog.get(`#${review.attributes('aria-labelledby')}`).text()).toBe(ADMIN_MESSAGES.vi.catalog.reviewTitle);
       await press(w, 'impact-back');
       expect(document.activeElement).toBe(get(dialog, 'course-nameVi').element);
     });
@@ -433,7 +433,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     offline = true;
     await submit(w);
     expect(problem(w).attributes('data-code')).toBe('unknown');
-    expect(problem(w).text()).toContain('Chưa rõ thay đổi đã được lưu hay chưa.');
+    expect(problem(w).text()).toContain('Chưa rõ đã lưu hay chưa');
     expect(useToast().message).toBe('');
 
     offline = false;
@@ -449,7 +449,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     offline = false;
     await press(w, 'admin-reload');
     expect(w.find('dialog[open]').exists()).toBe(false);
-    expect(get(w, 'admin-notice').text()).toContain('Dữ liệu đã lưu có thay đổi này.');
+    expect(get(w, 'admin-notice').text()).toContain(ADMIN_MESSAGES.vi.problem.confirmed);
     expect(get(w, 'catalog-course').attributes('data-course')).toBe('ZZ300');
     expect(value(w, 'catalog-code')).toBe('ZZ300');
     expect(calls(fetch, 'POST')).toHaveLength(3);
@@ -459,7 +459,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     await open(w, 'catalog-delete');
     await press(w, 'confirm-yes');
     expect(w.find('dialog[open]').exists()).toBe(false);
-    expect(get(w, 'admin-notice').text()).toContain('Dữ liệu đã lưu có thay đổi này.');
+    expect(get(w, 'admin-notice').text()).toContain(ADMIN_MESSAGES.vi.problem.confirmed);
     expect(has(w, 'catalog-course')).toBe(false);
     expect(useToast().message).toBe('');
   });
@@ -505,7 +505,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     expect(problem(w).attributes('data-code')).toBe('unknown');
     expect(get(dialog, 'dialog-save').attributes('disabled')).toBeDefined();
     await press(w, 'dialog-cancel');
-    expect(get(w, 'catalog-stale').text()).toContain('Những gì đang hiện có thể đã cũ.');
+    expect(get(w, 'catalog-stale').text()).toContain('Dữ liệu đang hiện có thể đã cũ.');
     for (const control of ['catalog-add', 'catalog-edit', 'catalog-delete']) expect(get(w, control).attributes('disabled'), control).toBeDefined();
 
     offline = false;
@@ -600,7 +600,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       await press(w, 'dialog-cancel');
     }
     await find(w, 'zz999');
-    expect(get(w, 'catalog-not-found').text()).toContain('Bấm “Thêm học phần”');
+    expect(get(w, 'catalog-not-found').text()).toContain(ADMIN_MESSAGES.vi.catalog.add);
   });
 
   it('keeps a typed code of only dots one path segment, so the lookup reaches the course route (#160)', async () => {

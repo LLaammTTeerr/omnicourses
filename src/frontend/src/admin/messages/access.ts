@@ -2,8 +2,8 @@ import type { Lang } from '../../locale.js';
 import type { PermissionKind } from '../grants.js';
 
 export interface AccessMessages {
+  revokeConfirm: string;
   heading: string;
-  lead: string;
   userId: string;
   find: string;
   hint: string;
@@ -31,18 +31,18 @@ export interface AccessMessages {
   programPermission: (program: string) => string;
   granted: (permission: string) => string;
   revoked: (permission: string) => string;
-  revokeTitle: string;
-  revokeBody: (permission: string) => string;
+  revokeTitle: (permission: string) => string;
+  revokeBody: string;
   revokeOwn: string;
 }
 
 export const ACCESS_MESSAGES: Record<Lang, AccessMessages> = {
   vi: {
-    heading: 'Phân quyền quản trị',
-    lead: 'Cấp và thu hồi quyền theo mã người dùng.',
+    revokeConfirm: 'Thu hồi quyền',
+    heading: 'Quyền của người dùng',
     userId: 'Mã người dùng',
     find: 'Tìm',
-    hint: 'Người cần quyền sao chép mã người dùng của họ ở trang Cài đặt rồi gửi cho bạn. Không tìm được theo tên hay email.',
+    hint: 'Người dùng chép mã này ở trang Cài đặt.',
     noAccount: 'Không có tài khoản nào mang mã này.',
     badUserId: 'Máy chủ không nhận mã này.',
     lookupFailed: 'Chưa tải được quyền của người dùng này.',
@@ -51,16 +51,16 @@ export const ACCESS_MESSAGES: Record<Lang, AccessMessages> = {
     programs: 'Quản trị chương trình',
     noProgramGrants: 'Người dùng này chưa quản trị chương trình nào.',
     columns: { program: 'Chương trình', grantedAt: 'Cấp lúc', grantedBy: 'Người cấp', actions: 'Thao tác', permission: 'Quyền', status: 'Trạng thái' },
-    noGranter: 'Không ghi (thiết lập ban đầu, hoặc tài khoản đã xóa)',
+    noGranter: 'Không ghi nhận',
     program: 'Chương trình',
     pickProgram: 'Chọn chương trình',
     grantProgram: 'Cấp quyền quản trị chương trình',
     programsFailed: 'Chưa tải được danh sách chương trình.',
     global: 'Quyền chung',
     describe: {
-      program_admin: 'Sửa nhóm yêu cầu, học phần của nhóm, tiên quyết và kỳ mở của một chương trình được cấp. Không sửa danh mục, không cấp quyền.',
-      catalog_maintainer: 'Tạo học phần trong danh mục dùng chung, sửa học phần sau khi xem lại ảnh hưởng, xóa học phần không còn nơi nào dùng. Không sửa chương trình, không cấp quyền.',
-      access_manager: 'Cấp và thu hồi cả ba loại quyền, kể cả quyền này. Không tự có quyền sửa chương trình hay danh mục.',
+      program_admin: 'Sửa nhóm yêu cầu, học phần, lịch của chương trình được cấp',
+      catalog_maintainer: 'Thêm, sửa, xóa học phần trong danh mục chung',
+      access_manager: 'Cấp và thu hồi mọi quyền',
     },
     held: (when) => `Đang có · cấp lúc ${when}`,
     notHeld: 'Chưa có',
@@ -71,16 +71,16 @@ export const ACCESS_MESSAGES: Record<Lang, AccessMessages> = {
     programPermission: (program) => `Quản trị chương trình ${program}`,
     granted: (permission) => `Đã cấp quyền “${permission}”.`,
     revoked: (permission) => `Đã thu hồi quyền “${permission}”.`,
-    revokeTitle: 'Thu hồi quyền này?',
-    revokeBody: (permission) => `Người dùng này sẽ mất quyền “${permission}”. Lần ghi tiếp theo của họ cần quyền đó sẽ bị từ chối.`,
-    revokeOwn: 'Đây là tài khoản của bạn: bạn sẽ mất quyền này ngay.',
+    revokeTitle: (permission) => `Thu hồi quyền “${permission}”?`,
+    revokeBody: 'Người dùng này sẽ mất quyền ngay.',
+    revokeOwn: 'Đây là tài khoản của bạn.',
   },
   en: {
-    heading: 'Administration access',
-    lead: 'Grant and revoke permissions by user ID.',
+    revokeConfirm: 'Revoke permission',
+    heading: 'User permissions',
     userId: 'User ID',
     find: 'Find',
-    hint: 'The person who needs a permission copies their user ID on the Settings page and sends it to you. There is no search by name or email.',
+    hint: 'The user copies it from their Settings page.',
     noAccount: 'No account has this ID.',
     badUserId: 'The server does not accept this ID.',
     lookupFailed: "Could not load this user's permissions.",
@@ -89,16 +89,16 @@ export const ACCESS_MESSAGES: Record<Lang, AccessMessages> = {
     programs: 'Program administrator',
     noProgramGrants: 'This user administers no program yet.',
     columns: { program: 'Program', grantedAt: 'Granted', grantedBy: 'Granted by', actions: 'Actions', permission: 'Permission', status: 'Status' },
-    noGranter: 'Not recorded (first set-up, or a deleted account)',
+    noGranter: 'Not recorded',
     program: 'Program',
     pickProgram: 'Choose a program',
     grantProgram: 'Grant program administrator',
     programsFailed: 'Could not load the programs.',
     global: 'Global permissions',
     describe: {
-      program_admin: 'Edits the requirement groups, their courses, the prerequisites and the offering terms of one granted program. No catalog edits, no grants.',
-      catalog_maintainer: 'Creates courses in the shared catalog, corrects a course after reviewing its impact, deletes a course nothing uses. No curriculum edits, no grants.',
-      access_manager: 'Grants and revokes all three permissions, this one included. It gives no right to edit a curriculum or the catalog.',
+      program_admin: 'Edits the groups, courses and calendar of the granted program',
+      catalog_maintainer: 'Adds, edits and deletes courses in the shared catalog',
+      access_manager: 'Grants and revokes every permission',
     },
     held: (when) => `Held · granted ${when}`,
     notHeld: 'Not held',
@@ -109,8 +109,8 @@ export const ACCESS_MESSAGES: Record<Lang, AccessMessages> = {
     programPermission: (program) => `Program administrator of ${program}`,
     granted: (permission) => `Granted the permission “${permission}”.`,
     revoked: (permission) => `Revoked the permission “${permission}”.`,
-    revokeTitle: 'Revoke this permission?',
-    revokeBody: (permission) => `This user will lose the permission “${permission}”. Their next write that needs it will be refused.`,
-    revokeOwn: 'This is your own account: you lose the permission at once.',
+    revokeTitle: (permission) => `Revoke “${permission}”?`,
+    revokeBody: 'This user loses the permission at once.',
+    revokeOwn: 'This is your own account.',
   },
 };

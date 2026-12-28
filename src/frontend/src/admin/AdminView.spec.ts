@@ -30,7 +30,7 @@ describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)',
     expect(w.get('h1').text()).toBe(ADMIN_MESSAGES.vi.title);
     const none = w.get('[data-test="admin-no-permission"]');
     expect(none.get('h2').text()).toBe(ADMIN_MESSAGES.vi.noPermissionTitle);
-    expect(none.text()).toContain('Tài khoản của bạn chưa được cấp quyền nào trong số đó.');
+    expect(none.text()).toContain(ADMIN_MESSAGES.vi.noPermissionText);
     expect(none.get('a').attributes('href')).toBe('/settings#profile');
     expect(has(w, 'admin-tabs')).toBe(false);
     expect(has(w, 'admin-held')).toBe(false);
@@ -127,7 +127,7 @@ describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)',
     useAdminAccess().seed(PROGRAM_ADMIN.userId, PROGRAM_ADMIN);
     wrapper = mount(RouterView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
     await flushPromises();
-    expect(wrapper.get('[data-test="admin-loading"]').text()).toBe('Đang tải…');
+    expect(wrapper.get('[data-test="admin-loading"] .load-swap, .load-swap[data-test="admin-loading"]').attributes('aria-busy')).toBe('true');
     expect(has(wrapper, 'admin-held')).toBe(false);
     expect(has(wrapper, 'admin-no-permission')).toBe(false);
     answer(Response.json(NO_GRANTS));

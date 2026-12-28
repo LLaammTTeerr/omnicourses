@@ -15,14 +15,13 @@ const academicYearSpan = (year = 0) => `${year}–${year + 1}`;
 type RuleWording = (subject: string, values: FieldErrorValues, each: boolean) => string;
 
 export interface SharedMessages {
+  optional: string;
   title: string;
-  lead: string;
   sections: string;
   sectionNames: Record<AdminSection['id'], string>;
   permissions: Record<PermissionKind, string>;
   yourPermissions: string;
   programGrant: (program: string) => string;
-  loading: string;
   grantsFailed: string;
   reload: string;
   noPermissionTitle: string;
@@ -138,26 +137,25 @@ const EN_REFERENCES: ReferenceWording = {
 
 export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
   vi: {
+    optional: '(không bắt buộc)',
     title: 'Quản trị',
-    lead: 'Nhập và sửa chương trình đào tạo theo văn bản chính thức của trường. Dữ liệu do người nhập và kiểm tra, không do AI trích xuất.',
     sections: 'Mục quản trị',
     sectionNames: { curriculum: 'Nhóm yêu cầu', calendar: 'Lịch năm học', catalog: 'Danh mục học phần', import: 'Nhập CSV', access: 'Phân quyền' },
     permissions: { program_admin: 'Quản trị chương trình', catalog_maintainer: 'Quản lý danh mục học phần', access_manager: 'Quản lý phân quyền' },
     yourPermissions: 'Quyền của bạn',
     programGrant: (program) => `Quản trị chương trình · ${program}`,
-    loading: 'Đang tải…',
     grantsFailed: 'Chưa kiểm tra được quyền quản trị của bạn.',
     reload: 'Tải lại dữ liệu',
     noPermissionTitle: 'Bạn không có quyền quản trị',
-    noPermissionText: 'Trang này dành cho người quản trị chương trình, người quản lý danh mục học phần và người quản lý phân quyền. Tài khoản của bạn chưa được cấp quyền nào trong số đó.',
-    noPermissionHow: 'Nếu bạn cần quyền, hãy gửi mã người dùng của bạn (ở trang Cài đặt) cho người quản lý phân quyền.',
+    noPermissionText: 'Trang này dành cho người quản trị chương trình, danh mục học phần và phân quyền.',
+    noPermissionHow: 'Để xin quyền, gửi mã người dùng trong Cài đặt cho người quản lý phân quyền.',
     openSettings: 'Mở Cài đặt',
     sectionDenied: (permission) => `Mục này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó.`,
     refused: (permission) =>
       permission ? `Lần lưu vừa rồi bị từ chối: thao tác đó cần quyền “${permission}”, mà tài khoản của bạn không có. Chưa lưu gì.` : 'Lần lưu vừa rồi bị từ chối vì tài khoản của bạn không có quyền làm thao tác đó. Chưa lưu gì.',
-    refusedKept: 'Trang này được giữ nguyên để bạn chép lại những gì đã nhập.',
+    refusedKept: 'Những gì bạn đã nhập vẫn còn ở đây để chép lại.',
     refusedReload: 'Tải lại theo quyền hiện tại',
-    stale: 'Những gì đang hiện có thể đã cũ. Tải lại trước khi sửa tiếp.',
+    stale: 'Dữ liệu đang hiện có thể đã cũ. Tải lại trước khi sửa tiếp.',
     earlier: (where, outcome) => `Về thao tác vừa gửi cho ${where}: ${outcome}`,
     save: 'Lưu',
     saving: 'Đang lưu…',
@@ -240,33 +238,32 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       compressed: 'Máy chủ không nhận yêu cầu đã nén. Chưa lưu gì.',
       rateLimited: 'Quá nhiều yêu cầu. Đợi một phút rồi thử lại. Chưa lưu gì.',
       refused: (status) => `Máy chủ từ chối yêu cầu (mã ${status}). Chưa lưu gì.`,
-      confirmed: 'Máy chủ không trả lời yêu cầu lưu, nên OmniCourse đã tải lại dữ liệu đã lưu. Dữ liệu đã lưu có thay đổi này.',
-      notApplied: 'Máy chủ không trả lời yêu cầu lưu, nên OmniCourse đã tải lại dữ liệu đã lưu. Dữ liệu đã lưu chưa có thay đổi này. Kiểm tra lại, rồi lưu lần nữa nếu cần.',
-      unknown: 'Máy chủ không trả lời, và OmniCourse cũng chưa tải lại được dữ liệu đã lưu. Chưa rõ thay đổi đã được lưu hay chưa. Hãy tải lại dữ liệu trước khi thử lại.',
+      confirmed: 'Đã lưu. Máy chủ không trả lời nên trang đã tải lại để kiểm tra.',
+      notApplied: 'Chưa lưu được vì máy chủ không trả lời. Hãy lưu lại.',
+      unknown: 'Chưa rõ đã lưu hay chưa vì máy chủ không trả lời. Tải lại dữ liệu trước khi thử lại.',
     },
     reference: wordedBy(VI_REFERENCES),
   },
   en: {
+    optional: '(optional)',
     title: 'Administration',
-    lead: "Enter and correct curricula from the school's official documents. People enter and check the data; no AI extracts it.",
     sections: 'Administration sections',
     sectionNames: { curriculum: 'Requirement groups', calendar: 'School calendar', catalog: 'Course catalog', import: 'CSV import', access: 'Access' },
     permissions: { program_admin: 'Program administrator', catalog_maintainer: 'Catalog maintainer', access_manager: 'Access manager' },
     yourPermissions: 'Your permissions',
     programGrant: (program) => `Program administrator · ${program}`,
-    loading: 'Loading…',
     grantsFailed: 'Could not check your administration permissions.',
     reload: 'Reload the data',
     noPermissionTitle: 'You have no administration permission',
-    noPermissionText: 'This page is for program administrators, catalog maintainers and access managers. Your account holds none of those permissions.',
-    noPermissionHow: 'If you need one, give your user ID (on the Settings page) to an access manager.',
+    noPermissionText: 'This page is for people who administer programs, the course catalog or access.',
+    noPermissionHow: 'To ask for a permission, send your user ID from Settings to an access manager.',
     openSettings: 'Open Settings',
     sectionDenied: (permission) => `This section needs the “${permission}” permission. Your account does not hold it.`,
     refused: (permission) =>
       permission ? `The last save was refused: it needs the “${permission}” permission, which your account does not hold. Nothing was saved.` : 'The last save was refused, because your account may not do that. Nothing was saved.',
-    refusedKept: 'This page is kept as it was, so that you can copy what you entered.',
+    refusedKept: 'What you typed is still here to copy.',
     refusedReload: 'Reload with my current permissions',
-    stale: 'What is shown may be out of date. Reload before you edit again.',
+    stale: 'What you see may be out of date. Reload before you edit again.',
     earlier: (where, outcome) => `About the change just sent for ${where}: ${outcome}`,
     save: 'Save',
     saving: 'Saving…',
@@ -349,9 +346,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       compressed: 'The server does not accept a compressed request. Nothing was saved.',
       rateLimited: 'Too many requests. Wait a minute, then try again. Nothing was saved.',
       refused: (status) => `The server refused the request (status ${status}). Nothing was saved.`,
-      confirmed: 'The server did not answer the save, so OmniCourse reloaded the saved data. The saved data has this change.',
-      notApplied: 'The server did not answer the save, so OmniCourse reloaded the saved data. The saved data does not have this change. Check it, then save again if needed.',
-      unknown: 'The server did not answer, and OmniCourse could not reload the saved data either. It is not known whether the change was saved. Reload the data before you try again.',
+      confirmed: 'Saved. The server did not answer, so the page reloaded to check.',
+      notApplied: 'Not saved: the server did not answer. Save again.',
+      unknown: 'It is not clear whether this was saved: the server did not answer. Reload the data before you try again.',
     },
     reference: wordedBy(EN_REFERENCES),
   },

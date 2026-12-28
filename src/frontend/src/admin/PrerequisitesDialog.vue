@@ -3,7 +3,7 @@ import type { CurriculumCourse } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import AdminFormDialog from './AdminFormDialog.vue';
 import FieldErrors from './FieldErrors.vue';
-import { useValuesOnOpen, type PrerequisiteChoice } from './forms.js';
+import { useDirty, useValuesOnOpen, type PrerequisiteChoice } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 
@@ -14,6 +14,7 @@ const emit = defineEmits<{ close: []; save: [choice: PrerequisiteChoice]; reload
 const m = useMessages(ADMIN_MESSAGES);
 
 const values = useValuesOnOpen(() => props.open, () => prerequisiteValues(props.course?.prerequisites ?? null));
+const dirty = useDirty(() => props.open, values);
 
 function prerequisiteValues(recorded: string[] | null): { state: (typeof STATES)[number]; codes: string; needCodes: boolean } {
   const state = recorded === null ? 'not_recorded' : recorded.length === 0 ? 'none' : 'list';
@@ -35,7 +36,9 @@ function save(): void {
     name="prerequisites"
     :open="open"
     :title="course ? m.curriculum.prerequisitesTitle(course.code) : ''"
-    :lead="m.curriculum.prerequisitesLead"
+    :save="m.curriculum.prerequisitesSave"
+    variant="drawer"
+    :dirty="dirty"
     :busy="busy"
     :problem="problem"
     data-test="prerequisites-dialog"
@@ -44,8 +47,8 @@ function save(): void {
     @reload="emit('reload')"
   >
     <fieldset class="field admin-choices">
-      <legend>{{ m.curriculum.prerequisitesLegend }}</legend>
-      <label v-for="option in STATES" :key="option" class="check">
+      <legend class="sr-only">{{ m.curriculum.prerequisitesLegend }}</legend>
+      <label v-for="option in STATES" :key="option" class="radio">
         <input v-model="values.state" type="radio" name="prerequisite-state" :value="option" :data-test="`prerequisite-state-${option}`" />{{ label(option) }}
       </label>
     </fieldset>
@@ -60,11 +63,10 @@ function save(): void {
         placeholder="CS161, MTH251"
         data-test="prerequisite-codes"
         :aria-invalid="values.needCodes || problem?.fields.prerequisites ? 'true' : undefined"
-        :aria-describedby="['prerequisite-codes-hint', values.needCodes && 'prerequisite-codes-needed', problem?.fields.prerequisites && 'prerequisite-codes-error'].filter(Boolean).join(' ')"
+        :aria-describedby="[values.needCodes && 'prerequisite-codes-needed', problem?.fields.prerequisites && 'prerequisite-codes-error'].filter(Boolean).join(' ') || undefined"
       />
-      <p id="prerequisite-codes-hint" class="hint">{{ m.curriculum.prerequisiteCodesHint }}</p>
-      <p v-if="values.needCodes" id="prerequisite-codes-needed" class="field-error" role="alert" data-test="prerequisite-codes-needed">{{ m.curriculum.prerequisiteCodesNeeded }}</p>
-      <FieldErrors id="prerequisite-codes-error" :problem="problem" field="prerequisites" />
+      <p v-if="values.needCodes" id="prerequisite-codes-needed" class="field-msg" role="alert" data-test="prerequisite-codes-needed">{{ m.curriculum.prerequisiteCodesNeeded }}</p>
+      <FieldErrors v-else id="prerequisite-codes-error" :problem="problem" field="prerequisites" />
     </div>
   </AdminFormDialog>
 </template>

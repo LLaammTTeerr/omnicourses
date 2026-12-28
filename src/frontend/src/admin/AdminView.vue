@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -54,6 +56,11 @@ watch(
   { immediate: true },
 );
 
+function showWholeSectionLink(event: FocusEvent): void {
+  const link = event.target as HTMLElement;
+  if (link.matches(':focus-visible')) link.scrollIntoView?.({ block: 'nearest' });
+}
+
 usePageTitle(() => m.value.title);
 </script>
 
@@ -62,15 +69,16 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <div>
         <h1 id="admin-title" ref="title" tabindex="-1">{{ m.title }}</h1>
-        <p>{{ m.lead }}</p>
       </div>
       <ul v-if="!checking && access.any" class="admin-held" :aria-label="m.yourPermissions" data-test="admin-held">
-        <li v-for="grant in access.grants?.programs" :key="grant.programId" class="chip ink"><Icon name="key" size="sm" />{{ m.programGrant(grant.programCode) }}</li>
-        <li v-for="grant in access.grants?.permissions" :key="grant.permission" class="chip ink"><Icon name="key" size="sm" />{{ m.permissions[grant.permission] }}</li>
+        <li v-for="grant in access.grants?.programs" :key="grant.programId" class="chip"><Icon name="key" size="sm" />{{ m.programGrant(grant.programCode) }}</li>
+        <li v-for="grant in access.grants?.permissions" :key="grant.permission" class="chip"><Icon name="key" size="sm" />{{ m.permissions[grant.permission] }}</li>
       </ul>
     </header>
 
-    <p v-if="checking" class="t3" role="status" data-test="admin-loading">{{ m.loading }}</p>
+    <LoadSwap v-if="checking" status="loading" :failed-text="m.grantsFailed" data-test="admin-loading">
+      <template #skeleton><Skeleton shape="row" :count="6" :columns="4" /></template>
+    </LoadSwap>
     <template v-else>
       <div v-if="access.refusal" class="callout bad admin-refused" role="alert" data-test="admin-refused" :data-permission="access.refusal.permission ?? ''">
         <Icon name="alert" />
@@ -90,7 +98,7 @@ usePageTitle(() => m.value.title);
         <RouterLink class="btn" :to="{ name: 'settings', hash: '#profile' }">{{ m.openSettings }}</RouterLink>
       </section>
       <template v-else>
-        <nav v-if="sections.length" class="seg admin-tabs" :aria-label="m.sections" data-test="admin-tabs">
+        <nav v-if="sections.length" class="seg admin-tabs" :aria-label="m.sections" data-test="admin-tabs" @focusin="showWholeSectionLink">
           <RouterLink v-for="section in sections" :key="section.id" :to="{ name: section.route }" :data-test="`admin-tab-${section.id}`">
             {{ m.sectionNames[section.id] }}
           </RouterLink>
@@ -105,7 +113,7 @@ usePageTitle(() => m.value.title);
 </template>
 
 <style scoped>
-.admin-page { max-width: 1180px; }
+.admin-page { max-width: 1360px; }
 .admin-held { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-tabs { justify-self: start; }
 .admin-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--r-sm); font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); text-decoration: none; }
@@ -123,6 +131,12 @@ usePageTitle(() => m.value.title);
 :deep(.link-form label), :deep(.link-form .label) { font-weight: 600; font-size: var(--fs-md); }
 :deep(.admin-section .table th[scope='row']) { text-align: left; font-size: var(--fs-md); color: var(--ink); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: normal; font-weight: 600; }
 :deep(.admin-section .table tr:last-child th[scope='row']), :deep(dialog.modal .table tr:last-child th[scope='row']) { border-bottom: 0; }
+:deep(.selecting-one-cell) { user-select: none; }
+:deep(.selecting-one-cell .selected-cell) { user-select: text; }
+:deep(tr.clickable) { cursor: pointer; }
+:deep(tr.clickable:hover > *) { background: var(--surface-2); }
+:deep(.btn.remove:hover:not(:disabled)) { color: var(--bad); }
+:deep(.optional) { margin-left: 4px; font-weight: 400; color: var(--ink-3); }
 :deep(.admin-section .row-acts) { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 :deep(.admin-form) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 :deep(.admin-form label), :deep(.admin-form legend) { font-weight: 600; font-size: var(--fs-md); }
@@ -130,6 +144,10 @@ usePageTitle(() => m.value.title);
 :deep(.admin-choices) { border: 0; margin: 0; padding: 0; min-width: 0; }
 :deep(.admin-choices legend) { padding: 0; margin-bottom: 6px; }
 :deep(.admin-form textarea.input) { resize: vertical; min-height: 76px; }
+@media (min-width: 761px) {
+  :deep(.table-wrap.long) { max-height: 70dvh; overflow: auto; }
+  :deep(.table-wrap.long thead th) { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+}
 @media (max-width: 620px) {
   :deep(.admin-tools) { padding: 6px 16px 16px; }
   :deep(.link-form .field) { flex: 1 1 100%; }
@@ -139,6 +157,7 @@ usePageTitle(() => m.value.title);
   .admin-tabs a { min-height: var(--touch-target); justify-content: center; text-align: center; }
   .admin-tabs a:only-child { grid-column: 1 / -1; }
   :deep(.admin-cards thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :deep(.admin-cards thead .sort) { visibility: hidden; }
   :deep(.admin-cards), :deep(.admin-cards tbody) { display: block; }
   :deep(.admin-cards tr) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
   :deep(.admin-cards tbody tr:first-child) { border-top: 0; }

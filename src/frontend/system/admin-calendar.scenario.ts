@@ -7,6 +7,7 @@ const CALENDAR = '/admin/calendar';
 const FIXTURE_YEAR = '2090';
 const FIRST_DAY = `${FIXTURE_YEAR}-10-15`;
 const LAST_DAY = `${FIXTURE_YEAR}-10-16`;
+const LAST_DAY_SHOWN = `16 Oct ${FIXTURE_YEAR}`;
 const ONE_DAY_ONLY = '';
 
 async function openNewDate(page: Page, title: string) {
@@ -15,7 +16,8 @@ async function openNewDate(page: Page, title: string) {
   await page.getByTestId('add-event').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Vietnamese title').fill(title);
-  await dialog.getByLabel('Kind', { exact: true }).selectOption('other');
+  await dialog.getByTestId('event-kind-input').click();
+  await dialog.getByRole('option', { name: 'Other', exact: true }).click();
   await dialog.getByLabel('Academic year start').fill(FIXTURE_YEAR);
   await dialog.getByLabel('First day').fill(FIRST_DAY);
   return dialog;
@@ -38,7 +40,7 @@ test('a program administrator adds, updates and removes a school date', async ({
 
   await page.reload();
   await row.getByTestId('event-edit').click();
-  await expect(dialog.getByLabel('Last day')).toHaveValue(LAST_DAY);
+  await expect(dialog.getByLabel('Last day')).toHaveValue(LAST_DAY_SHOWN);
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await row.getByTestId('event-delete').click();
   await page.getByTestId('confirm-yes').click();

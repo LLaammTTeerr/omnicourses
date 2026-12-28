@@ -38,12 +38,15 @@ test('a program administrator sees validation for an unnamed group', async ({ pa
   await expect(page.getByLabel('Group name')).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('a program administrator is asked to remove example rows from the CSV template', async ({ page }) => {
+test('a program administrator is asked to remove example rows from the CSV template', async ({ page }, info) => {
   await makeAdmin(page, 'program_admin');
   await page.goto('/admin/import?type=group_links');
   const download = page.waitForEvent('download');
   await page.getByTestId('import-template').click();
-  await page.getByTestId('import-file').setInputFiles(await (await download).path());
+  const template = await download;
+  const saved = info.outputPath(template.suggestedFilename());
+  await template.saveAs(saved);
+  await page.getByTestId('import-file').setInputFiles(saved);
   await expect(page.getByTestId('import-file-problem')).toContainText('still has the example rows');
   await expect(page.getByTestId('import-preview')).toBeDisabled();
 });
@@ -90,7 +93,7 @@ test('a program administrator is refused when adding an unknown course to a grou
   const panel = page.getByTestId('group-panel');
   await panel.getByLabel('Course code').fill('PA5UNKNOWN');
   await panel.getByRole('button', { name: 'Add course to group' }).click();
-  await expect(panel.getByRole('alert')).toContainText('the catalog has no course');
+  await expect(panel.getByRole('alert')).toContainText('The catalog has no such code');
 });
 
 test('a program administrator can inspect the recorded prerequisites of a course', async ({ page }) => {
@@ -106,7 +109,7 @@ test('a program administrator can inspect the recorded prerequisites of a course
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByText(/Enter at least one code/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(course.getByTestId('prerequisites')).toContainText('No prerequisite');
+  await expect(course.getByTestId('prerequisites')).toContainText('None');
 });
 
 test('a program administrator previews a CSV course link and removes it after confirming', async ({ page }) => {

@@ -2,8 +2,10 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly } from '../async-load.js';
+import FileDrop from '../components/FileDrop.vue';
 import LoadFailed from '../components/LoadFailed.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -24,13 +26,14 @@ import {
   type ImportResult,
   type ImportRowError,
 } from './api.js';
-import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, utf8Bytes, type OverLimit } from './csv-file.js';
+import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, type OverLimit } from './csv-file.js';
 import { readFailure, type Failure } from './errors.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem, wordedImportRowError } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 import { useAdminAccess } from './access.js';
 import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
+import { keepSelectionInCell } from './table.js';
 import { stayWhileBusy, useWrites, type WriteOutcome } from './write.js';
 
 const access = useAdminAccess();
@@ -80,8 +83,9 @@ const target = computed<Target | null>(() => {
 });
 const targetKey = computed(() => (target.value ? `${target.value.type}:${target.value.cohort?.curriculumId ?? ''}` : ''));
 
-const fileInput = ref<HTMLInputElement | null>(null);
-const draft = shallowRef<{ name: string; bytes: number; csv: string } | null>(null);
+const file = shallowRef<File | null>(null);
+const FILE_INPUT_ID = 'import-file';
+const draft = shallowRef<{ csv: string } | null>(null);
 const wordFileProblem = shallowRef<(() => string) | null>(null);
 const fileProblem = computed(() => wordFileProblem.value?.() ?? null);
 const newestFile = newestOnly();
@@ -99,15 +103,15 @@ function overLimitText(over: OverLimit): string {
   }
 }
 
-async function choose(): Promise<void> {
+async function choose(chosen: File | null): Promise<void> {
   const isNewestFile = newestFile.start();
-  const file = fileInput.value?.files?.[0];
+  file.value = chosen;
   dropPreview();
   draft.value = null;
   wordFileProblem.value = null;
   notice.value = false;
-  if (!file) return;
-  const read = await readCsvFile(file);
+  if (!chosen) return;
+  const read = await readCsvFile(chosen);
   if (!isNewestFile()) return;
   if (!read.ok) {
     wordFileProblem.value = () => (read.reason === 'not_utf8' ? text.value.notUtf8 : text.value.unreadable);
@@ -122,7 +126,7 @@ async function choose(): Promise<void> {
     wordFileProblem.value = () => text.value.sampleRows;
     return;
   }
-  draft.value = { name: file.name, bytes: utf8Bytes(read.text), csv: read.text };
+  draft.value = { csv: read.text };
 }
 
 const preview = shallowRef<{ target: Target; csv: string; result: ImportPreview } | null>(null);
@@ -176,11 +180,11 @@ async function show(of: Target, csv: string): Promise<'shown' | 'failed' | 'stal
 }
 
 async function previewDraft(): Promise<void> {
-  const [of, file] = [target.value, draft.value];
-  if (!of || !file || previewing.value || writes.busy.value) return;
+  const [of, read] = [target.value, draft.value];
+  if (!of || !read || previewing.value || writes.busy.value) return;
   dropPreview();
   notice.value = false;
-  await show(of, file.csv);
+  await show(of, read.csv);
 }
 
 const refusalView = computed(() => (refusal.value && refusal.value.kind !== 'file' ? describeProblem({ outcome: 'refused', failure: refusal.value }, m.value) : null));
@@ -198,9 +202,9 @@ const confirmable = computed(() => !!preview.value?.result.reviewVersion && prev
 async function finishDraft(): Promise<void> {
   dropPreview();
   draft.value = null;
-  if (fileInput.value) fileInput.value.value = '';
+  file.value = null;
   await nextTick();
-  fileInput.value?.focus();
+  document.getElementById(FILE_INPUT_ID)?.focus();
 }
 
 async function confirm(): Promise<void> {
@@ -279,7 +283,7 @@ const changesOf = (row: CatalogImportRow) =>
   row.changedFields.map((field) =>
     text.value.change((m.value.catalog.fields as Record<string, string>)[field] ?? field, blank(row.current?.[field]), blank(row[field])),
   );
-const chip = { insert: 'ok', update: 'warn', no_op: '' } as const;
+const chip = { insert: 'soft', update: 'soft', no_op: '' } as const;
 
 function pickProgram(programId: string): void {
   if (writes.busy.value) return;
@@ -298,21 +302,15 @@ function pickCohort(curriculumId: string): void {
         <h2 id="import-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
       </div>
       <div class="admin-tools import-tools">
-        <p class="small t2">{{ text.lead }}</p>
-
-        <fieldset class="field admin-choices" :disabled="writes.busy.value">
+        <fieldset v-if="offered.length > 1" class="field admin-choices" :disabled="writes.busy.value">
           <legend>{{ text.typeLegend }}</legend>
-          <label v-for="option in offered" :key="option" class="check import-type">
-            <input v-model="type" type="radio" name="import-type" :value="option" :data-test="`import-type-${option}`" :aria-describedby="`import-type-${option}-hint`" />
-            <span>
-              {{ text.types[option] }}
-              <span :id="`import-type-${option}-hint`" class="small t2 import-type-hint">{{ text.typeHints[option] }}</span>
-            </span>
+          <label v-for="option in offered" :key="option" class="radio import-type">
+            <input v-model="type" type="radio" name="import-type" :value="option" :data-test="`import-type-${option}`" />{{ text.types[option] }}
           </label>
         </fieldset>
 
         <template v-if="type === 'group_links'">
-          <p v-if="programsStatus === 'loading'" class="t3" role="status">{{ m.loading }}</p>
+          <Skeleton v-if="programsStatus === 'loading'" shape="block" height="64px" />
           <LoadFailed v-else-if="programsStatus === 'failed'" :text="text.programsFailed" data-test="import-programs-failed" @retry="retryPrograms" />
           <p v-else-if="!program" class="callout" role="status" data-test="import-no-programs"><Icon name="info" /><span>{{ text.noPrograms }}</span></p>
           <div v-else class="import-target" role="group" :aria-label="text.target">
@@ -328,41 +326,31 @@ function pickCohort(curriculumId: string): void {
           </div>
         </template>
 
+        <form v-if="type" class="import-file" novalidate @submit.prevent="previewDraft">
+          <FileDrop
+            :id="FILE_INPUT_ID"
+            :model-value="file"
+            :label="text.file"
+            accept=".csv,text/csv"
+            :disabled="writes.busy.value"
+            data-test="import-file"
+            :aria-invalid="fileProblem ? 'true' : undefined"
+            :aria-describedby="fileProblem ? 'import-file-hint import-file-problem' : 'import-file-hint'"
+            @update:model-value="choose"
+            @reject="wordFileProblem = () => text.notCsv"
+          />
+          <p id="import-file-hint" class="hint">{{ text.fileHint }}</p>
+          <p v-if="fileProblem" id="import-file-problem" class="callout bad" role="alert" data-test="import-file-problem"><Icon name="alert" /><span>{{ fileProblem }}</span></p>
+          <button class="btn primary" type="submit" :disabled="!draft || !target || previewing || writes.busy.value" data-test="import-preview">{{ previewing ? text.previewing : text.preview }}</button>
+        </form>
         <div v-if="type" class="field">
-          <a class="btn primary import-template" :href="templateHref(type)" :download="templateName(type)" data-test="import-template">{{ text.downloadTemplate }}</a>
+          <a class="link import-template" :href="templateHref(type)" :download="templateName(type)" data-test="import-template">{{ text.downloadTemplate }}</a>
           <label for="import-header">{{ text.template }}</label>
           <div class="import-header">
-            <input id="import-header" ref="headerBox" class="input mono" readonly :value="header" aria-describedby="import-header-hint" data-test="import-header" />
+            <input id="import-header" ref="headerBox" class="input mono" readonly :value="header" data-test="import-header" />
             <button class="btn sm" type="button" data-test="import-copy-header" @click="copyHeader"><Icon name="copy" size="sm" />{{ text.copyHeader }}</button>
           </div>
-          <p id="import-header-hint" class="hint">{{ text.templateHint }}</p>
         </div>
-
-        <form v-if="type" class="link-form import-file" novalidate @submit.prevent="previewDraft">
-          <div class="field">
-            <label for="import-file">{{ text.file }}</label>
-            <input
-              id="import-file"
-              ref="fileInput"
-              class="input"
-              type="file"
-              accept=".csv,text/csv"
-              :disabled="writes.busy.value"
-              data-test="import-file"
-              :aria-invalid="fileProblem ? 'true' : undefined"
-              :aria-describedby="fileProblem ? 'import-file-hint import-file-problem' : 'import-file-hint'"
-              @change="choose"
-            />
-          </div>
-          <button class="btn primary" type="submit" :disabled="!draft || !target || previewing || writes.busy.value" data-test="import-preview">
-            <Icon name="search" size="sm" />{{ previewing ? text.previewing : text.preview }}
-          </button>
-        </form>
-        <p v-if="type" id="import-file-hint" class="hint">{{ text.fileHint }}</p>
-        <StatusRegion>
-          <p v-if="draft" class="small t2" data-test="import-file-read">{{ text.fileChosen(draft.name, size(draft.bytes)) }}</p>
-        </StatusRegion>
-        <p v-if="fileProblem" id="import-file-problem" class="callout bad" role="alert" data-test="import-file-problem"><Icon name="alert" /><span>{{ fileProblem }}</span></p>
 
         <StatusRegion>
           <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
@@ -380,8 +368,8 @@ function pickCohort(curriculumId: string): void {
         <div v-if="errors.length" class="import-errors" data-test="import-errors">
           <p class="callout bad" role="alert"><Icon name="alert" /><span>{{ refusal?.kind === 'file' ? m.problem.file : text.errorsTitle(errors.length) }}</span></p>
           <p class="small t3">{{ text.errorsNote }} <template v-if="errorTexts.includes(null)">{{ text.errorsInEnglish }}</template></p>
-          <div class="table-wrap">
-            <table class="table admin-cards">
+          <div class="table-wrap long">
+            <table class="table admin-cards" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.errorColumns.record }}</th>
@@ -392,7 +380,7 @@ function pickCohort(curriculumId: string): void {
               <tbody>
                 <tr v-for="(error, i) in errors" :key="i" data-test="import-error" :data-record="error.record" :data-field="error.field ?? ''">
                   <th scope="row">{{ text.errorColumns.record }} {{ error.record }}</th>
-                  <td :data-label="text.errorColumns.field" :class="{ mono: error.field }">{{ error.field ?? text.wholeRecord }}</td>
+                  <td data-own-selection :data-label="text.errorColumns.field" :class="{ mono: error.field }">{{ error.field ?? text.wholeRecord }}</td>
                   <td class="wide" :lang="errorTexts[i] === null ? 'en' : undefined" :data-label="text.errorColumns.message" data-test="import-error-message">{{ errorTexts[i] ?? error.message }}</td>
                 </tr>
               </tbody>
@@ -402,8 +390,8 @@ function pickCohort(curriculumId: string): void {
 
         <template v-if="preview && preview.result.rows.length">
           <h4>{{ text.rowsTitle(preview.result.rows.length) }}</h4>
-          <div class="table-wrap">
-            <table v-if="catalogRows.length" class="table admin-cards import-rows">
+          <div class="table-wrap long">
+            <table v-if="catalogRows.length" class="table admin-cards import-rows" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.record }}</th>
@@ -417,11 +405,11 @@ function pickCohort(curriculumId: string): void {
               <tbody>
                 <tr v-for="row in catalogRows" :key="row.record" data-test="import-row" :data-record="row.record" :data-action="row.action">
                   <th scope="row">{{ text.columns.record }} {{ row.record }}</th>
-                  <td :data-label="text.columns.action"><span class="chip" :class="chip[row.action]">{{ text.actions[row.action] }}</span></td>
-                  <td :data-label="text.columns.code"><span class="code">{{ row.code }}</span></td>
-                  <td class="wide" :data-label="text.columns.name">{{ row.nameVi }}</td>
-                  <td class="r" :data-label="text.columns.credits">{{ row.credits }}</td>
-                  <td class="wide" :data-label="text.columns.changes">
+                  <td data-own-selection :data-label="text.columns.action"><span class="chip" :class="chip[row.action]">{{ text.actions[row.action] }}</span></td>
+                  <td data-own-selection :data-label="text.columns.code"><span class="code">{{ row.code }}</span></td>
+                  <td data-own-selection class="wide" :data-label="text.columns.name">{{ row.nameVi }}</td>
+                  <td data-own-selection class="r" :data-label="text.columns.credits">{{ row.credits }}</td>
+                  <td data-own-selection class="wide" :data-label="text.columns.changes">
                     <ul v-if="row.action === 'update'" class="import-changes">
                       <li v-for="item in changesOf(row)" :key="item">{{ item }}</li>
                     </ul>
@@ -429,7 +417,7 @@ function pickCohort(curriculumId: string): void {
                 </tr>
               </tbody>
             </table>
-            <table v-else class="table admin-cards import-rows">
+            <table v-else class="table admin-cards import-rows" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.record }}</th>
@@ -441,9 +429,9 @@ function pickCohort(curriculumId: string): void {
               <tbody>
                 <tr v-for="row in linkRows" :key="row.record" data-test="import-row" :data-record="row.record" :data-action="row.action">
                   <th scope="row">{{ text.columns.record }} {{ row.record }}</th>
-                  <td :data-label="text.columns.action"><span class="chip" :class="chip[row.action]">{{ text.actions[row.action] }}</span></td>
-                  <td class="wide" :data-label="text.columns.group">{{ row.requirementGroupName }}</td>
-                  <td :data-label="text.columns.course"><span class="code">{{ row.courseCode }}</span></td>
+                  <td data-own-selection :data-label="text.columns.action"><span class="chip" :class="chip[row.action]">{{ text.actions[row.action] }}</span></td>
+                  <td data-own-selection class="wide" :data-label="text.columns.group">{{ row.requirementGroupName }}</td>
+                  <td data-own-selection :data-label="text.columns.course"><span class="code">{{ row.courseCode }}</span></td>
                 </tr>
               </tbody>
             </table>
@@ -454,7 +442,6 @@ function pickCohort(curriculumId: string): void {
           <Icon name="alert" />
           <div>
             <b id="import-affected-title">{{ text.affectedTitle(affected.length) }}</b>
-            <p class="small">{{ text.affectedLead }}</p>
             <ul aria-labelledby="import-affected-title">
               <li v-for="item in affected" :key="item.curriculumId" data-test="import-affected-curriculum" :data-curriculum="item.curriculumCode">
                 {{ m.catalog.affected(item.programCode, item.cohortYear, item.curriculumCode) }}
@@ -464,7 +451,6 @@ function pickCohort(curriculumId: string): void {
         </div>
 
         <p v-if="preview && preview.result.errors.length === 0 && changes === 0" class="callout" role="status" data-test="import-nothing"><Icon name="info" /><span>{{ text.nothingToSave }}</span></p>
-        <p v-if="confirmable" class="small t2">{{ text.confirmLead }}</p>
         <ProblemNote :problem="confirmProblem" @reload="recheck" />
         <div class="acts import-acts">
           <button class="btn" type="button" :disabled="writes.busy.value" data-test="import-cancel" @click="cancel">{{ text.cancel }}</button>
@@ -479,15 +465,13 @@ function pickCohort(curriculumId: string): void {
 
 <style scoped>
 .import-tools { gap: 14px; }
-.import-type { display: flex; gap: 10px; align-items: flex-start; }
-.import-type input { margin-top: 4px; }
-.import-type-hint { display: block; max-width: 70ch; }
 .import-target { display: flex; flex-wrap: wrap; gap: 14px; }
 .import-target .field { min-width: 180px; }
 .import-template { justify-self: start; }
 .import-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .import-header .input { flex: 1 1 320px; min-width: 0; }
-.link-form.import-file .field { flex: 1 1 320px; }
+.import-file { display: grid; gap: 8px; justify-items: start; }
+.import-file > :first-child, .import-file > .callout { justify-self: stretch; }
 .import-preview { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .import-preview h3 { font-size: var(--fs-lg); }
 .import-preview h4 { font-size: var(--fs-md); font-weight: 600; margin: 0; }
