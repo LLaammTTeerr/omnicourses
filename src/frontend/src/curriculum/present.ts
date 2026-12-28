@@ -1,8 +1,11 @@
 import { GROUP_IDS, type GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
-import type { RequirementGroup } from './api.js';
+import type { Course, RequirementGroup } from './api.js';
 
 export const courseName = (course: { nameVi: string; nameEn: string | null }, lang: Lang): string => (lang === 'en' && course.nameEn) || course.nameVi;
+
+export const courseNamesByCode = (groups: readonly { courses: readonly Pick<Course, 'code' | 'nameVi' | 'nameEn'>[] }[], lang: Lang): Map<string, string> =>
+  new Map(groups.flatMap(({ courses }) => courses.map((course) => [course.code, courseName(course, lang)] as const)));
 
 export const localGroupName = (group: { name: string; nameEn: string | null }, lang: Lang): string => (lang === 'en' && group.nameEn) || group.name;
 
