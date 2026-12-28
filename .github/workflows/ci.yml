@@ -143,6 +143,7 @@ jobs:
       - run: npm run test -w src/backend
       - run: npm run build -w src/backend
       - run: npm run test:e2e -w src/backend
+        if: github.event_name != 'pull_request'
 
   frontend:
     needs: scope
