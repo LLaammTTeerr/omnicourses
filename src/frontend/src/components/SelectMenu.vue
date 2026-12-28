@@ -213,7 +213,9 @@ function pickByPointer(i: number): void {
 .ui-select-list li[aria-selected='true'] { font-weight: 600; color: color-mix(in oklab, var(--acc) 80%, var(--ink)); }
 .ui-select-list li[aria-selected='true'] .icon { color: var(--acc); }
 .ui-select-list li[aria-disabled='true'] { color: var(--ink-3); cursor: not-allowed; }
-:root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
-:root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
-:root[data-theme='dark'] .ui-select-list li[aria-selected='true'], :root[data-theme='dark'] .ui-select-list li[aria-selected='true'] .icon { color: var(--info); }
+@media screen {
+  :root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
+  :root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
+  :root[data-theme='dark'] .ui-select-list li[aria-selected='true'], :root[data-theme='dark'] .ui-select-list li[aria-selected='true'] .icon { color: var(--info); }
+}
 </style>

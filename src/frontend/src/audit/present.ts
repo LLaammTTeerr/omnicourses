@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
 import type { BarSegment } from '../components/ProgressBar.vue';
-import { groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
+import { finishOption, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import type { GroupId } from '../groups.js';
 import { LANGUAGES, type Lang } from '../locale.js';
 import { fetchAudit, type AuditOutcome, type CombinedMinimumCoverage, type CourseCoverage, type CourseStatus, type DegreeAudit, type GraduationCondition, type GraduationConditionKind, type GroupCoverage, type TermSummary } from './api.js';
@@ -94,6 +94,15 @@ export function conditionAnchor(condition: GraduationCondition): string {
 }
 
 export const withoutOwnCondition = (audit: DegreeAudit, group: GroupCoverage): boolean => conditionFor(audit, 'requirement_group', group.id) === null;
+
+const PASSED: readonly CourseStatus[] = ['passed', 'counted_in_other_group'];
+
+export function unfinishedOptions(group: GroupCoverage, lang: Lang): string | null {
+  if (group.met || !group.options.length || group.options.some((option) => option.passed)) return null;
+  const passed = new Set(group.courses.filter((course) => PASSED.includes(course.status)).map((course) => course.code));
+  const options = group.options.map(({ courseCodes, started }) => ({ courseCodes, started, left: courseCodes.filter((code) => !passed.has(code)) }));
+  return finishOption(options, lang);
+}
 
 const COURSE_ORDER: readonly CourseStatus[] = ['failed', 'in_progress', 'not_taken', 'passed', 'counted_in_other_group'];
 

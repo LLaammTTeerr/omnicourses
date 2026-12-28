@@ -10,7 +10,9 @@ import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { useLocale, useMessages, writeDate } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import { saveFile } from '../save-file.js';
 import Icon from '../shell/Icon.vue';
+import { useToast } from '../shell/toast.js';
 import { academicYearOf, termName, vietnamDate } from '../terms.js';
 import { CALENDAR_EVENT_KINDS, fetchAcademicCalendar, type CalendarEvent } from './api.js';
 import {
@@ -34,6 +36,7 @@ import {
   weekDays as daysOfWeek,
   type WeekBar,
 } from './dates.js';
+import { calendarDownload, CALENDAR_FILE_TYPE, eventsToSave } from './ics.js';
 import { CALENDAR_MESSAGES } from './messages.js';
 import { EVENT_KIND_ICONS, EVENT_KIND_PAINTS, eventTitle, isStudentAction, otherEventTitle, spanIn } from './present.js';
 
@@ -43,6 +46,7 @@ const MIDDLE_COLUMN = Math.ceil(DAYS_IN_WEEK / 2);
 
 const locale = useLocale();
 const m = useMessages(CALENDAR_MESSAGES);
+const toast = useToast();
 
 const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcademicCalendar);
 const events = computed(() => data.value?.events ?? []);
@@ -223,6 +227,15 @@ function pick(key: string): void {
   closePicker(true);
 }
 
+function addToMyCalendar(): void {
+  const now = new Date();
+  const file = calendarDownload(events.value, locale.lang, vietnamDate(now), now);
+  if (!file) return;
+  saveFile(new Blob([file.text], { type: CALENDAR_FILE_TYPE }), file.name);
+  toast.show(m.value.saved(file.name));
+}
+const savable = computed(() => eventsToSave(events.value, vietnamDate(new Date())).length > 0);
+
 const titleOf = (e: CalendarEvent) => eventTitle(e, locale.lang);
 const otherTitle = (e: CalendarEvent) => otherEventTitle(e, locale.lang);
 const termOf = (e: CalendarEvent) => (e.term === null ? m.value.wholeYear(e.academicYear) : m.value.term(e.term, e.academicYear));
@@ -293,9 +306,12 @@ usePageTitle(() => m.value.title);
   <div class="page cal-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <div v-if="events.length > 0" class="seg" role="group" :aria-label="m.view">
-        <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
-        <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
+      <div v-if="events.length > 0" class="head-actions">
+        <div class="seg" role="group" :aria-label="m.view">
+          <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
+          <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
+        </div>
+        <button v-if="savable" class="btn action" type="button" data-test="save-calendar" @click="addToMyCalendar"><Icon name="download" size="sm" />{{ m.addToMyCalendar }}</button>
       </div>
     </header>
 
@@ -460,6 +476,7 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media print { .cal-wrap { grid-template-columns: minmax(0, 1fr); } }
 .cal-main { min-width: 0; display: grid; gap: 14px; }
 .cal-bar { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
 .cal-pick-wrap { position: relative; }
@@ -576,10 +593,12 @@ usePageTitle(() => m.value.title);
   .cal-md .n:hover { background: var(--surface-3); }
 }
 
-@media (forced-colors: active) {
+@media (forced-colors: active), print {
   .cal-chip .event-title { display: block; overflow: visible; }
   .cal-chip, .cal-ev .copy { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; overflow-wrap: anywhere; }
   :is(.cal-chip, .cal-ev) .forced-colours-label { grid-column: 1 / -1; }
+}
+@media (forced-colors: active) {
   :is(.cal-chip, .cal-ev).on .icon { color: HighlightText; }
 }
 

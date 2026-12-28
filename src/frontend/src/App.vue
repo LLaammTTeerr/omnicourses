@@ -89,17 +89,21 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }
+  .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
+  .frame-app {
+    display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
+    transition: grid-template-columns var(--dur-large) var(--ease-sheet);
+  }
+  .frame-app .column { min-width: 0; }
+  .frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
 }
-.frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
-.frame-app {
-  display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
-  transition: grid-template-columns var(--dur-large) var(--ease-sheet);
-}
-.frame-app .column { min-width: 0; }
-.frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
-@media (max-width: 960px) {
+@media screen and (max-width: 960px) {
   .frame-app { display: block; }
   .frame-app .side { display: none; }
   .frame-app #main { padding-top: 20px; padding-bottom: max(110px, var(--tabbar-reserve)); }
+}
+@media print {
+  body > :not(#app), .skip, .frame ~ *, .frame > :not(.column), .column > :not(#main) { display: none !important; }
+  #main { padding-right: 1px; }
 }
 </style>

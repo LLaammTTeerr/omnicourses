@@ -1,3 +1,4 @@
+import { completeOption, optionChoices } from '../curriculum/present.js';
 import type { Lang } from '../locale.js';
 import { termName, type WeekOne } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind } from './api.js';
@@ -177,11 +178,8 @@ interface PlannerMessages {
 
 const list = (codes: readonly (string | number)[]) => codes.join(', ');
 const code = (issue: WordedIssue) => issue.courseCode ?? '?';
-const joinOptions = (options: string[][], separator: string) => options.map((codes) => codes.join(' + ')).join(separator);
-const completeOptionVi = (options: string[][]) => `Hoàn thành một phương án: ${joinOptions(options, ' hoặc ')}`;
-const completeOptionEn = (options: string[][]) => `Complete one option: ${joinOptions(options, ' or ')}`;
-const optionCountsVi = (options: string[][]) => `Chỉ tính tín chỉ khi đủ một phương án: ${joinOptions(options, ' hoặc ')}`;
-const optionCountsEn = (options: string[][]) => `Credits count once one option is complete: ${joinOptions(options, ' or ')}`;
+const optionCountsVi = (options: string[][]) => `Chỉ tính tín chỉ khi đủ một phương án: ${optionChoices(options, 'vi')}`;
+const optionCountsEn = (options: string[][]) => `Credits count once one option is complete: ${optionChoices(options, 'en')}`;
 const missing = (issue: WordedIssue) => issue.missingCourseCodes ?? [];
 const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termName(issue.requiredTerm, lang) : '?');
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
@@ -396,7 +394,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       credits_not_recorded: (i) => `${code(i)} không còn trong danh mục môn; số tín chỉ không được tính.`,
       requirement_not_covered: (i, ctx) =>
         i.missingOptions?.length
-          ? `${ctx.requirementName(i) ?? 'Nhóm tốt nghiệp'}. ${completeOptionVi(i.missingOptions)}.`
+          ? `${ctx.requirementName(i) ?? 'Nhóm tốt nghiệp'}. ${completeOption(i.missingOptions, 'vi')}.`
           : `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
             (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
             (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
@@ -612,7 +610,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       credits_not_recorded: (i) => `${code(i)} is no longer in the course catalog; its credits are not counted.`,
       requirement_not_covered: (i, ctx) =>
         i.missingOptions?.length
-          ? `${ctx.requirementName(i) ?? 'Graduation group'}. ${completeOptionEn(i.missingOptions)}.`
+          ? `${ctx.requirementName(i) ?? 'Graduation group'}. ${completeOption(i.missingOptions, 'en')}.`
           : `${ctx.requirementName(i) ?? 'Total credits'} still short` +
             (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} credits`) +
             (missing(i).length ? `; not placed: ${list(missing(i))}.` : '.'),

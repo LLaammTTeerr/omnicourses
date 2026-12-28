@@ -16,6 +16,7 @@ const state = (key: string, required: number, d: number, c: number, left: number
   fail: [],
   todo: [],
   unplaced: null,
+  options: null,
   missing: [],
   done: [],
 });
@@ -59,6 +60,41 @@ describe('the ring on the true total', () => {
       ['b', 'left', sector((3 / 43) * 360, (3 / 43) * 360 + (8 / 43) * 360)],
       ['bc', 'left', sector((3 / 43) * 360 + (8 / 43) * 360, 360)],
     ]);
+  });
+
+  it('gives no group more of a combined minimum than the other groups leave in it, so the arcs still add up to the total', () => {
+    const b = state('b', 8, 0, 0, 8);
+    const c = { ...state('c', 0, 40, 4, null), row: { ...state('c', 0, 40, 4, null).row, required: null } };
+    const together = { ...state('bc', 43, 40, 4, 0), row: { ...state('bc', 43, 40, 4, 0).row, colour: 'none' as const, kind: 'together' as const, groupIds: ['b', 'c'] } };
+    expect(segments([b, c, together], 43).map((s) => [s.state?.row.key, s.kind, s.hit])).toEqual([
+      ['c', 'd', sector(0, (35 / 43) * 360)],
+      ['b', 'left', sector((35 / 43) * 360, 360)],
+    ]);
+  });
+});
+
+describe('the donut of APCS 2024, where the maths and computer science minimum shares maths B with its own row', () => {
+  const TOTAL = 163;
+  const PASSED_MATHS_B = 8;
+  const own = [['general', 40], ['core', 16], ['major', 26], ['graduation', 10], ['maths-b', 8], ['elective', 16], ['physics', 12]] as const;
+  const shared = (d: number, c: number) => {
+    const row = state('b-and-c', 43, d, c, 43 - d - c);
+    return { ...row, row: { ...row.row, groupIds: ['maths-b', 'computer-science-c'] } };
+  };
+  const ring = (mathsB: number, sharedDone: number) =>
+    segments([...own.map(([key, required]) => state(key, required, key === 'maths-b' ? mathsB : 0, 0, required - (key === 'maths-b' ? mathsB : 0))), shared(sharedDone, 0)], TOTAL);
+  const rounded = (path: string) => path.replace(/-?\d+\.\d+/g, (n) => Number(n).toFixed(6));
+  const arcsOf = (rows: ReturnType<typeof ring>, key: string) => rows.filter((s) => s.state?.row.key === key).map((s) => [s.kind, rounded(s.hit)]);
+  const at = (from: number, to: number) => rounded(sector((from / TOTAL) * 360, (to / TOTAL) * 360));
+
+  it('draws each credit once, so the passed arc is its share of the total', () => {
+    const drawn = ring(PASSED_MATHS_B, PASSED_MATHS_B);
+    expect(arcsOf(drawn, 'maths-b')).toEqual([['d', at(0, PASSED_MATHS_B)]]);
+    expect(arcsOf(drawn, 'b-and-c')).toEqual([['left', at(TOTAL - 35, TOTAL)]]);
+  });
+
+  it('gives the shared minimum what its group rows do not show, passed credits of the other group included', () => {
+    expect(arcsOf(ring(0, 40), 'b-and-c')).toEqual([['d', at(0, 35)]]);
   });
 });
 

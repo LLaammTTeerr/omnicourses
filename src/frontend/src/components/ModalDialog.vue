@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { SHELL_MESSAGES } from '../shell/messages.js';
@@ -71,6 +71,7 @@ function closed(): void {
   if (!props.open || !el || el.open) return;
   if (!props.busy) {
     emit('close');
+    void nextTick(() => sync(props.open));
     return;
   }
   try {

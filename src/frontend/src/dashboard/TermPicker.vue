@@ -23,6 +23,7 @@ const newestFirst = computed(() => [...props.terms].reverse());
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
+const list = ref<HTMLElement | null>(null);
 const options = (): HTMLButtonElement[] => [...(root.value?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
 
 async function toggle(): Promise<void> {
@@ -56,9 +57,9 @@ function onListKey(event: KeyboardEvent): void {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
   event.stopPropagation();
-  const list = options();
-  const at = list.indexOf(document.activeElement as HTMLButtonElement);
-  list[Math.max(0, Math.min(list.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+  const choices = options();
+  const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+  choices[Math.max(0, Math.min(choices.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -66,6 +67,11 @@ function onKey(event: KeyboardEvent): void {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   step(props.selected + (event.key === 'ArrowLeft' ? -1 : 1));
+}
+
+function onListFocusOut({ relatedTarget }: FocusEvent): void {
+  if (!(relatedTarget instanceof Node) || list.value?.contains(relatedTarget) || button.value?.contains(relatedTarget)) return;
+  open.value = false;
 }
 
 function onOutside(event: MouseEvent): void {
@@ -80,7 +86,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
     <span class="sr-only" role="status">{{ label }}</span>
     <button type="button" :aria-label="m.previousTerm" :disabled="selected === 0" data-test="previous-term" @click="step(selected - 1)"><Icon name="left" /></button>
     <button ref="button" type="button" class="lb" aria-haspopup="listbox" :aria-expanded="open" aria-controls="db-tpick" data-test="term-label" @click="toggle">{{ label }}</button>
-    <div id="db-tpick" :class="['db-tpick', { open }]" role="listbox" :aria-label="m.chooseTerm" @keydown="onListKey">
+    <div id="db-tpick" ref="list" :class="['db-tpick', { open }]" role="listbox" :aria-label="m.chooseTerm" @keydown="onListKey" @focusout="onListFocusOut">
       <template v-if="open">
         <button v-for="term in newestFirst" :key="term.index" type="button" role="option" :data-pick="term.index" :aria-selected="term.index === selected" @click="choose(term.index)">
           <b>{{ term.name }}</b>
@@ -118,5 +124,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
   .db-scrub { width: 100%; }
   .db-scrub > .lb { flex: 1; }
   .db-tpick { left: 0; width: auto; }
+}
+@media print {
+  .db-scrub { border: 0; background: none; }
+  .db-scrub > button:not(.lb), .db-tpick.open { display: none; }
 }
 </style>

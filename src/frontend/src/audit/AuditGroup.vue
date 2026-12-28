@@ -9,7 +9,7 @@ import Icon from '../shell/Icon.vue';
 import type { CourseCoverage, CourseStatus, DegreeAudit } from './api.js';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { coursesOf, groupName, pendingNote, withoutOwnCondition, type ShownGroup } from './present.js';
+import { coursesOf, groupName, pendingNote, unfinishedOptions, withoutOwnCondition, type ShownGroup } from './present.js';
 
 const props = defineProps<{ audit: DegreeAudit; shown: ShownGroup; open: boolean }>();
 const emit = defineEmits<{ toggle: []; course: [course: CourseCoverage] }>();
@@ -27,6 +27,7 @@ const bar = computed<BarSegment[]>(() => [
   { key: 'in-progress', value: group.value.inProgressCredits, tone: 'planned' },
 ]);
 const pending = computed(() => pendingNote(group.value, m.value));
+const options = computed(() => unfinishedOptions(group.value, locale.lang));
 const badge = computed(() => ['code', 'c', groupClass(props.shown.colour)]);
 
 interface Band {
@@ -65,6 +66,7 @@ const overflow = computed(() =>
     </div>
     <div :id="bodyId" :class="['collapse', { open }]">
       <div>
+        <p v-if="options" class="au-options" data-test="options">{{ options }}.</p>
         <div class="table-panel au-panel">
           <table class="panel-table">
             <thead v-show="shownBands">
@@ -112,6 +114,7 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .state { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); line-height: 1.3; color: var(--ink-2); }
 .tick { color: var(--ok); }
 .up { transform: rotate(180deg); }
+.au-options { margin: 4px var(--row-pad) 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
 .au-panel { margin: 4px var(--row-pad) 12px; }
 .bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .result-cell { width: 112px; }
@@ -119,7 +122,7 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .excluded { margin-left: 8px; }
 @media (max-width: 760px) {
-  .au-panel { margin-inline: 4px; }
+  .au-options, .au-panel { margin-inline: 4px; }
   .result-cell { width: 84px; }
 }
 </style>

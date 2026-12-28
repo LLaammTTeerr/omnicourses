@@ -9,11 +9,14 @@ import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import NextTermCodes from '../plans/NextTermCodes.vue';
 import Icon from '../shell/Icon.vue';
 import ContentLink from './ContentLink.vue';
 import { fetchGuide } from './api.js';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
+
+const REGISTRATION_GUIDE_ID = 'register-courses';
 
 const props = defineProps<{ id: string }>();
 const locale = useLocale();
@@ -119,6 +122,8 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
         </aside>
 
         <div class="column">
+          <NextTermCodes v-if="guide?.id === REGISTRATION_GUIDE_ID" />
+
           <section class="card">
             <h2>{{ m.steps }}</h2>
             <ol class="steps" :lang="textLang" data-test="steps">

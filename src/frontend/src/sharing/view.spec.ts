@@ -3,7 +3,8 @@ import { PLANNER_MESSAGES } from '../plans/messages.js';
 import type { Term } from '../terms.js';
 import { SHARING_MESSAGES } from './messages.js';
 import type { SharedCurriculum, SharedPlan, SharedPlanCoverage, SharedPlanIssue } from './api.js';
-import { buildBoard, curriculumMeta, issueLists, orderedGroups, shortCount, wordIssue } from './view.js';
+import { shortCount } from '../plans/board.js';
+import { buildBoard, curriculumMeta, issueLists, orderedGroups, wordIssue } from './view.js';
 
 const planner = PLANNER_MESSAGES.en;
 const sharing = SHARING_MESSAGES.en;

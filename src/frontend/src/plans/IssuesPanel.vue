@@ -5,7 +5,7 @@ import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import type { PlanIssue, PlanIssueKind } from './api.js';
-import { issueId, type AttachedIssues } from './board.js';
+import { issueId, shortCount, type AttachedIssues } from './board.js';
 import CoverageList from './CoverageList.vue';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
@@ -29,7 +29,7 @@ const retry = runThenFocus(() => emit('retry'), body);
 const ofKind = (kind: PlanIssueKind) => placedIssues(props.attached).filter((issue) => issue.kind === kind);
 const unknowns = computed(() => ofKind('unknown'));
 const coverage = computed(() => props.attached?.report.coverage ?? null);
-const short = computed(() => [...(coverage.value?.groups ?? []), ...(coverage.value?.combinedMinimums ?? [])].filter((g) => !g.met).length);
+const short = computed(() => (coverage.value ? shortCount(coverage.value) : 0));
 const tileOf = (issue: PlanIssue) => props.attached?.tileOf.get(issue);
 
 const listed = (attached: AttachedIssues | null) => placedIssues(attached).filter((issue) => issue.kind !== 'unknown');

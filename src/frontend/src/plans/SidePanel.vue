@@ -5,7 +5,7 @@ import Icon from '../shell/Icon.vue';
 import { PLANNER_MESSAGES } from './messages.js';
 
 defineOptions({ inheritAttrs: false });
-defineProps<{ id: string; title: string; open: boolean; sheet: boolean; closeHook: string }>();
+defineProps<{ id: string; title: string; open: boolean; sheet: boolean; closeHook: string; prints?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 defineSlots<{ default(): unknown; count?(): unknown; load?(): unknown }>();
 const m = useMessages(PLANNER_MESSAGES);
@@ -17,7 +17,7 @@ const m = useMessages(PLANNER_MESSAGES);
     <div :id="id" class="sheet-body" v-bind="$attrs"><slot /></div>
   </ModalDialog>
   <Transition v-else name="panel">
-    <section v-show="open" :id="id" class="card side-panel" :aria-labelledby="`${id}-title`" v-bind="$attrs">
+    <section v-show="open" :id="id" class="card side-panel" :class="{ prints }" :aria-labelledby="`${id}-title`" v-bind="$attrs">
       <header class="side-head">
         <h2 :id="`${id}-title`">{{ title }}</h2>
         <slot name="count" />
@@ -39,4 +39,9 @@ const m = useMessages(PLANNER_MESSAGES);
 .side-scroll { position: relative; min-height: 0; overflow-y: auto; padding: 0 16px 16px; }
 .panel-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
 .panel-enter-from { opacity: 0; transform: translateX(16px); }
+@media print {
+  .side-panel { display: none; }
+  .side-panel.prints { display: block !important; position: static; max-height: none; margin-top: 12px; overflow: visible; }
+  .side-scroll { overflow: visible; }
+}
 </style>

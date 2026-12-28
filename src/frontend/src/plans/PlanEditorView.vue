@@ -50,6 +50,7 @@ import { useDropPreview, usePlanSession, type IssueMoveResult } from './session.
 import SidePanel from './SidePanel.vue';
 import { useSidePanel, type SidePanel as PanelName } from './side-panel.js';
 import StatusStrip from './StatusStrip.vue';
+import TermCodesButton from './TermCodesButton.vue';
 import TermHead from './TermHead.vue';
 import TermLoad from './TermLoad.vue';
 
@@ -74,6 +75,8 @@ const boardEl = ref<HTMLElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const trayTools = ref<HTMLElement | null>(null);
 
+const defaultAddTarget = (rows: Board) => termKey(rows.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? rows[0]!.term);
+
 const session = usePlanSession(() => props.id, {
   reset() {
     lifted.value = null;
@@ -85,17 +88,23 @@ const session = usePlanSession(() => props.id, {
     endDrag();
     lifted.value = null;
     locked.value = isLocked(found.id);
-    addTarget.value = termKey(start.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? start[0]!.term);
+    addTarget.value = defaultAddTarget(start);
   },
   revert(toSaved) {
     const refused = board.value;
+    takeBackAdded();
     animate(toSaved);
     forgetUnsaved();
     shakeReturned(refused);
     lifted.value = null;
   },
   changedElsewhere() {
+    takeBackAdded();
     changedElsewhereId.value = props.id;
+    retryPlan();
+  },
+  deleted() {
+    takeBackAdded();
     retryPlan();
   },
 });
@@ -255,7 +264,7 @@ const isUndoKey = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && 
 const inOwnUndoField = (target: EventTarget | null) => !!(target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
 function onWindowKey(event: KeyboardEvent): void {
-  if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target)) return;
+  if (!isUndoKey(event) || locked.value || inOwnUndoField(event.target) || document.querySelector('dialog[open]')) return;
   event.preventDefault();
   undo();
 }
@@ -309,15 +318,27 @@ function addFromTray(code: string): void {
   const listed = shown.value;
   const at = listed.findIndex(({ course }) => course.code === code);
   const next = listed[at + 1] ?? listed[at - 1];
-  addedInSheet.value = add(code) === null ? '' : announcement.value;
+  showAdded(add(code));
   void nextTick(() => document.getElementById(next ? `add-${next.course.code}` : 'course-search')?.focus());
 }
 
 const addedInSheet = ref('');
+function showAdded(key: number | null): void {
+  if (sheet.value) addedInSheet.value = key === null ? '' : announcement.value;
+  else if (key !== null) toast.show(announcement.value);
+}
+function takeBackAdded(): void {
+  addedInSheet.value = '';
+  toast.show('');
+}
+
 const query = ref('');
 const RETAKE = 'retake';
 const poolGroup = ref<string | null>(null);
-const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? board.value[0]?.term ?? null);
+const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? null);
+watch(board, (rows) => {
+  if (rows.length && !addTargetTerm.value) addTarget.value = defaultAddTarget(rows);
+});
 const unplaced = computed(() => {
   const placed = placedCodes(board.value);
   const now = new Set(inProgressNow.value.map((c) => c.code));
@@ -471,9 +492,11 @@ function lift(tile: Tile, rowIndex: number): void {
   announce(m.value.lifted(tileTitle(tile), nameOf(board.value[rowIndex]!.term)));
 }
 
+const REMOVE_KEYS = ['Delete', 'Backspace'];
+
 function restingKey(event: KeyboardEvent, tile: Tile, rowIndex: number): boolean {
   if (event.key === ' ') lift(tile, rowIndex);
-  else if (event.key === 'Delete') remove(tile);
+  else if (REMOVE_KEYS.includes(event.key)) remove(tile);
   else return false;
   return true;
 }
@@ -651,7 +674,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 
     <template v-else>
       <div class="editor-bar">
-        <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @what-if="whatIf" />
+        <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @what-if="whatIf" @plan-missing="retryCheck" />
         <PanelToggles :panel="panel" :attached="panelPreview?.attached ?? issues" :checking="issuesStatus === 'loading'" @toggle="togglePanel" />
       </div>
       <StatusStrip :attached="issues" :check-status="issuesStatus" :earned="earned?.total ?? null" :save-state="saveState.status" @retry="retryFromStrip" />
@@ -743,7 +766,10 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                       <span v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason"><Icon :name="DROP_ICON[row.drop.tone] ?? 'alert'" size="sm" :class="{ spin: row.drop.tone === 'checking' }" /><span :class="row.drop.tone === 'checking' ? 'sr-only' : 'why'">{{ row.drop.reason }}</span></span>
                     </div>
                     <span v-else-if="locked && row.tiles.length === 0 && !row.now" class="empty-term">{{ m.emptyTerm }}</span>
-                    <button v-else class="add-here" type="button" :disabled="locked" :aria-label="m.addCoursesTo(row.name)" :data-test="`add-to-${row.key}`" @click="addCoursesTo($event, row.key)"><Icon name="plus" size="sm" />{{ m.addCourses }}</button>
+                    <template v-else>
+                      <button class="add-here" type="button" :disabled="locked" :aria-label="m.addCoursesTo(row.name)" :data-test="`add-to-${row.key}`" @click="addCoursesTo($event, row.key)"><Icon name="plus" size="sm" />{{ m.addCourses }}</button>
+                      <TermCodesButton :row="row.row" :groups="requirementGroups" />
+                    </template>
                   </li>
                 </ul>
               </div>
@@ -845,7 +871,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                       :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                       :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
                       data-test="add-slot"
-                      @click="addSlotTo(s.group.id, s.credits)"
+                      @click="showAdded(addSlotTo(s.group.id, s.credits))"
                     >
                       <Icon name="plus" size="sm" />
                     </button>
@@ -862,6 +888,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           :open="panel === 'check'"
           :sheet="sheet"
           close-hook="close-check"
+          prints
           :aria-busy="issuesStatus === 'loading'"
           data-test="issues-panel"
           @close="closePanel('check')"
@@ -926,7 +953,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .trow.stale { --meter-opacity: 0.55; }
 .trow.current { border-color: var(--edge-strong); }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr)); gap: 8px; align-content: start; }
-.next-place { --place-height: calc(90px + var(--tile-line-board)); display: grid; min-width: 0; min-height: var(--place-height); }
+.next-place { --place-height: calc(90px + var(--tile-line-board)); display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; min-width: 0; min-height: var(--place-height); }
 .empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-3); }
 
 .pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
@@ -999,7 +1026,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .bin-enter-active, .bin-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
 .bin-enter-from, .bin-leave-to { opacity: 0; transform: translate(-50%, 24px); }
 
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .planner-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 960px) { .drop-bin { bottom: calc(var(--tabbar-reserve, 88px) + 8px); } }
@@ -1013,5 +1040,13 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   .head-actions .btn:is(.lock, :has(> .share-word)) { width: var(--control); }
   .lock-face::after { content: none; }
   .editor-bar { flex-wrap: nowrap; gap: 8px; }
+}
+@media print {
+  .back-link, .page-head p, .panel-toggles, .next-place, .add-row, .trow:not(:has(.ptile)), .ptile :deep(.course-controls) { display: none; }
+  .planner-layout, .planner-main, .board, .rows { display: block; }
+  .trow, .past { margin-bottom: 12px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ptile :deep(.course-name) { display: block; }
+  .past::details-content { content-visibility: visible; }
 }
 </style>

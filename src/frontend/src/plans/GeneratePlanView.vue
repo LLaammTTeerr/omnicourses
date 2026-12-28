@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router';
-import { HttpError, statusOf } from '../api.js';
+import { statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit } from '../audit/api.js';
 import { readyAudit } from '../audit/present.js';
@@ -16,7 +16,7 @@ import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { termName, vietnamDate } from '../terms.js';
-import { fitPlanName, nameTypedForGenerator } from './actions.js';
+import { fitPlanName, isPlanLimit, nameTypedForGenerator } from './actions.js';
 import { createPlan, fetchPlan, savePlacements } from './api.js';
 import GeneratedPlanPreview from './GeneratedPlanPreview.vue';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
@@ -125,7 +125,7 @@ async function saveAndOpen(write: () => Promise<{ id: string }>, refusal: (error
 
 async function save(name: string): Promise<void> {
   const made = preview.value;
-  if (made) await saveAndOpen(() => createPlan(generatedPlanBody(made, name)), (error) => (error instanceof HttpError && error.code === 'plan_limit_reached' ? m.value.planLimit : null));
+  if (made) await saveAndOpen(() => createPlan(generatedPlanBody(made, name)), (error) => (isPlanLimit(error) ? m.value.planLimit : null));
 }
 
 function askReplace(event: MouseEvent): void {

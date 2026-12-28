@@ -224,7 +224,7 @@ function closeWhenFocusLeaves(event: FocusEvent): void {
   position: fixed; z-index: 120; width: 304px; min-width: 0 !important; max-width: calc(100vw - 16px); max-height: var(--room, 100vh); overflow-y: auto; overscroll-behavior: contain;
   padding: 12px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);
 }
-:root[data-theme='dark'] .date-pop { background: var(--surface-2); border-color: var(--edge-strong); }
+@media screen { :root[data-theme='dark'] .date-pop { background: var(--surface-2); border-color: var(--edge-strong); } }
 .date-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .date-month { font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
 .back { transform: rotate(180deg); }

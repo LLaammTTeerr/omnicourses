@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
+import { spanIn } from '../calendar/present.js';
 import Skeleton from '../components/Skeleton.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
@@ -12,9 +13,11 @@ import type { Onboarding } from '../onboarding/api.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
+import { placedViolations, shortCount } from '../plans/board.js';
 import { readLastPlan } from '../plans/last-plan.js';
+import { PLANNER_MESSAGES } from '../plans/messages.js';
 import Icon from '../shell/Icon.vue';
-import { currentTermNow, type Term } from '../terms.js';
+import { currentTermNow, vietnamDate, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditCourseDrawer from '../audit/AuditCourseDrawer.vue';
 import AuditGate from '../audit/AuditGate.vue';
@@ -34,6 +37,7 @@ const locale = useLocale();
 const m = useMessages(DASHBOARD_MESSAGES);
 const am = useMessages(AUDIT_MESSAGES);
 const nm = useMessages(NOTIFICATION_MESSAGES);
+const pm = useMessages(PLANNER_MESSAGES);
 const auth = useAuth();
 const router = useRouter();
 const { status, data, reload, audit } = useAudit();
@@ -50,7 +54,7 @@ const CHECKED_ELSEWHERE = /^(group|combined):|^total_credits$/;
 
 interface Extras {
   plan: Plan | null;
-  issues: PlanIssues | null;
+  check: { planName: string; issues: PlanIssues } | null;
   notifications: Notification[];
   calendar: CalendarEvent[];
   targetGraduationTerm: Onboarding['targetGraduationTerm'];
@@ -76,14 +80,15 @@ async function planWithIssues(id: string): Promise<PlanWithIssues> {
   return { plan, issues };
 }
 
-async function loadPlan(): Promise<PlanWithIssues> {
+async function loadPlan(): Promise<Pick<Extras, 'plan' | 'check'>> {
   const last = readLastPlan();
   const askedAhead = last ? planWithIssues(last) : null;
   const list = await settled(fetchPlans());
   const plans = list?.plans ?? [];
   const chosen = plans.find((p) => p.id === last) ?? [...plans].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  if (!chosen) return { plan: null, issues: null };
-  return askedAhead && chosen.id === last ? askedAhead : planWithIssues(chosen.id);
+  if (!chosen) return { plan: null, check: null };
+  const { plan, issues } = await (askedAhead && chosen.id === last ? askedAhead : planWithIssues(chosen.id));
+  return { plan, check: issues && { planName: chosen.name, issues } };
 }
 
 async function loadExtras(): Promise<void> {
@@ -154,7 +159,7 @@ const pickerLabel = computed(() => (snap.value ? short(snap.value.term) + (snap.
 
 const lastGraded = computed(() => (snap.value?.live ? nowIndex.value - 1 : selected.value));
 const gpa = computed<GpaFigure>(() => {
-  const change = dash.value?.gpaChange(lastGraded.value);
+  const change = snap.value && dash.value?.gpaChange(snap.value.index);
   return {
     value: (snap.value?.live ? audit.value?.gpa.accumulatedAverage : snap.value?.summary?.cumulativeAccumulatedAverage) ?? null,
     change: change ? { points: change.change, since: short(change.since) } : null,
@@ -181,6 +186,7 @@ interface AttentionItem {
   failedGrade?: number | null;
   problems?: number;
   mark?: string;
+  when?: string;
   title: string;
   to: object;
 }
@@ -192,8 +198,13 @@ const attention = computed<AttentionItem[]>(() => {
   const items: AttentionItem[] = [];
   const failed = now.snapshot(now.nowIndex, locale.lang).rows.filter((x) => x.row.kind === 'group').flatMap((x) => x.fail);
   for (const c of failed) items.push({ failedGrade: c.grade, title: c.name, to: plannerTo.value });
-  const violations = extras.value?.issues?.issues.filter((i) => i.kind === 'violation').length ?? 0;
-  if (violations) items.push({ problems: violations, title: m.value.fixPlan, to: plannerTo.value });
+  const check = extras.value?.check;
+  if (check) {
+    const violations = placedViolations(check.issues).length;
+    if (violations) items.push({ problems: violations, title: m.value.fixPlan(check.planName), to: plannerTo.value });
+    const incomplete = shortCount(check.issues.coverage);
+    if (incomplete) items.push({ mark: pm.value.groupsShort(incomplete), title: m.value.completePlan(check.planName), to: plannerTo.value });
+  }
   const language = [...a.graduation.unmet, ...a.graduation.notChecked].find((c) => c.id === LANGUAGE_CONDITION);
   if (language) items.push({ title: language.status === 'not_met' ? m.value.noLanguageCertificate : m.value.checkLanguage, to: auditTo(conditionAnchor(language)) });
   for (const c of a.graduation.unmet.filter((c) => c.id !== LANGUAGE_CONDITION && !CHECKED_ELSEWHERE.test(c.id))) {
@@ -201,12 +212,18 @@ const attention = computed<AttentionItem[]>(() => {
   }
   const slots = now.slotCredits();
   if (slots) items.push({ mark: m.value.cr(slots), title: m.value.chooseElectives, to: plannerTo.value });
+  const today = vietnamDate(new Date());
   for (const n of extras.value?.notifications ?? []) {
-    if (n.readAt || n.links.length === 0) continue;
+    if (n.readAt || n.links.length === 0 || (n.event && n.event.endsOn < today)) continue;
+    if (n.kind === 'registration_soon' && n.event && n.event.startsOn <= today) continue;
+    const opened = n.kind === 'registration_open' && n.event && n.event.startsOn < today;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    const kind = nm.value.kinds[n.kind];
-    items.push({ title: n.event ? `${kind} · ${formatDate(n.event.startsOn, locale.lang)}` : kind, to });
+    items.push({
+      title: opened ? m.value.registrationIsOpen : nm.value.kinds[n.kind],
+      ...(n.event && { when: spanIn(n.event, (iso) => formatDate(iso, locale.lang)) }),
+      to,
+    });
   }
   return items;
 });
@@ -258,13 +275,14 @@ onMounted(loadExtras);
 
           <div class="db-aside">
             <section v-if="attention.length" class="card flush" aria-labelledby="db-attn-title" data-test="attention">
-              <div class="card-head"><h2 id="db-attn-title">{{ m.attention }}</h2></div>
+              <div class="card-head"><h2 id="db-attn-title">{{ m.attention }}</h2><RouterLink class="link" :to="{ name: 'notifications' }" data-test="inbox">{{ nm.title }}</RouterLink></div>
               <div class="card-rows db-attn">
                 <RouterLink v-for="(item, i) in attention" :key="i" :to="item.to">
                   <span class="copy"><b>{{ item.title }}</b></span>
                   <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
                   <span v-else-if="item.problems" class="chip bad tl"><Icon name="alert" size="sm" /><span>{{ m.problems(item.problems) }}</span></span>
                   <span v-else-if="item.mark" class="chip">{{ item.mark }}</span>
+                  <span v-else-if="item.when" class="when">{{ item.when }}</span>
                   <Icon name="chev" size="sm" class="chev" />
                 </RouterLink>
               </div>
@@ -320,9 +338,11 @@ onMounted(loadExtras);
 .db-attn .chev { grid-column: 3; color: var(--ink-3); }
 .db-attn b { display: block; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
 .db-attn .copy { min-width: 0; }
+.db-attn .when { font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .db-cur .row:hover, .db-attn a:hover { background: var(--surface-2); } }
 @media (max-width: 1100px) { .db-top-wait > div { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
+  .db-attn .when { grid-row: 2; grid-column: 1; }
   .db-scrub-wait { width: 100%; }
   .db-top-wait { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
   .db-top-wait > div { width: 100%; }

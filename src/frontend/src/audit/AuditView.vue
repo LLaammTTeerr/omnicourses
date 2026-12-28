@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
+import PrintButton from '../components/PrintButton.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { runThenFocus } from '../focus.js';
@@ -15,7 +16,7 @@ import AuditGate from './AuditGate.vue';
 import AuditGroup from './AuditGroup.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, inSchoolCheckOrder, passedByGroup, pendingNote, useAudit, withoutOwnRow } from './present.js';
+import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, inSchoolCheckOrder, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -27,7 +28,7 @@ usePageTitle(() => m.value.auditTitle);
 const blocks = computed(() => (audit.value ? groupBlocks(audit.value) : []));
 const hasTranscript = computed(() => (audit.value?.terms.length ?? 0) > 0);
 const toggled = ref(new Map<string, boolean>());
-const isOpen = (group: GroupCoverage): boolean => toggled.value.get(group.id) ?? (hasTranscript.value && !(group.met && group.requiredCredits !== null) && coursesOf(group).open.length > 0);
+const isOpen = (group: GroupCoverage): boolean => toggled.value.get(group.id) ?? (hasTranscript.value && !(group.met && group.requiredCredits !== null) && (coursesOf(group).open.length > 0 || unfinishedOptions(group, locale.lang) !== null));
 const toggle = (group: GroupCoverage): void => void toggled.value.set(group.id, !isOpen(group));
 
 const drawer = shallowRef<{ course: CourseCoverage; colour: GroupId } | null>(null);
@@ -75,6 +76,7 @@ const warnings = computed(() => {
       <div class="head-actions">
         <RouterLink class="btn" :to="{ name: 'grades' }">{{ m.gradesTitle }}</RouterLink>
         <RouterLink class="btn" :to="{ name: 'transcript' }"><Icon name="file" size="sm" />{{ m.openTranscript }}</RouterLink>
+        <PrintButton />
       </div>
     </header>
 
@@ -277,5 +279,11 @@ const warnings = computed(() => {
   .au-terms td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; }
   .au-terms td[data-label]::before { content: attr(data-label) ' '; color: var(--ink-2); font-size: var(--fs-sm); }
   .au-terms td.au-term-name { grid-column: 1 / -1; }
+}
+.audit-page .page-head > div:first-child { flex: 1 1 360px; }
+@media print {
+  .au-conditions { gap: 10px; padding-top: 10px; }
+  .au-conditions ul { gap: 0; }
+  .au-term-name b { white-space: nowrap; }
 }
 </style>

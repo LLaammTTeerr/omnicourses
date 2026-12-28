@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ApiErrorDto, codedError, compressedBodyRefused, conflict, type FieldErrorDto, FieldErrorValuesDto, ValidationFailedDto } from '../common/api-errors.js';
 import { COMMON_ERROR_CODES } from '../common/error-codes.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
-import type { ImportColumnRule, ImportRowRule } from './import-row-rules.js';
+import { type ImportColumnRule, IMPORT_ROW_RULES, type ImportRowRule } from './import-row-rules.js';
 import { REFERENCES } from './references.js';
 
 export class PrerequisiteCycleDto extends ValidationFailedDto {
@@ -52,7 +52,7 @@ export class ImportRowErrorDto {
     example: 'min',
     description:
       'The name of the rule that failed, stable for a screen to word: a field rule of `fieldErrors` (`isNotEmpty`, `isInt`, `min`, `storableInteger`, `maxCodePoints`, `isCourseCode`…) or one only the import has: ' +
-      '`csvHeader`, `csvClosingQuote`, `csvOpeningQuote`, `csvQuoteNotClosed`, `csvMalformed`, `fieldCount`, `duplicateCourse`, `duplicateLink`, `unknownGroup`, `notInCatalog`',
+      IMPORT_ROW_RULES.map((rule) => `\`${rule}\``).join(', '),
   })
   rule!: string;
 

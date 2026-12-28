@@ -45,10 +45,7 @@ const m = useMessages(DASHBOARD_MESSAGES);
 const average = (value: number): string => formatAverage(value, locale.lang);
 const signed = (points: number): string => (points < 0 ? '−' : '+') + average(Math.abs(points));
 const hasLine = computed(() => props.gpa.line.length >= SPARK_MIN_TERMS);
-const tone = computed(() => {
-  const points = props.gpa.change?.points ?? 0;
-  return points === 0 ? undefined : points > 0 ? 'ok' : 'bad';
-});
+const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad'));
 </script>
 
 <template>
@@ -75,8 +72,8 @@ const tone = computed(() => {
 .db-stats { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
 .stat-value small { margin-left: 2px; font-size: var(--fs-md); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .change { display: flex; justify-content: flex-end; min-width: 76px; }
-@media (max-width: 1100px) { .db-stats { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) {
+@media screen and (max-width: 1100px) { .db-stats { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 760px) {
   .db-top { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
   .db-stats { width: 100%; }
   .gpa :deep(.end) { flex-direction: column-reverse; align-items: flex-end; gap: 4px; min-height: 64px; }

@@ -5,7 +5,7 @@ export type SidePanel = 'courses' | 'check' | 'closed';
 
 const PANEL_KEY = 'oc-planner-rail';
 const PANELS: readonly SidePanel[] = ['courses', 'check', 'closed'];
-export const SHEET_LAYOUT = '(max-width: 1100px)';
+export const SHEET_LAYOUT = 'screen and (max-width: 1100px)';
 
 const storedPanel = (): SidePanel => {
   const stored = readStored(PANEL_KEY);

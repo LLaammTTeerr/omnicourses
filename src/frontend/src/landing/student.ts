@@ -166,6 +166,7 @@ export function progressNow(lang: Lang): RowState[] {
       fail: [],
       todo: plannedTerms(courses, lang),
       unplaced: null,
+      options: null,
       missing: [],
       done: done.map((x) => lineOf(x, lang)),
     };

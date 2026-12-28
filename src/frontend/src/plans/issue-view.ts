@@ -1,7 +1,7 @@
 import type { IconName } from '../shell/icons.js';
 import { sameTerm, type Term } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind, PlanTermLoad } from './api.js';
-import type { AttachedIssues } from './board.js';
+import { placedViolations, type AttachedIssues } from './board.js';
 
 export const ISSUE_KINDS_SHOWN = ['violation', 'flag', 'unknown'] as const satisfies readonly PlanIssueKind[];
 
@@ -71,4 +71,4 @@ export function groupUnknowns(issues: readonly Pick<PlanIssue, 'code' | 'term' |
 
 export const placedIssues = (attached: AttachedIssues | null | undefined): PlanIssue[] => attached?.report.issues.filter((issue) => issue.term !== null) ?? [];
 
-export const violationsIn = (attached: AttachedIssues | null | undefined): PlanIssue[] => placedIssues(attached).filter((issue) => issue.kind === 'violation');
+export const violationsIn = (attached: AttachedIssues | null | undefined): PlanIssue[] => (attached ? placedViolations(attached.report) : []);

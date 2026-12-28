@@ -22,5 +22,8 @@ const m = useMessages(PLANNER_MESSAGES);
 
 <style scoped>
 .body { margin: 0; color: var(--ink-2); }
-.plan-quote { display: block; margin-bottom: 4px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.plan-quote {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  margin-bottom: 4px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere;
+}
 </style>

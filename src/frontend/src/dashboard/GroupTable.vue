@@ -59,6 +59,7 @@ const badge = computed(() => ['code', 'c', colourClass(props.state.row.colour)])
           <td class="num">{{ band.credits }}</td>
           <td></td>
         </tr>
+        <tr v-if="band.key === MISSING && state.options"><td colspan="4" class="options t2" data-test="options">{{ state.options }}.</td></tr>
         <template v-for="(line, n) in band.lines" :key="n">
           <tr v-if="'slot' in line"><th scope="row" colspan="2" class="t2">{{ m.slot }}</th><td class="num">{{ line.credits }}</td><td class="num">–</td></tr>
           <tr v-else class="opens" :data-test="band.key === MISSING ? 'missing-course' : undefined" @click="emit('course', line.code)">
@@ -79,6 +80,7 @@ const badge = computed(() => ['code', 'c', colourClass(props.state.row.colour)])
 <style scoped>
 .band-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .band-name.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.options { white-space: normal; overflow-wrap: anywhere; }
 .opens { cursor: pointer; }
 .open-course { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .retake { margin-left: 8px; color: var(--ink-2); }

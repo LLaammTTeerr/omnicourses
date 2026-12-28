@@ -2,11 +2,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import { transformJSONSchema } from '@anthropic-ai/sdk/lib/transform-json-schema';
 import { Logger } from '@nestjs/common';
 import { failureKind } from '../common/failure-kind.js';
+import { AI_BASE_URLS } from '../config/env.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
 import { type CompleteRequest, ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelToolCall, ModelUsage, StreamRequest } from './model-client.js';
+import { failureMapper, SDK_RETRIES_PER_REQUEST } from './sdk-failures.js';
 
-export const ANTHROPIC_API_ORIGIN = 'https://api.anthropic.com';
-const SDK_RETRIES_PER_REQUEST = 1;
+export const ANTHROPIC_API_ORIGIN = new URL(AI_BASE_URLS.anthropic).origin;
 const CLIENT_CLOSED_REQUEST = 499;
 const SPEND_CAP_REACHED = 'enforced_spend_limit_reached';
 const CONSOLE_LIMIT_REACHED = /You have reached your specified (?:workspace )?API usage limits/;
@@ -140,25 +141,13 @@ function refusalReason(error: InstanceType<typeof Anthropic.APIError>): string {
   return AI_REASONS.providerFailed;
 }
 
-export function toAiUnavailable(error: unknown, signal?: AbortSignal): AiUnavailableError {
-  if (error instanceof AiUnavailableError) return error;
-  if (signal?.aborted || error instanceof Anthropic.APIUserAbortError) return new AiUnavailableError(AI_REASONS.streamEndedEarly);
-  if (error instanceof Anthropic.APIConnectionTimeoutError) {
-    logger.warn('Model provider error: timeout');
-    return new AiUnavailableError(AI_REASONS.timedOut);
-  }
-  if (error instanceof Anthropic.APIConnectionError) {
-    logger.warn('Model provider error: connection');
-    return new AiUnavailableError(AI_REASONS.providerFailed);
-  }
-  if (error instanceof Anthropic.APIError) {
-    logger.warn(`Model provider error: status=${error.status ?? '-'} code=${error.errorCode ?? '-'} type=${error.type ?? '-'}`);
-    if (refusedBeforeTheModel(error.status)) return new AiUnavailableError(refusalReason(error), { billed: false });
-    return new AiUnavailableError(error.type === 'overloaded_error' ? AI_REASONS.busy : AI_REASONS.providerFailed);
-  }
-  logger.warn(`Model provider error: ${failureKind(error)}`);
-  return new AiUnavailableError(AI_REASONS.providerFailed);
+function fromApiError(error: InstanceType<typeof Anthropic.APIError>): AiUnavailableError {
+  logger.warn(`Model provider error: status=${error.status ?? '-'} code=${error.errorCode ?? '-'} type=${error.type ?? '-'}`);
+  if (refusedBeforeTheModel(error.status)) return new AiUnavailableError(refusalReason(error), { billed: false });
+  return new AiUnavailableError(error.type === 'overloaded_error' ? AI_REASONS.busy : AI_REASONS.providerFailed);
 }
+
+export const toAiUnavailable = failureMapper(Anthropic, logger, fromApiError);
 
 function builtBeforeTheModel<T>(build: () => T): T {
   try {

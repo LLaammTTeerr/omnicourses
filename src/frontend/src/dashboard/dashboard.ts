@@ -5,7 +5,8 @@ import type { Lang } from '../locale.js';
 import type { Plan } from '../plans/api.js';
 import { sameTerm, termKey, type Term } from '../terms.js';
 import type { CombinedMinimumCoverage, DegreeAudit, TermAttempt, TermCombinedMinimumCoverage, TermCourseCoverage, TermGroupCoverage, TermKind, TermSummary } from '../audit/api.js';
-import { groupBlocks, type ShownGroup } from '../audit/present.js';
+import { groupBlocks, unfinishedOptions, type ShownGroup } from '../audit/present.js';
+import { completeOption } from '../curriculum/present.js';
 
 export type Colour = GroupId | 'none';
 
@@ -57,6 +58,7 @@ export interface RowState {
   todo: TodoTerm[];
   unplaced: number | null;
   missing: CourseLine[];
+  options: string | null;
   done: CourseLine[];
 }
 
@@ -203,6 +205,7 @@ export class Dashboard {
     const retry = (code: string) => live && this.placed.has(code);
     const graded = (code: string) => this.line(standing, code, lang, coverageOf(standing, code)?.grade ?? null);
     return this.withTodo(row, {
+      options: this.optionsLine(row, live, lang),
       d,
       c,
       left,
@@ -211,6 +214,12 @@ export class Dashboard {
       done: of('passed').map(graded),
       pending: [...of('not_taken'), ...of('failed').filter(retry)].map((code) => this.line(standing, code, lang, null)),
     });
+  }
+
+  private optionsLine(row: Row, live: boolean, lang: Lang): string | null {
+    const group = this.input.audit.groups.find((g) => g.id === row.key);
+    if (!group?.options.length) return null;
+    return live ? unfinishedOptions(group, lang) : completeOption(group.options.map((option) => option.courseCodes), lang);
   }
 
   private withTodo(row: Row, s: Omit<RowState, 'row' | 'todo' | 'unplaced' | 'missing'> & { pending: CourseLine[] }): RowState {
@@ -267,10 +276,11 @@ export class Dashboard {
   }
 
   gpaChange(index: number): { change: number; since: Term } | null {
-    for (let i = Math.min(index, this.history.length - 1); i > 0; i--) {
-      const t = this.history[i]!;
+    const terms = this.live && this.live.average !== null ? [...this.history, this.live] : this.history;
+    for (let i = Math.min(index, terms.length - 1); i > 0; i--) {
+      const t = terms[i]!;
       if (t.average === null) continue;
-      return t.cumulativeAccumulatedAverageChange === null ? null : { change: t.cumulativeAccumulatedAverageChange, since: this.history[i - 1]!.term };
+      return t.cumulativeAccumulatedAverageChange ? { change: t.cumulativeAccumulatedAverageChange, since: terms[i - 1]!.term } : null;
     }
     return null;
   }
@@ -370,23 +380,47 @@ export function sector(from: number, to: number): string {
   return `M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z`;
 }
 
-function ringShare(rows: readonly RowState[], state: RowState, kind: SegmentKind): number {
-  const { row } = state;
-  const spanning = rows.some((other) => other.row.kind === 'together' && other !== state && other.row.groupIds.includes(row.key));
-  if (row.kind === 'together') {
-    if (kind !== 'left') return 0;
-    const leftInGroups = rows.filter((other) => other.row.kind === 'group' && row.groupIds.includes(other.row.key)).reduce((total, other) => total + (other.left ?? 0), 0);
-    return Math.max(0, (state.left ?? 0) - leftInGroups);
+type Shares = Record<SegmentKind, number>;
+
+function ownShares({ row, d, c, left }: RowState): Shares {
+  return { d: row.required === null ? d : Math.min(d, row.required), c, left: left ?? 0 };
+}
+
+function sharedCredits(state: RowState, members: readonly RowState[]): Shares {
+  const counted = members.filter(({ row }) => row.required !== null);
+  const taken = (credits: (member: RowState) => number) => counted.reduce((total, member) => total + credits(member), 0);
+  const required = state.row.required ?? 0;
+  const whole = Math.max(0, required - taken(({ row }) => row.required ?? 0));
+  const d = Math.min(whole, Math.max(0, Math.min(state.d, required) - taken((member) => ownShares(member).d)));
+  const c = Math.min(whole - d, Math.max(0, state.c - taken((member) => member.c)));
+  return { d, c, left: whole - d - c };
+}
+
+function ringShares(rows: readonly RowState[]): Map<RowState, Shares> {
+  const shares = new Map(rows.map((state) => [state, ownShares(state)]));
+  for (const state of rows) {
+    const members = rows.filter((other) => other !== state && state.row.groupIds.includes(other.row.key));
+    if (!members.length) continue;
+    const pool = sharedCredits(state, members);
+    for (const member of members.filter(({ row }) => row.required === null)) {
+      const own = shares.get(member)!;
+      const d = Math.min(own.d, pool.d);
+      const c = Math.min(own.c, pool.c);
+      pool.d -= d;
+      pool.c -= c;
+      shares.set(member, { d, c, left: 0 });
+    }
+    shares.set(state, pool);
   }
-  if (kind === 'd') return row.required === null || spanning ? state.d : Math.min(state.d, row.required);
-  return state[kind] ?? 0;
+  return shares;
 }
 
 export function segments(rows: readonly RowState[], total: number | null): Segment[] {
   const parts: { state: RowState | null; kind: SegmentKind; n: number }[] = [];
+  const shares = ringShares(rows);
   for (const kind of ['d', 'c', 'left'] as const) {
     for (const state of rows) {
-      const n = ringShare(rows, state, kind);
+      const n = shares.get(state)![kind];
       if (n > 0) parts.push({ state, kind, n });
     }
   }

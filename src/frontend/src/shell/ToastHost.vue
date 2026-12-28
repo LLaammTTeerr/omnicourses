@@ -14,3 +14,7 @@ const toast = useToast();
     </Transition>
   </div>
 </template>
+
+<style scoped>
+.toast-host { grid-template-columns: minmax(0, 1fr); }
+</style>

@@ -25,6 +25,8 @@ function figuresOf(term: StripTerm): string {
   return [figures, ...term.cells.map((cell) => (cell.code ? m.value.cellTitle(cell.code, cell.name, cell.credits) : `${m.value.slot} · ${m.value.cr(cell.credits)}`))].join('\n');
 }
 
+const opensPlanner = ({ index, now }: StripTerm): boolean => index === null || now;
+
 const box = ref<HTMLElement | null>(null);
 watch([box, () => props.terms.length], async ([strip]) => {
   await nextTick();
@@ -39,13 +41,13 @@ watch([box, () => props.terms.length], async ([strip]) => {
     <div class="db-terms-wrap">
       <div ref="box" class="db-terms" data-test="terms">
         <component
-          :is="term.index === null ? RouterLink : 'button'"
+          :is="opensPlanner(term) ? RouterLink : 'button'"
           v-for="term in terms"
           :key="termKey(term.term)"
           :class="['db-term', { now: term.now, sel: term.index !== null && term.index === selected }]"
-          v-bind="term.index === null ? { to: plannerTo } : { type: 'button', 'aria-pressed': term.index === selected, 'data-term': term.index }"
+          v-bind="opensPlanner(term) ? { to: plannerTo } : { type: 'button', 'aria-pressed': term.index === selected, 'data-term': term.index }"
           :title="figuresOf(term)"
-          @click="term.index !== null && emit('pick', term.index)"
+          @click="!opensPlanner(term) && emit('pick', term.index!)"
         >
           <span class="cells">
             <template v-for="(cell, n) in term.cells" :key="n"><i v-for="unit in cell.credits" :key="unit" :class="[`g-${cell.colour}`, cell.state]" :data-code="cell.code || undefined"></i></template>
@@ -92,5 +94,11 @@ watch([box, () => props.terms.length], async ([strip]) => {
 @media (max-width: 760px) {
   .db-terms { scroll-snap-type: x mandatory; }
   .db-term { scroll-snap-align: start; }
+}
+@media print {
+  .db-terms-wrap { display: flex; flex-direction: column-reverse; gap: 8px; }
+  .db-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .db-term { break-inside: avoid; }
+  .lb { white-space: normal; }
 }
 </style>

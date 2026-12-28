@@ -70,7 +70,7 @@ const m = useMessages(PLANNER_MESSAGES);
 .empty { margin: 0; padding: 16px 8px; text-align: center; font-size: var(--fs-sm); color: var(--ink-3); }
 @media print {
   .plan-board { display: block; }
-  .term { margin-bottom: 12px; background: #fff; border-color: #999; }
+  .term { margin-bottom: 12px; break-inside: avoid; background: #fff; border-color: #999; }
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .term > :first-child { break-after: avoid; }
 }

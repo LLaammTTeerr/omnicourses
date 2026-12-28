@@ -4,6 +4,7 @@ import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
+import PrintButton from '../components/PrintButton.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
@@ -11,6 +12,7 @@ import Skeleton from '../components/Skeleton.vue';
 import { usePageTitle } from '../page-title.js';
 import type { PlanIssueKind } from '../plans/api.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
+import { shortCount } from '../plans/board.js';
 import CoverageList from '../plans/CoverageList.vue';
 import CreditBar from '../plans/CreditBar.vue';
 import IssueCard from '../plans/IssueCard.vue';
@@ -21,7 +23,7 @@ import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import { fetchSharedPlan, type SharedPlanIssue } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
-import { buildBoard, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, shortCount, wordIssue } from './view.js';
+import { buildBoard, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, wordIssue } from './view.js';
 
 const props = defineProps<{ token: string }>();
 
@@ -85,10 +87,6 @@ const unknownIssues = computed(() => lists.value.byKind.unknown);
 const orderedCoverageGroups = computed(() => (shared.value?.coverage ? orderedGroups(shared.value.coverage) : []));
 const allShared = computed(() => unknownIssues.value.length === 0 && shortGroupsCount.value === 0);
 const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(shared.value.coverage) : 0));
-
-function printPlan(): void {
-  window.print();
-}
 </script>
 
 <template>
@@ -125,7 +123,7 @@ function printPlan(): void {
             <li data-test="updated-at">{{ m.updatedAt(formatDateTime(shared.updatedAt, locale.lang)) }}</li>
           </ul>
         </div>
-        <button class="btn no-print" type="button" data-test="print-pdf" @click="printPlan"><Icon name="download" size="sm" />{{ m.printPdf }}</button>
+        <PrintButton class="no-print" />
       </header>
 
       <section v-if="shared.coverage" class="card total" data-test="shared-total">
@@ -181,7 +179,7 @@ function printPlan(): void {
 .not-shared-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--surface-2); color: var(--ink-3); }
 .page-head > div { min-width: 0; flex: 1 1 320px; }
 .page-head h1 { overflow-wrap: anywhere; }
-.meta { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
+.meta { list-style: none; overflow-wrap: anywhere; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
 .readonly-banner { display: inline-flex; align-items: center; gap: 4px; }
 .total { display: grid; gap: 12px; padding: 16px; }
 .total p { margin: 0; }
@@ -199,39 +197,7 @@ function printPlan(): void {
 .unknowns { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 
 @media print {
-  :global(body:has(.shared-plan-page)) {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  :global(:has(> .frame .shared-plan-page) > :not(.frame)),
-  :global(.frame:has(.shared-plan-page) > :not(.column)),
-  :global(.column:has(.shared-plan-page) > :not(#main)) {
-    display: none !important;
-  }
-  :global(.frame-app:has(.shared-plan-page)) {
-    display: block !important;
-    min-height: 0 !important;
-  }
-  :global(#main:has(.shared-plan-page)) {
-    padding: 0 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .shared-plan-page {
-    max-width: none;
-    gap: 12px;
-    color: #000;
-  }
   .plan-body, .details { display: block; }
   .detail { margin-top: 12px; }
-  .card {
-    box-shadow: none !important;
-    border-color: #999 !important;
-    background: #fff !important;
-    color: #000 !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
 }
 </style>

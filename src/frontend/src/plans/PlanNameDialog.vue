@@ -11,6 +11,7 @@ import { PLANNER_MESSAGES } from './messages.js';
 const props = defineProps<{ open: boolean; title: string; body?: string | undefined; submit: string; initial: string; busy: boolean; error: string | null; canGenerate?: boolean }>();
 const emit = defineEmits<{ close: []; save: [name: string]; generate: [name: string] }>();
 const m = useMessages(PLANNER_MESSAGES);
+const VISIBLE_CHARACTER = /[^\s\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}]/u;
 
 const name = ref(props.initial);
 const invalid = ref(false);
@@ -32,7 +33,7 @@ watch(name, () => (invalid.value = false));
 
 function save(): void {
   const trimmed = name.value.trim();
-  invalid.value = trimmed.length === 0 || codePoints(trimmed) > PLAN_NAME_MAX_CODE_POINTS;
+  invalid.value = !VISIBLE_CHARACTER.test(trimmed) || codePoints(trimmed) > PLAN_NAME_MAX_CODE_POINTS;
   if (!invalid.value) {
     emit('save', trimmed);
     return;

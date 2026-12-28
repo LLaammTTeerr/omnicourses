@@ -6,6 +6,7 @@ export interface SharingMessages {
   actionFailed: string;
   retry: string;
   cancel: string;
+  close: string;
   showName: string;
   showNameWith: (name: string) => string;
   showTranscriptChecks: string;
@@ -15,6 +16,11 @@ export interface SharingMessages {
   createLink: string;
   saveChoices: string;
   savedToast: string;
+  saveToUseLink: string;
+  discardChoices: string;
+  keepEditing: string;
+  discard: string;
+  planGone: string;
   copyLink: string;
   copyFallback: string;
   openShared: string;
@@ -26,7 +32,6 @@ export interface SharingMessages {
   updatedAt: (when: string) => string;
   sharedBy: (name: string) => string;
   cohort: (year: string | number) => string;
-  printPdf: string;
   viewLoadFailed: string;
   rateLimited: string;
   notSharedTitle: string;
@@ -43,6 +48,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     actionFailed: 'Chưa cập nhật được liên kết. Thử lại.',
     retry: 'Thử lại',
     cancel: 'Hủy',
+    close: 'Đóng',
     showName: 'Hiện tên của tôi',
     showNameWith: (name) => `Hiện tên của tôi (${name})`,
     showTranscriptChecks: 'Hiện lỗi môn tiên quyết và tiến độ từng nhóm môn',
@@ -52,6 +58,11 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     createLink: 'Tạo liên kết',
     saveChoices: 'Lưu thay đổi',
     savedToast: 'Đã lưu tùy chọn chia sẻ.',
+    saveToUseLink: 'Lưu thay đổi để dùng liên kết.',
+    discardChoices: 'Bỏ các thay đổi chưa lưu?',
+    keepEditing: 'Sửa tiếp',
+    discard: 'Bỏ thay đổi',
+    planGone: 'Lộ trình này không còn tồn tại.',
     copyLink: 'Sao chép liên kết',
     copyFallback: 'Đã chọn liên kết. Nhấn Ctrl+C (Cmd+C trên máy Mac) để sao chép.',
     openShared: 'Xem trang chia sẻ',
@@ -63,7 +74,6 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     updatedAt: (when) => `Sửa ${when}`,
     sharedBy: (name) => `${name} chia sẻ`,
     cohort: (year) => `Khóa ${year}`,
-    printPdf: 'In / Lưu PDF',
     viewLoadFailed: 'Chưa tải được lộ trình này.',
     rateLimited: 'Có quá nhiều lượt mở. Đợi một chút rồi thử lại.',
     notSharedTitle: 'Lộ trình này không được chia sẻ',
@@ -78,6 +88,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     actionFailed: 'The link was not updated. Try again.',
     retry: 'Try again',
     cancel: 'Cancel',
+    close: 'Close',
     showName: 'Show my name',
     showNameWith: (name) => `Show my name (${name})`,
     showTranscriptChecks: 'Show missing prerequisites and progress by group',
@@ -87,6 +98,11 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     createLink: 'Create link',
     saveChoices: 'Save changes',
     savedToast: 'Saved sharing options.',
+    saveToUseLink: 'Save changes to use the link.',
+    discardChoices: 'Discard your unsaved changes?',
+    keepEditing: 'Keep editing',
+    discard: 'Discard',
+    planGone: 'This plan no longer exists.',
     copyLink: 'Copy link',
     copyFallback: 'Link selected. Press Ctrl+C (Cmd+C on a Mac) to copy.',
     openShared: 'View shared page',
@@ -98,7 +114,6 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     updatedAt: (when) => `Changed ${when}`,
     sharedBy: (name) => `Shared by ${name}`,
     cohort: (year) => `Cohort ${year}`,
-    printPdf: 'Print / Save as PDF',
     viewLoadFailed: 'This plan did not load.',
     rateLimited: 'Too many visits right now. Wait a moment and try again.',
     notSharedTitle: 'This plan is not shared',

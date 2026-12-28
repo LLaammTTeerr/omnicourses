@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import type { TermKind } from '../audit/api.js';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
@@ -18,6 +18,7 @@ const id = useId();
 const locale = useLocale();
 const m = useMessages(DASHBOARD_MESSAGES);
 
+const hasTotals = computed(() => props.rows.some(({ row }) => row.required !== null));
 const blocks = computed(() => blocksOf(props.rows));
 const barOf = ({ row, d, c }: RowState): BarSegment[] => [
   { key: 'passed', value: d, tone: barTone(row.colour) },
@@ -29,8 +30,9 @@ const barOf = ({ row, d, c }: RowState): BarSegment[] => [
   <section class="card flush db-groups-card" :aria-labelledby="id">
     <div class="card-head">
       <h2 :id="id" class="db-g-title">{{ m.groupsTitle }}</h2>
-      <div class="db-legend"><span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span></div>
+      <div v-if="hasTotals" class="db-legend"><span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span></div>
     </div>
+    <p v-if="!hasTotals" class="db-no-totals" data-test="no-group-totals">{{ m.noGroupTotals }} <RouterLink class="link" :to="{ name: 'audit' }">{{ m.seeGroups }}</RouterLink></p>
     <div class="card-rows db-groups" @mouseleave="emit('focus', null)">
       <div v-for="block in blocks" :key="block[0]!.row.block" :class="{ 'db-block': block.length > 1 }">
         <template v-for="x in block" :key="x.row.key">
@@ -71,6 +73,7 @@ const barOf = ({ row, d, c }: RowState): BarSegment[] => [
 .db-legend i { width: 14px; height: 8px; border-radius: 2px; background: var(--ink-2); }
 .db-legend i.cur { background: var(--edge-strong); }
 .db-legend i.left { background: var(--surface-3); }
+.db-no-totals { padding: 0 var(--inset) 8px; color: var(--ink-2); }
 .db-groups { gap: 4px; }
 .db-g > summary, .db-together { border-radius: var(--r-sm); }
 .db-g > summary { list-style: none; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out); }
