@@ -70,7 +70,7 @@ jobs:
                 ci_run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=100" \
                   --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main" and (.event == "push" or .event == "workflow_dispatch")) | .html_url][0] // empty')
                 if [ -z "$ci_run" ]; then
-                  echo "::error::No CI run with the e2e and browser jobs has passed on $SHA (a pull request run does not count). If one is still running, wait for it. If not, run 'gh workflow run ci.yml --ref main', wait for it to pass, then run this deploy again."
+                  echo "::error::No CI run on main has passed on $SHA (a pull request run does not count). If one is still running, wait for it. If not, run 'gh workflow run ci.yml --ref main', wait for it to pass, then run this deploy again."
                   exit 1
                 fi
                 echo "CI passed on $SHA: $ci_run"
