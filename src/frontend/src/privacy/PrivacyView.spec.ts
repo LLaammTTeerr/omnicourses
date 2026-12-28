@@ -36,6 +36,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(stored[0]).toContain('mã số sinh viên và lớp nếu bạn đã nhập');
     expect(stored[0]).toContain('thời điểm bạn đồng ý');
     expect(stored.find((item) => item.startsWith('Phiên đăng nhập:'))).toContain('lần dùng gần nhất');
+    expect(stored).toEqual(PRIVACY_MESSAGES.vi.stored);
     const text = w.text();
     expect(text).toContain(PRIVACY_MESSAGES.vi.kept);
     expect(text).toContain('Sau 30 ngày');
@@ -50,10 +51,24 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(text).toContain('Cập nhật ngày 26/12/2026.');
   });
 
+  it('makes each promise once', async () => {
+    const { w } = await render();
+    for (const promise of ['không bao giờ hỏi hay lưu mật khẩu cổng thông tin', 'Không bao giờ gửi tên, email hay mã số sinh viên từ tài khoản của bạn.']) {
+      expect(w.text().split(promise), promise).toHaveLength(2);
+    }
+  });
+
   it('names the Settings labels the student will see to export or delete', async () => {
     const { w } = await render();
     expect(w.get('[data-test="export"]').text()).toContain('Cài đặt → Dữ liệu của bạn → Xuất dữ liệu');
     expect(w.get('[data-test="delete"]').text()).toContain('Cài đặt → Dữ liệu của bạn → Xóa tài khoản');
+  });
+
+  it('has one link to Your data in Settings, named after where it goes', async () => {
+    const { w } = await render();
+    const links = w.findAll('[aria-labelledby="privacy-control"] a');
+    expect(links.map((link) => [link.text(), link.attributes('href')])).toEqual([['Mở mục Dữ liệu của bạn trong Cài đặt', '/settings#data']]);
+    expect(w.find('[aria-labelledby="privacy-control"] .btn').exists()).toBe(false);
   });
 
   it('switches every heading and sentence, and the tab title, to English', async () => {
@@ -75,6 +90,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(text).toContain('Last updated 26 Dec 2026.');
     expect(w.get('[data-test="export"]').text()).toContain('Settings → Your data → Export data');
     expect(w.get('[data-test="delete"]').text()).toContain('Settings → Your data → Delete account');
+    expect(w.get('[data-test="open-data"]').text()).toBe('Open Your data in Settings');
   });
 
   it('opens for a signed-in student too', async () => {

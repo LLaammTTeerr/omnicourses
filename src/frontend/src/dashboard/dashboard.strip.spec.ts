@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Placement, PlanTerm } from '../plans/api.js';
 import { course, plan } from '../plans/testing/fixtures.js';
 import type { Term } from '../terms.js';
-import { COMBINED, course as covered, degreeAudit, GROUP_A, GROUP_C } from '../audit/testing/fixtures.js';
+import { course as covered, degreeAudit, GROUP_A, GROUP_C } from '../audit/testing/fixtures.js';
 import { Dashboard } from './dashboard.js';
 
 const t = (year: number, number: 1 | 2 | 3): Term => ({ year, number });
@@ -25,7 +25,7 @@ describe('the term strip ahead of now', () => {
     const ahead = d.strip('vi').filter((term) => !term.now && term.index === null);
     expect(ahead.map((term) => [term.term, term.credits, term.cells.map((cell) => [cell.code, cell.name, cell.colour, cell.state])])).toEqual([
       [t(2025, 2), 0, [['', '', 'none', 'todo']]],
-      [t(2026, 1), 8, [['ZZ202', 'Học phần thử ZZ202', colourOf(GROUP_A), 'todo'], ['', '', colourOf(COMBINED), 'todo']]],
+      [t(2026, 1), 8, [['ZZ202', 'Học phần thử ZZ202', colourOf(GROUP_A), 'todo'], ['', '', colourOf(GROUP_C), 'todo']]],
     ]);
   });
 
@@ -33,11 +33,11 @@ describe('the term strip ahead of now', () => {
     expect(dashboardOf([{ term: t(2026, 1), placements: [course(NOT_IN_CURRICULUM), course('ZZ202')] }]).strip('vi').at(-1)!.cells.map((cell) => cell.code)).toContain('ZZ202');
   });
 
-  it('draws a planned course of a group that has no row without a colour', () => {
+  it('draws a planned course of a group without a minimum in the hue of that group', () => {
     const base = degreeAudit();
     const groups = base.groups.map((g) => (g.id === GROUP_C ? { ...g, courses: [...g.courses, covered('ZZ415')] } : g));
     const d = new Dashboard({ audit: { ...base, groups, combinedMinimums: [] }, plan: plan([{ term: t(2026, 1), placements: [course('ZZ415')] }]), today: TODAY });
-    expect(d.strip('vi').at(-1)!.cells.map((cell) => [cell.code, cell.colour])).toEqual([['ZZ415', 'none']]);
+    expect(d.strip('vi').at(-1)!.cells.map((cell) => [cell.code, cell.colour])).toEqual([['ZZ415', 'elec']]);
   });
 });
 

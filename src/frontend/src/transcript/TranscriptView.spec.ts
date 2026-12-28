@@ -62,6 +62,8 @@ async function render(routes: Record<string, unknown> = {}) {
   const fetch = mockApi({
     'GET /users/me/transcript': { rows: SAVED },
     'GET /programs/APCS/curricula/2024': CURRICULUM,
+    'GET /programs/APCS/curricula/2024/standing': { courses: [] },
+    'GET /users/me/audit': { terms: [] },
     ...routes,
   });
   const app = await setup('/transcript');
@@ -74,6 +76,7 @@ async function render(routes: Record<string, unknown> = {}) {
 const summary = (w: VueWrapper) => w.get('[data-test="summary"] b').text();
 const saveButton = (w: VueWrapper) => w.findAll('button').find((b) => b.text().includes('Lưu bảng điểm'))!;
 const row = (w: VueWrapper, i: number) => w.get(`[data-test="row-${i}"]`);
+const shownRows = (w: VueWrapper) => w.findAll('[data-test^="row-"]');
 const removeButton = (w: VueWrapper, i: number) => row(w, i).get('button.icon-only').element;
 
 describe('TranscriptView (F2, UC-02)', () => {
@@ -87,14 +90,14 @@ describe('TranscriptView (F2, UC-02)', () => {
     vi.restoreAllMocks();
   });
 
-  it('warns once that saving replaces the transcript in each language', async () => {
+  it('says once, beside Save and only when there is something to save, that saving replaces the transcript', async () => {
     const { w } = await render();
+    expect(w.find('[data-test="replaces"]').exists()).toBe(false);
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
     for (const lang of ['vi', 'en'] as const) {
       useLocale().set(lang);
       await flushPromises();
-      expect(w.findAll('.notes .callout').map((callout) => callout.text()).join(' ')).toContain(TRANSCRIPT_MESSAGES[lang].replaceTitle);
-      expect(w.get('[data-test="summary"]').find('small').exists()).toBe(false);
-      expect(w.text()).not.toMatch(/Lưu lần sau sẽ thay|A later save replaces/);
+      expect(w.findAll('[data-test="replaces"]').map((line) => line.text())).toEqual([TRANSCRIPT_MESSAGES[lang].replaceText]);
     }
   });
 
@@ -112,18 +115,18 @@ describe('TranscriptView (F2, UC-02)', () => {
     await saveButton(w).trigger('click');
     await flushPromises();
     expect(displayedCodes()).toEqual(reviewed);
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('shows the saved rows for review, and nothing to save until something changes', async () => {
     const { w } = await render();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect((row(w, 0).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ101');
     expect((row(w, 0).get('input[inputmode="decimal"]').element as HTMLInputElement).value).toBe('8.5');
     expect(row(w, 1).text()).toContain(TRANSCRIPT_MESSAGES.vi.noGrade);
-    expect(row(w, 0).get('[data-test="check"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.ok);
-    expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(w.find('[data-test^="problems-"]').exists()).toBe(false);
+    expect(summary(w)).toBe('2 môn · chưa có thay đổi');
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('lets a course name be typed past 255 UTF-16 units, since the API counts characters (#179)', async () => {
@@ -132,7 +135,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(name.attributes('maxlength')).toBeUndefined();
     await name.setValue('😀'.repeat(255));
     await flushPromises();
-    expect(row(w, 0).get('[data-test="check"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.ok);
+    expect(w.find('[data-test="problems-0"]').exists()).toBe(false);
   });
 
   it('blocks the save on an incomplete row and says what to fix in words (A2)', async () => {
@@ -140,9 +143,8 @@ describe('TranscriptView (F2, UC-02)', () => {
     await w.get('#add-row').trigger('click');
     await flushPromises();
     expect(document.activeElement).toBe(row(w, 2).get('input.code-input').element);
-    expect(summary(w)).toBe('3 dòng · 1 dòng cần sửa');
+    expect(summary(w)).toBe('3 môn · 1 môn cần sửa');
     expect(row(w, 2).classes()).toContain('err');
-    expect(row(w, 2).get('[data-test="check"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.needsFixShort);
     expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số TC (0–30), kết quả');
     const code = row(w, 2).get('input.code-input');
     expect(code.attributes('aria-invalid')).toBe('true');
@@ -156,7 +158,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await chooseOption(row(w, 2).findAll('[role="combobox"]')[1]!, 'Có điểm');
     expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: điểm (0–10, tối đa một chữ số thập phân)');
     await row(w, 2).get('input[inputmode="decimal"]').setValue('7,5');
-    expect(summary(w)).toBe('3 dòng · sẵn sàng lưu');
+    expect(summary(w)).toBe('3 môn · chưa lưu');
     expect(w.find('[data-test="problems-2"]').exists()).toBe(false);
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
   });
@@ -176,8 +178,8 @@ describe('TranscriptView (F2, UC-02)', () => {
         { ...SAVED[1], result: 'pass', grade: null },
       ],
     });
-    expect(useToast().message).toBe('Đã lưu 2 dòng.');
-    expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+    expect(useToast().message).toBe('Đã lưu 2 môn.');
+    expect(summary(w)).toBe('2 môn · chưa có thay đổi');
   });
 
   it('picks the term and academic year in one choice', async () => {
@@ -193,24 +195,28 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect((sentBody(put[1]) as { rows: TranscriptRow[] }).rows[0]!.term).toEqual({ year: 2023, number: 3 });
   });
 
-  it('removes a row from the draft only', async () => {
+  it('removes a row from the draft only, and puts it back where it was on Undo', async () => {
     const { w, fetch } = await render();
     const initialCalls = fetch.mock.calls.length;
     await row(w, 0).get('button[aria-label="Xóa dòng 1 (ZZ101)"]').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(1);
+    expect(shownRows(w)).toHaveLength(1);
     expect(fetch).toHaveBeenCalledTimes(initialCalls);
     expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'PUT' }));
-    expect(useToast().message).toBe('Đã bỏ dòng 1 (ZZ101) khỏi bảng. Bảng điểm đã lưu chỉ đổi khi bạn bấm lưu.');
-    expect(document.activeElement).toBe(removeButton(w, 0));
+    expect(useToast().message).toBe('Đã xóa ZZ101');
+    expect(document.activeElement).toBe(row(w, 0).get('[data-test="edit-0"]').element);
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
+    useToast().action?.run();
+    await flushPromises();
+    expect(w.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value)).toEqual(['ZZ101', 'ZZ102']);
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('moves focus to the row above when the last row is removed', async () => {
     const { w } = await render();
     await row(w, 1).get('button.icon-only').trigger('click');
     await flushPromises();
-    expect(document.activeElement).toBe(removeButton(w, 0));
+    expect(document.activeElement).toBe(row(w, 0).get('[data-test="edit-0"]').element);
   });
 
   it('moves focus to "Add row" when the only row is removed', async () => {
@@ -242,7 +248,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await saveButton(w).trigger('click');
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.saveRefused);
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
   });
 
   it('says what to shorten, not to try again, when the API refuses the size of the transcript (413), and keeps the rows', async () => {
@@ -251,7 +257,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await saveButton(w).trigger('click');
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.saveTooLarge);
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
   });
 
   it('keeps the rows when saving fails for another reason', async () => {
@@ -330,8 +336,8 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(server.versionsSent).toEqual([versionAfter(0), versionAfter(1)]);
       expect(server.rows).toEqual([{ ...SAVED[0], grade: 9 }, SAVED[1]]);
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
-      expect(useToast().message).toBe('Đã lưu 2 dòng.');
-      expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+      expect(useToast().message).toBe('Đã lưu 2 môn.');
+      expect(summary(w)).toBe('2 môn · chưa có thay đổi');
     });
 
     it('does not take the second press of a double click for an answer to the refusal', async () => {
@@ -392,8 +398,8 @@ describe('TranscriptView (F2, UC-02)', () => {
       await w.get('[data-test="cancel-edits"]').trigger('click');
       await flushPromises();
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
-      expect(w.findAll('tbody tr')).toHaveLength(3);
-      expect(summary(w)).toBe('3 dòng · chưa có thay đổi');
+      expect(shownRows(w)).toHaveLength(3);
+      expect(summary(w)).toBe('3 môn · chưa có thay đổi');
     });
 
     it('leaves a row the other device changed in its place after "Cancel changes", as a reload would', async () => {
@@ -415,7 +421,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       await save();
       expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
       await gradeOf(w).setValue('7.0');
-      expect(saveButton(w).attributes('disabled')).toBeDefined();
+      expect(saveButton(w)).toBeUndefined();
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
     });
 
@@ -438,8 +444,8 @@ describe('TranscriptView (F2, UC-02)', () => {
       await save();
       expect(server.saves).toBe(1);
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
-      expect(useToast().message).toBe('Đã lưu 2 dòng.');
-      expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+      expect(useToast().message).toBe('Đã lưu 2 môn.');
+      expect(summary(w)).toBe('2 môn · chưa có thay đổi');
     });
 
     it('keeps the edits and the old version when the newest saved rows cannot be loaded', async () => {
@@ -502,7 +508,7 @@ describe('TranscriptView (F2, UC-02)', () => {
         expect(server.versionsSent).toEqual([versionAfter(0), versionAfter(0), versionAfter(1)]);
         expect(server.rows).toEqual([{ ...SAVED[0], grade: 9.5 }, SAVED[1]]);
         expect(w.find('[data-test="save-error"]').exists()).toBe(false);
-        expect(useToast().message).toBe('Đã lưu 2 dòng.');
+        expect(useToast().message).toBe('Đã lưu 2 môn.');
       });
 
       it('takes it for the student’s own even after a later save that never reached the server', async () => {
@@ -530,17 +536,106 @@ describe('TranscriptView (F2, UC-02)', () => {
     });
   });
 
-  it('starts empty with a way to add the first row', async () => {
+  it('starts empty with one main thing to do and no counters', async () => {
     const { w } = await render({ 'GET /users/me/transcript': { rows: [] } });
     expect(w.text()).toContain(TRANSCRIPT_MESSAGES.vi.empty);
-    expect(summary(w)).toBe('0 dòng · chưa có thay đổi');
-    expect(w.find('[data-test="diff-summary"]').exists()).toBe(false);
+    expect(w.find('[data-test="summary"]').exists()).toBe(false);
+    expect(w.findAll('.btn.primary').map((button) => button.text())).toEqual([TRANSCRIPT_MESSAGES.vi.openPaste]);
   });
 
   it('says plainly that no PDF reader exists yet, so rows are entered by hand', async () => {
     const { w } = await render();
-    expect(w.text()).toContain(TRANSCRIPT_MESSAGES.vi.pdfTitle);
+    await w.get('[data-test="open-paste"]').trigger('click');
+    expect(w.get('#paste-transcript-hint').text()).toContain('Chưa đọc được file PDF');
     expect(w.find('input[type="file"]').exists()).toBe(false);
+    await w.get('[data-test="paste-input"]').setValue('2025-1\tZZ102\tMôn thử hai\t3\t8,0');
+    expect(w.find('#paste-transcript-hint').exists()).toBe(false);
+  });
+
+  it('shows the credits of each course on its line, and which one the student has failed', async () => {
+    const failing: TranscriptRow = { ...SAVED[0]!, courseCode: 'ZZ104', grade: 3.5, term: SAVED[1]!.term };
+    const { w } = await render({
+      'GET /users/me/transcript': { rows: [...SAVED, failing, { ...SAVED[1]!, courseCode: 'ZZ105', result: 'fail' }] },
+      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ104', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] }] },
+    });
+    const line = (i: number) => w.get(`[data-test="edit-${i}"]`);
+    expect(line(0).get('.line-credits').text()).toBe('4 TC');
+    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['8,5', 'Đang học', 'Chưa đạt 3,5', 'Chưa đạt']);
+    expect([0, 1, 2, 3].map((i) => line(i).find('.failed .icon').exists())).toEqual([false, false, true, true]);
+
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
+    expect(line(2).get('.line-result').text()).toBe('3,5');
+  });
+
+  describe('as the record of each term', () => {
+    const attempt = (code: string, grade: number, term: TranscriptRow['term']): TranscriptRow => ({ courseCode: code, courseName: 'Môn thử một', credits: 4, result: 'graded', grade, term });
+    const FIRST = { year: 2024, number: 1 } as const;
+    const SECOND = { year: 2024, number: 2 } as const;
+    const recorded = (grade: number, passed: boolean) => ({ code: 'ZZ101', grade, passed, inProgress: false });
+    const RETAKEN = {
+      'GET /users/me/transcript': { rows: [attempt('ZZ101', 7, SECOND), attempt('ZZ101', 3.5, FIRST), attempt('ZZ999', 6, FIRST)] },
+      'GET /users/me/audit': { terms: [{ term: FIRST, average: 4.75, attempts: [recorded(3.5, false)] }, { term: SECOND, average: 7, attempts: [recorded(7, true)] }] },
+    };
+    const headings = (w: VueWrapper) => w.findAll('[data-test="term-block"] .term-head').map((head) => head.text());
+    const codesIn = (w: VueWrapper) => w.findAll('[data-test="term-block"]').map((block) => block.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value));
+
+    it('groups the courses by term, oldest first, under the average the API gives', async () => {
+      const { w } = await render(RETAKEN);
+      expect(headings(w)).toEqual(['HK1 2024–2025ĐTB4,75', 'HK2 2024–2025ĐTB7,00']);
+      expect(codesIn(w)).toEqual([['ZZ101', 'ZZ999'], ['ZZ101']]);
+      expect(w.get('[data-test="edit-0"] .code').classes()).toContain('c');
+      expect(w.get('[data-test="edit-1"] .code').classes()).not.toContain('c');
+    });
+
+    it('ties a failed attempt to its retake, and marks only the attempt that failed', async () => {
+      const { w } = await render(RETAKEN);
+      const other = (i: number) => w.get(`[data-test="edit-${i}"] [data-test="other-attempt"]`);
+      expect([other(0).text(), other(2).text()]).toEqual(['HK2 2024–2025', 'HK1 2024–2025']);
+      expect(other(2).attributes('title')).toBe('Lần học khác: HK1 2024–2025 · 3,5');
+      expect(w.find('[data-test="edit-1"] [data-test="other-attempt"]').exists()).toBe(false);
+      expect([0, 1, 2].map((i) => w.find(`[data-test="edit-${i}"] .failed`).exists())).toEqual([true, false, false]);
+      await row(w, 0).trigger('pointerenter');
+      expect([0, 1, 2].map((i) => row(w, i).classes('tied'))).toEqual([true, false, true]);
+    });
+
+    it('shows no average for rows that are not saved yet', async () => {
+      const { w } = await render(RETAKEN);
+      await row(w, 0).get('input[inputmode="decimal"]').setValue('5');
+      expect(w.find('[data-test="term-average"]').exists()).toBe(false);
+    });
+
+    it('keeps a row in its place while its term is edited, and moves it once saved', async () => {
+      const { w } = await render({ ...RETAKEN, 'PUT /users/me/transcript': (init: RequestInit) => Response.json(sentBody(init)) });
+      await chooseOption(row(w, 1).get('[role="combobox"]'), 'HK2 2024–2025');
+      expect(codesIn(w)).toEqual([['ZZ101', 'ZZ999'], ['ZZ101']]);
+      await saveButton(w).trigger('click');
+      await flushPromises();
+      expect(codesIn(w)).toEqual([['ZZ101'], ['ZZ101', 'ZZ999']]);
+    });
+
+    it('removes the row that was pressed when the rows were saved in another order', async () => {
+      const { w } = await render(RETAKEN);
+      await row(w, 0).get('button.icon-only').trigger('click');
+      await flushPromises();
+      expect(codesIn(w)).toEqual([['ZZ999'], ['ZZ101']]);
+      expect(document.activeElement).toBe(w.get('[data-test="edit-0"]').element);
+    });
+
+    it('keeps the transcript when its averages cannot be loaded', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w } = await render({ ...RETAKEN, 'GET /users/me/audit': status(503) });
+      expect(headings(w)).toEqual(['HK1 2024–2025', 'HK2 2024–2025']);
+    });
+  });
+
+  it('keeps the name of Save while it saves, and says so to a screen reader', async () => {
+    const { w } = await render({ 'PUT /users/me/transcript': () => new Promise<Response>(() => {}) });
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
+    await saveButton(w).trigger('click');
+    await flushPromises();
+    expect(saveButton(w).text()).toBe('Lưu bảng điểm');
+    expect(saveButton(w).find('.spin').exists()).toBe(true);
+    expect(w.get('[data-test="saving"]').text()).toBe('Đang lưu…');
   });
 
   it('shows a load error with a way to try again', async () => {
@@ -550,18 +645,49 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(w.get('[role="alert"]').text()).toContain('Chưa tải được bảng điểm.');
     await w.get('[role="alert"] button').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
   });
 
-  it('asks before leaving with unsaved rows', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  it('asks before leaving with unsaved rows, with each answer named by what it does', async () => {
     const { w } = await render();
     await w.get('#add-row').trigger('click');
-    await router.push('/settings').catch(() => {});
-    expect(confirm).toHaveBeenCalledWith('Bảng điểm có thay đổi chưa lưu. Rời trang và bỏ các thay đổi?');
+    const leave = async () => {
+      const left = router.push('/settings').catch(() => {});
+      await flushPromises();
+      expect(w.get('dialog[role="alertdialog"][open] h2').text()).toBe('Bỏ các thay đổi chưa lưu?');
+      return left;
+    };
+    const first = leave();
+    await flushPromises();
+    await w.get('[data-test="leave-stay"]').trigger('click');
+    await first;
     expect(router.currentRoute.value.name).toBe('transcript');
-    await router.push('/settings');
+    expect(w.find('dialog[role="alertdialog"][open]').exists()).toBe(false);
+    const second = leave();
+    await flushPromises();
+    await w.get('[data-test="leave-discard"]').trigger('click');
+    await second;
     expect(router.currentRoute.value.name).toBe('settings');
+  });
+
+  it('opens a row to edit on demand, and a row with a problem by itself', async () => {
+    const { w } = await render();
+    expect(row(w, 0).classes()).not.toContain('editing');
+    await w.get('[data-test="edit-0"]').trigger('click');
+    await flushPromises();
+    expect(row(w, 0).classes()).toContain('editing');
+    expect(document.activeElement).toBe(row(w, 0).get('input.code-input').element);
+    await row(w, 1).get('input.code-input').setValue('');
+    expect(row(w, 1).classes()).toContain('editing');
+  });
+
+  it('offers to replace the current courses only when there are some', async () => {
+    const { w } = await render({ 'GET /users/me/transcript': { rows: [] } });
+    await w.get('[data-test="open-paste"]').trigger('click');
+    expect(w.find('[data-test="paste-replace"]').exists()).toBe(false);
+    await w.get('[data-test="paste-input"]').setValue('2025-1\tZZ102\tMôn thử hai\t3\t8,0');
+    expect(w.get('[data-test="paste-append"]').text()).toBe('Thêm 1 môn');
+    expect(w.get('[data-test="paste-preview-row"]').text()).toContain('8');
   });
 
   it('keeps every row control disabled while a save is in flight, so no edit is lost to the saved copy', async () => {
@@ -602,12 +728,11 @@ describe('TranscriptView (F2, UC-02)', () => {
   });
 
   it('lets a student whose session ended leave without asking', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
     const { w } = await render();
     await w.get('#add-row').trigger('click');
     useAuth().clear();
     await router.push('/sign-in');
-    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).not.toBe('transcript');
   });
 
   it('pastes a grades table with live preview and per-line error checking, loading rows into draft review only until saved', async () => {
@@ -635,7 +760,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
     await dialog.get('[data-test="paste-append"]').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(4);
+    expect(shownRows(w)).toHaveLength(4);
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
     expect(w.get('[data-test="diff-summary"]').text()).toBe('+2 thêm / ~0 sửa / -0 xóa');
 
@@ -646,7 +771,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await w.get('[data-test="paste-replace"]').trigger('click');
     await flushPromises();
 
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect(w.get('[data-test="diff-summary"]').text()).toBe('+1 thêm / ~1 sửa / -1 xóa');
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
 
@@ -669,18 +794,18 @@ describe('TranscriptView (F2, UC-02)', () => {
     await row(w, 0).get('button[aria-label="Xóa dòng 1 (ZZ101)"]').trigger('click');
     await w.get('#add-row').trigger('click');
     await flushPromises();
-    expect(summary(w)).toBe('2 dòng · 1 dòng cần sửa');
+    expect(summary(w)).toBe('2 môn · 1 môn cần sửa');
     expect(w.get('[data-test="diff-summary"]').text()).toBe('+1 thêm / ~0 sửa / -1 xóa');
 
     await w.get('[data-test="cancel-edits"]').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect((row(w, 0).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ101');
     expect((row(w, 1).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ102');
-    expect(summary(w)).toBe('2 dòng · chưa có thay đổi');
+    expect(summary(w)).toBe('2 môn · chưa có thay đổi');
     expect(w.find('[data-test="cancel-edits"]').exists()).toBe(false);
     expect(w.find('[data-test="diff-summary"]').exists()).toBe(false);
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('auto-fills course name and credits on a blank row and flags valid codes outside the curriculum without blocking save (UC-02 step 5, A4)', async () => {
@@ -704,7 +829,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await flushPromises();
 
     expect(added.get('[data-test="not-in-curriculum"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.notInCurriculum);
-    expect(added.get('[data-test="check"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.ok);
+    expect(w.find('[data-test="problems-2"]').exists()).toBe(false);
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
   });
 
@@ -712,7 +837,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(503) });
     expect(consoleError).not.toHaveBeenCalled();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect(row(w, 0).find('[data-test="not-in-curriculum"]').exists()).toBe(false);
   });
 });

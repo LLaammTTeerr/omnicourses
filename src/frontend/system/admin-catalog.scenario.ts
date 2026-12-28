@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { makeAdmin } from './admin-journeys.ts';
 import { expect, test } from './fixtures.ts';
-import { signUpAndOnboard } from './journeys.ts';
+import { csvHeader, signUpAndOnboard } from './journeys.ts';
 
 const CATALOG = '/admin/catalog';
 
@@ -73,7 +73,7 @@ test('a catalog maintainer previews and confirms a CSV of new synthetic courses'
   await makeAdmin(page, 'catalog_maintainer');
   const code = `PA5${randomUUID().slice(0, 8).toUpperCase()}`;
   await page.goto('/admin/import?type=catalog_courses');
-  const header = await page.getByTestId('import-header').inputValue();
+  const header = await csvHeader(page);
   await page.getByTestId('import-file').setInputFiles({
     name: 'synthetic-courses.csv',
     mimeType: 'text/csv',
@@ -95,7 +95,7 @@ test('a catalog maintainer previews and confirms a CSV of new synthetic courses'
 test('a catalog maintainer sees which CSV record has invalid credits', async ({ page }) => {
   await makeAdmin(page, 'catalog_maintainer');
   await page.goto('/admin/import?type=catalog_courses');
-  const header = await page.getByTestId('import-header').inputValue();
+  const header = await csvHeader(page);
   await page.getByTestId('import-file').setInputFiles({
     name: 'invalid-synthetic-courses.csv',
     mimeType: 'text/csv',

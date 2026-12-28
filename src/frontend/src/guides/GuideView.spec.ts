@@ -69,8 +69,13 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     expect(w.get('a[href="https://example.com/reg.pdf"]').text()).toContain('Test regulation, Article 1');
     expect(w.text()).toContain("Source: the OmniCourse team's experience");
     expect(w.text()).toContain('Go to the test office.');
-    expect(w.get('[data-test="version"]').text()).toContain('Version 3 · checked on the portal on 1 Nov 2026 by Test team');
-    expect(w.get('[data-test="version"]').text()).toContain('What changed: Fixed step 2.');
+    expect(w.get('[data-test="version"]').text()).toContain('Checked on 1 Nov 2026');
+    const history = w.get('[data-test="version"] button');
+    expect(history.attributes('aria-expanded')).toBe('false');
+    await history.trigger('click');
+    expect(history.attributes('aria-expanded')).toBe('true');
+    expect(w.get('#guide-history').classes()).toContain('open');
+    expect(w.get('#guide-history').text()).toBe('Version 3, checked by Test teamFixed step 2.');
     expect(document.title).toBe('Test guide · OmniCourse');
   });
 
@@ -81,7 +86,7 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     expect(open.attributes('href')).toBe('https://example.com/portal/register');
     expect(open.attributes('target')).toBe('_blank');
     expect(open.attributes('rel')).toContain('noopener');
-    expect(w.text()).toContain('Account: Test account');
+    expect([w.get('[data-test="account"] dt').text(), w.get('[data-test="account"] dd').text()]).toEqual(['Account', 'Test account']);
   });
 
   it('keeps OmniCourse links in the app', async () => {
@@ -96,7 +101,7 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     fresh.unmount();
 
     const stale = await render({ ...GUIDE, texts: { en: text('en', { outOfDate: true, lastCheckedOn: '2026-05-12' }) } });
-    expect(stale.get('[data-test="out-of-date"]').text()).toContain('last checked it on 12 May 2026');
+    expect(stale.get('[data-test="out-of-date"]').text()).toContain('Last checked on 12 May 2026');
     expect(stale.findAll('[data-test="steps"] > li')).toHaveLength(2);
   });
 
@@ -120,7 +125,7 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     useLocale().set('vi');
     await nextTick();
     expect(w.get('h1').text()).toBe('Hướng dẫn thử');
-    expect(w.text()).toContain('Phiên bản 3 · kiểm tra trên cổng ngày 01/11/2026 bởi Test team');
+    expect(w.text()).toContain('Kiểm tra ngày 01/11/2026');
     expect(router.currentRoute.value.fullPath).toBe('/guides/zz-fresh');
   });
 
@@ -178,6 +183,6 @@ describe('GuideView (UC-10 steps 4–6)', () => {
         }),
       },
     });
-    expect(w.findAll('.host').map((el) => el.text())).toEqual(['also-not-a-url', 'not-a-valid-url']);
+    expect(w.findAll('.host').map((el) => el.text())).toEqual(['not-a-valid-url', 'also-not-a-url']);
   });
 });

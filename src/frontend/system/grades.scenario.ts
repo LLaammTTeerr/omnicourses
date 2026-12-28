@@ -17,7 +17,7 @@ test('a student sees that a failed course has no passing credit yet', async ({ p
   await importTranscript(page, '2024-1\tCS251\tSynthetic programming course\t4\t3.2');
   await page.goto('/audit');
   const row = page.getByTestId('course-CS251').first();
-  await expect(row).toContainText('Not passed');
+  await expect(row).toContainText('Failed');
   await expect(row).toContainText('3.2');
   await expect(page.getByTestId('term-2024-1').getByTestId('term-passed')).toHaveText('0');
 });
@@ -26,14 +26,14 @@ test('a student sees the official passing attempt after a retake', async ({ page
   await importTranscript(page, '2024-1\tCS251\tSynthetic programming course\t4\t3.2\n2024-2\tCS251\tSynthetic programming course\t4\t8.7');
   await page.goto('/audit');
   await expect(page.getByTestId('course-CS251').first()).toContainText('8.7');
-  await expect(page.getByTestId('term-2024-1').getByTestId('term-average')).toHaveText('3.2');
-  await expect(page.getByTestId('term-2024-2').getByTestId('term-average')).toHaveText('8.7');
+  await expect(page.getByTestId('term-2024-1').getByTestId('term-average')).toHaveText('3.20');
+  await expect(page.getByTestId('term-2024-2').getByTestId('term-average')).toHaveText('8.70');
 });
 
 test('a student without grades sees no calculated GPA or term results', async ({ page }) => {
   await page.goto('/audit');
   await expect(page.getByTestId('no-transcript')).toBeVisible();
-  await expect(page.getByTestId('gpa-classification')).toHaveText('–');
+  await expect(page.getByTestId('gpa')).toHaveCount(0);
   await expect(page.getByTestId('terms')).toHaveCount(0);
 });
 

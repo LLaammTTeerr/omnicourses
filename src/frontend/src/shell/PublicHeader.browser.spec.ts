@@ -5,7 +5,6 @@ import { page, userEvent } from 'vitest/browser';
 import { createMemoryHistory } from 'vue-router';
 import { LANG_STORAGE_KEY, type Lang } from '../locale.js';
 import { createAppRouter } from '../router.js';
-import '../scale.css';
 import '../styles.css';
 import PublicHeader from './PublicHeader.vue';
 

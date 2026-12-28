@@ -3,11 +3,12 @@ import { computed, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { fetchCurriculum } from '../curriculum/api.js';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
-import Icon from '../shell/Icon.vue';
 import { currentTermNow, sameTerm, termName } from '../terms.js';
 import { fetchPlan, fetchPlans } from './api.js';
 import { nextTerm } from './board.js';
@@ -19,6 +20,7 @@ const auth = useAuth();
 const route = useRoute();
 const locale = useLocale();
 const m = useMessages(TERM_CODES_MESSAGES);
+const SKELETON_ROWS = 4;
 const term = nextTerm(currentTermNow());
 
 const list = useAsyncLoad(
@@ -45,6 +47,7 @@ const detail = useAsyncLoad(
 
 const failed = computed(() => list.status.value === 'failed' || detail.status.value === 'failed');
 const loading = computed(() => list.status.value === 'loading' || (chosen.value !== null && detail.data.value === null));
+const status = computed(() => (failed.value ? 'failed' : loading.value ? 'loading' : 'loaded'));
 
 const placements = computed(() => detail.data.value?.plan.terms.find((planned) => sameTerm(planned.term, term))?.placements ?? []);
 const planLink = computed(() => ({ name: 'plan', params: { id: chosen.value?.id } }));
@@ -68,19 +71,14 @@ const retry = runThenFocus(() => (list.status.value === 'failed' ? list.reload()
         />
       </div>
 
-      <div v-if="failed" class="callout bad" role="alert">
-        <Icon name="alert" />
-        <div>
-          <p>{{ m.loadFailed }}</p>
-          <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
-        </div>
-      </div>
-      <p v-else-if="loading" class="t3" role="status">{{ m.loading }}</p>
-      <RouterLink v-else-if="!chosen" class="btn" :to="{ name: 'plans' }" data-test="make-plan">{{ m.makePlan }}</RouterLink>
-      <p v-else-if="placements.length === 0" data-test="empty-term">
-        {{ m.emptyTerm }} <RouterLink class="link" :to="planLink">{{ m.openPlan }}</RouterLink>
-      </p>
-      <TermCodesList v-else :key="chosen.id" :placements="placements" :groups="detail.data.value!.groups" :plan-link="planLink" />
+      <LoadSwap class="codes-body" :status="status" :failed-text="m.loadFailed" @retry="retry">
+        <template #skeleton><Skeleton shape="row" :count="SKELETON_ROWS" :columns="1" height="56px" /></template>
+        <RouterLink v-if="!chosen" class="btn action" :to="{ name: 'plans' }" data-test="make-plan">{{ m.makePlan }}</RouterLink>
+        <p v-else-if="placements.length === 0" data-test="empty-term">
+          {{ m.emptyTerm }} <RouterLink class="link" :to="planLink">{{ m.openPlan }}</RouterLink>
+        </p>
+        <TermCodesList v-else-if="detail.data.value" :key="chosen.id" :placements="placements" :groups="detail.data.value.groups" :plan-link="planLink" />
+      </LoadSwap>
     </template>
   </section>
 </template>
@@ -98,6 +96,9 @@ const retry = runThenFocus(() => (list.status.value === 'failed' ? list.reload()
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+}
+.codes-body {
   width: 100%;
 }
 .codes-head > * {

@@ -40,6 +40,7 @@ const RULE = /([^{}]+)\{([^{}]*)\}/g;
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const VAR = /^var\(\s*(--[\w-]+)\s*(?:,(.*))?\)$/s;
 const COLOR_MIX = /^color-mix\(\s*in oklab\s*,(.*)\)$/s;
+const COLOR_MIX_SRGB = /^color-mix\(\s*in srgb\s*,(.*)\)$/s;
 const MIX_STOP = /^(.*?)(?:\s+(\d+(?:\.\d+)?)%)?$/s;
 
 const multiply = (m: Matrix, v: Oklab): Oklab => [0, 1, 2].map((row) => m[row]!.reduce((sum, k, i) => sum + k * v[i]!, 0)) as unknown as Oklab;
@@ -83,12 +84,22 @@ function shares(first: number | undefined, second: number | undefined): [number,
   return [a / (a + b), b / (a + b)];
 }
 
-function mixOklab(args: string, vars: Declarations): Rgb {
+function mixStops(args: string, vars: Declarations): [Rgb, number, Rgb, number] {
   const [stopA, stopB] = splitTopLevel(args).map((stop) => MIX_STOP.exec(stop)!);
   const [[, colourA, shareA], [, colourB, shareB]] = [stopA!, stopB!];
   const [wa, wb] = shares(shareA === undefined ? undefined : Number(shareA), shareB === undefined ? undefined : Number(shareB));
-  const [a, b] = [toOklab(resolveColour(colourA!, vars)), toOklab(resolveColour(colourB!, vars))];
+  return [resolveColour(colourA!, vars), wa, resolveColour(colourB!, vars), wb];
+}
+
+function mixOklab(args: string, vars: Declarations): Rgb {
+  const [colourA, wa, colourB, wb] = mixStops(args, vars);
+  const [a, b] = [toOklab(colourA), toOklab(colourB)];
   return fromOklab([0, 1, 2].map((i) => a[i]! * wa + b[i]! * wb) as unknown as Oklab);
+}
+
+function mixSrgb(args: string, vars: Declarations): Rgb {
+  const [a, wa, b, wb] = mixStops(args, vars);
+  return [0, 1, 2].map((i) => a[i]! * wa + b[i]! * wb) as unknown as Rgb;
 }
 
 export function resolveColour(value: string, vars: Declarations = {}): Rgb {
@@ -99,6 +110,8 @@ export function resolveColour(value: string, vars: Declarations = {}): Rgb {
   if (reference) return resolveColour(vars[reference[1]!] ?? reference[2] ?? '', vars);
   const mix = COLOR_MIX.exec(css);
   if (mix) return mixOklab(mix[1]!, vars);
+  const srgbMix = COLOR_MIX_SRGB.exec(css);
+  if (srgbMix) return mixSrgb(srgbMix[1]!, vars);
   throw new Error(`Cannot resolve the colour "${css}"`);
 }
 

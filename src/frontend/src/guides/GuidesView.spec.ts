@@ -48,19 +48,19 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
 
   it('lists the guides under their task groups, in the order of the guides plan', async () => {
     const w = await render();
-    expect(headings(w)).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
+    expect(headings(w)).toEqual([GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(titles(w)).toEqual(['Đăng ký học phần', 'Hướng dẫn thử zz-vi-only', 'Đóng học phí']);
   });
 
-  it('shows the portal, the account and a direct link that opens in a new tab (A1)', async () => {
+  it('names the portal and the account on a row that leads only to its guide (A1)', async () => {
     const w = await render();
     const entry = w.get('[data-test="guide-register-courses"]');
     expect(entry.text()).toContain('Cổng thử · Tài khoản: Tài khoản thử');
-    const link = entry.get('[data-test="portal"]');
-    expect(link.attributes('href')).toBe('https://example.com/portal?x=1');
+    expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses']);
+    const link = portalDirectory(w).get('a[href="https://example.com/portal?x=1"]');
+    expect(link.text()).toBe('Cổng thử (mở ở tab mới)');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toContain('noopener');
-    expect(entry.get('[data-test="title"]').attributes('href')).toBe('/guides/register-courses');
   });
 
   it('lists each checked portal address once for guests and prefers the current language', async () => {
@@ -189,7 +189,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const empty = w.get('[data-test="no-match"]');
     expect(empty.text()).toContain(GUIDE_MESSAGES.vi.noMatch);
     expect(regions).toContain(statusRegionOf(empty));
-    expect(empty.findAll('button').map((b) => b.text())).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
+    expect(empty.findAll('button').map((b) => b.text())).toEqual([GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(empty.findAll('a')).toHaveLength(0);
 
     await empty.findAll('button')[1]!.trigger('click');
@@ -206,7 +206,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const w = await render();
     await w.get('input[type="search"]').setValue('xyzzy');
     const regions = statusRegions(w);
-    expect(regions.map((region) => region.textContent)).toEqual(['']);
+    expect(regions.map((region) => region.textContent)).toEqual(['', '']);
 
     answer(LIST);
     await flushPromises();
@@ -218,7 +218,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
   it('marks an out-of-date guide, and a guide written in one language only', async () => {
     const w = await render();
     expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(GUIDE_MESSAGES.vi.outOfDateChip);
-    expect(w.get('[data-test="guide-register-courses"]').text()).toContain('Kiểm tra ngày 01/11/2026');
+    expect(w.get('[data-test="guide-register-courses"]').text()).not.toContain(GUIDE_MESSAGES.vi.outOfDateChip);
 
     useLocale().set('en');
     await nextTick();
@@ -226,7 +226,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(viOnly.text()).toContain(GUIDE_MESSAGES.en.onlyOtherLanguage);
     expect(viOnly.text()).toContain(GUIDE_MESSAGES.en.outOfDateChip);
     expect(viOnly.get('[data-test="title"]').attributes('lang')).toBe('vi');
-    expect(w.get('[data-test="guide-register-courses"]').text()).toContain('Checked on 1 Nov 2026');
+    expect(w.get('[data-test="guide-register-courses"]').findAll('.chip')).toHaveLength(0);
   });
 
   it('switches every label to English', async () => {

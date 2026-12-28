@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
+import { AUDIT_MESSAGES } from './audit/messages.js';
 import { degreeAudit, GROUP_A } from './audit/testing/fixtures.js';
 import { calendar } from './calendar/testing/fixtures.js';
 import { course, CURRICULUM, issue, plan, PLAN_ID, report, summary } from './plans/testing/fixtures.js';
@@ -113,14 +114,15 @@ describe('the printed page', () => {
     expect(printed('.db-scrub .lb')).toHaveLength(1);
   });
 
-  it('leaves out page buttons but keeps the averages that are drawn as buttons', async () => {
-    await print('/grades', '.trend-row');
-    expect(new Set(printed('.btn'))).toEqual(new Set(['button.btn trend-row']));
+  it('leaves out page buttons and the search but keeps the averages of the terms', async () => {
+    await print('/grades', 'table.grades');
+    expect(printed('.btn, .filters')).toEqual([]);
+    expect(printed('[data-test="grade-term-average"]')).not.toEqual([]);
   });
 
   it('keeps the marks for state and group, and no other background', async () => {
     await print('/dashboard', '.db-term .todo');
-    for (const mark of ['.db-bar', '.db-bar .d', '.db-legend i', '.db-key i', '.sq', '.db-term .cells i', '.db-terms-key i']) {
+    for (const mark of ['.progress-track', '.progress-part', '.db-legend i', '.glyph', '.code.c', '.db-term .cells i', '.db-terms-key i']) {
       expect(new Set(style(mark, 'print-color-adjust')), mark).toEqual(new Set(['exact']));
     }
     for (const box of ['body', '.card', '.db-stat', '.db-attn a']) {
@@ -148,16 +150,27 @@ describe('the printed page', () => {
     expect(new Set(style('.card, .table tr, .au-conditions li', 'break-inside'))).toEqual(new Set(['avoid']));
   });
 
+  it('prints what the school checks and how the audit is worked out, which the screen keeps behind a button', async () => {
+    await print('/audit', '#graduation');
+    const parts = ['[data-test="conditions-not-checked"]', '[data-test="basis"]'];
+    for (const part of parts) expect(printed(part), part).toHaveLength(1);
+    const text = AUDIT_MESSAGES.vi;
+    const paper = all('[data-test="basis-print"]')[0]!.innerText;
+    for (const words of [text.notCheckedTitle, text.conditions.foreign_language_standard!, text.conditions.study_time_limit!, text.basisTitle, text.average, 'QĐ 1175/QĐ-KHTN Điều 17.3.d']) expect(paper).toContain(words);
+    await emulatePrint(false);
+    for (const part of parts) expect(printed(part), part).toEqual([]);
+  });
+
   it('prints a plan as its terms, then the problems found', async () => {
-    localStorage.setItem('oc-planner-rail', 'mini');
+    localStorage.setItem('oc-planner-rail', 'closed');
     await print(EDITOR, '.vitem');
-    expect(printed('.tray, .ptile-acts, .add-row, .drop-hint, .back-link, .plan-tabs, .rail-toggle')).toEqual([]);
+    expect(printed('[data-test="tray"], .course-controls, .add-row, .next-place, .back-link, .plan-tabs, .panel-toggles')).toEqual([]);
     expect(printed('.rows .trow')).toHaveLength(2);
     expect(printed('.vitem')).toHaveLength(2);
-    expect(printed('.cap-state')).toHaveLength(1);
+    expect(printed('[data-test="term-status"]')).toHaveLength(1);
     expect(style('.planner-layout', 'display')).toEqual(['block']);
-    expect(top('.issues-panel')).toBeGreaterThan(top('.rows'));
-    expect(style('.ptile', 'print-color-adjust', '::before')).toContain('exact');
+    expect(top('[data-test="issues-panel"]')).toBeGreaterThan(top('.rows'));
+    expect(new Set(style('.ptile .code.c', 'print-color-adjust'))).toEqual(new Set(['exact']));
   });
 
   it('names the groups of a plan on paper and leaves out the saved mark', async () => {

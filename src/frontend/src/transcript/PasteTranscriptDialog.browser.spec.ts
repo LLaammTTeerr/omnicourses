@@ -62,8 +62,8 @@ describe('PasteTranscriptDialog scroll regions in a real browser', () => {
 
   it('names both scroll regions, so a screen reader says what the focus is on', async () => {
     const { errors, preview } = await renderWithOverflow();
-    await expect.element(page.getByRole('alert', { name: 'Hãy sửa hoặc bỏ các dòng báo lỗi trước khi đưa vào bảng duyệt.' })).toBeInTheDocument();
-    await expect.element(page.getByRole('region', { name: 'Xem trước các dòng đã đọc' })).toBeInTheDocument();
+    await expect.element(page.getByRole('alert', { name: 'Sửa hoặc xóa các dòng này' })).toBeInTheDocument();
+    await expect.element(page.getByRole('region', { name: 'Các môn đọc được' })).toBeInTheDocument();
     expect(errors.tabIndex).toBe(0);
     expect(preview.tabIndex).toBe(0);
   });

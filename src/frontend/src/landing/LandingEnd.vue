@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
-import { reducedMotion } from '../plans/flip.js';
+import { prefersReducedMotion } from '../motion.js';
 import Icon from '../shell/Icon.vue';
 import { LANDING_COPY } from './copy.js';
 
@@ -14,7 +14,7 @@ const REVEAL_AT = 0.3;
 let watcher: IntersectionObserver | undefined;
 
 onMounted(() => {
-  if (reducedMotion() || !root.value || typeof IntersectionObserver === 'undefined') return;
+  if (prefersReducedMotion() || !root.value || typeof IntersectionObserver === 'undefined') return;
   root.value.classList.add('waits');
   watcher = new IntersectionObserver(
     (entries) => entries.filter((e) => e.isIntersecting).forEach((e) => { e.target.classList.add('seen'); watcher?.unobserve(e.target); }),
@@ -52,7 +52,6 @@ h2 { font-size: clamp(var(--fs-xl), 2.6vw, var(--fs-3xl)); font-weight: 600; let
 .promises p { font-size: var(--fs-lg); color: var(--ink-2); text-wrap: pretty; }
 .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(36px, 5vw, 64px) 0 clamp(16px, 3vw, 40px); border-top: 1px solid var(--edge); }
 .last h2 { font-size: clamp(var(--fs-3xl), 4vw, var(--fs-caption)); font-weight: 700; letter-spacing: -0.04em; }
-.last .btn { min-height: 52px; padding: 0 24px; font-size: var(--fs-lg); border-radius: var(--r); }
 .waits [data-reveal] { opacity: 0; transform: translateY(36px); transition: opacity var(--dur-scene) var(--ease-out), transform var(--dur-scene) var(--ease-out); }
 .waits [data-reveal].seen { opacity: 1; transform: none; }
 @media (max-width: 760px) {

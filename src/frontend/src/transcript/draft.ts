@@ -114,8 +114,12 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     return row.key;
   }
 
-  function remove(index: number): void {
-    rows.value.splice(index, 1);
+  function remove(index: number): DraftRow[] {
+    return rows.value.splice(index, 1);
+  }
+
+  function putBack(index: number, row: DraftRow): void {
+    if (rows.value.length < MAX_ROWS) rows.value.splice(index, 0, row);
   }
 
   function cancel(): void {
@@ -147,5 +151,5 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     else autoFilled.delete(row);
   }
 
-  return { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill };
+  return { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill };
 }

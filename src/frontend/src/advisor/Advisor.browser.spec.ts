@@ -123,8 +123,8 @@ describe('the advisor in a real browser: where focus goes when a control removes
 
   it('moves focus to the page heading after trying the consent again', async () => {
     let attempt = 0;
-    const w = await render({ 'GET /advisor/consent': () => (attempt++ ? Response.json(CONSENTED) : status(500)()) }, '[data-test="consent-failed"] button');
-    await pressEnterOn(w.get('[data-test="consent-failed"] button').element);
+    const w = await render({ 'GET /advisor/consent': () => (attempt++ ? Response.json(CONSENTED) : status(500)()) }, '.load-failed button');
+    await pressEnterOn(w.get('.load-failed button').element);
     await expect.poll(() => w.find('[data-test="question"]').exists()).toBe(true);
     await expect.poll(focused).toBe('h1');
   });
@@ -151,7 +151,10 @@ describe('the advisor in a real browser: where focus goes when a control removes
     await expect.poll(() => w.find('[data-test="turn"]').exists()).toBe(false);
     await expect.poll(focused).toBe('question');
 
+    await pressEnterOn(w.get('[data-test="history"]').element);
+    await expect.poll(() => w.get('[data-test="history"]').attributes('aria-expanded')).toBe('true');
     const first = w.findAll('[data-test="conversation"]')[0]!;
+    expect(first.element.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
     expect(first.element.getBoundingClientRect().right).toBeLessThanOrEqual(width);
     expect(first.element.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
     await pressEnterOn(first.element);
@@ -167,7 +170,10 @@ describe('the advisor in a real browser: where focus goes when a control removes
     const limit = ADVISOR_LIMITS.questionLength;
     const question = words.repeat(Math.ceil(limit / words.length)).slice(0, limit - 1) + '?';
     await ask(w, question);
+    await expect.poll(() => w.find('[data-test="new-conversation"]:enabled').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="new-conversation"]').element);
 
+    await pressEnterOn(w.get('[data-test="history"]').element);
     const preview = page.getByRole('button', { name: question, exact: true });
     await expect.element(preview).toBeEnabled();
     expect(preview.element().getBoundingClientRect().height).toBeLessThanOrEqual(CONVERSATION_PREVIEW_MAX_PX);
@@ -192,5 +198,81 @@ describe('the advisor in a real browser: where focus goes when a control removes
     await pressEnterOn(w.get('[data-test="stop"]').element);
     await expect.poll(() => w.find('[data-test="stopped"]').exists()).toBe(true);
     await expect.poll(focused).toBe('question');
+  });
+});
+
+describe('the start of a conversation', () => {
+  const MIDDLE_THIRD = [HEIGHT / 3, (HEIGHT * 2) / 3] as const;
+  const PHONE_TOP_BAR_PX = 75;
+  const top = (selector: string) => wrapper!.get(selector).element.getBoundingClientRect().top;
+
+  async function start(width: number, ask: unknown = hung) {
+    await page.viewport(width, HEIGHT);
+    mockApi({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': ask });
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find('[data-test="question"]').exists()).toBe(true);
+    await expect.poll(() => wrapper!.get('.chat').element.getAnimations({ subtree: true }).length).toBe(0);
+    return wrapper;
+  }
+
+  it.each([768, 1280])('holds the box in the middle with the examples right under it at %i px', async (width) => {
+    await start(width);
+    expect(top('.entry')).toBeGreaterThan(MIDDLE_THIRD[0]);
+    expect(top('.entry')).toBeLessThan(MIDDLE_THIRD[1]);
+    expect(top('.examples') - wrapper!.get('.composer').element.getBoundingClientRect().bottom).toBeLessThan(PAGE_PADDING);
+  });
+
+  it('shows every example above the tab bar on a phone', async () => {
+    const TAB_BAR_PX = 98;
+    await start(412);
+    expect(wrapper!.get('.examples').element.getBoundingClientRect().bottom + PHONE_TOP_BAR_PX).toBeLessThanOrEqual(HEIGHT - TAB_BAR_PX);
+  });
+
+  it.each(WIDTHS)('glides the box from the middle to the bottom on the first question, starting where it was, at %i px', async (width) => {
+    const w = await start(width);
+    await w.get('[data-test="question"]').setValue('q');
+    const before = top('.composer');
+    await w.get('form').trigger('submit');
+    await expect.poll(() => w.find('[data-test="checking"]').exists()).toBe(true);
+    const [glide] = w.get('.composer').element.getAnimations();
+    glide!.pause();
+    glide!.currentTime = 0;
+    expect(Math.abs(top('.composer') - before)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    glide!.finish();
+    expect(top('.composer')).toBeGreaterThan(before);
+    expect(top('.turn')).toBeLessThan(HEIGHT / 2);
+    await expect.poll(() => document.querySelectorAll('.examples, .opening').length).toBe(0);
+  });
+
+  it('leaves the box where it is when sharing is stopped, when that fails, and when the question is long', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await page.viewport(1280, HEIGHT);
+    let attempt = 0;
+    mockApi({ 'GET /advisor/consent': CONSENTED, 'DELETE /advisor/consent': () => (attempt++ ? Response.json(NOT_CONSENTED) : status(500)()) });
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find('.entry').exists()).toBe(true);
+    const before = top('.entry');
+    await wrapper.get('[data-test="toggle-sharing"]').trigger('click');
+    await expect.poll(() => wrapper!.find('[data-test="consent-error"]').exists()).toBe(true);
+    expect(top('.entry')).toBe(before);
+    await wrapper.get('[data-test="toggle-sharing"]').trigger('click');
+    await expect.poll(() => wrapper!.find('[data-test="general-mode"]').exists()).toBe(true);
+    expect(top('.entry')).toBe(before);
+    await wrapper.get('[data-test="question"]').setValue(LONG_PASTED_WORD);
+    expect(top('.entry')).toBe(before);
+    vi.restoreAllMocks();
+  });
+
+  it('moves nothing on hover', async () => {
+    const w = await start(1280);
+    const controls = w.findAll('button, a, textarea').map((control) => control.element);
+    const boxes = () => controls.map((control) => [(control as HTMLElement).offsetLeft, (control as HTMLElement).offsetTop, (control as HTMLElement).offsetWidth, (control as HTMLElement).offsetHeight]);
+    const before = boxes();
+    for (const control of controls.filter((element) => !(element as HTMLButtonElement).disabled)) {
+      await userEvent.hover(control);
+      expect(boxes()).toEqual(before);
+    }
   });
 });

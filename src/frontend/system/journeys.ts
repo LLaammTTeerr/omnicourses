@@ -23,7 +23,7 @@ export async function fillSignUp(page: Page, account: SyntheticAccount): Promise
   await page.goto('/sign-up');
   await page.getByLabel('Display name').fill(account.displayName);
   await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
+  await page.getByLabel('Password', { exact: true }).fill(account.password);
 }
 
 export async function signUp(page: Page, account: SyntheticAccount): Promise<void> {
@@ -54,7 +54,7 @@ export async function signUpAndOnboard(page: Page, account = syntheticAccount())
 export async function signIn(page: Page, account: SyntheticAccount, path = '/sign-in'): Promise<void> {
   await page.goto(path);
   await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
+  await page.getByLabel('Password', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
@@ -95,20 +95,47 @@ export async function openPlan(page: Page): Promise<void> {
 }
 
 export async function settle(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
+  await page.evaluate(() => {
+    const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
+    const isRendered = (animation: Animation) => {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      return target === null || target.checkVisibility();
+    };
+    return Promise.all(
       document
         .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .filter((animation) => ends(animation) && isRendered(animation))
         .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
+    );
+  });
+}
+
+async function openPanel(page: Page, toggle: 'courses-toggle' | 'issues-toggle', panel: 'tray' | 'issues-panel'): Promise<void> {
+  if (!(await page.getByTestId(panel).isVisible())) await page.getByTestId(toggle).click();
+  await expect(page.getByTestId(panel)).toBeVisible();
+}
+
+export const openCourses = (page: Page): Promise<void> => openPanel(page, 'courses-toggle', 'tray');
+export const openPlanCheck = (page: Page): Promise<void> => openPanel(page, 'issues-toggle', 'issues-panel');
+
+export async function closeSheet(page: Page): Promise<void> {
+  const sheet = page.locator('dialog[open]');
+  if (!(await sheet.count())) return;
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+}
+
+export async function csvHeader(page: Page): Promise<string> {
+  const href = (await page.getByTestId('import-template').getAttribute('href'))!;
+  return decodeURIComponent(href.slice(href.indexOf(',') + 1)).split('\r\n')[0]!;
 }
 
 export async function addCourse(page: Page, code: string): Promise<void> {
+  await openCourses(page);
   const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
   await page.getByTestId(`add-${code}`).click();
   expect((await saving).ok()).toBe(true);
+  await closeSheet(page);
   await expect(page.getByTestId(`tile-${code}`)).toBeVisible();
 }
 

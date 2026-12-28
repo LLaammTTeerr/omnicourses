@@ -1,5 +1,4 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { GroupId } from '../groups.js';
 import type { IconName } from '../shell/icons.js';
 import type { NotificationKind, NotificationLink } from './api.js';
 
@@ -9,11 +8,17 @@ export const LINK_ROUTES: Record<NotificationLink, RouteLocationRaw> = {
   audit: { name: 'audit' },
 };
 
-export const KIND_LOOK: Record<NotificationKind, { icon: IconName; group: GroupId }> = {
-  registration_soon: { icon: 'calendar', group: 'elec' },
-  registration_open: { icon: 'calendar', group: 'elec' },
-  term_start: { icon: 'calendar', group: 'core' },
-  transcript_changed: { icon: 'file', group: 'gen' },
+export const LINK_ICONS: Record<NotificationLink, IconName> = {
+  calendar: 'calendar',
+  planner: 'columns',
+  audit: 'cap',
+};
+
+export const KIND_ICONS: Record<NotificationKind, IconName> = {
+  registration_soon: 'clock',
+  registration_open: 'edit',
+  term_start: 'calendar',
+  transcript_changed: 'file',
 };
 
 const MAIN_BUTTON = 0;

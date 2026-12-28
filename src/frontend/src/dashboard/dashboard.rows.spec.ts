@@ -26,18 +26,20 @@ describe('the requirement rows of the dashboard', () => {
     expect(dashboard(audit()).rows.map((row) => [row.key, row.hash, row.required, row.colour])).toEqual([
       [GROUP_A, `#group-${GROUP_A}`, 8, 'core'],
       [GROUP_MATH, `#group-${GROUP_MATH}`, 4, 'math'],
-      [COMBINED, `#combined-${COMBINED}`, 12, 'elec'],
+      [GROUP_C, `#group-${GROUP_C}`, null, 'elec'],
+      [COMBINED, `#combined-${COMBINED}`, 12, 'none'],
     ]);
   });
 
-  it('gives a combined minimum its own colour when it would share a group’s swatch', () => {
+  it('puts a combined minimum right under the groups it spans, in no hue of its own, and one that spans no known group last', () => {
     const lost = '00000000-0000-4000-8000-00000000dead';
     const twoCombined = audit((base) => ({ combinedMinimums: [{ ...base.combinedMinimums[0]!, groupIds: [lost] }, { ...base.combinedMinimums[0]!, id: GROUP_A + '-and', groupIds: [GROUP_A] }] }));
-    expect(dashboard(twoCombined).rows.map((row) => [row.key, row.colour])).toEqual([
-      [GROUP_A, 'core'],
-      [GROUP_A + '-and', 'extra-0'],
-      [GROUP_MATH, 'math'],
-      [COMBINED, 'elec'],
+    expect(dashboard(twoCombined).rows.map((row) => [row.key, row.colour, row.kind])).toEqual([
+      [GROUP_A, 'core', 'group'],
+      [GROUP_A + '-and', 'none', 'together'],
+      [GROUP_MATH, 'math', 'group'],
+      [GROUP_C, 'elec', 'group'],
+      [COMBINED, 'none', 'together'],
     ]);
   });
 
@@ -49,6 +51,7 @@ describe('the requirement rows of the dashboard', () => {
     expect(rowsNow(dashboard(busy)).map((state) => [state.row.key, state.d, state.c, state.left, state.unplaced])).toEqual([
       [GROUP_A, 6, 3, 2, 2],
       [GROUP_MATH, 4, 0, 0, 0],
+      [GROUP_C, 0, 4, null, null],
       [COMBINED, 3, 6, 5, 5],
     ]);
   });
@@ -74,6 +77,12 @@ describe('the requirement rows of the dashboard', () => {
       2,
     ]);
     expect([todo(COMBINED), rowOf(d, COMBINED).unplaced]).toEqual([[[t(2025, 2), 4, ['slot 4']]], 4]);
+  });
+
+  it('names the compulsory courses the plan does not hold yet, and none for an elective group', () => {
+    const base = audit((b) => ({ groups: b.groups.map((g) => ({ ...g, courses: [...g.courses, course(`${g.id === GROUP_C ? 'ZZ4' : 'ZZ2'}50`), course(`${g.id === GROUP_C ? 'ZZ4' : 'ZZ2'}51`)] })) }));
+    const d = dashboard(base, [{ term: t(2025, 2), placements: [planned('ZZ250')] }]);
+    expect([codes(rowOf(d, GROUP_A).missing), codes(rowOf(d, GROUP_C).missing)]).toEqual([['ZZ251'], []]);
   });
 
   it('moves a failed course the plan takes again from failed to planned, only from now on', () => {

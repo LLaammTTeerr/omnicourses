@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { onBeforeRouteLeave } from 'vue-router';
+import { onBeforeRouteLeave, type RouteLocationRaw, type Router } from 'vue-router';
 import { HttpError, statusOf } from '../api.js';
 import { useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -14,6 +14,13 @@ export const PLAN_NAME_MAX_CODE_POINTS = 100;
 export const isPlanLimit = (e: unknown): boolean => e instanceof HttpError && e.code === 'plan_limit_reached';
 
 export const fitPlanName = (name: string): string => Array.from(name).slice(0, PLAN_NAME_MAX_CODE_POINTS).join('');
+
+export const generatorNaming = (name: string): RouteLocationRaw => ({ name: 'plan-generate', state: { planName: name } });
+
+export function nameTypedForGenerator({ options }: Router): string {
+  const typed: unknown = options.history.state?.planName;
+  return typeof typed === 'string' ? fitPlanName(typed) : '';
+}
 
 export async function deletePlanIfThere(id: string): Promise<void> {
   try {

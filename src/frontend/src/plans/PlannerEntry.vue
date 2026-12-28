@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { runThenFocus } from '../focus.js';
+import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { usePageTitle } from '../page-title.js';
-import Icon from '../shell/Icon.vue';
 import { fetchPlans } from './api.js';
 import { defaultPlanMakerBeforeListing } from './default-plan.js';
 import { readLastPlan } from './last-plan.js';
@@ -47,6 +49,7 @@ async function open(): Promise<void> {
   }
 }
 onMounted(open);
+onBeforeRouteLeave(opens.drop);
 onBeforeUnmount(opens.drop);
 
 usePageTitle(() => m.value.title);
@@ -56,14 +59,24 @@ const retry = runThenFocus(open, page);
 
 <template>
   <div ref="page" class="page" tabindex="-1">
-    <div v-if="failed" class="callout bad" role="alert" data-test="entry-failed">
-      <Icon name="alert" />
-      <div>
-        <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
-        <RouterLink class="btn sm ghost" :to="{ name: 'plan-list' }">{{ m.backToList }}</RouterLink>
-      </div>
+    <div v-if="failed" data-test="entry-failed" class="entry-failed">
+      <LoadFailed :text="m.loadFailed" @retry="retry" />
+      <RouterLink class="btn ghost" :to="{ name: 'plan-list' }">{{ m.allPlansLink }}</RouterLink>
     </div>
-    <p v-else class="t3" role="status">{{ m.opening }}</p>
+    <LoadSwap v-else status="loading" :failed-text="m.loadFailed">
+      <template #skeleton>
+        <div class="entry-skeleton">
+          <Skeleton width="240px" height="32px" />
+          <Skeleton shape="block" height="112px" />
+          <div class="entry-terms"><Skeleton v-for="n in 3" :key="n" shape="block" height="360px" /></div>
+        </div>
+      </template>
+    </LoadSwap>
   </div>
 </template>
+
+<style scoped>
+.entry-failed { display: grid; gap: 12px; justify-items: start; }
+.entry-skeleton { display: grid; gap: 16px; }
+.entry-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 12px; }
+</style>

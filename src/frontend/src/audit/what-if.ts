@@ -36,6 +36,7 @@ export function useWhatIf() {
       return previewAudit(transcript.rows.map((row) => withExpectedGrade(row, expected)));
     },
     grades,
+    { oldData: 'dropped with its key' },
   );
   onScopeDispose(() => clearTimeout(typingPause));
 

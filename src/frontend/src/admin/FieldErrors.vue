@@ -8,11 +8,13 @@ const english = computed(() => props.problem?.english);
 </script>
 
 <template>
-  <p v-if="errors?.length" :id="id" class="field-error" :lang="english ? undefined : 'en'" data-test="field-error" :data-field="id">
-    <span v-for="error in errors" :key="error" :lang="english?.includes(error) ? 'en' : undefined">{{ error }}</span>
-  </p>
+  <div class="field-msg">
+    <p v-if="errors?.length" :id="id" class="errors" :lang="english ? undefined : 'en'" data-test="field-error" :data-field="id">
+      <span v-for="error in errors" :key="error" :lang="english?.includes(error) ? 'en' : undefined">{{ error }}</span>
+    </p>
+  </div>
 </template>
 
 <style scoped>
-.field-error[data-test='field-error'] { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.errors { display: grid; gap: 2px; }
 </style>

@@ -69,7 +69,7 @@ async function copy(text: string, event: Event): Promise<void> {
         <span v-if="row.credits !== null" class="credits">{{ m.credits(row.credits) }}</span>
         <button
           v-if="row.code"
-          class="btn sm icon-only"
+          class="btn action sm icon-only"
           type="button"
           :aria-label="m.copy(row.code)"
           :title="m.copy(row.code)"
@@ -80,7 +80,7 @@ async function copy(text: string, event: Event): Promise<void> {
         </button>
       </li>
     </ul>
-    <button v-if="codes.length > 1" class="btn copy-all" type="button" data-test="copy-all" @click="copy(allCodes, $event)">
+    <button v-if="codes.length > 1" class="btn action" type="button" data-test="copy-all" @click="copy(allCodes, $event)">
       <Icon :name="copied === allCodes ? 'check' : 'copy'" size="sm" />{{ m.copyAll }}
     </button>
     <input
@@ -93,7 +93,7 @@ async function copy(text: string, event: Event): Promise<void> {
       :aria-label="m.copySelected"
       data-test="manual-copy"
     />
-    <StatusRegion>
+    <StatusRegion :class="{ 'sr-only': manual === null }">
       <span v-if="copied" class="sr-only" data-test="copied">{{ m.copied(copied) }}</span>
       <p v-else-if="manual !== null" class="hint">{{ m.copySelected }}</p>
     </StatusRegion>
@@ -124,7 +124,7 @@ ul.code-rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 32px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 0;
 }
 .code-rows li + li {
@@ -132,14 +132,15 @@ ul.code-rows {
 }
 .what {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   justify-items: start;
 }
 .what code {
-  font: 700 14px var(--mono);
+  font: 700 var(--fs-md) var(--mono);
 }
 .credits {
-  font-size: 13px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
 .code-rows button {

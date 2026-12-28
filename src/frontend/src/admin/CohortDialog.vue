@@ -5,7 +5,7 @@ import AdminFormDialog from './AdminFormDialog.vue';
 import AdminTextField from './AdminTextField.vue';
 import type { CohortDetails } from './api.js';
 import FieldErrors from './FieldErrors.vue';
-import { cohortValues, useValuesOnOpen, type CohortField, type CohortValues } from './forms.js';
+import { cohortValues, useDirty, useValuesOnOpen, type CohortField, type CohortValues } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { fieldDescription, fieldInvalid, type ProblemView } from './problem.js';
 
@@ -15,10 +15,12 @@ const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.programs);
 
 const values = useValuesOnOpen(() => props.open, () => cohortValues(props.cohort));
+const dirty = useDirty(() => props.open, values);
 
 const TEXT_FIELDS = ['nameVi', 'nameEn', 'language'] as const;
 const IDENTITY_HINT_ID = 'cohort-identity-hint';
-const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: text.value.blankHint, language: text.value.languageHint }));
+const EXAMPLE_YEAR = '2026';
+const EXAMPLE_CODE = 'ZZ-PROG-2026';
 </script>
 
 <template>
@@ -26,6 +28,8 @@ const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: te
     name="cohort-dialog"
     :open="open"
     :title="cohort ? text.cohortEdit(programCode, cohort.cohortYear) : text.cohortNew(programCode)"
+    :save="cohort ? text.cohortSave : text.addCohort"
+    :dirty="dirty"
     :busy="busy"
     :problem="problem"
     data-test="cohort-dialog"
@@ -39,8 +43,8 @@ const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: te
         prefix="cohort"
         field="cohortYear"
         :label="text.cohortFields.cohortYear"
-        :hint="cohort ? undefined : text.cohortYearHint"
-        :hint-id="cohort ? IDENTITY_HINT_ID : undefined"
+        :placeholder="cohort ? undefined : EXAMPLE_YEAR"
+        :hint-id="cohort ? undefined : IDENTITY_HINT_ID"
         :problem="problem"
         inputmode="numeric"
         autocomplete="off"
@@ -53,8 +57,8 @@ const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: te
         prefix="cohort"
         field="code"
         :label="text.cohortFields.code"
-        :hint="cohort ? undefined : text.cohortCodeHint"
-        :hint-id="cohort ? IDENTITY_HINT_ID : undefined"
+        :placeholder="cohort ? undefined : EXAMPLE_CODE"
+        :hint-id="cohort ? undefined : IDENTITY_HINT_ID"
         :problem="problem"
         class="mono"
         autocomplete="off"
@@ -63,7 +67,7 @@ const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: te
         data-test="cohort-code"
       />
     </div>
-    <p v-if="cohort" :id="IDENTITY_HINT_ID" class="hint">{{ text.identityFixed }}</p>
+    <p v-if="!cohort" :id="IDENTITY_HINT_ID" class="hint">{{ text.identityFixed }}</p>
     <AdminTextField
       v-for="field in TEXT_FIELDS"
       :key="field"
@@ -71,7 +75,8 @@ const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: te
       prefix="cohort"
       :field="field"
       :label="text.cohortFields[field]"
-      :hint="hints[field]"
+      :optional="field !== 'nameVi'"
+      :placeholder="field === 'language' ? 'vi' : undefined"
       :problem="problem"
       autocomplete="off"
       :lang="field === 'nameEn' ? 'en' : undefined"
@@ -92,7 +97,6 @@ const hints = computed<Partial<Record<CohortField, string>>>(() => ({ nameEn: te
       <p id="cohort-offered-hint" class="hint">{{ text.offeredHint }}</p>
       <FieldErrors id="cohort-offered-error" :problem="problem" field="offered" />
     </div>
-    <p class="hint" data-test="cohort-not-here">{{ text.cohortNotHere }}</p>
   </AdminFormDialog>
 </template>
 

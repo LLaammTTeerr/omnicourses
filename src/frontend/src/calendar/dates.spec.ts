@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { academicYearOf } from '../terms.js';
-import { academicYearMonths, addDays, datedTermWeeks, eventsByDay, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekDays, weekday } from './dates.js';
+import { academicYearMonths, addDays, barsOver, datedTermWeeks, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekBars, weekDays, weekday } from './dates.js';
 import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const events = calendar().events;
@@ -84,15 +84,21 @@ describe('calendar dates', () => {
     expect(datedTermWeeks(null)).toBeNull();
   });
 
-  it('puts each event on every day it covers inside the range, in the API order', () => {
-    const days = eventsByDay(events, '2026-11-16', '2026-11-22');
-    expect(days.get('2026-11-16')?.map((e) => e.id)).toEqual([REGISTRATION.id]);
-    expect(days.get('2026-11-20')?.map((e) => e.id)).toEqual([REGISTRATION.id, HOLIDAY.id]);
-    expect(days.has('2026-11-21')).toBe(false);
-    const exams = eventsByDay([EXAMS], '2026-12-28', '2027-01-31');
-    expect([...exams.keys()]).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
-    const pastRange = event({ id: 'e-long', kind: 'other', startsOn: '2026-11-20', endsOn: '2026-11-25', title: 'Dài thử' });
-    expect([...eventsByDay([pastRange], '2026-11-16', '2026-11-22').keys()]).toEqual(['2026-11-20', '2026-11-21', '2026-11-22']);
-    expect(eventsByDay([event({ id: 'x', kind: 'other', startsOn: '2026-01-01', title: 'x' })], '2026-11-01', '2026-11-30').size).toBe(0);
+  it('draws each event of a week once, over the days it covers, and says where it runs past the week', () => {
+    const bars = weekBars(events, '2026-11-16');
+    expect(bars.map(({ event: { id }, ...place }) => [id, place])).toEqual([
+      [REGISTRATION.id, { column: 1, span: 5, lane: 0, beganEarlier: true, runsOn: false }],
+      [HOLIDAY.id, { column: 5, span: 1, lane: 1, beganEarlier: false, runsOn: false }],
+    ]);
+    expect(weekBars([EXAMS], '2026-12-21')).toMatchObject([{ column: 1, span: 7, beganEarlier: false, runsOn: true }]);
+    expect(weekBars([EXAMS], '2027-01-04')).toEqual([]);
+  });
+
+  it('puts events that share a day in lanes of their own, and reuses a lane that is free again', () => {
+    const between = (id: string, startsOn: string, endsOn: string) => event({ id, kind: 'other', startsOn, endsOn, title: id });
+    const bars = weekBars([between('a', '2026-11-09', '2026-11-10'), between('b', '2026-11-10', '2026-11-12'), between('c', '2026-11-11', '2026-11-11')], '2026-11-09');
+    expect(bars.map(({ event: { id }, lane }) => [id, lane])).toEqual([['a', 0], ['b', 1], ['c', 0]]);
+    expect(barsOver(bars, '2026-11-10').map(({ event: { id } }) => id)).toEqual(['a', 'b']);
+    expect(barsOver(bars, '2026-11-13')).toEqual([]);
   });
 });

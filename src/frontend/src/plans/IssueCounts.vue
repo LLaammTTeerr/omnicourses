@@ -11,12 +11,13 @@ const m = useMessages(PLANNER_MESSAGES);
 
 <template>
   <div class="issue-counts" data-test="issue-counts">
-    <span v-for="kind in ISSUE_KINDS_SHOWN" :key="kind" :class="['chip', KIND_STYLE[kind].tone]">
+    <span v-for="kind in ISSUE_KINDS_SHOWN.filter((kind) => count(kind) > 0)" :key="kind" :class="['chip', KIND_STYLE[kind].tone]">
       <Icon :name="KIND_STYLE[kind].icon" size="sm" />{{ m.kindsPlural[kind](count(kind)) }}
     </span>
   </div>
 </template>
 
 <style scoped>
-.issue-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.issue-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.issue-counts:empty { display: none; }
 </style>

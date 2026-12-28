@@ -1,4 +1,4 @@
-import { completeOption } from '../curriculum/present.js';
+import { completeOption, optionChoices } from '../curriculum/present.js';
 import type { Lang } from '../locale.js';
 import { termName, type WeekOne } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind } from './api.js';
@@ -14,15 +14,10 @@ type Worder = (issue: WordedIssue, ctx: IssueContext) => string;
 
 interface PlannerMessages {
   title: string;
-  listLead: string;
   newPlan: string;
-  loading: string;
   loadFailed: string;
   retry: string;
   empty: string;
-  emptyHint: string;
-  noProgram: string;
-  programFailed: string;
   openSettings: string;
   curriculum: (code: string) => string;
   updated: (when: string) => string;
@@ -32,7 +27,7 @@ interface PlannerMessages {
   actionsFor: (name: string) => string;
   copyName: (name: string) => string;
   copied: (name: string) => string;
-  renamed: (name: string) => string;
+  renameFailed: (name: string) => string;
   deleted: (name: string) => string;
   created: (name: string) => string;
   actionFailed: string;
@@ -47,9 +42,6 @@ interface PlannerMessages {
   cancel: string;
   deleteBody: string;
   keep: string;
-  deleting: string;
-  allPlans: string;
-  editorLead: string;
   keyboardHint: string;
   notFound: string;
   saved: string;
@@ -67,7 +59,6 @@ interface PlannerMessages {
   previousCheck: string;
   previousCheckShown: string;
   courses: string;
-  coursesCount: (n: number) => string;
   search: string;
   searchPlaceholder: string;
   addTo: string;
@@ -76,23 +67,11 @@ interface PlannerMessages {
   noCurriculum: string;
   allPlaced: string;
   noMatch: string;
-  inTranscript: string;
-  passedMark: string;
-  gradeImprovement: string;
   addGradeImprovement: (course: string, term: string) => string;
-  dropToRemove: string;
-  binLabel: string;
-  binHint: string;
   goTo: string;
   sourceTitle: (citation: string) => string;
-  noIssuesTitle: string;
-  noTermViolations: string;
-  groupsStillShort: (n: number) => string;
   unknownsLeft: (n: number) => string;
-  newTag: string;
-  goneTag: string;
   showInExplorer: (code: string) => string;
-  dropHere: string;
   addTerm: (term: string) => string;
   termsLabel: string;
   credits: (n: number) => string;
@@ -101,7 +80,6 @@ interface PlannerMessages {
   termWeekOne: (start: WeekOne) => string;
   caps: (min: number | null, max: number) => string;
   capsUnknown: string;
-  summer: string;
   slot: (group: string) => string;
   slotGroupUnknown: string;
   moveEarlier: (code: string) => string;
@@ -127,35 +105,22 @@ interface PlannerMessages {
   issueMoveFailed: string;
   issueMoveLimited: (seconds: number) => string;
   whatIfName: (name: string) => string;
-  whatIfHint: string;
   share: string;
-  shareHint: string;
   plansLabel: string;
   defaultPlanName: string;
-  opening: string;
-  backToList: string;
   lock: string;
   unlock: string;
-  lockHint: string;
-  lockedNote: string;
   deletePlan: (name: string) => string;
   deletePlanTitle: string;
   previewSpan: (first: string, last: string) => string;
-  previewCounts: (terms: number, courses: number, slots: number) => string;
   previewEmpty: string;
   statusLabel: string;
-  invalid: (n: number) => string;
-  noViolation: string;
-  noViolationUnknown: (n: number) => string;
-  coverageTitle: (group: string, credits: number, required: number | null) => string;
   allGroups: string;
   groupFilter: string;
-  slotNotChosen: string;
   addSlot: (group: string, term: string) => string;
-  slotsTitle: string;
   pastTitle: string;
   pastTerms: (n: number, first: string, last: string) => string;
-  accumulated: string;
+  accumulated: (n: number) => string;
   inProgress: string;
   locked: string;
   takenBefore: (grade: string) => string;
@@ -164,206 +129,195 @@ interface PlannerMessages {
   dropUnknown: (what: string) => string;
   previewOf: (code: string, term: string) => string;
   previewDelta: (delta: number) => string;
-  collapse: string;
-  expand: string;
   groupsShort: (n: number) => string;
+  loadWord: Record<'load_below_minimum' | 'load_above_maximum', string>;
   issueTitle: Record<PlanIssueCode, string>;
   issuesTitle: string;
-  issuesLead: string;
-  noIssues: string;
   kinds: Record<PlanIssueKind, string>;
-  kindHeadings: Record<PlanIssueKind, string>;
   kindsPlural: Record<PlanIssueKind, (n: number) => string>;
-  notRecordedYet: string;
   unknownWhat: (codes: PlanIssueCode[]) => string;
-  source: string;
-  wholePlan: string;
   coverage: string;
-  totalCredits: (credits: number, required: number | null) => string;
   graduation: Record<'done' | 'not_yet', string>;
   groupCredits: (credits: number, required: number | null) => string;
   met: string;
-  short: (n: number) => string;
-  completeOption: (options: string[][]) => string;
+  nothingToFix: string;
+  unknownNote: string;
+  retake: string;
+  addCourses: string;
+  addCoursesTo: (term: string) => string;
+  emptyTerm: string;
+  removeHere: string;
+  current: string;
+  summerShort: string;
+  closePanel: string;
+  earned: (n: number) => string;
+  planned: (n: number) => string;
+  earnedOrPlanned: (n: number) => string;
+  together: string;
+  noMinimum: string;
+  optionCounts: (options: string[][]) => string;
+  coursesTab: string;
+  takenCourses: (n: number) => string;
+  countTowardGraduation: (n: number) => string;
+  seeRule: string;
+  missing: (n: number) => string;
+  creditsLabel: string;
+  minimum: (n: number) => string;
+  allPlansLink: string;
+  lockedNote: string;
+  noProgram: string;
+  programFailed: string;
+  generate: string;
+  generateShort: string;
+  courseCount: (n: number) => string;
+  termCount: (n: number) => string;
+  slotCount: (n: number) => string;
+  electives: string;
   issue: Record<PlanIssueCode, Worder>;
 }
 
 const list = (codes: readonly (string | number)[]) => codes.join(', ');
 const code = (issue: WordedIssue) => issue.courseCode ?? '?';
+const optionCountsVi = (options: string[][]) => `Chỉ tính tín chỉ khi đủ một phương án: ${optionChoices(options, 'vi')}`;
+const optionCountsEn = (options: string[][]) => `Credits count once one option is complete: ${optionChoices(options, 'en')}`;
 const missing = (issue: WordedIssue) => issue.missingCourseCodes ?? [];
 const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termName(issue.requiredTerm, lang) : '?');
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
 const UNKNOWN_WHAT: Record<Lang, Partial<Record<PlanIssueCode, string>>> = {
   vi: { prerequisites_not_recorded: 'môn tiên quyết', offering_terms_not_recorded: 'học kỳ mở môn', credits_not_recorded: 'số tín chỉ', caps_not_checked: 'giới hạn tín chỉ', load_not_checked: 'số tín chỉ của học kỳ' },
-  en: { prerequisites_not_recorded: 'prerequisites', offering_terms_not_recorded: 'offering terms', credits_not_recorded: 'credits', caps_not_checked: 'credit caps', load_not_checked: 'term load' },
+  en: { prerequisites_not_recorded: 'prerequisites', offering_terms_not_recorded: 'terms taught', credits_not_recorded: 'credits', caps_not_checked: 'credit limits', load_not_checked: 'term load' },
 };
 
 const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
   vi: {
-    title: 'Lộ trình học tập',
-    listLead: 'Xếp các học phần trong chương trình của bạn vào từng học kỳ cho đến khi tốt nghiệp. Bạn có thể giữ nhiều kế hoạch để so sánh.',
-    newPlan: 'Kế hoạch mới',
-    loading: 'Đang tải…',
-    loadFailed: 'Chưa tải được kế hoạch.',
+    title: 'Lộ trình',
+    newPlan: 'Lộ trình mới',
+    loadFailed: 'Chưa tải được lộ trình.',
     retry: 'Thử lại',
-    empty: 'Bạn chưa có kế hoạch nào.',
-    emptyHint: 'Tạo một kế hoạch trống rồi xếp môn vào từng học kỳ.',
-    noProgram: 'Hãy chọn chương trình và khóa trong Cài đặt trước khi tạo kế hoạch.',
-    programFailed: 'Chưa tải được chương trình và khóa của bạn.',
-    openSettings: 'Mở Cài đặt',
+    empty: 'Chưa có lộ trình nào',
+    openSettings: 'Chọn chương trình',
     curriculum: (c) => `CTĐT ${c}`,
-    updated: (when) => `Sửa lần cuối ${when}`,
+    updated: (when) => `Sửa ${when}`,
     rename: 'Đổi tên',
     copy: 'Tạo bản sao',
-    delete: 'Xóa',
+    delete: 'Xóa lộ trình',
     actionsFor: (name) => `Thao tác với ${name}`,
     copyName: (name) => `Bản sao của ${name}`,
     copied: (name) => `Đã tạo ${name}.`,
-    renamed: (name) => `Đã đổi tên thành ${name}.`,
+    renameFailed: (name) => `Chưa đổi được tên ${name}.`,
     deleted: (name) => `Đã xóa ${name}.`,
     created: (name) => `Đã tạo ${name}.`,
-    actionFailed: 'Chưa thực hiện được. Hãy thử lại.',
-    nameLabel: 'Tên kế hoạch',
+    actionFailed: 'Chưa thực hiện được. Thử lại.',
+    nameLabel: 'Tên lộ trình',
     namePlaceholder: 'Ví dụ: Tốt nghiệp đúng hạn',
-    nameRequired: 'Hãy nhập tên, tối đa 100 ký tự.',
-    createTitle: 'Tạo kế hoạch',
-    createBody: (c) => `Kế hoạch dùng CTĐT ${c} và giữ nguyên CTĐT này kể cả khi bạn đổi chương trình sau này.`,
-    create: 'Tạo',
-    renameTitle: 'Đổi tên kế hoạch',
-    save: 'Lưu',
+    nameRequired: 'Nhập tên, tối đa 100 ký tự.',
+    createTitle: 'Tạo lộ trình',
+    createBody: (c) => `Theo chương trình ${c}`,
+    create: 'Tạo lộ trình trống',
+    renameTitle: 'Đổi tên lộ trình',
+    save: 'Đổi tên',
     cancel: 'Hủy',
-    deleteBody: 'Kế hoạch và mọi môn đã xếp trong đó sẽ bị xóa. Không thể hoàn tác.',
-    keep: 'Giữ lại',
-    deleting: 'Đang xóa…',
-    allPlans: 'Mọi kế hoạch',
-    editorLead: 'Thêm môn từ chương trình, chuyển môn giữa các học kỳ. Mỗi thay đổi được lưu ngay và rule engine kiểm tra lại kế hoạch.',
-    keyboardHint: 'Bàn phím: Space nhấc · ↑↓ chọn học kỳ · Enter thả · Esc hủy · Delete bỏ · Ctrl+Z hoàn tác',
-    notFound: 'Không có kế hoạch này trong các kế hoạch của bạn.',
+    deleteBody: 'Không khôi phục được sau khi xóa.',
+    keep: 'Giữ lộ trình',
+    keyboardHint: 'Bàn phím: Space nhấc môn, ← → chọn học kỳ, Enter thả, Esc hủy, Delete bỏ môn, Ctrl+Z hoàn tác',
+    notFound: 'Không tìm thấy lộ trình này.',
     saved: 'Đã lưu',
     saving: 'Đang lưu…',
-    savingWait: 'Đang lưu lộ trình, vui lòng đợi giây lát.',
+    savingWait: 'Đang lưu, đợi một chút.',
     notSaved: 'Chưa lưu',
-    signedOutNotSaved: 'Hết phiên · chưa lưu',
-    saveSessionEnded: 'Phiên đăng nhập đã kết thúc — thay đổi vừa rồi chưa được lưu. Hãy đăng nhập lại.',
-    changedElsewhere: 'Kế hoạch này vừa được thay đổi ở nơi khác. Đây là bản mới nhất; thay đổi chưa lưu của bạn không được giữ lại.',
-    dismiss: 'Đã hiểu',
-    saveFailed: 'Chưa lưu được thay đổi. Kế hoạch đã trở về lần lưu gần nhất.',
-    saveRefused: { lead: 'Máy chủ không nhận thay đổi này', rest: 'Kế hoạch đã trở về lần lưu gần nhất.' },
+    signedOutNotSaved: 'Hết phiên, chưa lưu',
+    saveSessionEnded: 'Phiên đăng nhập đã hết, thay đổi vừa rồi chưa được lưu. Đăng nhập lại để tiếp tục.',
+    changedElsewhere: 'Lộ trình vừa được sửa ở nơi khác. Đây là bản mới nhất, thay đổi chưa lưu đã bị bỏ.',
+    dismiss: 'Đóng',
+    saveFailed: 'Chưa lưu được. Lộ trình đã trở về bản lưu gần nhất.',
+    saveRefused: { lead: 'Thay đổi này không được chấp nhận', rest: 'Lộ trình đã trở về bản lưu gần nhất.' },
     checking: 'Đang kiểm tra…',
-    checkFailed: 'Chưa kiểm tra được kế hoạch.',
-    previousCheck: 'Kết quả kiểm tra trước đó',
-    previousCheckShown: 'Kết quả kiểm tra trước đó vẫn đang hiển thị.',
-    courses: 'Học phần trong chương trình',
-    coursesCount: (n) => `${n} môn chưa xếp`,
-    search: 'Tìm học phần',
+    checkFailed: 'Chưa kiểm tra được lộ trình.',
+    previousCheck: 'Kết quả lần kiểm tra trước',
+    previousCheckShown: 'Bên dưới là kết quả lần trước.',
+    courses: 'Môn chưa xếp',
+    search: 'Tìm môn',
     searchPlaceholder: 'Mã hoặc tên môn',
     addTo: 'Thêm vào',
     add: (c, term) => `Thêm ${c} vào ${term}`,
-    curriculumFailed: 'Chưa tải được chương trình đào tạo, nên chưa thêm được môn. Bạn vẫn chuyển được các môn đã xếp.',
-    noCurriculum: 'Chưa có chương trình đào tạo cho kế hoạch này.',
-    allPlaced: 'Mọi môn của chương trình đã được xếp.',
+    curriculumFailed: 'Chưa tải được danh sách môn.',
+    noCurriculum: 'Chưa có danh sách môn cho chương trình này.',
+    allPlaced: 'Đã xếp hết các môn.',
     noMatch: 'Không có môn nào khớp.',
-    inTranscript: 'Trong bảng điểm',
-    passedMark: 'Đã đạt',
-    gradeImprovement: 'Học cải thiện',
-    addGradeImprovement: (course, term) => `Học cải thiện ${course} vào ${term}`,
-    dropToRemove: 'Thả một môn vào đây để bỏ khỏi kế hoạch.',
-    binLabel: 'Bỏ khỏi lộ trình',
-    binHint: 'Thả vào đây, môn quay về danh sách học phần',
+    addGradeImprovement: (course, term) => `Học lại ${course} vào ${term}`,
     goTo: 'Đến môn',
     sourceTitle: (c) => `Mở quy chế: ${c}`,
-    noIssuesTitle: 'Không có vi phạm',
-    noTermViolations: 'Không có vi phạm trong các học kỳ',
-    groupsStillShort: (n) => `Nhưng còn ${n} nhóm chưa đủ yêu cầu, xem bên dưới.`,
-    unknownsLeft: (n) => `Còn ${n} mục chưa kiểm tra được, xem bên dưới.`,
-    newTag: 'Mới',
-    goneTag: 'Sẽ hết',
-    showInExplorer: (c) => `Xem ${c} trong chương trình đào tạo`,
-    dropHere: 'Thả môn vào đây',
+    unknownsLeft: (n) => `${n} mục chưa có dữ liệu để kiểm tra`,
+    showInExplorer: (c) => `Xem ${c} trong chương trình`,
     addTerm: (term) => `Thêm ${term}`,
     termsLabel: 'Các học kỳ',
-    credits: (n) => `${n} TC`,
-    ofCap: (max) => (max === null ? ' TC' : ` / ${max} TC`),
+    credits: (n) => `${n} tín chỉ`,
+    ofCap: (max) => (max === null ? ' tín chỉ' : ` / ${max} tín chỉ`),
     atLeast: 'Ít nhất',
-    termWeekOne: ({ day, estimated }) => `Tuần 1: ${estimated ? 'khoảng ' : ''}${day.split('-').reverse().join('/')}`,
-    caps: (min, max) => (min === null ? `tối đa ${max} TC` : `${min}–${max} TC`),
-    capsUnknown: 'chưa ghi nhận giới hạn TC',
-    summer: 'Học kỳ hè',
+    termWeekOne: ({ day, estimated }) => `${estimated ? 'Khoảng' : 'Từ'} ${day.split('-').reverse().join('/')}`,
+    caps: (min, max) => (min === null ? `tối đa ${max} tín chỉ` : `từ ${min} đến ${max} tín chỉ`),
+    capsUnknown: 'chưa rõ giới hạn tín chỉ',
     slot: (group) => `Chỗ cho ${group}`,
     slotGroupUnknown: 'một nhóm tự chọn',
-    moveEarlier: (c) => `Chuyển ${c} lên học kỳ trước`,
-    moveLater: (c) => `Chuyển ${c} xuống học kỳ sau`,
-    remove: (c) => `Bỏ ${c} khỏi kế hoạch`,
+    moveEarlier: (c) => `Chuyển ${c} về học kỳ trước`,
+    moveLater: (c) => `Chuyển ${c} sang học kỳ sau`,
+    remove: (c) => `Bỏ ${c} khỏi lộ trình`,
     tileLabel: (c, term) => `${c}, ${term}`,
     lifted: (c, term) => `Đã nhấc ${c} ở ${term}. Dùng mũi tên để chọn học kỳ, Enter để thả, Esc để hủy.`,
     liftTarget: (c, term) => `${c} sẽ chuyển tới ${term}.`,
     moved: (c, term) => `Đã chuyển ${c} tới ${term}.`,
     added: (c, term) => `Đã thêm ${c} vào ${term}.`,
-    removed: (c) => `Đã bỏ ${c} khỏi kế hoạch.`,
+    removed: (c) => `Đã bỏ ${c} khỏi lộ trình.`,
     liftCancelled: (c) => `Đã hủy chuyển ${c}.`,
     undo: 'Hoàn tác',
     undone: (what) => `Đã hoàn tác: ${what}`,
     nothingToUndo: 'Không còn gì để hoàn tác.',
-    whatIf: 'Tạo bản sao giả định',
+    whatIf: 'Thử trên bản sao',
     checkIssueMove: 'Tìm học kỳ phù hợp',
     moveToTerm: (term) => `Chuyển đến ${term}`,
     issueMoveChecking: 'Đang kiểm tra các học kỳ…',
     issueMoveReady: (term) => `Học kỳ đề xuất: ${term}.`,
-    issueMoveNone: 'Các học kỳ hiện có không đáp ứng điều kiện chuyển môn. Thêm học kỳ hoặc điều chỉnh các môn liên quan rồi kiểm tra lại.',
-    issueMoveMissingTerm: (course, term) => `${course} có thể học sớm nhất vào ${term}. Kế hoạch chưa có học kỳ phù hợp. Thêm học kỳ rồi kiểm tra lại.`,
-    issueMoveFailed: 'Chưa kiểm tra được đề xuất. Hãy thử lại.',
-    issueMoveLimited: (seconds) => `Quá nhiều lần kiểm tra trong thời gian ngắn. Đợi ${seconds} giây rồi thử lại.`,
-    whatIfName: (name) => `Giả định: ${name}`,
-    whatIfHint: 'Thử thay đổi trên một bản sao. Kế hoạch này giữ nguyên.',
+    issueMoveNone: 'Chưa có học kỳ nào phù hợp. Thêm học kỳ hoặc chuyển các môn liên quan rồi tìm lại.',
+    issueMoveMissingTerm: (course, term) => `Học ${course} sớm nhất vào ${term}. Thêm học kỳ đó rồi tìm lại.`,
+    issueMoveFailed: 'Chưa tìm được. Thử lại.',
+    issueMoveLimited: (seconds) => `Tìm quá nhiều lần. Đợi ${seconds} giây rồi thử lại.`,
+    whatIfName: (name) => `Thử: ${name}`,
     share: 'Chia sẻ',
-    shareHint: 'Chia sẻ liên kết chỉ đọc hoặc in kế hoạch ra PDF',
-    plansLabel: 'Các kế hoạch',
-    defaultPlanName: 'Kế hoạch mặc định',
-    opening: 'Đang mở kế hoạch…',
-    backToList: 'Danh sách kế hoạch',
+    plansLabel: 'Các lộ trình',
+    defaultPlanName: 'Lộ trình mặc định',
     lock: 'Khóa',
     unlock: 'Mở khóa',
-    lockHint: 'Khóa kế hoạch để không lỡ tay thay đổi',
-    lockedNote: 'Kế hoạch đang khóa: không kéo, thêm hay bỏ môn được. Bấm Mở khóa để sửa.',
     deletePlan: (name) => `Xóa ${name}`,
-    deletePlanTitle: 'Xóa kế hoạch này?',
+    deletePlanTitle: 'Xóa lộ trình này?',
     previewSpan: (first, last) => (first === last ? first : `${first} → ${last}`),
-    previewCounts: (terms, courses, slots) => [`${terms} học kỳ`, `${courses} môn`, ...(slots ? [`${slots} chỗ tự chọn`] : [])].join(' · '),
     previewEmpty: 'Chưa xếp môn nào',
-    statusLabel: 'Tình trạng kế hoạch',
-    invalid: (n) => `Chưa hợp lệ · ${n} vi phạm`,
-    noViolation: 'Không thấy vi phạm',
-    noViolationUnknown: (n) => `Không thấy vi phạm · ${n} mục chưa kiểm tra được`,
-    coverageTitle: (g, c, r) => (r === null ? `${g}: ${c} tín chỉ` : `${g}: ${c}/${r} tín chỉ`),
+    statusLabel: 'Tình trạng lộ trình',
     allGroups: 'Tất cả',
     groupFilter: 'Lọc theo nhóm',
-    slotNotChosen: 'Chưa chọn môn',
     addSlot: (g, term) => `Giữ chỗ cho ${g} ở ${term}`,
-    slotsTitle: 'Giữ chỗ tự chọn',
     pastTitle: 'Đã học',
-    pastTerms: (n, first, last) => `${n} học kỳ · ${first} → ${last}`,
-    accumulated: 'tín chỉ tích lũy',
+    pastTerms: (n, first, last) => (n === 1 ? first : `${first} đến ${last}`),
+    accumulated: (n) => `${n} tín chỉ tích lũy`,
     inProgress: 'Đang học',
-    locked: 'Đang học, không đổi được',
-    takenBefore: (g) => `Đã học trước · điểm ${g}`,
+    locked: 'Đang học',
+    takenBefore: (g) => `Lần trước ${g} điểm`,
     dropChecking: 'Đang kiểm tra…',
-    dropFailed: 'Không xem trước được. Trỏ vào hàng này để thử lại.',
+    dropFailed: 'Chưa kiểm tra được. Rê lại để thử lần nữa.',
     dropUnknown: (what) => `Chưa kiểm tra được: ${what}`,
     previewOf: (c, term) => `Xem trước: ${c} → ${term}`,
     previewDelta: (d) => {
-      if (d === 0) return 'số vi phạm không đổi';
-      return d > 0 ? `thêm ${d} vi phạm` : `bớt ${-d} vi phạm`;
+      if (d === 0) return 'không thêm mục cần sửa';
+      return d > 0 ? `thêm ${d} mục cần sửa` : `bớt ${-d} mục cần sửa`;
     },
-    collapse: 'Thu gọn bảng kiểm tra',
-    expand: 'Mở bảng kiểm tra',
     groupsShort: (n) => `${n} nhóm còn thiếu`,
+    loadWord: { load_below_minimum: 'Dưới mức tối thiểu', load_above_maximum: 'Vượt mức tối đa' },
     issueTitle: {
       prerequisite_not_met: 'Thiếu môn tiên quyết',
-      prerequisites_not_recorded: 'Chưa có môn tiên quyết',
+      prerequisites_not_recorded: 'Chưa rõ môn tiên quyết',
       not_offered: 'Không mở ở học kỳ này',
-      offering_terms_not_recorded: 'Chưa có học kỳ mở môn',
+      offering_terms_not_recorded: 'Chưa rõ học kỳ mở môn',
       load_below_minimum: 'Dưới mức tín chỉ tối thiểu',
       load_above_maximum: 'Vượt mức tín chỉ tối đa',
       caps_not_checked: 'Chưa kiểm tra giới hạn tín chỉ',
@@ -379,46 +333,70 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       not_directly_after: 'Không học ngay sau môn trước',
       registration_credits_below_minimum: 'Chưa đủ tín chỉ để đăng ký',
     },
-    issuesTitle: 'Kiểm tra kế hoạch',
-    issuesLead: 'Do rule engine tính theo quy chế đào tạo, không do AI.',
-    noIssues: 'Rule engine không thấy vấn đề nào.',
-    kinds: { violation: 'Vi phạm', flag: 'Cần xem lại', unknown: 'Chưa ghi nhận' },
-    kindHeadings: { violation: 'Vi phạm', flag: 'Cần xem lại', unknown: 'Chưa ghi nhận' },
+    issuesTitle: 'Kiểm tra',
+    kinds: { violation: 'Cần sửa', flag: 'Nên xem lại', unknown: 'Chưa có dữ liệu' },
     kindsPlural: {
-      violation: (n) => `${n} vi phạm`,
-      flag: (n) => `${n} cần xem lại`,
-      unknown: (n) => `${n} chưa ghi nhận`,
+      violation: (n) => `${n} cần sửa`,
+      flag: (n) => `${n} nên xem lại`,
+      unknown: (n) => `${n} chưa có dữ liệu`,
     },
-    notRecordedYet: 'Chưa ghi nhận dữ liệu, nên chưa kiểm tra: không phải đạt, cũng không phải trượt.',
-    unknownWhat: (codes) => `Chưa ghi nhận ${codes.map((c) => UNKNOWN_WHAT.vi[c] ?? c).join(', ')}`,
-    source: 'Nguồn',
-    wholePlan: 'Cả kế hoạch',
-    coverage: 'Khi hoàn thành kế hoạch',
-    totalCredits: (credits, required) => (required === null ? `${credits} TC` : `${credits}/${required} TC`),
-    graduation: { done: 'Đủ các yêu cầu kiểm tra được', not_yet: 'Chưa đủ để tốt nghiệp' },
-    groupCredits: (credits, required) => (required === null ? `${credits} TC` : `${credits}/${required} TC`),
+    unknownWhat: (codes) => `Chưa có dữ liệu ${codes.map((c) => UNKNOWN_WHAT.vi[c] ?? c).join(', ')}`,
+    coverage: 'Tiến độ theo nhóm',
+    graduation: { done: 'Đủ các yêu cầu đã kiểm tra được', not_yet: 'Chưa đủ để tốt nghiệp' },
+    groupCredits: (credits, required) => (required === null ? `${credits} tín chỉ` : `${credits}/${required} tín chỉ`),
     met: 'Đủ',
-    short: (n) => `Thiếu ${n} TC`,
-    completeOption: (options) => completeOption(options, 'vi'),
+    nothingToFix: 'Không có gì cần sửa',
+    unknownNote: 'OmniCourse chưa có những thông tin này. Bạn hỏi lại trường trước khi đăng ký.',
+    retake: 'Học lại',
+    addCourses: 'Thêm môn',
+    addCoursesTo: (term) => `Thêm môn vào ${term}`,
+    emptyTerm: 'Chưa có môn',
+    removeHere: 'Thả để bỏ khỏi lộ trình',
+    current: 'Hiện tại',
+    summerShort: 'Hè',
+    closePanel: 'Đóng',
+    earned: (n) => `${n} đã đạt`,
+    planned: (n) => `${n} đã xếp`,
+    earnedOrPlanned: (n) => `${n} đã đạt hoặc đã xếp`,
+    together: 'Cộng chung',
+    noMinimum: 'không yêu cầu tối thiểu',
+    optionCounts: optionCountsVi,
+    coursesTab: 'Môn học',
+    takenCourses: (n) => `${n} môn`,
+    countTowardGraduation: (n) => `${n} tính vào tốt nghiệp`,
+    seeRule: 'Xem quy định',
+    missing: (n) => `${n} còn thiếu`,
+    creditsLabel: 'Tín chỉ tính vào tốt nghiệp',
+    minimum: (n) => `tối thiểu ${n}`,
+    allPlansLink: 'Mọi lộ trình',
+    lockedNote: 'Lộ trình đang khóa.',
+    noProgram: 'Chưa chọn chương trình và khóa.',
+    programFailed: 'Chưa tải được chương trình và khóa.',
+    generate: 'Tạo tự động',
+    generateShort: 'Tự xếp môn',
+    courseCount: (n) => `${n} môn`,
+    termCount: (n) => `${n} học kỳ`,
+    slotCount: (n) => `${n} chỗ tự chọn`,
+    electives: 'Tự chọn',
     issue: {
       prerequisite_not_met: (i) => `${code(i)} cần học xong ${list(missing(i))} ở một học kỳ trước.`,
       prerequisites_not_recorded: (i) => `${code(i)}: chưa ghi nhận môn tiên quyết.`,
       not_offered: (i) => `${code(i)} không mở ở HK${i.term?.number ?? '?'}; chỉ mở HK${list(i.offeredTermNumbers)}.`,
       offering_terms_not_recorded: (i) => `${code(i)}: chưa ghi nhận học kỳ mở môn.`,
-      load_below_minimum: (i) => `${i.credits} TC, dưới mức tối thiểu ${i.limit} TC. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường.`,
-      load_above_maximum: (i) => `${i.credits} TC, vượt mức tối đa ${i.limit} TC. Được phép nếu có đơn được duyệt.`,
+      load_below_minimum: (i) => `${i.credits} tín chỉ, dưới mức tối thiểu ${i.limit} tín chỉ. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường.`,
+      load_above_maximum: (i) => `${i.credits} tín chỉ, vượt mức tối đa ${i.limit} tín chỉ. Được phép nếu có đơn được duyệt.`,
       caps_not_checked: () => 'Chưa ghi nhận loại hình đào tạo của chương trình, nên chưa kiểm tra giới hạn tín chỉ.',
-      load_not_checked: (i) => `Có môn chưa rõ số tín chỉ, nên học kỳ này có ít nhất ${i.credits ?? 0} TC; chưa kiểm tra giới hạn tín chỉ.`,
+      load_not_checked: (i) => `Có môn chưa rõ số tín chỉ, nên học kỳ này có ít nhất ${i.credits ?? 0} tín chỉ; chưa kiểm tra giới hạn tín chỉ.`,
       placed_twice: (i) => `${code(i)} được xếp ở nhiều học kỳ.`,
       already_passed: (i) => `${code(i)} đã đạt trước học kỳ này: học lại để cải thiện điểm.`,
-      already_in_progress: (i) => `${code(i)} đang học ở học kỳ trước và kế hoạch coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.`,
-      not_in_curriculum: (i) => `${code(i)} không thuộc chương trình đào tạo này, nên không tính cho yêu cầu nào.`,
-      credits_not_recorded: (i) => `${code(i)} không còn trong danh mục học phần; số tín chỉ không được tính.`,
+      already_in_progress: (i) => `${code(i)} đang học ở học kỳ trước và lộ trình coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.`,
+      not_in_curriculum: (i) => `${code(i)} không thuộc chương trình này, nên không tính cho yêu cầu nào.`,
+      credits_not_recorded: (i) => `${code(i)} không còn trong danh mục môn; số tín chỉ không được tính.`,
       requirement_not_covered: (i, ctx) =>
         i.missingOptions?.length
           ? `${ctx.requirementName(i) ?? 'Nhóm tốt nghiệp'}. ${completeOption(i.missingOptions, 'vi')}.`
           : `${ctx.requirementName(i) ?? 'Tổng số tín chỉ'} còn thiếu` +
-            (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} TC`) +
+            (i.limit === null ? '' : `: ${i.credits ?? 0}/${i.limit} tín chỉ`) +
             (missing(i).length ? `; chưa xếp ${list(missing(i))}.` : '.'),
       past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.`,
       before_earliest_term: (i) => `Bạn có thể học ${code(i)} sớm nhất vào ${required(i, 'vi')}.`,
@@ -428,97 +406,75 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
   },
   en: {
     title: 'Plans',
-    listLead: 'Place the courses of your curriculum into terms until graduation. Keep several plans to compare them.',
     newPlan: 'New plan',
-    loading: 'Loading…',
-    loadFailed: 'The plans could not be loaded.',
+    loadFailed: 'Plans did not load.',
     retry: 'Try again',
-    empty: 'You have no plan yet.',
-    emptyHint: 'Create an empty plan, then place courses into its terms.',
-    noProgram: 'Choose your program and cohort in Settings before creating a plan.',
-    programFailed: 'Could not load your program and cohort.',
-    openSettings: 'Open Settings',
+    empty: 'No plans yet',
+    openSettings: 'Choose your program',
     curriculum: (c) => `Curriculum ${c}`,
-    updated: (when) => `Last changed ${when}`,
+    updated: (when) => `Changed ${when}`,
     rename: 'Rename',
     copy: 'Copy',
-    delete: 'Delete',
+    delete: 'Delete plan',
     actionsFor: (name) => `Actions for ${name}`,
     copyName: (name) => `Copy of ${name}`,
     copied: (name) => `Created ${name}.`,
-    renamed: (name) => `Renamed to ${name}.`,
+    renameFailed: (name) => `${name} was not renamed.`,
     deleted: (name) => `Deleted ${name}.`,
     created: (name) => `Created ${name}.`,
-    actionFailed: 'That did not work. Please try again.',
+    actionFailed: 'That did not work. Try again.',
     nameLabel: 'Plan name',
     namePlaceholder: 'For example: Graduate on time',
-    nameRequired: 'Enter a name of at most 100 characters.',
+    nameRequired: 'Enter a name, up to 100 characters.',
     createTitle: 'Create a plan',
-    createBody: (c) => `The plan uses curriculum ${c} and keeps it even if you change program later.`,
-    create: 'Create',
-    renameTitle: 'Rename the plan',
-    save: 'Save',
+    createBody: (c) => `For curriculum ${c}`,
+    create: 'Create empty plan',
+    renameTitle: 'Rename plan',
+    save: 'Rename',
     cancel: 'Cancel',
-    deleteBody: 'The plan and every course placed in it are deleted. This cannot be undone.',
-    keep: 'Keep it',
-    deleting: 'Deleting…',
-    allPlans: 'All plans',
-    editorLead: 'Add courses from your curriculum and move them between terms. Each change is saved at once and the rule engine checks the plan again.',
-    keyboardHint: 'Keyboard: Space lifts · ↑↓ picks a term · Enter drops · Esc cancels · Delete removes · Ctrl+Z undoes',
-    notFound: 'This plan is not among your plans.',
+    deleteBody: 'This cannot be undone.',
+    keep: 'Keep plan',
+    keyboardHint: 'Keyboard: Space lifts a course, ← → picks a term, Enter drops it, Esc cancels, Delete removes it, Ctrl+Z undoes',
+    notFound: 'This plan was not found.',
     saved: 'Saved',
     saving: 'Saving…',
-    savingWait: 'Saving your plan — please wait a moment.',
+    savingWait: 'Still saving. Wait a moment.',
     notSaved: 'Not saved',
-    signedOutNotSaved: 'Session expired · not saved',
-    saveSessionEnded: 'Your session has ended — your last change was not saved. Please sign in again.',
-    changedElsewhere: 'This plan was just changed somewhere else. This is the latest version; your unsaved changes were not kept.',
-    dismiss: 'Got it',
-    saveFailed: 'The change could not be saved. The plan is back to its last saved state.',
-    saveRefused: { lead: 'The server refused this change', rest: 'The plan is back to its last saved state.' },
+    signedOutNotSaved: 'Signed out, not saved',
+    saveSessionEnded: 'Your session ended and your last change was not saved. Sign in again to continue.',
+    changedElsewhere: 'This plan was changed somewhere else. You are seeing the latest version, and your unsaved change was dropped.',
+    dismiss: 'Close',
+    saveFailed: 'The change was not saved. Your plan is back to its last saved version.',
+    saveRefused: { lead: 'This change was not accepted', rest: 'Your plan is back to its last saved version.' },
     checking: 'Checking…',
-    checkFailed: 'The plan could not be checked.',
-    previousCheck: 'Previous check results',
-    previousCheckShown: 'The previous check results are still shown.',
-    courses: 'Courses of the curriculum',
-    coursesCount: (n) => `${n} not placed`,
+    checkFailed: 'The plan was not checked.',
+    previousCheck: 'From the previous check',
+    previousCheckShown: 'Results below are from the previous check.',
+    courses: 'Courses to place',
     search: 'Search courses',
-    searchPlaceholder: 'A code or a name',
+    searchPlaceholder: 'Code or name',
     addTo: 'Add to',
     add: (c, term) => `Add ${c} to ${term}`,
-    curriculumFailed: 'The curriculum could not be loaded, so no course can be added. You can still move the placed ones.',
-    noCurriculum: 'There is no curriculum for this plan.',
-    allPlaced: 'Every course of the curriculum is placed.',
+    curriculumFailed: 'The course list did not load.',
+    noCurriculum: 'There is no course list for this curriculum yet.',
+    allPlaced: 'Every course is placed.',
     noMatch: 'No course matches.',
-    inTranscript: 'In your transcript',
-    passedMark: 'Passed',
-    gradeImprovement: 'Grade improvement',
-    addGradeImprovement: (course, term) => `Retake ${course} for grade improvement in ${term}`,
-    dropToRemove: 'Drop a course here to remove it from the plan.',
-    binLabel: 'Remove from the plan',
-    binHint: 'Drop here and the course goes back to the course list',
+    addGradeImprovement: (course, term) => `Retake ${course} in ${term}`,
     goTo: 'Go to course',
     sourceTitle: (c) => `Open the regulation: ${c}`,
-    noIssuesTitle: 'No violations',
-    noTermViolations: 'No violation in the terms',
-    groupsStillShort: (n) => `But ${n} ${n === 1 ? 'group is' : 'groups are'} still incomplete. See below.`,
-    unknownsLeft: (n) => `${n} ${n === 1 ? 'rule' : 'rules'} could not be checked, see below.`,
-    newTag: 'New',
-    goneTag: 'Goes away',
+    unknownsLeft: (n) => `${n} ${n === 1 ? 'check has' : 'checks have'} no data yet`,
     showInExplorer: (c) => `Show ${c} in the curriculum`,
-    dropHere: 'Drop a course here',
     addTerm: (term) => `Add ${term}`,
     termsLabel: 'Terms',
-    credits: (n) => `${n} cr`,
+    credits: (n) => (n === 1 ? '1 credit' : `${n} credits`),
     ofCap: (max) => (max === null ? ' credits' : ` / ${max} credits`),
     atLeast: 'At least',
     termWeekOne: ({ day, estimated }) => {
       const [year, month, date] = day.split('-').map(Number) as [number, number, number];
-      return `Week 1: ${estimated ? 'about ' : ''}${date} ${EN_MONTHS_SHORT[month - 1]} ${year}`;
+      return `${estimated ? 'About' : 'From'} ${date} ${EN_MONTHS_SHORT[month - 1]} ${year}`;
     },
-    caps: (min, max) => (min === null ? `at most ${max}` : `${min}–${max}`),
-    capsUnknown: 'credit caps not recorded',
-    summer: 'Summer term',
+    caps: (min, max) => (min === null ? `up to ${max} credits` : `${min} to ${max} credits`),
+    capsUnknown: 'credit limits not known yet',
     slot: (group) => `Slot for ${group}`,
     slotGroupUnknown: 'an elective group',
     moveEarlier: (c) => `Move ${c} to the term before`,
@@ -534,69 +490,53 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     undo: 'Undo',
     undone: (what) => `Undone: ${what}`,
     nothingToUndo: 'Nothing left to undo.',
-    whatIf: 'Make a what-if copy',
+    whatIf: 'Try on a copy',
     checkIssueMove: 'Find a term',
     moveToTerm: (term) => `Move to ${term}`,
     issueMoveChecking: 'Checking terms…',
     issueMoveReady: (term) => `Suggested term: ${term}.`,
-    issueMoveNone: 'No term on this plan satisfies the move checks. Add a term or adjust the related courses, then check again.',
-    issueMoveMissingTerm: (course, term) => `The earliest you can take ${course} is ${term}. Add that term or a later one, then check again.`,
-    issueMoveFailed: 'Could not check the move. Try again.',
-    issueMoveLimited: (seconds) => `Too many checks in a short time. Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, then try again.`,
-    whatIfName: (name) => `What-if: ${name}`,
-    whatIfHint: 'Try a change on a copy. This plan stays as it is.',
+    issueMoveNone: 'No term here fits. Add a term or move the related courses, then search again.',
+    issueMoveMissingTerm: (course, term) => `The earliest term for ${course} is ${term}. Add it, then search again.`,
+    issueMoveFailed: 'The search did not work. Try again.',
+    issueMoveLimited: (seconds) => `Too many searches. Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}, then try again.`,
+    whatIfName: (name) => `Trial: ${name}`,
     share: 'Share',
-    shareHint: 'Share a read-only link with an advisor or print as PDF',
     plansLabel: 'Plans',
     defaultPlanName: 'Default plan',
-    opening: 'Opening your plan…',
-    backToList: 'Plan list',
     lock: 'Lock',
     unlock: 'Unlock',
-    lockHint: 'Lock the plan so nothing changes by accident',
-    lockedNote: 'This plan is locked: no dragging, adding or removing. Unlock it to edit.',
     deletePlan: (name) => `Delete ${name}`,
     deletePlanTitle: 'Delete this plan?',
     previewSpan: (first, last) => (first === last ? first : `${first} → ${last}`),
-    previewCounts: (terms, courses, slots) => [`${terms} ${terms === 1 ? 'term' : 'terms'}`, `${courses} ${courses === 1 ? 'course' : 'courses'}`, ...(slots ? [`${slots} elective ${slots === 1 ? 'slot' : 'slots'}`] : [])].join(' · '),
-    previewEmpty: 'No courses placed yet',
+    previewEmpty: 'No courses placed',
     statusLabel: 'Plan status',
-    invalid: (n) => `Not valid yet · ${n} ${n === 1 ? 'violation' : 'violations'}`,
-    noViolation: 'No violation found',
-    noViolationUnknown: (n) => `No violation found · ${n} not checked`,
-    coverageTitle: (g, c, r) => (r === null ? `${g}: ${c} credits` : `${g}: ${c}/${r} credits`),
     allGroups: 'All',
     groupFilter: 'Filter by group',
-    slotNotChosen: 'No course chosen',
     addSlot: (g, term) => `Hold a slot for ${g} in ${term}`,
-    slotsTitle: 'Elective slots',
     pastTitle: 'Taken',
-    pastTerms: (n, first, last) => `${n} ${n === 1 ? 'term' : 'terms'} · ${first} → ${last}`,
-    accumulated: 'credits accumulated',
+    pastTerms: (n, first, last) => (n === 1 ? first : `${first} to ${last}`),
+    accumulated: (n) => `${n} ${n === 1 ? 'credit' : 'credits'} accumulated`,
     inProgress: 'In progress',
-    locked: 'In progress, cannot be moved',
-    takenBefore: (g) => `Taken before · grade ${g}`,
+    locked: 'In progress',
+    takenBefore: (g) => `Last grade ${g}`,
     dropChecking: 'Checking…',
-    dropFailed: 'No preview. Point at this row to try again.',
+    dropFailed: 'Not checked. Point here again to retry.',
     dropUnknown: (what) => `Not checked: ${what}`,
     previewOf: (c, term) => `Preview: ${c} → ${term}`,
     previewDelta: (d) => {
-      if (d === 0) return 'same number of violations';
-      const n = Math.abs(d);
-      const noun = n === 1 ? 'violation' : 'violations';
-      return d > 0 ? `${n} more ${noun}` : `${n} fewer ${noun}`;
+      if (d === 0) return 'nothing new to fix';
+      return d > 0 ? `${d} more to fix` : `${-d} fewer to fix`;
     },
-    collapse: 'Collapse the plan check',
-    expand: 'Open the plan check',
-    groupsShort: (n) => `${n} ${n === 1 ? 'group' : 'groups'} still short`,
+    groupsShort: (n) => `${n} ${n === 1 ? 'group' : 'groups'} incomplete`,
+    loadWord: { load_below_minimum: 'Below the minimum', load_above_maximum: 'Above the maximum' },
     issueTitle: {
       prerequisite_not_met: 'Prerequisite missing',
-      prerequisites_not_recorded: 'Prerequisites not recorded',
+      prerequisites_not_recorded: 'Prerequisites not known yet',
       not_offered: 'Not taught this term',
-      offering_terms_not_recorded: 'Offering terms not recorded',
+      offering_terms_not_recorded: 'Terms taught not known yet',
       load_below_minimum: 'Below the minimum load',
       load_above_maximum: 'Above the maximum load',
-      caps_not_checked: 'Credit caps not checked',
+      caps_not_checked: 'Credit limits not checked',
       load_not_checked: 'Term load unknown',
       placed_twice: 'Placed twice',
       already_passed: 'Already passed',
@@ -610,26 +550,50 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       registration_credits_below_minimum: 'Not enough credits to register',
     },
     issuesTitle: 'Plan check',
-    issuesLead: 'Computed by the rule engine from the training regulation, not by AI.',
-    noIssues: 'The rule engine found nothing.',
-    kinds: { violation: 'Violation', flag: 'Worth a look', unknown: 'Not recorded yet' },
-    kindHeadings: { violation: 'Violations', flag: 'Worth a look', unknown: 'Not recorded yet' },
+    kinds: { violation: 'To fix', flag: 'Worth a look', unknown: 'No data yet' },
     kindsPlural: {
-      violation: (n) => `${n} ${n === 1 ? 'violation' : 'violations'}`,
+      violation: (n) => `${n} to fix`,
       flag: (n) => `${n} worth a look`,
-      unknown: (n) => `${n} not recorded yet`,
+      unknown: (n) => `${n} with no data yet`,
     },
-    notRecordedYet: 'The data is not recorded yet, so this is not checked: neither a pass nor a fail.',
-    unknownWhat: (codes) => `Not recorded yet: ${codes.map((c) => UNKNOWN_WHAT.en[c] ?? c).join(', ')}`,
-    source: 'Source',
-    wholePlan: 'Whole plan',
-    coverage: 'With the plan completed',
-    totalCredits: (credits, required) => (required === null ? `${credits} credits` : `${credits}/${required} credits`),
+    unknownWhat: (codes) => `No data yet: ${codes.map((c) => UNKNOWN_WHAT.en[c] ?? c).join(', ')}`,
+    coverage: 'Progress by group',
     graduation: { done: 'Every requirement that can be checked is met', not_yet: 'Not enough to graduate yet' },
-    groupCredits: (credits, required) => (required === null ? `${credits} cr` : `${credits}/${required} cr`),
+    groupCredits: (credits, required) => (required === null ? `${credits} credits` : `${credits}/${required} credits`),
     met: 'Met',
-    short: (n) => `${n} cr short`,
-    completeOption: (options) => completeOption(options, 'en'),
+    nothingToFix: 'Nothing to fix',
+    unknownNote: 'OmniCourse does not have this information yet. Ask the school before you register.',
+    retake: 'Retake',
+    addCourses: 'Add courses',
+    addCoursesTo: (term) => `Add courses to ${term}`,
+    emptyTerm: 'No courses',
+    removeHere: 'Drop to remove',
+    current: 'Now',
+    summerShort: 'Summer',
+    closePanel: 'Close',
+    earned: (n) => `${n} earned`,
+    planned: (n) => `${n} planned`,
+    earnedOrPlanned: (n) => `${n} earned or planned`,
+    together: 'Together',
+    noMinimum: 'no minimum',
+    optionCounts: optionCountsEn,
+    coursesTab: 'Courses',
+    takenCourses: (n) => `${n} ${n === 1 ? 'course' : 'courses'}`,
+    countTowardGraduation: (n) => `${n} count toward graduation`,
+    seeRule: 'See the rule',
+    missing: (n) => `${n} missing`,
+    creditsLabel: 'Credits toward graduation',
+    minimum: (n) => `minimum ${n}`,
+    allPlansLink: 'All plans',
+    lockedNote: 'This plan is locked.',
+    noProgram: 'No program and cohort chosen.',
+    programFailed: 'Your program and cohort did not load.',
+    generate: 'Generate a plan',
+    generateShort: 'Generate',
+    courseCount: (n) => `${n} ${n === 1 ? 'course' : 'courses'}`,
+    termCount: (n) => `${n} ${n === 1 ? 'term' : 'terms'}`,
+    slotCount: (n) => `${n} elective ${n === 1 ? 'slot' : 'slots'}`,
+    electives: 'Elective',
     issue: {
       prerequisite_not_met: (i) => `${code(i)} needs ${list(missing(i))} passed or placed in an earlier term.`,
       prerequisites_not_recorded: (i) => `${code(i)}: prerequisites not recorded yet.`,

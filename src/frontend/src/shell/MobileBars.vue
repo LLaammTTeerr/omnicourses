@@ -5,10 +5,10 @@ import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
-import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
+import SearchEntry from '../search/SearchEntry.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
 import { firstCharacter } from './initial.js';
@@ -30,21 +30,12 @@ useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 const moreOpen = ref(false);
 const more = computed(() => listed(PHONE_MORE, access.any));
 const currentNav = useCurrentNav();
-const inMore = computed(() => more.value.find((item) => item.route === currentNav.value));
+const inMore = computed(() => more.value.some((item) => item.route === currentNav.value));
 watch(() => route.fullPath, () => (moreOpen.value = false));
 
 function openMore(button: HTMLButtonElement): void {
   button.focus({ preventScroll: true });
   moreOpen.value = true;
-}
-
-let pressedOnBackdrop = false;
-function press(event: MouseEvent): void {
-  pressedOnBackdrop = event.target === event.currentTarget;
-}
-function backdrop(event: MouseEvent): void {
-  if (pressedOnBackdrop && event.target === event.currentTarget) moreOpen.value = false;
-  pressedOnBackdrop = false;
 }
 
 function reachesTabBarReserve(control: Element): boolean {
@@ -70,6 +61,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
     <div class="end">
+      <SearchEntry mobile />
       <ThemeButton icon-only class="btn sm ghost icon-only" />
       <LangButton short class="btn sm ghost" />
       <NotificationPreview mobile />
@@ -78,13 +70,12 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   </header>
   <template v-else>
     <nav class="tabbar" :aria-label="m.tabs" :style="{ '--tabs': PHONE_TABS.length + 1 }">
-      <RouterLink v-for="item in PHONE_TABS" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined">
+      <RouterLink v-for="item in PHONE_TABS" :key="item.route" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined">
         <Icon :name="item.icon" /><span>{{ (item.tab ?? item.label)[locale.lang] }}</span>
       </RouterLink>
       <button
         type="button"
         data-test="more"
-        :class="groupClass(inMore?.group ?? 'core')"
         :aria-current="inMore ? 'page' : undefined"
         aria-haspopup="dialog"
         aria-controls="more-sheet"
@@ -94,20 +85,14 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
         <Icon name="more" /><span>{{ m.more }}</span>
       </button>
     </nav>
-    <ModalDialog id="more-sheet" class="more-sheet" :open="moreOpen" labelledby="more-title" @close="moreOpen = false" @mousedown="press" @click="backdrop">
-      <div class="more-body">
-        <div class="more-head">
-          <h2 id="more-title">{{ m.more }}</h2>
-          <button class="btn sm icon-only" type="button" :aria-label="m.close" @click="moreOpen = false"><Icon name="x" size="sm" /></button>
-        </div>
-        <ul class="more-list">
-          <li v-for="item in more" :key="item.route">
-            <RouterLink :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :data-test="`more-${item.route}`" @click="moreOpen = false">
-              <Icon :name="item.icon" /><span>{{ item.label[locale.lang] }}</span><UnreadBadge v-if="item.unreadBadge" />
-            </RouterLink>
-          </li>
-        </ul>
-      </div>
+    <ModalDialog id="more-sheet" variant="drawer" :open="moreOpen" labelledby="more-title" :title="m.more" @close="moreOpen = false">
+      <ul class="more-list">
+        <li v-for="item in more" :key="item.route">
+          <RouterLink :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :data-test="`more-${item.route}`" @click="moreOpen = false">
+            <Icon :name="item.icon" /><span>{{ item.label[locale.lang] }}</span><UnreadBadge v-if="item.unreadBadge" />
+          </RouterLink>
+        </li>
+      </ul>
     </ModalDialog>
   </template>
 </template>
@@ -119,32 +104,29 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px; padding: 10px 16px;
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
-  .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-  .mobile-top :deep(.ico) { display: grid; place-items: center; }
-  .mobile-top :deep(.ico .icon) { width: 16px; height: 16px; }
+  .mobile-top .end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .avatar {
-    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
-    background: var(--surface-3); color: var(--ink); font-weight: 650; font-size: 13px; text-decoration: none;
+    width: 34px; height: 34px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
+    background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
   }
   .tabbar {
     display: grid; grid-template-columns: repeat(var(--tabs), minmax(min-content, 1fr)); position: fixed; left: 10px; right: 10px;
     bottom: var(--tabbar-offset); z-index: 50;
-    background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px;
+    background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); padding: 6px;
   }
   .tabbar a, .tabbar button {
-    display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: 10px; background: none; cursor: pointer;
-    text-decoration: none; text-align: center; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink-3);
+    display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
+    text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
   }
-  .tabbar [aria-current='page'] { background: var(--c); color: var(--on); }
+  .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
-dialog.modal.more-sheet { margin: auto 10px calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; padding: 0; border-radius: 16px; }
-.more-body { display: grid; gap: 8px; padding: 16px; }
-.more-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-dialog.modal.more-sheet h2 { font-size: 18px; }
+@media (max-width: 389px) {
+  .mobile-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; text-decoration: none; color: var(--ink); font-weight: 600; }
-.more-list a :deep(.icon) { color: var(--c); }
-.more-list a :deep(.badge) { margin-left: auto; }
-.more-list a[aria-current='page'] { background: var(--c); color: var(--on); }
-.more-list a[aria-current='page'] :deep(.icon) { color: inherit; }
+.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; line-height: var(--label-line); }
+.more-list a .icon { color: var(--ink-3); }
+.more-list a .badge { margin-left: auto; }
+.more-list a[aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
+.more-list a[aria-current='page'] .icon { color: inherit; }
 </style>

@@ -1,5 +1,7 @@
 import type { IconName } from '../shell/icons.js';
+import { sameTerm, type Term } from '../terms.js';
 import type { PlanIssue, PlanIssueCode, PlanIssueKind, PlanTermLoad } from './api.js';
+import { placedViolations, type AttachedIssues } from './board.js';
 
 export const ISSUE_KINDS_SHOWN = ['violation', 'flag', 'unknown'] as const satisfies readonly PlanIssueKind[];
 
@@ -16,18 +18,14 @@ export function strongest(issues: readonly Pick<PlanIssue, 'kind'>[] | undefined
 
 export const BAR_CODES: ReadonlySet<PlanIssueCode> = new Set(['load_above_maximum', 'load_below_minimum']);
 
-export const METER_HEADROOM_CREDITS = 6;
-
 export type CapState = 'under' | 'over' | 'ok' | '';
 
 export interface Meter {
-  fill: number;
-  from: number;
-  to: number;
+  kept: number;
+  added: number;
+  credits: number;
   min: number | null;
-  minLabel: number | null;
   max: number;
-  maxLabel: number;
 }
 
 export const clause = (citation: string) => /Điều\s+[\w.]+/.exec(citation)?.[0] ?? null;
@@ -45,15 +43,32 @@ export function toneOf(issues: readonly Pick<PlanIssue, 'kind'>[]): string {
 
 export function meter(load: PlanTermLoad | null, base: number): Meter | null {
   if (!load?.caps) return null;
-  const scale = load.caps.max + METER_HEADROOM_CREDITS;
-  const pct = (n: number) => Math.max(0, Math.min(100, (n / scale) * 100));
   return {
-    fill: pct(Math.min(base, load.credits)),
-    from: pct(Math.min(base, load.credits)),
-    to: pct(Math.max(base, load.credits)),
-    min: load.caps.min === null ? null : pct(load.caps.min),
-    minLabel: load.caps.min,
-    max: pct(load.caps.max),
-    maxLabel: load.caps.max,
+    kept: Math.min(base, load.credits),
+    added: Math.max(0, load.credits - base),
+    credits: load.credits,
+    min: load.caps.min,
+    max: load.caps.max,
   };
 }
+
+export interface UnknownGroup {
+  code: PlanIssueCode;
+  places: { term: Term | null; courses: string[] }[];
+}
+
+export function groupUnknowns(issues: readonly Pick<PlanIssue, 'code' | 'term' | 'courseCode'>[]): UnknownGroup[] {
+  const groups = new Map<PlanIssueCode, UnknownGroup>();
+  for (const { code, term, courseCode } of issues) {
+    const group = groups.get(code) ?? { code, places: [] };
+    groups.set(code, group);
+    let place = group.places.find((known) => known.term === term || sameTerm(known.term, term));
+    if (!place) group.places.push((place = { term, courses: [] }));
+    if (courseCode) place.courses.push(courseCode);
+  }
+  return [...groups.values()];
+}
+
+export const placedIssues = (attached: AttachedIssues | null | undefined): PlanIssue[] => attached?.report.issues.filter((issue) => issue.term !== null) ?? [];
+
+export const violationsIn = (attached: AttachedIssues | null | undefined): PlanIssue[] => (attached ? placedViolations(attached.report) : []);

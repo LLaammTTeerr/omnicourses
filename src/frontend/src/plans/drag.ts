@@ -1,4 +1,4 @@
-import { edgeScroll, reducedMotion, SETTLE_EASING } from './flip.js';
+import { edgeScroll, LIFT_SCALE, reducedMotion, tokenEasing, tokenMs } from './flip.js';
 
 export type DropTarget = string;
 
@@ -13,14 +13,11 @@ export interface DragHandlers<W> {
 
 const START = 6;
 const HOLD = 280;
-const GHOST_SCALE = 1.05;
 const MAX_LEAN_DEG = 8;
 const LEAN_PER_SPEED = 0.8;
 const LEAN_EASING = 0.18;
 const SPEED_DECAY = 0.8;
-const GRAB_POINT_EASING = 0.25;
-const FLY_HOME_MS = 300;
-const FLY_HOME_FALLBACK_MS = 400;
+const FLIGHT_END_GRACE_MS = 100;
 const HOLD_VIBRATION_MS = 15;
 
 export function pointerDrag<W>(h: DragHandlers<W>) {
@@ -38,8 +35,6 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
     ghost: HTMLElement | null;
     dx: number;
     dy: number;
-    cx: number;
-    cy: number;
     rot: number;
     vx: number;
     target: DropTarget | null;
@@ -63,14 +58,12 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
 
   function place(): void {
     if (!state?.ghost) return;
-    state.ghost.style.transform = `translate(${state.x - state.dx}px, ${state.y - state.dy}px) rotate(${state.rot.toFixed(2)}deg) scale(${GHOST_SCALE})`;
+    state.ghost.style.transform = `translate(${state.x - state.dx}px, ${state.y - state.dy}px) rotate(${state.rot.toFixed(2)}deg) scale(${LIFT_SCALE})`;
   }
   function loop(): void {
     if (!state?.on) return;
     state.rot += (Math.max(-MAX_LEAN_DEG, Math.min(MAX_LEAN_DEG, state.vx * LEAN_PER_SPEED)) - state.rot) * LEAN_EASING;
     state.vx *= SPEED_DECAY;
-    state.dx += (state.cx - state.dx) * GRAB_POINT_EASING;
-    state.dy += (state.cy - state.dy) * GRAB_POINT_EASING;
     place();
     const overBin = state.target === 'bin' || !!hit(state.x, state.y)?.closest('.drop-bin');
     if (edgeScroll(state.y, window.innerHeight, undefined, overBin)) retarget();
@@ -90,8 +83,9 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
     ghost.classList.add('ghost-tile');
     ghost.classList.remove('dragging-src', 'lifted', 'flash');
     ghost.style.width = `${r.width}px`;
+    ghost.style.height = `${r.height}px`;
     document.body.append(ghost);
-    Object.assign(s, { on: true, ghost, dx: s.x - r.left, dy: s.y - r.top, cx: r.width / 2, cy: r.height / 2 });
+    Object.assign(s, { on: true, ghost, dx: s.sx - r.left, dy: s.sy - r.top });
     document.body.classList.add('dragging');
     document.getSelection()?.removeAllRanges();
     h.begin(s.what);
@@ -123,14 +117,14 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
     h.cancel(s.what);
     if (!ghost) return;
     const home = s.el.getBoundingClientRect();
-    const fly = reducedMotion() || typeof ghost.animate !== 'function' ? null : ghost.animate([{ transform: ghost.style.transform }, { transform: `translate(${home.left}px, ${home.top}px)` }], { duration: FLY_HOME_MS, easing: SETTLE_EASING });
+    const fly = reducedMotion() || typeof ghost.animate !== 'function' ? null : ghost.animate([{ transform: ghost.style.transform }, { transform: `translate(${home.left}px, ${home.top}px)` }], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-out') });
     if (!fly) {
       ghost.remove();
       return;
     }
     const done = () => ghost.remove();
     fly.onfinish = done;
-    setTimeout(done, FLY_HOME_FALLBACK_MS);
+    setTimeout(done, tokenMs('--dur-medium') + FLIGHT_END_GRACE_MS);
   }
 
   function onMove(e: Event): void {
@@ -182,7 +176,7 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
       if (e.button > 0 || (e.target as Element | null)?.closest?.('button, a, input, select, textarea')) return;
       if (state) finish();
       const touch = (e as PointerEvent).pointerType === 'touch';
-      state = { what, el, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, touch, on: false, hold: null, ghost: null, dx: 0, dy: 0, cx: 0, cy: 0, rot: 0, vx: 0, target: null, frame: null };
+      state = { what, el, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, touch, on: false, hold: null, ghost: null, dx: 0, dy: 0, rot: 0, vx: 0, target: null, frame: null };
       if (touch) {
         state.hold = setTimeout(() => {
           begin();

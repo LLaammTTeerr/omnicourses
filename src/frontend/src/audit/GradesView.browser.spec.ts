@@ -11,6 +11,7 @@ import { axeFindings } from '../testing/axe.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
+import { expectStillUnderThePointer, movedSince, settledLayout } from '../testing/steady.js';
 import type { DegreeAudit } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
 import { auditWithCourseInProgress, degreeAudit, inProgressRow } from './testing/fixtures.js';
@@ -53,24 +54,25 @@ it.each(['vi', 'en'] as const)('opens the Grades history by keyboard on a phone 
   const first = degreeAudit().terms[0]!;
   const passed = { ...first.attempts[2]!, name: 'Đường truyền dữ liệu và giao thức mạng nâng cao' };
   const failed = { ...passed, grade: 4, passed: false };
+  const outside = { ...first.attempts[0]!, code: 'ZZ999', name: 'Môn thử ngoài chương trình', requirementGroupId: null };
+  const [unmatched] = degreeAudit().unmatchedCourses;
   mockApi({
     'GET /admin/grants': NO_GRANTS,
-    'GET /users/me/audit': degreeAudit({ terms: [{ ...first, attempts: [failed, passed] }] }),
+    'GET /users/me/audit': degreeAudit({ terms: [{ ...first, attempts: [failed, passed, outside] }], unmatchedCourses: [{ ...unmatched!, code: outside.code }] }),
     'GET /notifications/unread-count': { unread: 0 },
     'GET /users/me/onboarding': NOT_STARTED,
   });
   const { pinia, router } = await setup('/grades');
   mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.element(page.getByRole('heading', { level: 1, name: AUDIT_MESSAGES[lang].gradesTitle })).toBeVisible();
-  const history = page.getByText(AUDIT_MESSAGES[lang].gradesHasFailure, { exact: true });
-  await expect.element(history).toBeInTheDocument();
-  const summary = history.element().closest('summary')!;
-  expect(history.element().getBoundingClientRect().height).toBeGreaterThan(0);
-  const failedAttempt = page.getByText(AUDIT_MESSAGES[lang].statuses.failed, { exact: true });
-  await expect.element(failedAttempt).not.toBeVisible();
-  summary.focus();
+  await expect.element(page.getByText(AUDIT_MESSAGES[lang].gradesAttempts(2), { exact: true })).toBeVisible();
+  const history = page.getByRole('button', { name: AUDIT_MESSAGES[lang].attemptsOf(passed.code), exact: true });
+  const failedAttempt = page.getByTitle(AUDIT_MESSAGES[lang].statuses.failed, { exact: true });
+  await expect.element(failedAttempt).not.toBeInTheDocument();
+  (history.element() as HTMLElement).focus();
   await userEvent.keyboard('{Enter}');
   await expect.element(failedAttempt).toBeVisible();
+  await expect.element(page.getByText(AUDIT_MESSAGES[lang].gradesOutside)).toBeVisible();
   await document.fonts.ready;
 
   expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
@@ -110,13 +112,13 @@ it('keeps the names of the averages in whole words beside the longest classifica
   const fairlyGood = { classification: 'fairly_good' } as const;
   const { grade, shown } = await whatIfOnPhone('en', auditWithCourseInProgress(null, fairlyGood), () => Response.json(auditWithCourseInProgress(6.5, fairlyGood)));
   await userEvent.fill(grade, '6.5');
-  await expect.poll(shown, { timeout: ANSWER_TIMEOUT_MS }).toContain('Classification Fairly good → Fairly good');
+  await expect.poll(shown, { timeout: ANSWER_TIMEOUT_MS }).toContain('Classification Fairly good Fairly good');
   expect(brokenWords('[data-test="what-if-figure"] th')).toEqual([]);
 });
 
 it.each([
-  { lang: 'vi', typed: '9,5', figures: ['ĐTB học kỳ — → 9,5', 'ĐTB tích lũy 8 → 8,38', 'Xếp loại Giỏi → Xuất sắc'] },
-  { lang: 'en', typed: '9.5', figures: ['Term average — → 9.5', 'Accumulated average 8 → 8.38', 'Classification Very good → Excellent'] },
+  { lang: 'vi', typed: '9,5', figures: ['ĐTB học kỳ – 9,50', 'GPA tích lũy 8,00 8,38', 'Xếp loại Giỏi Xuất sắc'] },
+  { lang: 'en', typed: '9.5', figures: ['Term average – 9.50', 'Cumulative GPA 8.00 8.38', 'Classification Very good Excellent'] },
 ] as const)('marks a bad grade, offers Retry after a failure and shows the projected averages on a phone in $lang', async ({ lang, typed, figures }) => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const replies = [status(500)(), Response.json(auditWithCourseInProgress(9.5, { accumulatedAverage: 8.38, classification: 'excellent' }))];
@@ -139,4 +141,60 @@ it.each([
   await expect.poll(shown, { timeout: ANSWER_TIMEOUT_MS }).toEqual([...figures]);
   expect(await findingsInBothThemes()).toEqual([]);
   expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
+});
+
+const DESKTOP_WIDTH = 1280;
+const BORDER_PX = 1;
+const column = (selector: string, side: 'left' | 'right') => [...new Set([...document.querySelectorAll(selector)].map((cell) => Math.round(cell.getBoundingClientRect()[side])))];
+
+async function openWithEveryResult(path: string, width: number, ready: string): Promise<HTMLElement> {
+  await page.viewport(width, PHONE_HEIGHT);
+  const first = degreeAudit().terms[0]!;
+  const graded = first.attempts[2]!;
+  const failed = { ...graded, code: 'ZZ202', name: 'Học phần thử ZZ202', grade: 4.5, passed: false };
+  const terms = [{ ...first, attempts: [...first.attempts, failed] }, { ...first, term: { year: 2024, number: 2 as const }, capViolations: [], loadCredits: first.credits, attempts: [{ ...failed, grade: 3.2 }, { ...graded, code: 'ZZ414', name: 'Học phần thử ZZ414', grade: null, result: 'in_progress' as const, passed: false, inProgress: true }] }];
+  mockApi({ 'GET /admin/grants': NO_GRANTS, 'GET /users/me/audit': degreeAudit({ terms }), 'GET /notifications/unread-count': { unread: 0 }, 'GET /users/me/onboarding': NOT_STARTED });
+  const { pinia, router } = await setup(path);
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  await expect.poll(() => document.querySelectorAll(ready).length).toBeGreaterThan(0);
+  await document.fonts.ready;
+  return document.querySelector<HTMLElement>('main .page')!;
+}
+
+it.each([DESKTOP_WIDTH, PHONE_WIDTH])('keeps every score, credit figure and code on one column, a failed score too, and moves nothing under the pointer (%i px)', async (width) => {
+  const screen = await openWithEveryResult('/grades', width, '[data-test="grade-course"]');
+  expect(document.querySelector('.outcome.failed')).not.toBeNull();
+  expect(column('.grades tbody .outcome', 'right')).toHaveLength(1);
+  expect(column('.grades tbody .badge', 'left')).toHaveLength(1);
+  expect(column('.grades tbody tr > :nth-child(3)', 'right')).toHaveLength(1);
+  await expectStillUnderThePointer(screen, [...screen.querySelectorAll('.grades tbody tr, .grades thead button, .stat-tile, [data-test="what-if"] li')]);
+
+  const rows = [...screen.querySelectorAll<HTMLElement>('[data-test="grade-course"]')];
+  const heights = rows.map((row) => row.offsetHeight);
+  await userEvent.click(screen.querySelector('[data-test="grade-attempts"]')!);
+  await expect.poll(() => screen.querySelectorAll('[data-test="grade-attempt"]').length).toBe(2);
+  for (const [i, row] of rows.entries()) expect(Math.abs(row.offsetHeight - heights[i]!)).toBeLessThanOrEqual(BORDER_PX);
+  expect(column('.grades tbody .outcome', 'right')).toHaveLength(1);
+});
+
+it('keeps the grade preview one size from the first digit to the answer', async () => {
+  const { grade, shown } = await whatIfOnPhone('vi', auditWithCourseInProgress(), () => Response.json(auditWithCourseInProgress(9.5, { accumulatedAverage: 8.38, classification: 'excellent' })));
+  await expect.element(grade).toBeVisible();
+  const card = document.querySelector('[data-test="what-if"]')!;
+  const before = new Map([...(await settledLayout(card))].filter(([element]) => element === card || element.matches('li, tr')));
+  await userEvent.fill(grade, '9,5');
+  await expect.poll(shown, { timeout: ANSWER_TIMEOUT_MS }).toContain('GPA tích lũy 8,00 8,38');
+  await settledLayout(card);
+  expect(movedSince(before)).toEqual([]);
+});
+
+it.each([DESKTOP_WIDTH, PHONE_WIDTH])('lines up the figures and chevrons of the audit groups, keeps a term with a warning as high as any other, and moves nothing under the pointer (%i px)', async (width) => {
+  const screen = await openWithEveryResult('/audit', width, '[data-test="group"]');
+  expect(column('.au-groups .figure > b', 'right')).toHaveLength(1);
+  expect(column('.au-groups .row-chevron', 'left')).toHaveLength(1);
+  expect(column('.au-groups .progress-track', 'right')).toHaveLength(1);
+  const terms = [...screen.querySelectorAll<HTMLElement>('[data-test="terms"] tbody tr')];
+  const heights = terms.map((row) => row.offsetHeight);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(BORDER_PX);
+  await expectStillUnderThePointer(screen, [...screen.querySelectorAll('.au-head, tr.course, [data-test="terms"] tbody tr, .mark')].filter((element) => element.checkVisibility()));
 });

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
@@ -16,10 +16,12 @@ export const useUnread = defineStore('notifications-unread', () => {
   const auth = useAuth();
   const m = useMessages(NOTIFICATION_MESSAGES);
   const toast = useToast();
-  const count = ref(0);
+  const served = ref(0);
   const readIds = ref(new Set<string>());
+  const reading = ref(new Map<string, Promise<boolean>>());
   const allRead = ref(0);
   const markingAll = ref(false);
+  const count = computed(() => (markingAll.value ? 0 : Math.max(0, served.value - reading.value.size)));
   let session = 0;
   const newest = newestOnly();
 
@@ -27,8 +29,9 @@ export const useUnread = defineStore('notifications-unread', () => {
     () => auth.user?.id,
     () => {
       newest.drop();
-      count.value = 0;
+      served.value = 0;
       readIds.value.clear();
+      reading.value.clear();
       markingAll.value = false;
       session++;
     },
@@ -40,7 +43,7 @@ export const useUnread = defineStore('notifications-unread', () => {
     const isNewest = newest.start();
     try {
       const { unread } = await fetchUnreadCount();
-      if (isNewest()) count.value = unread;
+      if (isNewest()) served.value = unread;
     } catch (e) {
       if (isNewest()) reportFailure('Loading the unread notification count', e);
     }
@@ -48,22 +51,38 @@ export const useUnread = defineStore('notifications-unread', () => {
 
   function set(unread: number): void {
     newest.drop();
-    count.value = unread;
+    served.value = unread;
   }
 
-  const isUnread = (item: Notification) => item.readAt === null && !readIds.value.has(item.id);
+  const isUnread = (item: Notification) => item.readAt === null && !markingAll.value && !readIds.value.has(item.id) && !reading.value.has(item.id);
 
-  async function readOne(id: string): Promise<boolean> {
+  function readOne(id: string): Promise<boolean> {
+    if (readIds.value.has(id)) return Promise.resolve(true);
+    const underWay = reading.value.get(id);
+    if (underWay) return underWay;
+    const request = saveRead(id);
+    reading.value.set(id, request);
+    return request;
+  }
+
+  async function saveRead(id: string): Promise<boolean> {
     const startedIn = session;
     try {
       await markRead(id);
       if (session !== startedIn) return false;
       readIds.value.add(id);
+      served.value = Math.max(0, served.value - 1);
       return true;
     } catch (e) {
-      if (session === startedIn && reportFailure('Marking a notification read', e)) toast.show(m.value.markFailed);
+      if (session === startedIn && reportFailure('Marking a notification read', e)) toast.show(m.value.markFailed, { label: m.value.retry, run: () => void readAgain(id) });
       return false;
+    } finally {
+      if (session === startedIn) reading.value.delete(id);
     }
+  }
+
+  async function readAgain(id: string): Promise<void> {
+    if (await readOne(id)) await refresh();
   }
 
   async function readAll(): Promise<boolean> {
@@ -78,7 +97,7 @@ export const useUnread = defineStore('notifications-unread', () => {
       toast.show(m.value.allRead);
       return true;
     } catch (e) {
-      if (session === startedIn && reportFailure('Marking every notification read', e)) toast.show(m.value.markFailed);
+      if (session === startedIn && reportFailure('Marking every notification read', e)) toast.show(m.value.markFailed, { label: m.value.retry, run: () => void readAll() });
       return false;
     } finally {
       if (session === startedIn) markingAll.value = false;

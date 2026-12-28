@@ -5,7 +5,7 @@ import { creditsProblem, goalAnswers, goalDraft } from '../onboarding/answers.js
 import { NO_INTERNSHIP, NOT_STARTED, type Onboarding } from '../onboarding/api.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { goalTerms, termKey, type Term } from '../terms.js';
-import { GENERATOR_UNAVAILABLE_CODES, generatePlan, type CreatePlanBody, type GeneratedPlan, type GeneratePlanBody, type GeneratorUnavailableCode } from './api.js';
+import { GENERATOR_UNAVAILABLE_CODES, generatePlan, type CreatePlanBody, type GeneratedPlan, type GeneratePlanBody, type GeneratorUnavailableCode, type PlanTerm } from './api.js';
 import { compareTerms, termsBetween } from './board.js';
 import type { GeneratorMessages } from './generator-messages.js';
 
@@ -38,14 +38,12 @@ export function termsAfterTarget(target: Term | null, estimate: Term | null): nu
   return target && estimate && compareTerms(estimate, target) > 0 ? termsBetween(target, estimate).length - 1 : 0;
 }
 
+export const generatedTerms = ({ terms }: GeneratedPlan): PlanTerm[] =>
+  terms.map(({ term, placements }) => ({ term, placements: placements.map(({ reason: _reason, ...placement }) => placement) }));
+
 export function generatedPlanBody(plan: GeneratedPlan, name: string): CreatePlanBody {
-  const { programCode, cohortYear, terms } = plan;
-  return {
-    name,
-    programCode,
-    cohortYear,
-    terms: terms.map(({ term, placements }) => ({ term, placements: placements.map(({ reason: _reason, ...placement }) => placement) })),
-  };
+  const { programCode, cohortYear } = plan;
+  return { name, programCode, cohortYear, terms: generatedTerms(plan) };
 }
 
 const goalField = (key: string): GoalInput | undefined => (Object.hasOwn(GOAL_FIELDS, key) ? GOAL_FIELDS[key as GoalField] : undefined);

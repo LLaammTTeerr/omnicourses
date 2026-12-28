@@ -25,10 +25,9 @@ const OPTION_WORDS: Record<Lang, { complete: string; or: string; pass: string; f
 
 const courseSet = (codes: readonly string[]): string => codes.join(' + ');
 
-export function completeOption(options: readonly (readonly string[])[], lang: Lang): string {
-  const words = OPTION_WORDS[lang];
-  return `${words.complete}: ${options.map(courseSet).join(words.or)}`;
-}
+export const optionChoices = (options: readonly (readonly string[])[], lang: Lang): string => options.map(courseSet).join(OPTION_WORDS[lang].or);
+
+export const completeOption = (options: readonly (readonly string[])[], lang: Lang): string => `${OPTION_WORDS[lang].complete}: ${optionChoices(options, lang)}`;
 
 export function finishOption(options: readonly OptionProgress[], lang: Lang): string {
   if (!options.some((option) => option.started)) return completeOption(options.map((option) => option.courseCodes), lang);

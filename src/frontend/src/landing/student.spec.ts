@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { apcs2025 } from '../../../backend/src/curriculum/seeds/apcs-2025.js';
 import { apcsNoPrerequisites } from '../../../backend/src/curriculum/seeds/apcs-prerequisites.js';
 import { CITATIONS } from '../../../backend/src/rules/types.js';
-import { COURSES, creditsAt, EARNED, groupSpec, IN_PROGRESS, LANDING_GROUPS, RULE_COURSE, RULE_ISSUE, RULE_NEEDS, TERMS, TOTAL, type LandingGroup } from './student.js';
+import { groupColour } from '../curriculum/present.js';
+import { AVERAGES, COURSES, creditsAt, EARNED, GRADES, groupSpec, IN_PROGRESS, LANDING_GROUPS, NOW, progressNow, RULE_COURSE, RULE_ISSUE, RULE_NEEDS, TERMS, TOTAL, type LandingGroup } from './student.js';
 
 const MAIN_TERM_CAP = 22;
 const SEEDED_GROUPS: Record<LandingGroup, readonly string[]> = {
@@ -37,6 +38,13 @@ describe('the example student on the landing page', () => {
     expect(groupSpec('elective').required).toBe(apcs2025.blocks.find((block) => block.at_least)?.credits);
   });
 
+  it('gives each group the colour that the app gives it', () => {
+    for (const { id, colour } of LANDING_GROUPS) {
+      const seeded = apcs2025.groups.filter((group) => SEEDED_GROUPS[id].includes(group.name_en!));
+      expect(seeded.map(groupColour)).toContain(colour);
+    }
+  });
+
   it('ends with every group complete, each course once and no term above the cap', () => {
     for (const group of LANDING_GROUPS) expect(creditsOf(COURSES.filter((course) => course.group === group.id))).toBeGreaterThanOrEqual(group.required);
     expect(new Set(COURSES.map((course) => course.code)).size).toBe(COURSES.length);
@@ -46,6 +54,19 @@ describe('the example student on the landing page', () => {
 
   it('counts passed and current credits apart', () => {
     expect({ EARNED, IN_PROGRESS }).toEqual({ EARNED: 50, IN_PROGRESS: 18 });
+  });
+
+  it('shows averages that its grades add up to', () => {
+    const mean = (courses: typeof COURSES) => Number((courses.reduce((sum, { code, credits }) => sum + GRADES[code]! * credits, 0) / creditsOf(courses)).toFixed(2));
+    expect(AVERAGES).toEqual(Array.from({ length: NOW }, (_, index) => ({ term: mean(COURSES.filter(({ term }) => term === index)), cumulative: mean(COURSES.filter(({ term }) => term <= index)) })));
+  });
+
+  it('fills each group from the courses the opened group lists', () => {
+    for (const { d, c, left, done, cur, todo, row } of progressNow('vi')) {
+      expect({ d, c }).toEqual({ d: creditsOf(done), c: creditsOf(cur) });
+      expect(d + c + left!).toBe(row.required);
+      expect(creditsOf(todo)).toBeGreaterThanOrEqual(left!);
+    }
   });
 
   it('shows the one prerequisite that the curriculum prints', () => {

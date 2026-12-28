@@ -144,3 +144,14 @@ export function diffRows(baseline: readonly DraftRow[], current: readonly DraftR
   const changed = pairOff((s, d) => sameCourse(s, d) && sameTerm(s, d)) + pairOff(sameKey) + pairOff(sameCourse);
   return { added: drafts.length, changed, removed: saved.length };
 }
+
+export function groupedBy<K, T>(items: readonly T[], keyOf: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}

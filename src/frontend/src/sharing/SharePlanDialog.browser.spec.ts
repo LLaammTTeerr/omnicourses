@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '../styles.css';
 import { useAuth } from '../auth/store.js';
@@ -47,13 +47,20 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
 
   it('stays open, however often Escape is pressed, while unsaved choices are not discarded', async () => {
     openWith(SHARE);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    await page.getByRole('checkbox', { name: /Hiện tên hiển thị/ }).click();
+    await page.getByRole('checkbox', { name: /Hiện tên của tôi/ }).click();
+
+    const footer = () => document.querySelector('.share-acts')!.getBoundingClientRect().height;
+    const height = footer();
+    const keep = page.getByRole('button', { name: 'Sửa tiếp' });
 
     for (let asked = 1; asked <= ESCAPES; asked++) {
       await userEvent.keyboard('{Escape}');
-      await expect.poll(() => confirm.mock.calls.length).toBe(asked);
+      await expect.element(keep).toHaveFocus();
+      expect(footer()).toBe(height);
     }
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('checkbox', { name: /Hiện tên của tôi/ })).toHaveFocus();
+    await expect.element(page.getByRole('checkbox', { name: /Hiện tên của tôi/ })).toBeChecked();
 
     await expect.element(page.getByRole('dialog')).toBeVisible();
     expect(document.querySelector('dialog')!.matches(':modal')).toBe(true);
@@ -64,7 +71,7 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     openWith(SHARE, 'synthetic.student.with.a.very.long.address@students.example.com');
     const dialog = () => document.querySelector('dialog')!;
 
-    await expect.element(page.getByRole('checkbox', { name: /Hiện tên hiển thị/ })).toBeVisible();
+    await expect.element(page.getByRole('checkbox', { name: /Hiện tên của tôi/ })).toBeVisible();
 
     const label = dialog().querySelector('label.check span')!;
     expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(dialog().getBoundingClientRect().right);
@@ -72,13 +79,13 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
 
   it('moves focus to "Copy link" once a link is created', async () => {
     openWith(null);
-    await pressWithKeyboard('Tạo liên kết chia sẻ');
+    await pressWithKeyboard('Tạo liên kết');
     await expect.element(page.getByRole('button', { name: 'Sao chép liên kết' })).toHaveFocus();
   });
 
   it('moves focus to "Copy link" once the choices are saved, because "Save" is off again', async () => {
     openWith(SHARE);
-    await page.getByRole('checkbox', { name: /Hiện tên hiển thị/ }).click();
+    await page.getByRole('checkbox', { name: /Hiện tên của tôi/ }).click();
     await pressWithKeyboard('Lưu thay đổi');
     await expect.element(page.getByRole('button', { name: 'Sao chép liên kết' })).toHaveFocus();
   });
@@ -87,7 +94,7 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     await page.viewport(PHONE_WIDTH, SMALL_PHONE_HEIGHT);
     openWith(SHARE);
     const save = page.getByRole('button', { name: 'Lưu thay đổi' });
-    await page.getByRole('checkbox', { name: /Hiện tên hiển thị/ }).click();
+    await page.getByRole('checkbox', { name: /Hiện tên của tôi/ }).click();
     await expect.element(save).toBeEnabled();
     const dialog = document.querySelector('dialog')!;
     for (const scrollTop of [0, dialog.scrollHeight]) {
@@ -104,7 +111,7 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
   ])('shows the whole privacy warning above "Save" once its choice is ticked on a %i x %i phone (ADR 0010)', async (width, height) => {
     await page.viewport(width, height);
     openWith(SHARE);
-    const choice = page.getByRole('checkbox', { name: /Hiện cả kiểm tra từ bảng điểm/ });
+    const choice = page.getByRole('checkbox', { name: /Hiện lỗi môn tiên quyết/ });
     await choice.click();
     const dialog = document.querySelector('dialog')!;
     const warning = () => dialog.querySelector('[data-test="transcript-checks-warning"]')!.getBoundingClientRect();
@@ -112,9 +119,9 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     expect(choice.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(dialog.getBoundingClientRect().top);
   });
 
-  it('moves focus to the footer\'s "Close", where "Stop sharing" was, once sharing stops', async () => {
+  it('moves focus to the footer\'s "Cancel", where "Stop sharing" was, once sharing stops', async () => {
     openWith(SHARE);
     await pressWithKeyboard('Ngừng chia sẻ');
-    await expect.element(page.getByRole('button', { name: 'Đóng' }).last()).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Hủy' })).toHaveFocus();
   });
 });

@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { useAsyncLoad } from '../async-load.js';
+import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { focusDialogOpener } from '../focus.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { termName } from '../terms.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { useOptimistic } from '../motion.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import SharePlanDialog from '../sharing/SharePlanDialog.vue';
-import { deletePlanIfThere, fitPlanName, usePlanActions } from './actions.js';
+import { deletePlanIfThere, fitPlanName, generatorNaming, usePlanActions } from './actions.js';
 import { createPlan, duplicatePlan, fetchPlans, renamePlan, type PlanListItem, type PlanSummary } from './api.js';
 import DeletePlanDialog from './DeletePlanDialog.vue';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -25,6 +29,7 @@ const route = useRoute();
 const m = useMessages(PLANNER_MESSAGES);
 
 const plans = ref<PlanListItem[]>([]);
+const { value: shownPlans, run: showWhile } = useOptimistic(() => plans.value);
 const { status, reload } = useAsyncLoad('the plans', async () => {
   plans.value = (await fetchPlans()).plans;
 });
@@ -34,6 +39,8 @@ const program = computed(() => {
   const saved = answers.status.value === 'loaded' ? onboarding.answers : null;
   return saved?.program && saved.cohort ? { code: saved.program, cohort: saved.cohort } : null;
 });
+
+const startsHere = computed(() => status.value === 'loaded' && plans.value.length === 0 && program.value !== null);
 
 const root = useTemplateRef<HTMLElement>('root');
 const heading = useTemplateRef<HTMLHeadingElement>('heading');
@@ -50,13 +57,14 @@ function openNaming(plan: PlanSummary | null, event: MouseEvent): void {
   naming.value = { plan };
 }
 
+const withRenamed = (renamed: PlanSummary) => plans.value.map((plan) => (plan.id === renamed.id ? { ...plan, ...renamed } : plan));
+
 async function rename(target: PlanSummary, name: string): Promise<void> {
-  const done = await attempt('Renaming the plan', async () => {
-    const renamed = await renamePlan(target.id, name);
-    plans.value = plans.value.map((plan) => (plan.id === renamed.id ? { ...plan, ...renamed } : plan));
-    toast.show(m.value.renamed(renamed.name));
+  naming.value = null;
+  const failure = await showWhile(withRenamed({ ...target, name }), async () => {
+    plans.value = withRenamed(await renamePlan(target.id, name));
   });
-  if (done) naming.value = null;
+  if (failure && reportFailure('Renaming the plan', failure.error)) toast.show(m.value.renameFailed(target.name), { label: m.value.retry, run: () => void rename(target, name) });
 }
 
 async function create(name: string): Promise<void> {
@@ -116,12 +124,14 @@ function focusAfterDelete(position: number): void {
   (neighbour ?? create ?? heading.value)?.focus();
 }
 
-function previewOf(plan: PlanListItem): { span: string | null; counts: string } {
-  const p = plan.preview;
-  if (!p.firstTerm || !p.lastTerm) return { span: null, counts: m.value.previewEmpty };
-  const lang = locale.lang;
-  return { span: m.value.previewSpan(termName(p.firstTerm, lang), termName(p.lastTerm, lang)), counts: m.value.previewCounts(p.termCount, p.courseCount, p.slotCount) };
+function previewOf(plan: PlanListItem): { span: string | null; counts: string[] } {
+  const { firstTerm, lastTerm, termCount, courseCount, slotCount } = plan.preview;
+  if (!firstTerm || !lastTerm) return { span: null, counts: [m.value.previewEmpty] };
+  const counts = [...(termCount > 1 ? [m.value.termCount(termCount)] : []), m.value.courseCount(courseCount), ...(slotCount ? [m.value.slotCount(slotCount)] : [])];
+  return { span: m.value.previewSpan(termName(firstTerm, locale.lang), termName(lastTerm, locale.lang)), counts };
 }
+
+const followsProgram = ({ curriculum }: PlanListItem) => curriculum.programCode === program.value?.code && curriculum.cohortYear === program.value.cohort;
 
 function openCard(event: MouseEvent, plan: PlanSummary): void {
   if ((event.target as Element).closest('button, a')) return;
@@ -134,12 +144,9 @@ usePageTitle(() => m.value.title);
 <template>
   <div ref="root" class="page plans-page">
     <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p>{{ m.listLead }}</p>
-      </div>
+      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div class="head-actions">
-        <button ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null, $event)">
+        <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
       </div>
@@ -152,43 +159,46 @@ usePageTitle(() => m.value.title);
         <button class="btn sm" type="button" @click="answers.reload">{{ m.retry }}</button>
       </div>
     </div>
-    <p v-else-if="answers.status.value === 'loaded' && !program" class="callout warn" data-test="no-program">
-      <Icon name="info" /><span>{{ m.noProgram }} <RouterLink class="link" :to="{ name: 'settings' }">{{ m.openSettings }}</RouterLink></span>
-    </p>
-
-    <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-    <div v-else-if="status === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" />
+    <div v-else-if="answers.status.value === 'loaded' && !program" class="callout info" data-test="no-program">
+      <Icon name="info" />
       <div>
-        <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="reload">{{ m.retry }}</button>
+        <p>{{ m.noProgram }}</p>
+        <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.openSettings }}</RouterLink>
       </div>
     </div>
+
+    <LoadSwap v-if="status !== 'loaded'" :status="status" :failed-text="m.loadFailed" @retry="reload">
+      <template #skeleton><div class="plan-list"><Skeleton v-for="n in 3" :key="n" shape="block" height="172px" /></div></template>
+    </LoadSwap>
     <template v-else>
       <StatusRegion>
-        <div v-if="plans.length === 0" class="card empty" data-test="empty">
-          <b>{{ m.empty }}</b>
-          <p class="small t2">{{ m.emptyHint }}</p>
+        <div v-if="plans.length === 0" class="card" data-test="empty">
+          <EmptyState icon="columns" :title="m.empty" as="h2">
+            <button v-if="startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">{{ m.create }}</button>
+            <RouterLink v-if="startsHere" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
+          </EmptyState>
         </div>
       </StatusRegion>
-      <ul v-if="plans.length > 0" class="plan-list">
-        <li v-for="plan in plans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
-          <div class="plan-card-main">
+      <TransitionGroup v-if="plans.length > 0" tag="ul" name="list" class="plan-list">
+        <li v-for="plan in shownPlans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
+          <div class="plan-card-head">
             <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
-            <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span"><Icon name="cap" size="sm" />{{ previewOf(plan).span }}</p>
-            <p class="plan-counts" data-test="plan-counts">{{ previewOf(plan).counts }}</p>
-            <p class="small t3">{{ m.curriculum(plan.curriculum.code) }} · {{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</p>
+            <Icon name="right" size="sm" />
           </div>
-          <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
-            <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="openSharing(plan, $event)">
-              <Icon name="globe" size="sm" />{{ m.share }}
-            </button>
-            <button class="btn sm" type="button" data-test="rename" :disabled="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" />{{ m.rename }}</button>
-            <button class="btn sm" type="button" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" />{{ m.copy }}</button>
-            <button class="btn sm ghost" type="button" data-test="delete" :disabled="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+          <span v-if="program && !followsProgram(plan)" class="chip" data-test="other-curriculum">{{ m.curriculum(plan.curriculum.code) }}</span>
+          <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span">{{ previewOf(plan).span }}</p>
+          <ul class="plan-counts" data-test="plan-counts"><li v-for="count in previewOf(plan).counts" :key="count">{{ count }}</li></ul>
+          <div class="plan-card-foot">
+            <small>{{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</small>
+            <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
+              <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="openSharing(plan, $event)"><Icon name="globe" size="sm" />{{ m.share }}</button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.rename" :title="m.rename" data-test="rename" :disabled="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" /></button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.copy" :title="m.copy" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" /></button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" :disabled="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
+            </div>
           </div>
         </li>
-      </ul>
+      </TransitionGroup>
     </template>
 
     <PlanNameDialog
@@ -200,30 +210,30 @@ usePageTitle(() => m.value.title);
       :busy="busy"
       :error="dialogError"
       @close="naming = null"
+      :can-generate="naming !== null && !naming.plan"
       @save="saveName"
+      @generate="router.push(generatorNaming($event))"
     />
-
     <SharePlanDialog v-if="route.query.share === '1'" :open="sharing !== null" :plan-id="sharing?.id ?? ''" :plan-name="sharing?.name ?? ''" @close="sharing = null" />
     <DeletePlanDialog :open="deleting !== null" :name="deleting?.name ?? ''" :busy="busy" :error="dialogError" @close="deleting = null" @confirm="confirmDelete" />
   </div>
 </template>
 
 <style scoped>
-.plans-page .empty { text-align: center; display: grid; gap: 4px; }
-.plan-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
-.plan-card {
-  display: grid; grid-template-rows: 1fr auto; gap: 14px; cursor: pointer; min-width: 0;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
-}
-.plan-card:hover { border-color: var(--edge-strong); box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.plan-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out); }
 .plan-card:has(.plan-name:focus-visible) { outline: 2px solid var(--info); outline-offset: 2px; }
-.plan-card-main { min-width: 0; display: grid; gap: 6px; align-content: start; }
-.plan-name {
-  font: 700 17px var(--display); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; outline: none;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+.plan-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.plan-card-head .icon { flex: none; margin-top: 4px; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-out); }
+.plan-name { min-width: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; outline: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.plan-card > .chip { align-self: flex-start; }
+.plan-span { margin: 0; font-size: var(--fs-md); font-weight: 500; }
+.plan-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plan-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; }
+.plan-card-foot small { font-size: var(--fs-sm); color: var(--ink-3); }
+.plan-card-acts { display: flex; gap: 4px; }
+@media (hover: hover) {
+  .plan-card:hover { border-color: var(--edge-strong); box-shadow: var(--shadow); }
+  .plan-card:hover .plan-card-head .icon { transform: translateX(4px); }
 }
-.plan-span { display: flex; align-items: center; gap: 6px; font-weight: 650; font-size: 14px; color: var(--ink-2); }
-.plan-span .icon { color: var(--ink-3); }
-.plan-counts { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.plan-card-acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--edge); }
 </style>

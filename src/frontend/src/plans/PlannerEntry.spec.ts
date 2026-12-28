@@ -8,6 +8,7 @@ import { rememberLastPlan } from './last-plan.js';
 import { listItem, OTHER_ID, PLAN_ID, plan } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
+const SLOW_IMPORT_MS = 5_000;
 let router: Router;
 
 const opened = (id: string) => ({ [`GET /plans/${id}`]: status(500), [`GET /plans/${id}/issues`]: status(500), 'GET /programs/APCS/curricula/2024': status(500) });
@@ -17,7 +18,7 @@ async function render(routes: Record<string, unknown>, options: Parameters<typeo
   const app = await setup('/plans', options);
   router = app.router;
   wrapper = mount(RouterView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
-  await vi.waitFor(() => expect(router.currentRoute.value.name !== 'plans' || wrapper!.find('[data-test="entry-failed"]').exists()).toBe(true));
+  await vi.waitFor(() => expect(router.currentRoute.value.name !== 'plans' || wrapper!.find('[data-test="entry-failed"]').exists()).toBe(true), { timeout: SLOW_IMPORT_MS });
   await flushPromises();
   return { w: wrapper, fetch };
 }
@@ -46,7 +47,7 @@ describe('PlannerEntry (F5)', () => {
       'POST /plans': (init: RequestInit) => ((body = sentBody(init)), Response.json(plan([], { id: OTHER_ID }), { status: 201 })),
       ...opened(OTHER_ID),
     });
-    expect(body).toEqual({ name: 'Kế hoạch mặc định', programCode: 'APCS', cohortYear: 2024 });
+    expect(body).toEqual({ name: 'Lộ trình mặc định', programCode: 'APCS', cohortYear: 2024 });
     expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
   });
 
@@ -61,7 +62,27 @@ describe('PlannerEntry (F5)', () => {
       },
       { reloaded: true },
     );
-    expect(body).toEqual({ name: 'Kế hoạch mặc định', programCode: 'APCS', cohortYear: 2025 });
+    expect(body).toEqual({ name: 'Lộ trình mặc định', programCode: 'APCS', cohortYear: 2025 });
+  });
+
+  it('stays where the student went when they leave before the plans arrive', async () => {
+    let plansArrive!: () => void;
+    const plansOnTheirWay = new Promise<void>((resolve) => (plansArrive = resolve));
+    const fetch = mockApi({ 'GET /plans': () => plansOnTheirWay.then(() => Response.json({ plans: [listItem()] })), ...opened(PLAN_ID) });
+    const app = await setup('/plans');
+    router = app.router;
+    wrapper = mount(RouterView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: SLOW_IMPORT_MS });
+    let letTheLeavingThrough!: () => void;
+    const leavingHeld = new Promise<void>((resolve) => (letTheLeavingThrough = resolve));
+    router.beforeEach(() => leavingHeld);
+    const leaving = router.push({ name: 'plan-list' });
+    plansArrive();
+    await flushPromises();
+    letTheLeavingThrough();
+    await leaving;
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('plan-list');
   });
 
   it('shows the plans list, which says what to do, when the student has no program yet', async () => {
@@ -71,7 +92,7 @@ describe('PlannerEntry (F5)', () => {
 
   it('offers a retry and the list when the plans cannot be read', async () => {
     const { w } = await render({ 'GET /plans': status(500) });
-    expect(w.get('[data-test="entry-failed"]').text()).toContain('Danh sách kế hoạch');
+    expect(w.get('[data-test="entry-failed"]').text()).toContain('Mọi lộ trình');
     expect(router.currentRoute.value.name).toBe('plans');
   });
 

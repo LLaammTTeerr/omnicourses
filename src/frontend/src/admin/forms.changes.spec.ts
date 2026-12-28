@@ -1,3 +1,4 @@
+import { nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { REGISTRATION } from '../calendar/testing/fixtures.js';
 import type { RegistrationRule } from '../curriculum/api.js';
@@ -10,6 +11,8 @@ import {
   courseChanges,
   courseValues,
   enteredNumber,
+  useDirty,
+  useValuesOnOpen,
   newCalendarEventBody,
   programValues,
   sameRule,
@@ -108,5 +111,22 @@ describe('the program and cohort forms (UC-11 A1, A2)', () => {
 describe('recognising a saved registration rule after a lost answer', () => {
   it('compares a rule with no earliest term, or no credit minimum, with the rule sent', () => {
     expect([sameRule(ONLY_EARLIEST, { ...ONLY_EARLIEST }), sameRule(ONLY_MINIMUM, { ...ONLY_MINIMUM }), sameRule(ONLY_EARLIEST, ONLY_MINIMUM)]).toEqual([true, true, false]);
+  });
+});
+
+describe('useDirty: whether a dialog holds something not saved', () => {
+  it('is dirty once a value differs from what the dialog opened with, and clean again when it is put back', async () => {
+    const open = ref(false);
+    const saved = ref('ZZ101');
+    const values = useValuesOnOpen(() => open.value, () => ({ code: saved.value }));
+    const dirty = useDirty(() => open.value, values);
+    saved.value = 'ZZ102';
+    open.value = true;
+    await nextTick();
+    expect(dirty.value).toBe(false);
+    values.code = 'ZZ103';
+    expect(dirty.value).toBe(true);
+    values.code = 'ZZ102';
+    expect(dirty.value).toBe(false);
   });
 });
